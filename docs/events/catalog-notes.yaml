@@ -110,3 +110,11 @@
     list holds every module whose bootstrap file could be read, including one whose bootstrap threw
     (the exception is only logged). The failed list holds only modules whose bootstrap file could not
     be read, which core then disables, and its first entry is always an empty array.
+
+'OpenEMR\Events\Billing\ProfessionalClaimRenderEvent':
+  note: >-
+    Standard and direct 837P generators collect optional presentation values for each selected
+    claim before billing writes. Use the patient, encounter and selected payer identifiers to
+    prepare patient or subscriber display text. Subscriber overrides are keyed by insurance_data.id.
+    requestCliaNumber() requests the service facility's configured certificate. Listener failure
+    during preparation stops the batch before native billing begins.

@@ -33,6 +33,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface, GeneratorCanValidateInterface, LoggerInterface
 {
+    use PreparesProfessionalClaims;
     use WritesToBillingLog;
 
     /**
@@ -90,6 +91,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      */
     public function setup(array $context)
     {
+        $this->preparePresentation($context['claims']);
         // We have to prepare our batches here
         // Get all of our x-12 partners and make sure we have
         // directories to write to for them
@@ -250,7 +252,8 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $HLCount,
             $edicount,
             $patSegmentCount,
-            $claim->getSelectedPayerId()
+            $claim->getSelectedPayerId(),
+            presentation: $this->presentation[spl_object_id($claim)] ?? null
         ));
         // edi count is passed by reference and incremented in the genX12837P function, and we need to set it back here
         $this->edi_counts[$claim->getPartner()] = $edicount;

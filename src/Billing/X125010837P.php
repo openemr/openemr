@@ -22,6 +22,7 @@ namespace OpenEMR\Billing;
 
 use OpenEMR\Billing\Claim;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Billing\ProfessionalClaimRenderEvent;
 
 class X125010837P
 {
@@ -112,12 +113,19 @@ class X125010837P
         $HLcount = 0,
         &$edicount = 0,
         &$patSegmentCount = 0,
-        ?string $payerId = null
+        ?string $payerId = null,
+        ?ProfessionalClaimRenderEvent $presentation = null
     ) {
         // removed $HLBillingPayToProvider until it's supported in the generators
         $today = time();
         $out = '';
         $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
+        if ($presentation !== null) {
+            if ($presentation->pid !== (string) $pid || $presentation->encounter !== (string) $encounter || $presentation->payerId !== $payerId) {
+                throw new \LogicException('Presentation belongs to a different claim.');
+            }
+            $presentation->applyTo($claim);
+        }
 
         // Name the claim in the billing log as the HCFA and 837I generators do.
         $claimId = (is_int($pid) || is_string($pid) ? $pid : '') . '-'
@@ -895,10 +903,8 @@ class X125010837P
                 "~\n";
         }
 
-        if ($claim->cliaCode() && ($claim->claimType() === 'MB' || $claim->hasLabService())) {
-            // The billing facility's CLIA certificate number. Medicare Part B always gets it (as before). The 837P
-            // guide asks for it on any other payer's claim only when the claim bills a CLIA-covered laboratory
-            // service, which the site marks by putting the code in the Laboratory service category.
+        if ($claim->cliaCode() && ($claim->claimType() === 'MB' || $claim->hasLabService() || $presentation?->isCliaNumberRequested())) {
+            // Extensions can request inclusion. The certificate still comes from the service facility.
             ++$edicount;
             $out .= "REF" .     // Clinical Laboratory Improvement Amendment Number
                 "*" . "X4" .
