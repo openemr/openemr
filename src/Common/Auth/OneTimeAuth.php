@@ -208,6 +208,21 @@ class OneTimeAuth
         return $rtn;
     }
 
+    /**
+     * Build a RAW (unescaped) portal token link. The caller escapes at the output
+     * sink: HTML href via safe_href, an HTML text node via text, and plain text /
+     * SMS / JSON raw. RFC3986 keeps + and / in base64-like tokens intact (#10517).
+     */
+    public static function buildTokenLink(string $siteAddr, string $tokenParam, string $token, string $siteId, bool $appendSite = true): string
+    {
+        $params = [$tokenParam => $token];
+        if ($appendSite) {
+            $params['site'] = $siteId;
+        }
+        $separator = str_contains($siteAddr, '?') ? '&' : '?';
+        return $siteAddr . $separator . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    }
+
     private function encodeLink(string $site_addr, string $token_encrypt): string
     {
         $site_id = $this->session->get('site_id', 'default');
@@ -220,29 +235,12 @@ class OneTimeAuth
                 $site_addr = substr($site_addr, 0, -1);
             }
         }
-        $format = "%s&%s";
-        if (stripos((string)$site_addr, "?") === false) {
-            $format = "%s?%s";
-        }
-        // Use RFC3986 so + and / in base64-like tokens are encoded as %2B and %2F,
-        // preventing query string parsing from turning + into space (issue #10517).
-        $enc_type = PHP_QUERY_RFC3986;
-        if ($this->scope == 'register') {
-            $encoded_link = sprintf($format, attr($site_addr), http_build_query([
-                'forward_email_verify' => $token_encrypt,
-                'site' => $site_id
-            ], '', '&', $enc_type));
-        } elseif ($this->scope == 'reset_password') {
-            $encoded_link = sprintf($format, attr($site_addr), http_build_query([
-                'forward' => $token_encrypt,
-                'site' => $site_id
-            ], '', '&', $enc_type));
-        } else {
-            $encoded_link = sprintf($format, attr($site_addr), http_build_query([
-                'service_auth' => $token_encrypt,
-                'site' => $site_id
-            ], '', '&', $enc_type));
-        }
+        $tokenParam = match ($this->scope) {
+            'register' => 'forward_email_verify',
+            'reset_password' => 'forward',
+            default => 'service_auth',
+        };
+        $encoded_link = self::buildTokenLink($site_addr, $tokenParam, $token_encrypt, is_string($site_id) ? $site_id : 'default');
         $this->systemLogger->debug("Onetime link " . text($encoded_link) . " encoded");
 
         return $encoded_link;
