@@ -60,7 +60,7 @@ final class TaskServiceAtomicallyTest extends TestCase
         $uuid = null;
         $caught = null;
         try {
-            $this->service->atomically(function () use (&$uuid): void {
+            $this->service->atomically(function () use (&$uuid): never {
                 $uuid = $this->service->insert(['status' => 'requested', 'intent' => 'order', 'description' => self::MARK], null, null);
                 $this->made[] = $uuid;
                 // Taken inside the work: after the rollback the task row is gone, and its id with it.
