@@ -110,8 +110,9 @@ final class PasswordChangeAuditLogTest extends TestCase
         $newHash = $this->storedHash();
         $this->assertNotSame($knownHash, $newHash, 'the stored hash must change');
 
+        $this->assertSame(1, $this->successfulEventsAfter($lastLogId, 'password-change'), 'the password change must still be audited');
+
         $comments = $this->logCommentsAfter($lastLogId);
-        $this->assertNotSame([], $comments, 'the password change must still be audited');
         foreach ($comments as $comment) {
             $this->assertStringNotContainsString($newHash, $comment, 'the new hash must not reach the audit log');
             $this->assertStringNotContainsString($knownHash, $comment, 'the previous hash must not reach the audit log');
@@ -145,6 +146,12 @@ final class PasswordChangeAuditLogTest extends TestCase
         // Defensive: COALESCE always yields a number, so CI does not reach this.
         $this->fail('MAX(id) returned no number');
         // @codeCoverageIgnoreEnd
+    }
+
+    private function successfulEventsAfter(int $id, string $event): int
+    {
+        $rows = QueryUtils::fetchRecordsNoLog('SELECT `id` FROM `log` WHERE `id` > ? AND `event` = ? AND `success` = 1', [$id, $event]);
+        return count($rows);
     }
 
     /**
