@@ -25,6 +25,7 @@ use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
 use OpenEMR\Services\CareTeamService;
 use OpenEMR\Services\ContactRelationService;
 use OpenEMR\Services\ContactService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\ListService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -153,7 +154,7 @@ class CareTeamViewCard extends CardModel
 
     private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 
     /**

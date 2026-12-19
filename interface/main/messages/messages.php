@@ -63,12 +63,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('medex_enable')) {
     $logged_in = null;
 }
 
-$setting_bootstrap_submenu = prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
+$setting_bootstrap_submenu = UserSettingsService::prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
 // use $uspfx as the first variable for page/script specific user settings instead of '' (which is like a global but you have to request it).
 $uspfx = substr(__FILE__, strlen(OEGlobalsBag::getInstance()->getString('webserver_root'))) . '.';
-$rcb_selectors = prevSetting($uspfx, 'rcb_selectors', 'rcb_selectors', 'block');
-$rcb_facility = prevSetting($uspfx, 'form_facility', 'form_facility', '');
-$rcb_provider = prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
+$rcb_selectors = UserSettingsService::prevSetting($uspfx, 'rcb_selectors', 'rcb_selectors', 'block');
+$rcb_facility = UserSettingsService::prevSetting($uspfx, 'form_facility', 'form_facility', '');
+$rcb_provider = UserSettingsService::prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
 $patient_id = UserSettingsService::prevSetting($uspfx, 'form_patient_id', 'form_patient_id', '');
 $patient_name = UserSettingsService::prevSetting($uspfx, 'form_patient_name', 'form_patient_name', '');
 

@@ -82,13 +82,13 @@ $flowBoardOwnProvider = $session->get('userauthorized') && is_numeric($flowBoard
 // mdsupport - user_settings prefix
 $uspfx = substr(__FILE__, strlen((string) $webserver_root)) . '.';
 // flow board and recall board share bootstrap settings:
-$setting_bootstrap_submenu = prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
-$setting_selectors = prevSetting($uspfx, 'setting_selectors', 'setting_selectors', 'block');
+$setting_bootstrap_submenu = UserSettingsService::prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
+$setting_selectors = UserSettingsService::prevSetting($uspfx, 'setting_selectors', 'setting_selectors', 'block');
 $selectorsHidden = UserSettingsService::getUserSetting($uspfx . 'setting_selectors') === 'none';
-$form_apptcat = prevSetting($uspfx, 'form_apptcat', 'form_apptcat', '');
-$form_apptstatus = prevSetting($uspfx, 'form_apptstatus', 'form_apptstatus', '');
-$facility = prevSetting($uspfx, 'form_facility', 'form_facility', '');
-$provider = prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
+$form_apptcat = UserSettingsService::prevSetting($uspfx, 'form_apptcat', 'form_apptcat', '');
+$form_apptstatus = UserSettingsService::prevSetting($uspfx, 'form_apptstatus', 'form_apptstatus', '');
+$facility = UserSettingsService::prevSetting($uspfx, 'form_facility', 'form_facility', '');
+$provider = UserSettingsService::prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
 
 if (
     ($_POST['setting_bootstrap_submenu'] ?? '') ||

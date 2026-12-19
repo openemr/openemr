@@ -22,6 +22,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 // https is required, and with a proxy the server might not see it.
 $scheme = "https://"; // isset($_SERVER['HTTPS']) ? "https://" : "http://";
@@ -31,7 +32,7 @@ $u2f = new u2flib_server\U2F($appId);
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $userid = $session->get('authUserID');
 $action = $_REQUEST['action'];
-$user_name = getUserIDInfo($userid);
+$user_name = UserSettingsService::getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 
 // Validate the reg2 password gate before any HTML output so the redirect-back

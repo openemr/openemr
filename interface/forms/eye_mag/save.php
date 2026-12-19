@@ -52,6 +52,7 @@ use OpenEMR\Forms\EyeMag\SqlFragment;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Pdf\Config_Mpdf;
 use OpenEMR\Services\FormService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientIssuesService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -279,15 +280,15 @@ if ($_REQUEST['AJAX_PREFS'] ?? '') {
 // Could do ALL preferences this way instead of the modified extract above...
 // mdsupport - user_settings prefix
     $uspfx = "EyeFormSettings_";
-    $setting_tabs_left = prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
-    $setting_HPI = prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
-    $setting_PMH = prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
-    $setting_ANTSEG = prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
-    $setting_RETINA = prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
-    $setting_SDRETINA = prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
-    $setting_EXT = prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
-    $setting_NEURO = prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
-    $setting_IMPPLAN = prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
+    $setting_tabs_left = UserSettingsService::prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
+    $setting_HPI = UserSettingsService::prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
+    $setting_PMH = UserSettingsService::prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
+    $setting_ANTSEG = UserSettingsService::prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
+    $setting_RETINA = UserSettingsService::prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
+    $setting_SDRETINA = UserSettingsService::prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
+    $setting_EXT = UserSettingsService::prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
+    $setting_NEURO = UserSettingsService::prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
+    $setting_IMPPLAN = UserSettingsService::prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
     echo "Prefs set";
     die();
 }
