@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 602
+-- v_database: 604
 --
 
 --
@@ -4524,6 +4524,11 @@ INSERT INTO list_options ( list_id, option_id, title, seq, is_default, notes, ac
 INSERT INTO list_options ( list_id, option_id, title, seq, is_default, notes, activity) VALUES ('apptstat','SMS'     ,'SMS Confirmed'       ,85,0,'F0FFE8|0',1);
 INSERT INTO list_options ( list_id, option_id, title, seq, is_default, notes, activity) VALUES ('apptstat','EMAIL'   ,'EMAIL Confimed'      ,90,0,'FFEBE3|0',1);
 INSERT INTO list_options ( list_id, option_id, title, seq, is_default, notes, activity) VALUES ('apptstat','CALL'    ,'Callback requested'  ,95,0,'FFDBE2|5',1);
+INSERT INTO list_options ( list_id, option_id, title, seq, is_default, activity ) VALUES ('lists'      ,'apptconfirm','Appointment Confirmation', 1,0,1);
+INSERT INTO list_options ( list_id, option_id, title, seq, is_default, activity ) VALUES ('apptconfirm','Y'          ,'Confirmed'               ,10,0,1);
+INSERT INTO list_options ( list_id, option_id, title, seq, is_default, activity ) VALUES ('apptconfirm','N'          ,'Not confirmed'           ,20,0,1);
+INSERT INTO list_options ( list_id, option_id, title, seq, is_default, activity ) VALUES ('apptconfirm','N/A'        ,'No answer'               ,30,0,1);
+INSERT INTO list_options ( list_id, option_id, title, seq, is_default, activity ) VALUES ('apptconfirm','L/M'        ,'Left message'            ,40,0,1);
 
 INSERT INTO list_options ( list_id, option_id, title, seq, is_default ) VALUES ('lists'    ,'warehouse','Warehouses',21,0);
 INSERT INTO list_options ( list_id, option_id, title, seq, is_default ) VALUES ('warehouse','onsite'   ,'On Site'   , 5,0);
@@ -8391,6 +8396,7 @@ CREATE TABLE `openemr_postcalendar_events` (
   `pc_visit_list` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = untimed patient on a Visit List block with the same provider, date and time window',
   `pc_visit_seq` int(11) DEFAULT NULL COMMENT 'Order of the patient on the Visit List',
   `pc_visit_stop` int(11) DEFAULT NULL COMMENT 'Optional stop number; patients at one address share it',
+  `pc_confirmation` varchar(31) DEFAULT NULL COMMENT 'list_options apptconfirm: whether the patient confirmed the appointment; NULL = not contacted yet',
   PRIMARY KEY  (`pc_eid`),
   KEY `basic_event` (`pc_catid`,`pc_aid`,`pc_eventDate`,`pc_endDate`,`pc_eventstatus`,`pc_sharing`,`pc_topic`),
   KEY `pc_eventDate` (`pc_eventDate`),

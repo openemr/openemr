@@ -75,7 +75,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         $row = QueryUtils::querySingleRow(
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
-            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
+            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`, `e`.`pc_confirmation`,'
             . ' (' . self::SEEN . ') AS `seen`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
@@ -114,6 +114,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             seen: $seen,
             sequence: self::number($row['pc_visit_seq'] ?? null) > 0 ? self::number($row['pc_visit_seq'] ?? null) : null,
             stop: self::number($row['pc_visit_stop'] ?? null) > 0 ? self::number($row['pc_visit_stop'] ?? null) : null,
+            confirmation: self::text($row['pc_confirmation'] ?? null),
         );
     }
 
@@ -366,8 +367,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
      * Write a new date, start time and provider (and length) only while the appointment is as
      * it was found (CHECKED), still single and non-repeating, with no other providers' copies,
      * not all-day, still on (or off) a Visit List as it was found, and, for another date, not
-     * seen on its date. Another date starts it again with no status, as moveDate() does; on the
-     * same date its Flow Board tracking goes with it. Call it inside a transaction.
+     * seen on its date. Another date starts it again with no status or confirmation, as moveDate()
+     * does; on the same date its Flow Board tracking goes with it. Call it inside a transaction.
      *
      * @param int  $duration  seconds
      * @param bool $leaveList take it off its Visit List (no Order # or Stop #)
@@ -384,7 +385,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES . ' SET `e`.`pc_eventDate` = ?,'
             . ' `e`.`pc_endDate` = CASE WHEN `e`.`pc_endDate` = ? THEN ? ELSE `e`.`pc_endDate` END,'
             . ' `e`.`pc_startTime` = ?, `e`.`pc_endTime` = ADDTIME(?, SEC_TO_TIME(?)), `e`.`pc_duration` = ?, `e`.`pc_aid` = ?,'
-            . ' `e`.`pc_apptstatus` = COALESCE(?, `e`.`pc_apptstatus`),'
+            . ' `e`.`pc_apptstatus` = COALESCE(?, `e`.`pc_apptstatus`), `e`.`pc_confirmation` = IF(?, NULL, `e`.`pc_confirmation`),'
             . ' `e`.`pc_visit_list` = ?, `e`.`pc_visit_seq` = IF(?, NULL, `e`.`pc_visit_seq`), `e`.`pc_visit_stop` = IF(?, NULL, `e`.`pc_visit_stop`),'
             . ' `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
             . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_alldayevent` = 0 AND `e`.`pc_visit_list` = ?'
@@ -392,7 +393,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             [
                 $toDate, $fromDate, $toDate,
                 $start, $start, $duration, $duration, $to->providerId,
-                $newDate ? self::NO_STATUS : null,
+                $newDate ? self::NO_STATUS : null, $newDate ? 1 : 0,
                 $appointment->onVisitList && !$leaveList ? 1 : 0, $leaveList ? 1 : 0, $leaveList ? 1 : 0,
                 $this->informant,
                 $appointment->eventId, $appointment->onVisitList ? 1 : 0,
@@ -603,6 +604,14 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             // Byte for byte: the column's collation would take a comment differing only in case
             // or trailing spaces for the one the box showed.
             ChangeField::Comment => ['`e`.`pc_hometext` = ?', [$value], "BINARY COALESCE(`e`.`pc_hometext`, '') = BINARY ?", [$expect]],
+            // Not contacted yet is stored as NULL. Byte for byte, so codes differing in case
+            // (N and n) stay apart.
+            ChangeField::Confirmation => [
+                '`e`.`pc_confirmation` = ?',
+                [$value === '' ? null : $value],
+                "BINARY COALESCE(`e`.`pc_confirmation`, '') = BINARY ?",
+                [$expect],
+            ],
             // A place on a list renumbers the others: change() places it.
             ChangeField::Order => throw new LogicException('An Order # is placed, not written'),
         };
@@ -620,8 +629,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
      * Move the date of the appointment only while it is as it was found (CHECKED), still single
      * and non-repeating, with no other providers' copies, not seen on its date, and still on (or
      * off) a Visit List as $onVisitList says. $startTime (H:i:s), when given, becomes its start
-     * and end (a Visit List patient has no length). Its status described its old date: it starts
-     * again with none.
+     * and end (a Visit List patient has no length). Its status and confirmation described its old
+     * date: it starts again with neither.
      */
     private function write(RescheduleAppointment $appointment, DateTimeImmutable $to, bool $onVisitList, ?string $startTime = null): bool
     {
@@ -631,7 +640,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES . ' SET `e`.`pc_eventDate` = ?,'
             . ' `e`.`pc_endDate` = CASE WHEN `e`.`pc_endDate` = ? THEN ? ELSE `e`.`pc_endDate` END,'
             . ' `e`.`pc_startTime` = COALESCE(?, `e`.`pc_startTime`), `e`.`pc_endTime` = COALESCE(?, `e`.`pc_endTime`),'
-            . ' `e`.`pc_apptstatus` = ?, `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
+            . ' `e`.`pc_apptstatus` = ?, `e`.`pc_confirmation` = NULL, `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
             . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?'
             . self::NO_COPIES . self::CHECKED . ' AND NOT (' . self::SEEN . ')',
             [$toDate, $fromDate, $toDate, $startTime, $startTime, self::NO_STATUS, $this->informant, $appointment->eventId, $onVisitList ? 1 : 0, ...self::checked($appointment)]

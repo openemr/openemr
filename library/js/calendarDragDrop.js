@@ -643,13 +643,17 @@ function pcSetUpDragDrop(root, config) {
         var requests = pcDragRequests(source, target);
         var label = target.label;
         subject = source.data.heading || '';
-        var clearsStatus = requests.changesDate && !!source.data.change.status && source.data.change.status !== '-';
+        // Another date starts it again with no status or confirmation, which an undo doesn't
+        // put back.
+        var change = source.data.change;
+        var clearsStatus = requests.changesDate
+            && ((!!change.status && change.status !== '-') || !!change.confirmation);
         // A block is held back by a patient on it who has been seen.
         var messages = source.kind === 'block' && failed.seen_block ? Object.assign({}, failed, {seen: failed.seen_block}) : failed;
         var fallback = text.failedOther || 'The appointment was not moved.';
         var done = function () {
             say((text.moved || 'Moved to %s.').replace('%s', label), [{
-                label: clearsStatus ? (text.undoMove || 'Undo (the status is not put back)') : (text.undo || 'Undo'),
+                label: clearsStatus ? (text.undoMove || 'Undo (the status and confirmation are not put back)') : (text.undo || 'Undo'),
                 action: function () {
                     // Back where it was, which needs no asking about the schedule (the server
                     // lets only users who may save despite a warning do so); a block on a past

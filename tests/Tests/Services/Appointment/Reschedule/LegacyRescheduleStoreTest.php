@@ -393,4 +393,57 @@ final class LegacyRescheduleStoreTest extends TestCase
         $this->assertTrue($this->store->change($this->found('b'), ChangeField::Order, '2', '3'));
         $this->assertSame([$this->eids['a'] => 1, $this->eids['c'] => 2, $this->eids['b'] => 3], $this->listAt($this->providerId, '09:00'));
     }
+
+    private function confirmation(string $name): mixed
+    {
+        $row = QueryUtils::querySingleRow('SELECT pc_confirmation FROM openemr_postcalendar_events WHERE pc_eid = ?', [$this->eids[$name]]);
+        $this->assertIsArray($row);
+        return $row['pc_confirmation'];
+    }
+
+    private function confirm(string $name, ?string $code): void
+    {
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_confirmation = ? WHERE pc_eid = ?', [$code, $this->eids[$name]]);
+    }
+
+    public function testAConfirmationIsSetAndClearedToNull(): void
+    {
+        $this->assertSame('', $this->found('timed')->confirmation);
+
+        $this->assertTrue($this->store->change($this->found('timed'), ChangeField::Confirmation, '', 'L/M'));
+        $this->assertSame('L/M', $this->confirmation('timed'));
+        $this->assertSame('L/M', $this->found('timed')->confirmation);
+
+        $this->assertTrue($this->store->change($this->found('timed'), ChangeField::Confirmation, 'L/M', ''));
+        $this->assertNull($this->confirmation('timed'));
+    }
+
+    public function testAConfirmationChangedSinceItWasShownIsNotOverwritten(): void
+    {
+        $found = $this->found('timed');
+        $this->confirm('timed', 'Y');
+
+        $this->assertFalse($this->store->change($found, ChangeField::Confirmation, '', 'N'));
+        // Byte for byte: n is not the N it was shown as.
+        $this->confirm('timed', 'N');
+        $this->assertFalse($this->store->change($this->found('timed'), ChangeField::Confirmation, 'n', 'Y'));
+        $this->assertSame('N', $this->confirmation('timed'));
+    }
+
+    public function testAMoveToAnotherDateClearsTheConfirmationAndOneOnTheSameDateKeepsIt(): void
+    {
+        $this->confirm('timed', 'Y');
+        $this->assertTrue($this->store->moveTimed($this->found('timed'), $this->slot('19:15')));
+        $this->assertSame('Y', $this->confirmation('timed'));
+
+        $this->assertTrue($this->store->moveTimed(
+            $this->found('timed'),
+            new CalendarSlot(new DateTimeImmutable('2031-03-11'), '19:15', $this->providerId)
+        ));
+        $this->assertNull($this->confirmation('timed'));
+
+        $this->confirm('timed', 'Y');
+        $this->assertTrue($this->store->moveDate($this->found('timed'), new DateTimeImmutable('2031-03-12')));
+        $this->assertNull($this->confirmation('timed'));
+    }
 }

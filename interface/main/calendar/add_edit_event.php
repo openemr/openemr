@@ -52,6 +52,8 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
 use OpenEMR\Appointment\AppointmentProviders;
+use OpenEMR\Appointment\Confirmation\ConfirmationChoices;
+use OpenEMR\Appointment\Confirmation\PostedConfirmation;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
@@ -67,6 +69,7 @@ use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
 use OpenEMR\Services\HolidayService;
+use Symfony\Component\HttpFoundation\Response;
 
  // Check access control
 if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
@@ -537,6 +540,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['starttime'] = $starttime;
                     $args['endtime'] = $endtime;
                     $args['locationspec'] = $locationspec;
+                    $args['confirmation'] = PostedConfirmation::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
                     InsertEvent($args);
                 }
             } elseif ($_POST['recurr_affect'] == 'future') { // ===== Future Recurring events of a repeating series =====
@@ -577,6 +581,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['starttime'] = $starttime;
                     $args['endtime'] = $endtime;
                     $args['locationspec'] = $locationspec;
+                    $args['confirmation'] = PostedConfirmation::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
                     InsertEvent($args);
                 }
             } else {
@@ -622,6 +627,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         $args['starttime'] = $starttime;
                         $args['endtime'] = $endtime;
                         $args['locationspec'] = $locationspec;
+                        $args['confirmation'] = PostedConfirmation::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
                         $new_eid = InsertEvent($args);
                     }
                 }
@@ -642,6 +648,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         pc_title = ?,
                         pc_time = NOW(),
                         pc_hometext = ?,
+                        pc_confirmation = NULLIF(COALESCE(?, pc_confirmation), ''),
                         pc_room = ?,
                         pc_informant = ?,
                         pc_eventDate = ?,
@@ -662,6 +669,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
                             $_POST['form_comments'],
+                            PostedConfirmation::posted(CurrentRequest::get()->request),
                             $_POST['form_room'],
                             $authUserID,
                             $event_date,
@@ -724,6 +732,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
+                $args['confirmation'] = PostedConfirmation::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
                 InsertEvent($args);
             } elseif ($_POST['recurr_affect'] == 'future') {
                 // mod original event to stop recurring on this date-1
@@ -742,6 +751,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
+                $args['confirmation'] = PostedConfirmation::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
                 InsertEvent($args);
             } else {
         // perform a check to see if user changed event date
@@ -764,6 +774,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     pc_title = ?,
                     pc_time = NOW(),
                     pc_hometext = ?,
+                    pc_confirmation = NULLIF(COALESCE(?, pc_confirmation), ''),
                     pc_room = ?,
                     pc_informant = ?,
                     pc_eventDate = ?,
@@ -785,6 +796,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                         $_POST['form_title'],
                         $_POST['form_comments'],
+                        PostedConfirmation::posted(CurrentRequest::get()->request),
                         $_POST['form_room'],
                         $session->get('authUserID'),
                         $event_date,
@@ -1596,6 +1608,15 @@ function isRegularRepeat($repeat): bool
     </div>
 
 <?php
+// Whether the patient confirmed it, beside its status: a patient's appointment only.
+if (OEGlobalsBag::getInstance()->getBoolean('gbl_appt_confirmation') && PostedConfirmation::isPatientDialog(CurrentRequest::get()->query)) {
+    $confirmation = is_string($row['pc_confirmation'] ?? null) ? $row['pc_confirmation'] : '';
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/confirmation_field.html.twig', [
+        'field' => PostedConfirmation::FIELD,
+        'current' => $confirmation,
+        'choices' => ConfirmationChoices::forDialog($confirmation),
+    ])))->sendContent();
+}
 if (empty($_GET['prov'])) { ?>
     <div class="col-sm form-group">
         <label><?php echo xlt('Room Number'); ?>:</label>

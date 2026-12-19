@@ -73,8 +73,8 @@ interface RescheduleStore
 
     // A drag on the day and week grids (AppointmentMove) changes the date, start time and
     // provider at once. Each of these writes them together, in one transaction with whatever
-    // the Visit Lists need, and starts the appointment again with no status when the date
-    // changes, as a move to another date does.
+    // the Visit Lists need, and starts the appointment again with no status or confirmation
+    // when the date changes, as a move to another date does.
 
     /**
      * Move a single, non-repeating appointment that is on no Visit List to $to, keeping its

@@ -29,7 +29,7 @@ use OpenEMR\Appointment\VisitList\VisitListEntry;
  * @phpstan-import-type AppointmentStatus from VisitListDayColumn
  * @phpstan-type RescheduleOption array{label: string, date: string, dateText: string}
  * @phpstan-type RescheduleOffer array{eid: int, from: string, options: list<RescheduleOption>}
- * @phpstan-type ChangeValues array{order?: string, stop?: string, time: string, provider: string, facility: string, category?: string, status?: string, comment?: string, duration?: string}
+ * @phpstan-type ChangeValues array{order?: string, stop?: string, time: string, provider: string, facility: string, category?: string, status?: string, confirmation?: string, comment?: string, duration?: string}
  * @phpstan-type HoverCardData array{
  *     kind: 'patient'|'group'|'event'|'block',
  *     heading: string,
@@ -102,6 +102,7 @@ final readonly class CalendarHoverCard
             $heading = self::patientName($event);
             $fields['category'] = $category;
             $fields['status'] = $this->status($event);
+            $fields['confirmation'] = self::string($event['hover_confirmation_text'] ?? null);
             $fields['room'] = self::string($event['hover_room'] ?? null);
             $fields += self::patientFields($event);
         } else {
@@ -153,6 +154,7 @@ final readonly class CalendarHoverCard
             'facility' => self::facility($event),
             'category' => self::string($event['catname'] ?? null),
             'status' => $this->status($event),
+            'confirmation' => self::string($event['hover_confirmation_text'] ?? null),
             'room' => self::string($event['hover_room'] ?? null),
         ];
         $fields += self::patientFields($event);
@@ -261,7 +263,7 @@ final readonly class CalendarHoverCard
         $allDay = self::int($event['alldayevent'] ?? null) === 1;
         $start = self::string($event['startTime'] ?? null);
         $row = $event['facility_row'] ?? null;
-        return [
+        $change = [
             'time' => $onVisitList || $allDay || preg_match('/^\d{2}:\d{2}/', $start) !== 1 ? '' : substr($start, 0, 5),
             'provider' => (string) self::int($event['aid'] ?? null),
             'facility' => (string) self::int(is_array($row) ? ($row['id'] ?? null) : null),
@@ -271,6 +273,12 @@ final readonly class CalendarHoverCard
             'comment' => self::string($event['comment_raw'] ?? null),
             'duration' => (string) max(0, self::int($event['duration'] ?? null)),
         ];
+        // Only while the practice tracks confirmations (see CalendarHoverDetails).
+        $confirmation = $event['hover_confirmation'] ?? null;
+        if (is_string($confirmation)) {
+            $change['confirmation'] = $confirmation;
+        }
+        return $change;
     }
 
     private static function shortDate(DateTimeImmutable $date): string

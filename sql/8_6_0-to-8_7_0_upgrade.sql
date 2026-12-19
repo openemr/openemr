@@ -501,3 +501,18 @@ UPDATE `codes` AS `dotted`
     AND `undotted`.`id` IS NULL
     AND `twin`.`id` IS NULL;
 #EndIf
+
+-- Appointment confirmation: what came of contacting the patient about the appointment, kept apart
+-- from its status, which a check-in replaces. The list's ID is the short code the calendar shows
+-- (Y, N, N/A, L/M) and its title the full name; NULL means not contacted yet.
+#IfMissingColumn openemr_postcalendar_events pc_confirmation
+ALTER TABLE `openemr_postcalendar_events` ADD `pc_confirmation` varchar(31) DEFAULT NULL COMMENT 'list_options apptconfirm: whether the patient confirmed the appointment; NULL = not contacted yet';
+#EndIf
+
+#IfNotRow2D list_options list_id lists option_id apptconfirm
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'apptconfirm', 'Appointment Confirmation', 1, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('apptconfirm', 'Y', 'Confirmed', 10, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('apptconfirm', 'N', 'Not confirmed', 20, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('apptconfirm', 'N/A', 'No answer', 30, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('apptconfirm', 'L/M', 'Left message', 40, 0, 1);
+#EndIf

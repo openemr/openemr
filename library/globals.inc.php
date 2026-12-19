@@ -1121,6 +1121,21 @@ $GLOBALS_METADATA = [
         ],
 
     ],
+
+    // UI/UX Enhancements Tab
+    //
+    // Switches for screen features a practice may turn on or off, such as changes that have not
+    // had clinical safety review yet.
+    'UI/UX Enhancements' => [
+
+        'gbl_appt_confirmation' => [
+            xl('Appointment Confirmation'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Record whether each patient confirmed their appointment (the Appointment Confirmation list: Confirmed, Not confirmed, No answer, Left message), in the appointment dialog and the calendar\'s hover box. Moving an appointment to another date clears it.')
+        ],
+
+    ],
     // Report Tab
     //
     'Report' => [

@@ -352,6 +352,27 @@ final class CalendarHoverCardTest extends TestCase
         $this->assertArrayNotHasKey('change', $cards->forEvent(self::appointment(['recurrtype' => '1']), self::SHOWN));
     }
 
+    public function testAConfirmationIsALineWhileThePracticeTracksThem(): void
+    {
+        $cards = new CalendarHoverCard(self::STATUSES, false);
+        $entry = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 2, 1);
+        $confirmed = self::appointment(['hover_confirmation' => 'L/M', 'hover_confirmation_text' => 'L/M – Left message']);
+        $notContacted = self::appointment(['hover_confirmation' => '', 'hover_confirmation_text' => '']);
+
+        $card = $cards->forEvent($confirmed, self::SHOWN);
+        $this->assertSame('L/M – Left message', $card['fields']['confirmation'] ?? null);
+        $this->assertSame('L/M', $card['change']['confirmation'] ?? null);
+        $listCard = $cards->forVisitListPatient($confirmed, $entry, 'List', self::SHOWN);
+        $this->assertSame('L/M – Left message', $listCard['fields']['confirmation'] ?? null);
+        $this->assertSame('L/M', $listCard['change']['confirmation'] ?? null);
+        // Not contacted yet: no line to read, but one to change.
+        $card = $cards->forEvent($notContacted, self::SHOWN);
+        $this->assertArrayNotHasKey('confirmation', $card['fields']);
+        $this->assertSame('', $card['change']['confirmation'] ?? null);
+        // Not tracked: neither.
+        $this->assertArrayNotHasKey('confirmation', $cards->forEvent(self::appointment(), self::SHOWN)['change'] ?? []);
+    }
+
     public function testOnlyASinglePatientAppointmentOffersReschedule(): void
     {
         $cards = new CalendarHoverCard(self::STATUSES, false);

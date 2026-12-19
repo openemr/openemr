@@ -7,7 +7,7 @@
  *
  * The dialog's event carries its whole form; this one carries the appointment as it now is,
  * under the calendar table's column names (pc_eid, pc_pid, pc_catid, pc_aid, pc_facility,
- * pc_eventDate, pc_startTime, pc_apptstatus).
+ * pc_eventDate, pc_startTime, pc_apptstatus, and pc_confirmation, NULL when not contacted yet).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -49,6 +49,7 @@ final readonly class AppointmentSetNotice
             'pc_eventDate' => $appointment->date->format('Y-m-d'),
             'pc_startTime' => $appointment->startTime,
             'pc_apptstatus' => $appointment->status,
+            'pc_confirmation' => $appointment->confirmation === '' ? null : $appointment->confirmation,
         ]);
         $event->eid = $appointment->eventId;
         $this->events->dispatch($event, AppointmentSetEvent::EVENT_HANDLE);

@@ -280,6 +280,17 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['stop 60 1> visitList'], $this->store->moves);
     }
 
+    public function testAConfirmationCanBeSetAndCleared(): void
+    {
+        $set = $this->endpoint()->respond(self::postChange(['field' => 'confirmation', 'expect' => '', 'value' => 'L/M']));
+        $this->store = FakeRescheduleStore::single(confirmation: 'L/M');
+        $cleared = $this->endpoint()->respond(self::postChange(['field' => 'confirmation', 'expect' => 'L/M', 'value' => '']));
+
+        $this->assertSame(Response::HTTP_OK, $set->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $cleared->getStatusCode());
+        $this->assertSame(['confirmation 60 L/M>'], $this->store->moves);
+    }
+
     public function testAPatientTheListHasNotNumberedGetsAPlace(): void
     {
         $this->store = FakeRescheduleStore::single(onVisitList: true);

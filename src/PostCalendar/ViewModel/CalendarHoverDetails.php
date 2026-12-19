@@ -2,9 +2,9 @@
 
 /**
  * Adds to the calendar's events what their hover boxes show and the calendar's own query does
- * not load: the patient's phones and the Flow Board room. Two queries for the whole view, one by
- * appointment and one by patient, rather than one per event. An event the viewer may only see as
- * busy (busy_only) gets neither.
+ * not load: the patient's phones, the Flow Board room and the appointment's confirmation. A few
+ * queries for the whole view (by appointment, by patient, and the confirmation list) rather than
+ * one per event. An event the viewer may only see as busy (busy_only) gets none of them.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -18,25 +18,33 @@ declare(strict_types=1);
 namespace OpenEMR\PostCalendar\ViewModel;
 
 use Closure;
+use OpenEMR\Appointment\Confirmation\ConfirmationLabel;
 use OpenEMR\Common\Database\QueryUtils;
 
 final readonly class CalendarHoverDetails
 {
-    /** @var Closure(string, list<int>): list<array<mixed>> */
+    /** @var Closure(string, list<int|string>): list<array<mixed>> */
     private Closure $fetchRecords;
 
     /** @var Closure(string): string */
     private Closure $translate;
 
     /**
-     * @param callable(string, list<int>): list<array<mixed>>|null $fetchRecords runs a query with its binds
+     * @param callable(string, list<int|string>): list<array<mixed>>|null $fetchRecords runs a query with its binds
      * @param callable(string): string|null                        $translate    turns a list title into the user's language
      * @param bool $withPatientDetails whether the user may see patients' demographics (patients/demo):
      *                                 without it, no phones are loaded and each event's date of
      *                                 birth, age and address are taken out, so neither the box nor
      *                                 the tooltip shows them
+     * @param bool $withConfirmations  whether confirmations are recorded (gbl_appt_confirmation):
+     *                                 without it no event gets one, so the box has no such line
      */
-    public function __construct(?callable $fetchRecords = null, ?callable $translate = null, private bool $withPatientDetails = true)
+    public function __construct(
+        ?callable $fetchRecords = null,
+        ?callable $translate = null,
+        private bool $withPatientDetails = true,
+        private bool $withConfirmations = false,
+    )
     {
         $this->fetchRecords = $fetchRecords === null
             ? static fn(string $sql, array $binds): array => QueryUtils::fetchRecords($sql, $binds)
@@ -46,7 +54,10 @@ final readonly class CalendarHoverDetails
 
     /**
      * The same events, each with hover_room, hover_phone_cell and hover_phone_home where known,
-     * and without patient details the user may not see (see the constructor).
+     * and without patient details the user may not see (see the constructor). A patient's
+     * appointment also gets hover_confirmation (the code, '' when not contacted yet) and
+     * hover_confirmation_text (code and name) while confirmations are recorded and the list has
+     * an option in use, or the appointment has one: the box then offers the line.
      *
      * @param array<string, list<array<string, mixed>>> $eventsByDate the calendar's events by date
      * @return array<string, list<array<string, mixed>>>
@@ -75,6 +86,10 @@ final readonly class CalendarHoverDetails
         }
 
         $rooms = $eventIds === [] ? [] : $this->rooms(array_values($eventIds));
+        $confirming = $this->withConfirmations && $patientIds !== [];
+        $confirmations = $confirming ? $this->confirmations(array_values($eventIds)) : [];
+        // The list's options in use, by code: none means the practice doesn't track it.
+        $choices = $confirming ? $this->confirmationChoices() : [];
         $phones = $patientIds === [] || !$this->withPatientDetails ? [] : $this->phones(array_values($patientIds));
 
         foreach ($eventsByDate as $date => $events) {
@@ -91,6 +106,13 @@ final readonly class CalendarHoverDetails
                     $event['hover_room'] = $rooms[$eventId];
                 }
                 $patientId = self::positiveInt($event['pid'] ?? null);
+                $confirmation = $eventId === null ? '' : ($confirmations[$eventId] ?? '');
+                if ($confirming && $patientId !== null && ($choices !== [] || $confirmation !== '')) {
+                    $event['hover_confirmation'] = $confirmation;
+                    $event['hover_confirmation_text'] = $confirmation === ''
+                        ? ''
+                        : ConfirmationLabel::of($confirmation, $choices[$confirmation] ?? '');
+                }
                 if ($patientId !== null && isset($phones[$patientId])) {
                     $event['hover_phone_cell'] = $phones[$patientId]['cell'];
                     $event['hover_phone_home'] = $phones[$patientId]['home'];
@@ -125,6 +147,53 @@ final readonly class CalendarHoverDetails
             }
         }
         return $rooms;
+    }
+
+    /**
+     * Confirmation codes by appointment, for those that have one.
+     *
+     * @param list<int> $eventIds
+     * @return array<int, string>
+     */
+    private function confirmations(array $eventIds): array
+    {
+        $rows = ($this->fetchRecords)(
+            'SELECT `pc_eid`, `pc_confirmation` FROM `openemr_postcalendar_events`'
+            . " WHERE `pc_confirmation` IS NOT NULL AND `pc_confirmation` <> '' AND `pc_eid` IN ("
+            . self::placeholders($eventIds) . ')',
+            $eventIds
+        );
+        $confirmations = [];
+        foreach ($rows as $row) {
+            $eventId = self::positiveInt($row['pc_eid'] ?? null);
+            $code = $row['pc_confirmation'] ?? null;
+            if ($eventId !== null && is_string($code) && $code !== '') {
+                $confirmations[$eventId] = $code;
+            }
+        }
+        return $confirmations;
+    }
+
+    /**
+     * The confirmation list's options in use: translated titles by code.
+     *
+     * @return array<string, string>
+     */
+    private function confirmationChoices(): array
+    {
+        $rows = ($this->fetchRecords)(
+            'SELECT `option_id`, `title` FROM `list_options` WHERE `list_id` = ? AND `activity` = 1',
+            [ConfirmationLabel::LIST_ID]
+        );
+        $choices = [];
+        foreach ($rows as $row) {
+            $code = $row['option_id'] ?? null;
+            $title = $row['title'] ?? null;
+            if (is_string($code) && $code !== '') {
+                $choices[$code] = is_string($title) ? ($this->translate)($title) : '';
+            }
+        }
+        return $choices;
     }
 
     /**

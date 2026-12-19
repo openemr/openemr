@@ -518,6 +518,22 @@ final class TwigTemplateRenderTest extends TestCase
             'body_class'              => '',
         ];
 
+        // A code no longer in the list stays as itself, and names that need escaping.
+        yield 'calendar add_edit_event confirmation field' => [
+            'calendar/add_edit_event/confirmation_field.html.twig',
+            [
+                'field'   => 'form_confirmation',
+                'current' => 'L/M',
+                'choices' => [
+                    ['value' => '', 'label' => 'Not contacted'],
+                    ['value' => 'Y', 'label' => 'Y – Confirmed'],
+                    ['value' => 'L/M', 'label' => 'L/M – Left message'],
+                    ['value' => 'X"<', 'label' => 'X"< & old'],
+                ],
+            ],
+            $fixtureDir . '/calendar-add-edit-event-confirmation-field.html',
+        ];
+
         yield 'calendar month-screen empty' => [
             'calendar/default/views/month/ajax_template.html.twig',
             array_merge($screenCommon, [
