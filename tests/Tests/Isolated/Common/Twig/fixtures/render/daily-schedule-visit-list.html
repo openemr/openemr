@@ -7,7 +7,7 @@
 </head>
 <body>
         <div id="container_div" class="container-fluid">
-                <div class="container-fluid daily-schedule" data-webroot="/openemr"
+                <div class="container-fluid daily-schedule" data-oe-schedule data-webroot="/openemr"
     data-text-refused="This appointment can`t be changed here. Open it to change it."
     data-text-failed="The change was not saved. The schedule will now reload."
     data-text-anyway="Save it anyway?"
@@ -20,7 +20,7 @@
                                             </span>
                 </div>
                 <div class="daily-schedule-date-corner">
-                    <button type="button" class="btn btn-secondary btn-sm d-print-none daily-schedule-print">
+                    <button type="button" class="btn btn-secondary btn-sm d-print-none daily-schedule-print" data-oe-print>
                         <i class="fa fa-print" aria-hidden="true"></i> Print
                     </button>
                     <span class="daily-schedule-date">2026-03-09</span>
@@ -37,14 +37,14 @@
                             <th scope="col">Status</th>
                         </tr>
                     </thead>
-                                                                                                <tbody class="daily-schedule-patient-group" data-eid="1" data-date="2026-03-09" data-status-color="#FFDDDD">
+                                                                                                <tbody class="daily-schedule-patient-group" data-oe-appointment="1" data-oe-date="2026-03-09" data-oe-status-color="#FFDDDD">
         <tr>
             <td class="daily-schedule-when">
-                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" title="Open the appointment">8:30 AM</button>
+                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="Open the appointment">8:30 AM</button>
             </td>
             <td>
                 <div class="daily-schedule-name-line">
-                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-pid="10" title="Open the patient">Doe&lt;script&gt;, Jane</button>
+                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="10" title="Open the patient">Doe&lt;script&gt;, Jane</button>
                                             <span class="daily-schedule-age">75 yo</span>
                                     </div>
             </td>
@@ -53,10 +53,10 @@
                             </td>
             <td>
                 c: 555-0101            </td>
-            <td><button type="button" class="daily-schedule-change" data-field="category" aria-label="Change category: Office Visit">
+            <td><button type="button" class="daily-schedule-change" data-oe-edit="category" aria-label="Change category: Office Visit">
             <span>Office Visit</span><i class="fa fa-pen" aria-hidden="true"></i>
         </button></td>
-            <td><button type="button" class="daily-schedule-change" data-field="status" aria-label="Change status: Arrived">
+            <td><button type="button" class="daily-schedule-change" data-oe-edit="status" aria-label="Change status: Arrived">
             <span>Arrived</span><i class="fa fa-pen" aria-hidden="true"></i>
         </button></td>
         </tr>
@@ -78,7 +78,7 @@
             <td>
                                     Medicare &lt;Part B&gt;: MA001
                             </td>
-            <td class="daily-schedule-comment"><button type="button" class="daily-schedule-change" data-field="comment" aria-label="Change comment: &lt;img src=x onerror=alert(1)&gt;">
+            <td class="daily-schedule-comment"><button type="button" class="daily-schedule-change" data-oe-edit="comment" aria-label="Change comment: &lt;img src=x onerror=alert(1)&gt;">
             <span>&lt;img src=x onerror=alert(1)&gt;</span><i class="fa fa-pen" aria-hidden="true"></i>
         </button></td>
             <td></td>
@@ -93,14 +93,14 @@
                                         2 patients                                    </th>
                                 </tr>
                             </tbody>
-                                                                                    <tbody class="daily-schedule-patient-group daily-schedule-draggable" data-eid="2" data-date="2026-03-09" data-status-color="#FFDDDD" draggable="true" data-list="50" data-order="1">
+                                                                                    <tbody class="daily-schedule-patient-group" data-oe-appointment="2" data-oe-date="2026-03-09" data-oe-status-color="#FFDDDD" data-oe-drag="50" data-oe-order="1">
         <tr>
             <td class="daily-schedule-when">
-                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" title="Open the appointment">#1</button>
+                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="Open the appointment">#1</button>
             </td>
             <td>
                 <div class="daily-schedule-name-line">
-                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-pid="20" title="Open the patient">Roe, Jane</button>
+                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="20" title="Open the patient">Roe, Jane</button>
                                             <span class="daily-schedule-age">75 yo</span>
                                     </div>
             </td>
@@ -109,10 +109,10 @@
                             </td>
             <td>
                 c: 555-0101            </td>
-            <td><button type="button" class="daily-schedule-change" data-field="category" aria-label="Change category: Office Visit">
+            <td><button type="button" class="daily-schedule-change" data-oe-edit="category" aria-label="Change category: Office Visit">
             <span>Office Visit</span><i class="fa fa-pen" aria-hidden="true"></i>
         </button></td>
-            <td><button type="button" class="daily-schedule-change" data-field="status" aria-label="Change status: Arrived">
+            <td><button type="button" class="daily-schedule-change" data-oe-edit="status" aria-label="Change status: Arrived">
             <span>Arrived</span><i class="fa fa-pen" aria-hidden="true"></i>
         </button></td>
         </tr>
@@ -134,7 +134,7 @@
             <td>
                                     Medicare &lt;Part B&gt;: MA001
                             </td>
-            <td class="daily-schedule-comment"><button type="button" class="daily-schedule-change" data-field="comment" aria-label="Change comment: ">
+            <td class="daily-schedule-comment"><button type="button" class="daily-schedule-change" data-oe-edit="comment" aria-label="Change comment: ">
             <span></span><i class="fa fa-pen" aria-hidden="true"></i>
         </button></td>
             <td></td>
@@ -142,14 +142,14 @@
         </tr>
     </tbody>
 
-                                                                                    <tbody class="daily-schedule-patient-group daily-schedule-draggable" data-eid="3" data-date="2026-03-09" data-status-color="#FFDDDD" draggable="true" data-list="50" data-order="2">
+                                                                                    <tbody class="daily-schedule-patient-group" data-oe-appointment="3" data-oe-date="2026-03-09" data-oe-status-color="#FFDDDD" data-oe-drag="50" data-oe-order="2">
         <tr>
             <td class="daily-schedule-when">
-                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" title="Open the appointment">#2</button>
+                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="Open the appointment">#2</button>
             </td>
             <td>
                 <div class="daily-schedule-name-line">
-                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-pid="30" title="Open the patient">Poe, Jane</button>
+                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="30" title="Open the patient">Poe, Jane</button>
                                             <span class="daily-schedule-age">75 yo</span>
                                     </div>
             </td>
@@ -158,10 +158,10 @@
                             </td>
             <td>
                 c: 555-0101            </td>
-            <td><button type="button" class="daily-schedule-change" data-field="category" aria-label="Change category: Office Visit">
+            <td><button type="button" class="daily-schedule-change" data-oe-edit="category" aria-label="Change category: Office Visit">
             <span>Office Visit</span><i class="fa fa-pen" aria-hidden="true"></i>
         </button></td>
-            <td><button type="button" class="daily-schedule-change" data-field="status" aria-label="Change status: Arrived">
+            <td><button type="button" class="daily-schedule-change" data-oe-edit="status" aria-label="Change status: Arrived">
             <span>Arrived</span><i class="fa fa-pen" aria-hidden="true"></i>
         </button></td>
         </tr>
@@ -183,7 +183,7 @@
             <td>
                                     Medicare &lt;Part B&gt;: MA001
                             </td>
-            <td class="daily-schedule-comment"><button type="button" class="daily-schedule-change" data-field="comment" aria-label="Change comment: ">
+            <td class="daily-schedule-comment"><button type="button" class="daily-schedule-change" data-oe-edit="comment" aria-label="Change comment: ">
             <span></span><i class="fa fa-pen" aria-hidden="true"></i>
         </button></td>
             <td></td>

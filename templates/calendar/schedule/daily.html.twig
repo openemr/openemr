@@ -11,6 +11,10 @@
  #   category, status or comment in place, and drags a Visit List patient to another place on its
  #   list (public/js/calendar-schedule/daily-schedule.js saves each as the calendar's hover box does).
  #
+ # The script finds what to wire up by data-oe-* attributes only (listed in its header); the
+ # classes are for the stylesheet. A template that renders the same data keeps the same behavior
+ # by writing the same attributes.
+ #
  # It receives only `schedule`, plain arrays from ScheduleDataset::toArray() (see that class for
  # the keys and its version number). Names, comments and addresses are typed by people, and
  # autoescape is off in OpenEMR, so every value is escaped where it is printed.
@@ -33,7 +37,7 @@
    box) in place when the user may change appointments, plain text otherwise. #}
 {% macro changeable(field, changeLabel, value, mayEdit) %}
     {%- if mayEdit -%}
-        <button type="button" class="daily-schedule-change" data-field="{{ field|attr }}" aria-label="{{ changeLabel|attr }}: {{ value|attr }}">
+        <button type="button" class="daily-schedule-change" data-oe-edit="{{ field|attr }}" aria-label="{{ changeLabel|attr }}: {{ value|attr }}">
             <span>{{ value|text }}</span><i class="fa fa-pen" aria-hidden="true"></i>
         </button>
     {%- else -%}
@@ -49,11 +53,11 @@
     {% set details = patient.details %}
     {% set onList = listId is not null %}
     {% set draggable = onList and mayEdit and appointment.order is not null %}
-    <tbody class="daily-schedule-patient-group{{ draggable ? ' daily-schedule-draggable' : '' }}" data-eid="{{ appointment.eventId|attr }}" data-date="{{ appointment.date|attr }}" data-status-color="{{ appointment.status.color|attr }}"
-        {%- if draggable %} draggable="true" data-list="{{ listId|attr }}" data-order="{{ appointment.order|attr }}"{% endif %}>
+    <tbody class="daily-schedule-patient-group" data-oe-appointment="{{ appointment.eventId|attr }}" data-oe-date="{{ appointment.date|attr }}" data-oe-status-color="{{ appointment.status.color|attr }}"
+        {%- if draggable %} data-oe-drag="{{ listId|attr }}" data-oe-order="{{ appointment.order|attr }}"{% endif %}>
         <tr>
             <td class="daily-schedule-when">
-                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" title="{{ 'Open the appointment'|xla }}">
+                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="{{ 'Open the appointment'|xla }}">
                     {%- if onList -%}
                         #{{ appointment.order is null ? '?' : appointment.order|text }}
                     {%- else -%}
@@ -63,7 +67,7 @@
             </td>
             <td>
                 <div class="daily-schedule-name-line">
-                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-pid="{{ patient.pid|attr }}" title="{{ 'Open the patient'|xla }}">{{ patient.name|text }}</button>
+                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="{{ patient.pid|attr }}" title="{{ 'Open the patient'|xla }}">{{ patient.name|text }}</button>
                     {% if details is not null and details.age is not null %}
                         <span class="daily-schedule-age">{{ '%s yo'|xl|format(details.age)|text }}</span>
                     {% endif %}
@@ -113,7 +117,7 @@
 
 {% block content %}
 {% set columns = 6 %}
-<div class="container-fluid daily-schedule" data-webroot="{{ webroot|attr }}"
+<div class="container-fluid daily-schedule" data-oe-schedule data-webroot="{{ webroot|attr }}"
     data-text-refused="{{ 'This appointment can\'t be changed here. Open it to change it.'|xla }}"
     data-text-failed="{{ 'The change was not saved. The schedule will now reload.'|xla }}"
     data-text-anyway="{{ 'Save it anyway?'|xla }}"
@@ -132,7 +136,7 @@
                     </span>
                 </div>
                 <div class="daily-schedule-date-corner">
-                    <button type="button" class="btn btn-secondary btn-sm d-print-none daily-schedule-print">
+                    <button type="button" class="btn btn-secondary btn-sm d-print-none daily-schedule-print" data-oe-print>
                         <i class="fa fa-print" aria-hidden="true"></i> {{ 'Print'|xlt }}
                     </button>
                     <span class="daily-schedule-date">{{ day.date|shortDate|text }}</span>

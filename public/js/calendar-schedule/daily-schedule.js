@@ -9,6 +9,18 @@
  * one the hover box uses). The schedule reloads after the dialog closes or a change is saved, so
  * a change shows at once.
  *
+ * The script finds what to wire up by these attributes only, never by class, so any template
+ * that writes them gets the same behavior (classes are for the stylesheet):
+ *   data-oe-schedule                 the schedule; it also carries data-webroot and data-text-*
+ *   data-oe-appointment="pc_eid"     one appointment's lines, with data-oe-date (Y-m-d) and
+ *                                    data-oe-status-color (its lines' background)
+ *   data-oe-open="appointment"       opens the appointment dialog (inside an appointment)
+ *   data-oe-open="patient"           opens the patient in data-oe-pid
+ *   data-oe-edit="field"             changes the field in place: category, status or comment
+ *   data-oe-drag="list pc_eid"       on an appointment: a Visit List patient that drags to another
+ *                                    place on that list, with data-oe-order (its Order #)
+ *   data-oe-print                    prints the page
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    David Eschelbacher <psoas@tampabay.rr.com>
@@ -132,13 +144,13 @@ export function saveChange(ctx, fields) {
  * comment a text box. Picking a choice saves it; the text box saves on Enter or when it is left.
  * Escape (or leaving an unchanged one) puts the button back.
  *
- * @param {HTMLButtonElement} button the value's button (data-field: category, status or comment)
+ * @param {HTMLButtonElement} button the value's button (data-oe-edit: category, status or comment)
  * @param {string} eventId the appointment's pc_eid
  * @param {object} ctx {win, webroot, text: {refused, failed, anyway, tooLong}}
  */
 export function editInPlace(button, eventId, ctx) {
     const { win, webroot, text } = ctx;
-    const field = button.dataset.field || '';
+    const field = button.dataset.oeEdit || '';
     const doc = button.ownerDocument;
     const typed = field === 'comment';
     postChange(win, webroot, { eid: eventId, field, options: '1' }).then((answer) => {
@@ -253,18 +265,19 @@ export function setUpVisitListDrag(root, ctx) {
         root.querySelectorAll('.' + marks.join(', .')).forEach((group) => group.classList.remove(...marks));
     };
     const placeOn = (group) => {
-        if (!dragged || group === dragged || group.dataset.list !== dragged.dataset.list) {
+        if (!dragged || group === dragged || group.dataset.oeDrag !== dragged.dataset.oeDrag) {
             return null;
         }
-        return dropPlace(Number(dragged.dataset.order), Number(group.dataset.order));
+        return dropPlace(Number(dragged.dataset.oeOrder), Number(group.dataset.oeOrder));
     };
-    root.querySelectorAll('.daily-schedule-draggable').forEach((group) => {
+    root.querySelectorAll('[data-oe-appointment][data-oe-drag]').forEach((group) => {
+        group.setAttribute('draggable', 'true');
         group.addEventListener('dragstart', (event) => {
             dragged = group;
             group.classList.add('daily-schedule-dragging');
             if (event.dataTransfer) {
                 event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', group.dataset.eid || '');
+                event.dataTransfer.setData('text/plain', group.dataset.oeAppointment || '');
             }
         });
         group.addEventListener('dragend', () => {
@@ -302,7 +315,7 @@ export function setUpVisitListDrag(root, ctx) {
             source.classList.remove('daily-schedule-dragging');
             dragged = null;
             saveChange(ctx, {
-                eid: source.dataset.eid || '', field: 'order', expect: source.dataset.order || '', value: String(place.position),
+                eid: source.dataset.oeAppointment || '', field: 'order', expect: source.dataset.oeOrder || '', value: String(place.position),
             });
         });
     });
@@ -315,7 +328,7 @@ export function setUpVisitListDrag(root, ctx) {
  * @param {Window} win its window
  */
 export function initDailySchedule(doc, win) {
-    const root = doc.querySelector('.daily-schedule');
+    const root = doc.querySelector('[data-oe-schedule]');
     if (!root) {
         return;
     }
@@ -323,10 +336,10 @@ export function initDailySchedule(doc, win) {
 
     // The color comes from the appointment status list; CalendarRenderDataBuilder::sanitizeCssColor()
     // already dropped anything that isn't a plain CSS color.
-    root.querySelectorAll('.daily-schedule-patient-group[data-status-color]').forEach((group) => {
-        if (group.dataset.statusColor) {
+    root.querySelectorAll('[data-oe-appointment][data-oe-status-color]').forEach((group) => {
+        if (group.dataset.oeStatusColor) {
             group.querySelectorAll('tr').forEach((row) => {
-                row.style.backgroundColor = group.dataset.statusColor;
+                row.style.backgroundColor = group.dataset.oeStatusColor;
             });
         }
     });
@@ -339,7 +352,7 @@ export function initDailySchedule(doc, win) {
             win.top.restoreSession();
         }
         win.dlgopen(
-            appointmentUrl(webroot, group.dataset.eid || '', group.dataset.date || ''),
+            appointmentUrl(webroot, group.dataset.oeAppointment || '', group.dataset.oeDate || ''),
             '_blank',
             780,
             650,
@@ -354,27 +367,27 @@ export function initDailySchedule(doc, win) {
         anyway: root.dataset.textAnyway || '',
         tooLong: root.dataset.textTooLong || '',
     };
-    root.querySelectorAll('.daily-schedule-patient-group').forEach((group) => {
-        group.querySelectorAll('.daily-schedule-appointment').forEach((button) => {
+    root.querySelectorAll('[data-oe-appointment]').forEach((group) => {
+        group.querySelectorAll('[data-oe-open="appointment"]').forEach((button) => {
             button.addEventListener('click', () => openAppointment(group));
         });
-        group.querySelectorAll('.daily-schedule-change').forEach((button) => {
-            button.addEventListener('click', () => editInPlace(button, group.dataset.eid || '', { win, webroot, text }));
+        group.querySelectorAll('[data-oe-edit]').forEach((button) => {
+            button.addEventListener('click', () => editInPlace(button, group.dataset.oeAppointment || '', { win, webroot, text }));
         });
         // As on the calendar, a double-click opens the appointment; the name and the values that
         // change in place keep their own clicks.
         group.addEventListener('dblclick', (event) => {
             const target = event.target instanceof Element ? event.target : null;
-            if (!target || !target.closest('.daily-schedule-patient, .daily-schedule-change, .daily-schedule-choices, .daily-schedule-comment-input')) {
+            if (!target || !target.closest('[data-oe-open], [data-oe-edit], .daily-schedule-choices, .daily-schedule-comment-input')) {
                 openAppointment(group);
             }
         });
     });
     setUpVisitListDrag(root, { win, webroot, text });
-    root.querySelectorAll('.daily-schedule-patient').forEach((button) => {
-        button.addEventListener('click', () => openPatient(webroot, button.dataset.pid || '', win));
+    root.querySelectorAll('[data-oe-open="patient"]').forEach((button) => {
+        button.addEventListener('click', () => openPatient(webroot, button.dataset.oePid || '', win));
     });
-    root.querySelectorAll('.daily-schedule-print').forEach((button) => {
+    root.querySelectorAll('[data-oe-print]').forEach((button) => {
         button.addEventListener('click', () => win.print());
     });
 }

@@ -144,7 +144,7 @@
   }
 
   // The comment's button fills its cell, so an empty comment still shows the pen.
-  .daily-schedule-change[data-field='comment'] {
+  .daily-schedule-change[data-oe-edit='comment'] {
     display: flex;
     justify-content: space-between;
     min-height: 1.35em;
@@ -162,7 +162,7 @@
   }
 
   // A Visit List patient drags to another place on its list; a line shows where it will land.
-  .daily-schedule-draggable {
+  [data-oe-drag] {
     cursor: grab;
   }
 

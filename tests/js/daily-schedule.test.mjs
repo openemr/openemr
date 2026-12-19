@@ -24,20 +24,20 @@ import {
 
 function page() {
     document.body.innerHTML = `
-        <div class="daily-schedule" data-webroot="/oe">
+        <div data-oe-schedule data-webroot="/oe">
             <table>
-                <tbody class="daily-schedule-patient-group" data-eid="5" data-date="2026-03-09" data-status-color="#FFDDDD">
+                <tbody data-oe-appointment="5" data-oe-date="2026-03-09" data-oe-status-color="#FFDDDD">
                     <tr>
-                        <td><button class="daily-schedule-patient" data-pid="10">Doe, Jane</button></td>
-                        <td><button class="daily-schedule-appointment">Office Visit</button></td>
+                        <td><button data-oe-open="patient" data-oe-pid="10">Doe, Jane</button></td>
+                        <td><button data-oe-open="appointment">Office Visit</button></td>
                     </tr>
                     <tr><td class="second">Apt 2</td><td></td></tr>
                 </tbody>
-                <tbody class="daily-schedule-patient-group" data-eid="6" data-date="2026-03-09" data-status-color="">
+                <tbody data-oe-appointment="6" data-oe-date="2026-03-09" data-oe-status-color="">
                     <tr><td></td></tr>
                 </tbody>
             </table>
-            <button class="daily-schedule-print">Print</button>
+            <button data-oe-print>Print</button>
         </div>`;
 }
 
@@ -82,13 +82,13 @@ describe('daily schedule', () => {
         };
         initDailySchedule(document, win);
 
-        const groups = document.querySelectorAll('.daily-schedule-patient-group');
+        const groups = document.querySelectorAll('[data-oe-appointment]');
         groups[0].querySelectorAll('tr').forEach((row) => {
             expect(row.style.backgroundColor).toBe('rgb(255, 221, 221)');
         });
         expect(groups[1].querySelector('tr').style.backgroundColor).toBe('');
 
-        document.querySelector('.daily-schedule-appointment').click();
+        document.querySelector('[data-oe-open="appointment"]').click();
         expect(win.dlgopen.mock.calls[0][0]).toBe('/oe/interface/main/calendar/add_edit_event.php?date=20260309&eid=5&prov=0');
         expect(win.dlgopen.mock.calls[0][6]).toEqual({ onClosed: 'dailyScheduleReload' });
         win.dailyScheduleReload();
@@ -96,13 +96,13 @@ describe('daily schedule', () => {
 
         document.querySelector('.second').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
         expect(win.dlgopen).toHaveBeenCalledTimes(2);
-        document.querySelector('.daily-schedule-patient').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        document.querySelector('[data-oe-open="patient"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
         expect(win.dlgopen).toHaveBeenCalledTimes(2);
 
-        document.querySelector('.daily-schedule-patient').click();
+        document.querySelector('[data-oe-open="patient"]').click();
         expect(win.top.navigateTab.mock.calls[0][0]).toContain('set_pid=10');
 
-        document.querySelector('.daily-schedule-print').click();
+        document.querySelector('[data-oe-print]').click();
         expect(win.print).toHaveBeenCalled();
     });
 
@@ -112,7 +112,7 @@ describe('daily schedule', () => {
     });
 
     test('a status changes in place: its choices, then the pick saved and the page reloaded', async () => {
-        document.body.innerHTML = '<td><button class="daily-schedule-change" data-field="status" aria-label="Change status: None">None</button></td>';
+        document.body.innerHTML = '<td><button data-oe-edit="status" aria-label="Change status: None">None</button></td>';
         const answers = [
             { current: '-', options: [{ value: '-', label: '- None' }, { value: '@', label: '@ Arrived' }] },
             { saved: true },
@@ -143,7 +143,7 @@ describe('daily schedule', () => {
     });
 
     test('Escape puts the value back without saving', async () => {
-        document.body.innerHTML = '<td><button class="daily-schedule-change" data-field="category">Office Visit</button></td>';
+        document.body.innerHTML = '<td><button data-oe-edit="category">Office Visit</button></td>';
         const win = {
             top: {},
             fetch: jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ current: '5', options: [{ value: '5', label: 'Office Visit' }] }) })),
@@ -159,7 +159,7 @@ describe('daily schedule', () => {
     });
 
     test('a comment changes in a text box: Enter saves it, sent as typed', async () => {
-        document.body.innerHTML = '<table><tbody draggable="true"><tr><td><button class="daily-schedule-change" data-field="comment">old</button></td></tr></tbody></table>';
+        document.body.innerHTML = '<table><tbody draggable="true"><tr><td><button data-oe-edit="comment">old</button></td></tr></tbody></table>';
         const answers = [{ current: 'old', options: [] }, { saved: true }];
         const win = {
             top: {},
@@ -183,7 +183,7 @@ describe('daily schedule', () => {
     });
 
     test('an unchanged comment puts the button back when the box is left', async () => {
-        document.body.innerHTML = '<table><tbody draggable="true"><tr><td><button class="daily-schedule-change" data-field="comment"></button></td></tr></tbody></table>';
+        document.body.innerHTML = '<table><tbody draggable="true"><tr><td><button data-oe-edit="comment"></button></td></tr></tbody></table>';
         const win = {
             top: {},
             fetch: jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ current: '', options: [] }) })),
@@ -199,7 +199,7 @@ describe('daily schedule', () => {
     });
 
     test('a too-long comment says so', async () => {
-        document.body.innerHTML = '<td><button class="daily-schedule-change" data-field="comment">x</button></td>';
+        document.body.innerHTML = '<td><button data-oe-edit="comment">x</button></td>';
         const answers = [{ current: 'x', options: [] }, { saved: false, reason: 'too_long' }];
         const win = {
             top: {},
@@ -224,11 +224,11 @@ describe('daily schedule', () => {
     });
 
     test('dragging a Visit List patient onto another on its list saves its new Order #', async () => {
-        document.body.innerHTML = `<div class="daily-schedule"><table>
-            <tbody class="daily-schedule-draggable" draggable="true" data-eid="11" data-list="100" data-order="1"><tr><td>a</td></tr></tbody>
-            <tbody class="daily-schedule-draggable" draggable="true" data-eid="12" data-list="100" data-order="2"><tr><td>b</td></tr></tbody>
-            <tbody class="daily-schedule-draggable" draggable="true" data-eid="13" data-list="100" data-order="3"><tr><td>c</td></tr></tbody>
-            <tbody class="daily-schedule-draggable" draggable="true" data-eid="21" data-list="200" data-order="1"><tr><td>d</td></tr></tbody>
+        document.body.innerHTML = `<div data-oe-schedule><table>
+            <tbody data-oe-appointment="11" data-oe-drag="100" data-oe-order="1"><tr><td>a</td></tr></tbody>
+            <tbody data-oe-appointment="12" data-oe-drag="100" data-oe-order="2"><tr><td>b</td></tr></tbody>
+            <tbody data-oe-appointment="13" data-oe-drag="100" data-oe-order="3"><tr><td>c</td></tr></tbody>
+            <tbody data-oe-appointment="21" data-oe-drag="200" data-oe-order="1"><tr><td>d</td></tr></tbody>
         </table></div>`;
         const win = {
             top: {},
@@ -236,9 +236,10 @@ describe('daily schedule', () => {
             location: { reload: jest.fn() },
             alert: jest.fn(),
         };
-        const root = document.querySelector('.daily-schedule');
+        const root = document.querySelector('[data-oe-schedule]');
         setUpVisitListDrag(root, { win, webroot: '', text: { failed: 'f', anyway: 'a' } });
         const [first, , third, other] = root.querySelectorAll('tbody');
+        expect(third.getAttribute('draggable')).toBe('true');
         const fire = (target, type) => {
             const event = new Event(type, { bubbles: true, cancelable: true });
             target.dispatchEvent(event);
