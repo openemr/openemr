@@ -42,12 +42,10 @@
 
 namespace OpenEMR\Billing\BillingProcessor;
 
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Events\Billing\ProfessionalClaimRenderEvent;
 
 class BillingProcessor
 {
@@ -152,34 +150,17 @@ class BillingProcessor
         // Go through each claim and process it while organizing them into batches.
         // Each claim's statements are audited against its own patient, not the
         // chart open in the session.
-        $process = static function () use ($processingTask, $claims): void {
-            $auditLogger = EventAuditLogger::getInstance();
-            try {
-                foreach ($claims as $claim) {
-                    $pid = $claim->getPid();
-                    $auditLogger->setRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
-                    // Call the execute method on the task we created below based on user input
-                    // If the task is generating a file, one of the Generator* file's execute methods is called
-                    $processingTask->execute($claim);
-                }
-            } finally {
-                $auditLogger->setRequestPatientId(null);
+        $auditLogger = EventAuditLogger::getInstance();
+        try {
+            foreach ($claims as $claim) {
+                $pid = $claim->getPid();
+                $auditLogger->setRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
+                // Call the execute method on the task we created below based on user input
+                // If the task is generating a file, one of the Generator* file's execute methods is called
+                $processingTask->execute($claim);
             }
-        };
-        // An extension can decline a later claim by throwing. Earlier claim revisions and
-        // batch-file references must not survive when no batch will be written.
-        if (($processingTask instanceof Tasks\GeneratorX12 || $processingTask instanceof Tasks\GeneratorX12Direct)
-            && OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->hasListeners(ProfessionalClaimRenderEvent::EVENT_NAME)
-        ) {
-            // Reserve the patients before rendering or reading claim versions. Acquire
-            // rows in the same order across batches, but render in the submitted order.
-            if ($processingTask->getAction() === self::VALIDATE_ONLY) {
-                QueryUtils::inOuterTransaction($process);
-            } else {
-                $this->processRevisionBatch($claims, $process);
-            }
-        } else {
-            $process();
+        } finally {
+            $auditLogger->setRequestPatientId(null);
         }
 
         // Call the task's complete method so it can produce it's output
@@ -188,33 +169,6 @@ class BillingProcessor
             'claims' => $claims,
             'post' => $this->post
         ]);
-    }
-
-    /** @param array<BillingClaim> $claims */
-    private function processRevisionBatch(array $claims, callable $process): void
-    {
-        // Scope this to the new transaction. A wait for another batch must not
-        // leave version allocation reading a snapshot taken before that batch committed.
-        if (!QueryUtils::isInTransaction()) {
-            QueryUtils::sqlStatementThrowException('SET TRANSACTION ISOLATION LEVEL READ COMMITTED', [], true);
-        }
-        QueryUtils::inOuterTransaction(static function () use ($claims, $process): void {
-            $patients = [];
-            foreach ($claims as $claim) {
-                $patients[(int) $claim->getPid()] = true;
-            }
-            ksort($patients);
-            $audit = EventAuditLogger::getInstance();
-            try {
-                foreach (array_keys($patients) as $pid) {
-                    $audit->setRequestPatientId($pid);
-                    QueryUtils::querySingleRow('SELECT pid FROM patient_data WHERE pid = ? FOR UPDATE', [$pid]);
-                }
-            } finally {
-                $audit->setRequestPatientId(null);
-            }
-            $process();
-        });
     }
 
     protected function buildProcessingTaskFromPost($post)

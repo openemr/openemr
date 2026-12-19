@@ -113,16 +113,19 @@ class X125010837P
         $HLcount = 0,
         &$edicount = 0,
         &$patSegmentCount = 0,
-        ?string $payerId = null
+        ?string $payerId = null,
+        ?ProfessionalClaimRenderEvent $presentation = null
     ) {
         // removed $HLBillingPayToProvider until it's supported in the generators
         $today = time();
         $out = '';
         $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
-        // Extensions may customize the rendered claim, but the certificate belongs to the service facility.
-        $serviceFacilityClia = $claim->cliaCode();
-        $event = new ProfessionalClaimRenderEvent($claim);
-        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($event, ProfessionalClaimRenderEvent::EVENT_NAME);
+        if ($presentation !== null) {
+            if ($presentation->pid !== (string) $pid || $presentation->encounter !== (string) $encounter || $presentation->payerId !== $payerId) {
+                throw new \LogicException('Presentation belongs to a different claim.');
+            }
+            $presentation->applyTo($claim);
+        }
 
         // Name the claim in the billing log as the HCFA and 837I generators do.
         $claimId = (is_int($pid) || is_string($pid) ? $pid : '') . '-'
@@ -900,15 +903,12 @@ class X125010837P
                 "~\n";
         }
 
-        if (
-            $serviceFacilityClia
-            && ($claim->claimType() === 'MB' || $claim->hasLabService() || $event->isCliaNumberRequested())
-        ) {
-            // REF*X4 carries the service facility's CLIA number in loop 2300.
+        if ($claim->cliaCode() && ($claim->claimType() === 'MB' || $claim->hasLabService() || $presentation?->isCliaNumberRequested())) {
+            // Extensions can request inclusion. The certificate still comes from the service facility.
             ++$edicount;
             $out .= "REF" .     // Clinical Laboratory Improvement Amendment Number
                 "*" . "X4" .
-                "*" . $serviceFacilityClia .
+                "*" . $claim->cliaCode() .
                 "~\n";
         }
 

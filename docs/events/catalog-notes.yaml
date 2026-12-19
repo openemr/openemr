@@ -113,8 +113,8 @@
 
 'OpenEMR\Events\Billing\ProfessionalClaimRenderEvent':
   note: >-
-    Standard and direct 837P generation dispatch this event after loading each claim.
-    Use `getClaim()` for presentation changes to this in-memory claim. Keep the selected payer,
-    subscriber relationship and encounter identity intact so batch grouping stays consistent. A listener can call
-    `requestCliaNumber()` for a payer that requires the service facility's CLIA number. A listener exception aborts the selected batch before file output and rolls back its billing changes.
-    A blank number is omitted. Native Medicare Part B and laboratory rules still apply.
+    Standard and direct 837P generators collect optional presentation values for each selected
+    claim before billing writes. Use the patient, encounter and selected payer identifiers to
+    prepare patient or subscriber display text. Subscriber overrides are keyed by insurance_data.id.
+    requestCliaNumber() requests the service facility's configured certificate. Listener failure
+    during preparation stops the batch before native billing begins.

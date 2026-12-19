@@ -430,7 +430,7 @@ final class X125010837PTest extends TestCase
         $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
     }
 
-    public function testListenerFailureRollsBackEarlierClaimsInBothGenerators(): void
+    public function testListenerFailurePrecedesBillingInBothGenerators(): void
     {
         $second = self::ENC + 1;
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
@@ -468,8 +468,9 @@ final class X125010837PTest extends TestCase
             }
             foreach ([new GeneratorX12(BillingProcessor::NORMAL), new GeneratorX12Direct(BillingProcessor::NORMAL)] as $task) {
                 $calls = 0;
-                $listener = static function () use (&$calls): void {
+                $listener = static function () use (&$calls, $before, $baseline): void {
                     if (++$calls === 2) {
+                        self::assertSame($baseline, $before());
                         throw new \RuntimeException('Synthetic listener failure');
                     }
                 };
@@ -504,31 +505,26 @@ final class X125010837PTest extends TestCase
             'INSERT INTO facility (id, name, domain_identifier, street, city, state, postal_code, facility_npi) SELECT ?, ?, ?, street, city, state, postal_code, facility_npi FROM facility WHERE id = ?',
             [$billingFacility, 'TEST BILLING LOCATION', '99D1234567', self::FACILITY]
         );
-        $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
-        $listener = static function (ProfessionalClaimRenderEvent $event): void {
-            $claim = $event->getClaim();
-            self::assertIsArray($claim->payers);
-            self::assertIsArray($claim->payers[0]);
-            self::assertIsArray($claim->payers[0]['data']);
-            $claim->payers[0]['data']['subscriber_fname'] = 'JANET';
-            self::assertIsArray($claim->facility);
-            $claim->facility['domain_identifier'] = 'LISTENER';
-            $event->requestCliaNumber();
-        };
-
-        $dispatcher->addListener(ProfessionalClaimRenderEvent::EVENT_NAME, $listener);
+        $policyId = QueryUtils::fetchSingleValue(
+            "SELECT id FROM insurance_data WHERE pid = ? AND type = 'primary'",
+            'id',
+            [self::PID]
+        );
+        $presentation = new ProfessionalClaimRenderEvent((string) self::PID, (string) self::ENC, null);
+        $presentation->setSubscriberText((int) $policyId, 'subscriber_fname', 'JANET');
+        $presentation->requestCliaNumber();
         try {
             QueryUtils::sqlStatementThrowException(
                 'UPDATE form_encounter SET billing_facility = ? WHERE pid = ? AND encounter = ?',
                 [$billingFacility, self::PID, self::ENC]
             );
-            [$segments, $count] = $this->generate();
+            [$segments, $count] = $this->generate(presentation: $presentation);
             $this->assertTransactionIsWellFormed($segments, $count);
             $this->assertSame('JANET', $this->elements($segments, 'NM1*IL')[0][4]);
             $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
 
             $this->setTheFacilitysCliaNumber('');
-            [$segments, $count] = $this->generate();
+            [$segments, $count] = $this->generate(presentation: $presentation);
             $this->assertTransactionIsWellFormed($segments, $count);
             $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
         } finally {
@@ -537,7 +533,6 @@ final class X125010837PTest extends TestCase
                 [self::FACILITY, self::PID, self::ENC]
             );
             QueryUtils::sqlStatementThrowException('DELETE FROM facility WHERE id = ?', [$billingFacility]);
-            $dispatcher->removeListener(ProfessionalClaimRenderEvent::EVENT_NAME, $listener);
         }
 
         $this->setTheFacilitysCliaNumber('05D0123456');
@@ -1218,7 +1213,7 @@ final class X125010837PTest extends TestCase
     /**
      * @return array{list<string>, int} the segments without their terminator, and the generator's segment count
      */
-    private function generate(?int $payerId = null): array
+    private function generate(?int $payerId = null, ?ProfessionalClaimRenderEvent $presentation = null): array
     {
         $log = '';
         $hlCount = 1;
@@ -1235,6 +1230,7 @@ final class X125010837PTest extends TestCase
             $hlCount,
             $edicount,
             payerId: $payerId === null ? null : (string) $payerId,
+            presentation: $presentation,
         );
         $this->assertIsInt($edicount);
         $this->assertIsString($log);

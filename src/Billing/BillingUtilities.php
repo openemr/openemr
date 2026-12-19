@@ -1675,8 +1675,6 @@ class BillingUtilities
              * "x12_partner_id = '$partner_id'";
              ****/
             QueryUtils::inTransaction(function () use ($patient_id, $encounter_id, $crossover, $claimset, $sqlBindClaimset, $status): void {
-                // An existing patient row also serializes the first revision for an encounter.
-                QueryUtils::querySingleRow('SELECT pid FROM patient_data WHERE pid = ? FOR UPDATE', [$patient_id]);
                 $version = sqlQuery(
                     'SELECT IFNULL(MAX(version), 0) + 1 AS increment FROM claims WHERE patient_id = ? AND encounter_id = ?',
                     [$patient_id, $encounter_id]
