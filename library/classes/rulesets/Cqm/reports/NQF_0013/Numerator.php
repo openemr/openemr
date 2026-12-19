@@ -20,6 +20,7 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class NQF_0013_Numerator implements CqmFilterIF
@@ -46,10 +47,6 @@ class NQF_0013_Numerator implements CqmFilterIF
                  "AND ( enc_category_map.rule_enc_id = 'enc_outpatient' OR enc_category_map.rule_enc_id = 'enc_nurs_fac' )";
         $res = sqlStatement($query, [ $patient->id, $beginDate, $endDate ]);
         $number = sqlNumRows($res);
-        if ($number > 0) {
-            return true;
-        }
-
-        return false;
+        return $number > 0;
     }
 }

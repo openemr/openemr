@@ -111,8 +111,7 @@ class FixtureManager
     {
         $pidQuery = "SELECT IFNULL(MAX(pid), 0) + 1 FROM patient_data";
         $pidResult = sqlQueryNoLog($pidQuery);
-        $pidValue = intval(array_values($pidResult)[0]);
-        return $pidValue;
+        return intval(array_values($pidResult)[0]);
     }
 
     /**

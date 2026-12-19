@@ -47,7 +47,6 @@ class RuleCriteriaSexBuilder extends RuleCriteriaBuilder
     }
 
     /**
-     *
      * @param RuleCriteriaType $criteriaType
      */
     public function newInstance($criteriaType): RuleCriteria

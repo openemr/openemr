@@ -20,6 +20,7 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
   use OpenEMR\Services\FacilityService;
@@ -273,8 +274,7 @@ function allImmuPat($patient_id, $from_date, $to_date): array
 }
 function getPatData($patient_id)
 {
-    $patientRow = sqlQuery("SELECT * FROM patient_data WHERE pid= ?", [$patient_id]);
-    return $patientRow;
+    return sqlQuery("SELECT * FROM patient_data WHERE pid= ?", [$patient_id]);
 }
 
 function getUsrDataCheck($provider_id)
@@ -294,6 +294,5 @@ function getFacilDataChk($facility_id)
 
 function patientQRDAHistory($patient_id)
 {
-    $patientHistRow = sqlQuery("SELECT tobacco, date FROM history_data WHERE pid= ? ORDER BY id DESC LIMIT 1", [$patient_id]);
-    return $patientHistRow;
+    return sqlQuery("SELECT tobacco, date FROM history_data WHERE pid= ? ORDER BY id DESC LIMIT 1", [$patient_id]);
 }

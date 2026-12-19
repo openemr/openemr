@@ -205,9 +205,9 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
 
         if ($encode) {
             return json_encode($practitionerResource);
-        } else {
-            return $practitionerResource;
         }
+
+        return $practitionerResource;
     }
 
     /**
@@ -324,8 +324,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      */
     public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
-        $processingResult = $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
-        return $processingResult;
+        return $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
     }
 
     /**

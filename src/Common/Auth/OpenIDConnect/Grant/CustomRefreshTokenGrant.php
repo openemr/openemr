@@ -163,11 +163,11 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
                 throw $e;
             }
             return [$clientId, null]; // No client secret for JWT authentication
-        } else {
-            // Fall back to traditional client secret authentication
-            $logger->debug('CustomRefreshTokenGrant::getClientCredentials: Using traditional client secret authentication');
-            return parent::getClientCredentials($request);
         }
+
+        // Fall back to traditional client secret authentication
+        $logger->debug('CustomRefreshTokenGrant::getClientCredentials: Using traditional client secret authentication');
+        return parent::getClientCredentials($request);
     }
 
     /**

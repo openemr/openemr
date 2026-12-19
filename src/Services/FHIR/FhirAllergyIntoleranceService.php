@@ -92,9 +92,9 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getRecorder());
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**
@@ -250,9 +250,9 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
         if ($encode) {
             return json_encode($allergyIntoleranceResource);
-        } else {
-            return $allergyIntoleranceResource;
         }
+
+        return $allergyIntoleranceResource;
     }
 
     /**

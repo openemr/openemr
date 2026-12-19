@@ -21,9 +21,6 @@ class GroupService extends BaseService
 {
     const PRACTITIONER_TABLE = "users";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         UuidRegistry::createMissingUuidsForTables([self::PRACTITIONER_TABLE]);

@@ -468,8 +468,7 @@ class UtilsService
         // $date = gmdate('c', strtotime($dataRecord['date']));
         // w/ DST the date 2015-06-22 00:00:00 server time becomes 2015-06-22T04:00:00+00:00 w/o DST the server time becomes 2015-06-22T00:00:00-04:00
         $date = new \DateTime("@" . $date, new \DateTimeZone(date('P')));
-        $utcDate = $date->format(DATE_ATOM);
-        return $utcDate;
+        return $date->format(DATE_ATOM);
     }
 
     public static function getLocalDateAsUTC($date): string
@@ -482,15 +481,13 @@ class UtilsService
         // $date = gmdate('c', strtotime($dataRecord['date']));
         // w/ DST the date 2015-06-22 00:00:00 server time becomes 2015-06-22T04:00:00+00:00 w/o DST the server time becomes 2015-06-22T00:00:00-04:00
         $date = new \DateTime($date, new \DateTimeZone(date('P')));
-        $utcDate = $date->format(DATE_ATOM);
-        return $utcDate;
+        return $date->format(DATE_ATOM);
     }
 
     public static function createOperationOutcomeSuccess(string $resourceType, int|string $id)
     {
-        $operation = self::createOperationOutcomeResource('success', 'success');
         // TODO: if we wanted to put the resource path we would do that here
-        return $operation;
+        return self::createOperationOutcomeResource('success', 'success');
     }
 
     public static function createOperationOutcomeResource(

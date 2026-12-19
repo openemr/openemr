@@ -172,9 +172,9 @@ function sqlStatementCdrEngine($statement, $binds = false)
 
     if ($GLOBALS['audit_events_cdr']) {
         return sqlStatement($statement, $binds);
-    } else {
-        return sqlStatementNoLog($statement, $binds);
     }
+
+    return sqlStatementNoLog($statement, $binds);
 }
 
 /**
@@ -308,9 +308,9 @@ function sqlQueryCdrEngine($statement, $binds = false)
 
     if ($GLOBALS['audit_events_cdr']) {
         return sqlQuery($statement, $binds);
-    } else {
-        return sqlQueryNoLog($statement, $binds);
     }
+
+    return sqlQueryNoLog($statement, $binds);
 }
 
 /**
@@ -372,7 +372,7 @@ function HelpfulDie($statement, $sqlerr = ''): never
             echo "<p>Error: <font color='red'>" . text($sqlerr) . "</font></p>";
         }
         $logMsg .= "--" . $sqlerr;
-    }//if error
+    }// if error
     $backtrace = debug_backtrace();
     if (!($GLOBALS['sql_string_no_show_screen'] ?? '')) {
         for ($level = 1; $level < count($backtrace); $level++) {

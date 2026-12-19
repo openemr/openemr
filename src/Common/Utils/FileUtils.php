@@ -78,12 +78,12 @@ class FileUtils
         }
 
         $i = floor(log($bytes) / log(1024));
-        //$i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)));
+        // $i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)));
         if ($i == 0) {
             return $bytes . ' ' . $sizes[$i];
-        } else {
-            return round($bytes / 1024 ** $i, 1) . ' ' . $sizes[$i];
         }
+
+        return round($bytes / 1024 ** $i, 1) . ' ' . $sizes[$i];
     }
 
     /**

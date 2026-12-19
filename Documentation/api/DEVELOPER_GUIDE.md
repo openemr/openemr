@@ -464,7 +464,7 @@ HTTP Response
 
 **Components:**
 
-1. **Routes** (`_rest_routes.inc.php`)
+1. **Routes** (`apis/routes/_rest_routes_*.inc.php`)
     - Define API endpoints
     - Map URLs to controllers
     - Specify HTTP methods
@@ -1314,7 +1314,7 @@ public function updateWithRelated($id, $data, $related)
 
 ### Route Definitions
 
-**Location:** `_rest_routes.inc.php`
+**Location:** `apis/routes/_rest_routes_standard.inc.php` (standard API), `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` (FHIR), and `apis/routes/_rest_routes_portal.inc.php` (portal)
 
 **Structure:**
 ```php

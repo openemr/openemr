@@ -57,7 +57,7 @@ class InstallerController extends AbstractActionController
         }
 
         $this->scanAndRegisterCustomModules();
-        //get the list of installed and new modules
+        // get the list of installed and new modules
         $result = $this->InstallerTable->allModules();
         $allModules = [];
         foreach ($result as $dataArray) {
@@ -182,9 +182,9 @@ class InstallerController extends AbstractActionController
                 }
             }
             die($status ? $this->listenerObject->z_xlt("Success") : $this->listenerObject->z_xlt("Failure"));
-        } else {
-            die("Something went very wrong, so exiting");
         }
+
+        die("Something went very wrong, so exiting");
     }
 
     /**
@@ -382,7 +382,7 @@ class InstallerController extends AbstractActionController
 
         $request = $this->getRequest();
         $postArr = $request->getPost();
-        //DELETE OLD HOOKS OF A MODULE
+        // DELETE OLD HOOKS OF A MODULE
         $this->InstallerTable->deleteModuleHooks($postArr['mod_id']);
         if (!empty($postArr['hook_hanger']) && count($postArr['hook_hanger']) > 0) {
             foreach ($postArr['hook_hanger'] as $hookId => $hooks) {
@@ -395,9 +395,7 @@ class InstallerController extends AbstractActionController
         } else {
             $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("No Hooks enabled for this Module")];
         }
-
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
     public function configureAction(): ViewModel
@@ -417,9 +415,9 @@ class InstallerController extends AbstractActionController
             $configuration[$tmp['field_name']] = $tmp;
         }
 
-        //INSERT MODULE HOOKS IF NOT EXISTS
+        // INSERT MODULE HOOKS IF NOT EXISTS
         $moduleDirectory = $this->InstallerTable->getModuleDirectory($modId);
-        //GET MODULE HOOKS FROM A FUNCTION IN CONFIGURATION MODEL CLASS
+        // GET MODULE HOOKS FROM A FUNCTION IN CONFIGURATION MODEL CLASS
         $hooksArr = $this->InstallerTable->getModuleHooks($moduleDirectory) ?: [];
 
         if (count($hooksArr) > 0) {
@@ -431,13 +429,13 @@ class InstallerController extends AbstractActionController
                 }
             }
         } else {
-            //DELETE ADDED HOOKS TO HANGERS OF THIS MODULE, IF NO HOOKS EXIST IN THIS MODULE
+            // DELETE ADDED HOOKS TO HANGERS OF THIS MODULE, IF NO HOOKS EXIST IN THIS MODULE
             $this->InstallerTable->deleteModuleHooks($modId);
-            //DELETE MODULE HOOKS
+            // DELETE MODULE HOOKS
             $this->InstallerTable->deleteModuleHookSettings($modId);
         }
 
-        //GET MODULE ACL SECTION FROM A FUNCTION IN CONFIGURATION MODEL CLASS
+        // GET MODULE ACL SECTION FROM A FUNCTION IN CONFIGURATION MODEL CLASS
         $aclArray = $this->InstallerTable->getModuleAclSections($moduleDirectory);
         if (count($aclArray) > 0) {
             $this->InstallerTable->insertAclSections($aclArray, $moduleDirectory, $modId);
@@ -500,8 +498,7 @@ class InstallerController extends AbstractActionController
 
         $data = [];
         $returnArr = ['modeId' => $moduleId];
-        $return = new JsonModel($returnArr);
-        return $return;
+        return new JsonModel($returnArr);
     }
 
     public function DeleteAclAction(): JsonModel
@@ -517,8 +514,7 @@ class InstallerController extends AbstractActionController
         $request = $this->getRequest();
         $this->InstallerTable->DeleteAcl($request->getPost());
         $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("Deleted Successfully")];
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
     public function DeleteHooksAction(): JsonModel
@@ -534,8 +530,7 @@ class InstallerController extends AbstractActionController
         $request = $this->getRequest();
         $this->InstallerTable->DeleteHooks($request->getPost());
         $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("Deleted Successfully")];
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
     public function nickNameAction(): never
@@ -556,7 +551,7 @@ class InstallerController extends AbstractActionController
      */
     public function getModuleVersionFromFile($modId)
     {
-        //SQL version of Module
+        // SQL version of Module
         $dirModule = $this->InstallerTable->getRegistryEntry($modId, "mod_directory");
         $ModulePath = OEGlobalsBag::getInstance()->getSrcDir() . "/../" . OEGlobalsBag::getInstance()->get('baseModDir') . "zend_modules/module/" . $dirModule->modDirectory;
         if (!is_dir($ModulePath)) {
@@ -572,8 +567,7 @@ class InstallerController extends AbstractActionController
             $v_minor = '0';
             $v_patch = '0';
             include_once($version_of_module);
-            $version = $v_major . "." . $v_minor . "." . $v_patch;
-            return $version;
+            return $v_major . "." . $v_minor . "." . $v_patch;
         }
         return false;
     }
@@ -702,9 +696,9 @@ class InstallerController extends AbstractActionController
             $values[3] = $registryEntry->acl_version;
             $this->InstallerTable->updateRegistered($modId, '', $values);
             return true;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     public function UpgradeModuleSQL(int $modId): array

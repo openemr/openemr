@@ -37,9 +37,9 @@ class BaseController extends AbstractActionController
      * @var array
      */
     protected $jsFiles = [
-        //jquery
+        // jquery
         '/jquery/dist/jquery.min.js',
-        //bootstrap
+        // bootstrap
         '/bootstrap/dist/js/bootstrap.bundle.min.js',
 
     ];
@@ -51,13 +51,13 @@ class BaseController extends AbstractActionController
      * @var array
      */
     protected $cssFiles = [
-        //bootstrap
+        // bootstrap
         '/bootstrap/dist/css/bootstrap.min.css',
     ];
 
     public function __construct()
     {
-        //load translation class
+        // load translation class
         $this->translate = new Listener();
     }
 
@@ -83,7 +83,7 @@ class BaseController extends AbstractActionController
     protected function getCssFiles()
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        //adding bootstrap rtl for rtl languages
+        // adding bootstrap rtl for rtl languages
         if ($session->get('language_direction') === 'rtl') {
             $this->cssFiles[] = '/bootstrap-v4-rtl/dist/css/bootstrap-rtl.min.css';
         }

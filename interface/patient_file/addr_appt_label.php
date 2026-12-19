@@ -26,7 +26,7 @@ $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActi
 # This is based on session array.
 $pid_list = $session->get('pidList');
 
-#get label type and number of labels on sheet
+# get label type and number of labels on sheet
 #
 
 if (OEGlobalsBag::getInstance()->get('chart_label_type') == '1') {
@@ -40,7 +40,7 @@ if (OEGlobalsBag::getInstance()->get('chart_label_type') == '1') {
     $last = 14;
 } elseif (OEGlobalsBag::getInstance()->get('chart_label_type') == '4') {
     $pdf = new PDF_Label('5163');
-    $last = 14; //not sure about $last from here on down
+    $last = 14; // not sure about $last from here on down
 } elseif (OEGlobalsBag::getInstance()->get('chart_label_type') == '5') {
     $pdf = new PDF_Label('5164');
     $last = 14;
@@ -59,8 +59,8 @@ if (OEGlobalsBag::getInstance()->get('chart_label_type') == '1') {
 }
 $pdf->AddPage();
 
-#Get the data to place on labels
-#and output each label
+# Get the data to place on labels
+# and output each label
 foreach ($pid_list as $pid) {
     $patdata = sqlQuery("SELECT " .
     "p.fname, p.mname, p.lname, p.pubpid, p.DOB, " .

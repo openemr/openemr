@@ -247,12 +247,12 @@ $warning = 'nodisplay';
 $uniqueID = mt_rand();
 $warning_text = 'READ-ONLY mode.';
 
-if (!$LOCKED || !$LOCKEDBY) { //no one else has write privs.
+if (!$LOCKED || !$LOCKEDBY) { // no one else has write privs.
     $LOCKEDBY = $uniqueID;
     $LOCKED = '1';
 } else {
-    //warning.  This form is locked by another user.
-    $warning = ""; //remove nodisplay class
+    // warning.  This form is locked by another user.
+    $warning = ""; // remove nodisplay class
     $take_ownership = $uniqueID;
 }
 
@@ -338,8 +338,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
         $output_priors = priors_select("ALL", $id, $id, $pid);
 
         menu_overhaul_left($pid, $encounter);
-        //define if this is a new or est patients for coding auto-suggestions
-            //TODO: develop logic to recognize post-op visits 99024
+        // define if this is a new or est patients for coding auto-suggestions
+            // TODO: develop logic to recognize post-op visits 99024
             // if a prior encounter within 90 days are procedures with a global period still in effect, then post-op code
         ?>
           <script>
@@ -950,7 +950,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                     <th class="text_clinical"><b id="vision_tab" title="Show/hide the refraction panels"><?php echo xlt('Vision'); ?>:</b></th>
                   </div>
                         <?php
-                                              //if the prefs show a field, ie visible, the highlight the zone.
+                                              // if the prefs show a field, ie visible, the highlight the zone.
                         if (($W ?? null) == '1') {
                             $button_W = "buttonRefraction_selected";
                         }
@@ -1363,7 +1363,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                             while ($visit = sqlFetchArray($result)) {
                                 echo display_PRIOR_section('REFRACTIONS', $visit['id'], $visit['id'], $pid);
                             }
-                                //display_PRIOR_section('REFRACTIONS', $id, $id, $pid, '1');
+                                // display_PRIOR_section('REFRACTIONS', $id, $id, $pid, '1');
                             ?>
                         </div>
 
@@ -1517,7 +1517,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                       </table>
                     </div>
                     <?php
-                    for ($i = 2; $i < 6; $i++) { //limit to a max of 5 pairs
+                    for ($i = 2; $i < 6; $i++) { // limit to a max of 5 pairs
                         echo generate_specRx($i);
                     }
                     ?>
@@ -1706,7 +1706,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                 <td>
                                   <!--  Pull from CTL data from list_options which user populates the usual way -->
                                     <?php
-                                                      //build manufacturer list from list_options::list_id::CTLManufacturer
+                                                      // build manufacturer list from list_options::list_id::CTLManufacturer
                                     $query = "select * from list_options where list_id like 'CTLManufacturer' order by seq";
                                     $CTLMANUFACTURER_data = sqlStatement($query);
                                     while ($row = sqlFetchArray($CTLMANUFACTURER_data)) {
@@ -1747,7 +1747,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                         }
                                     }
 
-                                                      //build supplier list from list_options::list_id::CTLSupplier
+                                                      // build supplier list from list_options::list_id::CTLSupplier
                                     $query = "select * from list_options where list_id like 'CTLSupplier' order by seq";
                                     $CTLSUPPLIER_data = sqlStatement($query);
                                     while ($row = sqlFetchArray($CTLSUPPLIER_data)) {
@@ -1788,7 +1788,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                         }
                                     }
 
-                                                      //build manufacturer list from list_options::list_id::CTLManufacturer
+                                                      // build manufacturer list from list_options::list_id::CTLManufacturer
                                     $query = "select * from list_options where list_id like 'CTLBrand' order by seq";
                                     $CTLBRAND_data = sqlStatement($query);
                                     while ($row = sqlFetchArray($CTLBRAND_data)) {
@@ -2416,13 +2416,13 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                 ?>" placeholder="Time"/>
                                 <br />
                                 <?php
-                              //TODO: convert to list.  How about a jquery multiselect box, stored in DIL_MEDS field with "|" as a delimiter? OK...
-                              //create a list of all our options for dilation Eye_Drug_Dilation
-                              //create the jquery selector.  Store results in DB.
-                              //on loading page, and on READ-ONLY, need to convert DIL_MEDS to correct thing here.
-                              //We need times too...
-                              //OK. Second delimiter @ for time, within "|" delimiters
-                              //Do we know what time it is?  Yes from IOPTIME code?....
+                              // TODO: convert to list.  How about a jquery multiselect box, stored in DIL_MEDS field with "|" as a delimiter? OK...
+                              // create a list of all our options for dilation Eye_Drug_Dilation
+                              // create the jquery selector.  Store results in DB.
+                              // on loading page, and on READ-ONLY, need to convert DIL_MEDS to correct thing here.
+                              // We need times too...
+                              // OK. Second delimiter @ for time, within "|" delimiters
+                              // Do we know what time it is?  Yes from IOPTIME code?....
                                 ?>
                               <table id="dil_listbox">
                                 <tr>
@@ -3933,7 +3933,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
 
                                                               $counter = '0';
                                                               $count = '0';
-                                                              $arrTESTS = explode("|", $Resource ?? ''); //form_eye_mag:Resource = billable things (not visit code) performed today
+                                                              $arrTESTS = explode("|", $Resource ?? ''); // form_eye_mag:Resource = billable things (not visit code) performed today
                                                               $query = "select * from list_options where list_id=? and activity='1' order by seq";
                                                               $TODO_data = sqlStatement($query, ["Eye_todo_done_" . $provider_id]);
                                                             while ($row = sqlFetchArray($TODO_data)) {
@@ -4230,7 +4230,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                         // does the fax already exist?
                                                         $query    = "SELECT * FROM form_taskman WHERE TO_ID=? and PATIENT_ID=? and ENC_ID=?";
                                                         $FAX_PCP  =  sqlQuery($query, [$pat_data['providerID'],$pid,$encounter]);
-                                                        if ($FAX_PCP['ID']) { //it is here already, make them print and manually fax it.  Show icon
+                                                        if ($FAX_PCP['ID']) { // it is here already, make them print and manually fax it.  Show icon
                                                             ?>
                                                             <span id='pcp_fax'><?php echo text($pcp_data['fax']); ?></span>
                                                             <span id='pcp_fax_info'>
@@ -4260,7 +4260,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                       // does the fax already exist?
                                                         $query    = "SELECT * FROM form_taskman WHERE TO_ID=? and PATIENT_ID=? and ENC_ID=?";
                                                         $FAX_REF  =  sqlQuery($query, [$pat_data['ref_providerID'],$pid,$encounter]);
-                                                        if ($FAX_REF['ID'] ?? '') { //it is here already, make them print and manually fax it.  Show icon ?>
+                                                        if ($FAX_REF['ID'] ?? '') { // it is here already, make them print and manually fax it.  Show icon ?>
                                                              <span id='ref_fax'><?php echo text($ref_data['fax']); ?></span>
                                                              <span id='ref_fax_info'>
                                                                  <a onclick="openNewForm('<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/controller.php?document&view&patient_id=<?php echo attr($pid); ?>&doc_id=<?php echo attr($FAX_REF['DOC_ID']); ?>', 'Refer: Fax Report');"
@@ -4509,7 +4509,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                         }
                         IMP_target = target;
                         <?php
-                        if (($irow['type'] ?? null) == 'PMH') { //or POH
+                        if (($irow['type'] ?? null) == 'PMH') { // or POH
                             ?>
             // AI-generated code (GitHub Copilot) - Refactored to use URLSearchParams
             const searchParams = new URLSearchParams({
@@ -4533,7 +4533,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
 
         var obj =[];
         <?php
-        //also add in any obj.Clinical data if the form was already opened
+        // also add in any obj.Clinical data if the form was already opened
         $codes_found = start_your_engines($encounter_data);
         if ($codes_found) { ?>
         obj.Clinical = [<?php echo json_encode($codes_found[0] ?? ''); ?>];
@@ -4544,6 +4544,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
     </script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/shorthand_eye.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/shortcut.js-2-01-B/shortcut.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/impplan_store.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($provider_id); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/canvasdraw.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <div id="right-panel" name="right-panel" class="panel_side" >

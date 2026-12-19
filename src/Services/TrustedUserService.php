@@ -19,23 +19,20 @@ use OpenEMR\Common\Database\SqlQueryException;
 
 class TrustedUserService
 {
-    public function isTrustedUser($clientId, $userId)
+    public function isTrustedUser($clientId, $userId): bool
     {
             $trusted = $this->getTrustedUser($clientId, $userId);
-            $isTrusted = !empty($trusted['session_cache']);
-            return $isTrusted;
+            return !empty($trusted['session_cache']);
     }
 
     public function getTrustedUsersForClient($clientId): array
     {
-        $records = QueryUtils::fetchRecords("SELECT * FROM `oauth_trusted_user` WHERE `client_id`= ?", [$clientId]);
-        return $records;
+        return QueryUtils::fetchRecords("SELECT * FROM `oauth_trusted_user` WHERE `client_id`= ?", [$clientId]);
     }
 
     public function getTrustedUser($clientId, $userId): array|false
     {
-        $trusted = QueryUtils::querySingleRow("SELECT * FROM `oauth_trusted_user` WHERE `client_id`= ? AND `user_id`= ?", [$clientId, $userId], log: false);
-        return $trusted;
+        return QueryUtils::querySingleRow("SELECT * FROM `oauth_trusted_user` WHERE `client_id`= ? AND `user_id`= ?", [$clientId, $userId], log: false);
     }
 
     public function getTrustedUserByCode($code): array|false

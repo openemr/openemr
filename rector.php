@@ -46,7 +46,6 @@ return RectorConfig::configure()
     // Keep this list aligned with the paths in phpstan.neon.dist.
     ->withPaths([
         __DIR__ . '/Documentation',
-        __DIR__ . '/_rest_routes.inc.php',
         __DIR__ . '/acl_upgrade.php',
         __DIR__ . '/admin.php',
         __DIR__ . '/apis',
@@ -86,6 +85,10 @@ return RectorConfig::configure()
     ->withSkip([
         __DIR__ . '/interface/modules/custom_modules/oe-module-claimrev-connect',
         __DIR__ . '/interface/modules/custom_modules/oe-module-dorn',
+        // PHPStan rule tests analyze these files and assert the exact lines they
+        // report, so a rewrite here removes the cases the tests check.
+        __DIR__ . '/tests/Tests/Isolated/PHPStan/data',
+        __DIR__ . '/tests/Tests/Isolated/PHPStan/Sql/data',
         // The Firehed container compiler inlines closure source code into the
         // compiled container; first-class callables have no closure body to
         // extract, so this rule breaks container compilation for definitions
@@ -211,8 +214,8 @@ return RectorConfig::configure()
         doctrineCodeQuality: true,
         symfonyCodeQuality: true,
     )
-    ->withDeadCodeLevel(24)
-    ->withCodeQualityLevel(14)
+    ->withDeadCodeLevel(29)
+    ->withCodeQualityLevel(15)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels

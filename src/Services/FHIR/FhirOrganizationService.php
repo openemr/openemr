@@ -189,8 +189,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
 
     public function getPrimaryBusinessEntityReference()
     {
-        $ref = $this->facilityService->getPrimaryBusinessEntityReference();
-        return $ref;
+        return $this->facilityService->getPrimaryBusinessEntityReference();
     }
 
     /**
@@ -203,10 +202,10 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         $referenceUuid = UtilsService::getUuidFromReference($user);
         if ($user->getType() == (new FHIRPractitioner())->get_fhirElementName()) {
             return $this->facilityService->getOrganizationReferenceForUser($referenceUuid);
-        } else {
-            // TODO: if we need to support person, patient, or another mapping put that here
-            return null;
         }
+
+        // TODO: if we need to support person, patient, or another mapping put that here
+        return null;
     }
 
     /**

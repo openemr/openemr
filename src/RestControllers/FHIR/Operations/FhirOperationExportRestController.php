@@ -792,9 +792,9 @@ class FhirOperationExportRestController
         $value = $comparable->getValue();
         if ($value instanceof \DatePeriod) {
             return $value->getStartDate();
-        } else {
-            throw new \InvalidArgumentException("Invalid date format for _since parameter");
         }
+
+        throw new \InvalidArgumentException("Invalid date format for _since parameter");
     }
 
     protected function populateServiceWithDependencies(IFhirExportableResourceService $service, HttpRestRequest $request, OEGlobalsBag $globalsBag)

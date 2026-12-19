@@ -520,7 +520,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                 if ($this->tableHasRow('erx_weno_drugs', "drug_id", '1008') == true) {
                     $skipping = true;
                 } else {
-                    //import drug data
+                    // import drug data
                     $this->ImportDrugInformation();
                     $skipping = false;
                     $this->echo("<p class='text-success'>Imported eRx Weno Drug Data</p>\n");
@@ -576,7 +576,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                 }
             } elseif (str_starts_with($line, '#IfInnoDBMigrationNeeded')) {
                 // find MyISAM tables and attempt to convert them
-                //tables that need to skip InnoDB migration (stay at MyISAM for now)
+                // tables that need to skip InnoDB migration (stay at MyISAM for now)
                 $tables_skip_migration = ['form_eye_mag'];
 
                 $tables_list = $this->getTablesList(['engine' => 'MyISAM']);
@@ -1047,7 +1047,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     private function tableHasEngine(string $tblname, string $engine): bool
     {
         $row = sqlQuery('SELECT 1 FROM information_schema.tables WHERE table_name=? AND engine=? AND table_type="BASE TABLE"', [$tblname, $engine]);
-        return !empty($row);
+        return is_array($row);
     }
 
     /**
@@ -1059,11 +1059,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     private function listExists(string $option_id): bool
     {
         $row = sqlQuery("SELECT * FROM list_options WHERE list_id = 'lists' AND option_id = ?", [$option_id]);
-        if (empty($row)) {
-            return false;
-        }
-
-        return true;
+        return !empty($row);
     }
 
 

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirMediaRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -128,8 +126,7 @@ class FhirMediaRestController
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = (new FhirResourcesService())->createBundle('Media', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
     /**

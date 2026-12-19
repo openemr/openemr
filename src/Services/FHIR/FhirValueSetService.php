@@ -75,7 +75,6 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
      *  | adjreason                       | Bad check         | Bad check             |  15 |          0 |            1 |         | NULL  |       |
      *  | adjreason                       | Bad debt          | Bad debt              |  20 |          0 |            1 |         | NULL  |       |
      *  | adjreason                       | Coll w/o          | Coll w/o              |  25 |          0 |            1 |         | NULL  |       |
-     *
      */
 
 

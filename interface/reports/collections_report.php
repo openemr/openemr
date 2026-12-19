@@ -582,7 +582,7 @@ if (!empty($_POST['form_csvexport'])) {
                         <?php echo xlt('Payor'); ?>:
                         </td>
                         <td>
-                        <?php  //added dropdown for payors (TLH)
+                        <?php  // added dropdown for payors (TLH)
                         insuranceSelect();
                         ?>
                         </td>
@@ -615,7 +615,7 @@ if (!empty($_POST['form_csvexport'])) {
                                # Added (TLH)
 
                                $query = "SELECT id, lname, fname FROM users WHERE " .
-                               "authorized = 1  ORDER BY lname, fname"; #(CHEMED) facility filter
+                               "authorized = 1  ORDER BY lname, fname"; # (CHEMED) facility filter
 
                                $ures = sqlStatement($query);
 

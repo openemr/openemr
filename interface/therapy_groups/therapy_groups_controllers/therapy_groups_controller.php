@@ -32,49 +32,45 @@ class TherapyGroupsController extends BaseController
 
     /* Note: Created functions to return arrays so that xl method can be used in array rendering. */
 
-    //list of group statuses
+    // list of group statuses
     public static function prepareStatusesList(): array
     {
-        $statuses = [
+        return [
             '10' => xl('Active'),
             '20' => xl('Finished'),
             '30' => xl('Canceled')
         ];
-        return $statuses;
     }
 
-    //list of participant statuses
+    // list of participant statuses
     public static function prepareParticipantStatusesList(): array
     {
-        $participant_statuses = [
+        return [
                 '10' => xl('Active'),
                 '20' => xl('Not active')
         ];
-        return $participant_statuses;
     }
 
-    //list of group types
+    // list of group types
     public static function prepareGroupTypesList(): array
     {
-        $group_types = [
+        return [
             '1' => xl('Closed'),
             '2' => xl('Open'),
             '3' => xl('Training')
         ];
-        return $group_types;
     }
 
-    //list of participation types
+    // list of participation types
     public static function prepareGroupParticipationList(): array
     {
-        $group_participation = [
+        return [
             '1' => xl('Mandatory'),
             '2' => xl('Optional')
         ];
-        return $group_participation;
     }
 
-    //Max length of notes preview in groups list
+    // Max length of notes preview in groups list
     private $notes_preview_proper_length = 30;
 
 
@@ -91,23 +87,23 @@ class TherapyGroupsController extends BaseController
             self::setSession($groupId, $this->request);
         }
 
-        //Load models
+        // Load models
         $this->therapyGroupModel = $this->loadModel('therapy_groups');
         $this->counselorsModel = $this->loadModel('Therapy_Groups_Counselors');
         $eventsModel = $this->loadModel('Therapy_Groups_Events');
         $userModel = $this->loadModel('Users');
 
-        //Get group events
+        // Get group events
         if ($groupId) {
             $events = $eventsModel->getGroupEvents($groupId);
             $data['events'] = $events;
         }
 
-        //Get users
+        // Get users
         $users = $userModel->getAllUsers();
         $data['users'] = $users;
 
-        //Get statuses
+        // Get statuses
         $data['statuses'] = self::prepareStatusesList();
 
         $_POST['group_start_date'] = DateToYYYYMMDD($_POST['group_start_date']);
@@ -145,7 +141,7 @@ class TherapyGroupsController extends BaseController
                 $filters['group_id'] = FILTER_VALIDATE_INT;
             }
 
-            //filter and sanitize all post data.
+            // filter and sanitize all post data.
             $data['groupData'] = filter_var_array($_POST, $filters);
             if (!$data['groupData']) {
                 $data['message'] = xlt('Failed to create new group') . '.';
@@ -164,7 +160,7 @@ class TherapyGroupsController extends BaseController
 
                     $this->loadView('groupDetailsGeneralData', $data);
                 } else {
-                    //update group
+                    // update group
                     $this->updateGroup($data['groupData']);
                     $data['message'] = xlt("Detail's group was saved successfully") . '.';
                     $data['savingStatus'] = 'success';
@@ -176,7 +172,7 @@ class TherapyGroupsController extends BaseController
         // before saving
         } else {
             if (is_null($groupId)) {
-                //for new form
+                // for new form
                 $data['groupData'] = ['group_name' => null,
                     'group_start_date' => date('Y-m-d'),
                     'group_type' => null,
@@ -187,7 +183,7 @@ class TherapyGroupsController extends BaseController
                 ];
                 $this->loadView('addGroup', $data);
             } else {
-                //for exist group screen
+                // for exist group screen
                 $data['groupData'] = $this->therapyGroupModel->getGroup($groupId);
                 $data['groupData']['counselors'] = $this->counselorsModel->getCounselors($groupId);
                 $data['readonly'] = isset($_GET['editGroup']) ? '' : 'disabled';
@@ -207,16 +203,14 @@ class TherapyGroupsController extends BaseController
     {
 
         if ($isEdit) {
-            //return false if not touched on name and date
+            // return false if not touched on name and date
             $databaseData = $this->therapyGroupModel->getGroup($groupData['group_id']);
             if ($databaseData['group_name'] == $groupData['group_name'] && $databaseData['group_start_date'] == $groupData['group_start_date']) {
                 return false;
             }
         }
-
-        $isExistGroup = $this->therapyGroupModel->existGroup($groupData['group_name'], $groupData['group_start_date'], $isEdit ? $groupData['group_id'] : null);
-        //true / false
-        return $isExistGroup;
+        // true / false
+        return $this->therapyGroupModel->existGroup($groupData['group_name'], $groupData['group_start_date'], $isEdit ? $groupData['group_id'] : null);
     }
 
     /**
@@ -225,7 +219,7 @@ class TherapyGroupsController extends BaseController
     public function listGroups()
     {
 
-        //If deleting a group
+        // If deleting a group
         if ($_GET['deleteGroup'] == 1) {
             TherapyGroupSessionUtil::requireCsrfToken($this->request);
             $group_id = $_GET['group_id'];
@@ -234,24 +228,24 @@ class TherapyGroupsController extends BaseController
             $data['deletion_response'] = $deletion_response;
         }
 
-        //Load therapy groups from DB.
+        // Load therapy groups from DB.
         $therapy_groups_model = $this->loadModel('Therapy_Groups');
         $therapy_groups = $therapy_groups_model->getAllGroups();
 
-        //Load counselors from DB.
+        // Load counselors from DB.
         $counselors_model = $this->loadModel('Therapy_Groups_Counselors');
         $counselors = $counselors_model->getAllCounselors();
 
-        //Merge counselors with matching groups and prepare array for view.
+        // Merge counselors with matching groups and prepare array for view.
         $data['therapyGroups'] = $this->prepareGroups($therapy_groups, $counselors);
 
-        //Insert static arrays to send to view.
+        // Insert static arrays to send to view.
         $data['statuses'] = self::prepareStatusesList();
         $data['group_types'] = self::prepareGroupTypesList();
         $data['group_participation'] = self::prepareGroupParticipationList();
         $data['counselors'] = $this->prepareCounselorsList($counselors);
 
-        //Send groups array to view.
+        // Send groups array to view.
         $this->loadView('listGroups', $data);
     }
 
@@ -264,7 +258,7 @@ class TherapyGroupsController extends BaseController
         $new_array = [];
         $users_model = $this->loadModel('Users');
 
-        //Insert groups into a new array and shorten notes for preview in list
+        // Insert groups into a new array and shorten notes for preview in list
         foreach ($therapy_groups as $therapy_group) {
             $gid = $therapy_group['group_id'];
             $new_array[$gid] = $therapy_group;
@@ -272,7 +266,7 @@ class TherapyGroupsController extends BaseController
             $new_array[$gid]['counselors'] = [];
         }
 
-        //Insert the counselors into their groups in new array.
+        // Insert the counselors into their groups in new array.
         foreach ($counselors as $counselor) {
             $group_id_of_counselor = $counselor['group_id'];
             $counselor_id = $counselor['user_id'];
@@ -322,13 +316,13 @@ class TherapyGroupsController extends BaseController
 
         $response = [];
 
-        //If group has encounters cannot delete the group.
+        // If group has encounters cannot delete the group.
         $group_has_encounters = $this->checkIfHasApptOrEncounter($group_id);
         if ($group_has_encounters) {
             $response['success'] = 0;
             $response['message'] = xl("Deletion failed because group has appointments or encounters");
         } else {
-            //Change group status to 'canceled'.
+            // Change group status to 'canceled'.
             $therapy_groups_model = $this->loadModel('Therapy_Groups');
             $therapy_groups_model->changeGroupStatus($group_id, 30);
             $response['success'] = 1;
@@ -347,10 +341,10 @@ class TherapyGroupsController extends BaseController
         $events = $therapy_groups_events_model->getGroupEvents($group_id);
         $encounters = $therapy_groups_encounters_model->getGroupEncounters($group_id);
         if (empty($events) && empty($encounters)) {
-            return false; //no appts or encounters so can delete
+            return false; // no appts or encounters so can delete
         }
 
-        return true; //appts or encounters exist so can't delete
+        return true; // appts or encounters exist so can't delete
     }
 
 

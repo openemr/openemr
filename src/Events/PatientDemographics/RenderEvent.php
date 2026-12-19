@@ -53,8 +53,6 @@ class RenderEvent extends Event
     const EVENT_RENDER_POST_PAGELOAD = 'patientDemographics.render.post_page_load';
 
     /**
-     * constructor.
-     *
      * @param int $pid Patient Identifier
      */
     public function __construct(private $pid)

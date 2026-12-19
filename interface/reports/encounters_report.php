@@ -277,7 +277,7 @@ $res = sqlStatement($query, $sqlBindArray);
                  //
 
                  $query = "SELECT id, lname, fname FROM users WHERE " .
-                  "authorized = 1 ORDER BY lname, fname"; //(CHEMED) facility filter
+                  "authorized = 1 ORDER BY lname, fname"; // (CHEMED) facility filter
 
                  $ures = sqlStatement($query);
 
@@ -511,7 +511,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                           "); ' />" ?> &nbsp;
   </td>
   <td>
-                <?php echo $encnames; //since this variable contains html, have already html escaped it above ?>&nbsp;
+                <?php echo $encnames; // since this variable contains html, have already html escaped it above ?>&nbsp;
   </td>
   <td>
                 <?php echo text($coded); ?>

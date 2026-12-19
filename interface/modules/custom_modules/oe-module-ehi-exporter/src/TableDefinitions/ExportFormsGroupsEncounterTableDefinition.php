@@ -32,7 +32,6 @@ class ExportFormsGroupsEncounterTableDefinition extends ExportTableDefinition
         $sql = "SELECT $selectQuery FROM `" . self::TABLE_NAME . "` WHERE `group_id` IN (select DISTINCT `group_id` "
         . " FROM `therapy_groups_participants` WHERE `pid` IN ( "
             . str_repeat("?, ", $patientIdsCount - 1) . "? ) )";
-        $records = QueryUtils::fetchRecords($sql, $patientPids);
-        return $records;
+        return QueryUtils::fetchRecords($sql, $patientPids);
     }
 }

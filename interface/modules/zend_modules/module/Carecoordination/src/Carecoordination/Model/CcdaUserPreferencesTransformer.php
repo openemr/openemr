@@ -31,7 +31,6 @@ class CcdaUserPreferencesTransformer
     private $maxSections;
 
     /**
-     * CcdaUserPreferencesTransformer constructor.
      * @param int|null $maxSections The maximum number of sections to display, null or 0 for unlimited
      * @param array $sortPreferences map of templateDocumentOids to array of section oids where the order of the array is the sort preference for the document
      */

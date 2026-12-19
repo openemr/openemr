@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ProcedureService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -316,9 +314,8 @@ class ProcedureService extends BaseService
         $sql .= " ORDER BY porder.procedure_order_id";
         $sqlBindArray = $whereClause->getBoundValues();
         $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
-        $processingResult = $this->hydrateSearchResultsFromQueryResource($statementResults);
 
-        return $processingResult;
+        return $this->hydrateSearchResultsFromQueryResource($statementResults);
     }
 
     /**

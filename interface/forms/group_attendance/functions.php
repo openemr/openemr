@@ -24,8 +24,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 function get_form_id_of_existing_attendance_form($encounter, $group_id)
 {
     $sql = "SELECT form_id FROM forms WHERE encounter = ? AND formdir = 'group_attendance' AND therapy_group_id = ? AND deleted = 0;";
-    $result = sqlQuery($sql, [$encounter, $group_id]);
-    return $result;
+    return sqlQuery($sql, [$encounter, $group_id]);
 }
 
 /**
@@ -35,16 +34,16 @@ function participant_insertions($form_id, $therapy_group, $group_encounter_data,
 {
     $patientData = $_POST['patientData'];
     foreach ($patientData as $pid => $patient) {
-        //Insert into therapy_groups_participants_attendance table
+        // Insert into therapy_groups_participants_attendance table
         insert_into_tgpa_table($form_id, $pid, $patient);
 
-        //Check if to create appt and encounter for each patient (if has certain status and 'bottom' submit was pressed, not 'add_patient' submit).
+        // Check if to create appt and encounter for each patient (if has certain status and 'bottom' submit was pressed, not 'add_patient' submit).
         $create_for_patient = if_to_create_for_patient($patient['status']);
         if ($create_for_patient) {
-            //Create encounter for each patient
+            // Create encounter for each patient
             $encounter_id = insert_patient_encounter($pid, $therapy_group, $group_encounter_data['date'], $patient, $appt_data['pc_aid']);
 
-            //Create appt for each patient (if there is appointment connected to encounter)
+            // Create appt for each patient (if there is appointment connected to encounter)
             if (!empty($appt_data)) {
                 $pc_eid = insert_patient_appt($pid, $therapy_group, $appt_data['pc_aid'], $appt_data['pc_eventDate'], $appt_data['pc_startTime'], $patient);
                 manage_tracker_status($appt_data['pc_eventDate'], $appt_data['pc_startTime'], $pc_eid, $pid, $appt_data['pc_aid'], $patient['status'], $appt_data['pc_room'], $encounter_id);
@@ -76,17 +75,16 @@ function insert_patient_appt($pid, $gid, $pc_aid, $pc_eventDate, $pc_startTime, 
         $insert_sql = "UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid = ?;";
         sqlStatement($insert_sql, [$participantData['status'], $result_array['pc_eid']]);
         return $result_array['pc_eid'];
-    } else {
-        $insert_sql =
-            "INSERT INTO openemr_postcalendar_events " .
-            "(pc_catid, pc_aid, pc_pid, pc_gid, pc_title, pc_informant, pc_eventDate, pc_recurrspec, pc_startTime, pc_sharing, pc_apptstatus) " .
-            "VALUES (?, ?, ?, ?, 'Group Therapy', 1, ?, ?, ?, 0, ?); ";
-        $recurrspec = 'a:6:{s:17:"event_repeat_freq";s:1:"0";s:22:"event_repeat_freq_type";s:1:"0";s:19:"event_repeat_on_num";s:1:"1";s:19:"event_repeat_on_day";s:1:"0";s:20:"event_repeat_on_freq";s:1:"0";s:6:"exdate";s:0:"";}';
-        $sqlBindArray = [];
-        array_push($sqlBindArray, get_groups_cat_id(), $pc_aid, \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid), $gid, $pc_eventDate, $recurrspec, $pc_startTime, $participantData['status']);
-        $pc_eid = sqlInsert($insert_sql, $sqlBindArray);
-        return $pc_eid;
     }
+
+    $insert_sql =
+        "INSERT INTO openemr_postcalendar_events " .
+        "(pc_catid, pc_aid, pc_pid, pc_gid, pc_title, pc_informant, pc_eventDate, pc_recurrspec, pc_startTime, pc_sharing, pc_apptstatus) " .
+        "VALUES (?, ?, ?, ?, 'Group Therapy', 1, ?, ?, ?, 0, ?); ";
+    $recurrspec = 'a:6:{s:17:"event_repeat_freq";s:1:"0";s:22:"event_repeat_freq_type";s:1:"0";s:19:"event_repeat_on_num";s:1:"1";s:19:"event_repeat_on_day";s:1:"0";s:20:"event_repeat_on_freq";s:1:"0";s:6:"exdate";s:0:"";}';
+    $sqlBindArray = [];
+    array_push($sqlBindArray, get_groups_cat_id(), $pc_aid, \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid), $gid, $pc_eventDate, $recurrspec, $pc_startTime, $participantData['status']);
+    return sqlInsert($insert_sql, $sqlBindArray);
 }
 
 /**
@@ -101,23 +99,23 @@ function insert_patient_encounter($pid, $gid, $group_encounter_date, $participan
         $insert_sql = "UPDATE form_encounter SET reason = ? WHERE id = ?;";
         sqlStatement($insert_sql, [$participantData['comment'], $result_array['id']]);
         return $result_array['encounter'];
-    } else {
-        $insert_encounter_sql =
-            "INSERT INTO form_encounter (date, reason, pid, encounter, pc_catid, provider_id, external_id) " .
-            "VALUES (?, ?, ?, ?, ?, ?, ?);";
-        $enc_id = QueryUtils::generateId();
-        $sqlBindArray = [];
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $user = $pc_aid ?? $session->get('authUserID');
-        array_push($sqlBindArray, $group_encounter_date, $participantData['comment'], $pid, $enc_id, get_groups_cat_id(), $user, $gid);
-        $form_id = sqlInsert($insert_encounter_sql, $sqlBindArray);
-
-        global $userauthorized;
-
-        addForm($enc_id, "New Patient Encounter", $form_id, "newpatient", $pid, $userauthorized, $group_encounter_date, '', '', null);
-
-        return $enc_id;
     }
+
+    $insert_encounter_sql =
+        "INSERT INTO form_encounter (date, reason, pid, encounter, pc_catid, provider_id, external_id) " .
+        "VALUES (?, ?, ?, ?, ?, ?, ?);";
+    $enc_id = QueryUtils::generateId();
+    $sqlBindArray = [];
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $user = $pc_aid ?? $session->get('authUserID');
+    array_push($sqlBindArray, $group_encounter_date, $participantData['comment'], $pid, $enc_id, get_groups_cat_id(), $user, $gid);
+    $form_id = sqlInsert($insert_encounter_sql, $sqlBindArray);
+
+    global $userauthorized;
+
+    addForm($enc_id, "New Patient Encounter", $form_id, "newpatient", $pid, $userauthorized, $group_encounter_date, '', '', null);
+
+    return $enc_id;
 }
 
 /**
@@ -130,8 +128,7 @@ function get_appt_data($encounter_id)
         "SELECT ope.pc_aid, ope.pc_eventDate, ope.pc_startTime, ope.pc_room FROM form_groups_encounter as fge " .
         "JOIN openemr_postcalendar_events as ope ON fge.appt_id = ope.pc_eid " .
         "WHERE fge.encounter = ?;";
-    $result = sqlQuery($sql, [$encounter_id]);
-    return $result;
+    return sqlQuery($sql, [$encounter_id]);
 }
 
 function getGroupAttendance($form_id): array
@@ -154,8 +151,7 @@ function getGroupAttendance($form_id): array
 function get_group_encounter_data($encounter_id)
 {
     $sql = "SELECT date FROM form_groups_encounter WHERE encounter = ?";
-    $result = sqlQuery($sql, [$encounter_id]);
-    return $result;
+    return sqlQuery($sql, [$encounter_id]);
 }
 
 /**
@@ -166,8 +162,7 @@ function get_group_encounter_data($encounter_id)
 function if_to_create_for_patient($status)
 {
     $sql = 'SELECT toggle_setting_1 FROM list_options WHERE list_id = \'attendstat\' AND toggle_setting_1 = 1 AND option_id = ?';
-    $to_create = sqlQuery($sql, [$status]);
-    return $to_create;
+    return sqlQuery($sql, [$status]);
 }
 
 function getAttendanceStatus($status)
@@ -184,9 +179,8 @@ function getAttendanceStatus($status)
 function largest_id_plus_one($table)
 {
     $maxId = largest_id($table);
-    $newid = $maxId ? $maxId + 1 : 1;
 
-    return $newid;
+    return $maxId ? $maxId + 1 : 1;
 }
 
 /**

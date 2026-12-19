@@ -88,8 +88,7 @@ abstract class BaseFixtureManager
     {
         $idQuery = "SELECT IFNULL(MAX($idField), 0) + 1 FROM $tableName";
         $idResult = sqlQueryNoLog($idQuery);
-        $idValue = intval(array_values($idResult)[0]);
-        return $idValue;
+        return intval(array_values($idResult)[0]);
     }
 
     /**
@@ -183,9 +182,9 @@ abstract class BaseFixtureManager
                 // trim spaces, and quotes
                 $table = trim($table, "'\" \t\n\r\0\x0B");
                 return $this->getUuid($table);
-            } else {
-                throw new \BadMethodCallException("uuid(table_name) function is missing table name");
             }
+
+            throw new \BadMethodCallException("uuid(table_name) function is missing table name");
         } elseif ($functionName === "generateId") {
             return QueryUtils::generateId();
         } else {
@@ -220,10 +219,10 @@ abstract class BaseFixtureManager
                 $fragment = $this->getQueryForForeignReference($searchValue, $limit - 1);
                 $sql = "( SELECT $referenceColumn FROM $table_name WHERE $column = " . $fragment->getFragment() . " ";
                 return new SearchQueryFragment($sql, $fragment->getBoundValues());
-            } else {
-                $sql = "( SELECT $referenceColumn FROM $table_name WHERE $column = ? )";
-                return new SearchQueryFragment($sql, [$searchValue]);
             }
+
+            $sql = "( SELECT $referenceColumn FROM $table_name WHERE $column = ? )";
+            return new SearchQueryFragment($sql, [$searchValue]);
         } catch (SqlQueryException $exception) {
             ServiceContainer::getLogger()->error("Failed to escape column for foreign key reference ", ['reference' => $reference]);
             throw $exception;

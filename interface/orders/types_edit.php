@@ -463,10 +463,10 @@ function recursiveDelete($typeid): void
                                         <?php
                                         $title = '';
                                         if ($ordtype == 'for') {
-                                            //$title = xl('This Custom Favorite item can only be sent to the displayed lab, the one that was chosen in the Custom Favorite Group');
+                                            // $title = xl('This Custom Favorite item can only be sent to the displayed lab, the one that was chosen in the Custom Favorite Group');
                                             $ord_disabled = 'disabled';
                                         } elseif ($ordtype == 'fgp') {
-                                            //$title = xl('You cannot edit the already chosen lab, if sending to different lab delete entry and create a new one');
+                                            // $title = xl('You cannot edit the already chosen lab, if sending to different lab delete entry and create a new one');
                                             $ord_disabled = 'disabled';
                                         } else {
                                             $title = xl('The entity performing this procedure');
@@ -554,7 +554,7 @@ function recursiveDelete($typeid): void
                                     </div>
                                     <div class="col-sm-12">
                                         <input type='text' name='form_diagnosis_code' id='form_diagnosis_code'
-                                            value='<?php echo attr($row['related_code'] ?? '') //data stored in related_code field?>'
+                                            value='<?php echo attr($row['related_code'] ?? '') // data stored in related_code field?>'
                                             onclick='sel_related("form_diagnosis_code")'
                                             title='<?php echo xla('Click to select diagnosis or procedure code to default to order'); ?>'
                                             class='form-control' readonly />
@@ -728,7 +728,7 @@ function recursiveDelete($typeid): void
                             </div>
                         </div>
                     </fieldset>
-                    <?php //can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets ?>
+                    <?php // can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets ?>
                     <div class="form-group" id="button-container">
                         <div class="col-sm-12 text-left position-override">
                             <div class="btn-group" role="group">

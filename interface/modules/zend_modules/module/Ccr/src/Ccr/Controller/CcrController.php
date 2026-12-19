@@ -105,7 +105,7 @@ class CcrController extends AbstractActionController
         }
 
         $records = $this->getCcrTable()->document_fetch(['cat_title' => 'CCR']);
-        $view = new ViewModel([
+        return new ViewModel([
             'records'       => $records,
             'category_id'   => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
@@ -113,7 +113,6 @@ class CcrController extends AbstractActionController
             'listenerObject' => $this->listenerObject,
             'commonplugin'  => $this->CommonPlugin(),
         ]);
-        return $view;
     }
 
     /*
@@ -192,11 +191,11 @@ class CcrController extends AbstractActionController
         $content    = str_replace($replace, $to_replace, $content);
         $content    = preg_replace('/BirthName/', 'CurrentName', $content, 2);
 
-        //fields to which the corresponding elements are to be inserted
-        //format - level 1 key is the main tag in the XML eg:- //Problems or //Problems/Problem according to the content in the XML.
-        //level 2 key is 'table name:field name' and level 2 value is the sub tag under the main tag given in level 1 key
-        //eg:- 'Type/Text' if the XML format is '//Problems/Problem/Type/Text' or 'id/@extension' if it is an attribute
-        //level 2 key can be 'table name:#some value' for checking whether a particular tag exits in the XML section
+        // fields to which the corresponding elements are to be inserted
+        // format - level 1 key is the main tag in the XML eg:- //Problems or //Problems/Problem according to the content in the XML.
+        // level 2 key is 'table name:field name' and level 2 value is the sub tag under the main tag given in level 1 key
+        // eg:- 'Type/Text' if the XML format is '//Problems/Problem/Type/Text' or 'id/@extension' if it is an attribute
+        // level 2 key can be 'table name:#some value' for checking whether a particular tag exits in the XML section
         $field_mapping = [
           '//Problems/Problem'  => [
             'lists1:diagnosis'  => 'Description/Code/Value',
@@ -330,11 +329,11 @@ class CcrController extends AbstractActionController
             if ($batchContext) {
                 return;
             } else {
-                //echo('Imported');
-                //exit;
+                // echo('Imported');
+                // exit;
             }
         } else {
-            //exit('Could not read the file');
+            // exit('Could not read the file');
         }
     }
 
@@ -448,8 +447,7 @@ class CcrController extends AbstractActionController
 
         $lab_results        = $this->getCcrTable()->getLabResults(['pid' => $pid]);
         $lab_results_audit  = $this->getCcrTable()->createAuditArray($audit_master_id, 'procedure_result,procedure_type');
-
-        $view = new ViewModel([
+        return new ViewModel([
             'demographics'      => $demographics,
             'demographics_old'  => $demographics_old,
             'problems'          => $problems,
@@ -469,7 +467,6 @@ class CcrController extends AbstractActionController
             'commonplugin'      => $this->CommonPlugin(),
 
         ]);
-        return $view;
     }
 
     /**

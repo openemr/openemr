@@ -29,7 +29,6 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
     private $issueNewRefreshToken;
 
     /**
-     * RefreshTokenRepository constructor
      * @param bool $issueNewRefreshToken Whether a new refresh token should be issued when called.
      */
     public function __construct($issueNewRefreshToken = true)

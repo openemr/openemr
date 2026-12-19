@@ -306,7 +306,7 @@ class Prescription extends ORDataObject
             return;
         }
 
-        //below statements are bypassing the persist() function and being used directly in database statements, hence need to use the functions in library/formdata.inc.php
+        // below statements are bypassing the persist() function and being used directly in database statements, hence need to use the functions in library/formdata.inc.php
         // they have already been run through populate() hence stripped of escapes, so now need to be escaped for database (add_escape_custom() function).
 
 
@@ -360,7 +360,7 @@ class Prescription extends ORDataObject
 
 
             if (!isset($inactiveDataRow['id'])) {
-                //add the record to the medication list
+                // add the record to the medication list
                 $medListId = QueryUtils::sqlInsert(
                     "insert into lists(date,begdate,type,activity,pid,user,groupname,title) "
                     . " values (now(),cast(now() as date),'medication',1,?,?,?,?)",
@@ -375,7 +375,7 @@ class Prescription extends ORDataObject
                 $this->gen_lists_medication($inactiveDataRow["id"]);
             }
         } elseif (!$this->medication && isset($dataRow['id'])) {
-            //remove the drug from the medication list if it exists
+            // remove the drug from the medication list if it exists
             QueryUtils::sqlStatementThrowException(
                 'update lists set activity = 0,user = ?, groupname = ? where id = ?',
                 [$session->get('authUser'), $session->get('authProvider'), $dataRow['id']]
@@ -551,9 +551,9 @@ class Prescription extends ORDataObject
     {
         if ($this->form === '' && $this->interval === '') {
             return( $this->dosage );
-        } else {
-            return ($this->dosage . " " . xl('in') . " " . ($this->form_array[$this->form] ?? '') . " " . ($this->interval_array[$this->interval] ?? ''));
         }
+
+        return ($this->dosage . " " . xl('in') . " " . ($this->form_array[$this->form] ?? '') . " " . ($this->interval_array[$this->interval] ?? ''));
     }
 
     public function set_dosage($dosage): void

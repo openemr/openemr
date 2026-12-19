@@ -1,8 +1,6 @@
 <?php
 
 /**
- * TrackerTime
- *
  * Keeps an appointment's Flow Board tracking with it when its start time changes on its day.
  * The calendar and the board find an appointment's patient_tracker row by its date and start
  * time, so a change to the start alone would leave the row (its status, room and encounter)
