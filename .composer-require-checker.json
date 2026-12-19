@@ -98,8 +98,6 @@
         "make_statement",
         "note",
         "opcache_invalidate",
-        "privQuery",
-        "privStatement",
         "resolve_rules_sql",
         "sendMail",
         "setGpRelation",
