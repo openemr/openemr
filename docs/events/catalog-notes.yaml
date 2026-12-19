@@ -13,6 +13,11 @@
 #               "Problems found". Names nothing dispatches, and names
 #               dispatched with another class's object, are found without it.
 
+'OpenEMR\Events\Billing\ManualEraArchivedEvent':
+  note: >-
+    The digest identifies the parsed manual upload and verified posting original. It does not identify an EDI History copy.
+    Identical retries can dispatch the event again. It does not authorize posting.
+
 'OpenEMR\Events\Services\ServiceSaveEvent':
   note: >-
     Every service shares these two names. Check `$event->getService()` (for example

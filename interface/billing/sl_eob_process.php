@@ -29,6 +29,7 @@ use OpenEMR\Billing\EraPosting\ClaimPosting;
 use OpenEMR\Billing\EraPosting\ClaimsBilledElsewhere;
 use OpenEMR\Billing\EraPosting\ReportMessage;
 use OpenEMR\Billing\EraReversal;
+use OpenEMR\Billing\ManualEraUpload;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -431,6 +432,17 @@ if (
 
 $nameprefix = "$eraDir/$eraname";
 $eraFilePath = $nameprefix . '.edi';
+$query = CurrentRequest::get()->query;
+$archiveDigest = $query->has('archive_digest') ? $query->getString('archive_digest') : null;
+if ($archiveDigest !== null) {
+    $reviewedCopy = ManualEraUpload::openReviewedCopy($eraFilePath, $archiveDigest);
+    if ($reviewedCopy === null) {
+        http_response_code(409);
+        ServiceContainer::getTwig()->display('billing/manual-era-conflict.html.twig');
+        exit;
+    }
+    $eraFilePath = $reviewedCopy['path'];
+}
 
 // An ERA uploaded from the EOB search page names no insurance company: each check is
 // posted for the one its claims' coverage names, as unattended posting does.
@@ -497,7 +509,13 @@ if (!$debug) {
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <?php
-if (!empty($_GET['original']) && $_GET['original'] === 'original') {
+$isCheckSelector = !empty($_GET['original']) && $_GET['original'] === 'original';
+ServiceContainer::getTwig()->display('billing/manual-era-review-fields.html.twig', [
+    'selector' => $isCheckSelector,
+    'archiveDigest' => $archiveDigest,
+    'webRoot' => OEGlobalsBag::getInstance()->getWebRoot(),
+]);
+if ($isCheckSelector) {
     $alertmsg = ParseERA::parseERAForCheck($eraFilePath);
     echo $StringToEcho;
 } else {

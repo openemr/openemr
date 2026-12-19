@@ -15,6 +15,7 @@
  # @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
  # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  #}
+{% block manual_era_controls %}
 <div class="form-group clearfix">
     <div class="form-row text-left position-override oe-show-hide" id="era-process">
         <div class="form-group col-sm-4">
@@ -51,6 +52,9 @@
             debug: debug,
             eraname: {{ eraname|js_escape }},
             original: 'original',
+{% if archiveDigest is defined and archiveDigest is not null %}
+            archive_digest: {{ archiveDigest|js_escape }},
+{% endif %}
             paydate: paydate,
             InsId: f.form_era_payer.value
         });
@@ -58,3 +62,4 @@
         return false;
     }
 </script>
+{% endblock %}

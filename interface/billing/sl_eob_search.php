@@ -39,6 +39,7 @@ use OpenEMR\Billing\Invoice\InvoiceCategory;
 use OpenEMR\Billing\Invoice\InvoiceList;
 use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
 use OpenEMR\Billing\InvoiceServiceDates;
+use OpenEMR\Billing\ManualEraUpload;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -51,6 +52,7 @@ use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Events\Billing\ManualEraArchivedEvent;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 require_once("../globals.php");
@@ -497,9 +499,24 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                             $alertmsg .= "but not yet processed. ";
                                         }
                                     }
-                                    rename($tmp_name, $erafullname);
+                                    $reviewed = null;
+                                    $completeUpload = ($parseResult ?? null) === '' && $eracount > 0;
+                                    $digest = $completeUpload ? hash_file('sha256', $tmp_name) : false;
+                                    $archived = rename($tmp_name, $erafullname);
                                     if ($edihname !== null) {
                                         copy($erafullname, $edihname);
+                                    }
+                                    if ($archived && is_string($digest)) {
+                                        $reviewed = ManualEraUpload::openReviewedCopy($erafullname, $digest);
+                                        if ($reviewed !== null) {
+                                            $event = new ManualEraArchivedEvent($eraname, $digest, $eracount);
+                                            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($event, ManualEraArchivedEvent::EVENT_NAME);
+                                            $eraEncounters = $event->getInvoiceMatches() ?? $eraEncounters;
+                                        }
+                                    }
+                                    if ($completeUpload && $reviewed === null) {
+                                        $alertmsg .= xl("Unable to verify the uploaded remittance.") . " ";
+                                        $eraname = '';
                                     }
                                 }
                             } // End 835 upload
@@ -587,12 +604,13 @@ if ($searchRequest->getString('form_search') === 'Search') {
                     $eraPayer = (new RemittancePayer(
                         new RemittanceReader(),
                         new EngineCheckPoster(OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'))
-                    ))->forFile(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/era/' . $eraname . '.edi');
+                    ))->forFile($reviewed['path'] ?? OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/era/' . $eraname . '.edi');
                     $eraPayers = (new WorklistRepository())->insuranceCompanies($eraPayer > 0 ? [$eraPayer] : []);
                     echo ServiceContainer::getTwig()->render('billing/era_process.html.twig', [
                         'payers' => $eraPayers,
                         'chosen' => $eraPayer,
                         'eraname' => $eraname,
+                        'archiveDigest' => isset($reviewed['path']) ? $digest : null,
                         'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
                     ]);
                 } ?>
