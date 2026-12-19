@@ -123,6 +123,8 @@ class AllergyIntoleranceService extends BaseService
             }
             if (!empty($row['reaction']) && !empty($row['reaction_codes'])) {
                 $row['reaction'] = $this->addCoding($row['reaction_codes']);
+            } elseif (is_string($row['reaction']) && str_contains($row['reaction'], ':')) {
+                $row['reaction'] = $this->addCoding($row['reaction']);
             }
             unset($row['allergy_uuid']);
             // only add to processing result if unique
