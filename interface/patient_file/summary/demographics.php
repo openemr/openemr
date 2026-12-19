@@ -451,7 +451,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 eid: eventid,
                 date: apptdate
             });
-            dlgopen('../../main/calendar/add_edit_event.php?' + params, '_blank', 800, 624, '', title);
+            dlgopen('../../main/calendar/add_edit_event.php?' + params, '_blank', 'min(75%, 1000px)', 624, '', title);
         }
 
         function advdirconfigure() {

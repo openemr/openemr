@@ -20,7 +20,7 @@
                 {% if askAll %}
                     <button type="button" class="btn btn-primary" name="all_events" id="all_events">{{ 'All'|xlt }}</button>
                 {% endif %}
-                <button type="button" class="btn btn-link appointment-push" id="recurr_cancel">{{ 'Cancel'|xlt }}</button>
+                <button type="button" class="btn btn-outline-secondary appointment-push" id="recurr_cancel">{{ 'Cancel'|xlt }}</button>
             </div>
         </div>
     </div>
@@ -28,8 +28,8 @@
         <button class="btn btn-primary appointment-save" type="button" name="form_save" id="form_save"><i class="fa fa-check" aria-hidden="true"></i>{{ 'Save'|xlt }}</button>
         <button class="btn btn-outline-secondary" type="button" name="form_duplicate" id="form_duplicate"><i class="fa fa-copy" aria-hidden="true"></i>{{ 'Create Duplicate'|xlt }}</button>
         {% if saved %}
-            <button class="btn btn-link text-danger appointment-push" type="button" name="form_delete" id="form_delete"><i class="fa fa-trash-alt" aria-hidden="true"></i>{{ 'Delete'|xlt }}</button>
+            <button class="btn btn-outline-danger appointment-push" type="button" name="form_delete" id="form_delete"><i class="fa fa-trash-alt" aria-hidden="true"></i>{{ 'Delete'|xlt }}</button>
         {% endif %}
-        <button class="btn btn-link{{ saved ? '' : ' appointment-push' }}" type="button" id="cancel" onclick="dlgclose()">{{ 'Cancel'|xlt }}</button>
+        <button class="btn btn-outline-secondary{{ saved ? '' : ' appointment-push' }}" type="button" id="cancel" onclick="dlgclose()">{{ 'Cancel'|xlt }}</button>
     </div>
 </div>

@@ -187,7 +187,7 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
   dlgopen('add_edit_event.php?startampm=' + encodeURIComponent(startampm) +
    '&starttimeh=' + encodeURIComponent(starttimeh) + '&userid=' + encodeURIComponent(providerid) + '&starttimem=' + encodeURIComponent(starttimem) +
    '&date=' + encodeURIComponent(eventdate) + '&catid=' + encodeURIComponent(catid)
-   ,'_blank', 780, 553, '', '', {onClosed: 'refreshme'});
+   ,'_blank', 'min(75%, 1000px)', 553, '', '', {onClosed: 'refreshme'});
  }
 
  // Add a patient to a Visit List: a new appointment with no time of its own, at the block's
@@ -199,16 +199,16 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
   dlgopen('add_edit_event.php?visitlist=1&starttimeh=' + encodeURIComponent(starttimeh) +
    '&starttimem=' + encodeURIComponent(starttimem) + '&userid=' + encodeURIComponent(providerid) +
    '&date=' + encodeURIComponent(eventdate)
-   ,'_blank', 780, 526, '', '', {onClosed: 'refreshme'});
+   ,'_blank', 'min(75%, 1000px)', 526, '', '', {onClosed: 'refreshme'});
  }
 
  function oldEvt(eventdate, eventid, pccattype) {
-  dlgopen('add_edit_event.php?date=' + encodeURIComponent(eventdate) + '&eid=' + encodeURIComponent(eventid) + '&prov=' + encodeURIComponent(pccattype), '_blank', 780, 561);
+  dlgopen('add_edit_event.php?date=' + encodeURIComponent(eventdate) + '&eid=' + encodeURIComponent(eventid) + '&prov=' + encodeURIComponent(pccattype), '_blank', 'min(75%, 1000px)', 561);
  }
 
  function oldGroupEvt(eventdate, eventid, pccattype){
   top.restoreSession();
-  dlgopen('add_edit_event.php?group=true&date=' + encodeURIComponent(eventdate) + '&eid=' + encodeURIComponent(eventid) + '&prov=' + encodeURIComponent(pccattype), '_blank', 780, 561);
+  dlgopen('add_edit_event.php?group=true&date=' + encodeURIComponent(eventdate) + '&eid=' + encodeURIComponent(eventid) + '&prov=' + encodeURIComponent(pccattype), '_blank', 'min(75%, 1000px)', 561);
  }
 
  function goPid(pid) {

@@ -774,7 +774,7 @@ function myLocalJS(SessionInterface $session): void
         // popup for calendar add edit
         function calendarpopup(eid, date_squash) {
             top.restoreSession();
-            dlgopen('../main/calendar/add_edit_event.php?eid=' + encodeURIComponent(eid) + '&date=' + encodeURIComponent(date_squash), '_blank', 775, 561);
+            dlgopen('../main/calendar/add_edit_event.php?eid=' + encodeURIComponent(eid) + '&date=' + encodeURIComponent(date_squash), '_blank', 'min(75%, 1000px)', 561);
             return false;
         }
 

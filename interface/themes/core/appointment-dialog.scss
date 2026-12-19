@@ -99,15 +99,15 @@ $appointment-question-border: 4px solid $warning;
 }
 
 .appointment-heading {
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: 1.4rem;
+  font-weight: 900;
   margin: 0;
 }
 
 .appointment-informant {
   color: $gray-600;
   font-size: 0.8rem;
-  margin: 0.125rem 0 0;
+  margin: 0 0.1rem;
 }
 
 .appointment-kind {
@@ -134,7 +134,8 @@ $appointment-question-border: 4px solid $warning;
   display: grid;
   flex: 1 0 auto;
   gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  // Details, on the left, is 40% wider than When and Notes.
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
 
   @media (width <= 575.98px) {
     grid-template-columns: minmax(0, 1fr);
