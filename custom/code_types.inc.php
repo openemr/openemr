@@ -38,7 +38,6 @@
  *
  *  </pre>
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
@@ -214,6 +213,7 @@ if (!$isStaticAnalysis) {
 /**
  * This array stores the external table options. See above for $code_types array
  * 'external' attribute for explanation of the option listings.
+ *
  * @var array
  */
 global $ct_external_options;

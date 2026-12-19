@@ -152,6 +152,7 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Provisions a new user with the Comlink video api system
+     *
      * @return false|int returns false if the user fails to add, otherwise returns the integer id of the provisioned user
      */
     public function addNewUser(UserVideoRegistrationRequest $request)
@@ -210,6 +211,7 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Updates an existing provisioned user with the Comlink video api system.  Everything but username can be changed
+     *
      * @return false|int returns false if the user fails to update, otherwise returns the integer id of the updated user
      */
     public function updateUserFromRequest(UserVideoRegistrationRequest $request)

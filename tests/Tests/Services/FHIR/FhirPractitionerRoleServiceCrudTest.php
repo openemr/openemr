@@ -18,8 +18,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR PractitionerRole Service CRUD Tests
- *
  * PractitionerRole binds an existing practitioner (users row) to an existing facility,
  * with optional role + specialty codes from `us-core-provider-role` /
  * `us-core-provider-specialty` list_options. Storage is the EAV `facility_user_ids`

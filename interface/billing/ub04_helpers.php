@@ -108,6 +108,7 @@ function lookup_codes($group, $term): void
 }
 /**
  * Lookup lists
+ *
  * @param string $group lookup group
  * @param string $term search
  */

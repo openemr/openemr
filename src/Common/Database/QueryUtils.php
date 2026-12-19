@@ -3,6 +3,7 @@
 /**
  * QueryUtils.php  Is a helper class for commonly used database functions.  Eventually everything in the sql.inc.php file
  * could be migrated to this file or at least contained in this namespace.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -207,6 +208,7 @@ class QueryUtils
     }
     /**
      * Executes the SQL statement passed in and returns a list of all of the values contained in the column
+     *
      * @param string $sqlStatement
      * @param string $column column you want returned
      * @param mixed[] $binds
@@ -252,6 +254,7 @@ class QueryUtils
 
     /**
      * Executes the sql statement and returns an associative array for a single column of a table
+     *
      * @param string $sqlStatement The statement to run
      * @param string $column The column you want returned
      * @param mixed[] $binds

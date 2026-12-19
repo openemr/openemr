@@ -87,8 +87,6 @@ function GetPortalAlertCounts(): array
 }
 
 /**
- * RemindersArray function
- *
  * @param int      $today  Unix timestamp for the start of today.
  * @param int|null $userID Defaults to the authenticated user when null.
  * @return array<int, array<string, mixed>> reminders for specified user

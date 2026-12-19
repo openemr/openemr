@@ -10,6 +10,7 @@ use Ramsey\Uuid\Exception\InvalidUuidStringException;
 /**
  * Base class for OpenEMR object validation.
  * Validation processes are implemented using Particle (https://github.com/particle-php/Validator)
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>

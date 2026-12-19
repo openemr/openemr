@@ -17,8 +17,6 @@ namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleAction
- *
  * @author aron
  */
 class RuleAction

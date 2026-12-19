@@ -16,6 +16,7 @@ namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 /**
  * enum
+ *
  * @author aron
  */
 class ReminderIntervalType

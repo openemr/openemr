@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Encounters report.
+ * Encounters report.
  *
  *  This report shows past encounters with filtering and sorting,
  *  Added filtering to show encounters not e-signed, encounters e-signed and forms e-signed.

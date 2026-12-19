@@ -788,14 +788,6 @@ class ProcedureService extends BaseService
     }
 
     /**
-     * Returns a single procedure record by id.
-     *
-     * @param $uuid      - The procedure uuid identifier in string format.
-     * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
-     * @return ProcessingResult which contains validation messages, internal error messages, and the data
-     *                   payload.
-     */
-    /**
      * Inserts a new FHIR-shaped order: one procedure_order row plus N procedure_order_code
      * rows (one per FHIR ServiceRequest.code coding or a single row if only one code).
      *
@@ -1086,6 +1078,14 @@ class ProcedureService extends BaseService
         ]);
     }
 
+    /**
+     * Returns a single procedure record by id.
+     *
+     * @param $uuid      - The procedure uuid identifier in string format.
+     * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
+     * @return ProcessingResult which contains validation messages, internal error messages, and the data
+     *                   payload.
+     */
     public function getOne($uuid, $puuidBind = null): ProcessingResult
     {
         $processingResult = new ProcessingResult();

@@ -793,8 +793,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Enable Module
-     *
      * @return bool
      */
     public function EnableModule(int $modId)
@@ -809,8 +807,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Disable Module
-     *
      * @return bool
      */
     public function DisableModule(int $modId)
@@ -832,8 +828,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Install Module
-     *
      * @return bool
      */
     public function InstallModule(int $modId, $mod_enc_menu = '', $mod_nick_name = '')
@@ -871,8 +865,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Unregister Module
-     *
      * @return bool
      */
     public function UnregisterModule(int $modId): bool|string

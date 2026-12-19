@@ -188,6 +188,7 @@ class FhirQuestionnaireRestController
         return RestControllerHelper::getResponseForProcessingResult($processingResult);
     }
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Questionnaire resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -195,7 +196,6 @@ class FhirQuestionnaireRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Questionnaire',
         description: 'Creates a new Questionnaire resource.',

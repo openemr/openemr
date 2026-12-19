@@ -604,6 +604,7 @@ class FacilityService extends BaseService
 
     /**
      * Returns a single facility record by facility uuid.
+     *
      * @param $uuid - The facility uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.

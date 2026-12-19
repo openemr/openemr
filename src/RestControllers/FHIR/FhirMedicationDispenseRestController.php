@@ -20,9 +20,6 @@ use OpenEMR\Services\FHIR\FhirMedicationDispenseService;
 use OpenEMR\Services\FHIR\FhirResourcesService;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * FHIR MedicationDispense REST Controller
- */
 class FhirMedicationDispenseRestController
 {
     /**
@@ -155,6 +152,7 @@ class FhirMedicationDispenseRestController
 
     /**
      * Queries for a single FHIR MedicationDispense resource by FHIR id
+     *
      * @param $fhirId - The FHIR MedicationDispense resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return Response FHIR MedicationDispense resource with query results, if found

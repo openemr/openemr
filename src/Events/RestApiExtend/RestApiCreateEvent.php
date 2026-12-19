@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Events\RestApiExtend;
 
 use OpenEMR\Common\Http\HttpRestRequest;
@@ -11,6 +17,7 @@ class RestApiCreateEvent extends Event
 
     /**
      * RestApiCreateEvent constructor.
+     *
      * @param $route_map
      * @param $fhir_route_map
      * @param HttpRestRequest $restRequest

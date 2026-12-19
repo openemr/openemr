@@ -119,10 +119,10 @@ class MapperController extends AbstractActionController
     }
 
     /**
-    * Table Gateway
-    *
-    * @return MapperTable
-    */
+     * Table Gateway
+     *
+     * @return MapperTable
+     */
     public function getMapperTable()
     {
         return $this->mapperTable;

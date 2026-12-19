@@ -2,6 +2,7 @@
 
 /**
  * AccessDeniedException represents a system exception that access was denied due to a ACL Violation
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

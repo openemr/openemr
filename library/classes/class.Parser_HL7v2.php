@@ -16,8 +16,8 @@ use Aranyasen\HL7\Segment;
 class Parser_HL7v2
 {
     /**
-    * @var Message
-    */
+     * @var Message
+     */
     protected $message;
 
     public function __construct(string $message)
