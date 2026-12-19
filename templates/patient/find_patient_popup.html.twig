@@ -1,0 +1,49 @@
+{# The Patient Finder popup (interface/main/calendar/find_patient_popup.php), opened by the
+   appointment dialog and other patient pickers. One box searches name, DOB, phone or ID as the
+   person types (public/js/patient-lookup/find-patient.js); the menu beside it switches to the
+   last digits of the SSN. Choosing a patient hands it to the opener's setpatient().
+
+   Input: webroot, csrfToken, minLength, assetVersion, canAddPatient (whether to offer adding a new patient
+   when no one matches), noResult (the add link was followed: find-patient.js asks the opener
+   to add one)
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    Rod Roark <rod@sunsetsystems.com>
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2005-2007 Rod Roark <rod@sunsetsystems.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<!DOCTYPE html>
+<html>
+<head>
+    {{ setupHeader(['opener']) }}
+    <title>{{ 'Patient Finder'|xlt }}</title>
+</head>
+<body class="body_top">
+    <div class="patient-finder-popup p-2" data-patient-lookup="finder" data-no-result="{{ noResult ? '1' : '0' }}" data-closed-message="{{ 'The destination form was closed; I cannot act on your selection.'|xla }}"
+        {% include 'patient/lookup/lookup_attributes.html.twig' %}>
+        <div class="form-row align-items-center">
+            <div class="col-auto">
+                <label for="searchby" class="sr-only">{{ 'Search by'|xlt }}</label>
+                <select id="searchby" class="form-control form-control-sm">
+                    <option value="">{{ 'Name, DOB, phone or ID'|xlt }}</option>
+                    <option value="ssn">{{ 'SSN (last digits)'|xlt }}</option>
+                </select>
+            </div>
+            <div class="col">
+                <label for="searchparm" class="sr-only">{{ 'Search for'|xlt }}</label>
+                <input type="text" class="form-control form-control-sm" id="searchparm" autofocus
+                    placeholder="{{ 'Type a name, DOB, phone number or ID'|xla }}" />
+            </div>
+        </div>
+        <p class="patient-finder-hint text-muted small my-2">{{ 'Choose a patient with a click, or with the arrow keys and Enter.'|xlt }}</p>
+        {% if canAddPatient %}
+            <p class="patient-finder-add" hidden>
+                <a class="noresult" href="find_patient_popup.php?res=noresult">{{ 'Click Here to add a new patient.'|xlt }}</a>
+            </p>
+        {% endif %}
+    </div>
+    <script type="module" src="{{ webroot|attr }}/public/js/patient-lookup/find-patient.js?v={{ assetVersion|attr_url }}"></script>
+</body>
+</html>
