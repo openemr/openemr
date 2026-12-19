@@ -1469,7 +1469,7 @@ class AuthorizationController implements LoggerAwareInterface
         return $this->getSmartAuthController()->dispatchRoute($end_point, $request);
     }
 
-    private function verifyLogin(string|int|float|bool|null $username, string|int|float|bool|null $password, string|int|float|bool|null $email = '', string $type = 'api'): bool
+    private function verifyLogin(string|int|float|bool|null $username, #[\SensitiveParameter] string|int|float|bool|null $password, string|int|float|bool|null $email = '', string $type = 'api'): bool
     {
         $session = $this->session;
         $auth = new AuthUtils($type);
