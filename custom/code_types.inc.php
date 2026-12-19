@@ -342,8 +342,6 @@ function convert_type_id_to_key($id)
 
 /**
  * Checks to see if code allows justification (ct_just)
- *
- * @param  string $key
  */
 function check_is_code_type_justify(bool $key): bool
 {

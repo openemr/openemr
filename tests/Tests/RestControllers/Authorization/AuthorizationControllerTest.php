@@ -44,8 +44,6 @@ class AuthorizationControllerTest extends TestCase
     }
 
     /**
-     * @param HttpRestRequest $request
-     * @param array $globalValues
      * @return AuthorizationController
      * @throws \League\OAuth2\Server\Exception\OAuthServerException
      * @throws \PHPUnit\Framework\MockObject\Exception
