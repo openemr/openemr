@@ -782,14 +782,15 @@ function resetMfaCounter(username) {
                             );
                             $isMfa = !empty($mfa['method']) ? xl('yes') : xl('no');
 
+                            $hasSecureRow = false;
                             if ($checkPassExp && !empty($iter["active"])) {
                                 $current_date = date("Y-m-d");
                                 $userSecure = QueryUtils::querySingleRow("SELECT `last_update_password` FROM `users_secure` WHERE `id` = ?", [$iter['id']], log: false);
-                                if (!is_array($userSecure)) {
-                                    throw new \RuntimeException('No users_secure row for an active user.');
+                                if (is_array($userSecure)) {
+                                    $hasSecureRow = true;
+                                    $pwd_expires = date("Y-m-d", strtotime($userSecure['last_update_password'] . "+" . OEGlobalsBag::getInstance()->getInt('password_expiration_days') . " days"));
+                                    $grace_time = date("Y-m-d", strtotime($pwd_expires . "+" . OEGlobalsBag::getInstance()->getInt('password_grace_time') . " days"));
                                 }
-                                $pwd_expires = date("Y-m-d", strtotime($userSecure['last_update_password'] . "+" . OEGlobalsBag::getInstance()->getInt('password_expiration_days') . " days"));
-                                $grace_time = date("Y-m-d", strtotime($pwd_expires . "+" . OEGlobalsBag::getInstance()->getInt('password_grace_time') . " days"));
                             }
 
                             print "<tr>
@@ -801,8 +802,8 @@ function resetMfaCounter(username) {
                                 <td align='left'><span>" . text($iter["authorized"]) . "</td>
                                 <td align='left'><span>" . text($isMfa) . "</td>";
                             if ($checkPassExp) {
-                                if (AuthUtils::useActiveDirectory($iter["username"]) || empty($iter["active"])) {
-                                    // LDAP bypasses expired password mechanism
+                                if (AuthUtils::useActiveDirectory($iter["username"]) || empty($iter["active"]) || !$hasSecureRow) {
+                                    // LDAP and credential-free users bypass the expired password mechanism
                                     echo '<td>';
                                     echo xlt('Not Applicable');
                                 } elseif (strtotime($current_date) > strtotime($grace_time)) {
