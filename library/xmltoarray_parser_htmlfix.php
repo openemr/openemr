@@ -55,6 +55,7 @@ class xmltoarray_parser_htmlfix
 
     /**
      * xmlparser_setoption sets XML options based on xml_parser_set_option options.
+     *
      * @param int $optionName - The name of the option from the xml_parser_set_option list.
      * @param bool|int|string $value - The value to set for the option.
      */
@@ -65,6 +66,7 @@ class xmltoarray_parser_htmlfix
 
     /**
      * xmlparser_fix_into_struct fixes the XML and passes the XML into the struct parser.
+     *
      * @param $xml - A string XML value.
      */
     public function xmlparser_fix_into_struct($xml)
@@ -89,6 +91,7 @@ class xmltoarray_parser_htmlfix
 
     /**
      * createArray creates and returns the array.
+     *
      * @return array The associative XML array.
      */
     public function createArray()
@@ -102,6 +105,7 @@ class xmltoarray_parser_htmlfix
 
     /**
      * _struct_to_array is a recursive function that takes the values and creates the array.
+     *
      * @param array $values The values of the XML
      * @param int $i The index value
      * @return array The child
@@ -148,6 +152,7 @@ class xmltoarray_parser_htmlfix
 
     /**
      * fix_html_entities replaces all instances of '%and%' with '&', since the xml_parser can't handle '&'.
+     *
      * @param string $string A string value.
      * @return string A fixed string with & instead of %and%.
      */

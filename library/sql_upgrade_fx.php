@@ -143,4 +143,4 @@ function upgradeFromSqlFile($filename, $path = ''): void
 {
     $sqlUpgradeService = new \OpenEMR\Services\Utils\SQLUpgradeService();
     $sqlUpgradeService->upgradeFromSqlFile($filename, $path);
-} // end function
+}
