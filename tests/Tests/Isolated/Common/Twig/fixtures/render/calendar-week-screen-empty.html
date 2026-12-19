@@ -394,6 +394,8 @@
         // Resting the pointer on an appointment, a Visit List patient or a block (or focusing
         // one) opens a box with its details and buttons to edit it and open the chart.
         pcHover = pcSetUpHoverCards(document, {
+            // The Appointment Follow-ups list the follow-up editor offers (pick or type).
+            followupChoices: [],
             labels: {
                 visitList: "Visit List",
                 order: "Order #",

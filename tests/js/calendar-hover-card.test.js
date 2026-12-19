@@ -834,13 +834,34 @@ describe('Editing the follow-up interval in place', () => {
         line(card, 'followup').click();
         const editor = card.querySelector('.pc-hover-inline-input');
         expect(editor.maxLength).toBe(64);
-        expect(editor.rows).toBe(1);
+        expect(editor.tagName).toBe('INPUT');
+        expect(editor.getAttribute('list')).toBeNull();
 
         editor.value = ' 4 wks ';
         button(card, 'inline-save').click();
         await settle();
         expect(calls.changes).toEqual([{ eid: 60, field: 'followup', expect: '', value: '4 wks' }]);
         expect(line(card, 'followup').textContent).toBe('4 wks');
+    });
+
+    test('it offers the Appointment Follow-ups list, and saves a choice or what was typed', async () => {
+        const { api, card, calls } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        const list = card.querySelector('#' + editor.getAttribute('list'));
+        expect(Array.from(list.options, (option) => option.value)).toEqual(['2 wk', '3 mo']);
+
+        editor.value = 'r/s 5 wks';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes[0].value).toBe('r/s 5 wks');
     });
 
     test('a :text: at its start is its own text, kept when editing', async () => {

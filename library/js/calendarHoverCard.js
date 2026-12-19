@@ -70,14 +70,33 @@ function pcHoverTypedValue(value) {
 
 /**
  * The editor a typed line becomes, in its place: a text box and Save and Cancel. inline is
- * {field, draft, view: 'edit'|'saving'|'error', message}.
+ * {field, draft, view: 'edit'|'saving'|'error', message}. The follow-up is a one-line box that
+ * offers config.followupChoices (the Appointment Follow-ups list) to pick from or type over.
  */
 function pcBuildInlineEditor(detail, inline, label, config) {
     var doc = detail.ownerDocument;
     var text = config.text || {};
-    var input = doc.createElement('textarea');
+    var input;
+    if (inline.field === 'comment') {
+        input = doc.createElement('textarea');
+        input.rows = 2;
+    } else {
+        input = doc.createElement('input');
+        input.type = 'text';
+        var choices = Array.isArray(config.followupChoices) ? config.followupChoices : [];
+        if (choices.length) {
+            var list = doc.createElement('datalist');
+            list.id = 'pc_hover_followup_choices';
+            choices.forEach(function (choice) {
+                var option = doc.createElement('option');
+                option.value = String(choice);
+                list.appendChild(option);
+            });
+            detail.appendChild(list);
+            input.setAttribute('list', list.id);
+        }
+    }
     input.className = 'pc-hover-inline-input';
-    input.rows = inline.field === 'comment' ? 2 : 1;
     input.maxLength = PC_HOVER_TYPED[inline.field];
     input.value = inline.draft;
     input.setAttribute('aria-label', label);
