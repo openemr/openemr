@@ -1,0 +1,193 @@
+/**
+ * Daily Schedule window (templates/calendar/schedule/daily.html.twig)
+ *
+ * IBM Plex Sans (the page loads it, from @fontsource/ibm-plex-sans) throughout; the provider's
+ * name at the top left and the date at the top right; each patient's three lines set off by a black rule above and below, with vertical rules after the
+ * time and before the status; category and status changeable in place (a pen on hover); and a
+ * printed page in landscape.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+.daily-schedule {
+  font-family: 'IBM Plex Sans', Arial, Helvetica, sans-serif;
+
+  .daily-schedule-heading {
+    align-items: baseline;
+    display: flex;
+    justify-content: space-between;
+    margin: 0.75rem 0 0.5rem;
+  }
+
+  .daily-schedule-provider-name {
+    display: inline;
+    font-size: 1rem;
+    font-weight: $font-weight-bold;
+    margin: 0 0.75rem 0 0;
+  }
+
+  .daily-schedule-count {
+    font-size: 0.8rem;
+  }
+
+  .daily-schedule-date-corner {
+    align-items: baseline;
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .daily-schedule-date {
+    font-size: 1rem;
+    font-weight: $font-weight-bold;
+  }
+
+  .daily-schedule-table {
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    // A patient's three lines sit close together.
+    line-height: 1.35;
+    width: 100%;
+
+    td,
+    th {
+      border: 0;
+      padding: 0.0625rem 0.5rem;
+      text-align: $left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    // The address, the category and a comment wrap when the window is narrow; the rest stay on
+    // one line.
+    td:nth-child(3),
+    td:nth-child(5),
+    .daily-schedule-comment {
+      white-space: normal;
+    }
+
+    .btn-link {
+      border: 0;
+      font-size: inherit;
+      line-height: inherit;
+      text-align: $left;
+      vertical-align: baseline;
+    }
+  }
+
+  .daily-schedule-visit-list-heading th {
+    padding-top: 0.5rem;
+  }
+
+  // One rule above and one below each patient's three lines; neighbors share theirs.
+  .daily-schedule-patient-group {
+    border-bottom: 3px solid #{$black};
+    border-top: 3px solid #{$black};
+  }
+
+  // Vertical rules after the time and before the status.
+  .daily-schedule-table thead th:first-child,
+  .daily-schedule-patient-group td:first-child {
+    border-right: 2px solid #{$black};
+  }
+
+  .daily-schedule-table thead th:last-child,
+  .daily-schedule-patient-group td:last-child {
+    border-left: 2px solid #{$black};
+  }
+
+  // The patient column a little wider than its longest line, with a little room before the address.
+  .daily-schedule-table thead th:nth-child(2),
+  .daily-schedule-patient-group td:nth-child(2) {
+    min-width: 17rem;
+    width: 1%;
+  }
+
+  .daily-schedule-table thead th:nth-child(3),
+  .daily-schedule-patient-group td:nth-child(3) {
+    padding-left: 0.625rem;
+  }
+
+  // A category or status that can be changed: the value is a button, with a pen on hover.
+  .daily-schedule-change {
+    align-items: center;
+    background: none;
+    border: 0;
+    border-radius: 0.3125rem;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    gap: 0.375rem;
+    margin: 0 -0.25rem;
+    padding: 0 0.25rem;
+    text-align: $left;
+
+    .fa {
+      color: var(--gray);
+      font-size: 0.6875rem;
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgb(0 0 0 / 5%);
+
+      .fa {
+        opacity: 1;
+      }
+    }
+  }
+
+  .daily-schedule-choices {
+    font: inherit;
+    max-width: 100%;
+  }
+
+  .daily-schedule-when {
+    white-space: nowrap;
+    width: 1%;
+  }
+
+  .daily-schedule-name-line {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .daily-schedule-patient {
+    color: inherit;
+    font-weight: $font-weight-bold;
+  }
+
+  .daily-schedule-age {
+    font-style: italic;
+    white-space: nowrap;
+  }
+
+}
+
+// Printed in landscape: a named page, so other pages that load this theme keep their own.
+@page daily-schedule {
+  size: landscape;
+}
+
+@media print {
+  .daily-schedule {
+    page: daily-schedule;
+
+    .daily-schedule-patient-group tr {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .btn-link {
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+}

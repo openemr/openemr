@@ -19,6 +19,14 @@
 
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
+use OpenEMR\Appointment\Schedule\ScheduleAppointment;
+use OpenEMR\Appointment\Schedule\ScheduleDataset;
+use OpenEMR\Appointment\Schedule\ScheduleNextAppointment;
+use OpenEMR\Appointment\Schedule\SchedulePatient;
+use OpenEMR\Appointment\Schedule\SchedulePatientDetails;
+use OpenEMR\Appointment\Schedule\ScheduleProviderDay;
+use OpenEMR\Appointment\Schedule\ScheduleStatus;
+use OpenEMR\Appointment\Schedule\ScheduleVisitList;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
 use OpenEMR\Billing\PayerClaimNumber;
@@ -278,6 +286,56 @@ final class TwigTemplateRenderTest extends TestCase
                 ],
             ],
             $fixtureDir . '/task-history-note-markup.html',
+        ];
+
+        // The Daily Schedule window: a timed appointment, a Visit List with its patients in
+        // Order #, and names, addresses and comments people typed, shown as text, markup and all.
+        $scheduleDay = new \DateTimeImmutable('2026-03-09');
+        $schedulePatient = static fn(int $pid, string $last): SchedulePatient => new SchedulePatient(
+            $pid,
+            'P' . $pid,
+            $last,
+            'Jane',
+            '',
+            new SchedulePatientDetails(new \DateTimeImmutable('1950-06-01'), 75, '1 <b>Main</b> St', 'Apt 2', 'Springfield', 'IL', '62701', '555-0100', '555-0101', '', '123-45-6789', 'Medicare <Part B>', 'MA001'),
+        );
+        $scheduleAppointment = static fn(int $eid, string $start, ?int $order, SchedulePatient $patient, string $comment): ScheduleAppointment => new ScheduleAppointment(
+            $eid,
+            new \DateTimeImmutable($start),
+            $order,
+            'Office Visit',
+            new ScheduleStatus('@', 'Arrived', '#FFDDDD'),
+            $comment,
+            $patient,
+            $order === null ? new ScheduleNextAppointment(new \DateTimeImmutable('2026-04-01 09:05'), 'Pat Provider') : null,
+        );
+        yield 'calendar/schedule/daily with a Visit List' => [
+            'calendar/schedule/daily.html.twig',
+            [
+                'webroot' => '/openemr',
+                'mayEdit' => true,
+                'schedule' => (new ScheduleDataset($scheduleDay, $scheduleDay, [
+                    new ScheduleProviderDay($scheduleDay, 7, 'Pat Provider', [
+                        $scheduleAppointment(1, '2026-03-09 08:30', null, $schedulePatient(10, 'Doe<script>'), '<img src=x onerror=alert(1)>'),
+                        new ScheduleVisitList(50, 'Home "visits"', new \DateTimeImmutable('2026-03-09 09:00'), new \DateTimeImmutable('2026-03-09 12:00'), [
+                            $scheduleAppointment(2, '2026-03-09 09:00', 1, $schedulePatient(20, 'Roe'), ''),
+                            $scheduleAppointment(3, '2026-03-09 09:00', 2, $schedulePatient(30, 'Poe'), ''),
+                        ]),
+                    ]),
+                ]))->toArray(true),
+            ],
+            $fixtureDir . '/daily-schedule-visit-list.html',
+        ];
+
+        yield 'calendar/schedule/daily with no appointments' => [
+            'calendar/schedule/daily.html.twig',
+            [
+                'webroot' => '/openemr',
+                'schedule' => (new ScheduleDataset($scheduleDay, $scheduleDay, [
+                    new ScheduleProviderDay($scheduleDay, 7, 'Pat Provider', []),
+                ]))->toArray(false),
+            ],
+            $fixtureDir . '/daily-schedule-empty.html',
         ];
 
         yield 'oauth2/ehr-launch-autosubmit' => [
@@ -606,9 +664,11 @@ final class TwigTemplateRenderTest extends TestCase
             'hover'       => $blockHover,
         ];
 
+        // With the Daily Schedule buttons turned on (UI/UX Enhancements).
         yield 'calendar day-screen with a Visit List' => [
             'calendar/default/views/day/ajax_template.html.twig',
             array_merge($screenCommon, [
+                'dailyScheduleWindow' => true,
                 'viewtype'        => 'day',
                 'Date'            => '20260309',
                 'dayHeaderLabel'  => 'Monday March 9 2026',
