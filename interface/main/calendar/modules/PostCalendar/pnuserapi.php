@@ -552,7 +552,10 @@ function postcalendar_userapi_buildView($args): string
         // PHPStan level. Narrow each into the typed shape the builder
         // methods expect via LegacyInputNarrowing.
         $aEvents = LegacyInputNarrowing::dateEvents($eventsByDate ?? null);
-        $aEvents = (new CalendarHoverDetails(withPatientDetails: AclMain::aclCheckCore('patients', 'demo')))->attach($aEvents);
+        $aEvents = (new CalendarHoverDetails(
+            withPatientDetails: AclMain::aclCheckCore('patients', 'demo'),
+            withFollowupInterval: OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+        ))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
         $dateStr = LegacyInputNarrowing::stringValue($Date);

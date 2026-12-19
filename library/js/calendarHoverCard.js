@@ -35,7 +35,7 @@
 // The order of a box's lines, by field key. A field with no label is shown as a note.
 var PC_HOVER_FIELDS = [
     'visitList', 'order', 'stop', 'date', 'time', 'provider', 'facility', 'category', 'status',
-    'room', 'comment', 'born', 'address', 'phoneCell', 'phoneHome', 'patients', 'repeats'
+    'room', 'comment', 'followup', 'born', 'address', 'phoneCell', 'phoneHome', 'patients', 'repeats'
 ];
 
 // The patient's own lines; a rule sets them apart from the appointment's lines above them.
@@ -43,8 +43,7 @@ var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
 
 // The lines a changeable appointment's box can change, besides the date. Each is picked from
 // a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
-var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'comment'];
-var PC_HOVER_TYPED = ['comment'];
+var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'comment', 'followup'];
 
 /**
  * Whether a refusal is the question asked before a Visit List block on a past date moves to
@@ -54,12 +53,14 @@ function pcHoverAsksSure(reason) {
     return reason === 'past_block' || reason === 'past_block_provider';
 }
 
-// Longest comment the box saves (AppointmentChange::MAX_COMMENT).
-var PC_HOVER_MAX_COMMENT = 1000;
+// The typed lines, each with the longest text the box saves (ChangeField::maxLength()).
+var PC_HOVER_TYPED = {comment: 1000, followup: 64};
 
-// The comment as stored, without the :text: or :html: mark the calendar reads it by.
-function pcHoverEditableText(stored) {
-    return String(stored || '').replace(/^:(text|html):/, '');
+// A typed line's text to edit: the comment without the :text: or :html: mark the calendar
+// reads it by; the follow-up interval as stored, since it has no mark.
+function pcHoverEditableText(field, stored) {
+    var text = String(stored || '');
+    return field === 'comment' ? text.replace(/^:(text|html):/, '') : text;
 }
 
 // A typed value as it is saved: one line, trimmed.
@@ -76,8 +77,8 @@ function pcBuildInlineEditor(detail, inline, label, config) {
     var text = config.text || {};
     var input = doc.createElement('textarea');
     input.className = 'pc-hover-inline-input';
-    input.rows = 2;
-    input.maxLength = PC_HOVER_MAX_COMMENT;
+    input.rows = inline.field === 'comment' ? 2 : 1;
+    input.maxLength = PC_HOVER_TYPED[inline.field];
     input.value = inline.draft;
     input.setAttribute('aria-label', label);
     input.setAttribute('data-inline-field', inline.field);
@@ -842,7 +843,7 @@ function pcSetUpHoverCards(root, config) {
         }
         if (panel && panel.kind === 'inline' && card.contains(e.target)) {
             // Escape leaves the editor (the box stays); Enter saves (Shift+Enter is ignored:
-            // a comment is one line).
+            // typed text is one line).
             if (e.key === 'Escape') {
                 e.preventDefault();
                 if (panel.view !== 'saving') {
@@ -941,6 +942,9 @@ function pcSetUpHoverCards(root, config) {
         var failed = text.failed || {};
         if (reason === 'seen' && shown && shown.kind === 'block' && failed.seen_block) {
             return failed.seen_block;
+        }
+        if (reason === 'too_long' && panel && panel.field === 'followup' && failed.too_long_followup) {
+            return failed.too_long_followup;
         }
         return failed[reason] || (moving ? text.failedOther : text.failedChange)
             || (moving ? 'The appointment was not moved.' : 'The appointment was not changed.');
@@ -1227,7 +1231,7 @@ function pcSetUpHoverCards(root, config) {
         var value = pcHoverTypedValue(input ? input.value : panel.draft);
         var before = seenLine(field);
         var stored = before.value;
-        if (value === pcHoverTypedValue(pcHoverEditableText(stored))) {
+        if (value === pcHoverTypedValue(pcHoverEditableText(field, stored))) {
             closePanel('[data-field="' + field + '"]');
             return;
         }
@@ -1244,8 +1248,8 @@ function pcSetUpHoverCards(root, config) {
     };
 
     var openLine = function (field) {
-        if (PC_HOVER_TYPED.indexOf(field) !== -1) {
-            showInline({kind: 'inline', field: field, draft: pcHoverEditableText(shown.change[field]), view: 'edit'}, true);
+        if (field in PC_HOVER_TYPED) {
+            showInline({kind: 'inline', field: field, draft: pcHoverEditableText(field, shown.change[field]), view: 'edit'}, true);
             return;
         }
         if (field === 'date') {

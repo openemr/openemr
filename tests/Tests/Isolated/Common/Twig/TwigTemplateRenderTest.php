@@ -447,6 +447,25 @@ final class TwigTemplateRenderTest extends TestCase
         $defaultDowList = [0, 1, 2, 3, 4, 5, 6];
         $defaultDayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+        foreach (['patient' => true, 'provider' => false] as $tab => $show) {
+            yield "appointment editor comments, $tab" => [
+                'calendar/add_edit_event/comments_fields.html.twig',
+                [
+                    'comments' => 'Bring "all" meds',
+                    'showFollowupInterval' => $show,
+                    'followupInterval' => 'r/s "2 wks" of 5',
+                    'followupIntervalMaxLength' => 64,
+                ],
+                $fixtureDir . "/appointment-comments-fields-$tab.html",
+            ];
+        }
+
+        yield 'appointment editor refused save' => [
+            'calendar/add_edit_event/refused.html.twig',
+            ['message' => 'The follow-up is "too" long.'],
+            $fixtureDir . '/appointment-editor-refused.html',
+        ];
+
         yield 'calendar month_print empty' => [
             'calendar/default/views/month_print/outlook_ajax_template.html.twig',
             [

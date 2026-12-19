@@ -42,11 +42,18 @@ final class RescheduleEndpointTest extends TestCase
         $this->schedule = new FakeScheduleCheck();
     }
 
-    private function endpoint(): RescheduleEndpoint
+    private function endpoint(bool $followupIntervalShown = true): RescheduleEndpoint
     {
         $announced = [];
         [$reschedule, $change, $move] = $this->schedule->services($this->store, $announced, $this->today);
-        return new RescheduleEndpoint($reschedule, $change, $move, static fn(string $token): bool => $token === 'good-token', $this->mayOverride);
+        return new RescheduleEndpoint(
+            $reschedule,
+            $change,
+            $move,
+            static fn(string $token): bool => $token === 'good-token',
+            $this->mayOverride,
+            $followupIntervalShown
+        );
     }
 
     /**
@@ -266,6 +273,24 @@ final class RescheduleEndpointTest extends TestCase
 
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['comment 60 Call first>'], $this->store->moves);
+    }
+
+    public function testAFollowupIntervalCanBeCleared(): void
+    {
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'followup', 'expect' => '4 wks', 'value' => '']));
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertSame(['followup 60 4 wks>'], $this->store->moves);
+    }
+
+    public function testAFollowupIntervalIsNotChangedWhileTheBoxDoesNotShowIt(): void
+    {
+        $change = $this->endpoint(false)->respond(self::postChange(['field' => 'followup', 'expect' => '4 wks', 'value' => '6 wks']));
+        $options = $this->endpoint(false)->respond(self::postChange(['field' => 'followup', 'options' => '1']));
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $change->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $options->getStatusCode());
+        $this->assertSame([], $this->store->moves);
     }
 
     public function testAStopNumberCanBeSetAndCleared(): void

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Changes the start time, provider, facility, category, status or comment of a patient's
+ * Changes the start time, provider, facility, category, status, comment or follow-up interval of a patient's
  * appointment, or a Visit List patient's Order # or Stop #, from the calendar's hover box, keeping
  * everything else. Like AppointmentReschedule, only a single,
  * non-repeating appointment of one patient with one provider; and the time of neither a Visit
@@ -46,7 +46,7 @@ final readonly class AppointmentChange
 
     /**
      * @param string $expect the value the calendar showed
-     * @param string $value  the new value: one of options(), or the typed comment
+     * @param string $value  the new value: one of options(), or the typed text
      * @param bool   $anyway save a time or provider even when the provider isn't available
      * @param bool   $sure   give a Visit List block on a past date another provider, its
      *                       patients staying with the old one (the user was asked)
@@ -61,10 +61,11 @@ final readonly class AppointmentChange
         if ($appointment->current($field) !== $expect) {
             return RescheduleResult::Changed;
         }
-        if (!$field->isPicked()) {
-            // A comment is one line, as the appointment dialog's field is.
+        $maxLength = $field->maxLength();
+        if ($maxLength !== null) {
+            // Typed text is one line, as the appointment dialog's field is.
             $value = trim(preg_replace('/\s*[\r\n]+\s*/', ' ', $value) ?? $value);
-            if (mb_strlen($value) > self::MAX_COMMENT) {
+            if (mb_strlen($value) > $maxLength) {
                 return RescheduleResult::TooLong;
             }
         }

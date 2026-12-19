@@ -501,3 +501,8 @@ UPDATE `codes` AS `dotted`
     AND `undotted`.`id` IS NULL
     AND `twin`.`id` IS NULL;
 #EndIf
+
+-- v_database 603: Follow-up interval of an appointment: free text typed in the appointment dialog.
+#IfMissingColumn openemr_postcalendar_events pc_followup_interval
+ALTER TABLE `openemr_postcalendar_events` ADD `pc_followup_interval` varchar(64) DEFAULT NULL COMMENT 'Follow-up interval of this appointment, as typed (such as 4 wks)';
+#EndIf
