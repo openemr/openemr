@@ -165,7 +165,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
 
     protected function getRoleMappings(): array
     {
-        $roleMapping = [
+        return [
             'physician' => '158965000', // Medical practitioner
             'attending' => '309343006', // Attending physician
             'consulting' => '309345004', // Consultant physician
@@ -184,7 +184,6 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
             'patient_navigator' => '768821004', // Patient navigator
             'caregiver' => '133932002',
         ];
-        return $roleMapping;
     }
     /**
      * Create role CodeableConcept for a provider participant

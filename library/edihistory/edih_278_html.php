@@ -44,8 +44,7 @@ function edih_278_transaction_html($obj278, $bht03)
     //
     $trans = $obj278->edih_x12_transaction($bht03);
     if (empty($trans)) {
-        $str_html = $obj278->edih_message();
-        return $str_html;
+        return $obj278->edih_message();
     }
 
     $de = $obj278->edih_delimiters()['e'];

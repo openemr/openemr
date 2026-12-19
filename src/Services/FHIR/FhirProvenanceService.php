@@ -389,11 +389,10 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
             $delimiter = self::SURROGATE_KEY_SEPARATOR_V1;
         }
         $parts = explode($delimiter, (string) $key);
-        $key = [
+        return [
             "resource" => $parts[0] ?? ""
             ,"id" => $parts[1] ?? ""
         ];
-        return $key;
     }
     /**
      * Grabs all the objects in my service that match the criteria specified in the ExportJob.  If a

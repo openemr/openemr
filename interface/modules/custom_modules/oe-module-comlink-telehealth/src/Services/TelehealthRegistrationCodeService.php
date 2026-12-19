@@ -48,7 +48,6 @@ class TelehealthRegistrationCodeService
         $patientService = new PatientService();
         $patient = $patientService->findByPid($pid);
         $patientUsername = UuidRegistry::uuidToString($patient['uuid']);
-        $user = $this->userRepository->getUser($patientUsername);
-        return $user;
+        return $this->userRepository->getUser($patientUsername);
     }
 }

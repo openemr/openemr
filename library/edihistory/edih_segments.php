@@ -27,8 +27,7 @@ function edih_segments_text($segments, $delimiter): string
     if (!is_array($segments) || !count($segments) || strlen($delimiter) != 1) {
         // debug
         csv_edihist_log('edih_generic_text: invalid argument');
-        $str_html = "Invalid arguments for view of x12 file text<br />";
-        return $str_html;
+        return "Invalid arguments for view of x12 file text<br />";
     }
 
     //
@@ -1098,8 +1097,7 @@ function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = fa
     } else {
         // debug
         csv_edihist_log('edih_transaction_text(): invalid path ' . $filepath);
-        $str_html = 'edih_display_text(): error accessing file<br />' . PHP_EOL;
-        return $str_html;
+        return 'edih_display_text(): error accessing file<br />' . PHP_EOL;
     }
 
     //

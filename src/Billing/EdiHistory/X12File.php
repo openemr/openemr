@@ -548,9 +548,7 @@ class X12File
             $this->message[] = "edih_x12_delimiters: too few elements in ISA string";
             return $delim_ar;
         }
-
-        $delim_ar = ['t' => $dt, 'e' => $de, 's' => $ds, 'r' => $dr];
-        return $delim_ar;
+        return ['t' => $dt, 'e' => $de, 's' => $ds, 'r' => $dr];
     }
 
     /**

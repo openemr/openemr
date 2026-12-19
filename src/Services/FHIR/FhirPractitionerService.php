@@ -324,8 +324,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      */
     public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
-        $processingResult = $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
-        return $processingResult;
+        return $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
     }
 
     /**

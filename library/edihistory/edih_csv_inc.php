@@ -297,9 +297,8 @@ function csv_notes_file($content = '', $open = true): string
             $mimeinfo = $finfo->buffer($content);
             if (!str_starts_with($mimeinfo, 'text/plain; charset=us-ascii')) {
                 csv_edihist_log('csv_notes_file: invalid mime-type ' . $mimeinfo);
-                $str_html = 'csv_notes_file: invalid mime-type <br />' . text($mimeinfo);
                 //
-                return $str_html;
+                return 'csv_notes_file: invalid mime-type <br />' . text($mimeinfo);
             }
         } elseif (preg_match('/[^\x20-\x7E\x0A\x0D]|(<\?)|(<%)|(<asp)|(<ASP)|(#!)|(\$\{)|(<scr)|(<SCR)/', (string) $content, $matches, PREG_OFFSET_CAPTURE)) {
             csv_edihist_log('csv_notes_file: Filtered character in file content -- character: ' . $matches[0][0] . ' position: ' . $matches[0][1]);
@@ -1046,9 +1045,7 @@ function edih_format_telephone($str_val)
         return $str_val;
     }
 
-    $tel = substr((string) $strtel, 0, 3) . "-" . substr((string) $strtel, 3, 3) . "-" . substr((string) $strtel, 6);
-
-    return $tel;
+    return substr((string) $strtel, 0, 3) . "-" . substr((string) $strtel, 3, 3) . "-" . substr((string) $strtel, 6);
 }
 
 /**
