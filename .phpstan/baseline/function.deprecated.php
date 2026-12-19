@@ -14,24 +14,6 @@ use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'path' => __DIR__ . '/../../custom/code_types.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collectAndOrganizeExpandSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:collectAndOrganizeExpandSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/billing/era_payments.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function prevSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:prevSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/billing/sl_eob_invoice.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function prevSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:prevSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/billing/sl_eob_search.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
 use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'count' => 2,
@@ -134,21 +116,9 @@ Use FormService\\:\\:addForm\\(\\) instead$#',
     'path' => __DIR__ . '/../../interface/forms/eye_mag/save.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function prevSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:prevSetting$#',
-    'count' => 9,
-    'path' => __DIR__ . '/../../interface/forms/eye_mag/save.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
 use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'count' => 2,
-    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function prevSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:prevSetting$#',
-    'count' => 9,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
 ];
 $ignoreErrors[] = [
@@ -272,12 +242,6 @@ Use the standard DB connections instead\\.$#',
     'path' => __DIR__ . '/../../interface/main/main_screen.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function prevSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:prevSetting$#',
-    'count' => 4,
-    'path' => __DIR__ . '/../../interface/main/messages/messages.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function privQuery\\(\\)\\:
 Use the standard DB connections instead\\.$#',
     'count' => 1,
@@ -314,12 +278,6 @@ Use FormService\\:\\:getFormByEncounter\\(\\) instead$#',
     'path' => __DIR__ . '/../../interface/patient_file/history/encounters.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserIDInfo\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserIDInfo$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/patient_file/printed_fee_sheet.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function oeFormatTime\\(\\)\\:
 use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
     'count' => 1,
@@ -332,27 +290,9 @@ use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'path' => __DIR__ . '/../../interface/patient_file/summary/add_edit_issue.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 19,
-    'path' => __DIR__ . '/../../interface/patient_file/summary/demographics.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 5,
-    'path' => __DIR__ . '/../../interface/patient_file/summary/stats.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function oeFormatTime\\(\\)\\:
 use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
     'count' => 3,
-    'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function prevSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:prevSetting$#',
-    'count' => 6,
     'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
 ];
 $ignoreErrors[] = [
@@ -386,30 +326,6 @@ use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'path' => __DIR__ . '/../../interface/reports/receipts_by_method_report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function removeUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:removeUserSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/super/edit_globals.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function setUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:setUserSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/super/edit_globals.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserIDInfo\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserIDInfo$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/usergroup/mfa_registrations.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserIDInfo\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserIDInfo$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/usergroup/mfa_totp.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function privQuery\\(\\)\\:
 Use the standard DB connections instead\\.$#',
     'count' => 2,
@@ -420,18 +336,6 @@ $ignoreErrors[] = [
 Use the standard DB connections instead\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/mfa_totp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserIDInfo\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserIDInfo$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/usergroup/mfa_u2f.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserIDInfo\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserIDInfo$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/usergroup/user_info.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function privQuery\\(\\)\\:
@@ -464,40 +368,16 @@ Use DrugSalesService\\:\\:sellDrug instead\\.$#',
     'path' => __DIR__ . '/../../library/FeeSheetHtml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function checkUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:checkUserSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ajax/adminacl_ajax.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function sellDrug\\(\\)\\:
 Use DrugSalesService\\:\\:sellDrug instead\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ajax/code_attributes_ajax.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function setUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:setUserSetting$#',
-    'count' => 3,
-    'path' => __DIR__ . '/../../library/ajax/user_settings.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function checkUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:checkUserSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/custom_template/custom_template.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function addForm\\(\\)\\:
 Use FormService\\:\\:addForm\\(\\) instead$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/encounter_events.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/options.inc.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function isOption\\(\\)\\:
@@ -524,18 +404,6 @@ Use the standard DB connections instead\\.$#',
     'path' => __DIR__ . '/../../portal/account/index_reset.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserIDInfo\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserIDInfo$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/messaging/messages.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function checkUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:checkUserSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Acl/AclExtended.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function privQuery\\(\\)\\:
 Use the standard DB connections instead\\.$#',
     'count' => 14,
@@ -551,54 +419,6 @@ $ignoreErrors[] = [
     'message' => '#^Call to deprecated function get_db\\(\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/SMART/SmartLaunchController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../src/Patient/Cards/BillingViewCard.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../src/Patient/Cards/CareExperiencePreferenceViewCard.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Patient/Cards/CareTeamViewCard.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../src/Patient/Cards/DemographicsViewCard.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Patient/Cards/InsuranceViewCard.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Patient/Cards/PortalCard.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../src/Patient/Cards/TreatmentPreferenceViewCard.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function addForm\\(\\)\\:
@@ -617,12 +437,6 @@ $ignoreErrors[] = [
 Use FormService\\:\\:addForm\\(\\) instead$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/EncounterService.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
-7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
-    'count' => 3,
-    'path' => __DIR__ . '/../../src/Services/Globals/UserSettingsService.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function privQuery\\(\\)\\:

@@ -72,6 +72,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\RenderPharmacySectionEvent;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientNameHistoryService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
@@ -4570,7 +4571,7 @@ function expand_collapse_widget($title, $label, $buttonLabel, $buttonLink, $butt
     if ($session->get('patient_portal_onsite_two') !== null) {
         // collapse all entries in the patient portal
         $text = xl('expand');
-    } elseif (getUserSetting($label . "_ps_expand")) {
+    } elseif (UserSettingsService::getUserSetting($label . "_ps_expand")) {
         $text = xl('collapse');
     } else {
         $text = xl('expand');
@@ -4586,7 +4587,7 @@ function expand_collapse_widget($title, $label, $buttonLabel, $buttonLink, $butt
     } elseif ($session->get('patient_portal_onsite_two') !== null) {
         // collapse all entries in the patient portal
         $styling = "style='display: none'";
-    } elseif (getUserSetting($label . "_ps_expand")) {
+    } elseif (UserSettingsService::getUserSetting($label . "_ps_expand")) {
         $styling = "";
     } else {
         $styling = "style='display: none'";
