@@ -266,8 +266,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
         $profileSets = [];
         $profileSets[] = $this->getProfileForVersions(self::USCGI_PROFILE_URI_3_1_1, ['', '3.1.1']);
         $profileSets[] = $this->getProfileForVersions(self::USCGI_PROFILE_PROBLEMS_HEALTH_CONCERNS_URI, $this->getSupportedVersions());
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 
 

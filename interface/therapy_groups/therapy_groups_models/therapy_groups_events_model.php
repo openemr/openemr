@@ -23,6 +23,7 @@
  * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Core\OEGlobalsBag;
@@ -40,7 +41,6 @@ class Therapy_Groups_Events
 
         $appts_to_show = OEGlobalsBag::getInstance()->getInt('number_of_group_appts_to_show');
         $current_date = date('Y-m-d');
-        $events = fetchNextXAppts($current_date, null, $appts_to_show, $gid);
-        return $events;
+        return fetchNextXAppts($current_date, null, $appts_to_show, $gid);
     }
 }

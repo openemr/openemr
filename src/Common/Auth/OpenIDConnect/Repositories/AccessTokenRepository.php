@@ -54,8 +54,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
     public function getTokenExpiration($tokenId, $clientId, $userId = null)
     {
         $result = sqlQueryNoLog("SELECT `expiry` FROM `api_token` WHERE `token` = ? AND `client_id` = ? AND `user_id` = ?", [$tokenId, $clientId, $userId]);
-        $authTokenExpiration = $result['expiry'] ?? null;
-        return $authTokenExpiration;
+        return $result['expiry'] ?? null;
     }
 
     public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void

@@ -898,9 +898,7 @@ function getPatientNameFirstLast($pid): string
     if (empty($patientData[0]['lname'])) {
         return "";
     }
-
-    $patientName =  $patientData[0]['fname'] . " " . $patientData[0]['lname'];
-    return $patientName;
+    return $patientData[0]['fname'] . " " . $patientData[0]['lname'];
 }
 
 /* find patient data by DOB */
@@ -1440,10 +1438,9 @@ function getPatientAgeInDays($dobYMD, $nowYMD = null)
     // do the date math
     $dobtime = strtotime($dobYear . "-" . $dobMonth . "-" . $dobDay);
     $nowtime = strtotime($nowYear . "-" . $nowMonth . "-" . $nowDay);
-    $timediff = $nowtime - $dobtime;
-    $age = $timediff / 86400; // 24 hours * 3600 seconds/hour  = 86400 seconds
+    $timediff = $nowtime - $dobtime; // 24 hours * 3600 seconds/hour  = 86400 seconds
 
-    return $age;
+    return $timediff / 86400;
 }
 /**
  * Returns a string to be used to display a patient's age
@@ -1459,8 +1456,7 @@ function getPatientAgeDisplay($dobYMD, $asOfYMD = null)
 }
 function dateToDB($date): string
 {
-    $date = substr((string) $date, 6, 4) . "-" . substr((string) $date, 3, 2) . "-" . substr((string) $date, 0, 2);
-    return $date;
+    return substr((string) $date, 6, 4) . "-" . substr((string) $date, 3, 2) . "-" . substr((string) $date, 0, 2);
 }
 
 /**

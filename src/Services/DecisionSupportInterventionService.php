@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Decision support intervention (DSI) services for SMART clients.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -210,8 +220,7 @@ class DecisionSupportInterventionService extends BaseService
                 . " WHERE lo.list_id = ? ORDER BY lo.seq ASC";
             $params = [$dsiServiceId, $listId];
         }
-        $attributes = QueryUtils::fetchRecords($query, $params);
-        return $attributes;
+        return QueryUtils::fetchRecords($query, $params);
     }
 
     /**

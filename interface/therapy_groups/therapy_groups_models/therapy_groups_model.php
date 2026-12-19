@@ -23,6 +23,7 @@
  * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class Therapy_Groups
@@ -48,18 +49,15 @@ class Therapy_Groups
 
         $sql = "SELECT * FROM " . self::TABLE . " WHERE group_id = ?";
 
-        $group = sqlQuery($sql, [$groupId]);
-
-        return $group;
+        return sqlQuery($sql, [$groupId]);
     }
 
     public function saveNewGroup(array $groupData)
     {
 
         $sql = "INSERT INTO " . self::TABLE . " (group_name, group_start_date,group_type,group_participation,group_status,group_notes,group_guest_counselors) VALUES(?,?,?,?,?,?,?)";
-        $groupId = sqlInsert($sql, $groupData);
 
-        return $groupId;
+        return sqlInsert($sql, $groupData);
     }
 
     public function updateGroup(array $groupData): bool

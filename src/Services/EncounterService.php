@@ -659,9 +659,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
         }
         $data['pid'] = $pid;
         $data['eid'] = $eid;
-
-        $updatedRecords = $vitalsService->save($data);
-        return $updatedRecords;
+        return $vitalsService->save($data);
     }
 
     public function insertVital($pid, $eid, $data): array
@@ -685,8 +683,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
     public function getVitals($pid, $eid)
     {
         $vitalsService = new VitalsService();
-        $vitals = $vitalsService->getVitalsForPatientEncounter($pid, $eid) ?? [];
-        return $vitals;
+        return $vitalsService->getVitalsForPatientEncounter($pid, $eid) ?? [];
     }
 
     public function getVital($pid, $eid, $vid)
@@ -902,8 +899,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
         $dateField = new DateSearchField('date', ['ge' . $startDate, 'le' . $endDate], DateSearchField::DATE_TYPE_DATE, $isAnd = true);
         $encounterResult = $this->search(['date' => $dateField]);
         if ($encounterResult->hasData()) {
-            $result = $encounterResult->getData();
-            return $result;
+            return $encounterResult->getData();
         }
         return [];
     }

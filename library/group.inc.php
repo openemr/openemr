@@ -23,6 +23,7 @@
  * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(__DIR__ . "/../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php");
@@ -38,80 +39,70 @@ use OpenEMR\Common\Session\SessionUtil;
 function getGroup($gid)
 {
     $model = new Therapy_Groups();
-    $result = $model->getGroup($gid);
-    return $result;
+    return $model->getGroup($gid);
 }
 
 //Fetches groups data by given search parameter (used in popup search when in add_edit_event for groups)
 function getGroupData($search_params, $result_columns, $column): array
 {
     $model = new Therapy_Groups();
-    $result = $model->getGroupData($search_params, $result_columns, $column);
-    return $result;
+    return $model->getGroupData($search_params, $result_columns, $column);
 }
 
 //Fetches group statuses from 'groupstat' list
 function getGroupStatuses(): array
 {
     $model = new Group_Statuses();
-    $result = $model->getGroupStatuses();
-    return $result;
+    return $model->getGroupStatuses();
 }
 
 //Fetches group attendance statuses from 'attendstat' list
 function getGroupAttendanceStatuses(): array
 {
     $model = new Group_Statuses();
-    $result = $model->getGroupAttendanceStatuses();
-    return $result;
+    return $model->getGroupAttendanceStatuses();
 }
 
 //Fetches counselors for specific group
 function getCounselors($gid): array
 {
     $model = new Therapy_Groups_Counselors();
-    $result = $model->getCounselors($gid);
-    return $result;
+    return $model->getCounselors($gid);
 }
 
 //Fetches participants of group
 function getParticipants($gid, $onlyActive = false): array
 {
     $model = new Therapy_groups_participants();
-    $result = $model->getParticipants($gid, $onlyActive);
-    return $result;
+    return $model->getParticipants($gid, $onlyActive);
 }
 
 //Fetches group status name by status key
 function getTypeName($key)
 {
     $types_array = TherapyGroupsController::prepareGroupTypesList();
-    $types_name = $types_array[$key];
-    return $types_name;
+    return $types_array[$key];
 }
 
 //Fetches providers for a specific group event
 function getProvidersOfEvent($eid): array
 {
     $model = new Users();
-    $result = $model->getProvidersOfEvent($eid);
-    return $result;
+    return $model->getProvidersOfEvent($eid);
 }
 
 //Fetches name of user by his id
 function getUserNameById($uid): string
 {
     $model = new Users();
-    $result = $model->getUserNameById($uid);
-    return $result;
+    return $model->getUserNameById($uid);
 }
 
 function getGroupCounselorsNames($gid): array
 {
 
     $model = new Therapy_Groups_Counselors();
-    $result = $model->getAllCounselorsNames($gid);
-    return $result;
+    return $model->getAllCounselorsNames($gid);
 }
 
 function unsetGroup(): void
