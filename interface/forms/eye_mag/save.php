@@ -51,6 +51,7 @@ use OpenEMR\Forms\EyeMag\PmsfhPanel;
 use OpenEMR\Forms\EyeMag\SqlFragment;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\PatientIssuesService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -381,7 +382,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     $base_array = [];
     $newid = formSubmit('form_eye_base', '', $id, $userauthorized);
 
-    addForm($encounter, $form_name, $newid, $form_folder, $pid, $userauthorized);
+    (new FormService())->addForm($encounter, $form_name, $newid, $form_folder, $pid, $userauthorized);
         // we need to poulate all the rest of  $tables with an $newid and blank values...
     $tables = ['form_eye_hpi','form_eye_ros','form_eye_vitals',
         'form_eye_acuity','form_eye_refraction','form_eye_biometrics',

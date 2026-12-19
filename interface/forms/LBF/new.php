@@ -25,6 +25,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EmployerService;
+use OpenEMR\Services\FormService;
 
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -265,7 +266,7 @@ if (
             "( field_id, field_value ) VALUES ( '', '' )");
         sqlStatement("DELETE FROM lbf_data WHERE form_id = ? AND " .
             "field_id = ''", [$newid]);
-        addForm($visitid, $formtitle, $newid, $formname, $pid, $userauthorized);
+        (new FormService())->addForm($visitid, $formtitle, $newid, $formname, $pid, $userauthorized);
     }
 
     $my_form_id = $formid ?: $newid;

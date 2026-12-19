@@ -35,6 +35,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EmployerService;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\Procedure\ResultsFileArchive;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
@@ -562,7 +563,7 @@ function create_encounter($pid, $provider_id, $order_date, $lab_name)
 {
     global $orphanLog;
     $encounter = QueryUtils::generateId();
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "Auto Generated Lab Encounter",
         sqlInsert(
@@ -1275,7 +1276,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                         // If an encounter was identified then link the order to it.
                         $form_name = ($lab_npi > '' ? $lab_npi : "Auto Result") . "-" . $in_orderid;
                         if ($encounter_id && $in_orderid) {
-                            addForm($encounter_id, $form_name, $in_orderid, "procedure_order", $patient_id);
+                            (new FormService())->addForm($encounter_id, $form_name, $in_orderid, "procedure_order", $patient_id);
                         }
                         // create a note to provider about these actions
                         $txdate = rhl7DateTime($a[7]);

@@ -36,6 +36,7 @@ use OpenEMR\Events\PatientDocuments\PatientRetrieveOffsiteDocument;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
 use OpenEMR\Services\PatientService;
 use Psr\Clock\ClockInterface;
@@ -1530,7 +1531,7 @@ class C_Document extends Controller
 						encounter = ?";
                 $bindArray = [$event_date,$file_name,$facility,$_POST['visit_category_id'],(int)$facility_id,(int)$billingFacilityID,(int)$provider_id,$patient_id,$encounter];
                 $formID = sqlInsert($query, $bindArray);
-                addForm($encounter, "New Patient Encounter", $formID, "newpatient", $patient_id, "1", date("Y-m-d H:i:s"), $username);
+                (new FormService())->addForm($encounter, "New Patient Encounter", $formID, "newpatient", $patient_id, "1", date("Y-m-d H:i:s"), $username);
                 $d->set_encounter_id($encounter);
                 $this->image_result_indication($d->id, $encounter);
             } else {

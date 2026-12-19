@@ -10,6 +10,8 @@
  * @file C_AbstractClickmap.php
  *
  * @brief This file contains the C_AbstractClickmap class, used to control smarty.
+ *
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /* for encounter','fileroot','pid','srcdir','style','webroot']
@@ -19,6 +21,7 @@
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 require_once(__DIR__ . '/../globals.php');
 
@@ -155,7 +158,7 @@ abstract class C_AbstractClickmap extends Controller
 
         if (empty($_POST['id'])) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            addForm(
+            (new FormService())->addForm(
                 OEGlobalsBag::getInstance()->get('encounter'),
                 $model->getTitle(),
                 $model->id,
