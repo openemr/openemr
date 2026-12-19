@@ -248,11 +248,9 @@ configurable nav driven by the **`patient_portal_menu`** table. Branding via `Lo
 Extend the portal through **events**, per the core↔module rule
 ([`README.md` §2](README.md#2-target-architecture-at-a-glance)): `src/Events/PatientPortal/`
 (`RenderEvent`, `AppointmentFilterEvent`, `PatientReportFilterEvent`) plus
-`ModulesApplication` safelisted redirects. Modules already do this — e.g.
-`oe-openplanit-module` and `oe-module-comlink-telehealth` ship their own
-`templates/portal/*.twig` and portal controllers
-(`PatientPortalReportController`, `TeleHealthPatientPortalController`). A module must never
-edit core portal files to inject behavior.
+`ModulesApplication` safelisted redirects. A module ships its own
+`templates/portal/*.twig` and portal controllers rather than editing core portal
+files to inject behavior.
 
 ---
 

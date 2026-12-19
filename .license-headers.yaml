@@ -115,9 +115,6 @@ exempt:
   paths:
   - interface/themes/oemr_compact_imports.scss
   - interface/themes/oemr_rtl_compact_imports.scss
-- reason: Webpack build output.
-  paths:
-  - interface/modules/custom_modules/oe-module-comlink-telehealth/public/assets/js/dist/*
 - reason: Phreeze framework and Savant templates, bundled third-party code.
   paths:
   - portal/patient/fwk/libs/*

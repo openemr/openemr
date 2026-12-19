@@ -111,7 +111,6 @@ return RectorConfig::configure()
         ],
         // These files have no @license tag yet.
         AddMethodCallBasedStrictParamTypeRector::class => [
-            __DIR__ . '/interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/ParticipantListService.php',
             __DIR__ . '/interface/modules/custom_modules/oe-module-weno/src/Services/WenoValidate.php',
             __DIR__ . '/library/classes/php-barcode.php',
             __DIR__ . '/library/classes/rulesets/Amc/library/AbstractAmcReport.php',

@@ -33,8 +33,6 @@ final class TwigInlineStyleTest extends TestCase
     // These outputs need inline styles. Keep exemptions explicit so an unrelated
     // template cannot opt out merely by moving into a broadly exempt directory.
     private const EXEMPT_TEMPLATES = [
-        'interface/modules/custom_modules/oe-module-comlink-telehealth/templates/comlink/emails/telehealth-invitation-existing.html.twig',
-        'interface/modules/custom_modules/oe-module-comlink-telehealth/templates/comlink/emails/telehealth-invitation-new.html.twig',
         'templates/calendar/default/views/day_print/outlook_ajax_template.html.twig',
         'templates/calendar/default/views/week_print/outlook_ajax_template.html.twig',
         'templates/calendar/default/views/month_print/outlook_ajax_template.html.twig',
