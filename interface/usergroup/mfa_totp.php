@@ -27,6 +27,7 @@ use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -171,10 +172,11 @@ if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
                             // session never loads an existing key, even one registered from
                             // another session since the check at the top of this page: it gets
                             // a new one, and reg3 refuses to save it over the existing factor.
-                            $existingSecret = $heldForEnrollment ? [] : privQuery(
+                            $existingSecret = $heldForEnrollment ? [] : QueryUtils::querySingleRow(
                                 "SELECT var1 FROM login_mfa_registrations WHERE " .
                                 "`user_id` = ? AND `method` = 'TOTP'",
-                                [$userid]
+                                [$userid],
+                                log: false
                             );
                             if (empty($existingSecret['var1'])) {
                                 $secret = false;
@@ -247,10 +249,11 @@ if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
                             CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
                             // Verify that no TOTP method exists already
-                            $row = privQuery(
+                            $row = QueryUtils::querySingleRow(
                                 "SELECT COUNT(*) AS count FROM login_mfa_registrations WHERE " .
                                 "`user_id` = ? AND `method` = 'TOTP'",
-                                [$userid]
+                                [$userid],
+                                log: false
                             );
 
                             $alertMessage = null;
@@ -266,11 +269,12 @@ if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
                                 $nextLocation = "window.location.href = 'mfa_totp.php?action=reg1';";
                             } elseif ($canSave) {
                                 $cryptoGen = ServiceContainer::getCrypto();
-                                privStatement(
+                                QueryUtils::sqlStatementThrowException(
                                     "INSERT INTO login_mfa_registrations " .
                                     "(`user_id`, `method`, `name`, `var1`, `var2`) VALUES " .
                                     "(?, 'TOTP', 'App Based 2FA', ?, '')",
-                                    [$userid, $cryptoGen->encryptForDatabase(is_string($totpSecret) ? $totpSecret : null)]
+                                    [$userid, $cryptoGen->encryptForDatabase(is_string($totpSecret) ? $totpSecret : null)],
+                                    noLog: true
                                 );
                                 $session->remove('totpSecret');
                                 if ($heldForEnrollment) {
