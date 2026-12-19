@@ -974,6 +974,7 @@ class AuthorizationController implements LoggerAwareInterface
             $grant->setRefreshTokenTTL(new DateInterval(self::GRANT_TYPE_REFRESH_TOKEN_TTL));
             // Set the JWT authentication service on the grant
             $grant->setJWTAuthenticationService($jwtAuthService);
+            $grant->setLogger($this->logger);
             $authServer->enableGrantType(
                 $grant,
                 new DateInterval(self::GRANT_TYPE_ACCESS_TOKEN_TTL) // The new access token will expire after 1 hour
