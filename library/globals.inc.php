@@ -1155,6 +1155,13 @@ $GLOBALS_METADATA = [
             xl('Search patients as you type in the appointment dialog\'s Patient box and in the Patient Finder popup. Turn off to use the popup with a Search by menu and Search button instead.')
         ],
 
+        'gbl_appt_dialog_redesign' => [
+            xl('New Appointment Dialog'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Use the redesigned appointment dialog: Details, When and Notes cards, with Save and Cancel always in view. Turn off to use the previous dialog. Both save appointments the same way.')
+        ],
+
     ],
     // Report Tab
     //

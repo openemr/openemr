@@ -463,6 +463,21 @@ final class TwigTemplateRenderTest extends TestCase
             ];
         }
 
+        // The classic dialog (UI/UX Enhancements > New Appointment Dialog off) keeps the previous
+        // Notes fields; remove these cases with that switch.
+        foreach (['patient' => true, 'provider' => false] as $tab => $show) {
+            yield "classic appointment editor comments, $tab" => [
+                'calendar/add_edit_event/classic/comments_fields.html.twig',
+                [
+                    'comments' => 'Bring "all" meds',
+                    'showFollowupInterval' => $show,
+                    'followupInterval' => 'r/s "2 wks" of 5',
+                    'followupIntervalMaxLength' => 64,
+                ],
+                $fixtureDir . "/appointment-classic-comments-fields-$tab.html",
+            ];
+        }
+
         $schedule = [
             'date' => '2026-03-16',
             'allDay' => false,
@@ -652,6 +667,23 @@ final class TwigTemplateRenderTest extends TestCase
                 'providers'       => [],
             ]),
             $fixtureDir . '/calendar-day-screen-empty.html',
+        ];
+
+        // With the classic appointment dialog, the calendar opens it at its old heights.
+        yield 'calendar day-screen empty, classic dialog' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'viewtype'        => 'day',
+                'Date'            => '20260315',
+                'dayHeaderLabel'  => 'Sunday March 15 2026',
+                'PREV_DAY_URL'    => '?prev',
+                'NEXT_DAY_URL'    => '?next',
+                'timeRows'        => [],
+                'timeslotCss'     => '20px',
+                'providers'       => [],
+                'newAppointmentDialog' => false,
+            ]),
+            $fixtureDir . '/calendar-day-screen-classic-dialog.html',
         ];
 
         // Hover boxes, as CalendarHoverCard builds them; the second has characters the

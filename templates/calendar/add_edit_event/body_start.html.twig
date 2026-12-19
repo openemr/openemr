@@ -1,0 +1,13 @@
+{# The appointment editor's body and page container. The class appointment-redesign marks the
+   new dialog; without it the page is the classic dialog (UI/UX Enhancements > New Appointment
+   Dialog off).
+
+   Input: newDialog (bool)
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<body class="add-edit-event{{ newDialog ? ' appointment-redesign' : '' }}">
+<div class="container-fluid">

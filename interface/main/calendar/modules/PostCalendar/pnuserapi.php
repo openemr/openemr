@@ -787,6 +787,8 @@ function postcalendar_userapi_buildView($args): string
         // (library/js/calendarDragDrop.js).
         $renderData['dragConfirm'] = OEGlobalsBag::getInstance()->getString('calendar_drag_confirm', 'date_or_provider');
         $renderData['twelveHourTimes'] = $isTwelveHourFormat;
+        // The appointment dialog opens at its own height (UI/UX Enhancements > New Appointment Dialog).
+        $renderData['newAppointmentDialog'] = OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', true);
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the

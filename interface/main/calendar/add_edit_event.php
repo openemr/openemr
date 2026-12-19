@@ -1184,9 +1184,9 @@ $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEv
     }
 </style>
 </head>
-<body class="add-edit-event">
-<div class="container-fluid">
 <?php
+// Shared by both dialogs: which tab is open, the calendar's query for the tab links, and the form's id.
+$newDialog = OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', true);
 $appointmentKind = 'patient';
 if (!empty($_GET['prov']) && ($_GET['prov'] == true)) {
     $appointmentKind = 'provider';
@@ -1212,35 +1212,38 @@ $tabParams = array_filter([
     'catid'      => $cid,
 ]);
 $baseQuery = http_build_query($tabParams);
-$appointmentKinds = [
-    ['label' => xl('Patient'), 'href' => 'add_edit_event.php?' . $baseQuery, 'active' => $appointmentKind === 'patient'],
-    ['label' => xl('Provider'), 'href' => 'add_edit_event.php?prov=true&' . $baseQuery, 'active' => $appointmentKind === 'provider'],
-];
-if ($have_group_global_enabled) {
-    $appointmentKinds[] = ['label' => xl('Group'), 'href' => 'add_edit_event.php?group=true&' . $baseQuery, 'active' => $appointmentKind === 'group'];
-}
-echo ServiceContainer::getTwig()->render('calendar/add_edit_event/header.html.twig', [
-    'saved' => $eid !== 0,
-    'informant' => trim($informant),
-    'changedAt' => $row['pc_time'] ?? '',
-    'kinds' => $appointmentKinds,
-]);
-?>
-<?php
 $form_id = 'theform';
 if (!empty($_GET['prov']) && ($_GET['prov'] == true)) {
     $form_id = 'theform_prov';
 } elseif ($_GET['group'] == true) {
     $form_id = 'theform_groups';
 }
+$redirectToNewPatient = !empty($_POST["resname"]) && ($_POST["resname"] == "noresult");
+(new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/body_start.html.twig', ['newDialog' => $newDialog])))->sendContent();
 ?>
+<?php if ($newDialog) : ?>
+    <?php
+    $appointmentKinds = [
+    ['label' => xl('Patient'), 'href' => 'add_edit_event.php?' . $baseQuery, 'active' => $appointmentKind === 'patient'],
+    ['label' => xl('Provider'), 'href' => 'add_edit_event.php?prov=true&' . $baseQuery, 'active' => $appointmentKind === 'provider'],
+    ];
+    if ($have_group_global_enabled) {
+        $appointmentKinds[] = ['label' => xl('Group'), 'href' => 'add_edit_event.php?group=true&' . $baseQuery, 'active' => $appointmentKind === 'group'];
+    }
+    echo ServiceContainer::getTwig()->render('calendar/add_edit_event/header.html.twig', [
+    'saved' => $eid !== 0,
+    'informant' => trim($informant),
+    'changedAt' => $row['pc_time'] ?? '',
+    'kinds' => $appointmentKinds,
+    ]);
+    ?>
 <form role="form" method='post' name='<?php echo attr($form_id); ?>' id='<?php echo attr($form_id); ?>' action='add_edit_event.php?eid=<?php echo attr_url($eid) ?>'>
 
 <!-- ViSolve : Requirement - Redirect to Create New Patient Page -->
 <input type='hidden' size='2' name='resname' value='empty' />
-<?php
-if (!empty($_POST["resname"]) && ($_POST["resname"] == "noresult")) {
-    echo '
+    <?php
+    if ($redirectToNewPatient) {
+        echo '
 <script>
     // refresh and redirect the parent window
     if (!opener.closed && opener.refreshme) opener.refreshme();
@@ -1249,10 +1252,10 @@ if (!empty($_POST["resname"]) && ($_POST["resname"] == "noresult")) {
     // Close the window
     dlgclose();
 </script>';
-}
-$classprov = 'current';
-$classpati = '';
-?>
+    }
+    $classprov = 'current';
+    $classpati = '';
+    ?>
 <!-- ViSolve : Requirement - Redirect to Create New Patient Page -->
 <input type="hidden" name="form_action" id="form_action" value="" />
 <input type="hidden" name="recurr_affect" id="recurr_affect" value="" />
@@ -1266,10 +1269,10 @@ $classpati = '';
 <div class="appointment-layout">
 <section class="appointment-card" aria-labelledby="appointment_details_title">
 <h2 class="appointment-card-title" id="appointment_details_title"><i class="fa fa-user-md" aria-hidden="true"></i><?php echo xlt('Details'); ?></h2>
-<?php
-if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
+    <?php
+    if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     <div class="appointment-field" id="patient_details">
-        <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
+            <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
             'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search', true),
             'patientName' => $patientname ?? '',
             'patientId' => is_numeric($patientid) ? intval($patientid) : 0,
@@ -1283,46 +1286,6 @@ if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     <div class="appointment-field-aside">
         <!-- Patient phone numbers -->
         <div class="infobox small text-danger">
-        <?php
-        foreach ($patienttitle as $value) {
-            if ($value != "") {
-                echo text(trim($value));
-            }
-            if (count($patienttitle) > 1) {
-                echo "<br />";
-            }
-        }
-        ?>
-        </div>
-        <?php
-            // This invokes render below patient listener.
-            $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEvent::RENDER_BELOW_PATIENT);
-        ?>
-    </div>
-    <?php
-    // DOB is important for the clinic, so if it's missing give them a chance
-    // to enter it right here.  We must display or hide this row dynamically
-    // in case the patient-select popup is used.
-    $patient_dob = trim($prow['DOB'] ?? '');
-    $is_group = $groupname;
-    $dobstyle = (!empty($prow) && (!$patient_dob || substr($patient_dob, 5) == '00-00') && !$is_group) ?
-        '' : 'none';
-    ?>
-    <div class="appointment-field" id='dob_row' style='display: <?php echo $dobstyle ?>'>
-        <label class="text-danger" for="form_dob"><?php echo xlt('DOB is missing, please enter if possible'); ?></label>
-        <div>
-            <input class="form-control datepicker" type='text' size='10' name='form_dob' id='form_dob' title='<?php echo xla('yyyy-mm-dd date of birth'); ?>' />
-        </div>
-    </div>
-<?php } ?>
-<?php
-if ($_GET['group'] === true && $have_group_global_enabled) { ?>
-    <div class="appointment-field" id="group_details">
-        <label for='form_group'><?php echo xlt('Group'); ?></label>
-        <div>
-            <input class='form-control' type='text' size='10' name='form_group' id="form_group" style='cursor:pointer;cursor:hand' placeholder='<?php echo xla('Click to select'); ?>' value='<?php echo is_null($groupname) ? '' : attr($groupname); ?>' onclick='sel_group()' title='<?php echo xla('Click to select group'); ?>' readonly />
-            <input type='hidden' name='form_gid' value='<?php echo attr($groupid) ?>' />
-            <span class="infobox small">
             <?php
             foreach ($patienttitle as $value) {
                 if ($value != "") {
@@ -1333,10 +1296,50 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
                 }
             }
             ?>
+        </div>
+            <?php
+            // This invokes render below patient listener.
+            $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEvent::RENDER_BELOW_PATIENT);
+            ?>
+    </div>
+        <?php
+        // DOB is important for the clinic, so if it's missing give them a chance
+        // to enter it right here.  We must display or hide this row dynamically
+        // in case the patient-select popup is used.
+        $patient_dob = trim($prow['DOB'] ?? '');
+        $is_group = $groupname;
+        $dobstyle = (!empty($prow) && (!$patient_dob || substr($patient_dob, 5) == '00-00') && !$is_group) ?
+        '' : 'none';
+        ?>
+    <div class="appointment-field" id='dob_row' style='display: <?php echo $dobstyle ?>'>
+        <label class="text-danger" for="form_dob"><?php echo xlt('DOB is missing, please enter if possible'); ?></label>
+        <div>
+            <input class="form-control datepicker" type='text' size='10' name='form_dob' id='form_dob' title='<?php echo xla('yyyy-mm-dd date of birth'); ?>' />
+        </div>
+    </div>
+    <?php } ?>
+    <?php
+    if ($_GET['group'] === true && $have_group_global_enabled) { ?>
+    <div class="appointment-field" id="group_details">
+        <label for='form_group'><?php echo xlt('Group'); ?></label>
+        <div>
+            <input class='form-control' type='text' size='10' name='form_group' id="form_group" style='cursor:pointer;cursor:hand' placeholder='<?php echo xla('Click to select'); ?>' value='<?php echo is_null($groupname) ? '' : attr($groupname); ?>' onclick='sel_group()' title='<?php echo xla('Click to select group'); ?>' readonly />
+            <input type='hidden' name='form_gid' value='<?php echo attr($groupid) ?>' />
+            <span class="infobox small">
+                <?php
+                foreach ($patienttitle as $value) {
+                    if ($value != "") {
+                        echo text(trim($value));
+                    }
+                    if (count($patienttitle) > 1) {
+                        echo "<br />";
+                    }
+                }
+                ?>
             </span>
         </div>
     </div>
-<?php } ?>
+    <?php } ?>
 <div class="appointment-field">
     <label for="provd">
         <?php if ($_GET['group'] == true) {
@@ -1490,33 +1493,33 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
         </select>
     </div>
 </div>
-<?php
-if (empty($_GET['prov'])) { ?>
+    <?php
+    if (empty($_GET['prov'])) { ?>
 <div class="appointment-field">
     <label for='form_room'><?php echo xlt('Room'); ?></label>
     <div>
-        <?php
+            <?php
             echo generate_select_list('form_room', 'patient_flow_board_rooms', $pcroom, xl('Room Number'));
-        ?>
+            ?>
     </div>
 </div>
-<?php } ?>
+    <?php } ?>
 </section>
 <div class="appointment-column">
-<?php
-$repeatStyle = RepeatStyle::fromRecurrType($repeats);
-$excludedDatesTitle = '';
-if (!empty($repeatexdate)) {
-    $excludedDatesTitle = xl('The following dates are excluded from the repeating series') . ($multiple_value ? ' ' . xl('for one or more providers') . ':' : '') . "\n";
-    $exdates = array_slice(explode(",", (string) $repeatexdate), 0, OEGlobalsBag::getInstance()->getInt('number_of_ex_appts_to_show'));
-    foreach ($exdates as $exdate) {
-        $excludedTime = strtotime($exdate);
-        if ($excludedTime !== false) {
-            $excludedDatesTitle .= date("d M Y", $excludedTime) . "\n";
+    <?php
+    $repeatStyle = RepeatStyle::fromRecurrType($repeats);
+    $excludedDatesTitle = '';
+    if (!empty($repeatexdate)) {
+        $excludedDatesTitle = xl('The following dates are excluded from the repeating series') . ($multiple_value ? ' ' . xl('for one or more providers') . ':' : '') . "\n";
+        $exdates = array_slice(explode(",", (string) $repeatexdate), 0, OEGlobalsBag::getInstance()->getInt('number_of_ex_appts_to_show'));
+        foreach ($exdates as $exdate) {
+            $excludedTime = strtotime($exdate);
+            if ($excludedTime !== false) {
+                $excludedDatesTitle .= date("d M Y", $excludedTime) . "\n";
+            }
         }
     }
-}
-echo ServiceContainer::getTwig()->render('calendar/add_edit_event/schedule_fields.html.twig', [
+    echo ServiceContainer::getTwig()->render('calendar/add_edit_event/schedule_fields.html.twig', [
     'date' => oeFormatShortDate($date),
     'allDay' => $thisduration == 1440,
     'startHour' => $starttimeh,
@@ -1541,29 +1544,145 @@ echo ServiceContainer::getTwig()->render('calendar/add_edit_event/schedule_field
     'excludedDatesTitle' => $excludedDatesTitle,
     'weekdays' => [1 => xl('Su{{Sunday}}'), 2 => xl('Mo{{Monday}}'), 3 => xl('Tu{{Tuesday}}'), 4 => xl('We{{Wednesday}}'), 5 => xl('Th{{Thursday}}'), 6 => xl('Fr{{Friday}}'), 7 => xl('Sa{{Saturday}}')],
     'checkedDays' => $repeatStyle === RepeatStyle::DaysOfWeek ? explode(',', (string) $repeatfreq) : [],
-]);
-echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
+    ]);
+    echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
     'comments' => $hometext,
     'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
     'followupInterval' => $row['pc_followup_interval'] ?? null,
     'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
     'followupChoices' => FollowupInterval::CHOICES,
-]);
-?>
+    ]);
+    ?>
 </div>
 </div>
-<?php
+    <?php
     // This invokes render below patient listener.
     $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR);
-?>
-<?php
-echo ServiceContainer::getTwig()->render('calendar/add_edit_event/action_bar.html.twig', [
+    ?>
+    <?php
+    echo ServiceContainer::getTwig()->render('calendar/add_edit_event/action_bar.html.twig', [
     'saved' => $eid !== 0,
     'askAll' => OEGlobalsBag::getInstance()->getBoolean('submit_changes_for_all_appts_at_once'),
-]);
-?>
+    ]);
+    ?>
 
 </form><!-- This ends our form. The rest is action items-->
+<?php else :
+    // The classic dialog, for UI/UX Enhancements > New Appointment Dialog off; remove with that switch.
+    // The legacy helpers and render events below print their markup; keep it for the template.
+    $classicMarkup = static function (callable $write): string {
+        ob_start();
+        $write();
+        $markup = ob_get_clean();
+        if ($markup === false) {
+            throw new \RuntimeException('Could not keep the appointment dialog markup');
+        }
+        return $markup;
+    };
+    $classicMultiProviders = OEGlobalsBag::getInstance()->getBoolean('select_multi_providers');
+    $classicChosenProviders = [];
+    $classicDefaultProvider = null;
+    if ($classicMultiProviders) {
+        // An existing appointment keeps every provider it was made for.
+        if ($eid !== 0) {
+            $classicChosenProviders = $multiple_value
+                ? QueryUtils::fetchTableColumn('SELECT pc_aid FROM openemr_postcalendar_events WHERE pc_multiple = ?', 'pc_aid', [$multiple_value])
+                : QueryUtils::fetchTableColumn('SELECT pc_aid FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_aid', [$eid]);
+        }
+    } elseif ($eid !== 0) {
+        $classicDefaultProvider = QueryUtils::fetchSingleValue('SELECT pc_aid FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_aid', [$eid]);
+    } else {
+        // A new appointment is for the signed-in user, or the first provider the calendar shows,
+        // or the provider whose schedule was clicked.
+        $classicDefaultProvider = $session->get('authUserID');
+        $classicCalendarProviders = $session->get('pc_username');
+        if (is_array($classicCalendarProviders) && count($classicCalendarProviders) >= 1) {
+            $classicDefaultProvider = QueryUtils::fetchSingleValue('SELECT id FROM users WHERE username = ?', 'id', [$classicCalendarProviders[0] ?? null]) ?? '';
+        }
+        if ($userid) {
+            $classicDefaultProvider = $userid;
+        }
+    }
+    $classicPatient = $appointmentKind === 'patient';
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/classic/dialog.html.twig', [
+        'kind' => $appointmentKind,
+        'baseQuery' => $baseQuery,
+        'haveGroups' => $have_group_global_enabled,
+        'formId' => $form_id,
+        'eid' => $eid,
+        'redirectToNewPatient' => $redirectToNewPatient,
+        'date' => $date,
+        'shortDate' => oeFormatShortDate($date),
+        'eventStartDate' => $eventstartdate,
+        'repeats' => $repeats,
+        'rspecs' => $rspecs ?? [],
+        'categoryOptions' => $catoptions,
+        'prefcatOptions' => $prefcat_options,
+        'statusField' => $classicMarkup(static function () use ($appointmentKind, $row): void {
+            generate_form_field(['data_type' => 1, 'field_id' => 'apptstatus', 'list_id' => $appointmentKind === 'group' ? 'groupstat' : 'apptstat', 'empty_title' => 'SKIP'], $row['pc_apptstatus'] ?? null);
+        }),
+        'roomList' => $appointmentKind === 'provider' ? '' : generate_select_list('form_room', 'patient_flow_board_rooms', $pcroom, xl('Room Number')),
+        'billingFacility' => $classicMarkup(static function () use ($row): void {
+            billing_facility('billing_facility', $row['pc_billing_location'] ?? null);
+        }),
+        'belowPatient' => $classicPatient ? $classicMarkup(static function () use ($eventDispatcher, $row): void {
+            $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEvent::RENDER_BELOW_PATIENT);
+        }) : '',
+        'title' => $row['pc_title'] ?? '',
+        'facilities' => QueryUtils::fetchRecords('SELECT id, name FROM facility WHERE service_location != 0'),
+        'facilityId' => $e2f,
+        'patientField' => [
+            'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search', true),
+            'patientName' => $patientname ?? '',
+            'patientId' => is_numeric($patientid) ? intval($patientid) : 0,
+            'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
+            'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
+            'csrfToken' => CsrfUtils::collectCsrfToken($session),
+            'minLength' => PatientLookupTerm::minLength(OEGlobalsBag::getInstance()->getInt('gbl_live_patient_search_min_chars', PatientLookupTerm::MIN_LENGTH)),
+            'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
+        ],
+        'patientTitle' => $patienttitle,
+        'patientRow' => $prow ?? null,
+        'groupName' => $groupname,
+        'groupId' => $groupid,
+        'showGroup' => $appointmentKind === 'group' && $have_group_global_enabled,
+        'multiProviders' => $classicMultiProviders,
+        'providers' => $providers,
+        'chosenProviders' => $classicChosenProviders,
+        'userId' => $userid,
+        'defaultProvider' => $classicDefaultProvider,
+        'duration' => $thisduration,
+        'startHour' => $starttimeh,
+        'startMinute' => $starttimem,
+        'twelveHour' => OEGlobalsBag::getInstance()->get('time_display_format') == 1,
+        'startAmPm' => $startampm,
+        'visitListForm' => $visitListForm,
+        'visitListHidden' => $visitListHidden,
+        'visitListMode' => $visitListMode,
+        'repeatsRegularly' => RepeatStyle::fromRecurrType($repeats) === RepeatStyle::Regular,
+        'repeatsOnDays' => RepeatStyle::fromRecurrType($repeats) === RepeatStyle::DaysOfWeek,
+        'repeatFreq' => $repeatfreq,
+        'repeatType' => $repeattype,
+        'endDate' => oeFormatShortDate($recurrence_end_date ?? ''),
+        'excludedDates' => $repeatexdate ?? '',
+        'multipleValue' => $multiple_value,
+        'maxExcludedDates' => OEGlobalsBag::getInstance()->getInt('number_of_ex_appts_to_show'),
+        'commentsFields' => [
+            'comments' => $hometext,
+            'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+            'followupInterval' => $row['pc_followup_interval'] ?? null,
+            'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
+        ],
+        'beforeActionBar' => $classicMarkup(static function () use ($eventDispatcher, $row): void {
+            $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR);
+        }),
+        // Multi-provider appointments are not supported by the Find Available window.
+        'showFindAvailable' => !$classicMultiProviders && !$visitListMode,
+        'askAll' => OEGlobalsBag::getInstance()->getBoolean('submit_changes_for_all_appts_at_once'),
+        'informant' => $informant,
+        'changedAt' => $row['pc_time'] ?? '',
+    ])))->sendContent();
+endif; ?>
 
 </div> <!-- top container wrapper -->
 

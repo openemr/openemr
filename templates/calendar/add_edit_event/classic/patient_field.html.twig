@@ -1,0 +1,39 @@
+{# Classic appointment dialog (UI/UX Enhancements > New Appointment Dialog off): the previous
+   version of this field, kept unchanged until that switch is removed.
+
+   The appointment editor's Patient box: type a name, DOB, phone number or ID and choose from the
+   patients listed below it (public/js/patient-lookup/appointment-patient.js). When no one matches,
+   the box says so, and a person who may add patients is offered a link to add one. Save stops
+   while the box names someone who was not chosen.
+
+   With Live Patient Search off (liveSearch false, global gbl_live_patient_search), it is the box
+   it was before: a click opens the Patient Finder popup (sel_patient() in add_edit_event.js).
+
+   Input: liveSearch, patientName (the chosen patient's name, '' for none), patientId (0 for
+   none), canAddPatient, webroot, csrfToken, minLength, assetVersion
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<label for="form_patient">{{ 'Patient'|xlt }}:</label>
+{% if not liveSearch %}
+<input class="form-control patient-lookup-popup-box" type="text" name="form_patient" id="form_patient" placeholder="{{ 'Click to select'|xla }}"
+    value="{{ patientName|attr }}" onclick="sel_patient()" title="{{ 'Click to select patient'|xla }}" />
+<input type="hidden" name="form_pid" value="{{ patientId > 0 ? patientId|attr : '' }}" />
+{% else %}
+<div class="patient-lookup" data-patient-lookup="appointment" data-choose-patient="{{ 'Choose the patient from the list, or clear the Patient box.'|xla }}"
+    {% include 'patient/lookup/lookup_attributes.html.twig' %}>
+    <input class="form-control" type="text" name="form_patient" id="form_patient" value="{{ patientName|attr }}"
+        placeholder="{{ 'Name, DOB, phone or ID'|xla }}" title="{{ 'Type a name, DOB, phone number or ID, then choose the patient'|xla }}" />
+    <p class="patient-lookup-add small mb-0 mt-1" hidden>
+        {{ 'No patients found.'|xlt }}
+        {% if canAddPatient %}
+            <a href="#" class="patient-lookup-add-link">{{ 'Add a new patient'|xlt }}</a>
+        {% endif %}
+    </p>
+</div>
+<input type="hidden" name="form_pid" value="{{ patientId > 0 ? patientId|attr : '' }}" />
+<script type="module" src="{{ webroot|attr }}/public/js/patient-lookup/appointment-patient.js?v={{ assetVersion|attr_url }}"></script>
+{% endif %}

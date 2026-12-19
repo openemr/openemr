@@ -938,7 +938,9 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
         try {
             idoc = e.currentTarget.contentDocument ? e.currentTarget.contentDocument : e.currentTarget.contentWindow.document;
             modalContent.css({'height': 0});
-            pageHt = Math.max(jQuery(idoc).height(), idoc.body.offsetHeight);
+            // The body's own height keeps its fraction of a pixel, rounded up, so the frame is
+            // never that fraction too short (which shows a scrollbar).
+            pageHt = Math.max(jQuery(idoc).height(), idoc.body.offsetHeight, Math.ceil(idoc.body.getBoundingClientRect().height));
             frameContentHt = pageHt + 60;
         } catch (err) {
             frameContentHt = minSize + 60;
@@ -952,7 +954,7 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
         // the frame the page actually got and correct by the difference, so it fits exactly.
         if (pageHt > 0) {
             const gotHt = e.currentTarget.getBoundingClientRect().height;
-            if (gotHt > 0 && Math.abs(pageHt - gotHt) >= 1) {
+            if (gotHt > 0 && (gotHt < pageHt || gotHt - pageHt >= 1)) {
                 let fitted = frameContentHt + pageHt - gotHt;
                 fitted = fitted <= minSize ? minSize : fitted;
                 fitted = fitted >= viewPortHt ? viewPortHt : fitted;
