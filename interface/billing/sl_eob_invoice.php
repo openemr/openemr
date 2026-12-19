@@ -405,6 +405,8 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
                         $reason .= ' ' . $_POST['form_insurance'];
                     }
                 }
+                // Store an absent reason as an empty memo, as arPostAdjustment() did.
+                $reason ??= '';
                 if (!is_string($reason)) {
                     throw new \UnexpectedValueException('An EOB adjustment reason must be a string');
                 }

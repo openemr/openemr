@@ -1676,6 +1676,8 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
                 if ($method !== '' && $refno !== '') {
                     $method .= " $refno";
                 }
+                // Store an absent method as an empty memo, as arPostPayment() did.
+                $method ??= '';
                 $session_id = 0; // Is this OK?
                 $postUser = $session->get('authUserID');
                 if ((!is_int($patient_id) && !is_string($patient_id)) || !is_string($method) || (!is_int($postUser) && !is_string($postUser))) {
