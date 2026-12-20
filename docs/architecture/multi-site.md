@@ -11,8 +11,9 @@ Part of the [OpenEMR architecture docs](README.md).
 > concrete class and route names are illustrative until maintainers adopt the work.
 >
 > **Start here for ratification:** [multi-site-preservation-proposal.md](multi-site-preservation-proposal.md)
-> (decision requested, executive summary, roadmap, checklist). **Stay here for engineering
-> depth** (DI analysis, failure modes, phase mechanics).
+> (decision requested, executive summary, master roadmap, checklist). **Stay here for
+> engineering depth** (DI, FC entry, TenantResolver, globals strangler, security catalog).
+> **Close-out:** [§13 Final summary and implementation roadmap](#13-final-summary-and-implementation-roadmap).
 >
 > **Audience:** OpenEMR core maintainers and contributors. This is a **docs / architecture**
 > proposal (Phase 0). It does not change runtime behavior by itself.
@@ -1419,6 +1420,90 @@ Left for project decision (not silently assumed in implementation PRs):
 - [ ] §5.7 TenantResolver strategy accepted (fail closed, bind order, slices 1a–1c minimum).
 - [ ] §5.8 globals → `TenantContext` strangler accepted (G1 dual-write; G2–G5 read migration).
 - [ ] §5.9 security/isolation requirements accepted (I/D/F/S/C/E/P catalog + honest limits).
+- [ ] §13 final summary and master roadmap accepted as the implementation sequencing guide.
+
+---
+
+## 13. Final summary and implementation roadmap
+
+### 13.1 Final summary
+
+**Decision this document supports:** preserve OpenEMR **multi-tenant isolation outcomes**
+(implemented today as multi-site) while modernizing unsafe seams. Do **not** deprecate
+multi-tenant installs solely because of the front controller or DI migration. Do **not**
+freeze today’s clear-text passwords, unauthenticated hub, silent `default`, or process-wide
+`OPENEMR_SITE` as acceptable end state.
+
+**Diagnosis:** `FallbackRouter` can serve any tenant’s legacy scripts. The FC-era defect is
+**unbound tenant identity** in the Firehed graph (env `OPENEMR_SITE`) disagreeing with
+request/session resolution—and incomplete legacy openers for sockets
+(`DatabaseConnectionFactory`).
+
+**Strategy in one stack:**
+
+```text
+public/index.php (unified web entry)
+    → bootstrap (Firehed; no DB yet)
+    → TenantResolver (fail closed)
+    → bind TenantContext (DI + OE_SITE_* dual-write)
+    → modern routes | FallbackRouter → legacy
+
+CLI: same resolver; --site required when multi-tenant
+Secrets: out of sqlconf.php → options → factory/DBAL
+Hub: authenticated default tenant only; ops-gated provision
+Globals: strangler to TenantContext (G1→G5)
+```
+
+**Terminology:** **tenant** = isolation unit in new design; **site** = legacy path/param/id
+only (`sites/`, `site_id`, `OE_SITE_DIR`, `OPENEMR_SITE`).
+
+**Companion decision record:**
+[multi-site-preservation-proposal.md](multi-site-preservation-proposal.md).
+
+### 13.2 Master implementation roadmap
+
+Work is ordered so **identity and proof** land before large UI or single-DB redesign.
+Phases may be multiple PRs; **do not reorder 1–2 behind 3–6**.
+
+| Wave | Phase / stage | Deliverables | Primary refs | Security IDs |
+|---|---|---|---|---|
+| **0 Docs** | Phase 0 | This note + formal proposal; hub links | §1–§12; proposal | — |
+| **1 Identity** | Phase 1 + G1 + FC T2 | `TenantResolver` slices **1a–1c** (1d–1e follow); container bind; dual-write `OE_SITE_*` | §5.7, §5.8 G1, §5.3.1 T2 | I-1–I-5, E-4 |
+| **2 Proof** | Phase 2 | ≥2 tenants automated tests through FC; CLI fail closed; no cross-tenant I/O | §5.7.8, §5.9.6 | I-*, D-5 |
+| **3 Secrets** | Phase 3 | Credentials resolver; installer no clear-text pass; per-tenant secrets; #15423 guard; factory socket parity or host/port constraint | §5.2.1, §6.3, D-* | D-2–D-6, F-4 |
+| **4 Control plane** | Phase 4 | Authenticated hub; CSRF; ops-gated create/clone; audit | §6.4, C-* | C-1–C-5 |
+| **5 DI hygiene** | Phase 5 + G2–G3 | Services take `TenantContext`; facades; stop new bag tenant reads | §5.8 | E-4, I-4 |
+| **6 Entry default** | FC T3–T5 | Default FC on new installs; shrink fallback; detect bypass | §5.3.1 | E-1–E-2 |
+| **7 Globals cleanup** | G4–G5 | Thin globals tenant block; deprecate bag keys | §5.8 | — |
+| **8 Optional** | Phase 6 ADR only | Single-DB multi-tenant — **after** waves 1–2; new ADR | §4 P9, Phase 6 | Re-spec D-1; keep I/F |
+
+**Parallelism:** After wave 1 has started, waves 3 and 4 may proceed in parallel if staffed.
+Wave 6 (default FC) **must not** precede wave 1 T2 on multi-tenant hosts.
+
+**Validation:** Docker (CI/maintainer parity) **and** local multi-tenant web+DB (TCP and/or
+socket as claimed). Phase 0 needs no runtime proof.
+
+**Ownership (non-binding):** resolver/tests with FC/Docker maintainers; credentials + hub
+with multi-tenant operators/implementers. Without owners, the feature still dies by neglect.
+
+### 13.3 Definition of done (program)
+
+| Milestone | Done when |
+|---|---|
+| **Phase 0** | Maintainers accept/amend proposal; docs on `master` |
+| **MVP modernization** | Waves 1–2 green on CI; no known split-brain on FC path |
+| **Security baseline** | Waves 3–4 landed; hub not unauthenticated; no new clear-text sqlconf passwords |
+| **DI baseline** | Wave 5: new `src/` tenant code uses `TenantContext`; bag not authority |
+| **FC default** | Wave 6: multi-tenant deploys documented on unified entry with T2 |
+| **Single-DB** | Only if separate ADR accepted after MVP |
+
+### 13.4 Immediate next actions (after ratification)
+
+1. Open tracking issue(s) for waves 1–2 with §5.7 slices 1a–1c checklist.
+2. Assign owners; link #15359 / #11387 so site detection stays one design.
+3. Add failing two-tenant FC tests first where practical (test-first for I-1–I-4).
+4. Pilot opt-in FC (T1) on single-tenant, then multi-tenant with T2.
+5. Schedule Phase 3 factory socket decision (parity vs host/port constraint).
 
 ---
 

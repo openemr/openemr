@@ -222,25 +222,32 @@ Detail: [multi-site.md §5.8](multi-site.md).
 
 ---
 
-## 6. Delivery roadmap (strangler)
+## 6. Implementation roadmap (master)
 
-| Phase | Deliverable | Why this order |
+Canonical detail: [multi-site.md §13](multi-site.md) and phased §7. Summary wave view:
+
+| Wave | Focus | Must land |
 |---|---|---|
-| **0** | This proposal + [multi-site.md](multi-site.md) | Direction without runtime risk |
-| **1** | Shared fail-closed **TenantResolver** (see tech note §5.7); bind into DI + legacy `OE_SITE_DIR` | Fixes split brain; valuable even if multi-site later deprecated |
-| **2** | Automated tests ≥2 sites (incl. FC) | Prevents regressions; proves FC compatibility |
-| **3** | Credentials out of `sqlconf.php`; per-site env; installer; #15423-class guards; **`DatabaseConnectionFactory` socket parity** (or explicit host/port constraint) | Security + legacy SQL path |
-| **4** | Authenticated hub; retire unauthenticated admin surface | Security / ops UX |
-| **5** | `TenantContext` in services; strangler off `OE_SITE_*` globals (§5.8 G2–G3) | Clean DI adoption |
-| **6** | Optional single-DB multi-tenant **ADR only after 1–2** | Do not sneak-rename multi-site |
+| **0** | Docs / ratification | This proposal + tech note |
+| **1 Identity** | `TenantResolver` 1a–1c, DI bind, `OE_SITE_*` dual-write, FC T2 | Before multi-tenant default FC |
+| **2 Proof** | ≥2-tenant FC/CLI automated tests | No cross-tenant I/O |
+| **3 Secrets** | Credentials out of sqlconf; env guards; factory socket parity or host/port constraint | D-* / F-4 |
+| **4 Hub** | Authenticated default-tenant hub; CSRF; ops-gated provision; audit | C-* |
+| **5 DI hygiene** | Services use `TenantContext`; stop new bag tenant reads (G2–G3) | E-4 |
+| **6 FC default** | T3–T5 default entry + shrink fallback | After wave 1 T2 |
+| **7 Globals cleanup** | G4–G5 deprecate bag tenant keys | Later |
+| **8 Optional** | Single-DB multi-tenant **ADR only after waves 1–2** | P9 |
 
-Phases 1 and 2 may land as separate PRs but should not be reordered behind 3–6. Phases 3 and 4 may proceed in parallel after 1–2 start, if staffing allows.
+**Ordering rules:** waves 1–2 before 3–6 redesigns; wave 6 must not precede wave 1 on
+multi-tenant hosts; 3 and 4 may parallel after 1 starts.
 
-**Suggested ownership (non-binding):** resolver/tests with FC/Docker maintainers; credentials + hub with multi-site stakeholders. A feature with no owners will still fail.
+**Validation:** Docker + local multi-tenant web/DB. **Phase 0:** docs only.
 
-**Validation expectation (implementation phases):** prove on **Docker (maintainer/CI parity)** and **local multi-site web + DB** (unix socket and/or TCP, including remote/RDS-shaped config). Phase 0 needs no runtime proof.
+**Out of scope until a wave owns it:** full `setup.php` rewrite; product-fork admin ports;
+single-DB schema without ADR.
 
-**Out of scope until a phase owns it:** full `setup.php` rewrite; product-fork admin feature ports; single-DB schema design.
+**Ownership (non-binding):** resolver/tests ↔ FC/Docker maintainers; credentials/hub ↔
+multi-tenant implementers. No owners ⇒ neglect deprecation still wins.
 
 ---
 
@@ -307,11 +314,34 @@ Full text: [multi-site.md §4](multi-site.md).
 
 ---
 
-## 10. Recommendation
+## 10. Final summary and recommendation
 
-**Adopt the preservation strategy:** keep multi-site as a first-class architecture, modernize it through the strangler phases above, and treat “deprecate because of the front controller” as a misdiagnosis. Document the technical standard in [multi-site.md](multi-site.md); use **this** document as the decision record.
+### Final summary
 
-If rejected, record the alternative path and sunset timeline in #11387 so operators can plan.
+OpenEMR should **keep multi-tenant installs** (today: multi-site) as a supported architecture
+and **modernize** them: one fail-closed `TenantResolver`, Firehed bind + legacy dual-write,
+unified FC entry (`public/index.php`) with T2 before default-on multi-tenant, secrets out of
+`sqlconf.php`, factory/options socket honesty, authenticated hub, and strangler from
+`OE_SITE_*` globals to `TenantContext`. Prefer **tenant** in new language; **site** only for
+legacy ids/paths.
+
+The front controller is a **unified entry**, not a reason to delete multi-tenant support. The
+DI/`OPENEMR_SITE` split is the defect to fix first (waves 1–2).
+
+Security: shared process is weaker than one container per tenant; application controls
+(§5.9 / §7) still **MUST** prevent accidental cross-tenant access. Hostile tenants need hard
+isolation.
+
+### Recommendation
+
+**Accept** this proposal and [multi-site.md](multi-site.md) as the living guide. Track waves
+1–2 immediately after merge; defer single-DB to a later ADR.
+
+**If rejected**, record the alternative and sunset timeline on
+[#11387](https://github.com/openemr/openemr/issues/11387) so operators can plan.
+
+**Immediate post-ratification actions:** tracking issues for resolver slices 1a–1c; owners;
+failing two-tenant FC tests; pilot T1 then T2; Phase 3 socket decision.
 
 ---
 
@@ -329,5 +359,6 @@ If rejected, record the alternative path and sunset timeline in #11387 so operat
 | 0.8 | 2026-12-20 | TenantResolver implementation strategy (§5.7) |
 | 0.9 | 2026-12-20 | Legacy globals → TenantContext migration (§5.8) |
 | 1.0 | 2026-12-20 | Security and isolation requirements catalog (§5.9) |
+| 1.1 | 2026-12-20 | Final summary + master implementation roadmap (§13 / proposal §6–§10) |
 
 *When ratified, update Status to “Accepted”, link the accepting comment or issue decision, and keep [multi-site.md](multi-site.md) as the living engineering guide.*
