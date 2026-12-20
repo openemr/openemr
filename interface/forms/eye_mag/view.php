@@ -22,6 +22,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\DimPupils;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\Globals\UserSettingsService;
 
@@ -1281,7 +1282,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                 <br />
 
                 <!-- start of slide down pupils_panel -->
-                <?php $display_dim_pupils_panel = (($DIMODPUPILSIZE ?? '') != '') ? ("display") : ("nodisplay"); ?>
+                <?php $display_dim_pupils_panel = DimPupils::anyMeasured($DIMODPUPILSIZE1, $DIMODPUPILSIZE2, $DIMOSPUPILSIZE1, $DIMOSPUPILSIZE2) ? "display" : "nodisplay"; ?>
                 <div id="dim_pupils_panel" name="dim_pupils_panel" class="vitals <?php echo attr($display_dim_pupils_panel); ?>">
                   <span class="top_left"><b id="pupils_DIM"><?php echo xlt('Pupils') ?>: <?php echo xlt('Dim'); ?></b> </span>
                   <div id="Lyr71">
