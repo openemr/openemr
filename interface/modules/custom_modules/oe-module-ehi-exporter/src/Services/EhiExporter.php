@@ -260,6 +260,9 @@ class EhiExporter
         $task->ehiExportJob = $job;
         $jobPatientIds = $job->getPatientIds();
         $jobPatientIdsCount = count($jobPatientIds);
+        if ($jobPatientIdsCount === 0) {
+            return []; // no patients, no tasks; the caller marks the job failed
+        }
 
         if (!$job->include_patient_documents) {
             return $this->createExportTasksFromJobWithoutDocuments($job, $jobPatientIds, $jobPatientIdsCount);

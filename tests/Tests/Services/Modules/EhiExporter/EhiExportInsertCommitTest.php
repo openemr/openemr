@@ -34,6 +34,7 @@ use OpenEMR\Modules\EhiExporter\Services\EhiExporter;
 use OpenEMR\Modules\EhiExporter\Services\EhiExportJobService;
 use OpenEMR\Modules\EhiExporter\Services\EhiExportJobTaskService;
 use OpenEMR\Services\Utils\SQLUpgradeService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use Twig\Environment;
@@ -111,7 +112,21 @@ final class EhiExportInsertCommitTest extends TestCase
         );
     }
 
-    public function testJobThatGetsNoTasksIsSavedAsFailed(): void
+    /**
+     * @return array<string, array{bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function includePatientDocumentsProvider(): array
+    {
+        return [
+            'documents excluded' => [false],
+            'documents included' => [true],
+        ];
+    }
+
+    #[DataProvider('includePatientDocumentsProvider')]
+    public function testJobThatGetsNoTasksIsSavedAsFailed(bool $includePatientDocuments): void
     {
         // With no patients (an empty patient_data table) no task is created.
         // createExportPatientPopulationJob() returns such a job without
@@ -119,7 +134,7 @@ final class EhiExportInsertCommitTest extends TestCase
         $exporter = new EhiExporter('', new Environment(new ArrayLoader()));
         $createJob = new ReflectionMethod(EhiExporter::class, 'createJobForRequest');
         $patientPids = [];
-        $job = $this->asUser(static fn(): mixed => $createJob->invokeArgs($exporter, [&$patientPids, false, 500]));
+        $job = $this->asUser(static fn(): mixed => $createJob->invokeArgs($exporter, [&$patientPids, $includePatientDocuments, 500]));
         $this->assertInstanceOf(EhiExportJob::class, $job);
         $jobId = $job->getId();
         $this->assertIsInt($jobId);
