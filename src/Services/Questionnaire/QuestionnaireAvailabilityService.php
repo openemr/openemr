@@ -570,10 +570,12 @@ class QuestionnaireAvailabilityService
             // Filled by setRecordObservations() while $action ran.
             $committed = $this->queuedAudits();
         } catch (\Throwable $e) {
-            // $action ran to the end, so this is the commit failing: the database marked the
-            // transaction failed and it was rolled back. Reported like any failed write.
+            // $action ran to the end, so this is the commit failing. Either the database marked
+            // the transaction failed and it was rolled back, or the COMMIT itself failed, and if
+            // the connection dropped mid-COMMIT the writes may have been saved. Reported like any
+            // failed write, without claiming either outcome.
             if ($finished && !$e instanceof SqlQueryException) {
-                throw new SqlQueryException('', 'The transaction was rolled back after a database error', 0, $e);
+                throw new SqlQueryException('', 'The transaction failed and its writes may not have been saved', 0, $e);
             }
             throw $e;
         } finally {
