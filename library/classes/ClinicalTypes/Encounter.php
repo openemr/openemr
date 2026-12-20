@@ -73,7 +73,7 @@ class Encounter extends ClinicalType
     public function doPatientCheck(RsPatient $patient, $beginMeasurement = null, $endMeasurement = null, $options = null): bool
     {
         $encounters = getEncounters($patient->id, $beginMeasurement, $endMeasurement, $this->getOptionId());
-        ( empty($encounters) ) ? $totalNumberAppt = 0 : $totalNumberAppt = count($encounters);
+        $totalNumberAppt = ( empty($encounters) ) ? 0 : count($encounters);
         $requiredCount = 1;
         if (isset($options[self::OPTION_ENCOUNTER_COUNT])) {
             $requiredCount = $options[self::OPTION_ENCOUNTER_COUNT];

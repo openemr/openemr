@@ -26,7 +26,7 @@ class Communication extends ClinicalType
         // TODO How to check for patient communication?
         // for now, check for any encounter
         $encounters = getEncounters($patient->id, $beginDate, $endDate);
-        ( empty($encounters) ) ? $totalNumberAppt = 0 : $totalNumberAppt = count($encounters);
+        $totalNumberAppt = ( empty($encounters) ) ? 0 : count($encounters);
         if ($totalNumberAppt < 1) {
             return false;
         } else {
