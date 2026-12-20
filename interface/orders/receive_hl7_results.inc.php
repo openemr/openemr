@@ -27,6 +27,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Procedure\ResultsFileArchive;
+use OpenEMR\Services\Procedure\ResultsPollLog;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
 use OpenEMR\Services\ProcedureOrder\LabOrderMessageIdentifiers;
@@ -1852,7 +1853,7 @@ function poll_hl7_results(&$info, $labs = 0): string
             $logfile = "batchrun_" . date("m-d-y_His") . ".log";
             $fh = fopen("$logpath/$logfile", 'w');
             if ($fh) {
-                $logadd = print_r($info, true);
+                $logadd = ResultsPollLog::summarize($info);
                 $log .= "Done Batch Run. Debug shows:\n" . $logadd . "\n";
                 fwrite($fh, $log);
                 fclose($fh);
@@ -1967,7 +1968,7 @@ function poll_hl7_results(&$info, $labs = 0): string
             $logfile = "batchrun_" . date("m-d-y_His") . ".log";
             $fh = fopen("$logpath/$logfile", 'w');
             if ($fh) {
-                $logadd = print_r($info, true);
+                $logadd = ResultsPollLog::summarize($info);
                 $log .= "End of Run Debug Log is:\n" . $logadd . "\n";
                 fwrite($fh, $log);
                 fclose($fh);
