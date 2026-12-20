@@ -140,9 +140,6 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
             __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
         ],
-        AddParamTypeBasedOnPHPUnitDataProviderRector::class => [
-            __DIR__ . '/tests/Tests/Unit/NumberToTextTest.php',
-        ],
         // The container compiler inlines these closures, see above.
         ClosureReturnTypeRector::class => [
             __DIR__ . '/config/database.php',
