@@ -9,10 +9,11 @@
 #}
 {# Several patients open as patient tabs, one window per login: see docs/multi-patient-tabs.md. #}
 {# A classic script: it has to add to app_view_model before main.php applies the bindings (see its header). #}
-{# The home badges (Calendar, Finder, Flow Board) this user may open: OpenEMR\Tabs\HomeView. #}
-{% set homeLabels = {cal: 'Calendar'|xl, fin: 'Finder'|xl, flb: 'Flow Board'|xl} %}
-{% set homeBadges = homeViews|map(view => {name: view.value, url: webroot ~ view.url(), label: homeLabels[view.value]}) %}
-<script src="{{ webroot|attr }}/public/js/patient-tabs/patient-tabs.js?v={{ assetVersion|attr_url }}" data-patient-tabs-max="{{ patientTabsMax|attr }}" data-home-badges="{{ homeBadges|json_encode|attr }}"></script>
+{# The home badges (Calendar, Finder, Flow Board, Recalls, Messages, Tasks) this user may open: OpenEMR\Tabs\HomeView. #}
+{% set homeLabels = {cal: 'Calendar'|xl, fin: 'Finder'|xl, flb: 'Flow Board'|xl, rcb: 'Recalls'|xl, msg: 'Messages'|xl, tsk: 'Tasks'|xl} %}
+{# Recalls, Messages and Tasks are worklists: on the row only once the user adds them (pinnedWorklists). #}
+{% set homeBadges = homeViews|map(view => {name: view.value, url: webroot ~ view.url(), label: homeLabels[view.value], removable: view.isWorklist(), pinned: view.value in pinnedWorklists}) %}
+<script src="{{ webroot|attr }}/public/js/patient-tabs/patient-tabs.js?v={{ assetVersion|attr_url }}" data-patient-tabs-max="{{ patientTabsMax|attr }}" data-multiple-patient-tabs="{{ multiplePatientTabs ? '1' : '0' }}" data-home-badges="{{ homeBadges|json_encode|attr }}"></script>
 <script type="module" src="{{ webroot|attr }}/public/js/patient-tabs/window-lock.js?v={{ assetVersion|attr_url }}"></script>
 {# The lock screen of a window that is not the one in use (window-lock.js). #}
 <template id="oe-window-lock-template">
@@ -53,15 +54,20 @@
 <script type="text/html" id="patient-badges">
     {#
      # The badge row at the very top of the page, above the menu (main.php): the home badges (Calendar,
-     # Finder, Flow Board), then the open patients, one shown at a time (patient-tabs.js), in the order
+     # Finder, Flow Board, Recalls, Messages, Tasks), then the open patients, one shown at a time (patient-tabs.js), in the order
      # they were opened. A home badge shows its page with no patient, and with no patient bar or tab row.
+     # Only with Multiple Patient Tabs on (gbl_multi_patient_tabs); off, the home views are menu items.
      #}
+    <!-- ko if: multiplePatientTabs -->
     <div class="patient-badges d-flex align-items-center" role="tablist" aria-label="{{ 'Home views and open patients'|xla }}">
         {# Keyboard: Tab reaches the shown badge, the arrow keys (Home, End) move between badges, Enter or Space opens one. #}
         <!-- ko foreach: homeBadges -->
         <div class="badge badge-pill patient-badge patient-badge-home" role="tab" aria-controls="mainFrames_div"
              data-bind="click: homeBadgeClicked, event: {keydown: patientTabKeydown}, css: {'patient-badge-active': $parent.homeViewShown() === name}, attr: {'aria-selected': $parent.homeViewShown() === name ? 'true' : 'false', tabindex: patientTabFocusable($data) ? '0' : '-1', 'data-home-view': name}">
             <span class="fa fa-fw mr-1" aria-hidden="true" data-bind="class: icon"></span><span class="patient-badge-label" data-bind="text: label"></span>
+            <!-- ko if: removable -->
+            <button type="button" class="patient-tab-close fa fa-fw fa-times ml-1" title="{{ 'Remove from this row'|xla }}" aria-label="{{ 'Remove from this row'|xla }}" data-bind="click: removeHomeBadge, clickBubble: false, event: {keydown: function () { return true; }}, keydownBubble: false"></button>
+            <!-- /ko -->
         </div>
         <!-- /ko -->
         <!-- ko if: homeBadges().length > 0 && patientTabs().length > 0 -->
@@ -85,6 +91,7 @@
         </div>
         <!-- /ko -->
     </div>
+    <!-- /ko -->
 </script>
 <script type="text/html" id="tabs-controls">
     <div class="tabControls" data-bind="with: tabs">

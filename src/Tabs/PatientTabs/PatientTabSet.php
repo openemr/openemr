@@ -110,6 +110,21 @@ final readonly class PatientTabSet
     }
 
     /**
+     * Open $pid as the only patient: one patient at a time, when Multiple Patient Tabs
+     * (gbl_multi_patient_tabs) is off. The patient open before is closed, as opening a
+     * patient replaced the one shown before patient tabs; its pages then name a tab that
+     * is gone, so the guard refuses their requests. The same patient again keeps its tab.
+     */
+    public function openAlone(int $pid, string $newId, int $now): self
+    {
+        $existing = $this->findByPid($pid);
+        if ($existing !== null) {
+            return new self([$existing->usedAt($now)], $existing->id);
+        }
+        return new self([new PatientTab($newId, $pid, 0, $now)], $newId);
+    }
+
+    /**
      * @throws UnknownPatientTab
      */
     public function activate(string $id, int $now): self
@@ -149,14 +164,17 @@ final readonly class PatientTabSet
      * repointed to another patient, because the pages already open under it
      * would then act on the new patient.
      *
+     * With $alone (Multiple Patient Tabs off), the patient replaces the one open
+     * instead: see openAlone().
+     *
      * @throws PatientTabLimitReached when $max patients are already open
      */
-    public function followMainPid(int $pid, string $newId, int $now, int $max): self
+    public function followMainPid(int $pid, string $newId, int $now, int $max, bool $alone = false): self
     {
         if ($pid <= 0) {
             return $this->activeId === null ? $this : $this->close($this->activeId);
         }
-        return $this->open($pid, $newId, $now, $max);
+        return $alone ? $this->openAlone($pid, $newId, $now) : $this->open($pid, $newId, $now, $max);
     }
 
     /**

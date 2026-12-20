@@ -2,9 +2,10 @@
  * patient-tabs.js — several patients open at once, one shown at a time.
  *
  * Each open patient has a patient tab, drawn as a badge in the row above the
- * menu, after the home badges (Calendar, Finder, Flow Board). A home badge
- * shows its page with no patient: while one is shown, the patient bar and the
- * tab row are hidden, and those three pages never have a tab in the tab row.
+ * menu, after the home badges (Calendar, Finder, Flow Board, Recalls,
+ * Messages, Tasks). A home badge shows its page with no patient: while one is
+ * shown, the patient bar and the tab row are hidden, and those pages never
+ * have a tab in the tab row.
  * The tabs of a patient's chart (see
  * PATIENT_CHART_TAB_NAMES) belong to the patient that was active when they
  * opened. Switching patients "parks" the old patient's chart tabs — hides them
@@ -91,13 +92,18 @@ app_view_model.application_data.activePatientTabId = ko.observable(null);
 // The most patients that may be open (gbl_pt_max_open), known from the first
 // paint so the patient tab row does not appear late; refreshed by each sync.
 app_view_model.application_data.patientTabsMax = ko.observable(parseInt(document.currentScript?.dataset.patientTabsMax ?? '1', 10) || 1);
+// Multiple Patient Tabs (gbl_multi_patient_tabs, off by default). Off: one patient at a time,
+// opening another replaces the one shown (the server closes it), no badge row, and the home
+// views are menu items with tabs in the tab row, as before patient tabs.
+app_view_model.application_data.multiplePatientTabs = ko.observable(document.currentScript?.dataset.multiplePatientTabs === '1');
 // The tab row shows the shown patient's chart tabs right after the patient tabs,
 // then the tabs shared by all patients.
 app_view_model.application_data.tabs.chartTabs = ko.pureComputed(function () {
     return app_view_model.application_data.tabs.tabsList().filter((tab) => tab.owner() !== null && !tab.parked());
 });
 app_view_model.application_data.tabs.sharedTabs = ko.pureComputed(function () {
-    return app_view_model.application_data.tabs.tabsList().filter((tab) => tab.owner() === null && !isHomeViewName(tab.homeName));
+    const multiple = app_view_model.application_data.multiplePatientTabs();
+    return app_view_model.application_data.tabs.tabsList().filter((tab) => tab.owner() === null && !(multiple && isHomeViewName(tab.homeName)));
 });
 // Classes for the patient bar and content area: the shown patient's colour as an edge.
 app_view_model.application_data.activePatientEdgeClass = ko.pureComputed(function () {
@@ -120,11 +126,14 @@ function activePatientTab()
     return findPatientTab(app_view_model.application_data.activePatientTabId());
 }
 
-// The home views (OpenEMR\Tabs\HomeView): the tabs of the Calendar, the Finder and the Flow
-// Board. They never show in the tab row, as the home badges open them; while one is shown no
-// patient is shown, and the patient bar and the tab row are hidden (main_frames.html.twig).
-const HOME_VIEW_NAMES = ['cal', 'fin', 'flb'];
-const HOME_VIEW_ICONS = {cal: 'fa-calendar', fin: 'fa-search', flb: 'fa-columns'};
+// The home views (OpenEMR\Tabs\HomeView): the tabs of the Calendar, the Finder, the Flow
+// Board, Recalls, Messages and Tasks. With Multiple Patient Tabs on, they never show in the
+// tab row, as the home badges open them; while one is shown no patient is shown, and the
+// patient bar and the tab row are hidden (main_frames.html.twig). Recalls, Messages and Tasks
+// are worklists: their badges are on the row once the user adds them (the Worklists menu, or
+// any other way of opening them) and until the user removes them with their x.
+const HOME_VIEW_NAMES = ['cal', 'fin', 'flb', 'rcb', 'msg', 'tsk'];
+const HOME_VIEW_ICONS = {cal: 'fa-calendar', fin: 'fa-search', flb: 'fa-columns', rcb: 'fa-bell', msg: 'fa-envelope', tsk: 'fa-check-square'};
 
 function isHomeViewName(name)
 {
@@ -132,7 +141,7 @@ function isHomeViewName(name)
 }
 
 // The home badges this user may open, in order, as the page lists them (data-home-badges on
-// this script's tag, tabs_template.html.twig).
+// this script's tag, tabs_template.html.twig), each with whether it is on the row now.
 function readHomeBadges(script)
 {
     let list = [];
@@ -143,24 +152,89 @@ function readHomeBadges(script)
     }
     return (Array.isArray(list) ? list : [])
         .filter((badge) => badge && isHomeViewName(badge.name) && typeof badge.url === 'string')
-        .map((badge) => ({name: badge.name, url: badge.url, label: String(badge.label ?? badge.name), icon: HOME_VIEW_ICONS[badge.name], home: true}));
+        .map((badge) => ({
+            name: badge.name,
+            url: badge.url,
+            label: String(badge.label ?? badge.name),
+            icon: HOME_VIEW_ICONS[badge.name],
+            home: true,
+            removable: badge.removable === true,
+            pinned: ko.observable(badge.removable !== true || badge.pinned === true),
+        }));
 }
 
-app_view_model.application_data.homeBadges = ko.observableArray(readHomeBadges(document.currentScript));
+// Every home badge the user may open; homeBadges are the ones on the row.
+app_view_model.application_data.availableHomeBadges = ko.observableArray(readHomeBadges(document.currentScript));
+app_view_model.application_data.homeBadges = ko.pureComputed(function () {
+    return app_view_model.application_data.availableHomeBadges().filter((badge) => badge.pinned());
+});
 
-// The home view shown (its tab name), or null when the tab shown is another.
+function findHomeBadge(name)
+{
+    return app_view_model.application_data.availableHomeBadges().find((badge) => badge.name === name) || null;
+}
+
+// The home view shown (its tab name), or null when the tab shown is another (always null
+// with Multiple Patient Tabs off: the home views are ordinary tabs then).
 app_view_model.application_data.homeViewShown = ko.pureComputed(function () {
+    if (!app_view_model.application_data.multiplePatientTabs()) {
+        return null;
+    }
     const shown = app_view_model.application_data.tabs.tabsList().find((tab) => tab.visible());
     return shown && isHomeViewName(shown.name()) ? shown.name() : null;
 });
 
-// A home view shown while a patient is (a page or a shortcut opened its tab, not its badge):
-// show no patient, as its badge would have.
+// A home view shown some other way than its badge (the Worklists menu, a shortcut, a page):
+// a worklist gets its badge, and no patient is shown, as its badge would have done.
 app_view_model.application_data.homeViewShown.subscribe(function (name) {
-    if (name !== null && activePatientTab() !== null) {
+    if (name === null) {
+        return;
+    }
+    const badge = findHomeBadge(name);
+    if (badge && !badge.pinned()) {
+        badge.pinned(true);
+        saveWorklists();
+    }
+    if (activePatientTab() !== null) {
         oneAtATime(showNoPatientNow);
     }
 });
+
+// Remember the worklists on this user's row, for the next login (HomeView::PINNED_SETTING).
+function saveWorklists()
+{
+    const names = app_view_model.application_data.availableHomeBadges()
+        .filter((badge) => badge.removable && badge.pinned())
+        .map((badge) => badge.name);
+    return $.ajax({
+        type: 'POST',
+        url: webroot_url + '/library/ajax/user_settings.php',
+        data: {csrf_token_form: csrf_token_js, lab: 'patient_tabs_worklists', val: names.join(',')},
+    });
+}
+
+/**
+ * A worklist badge's x: take it off the row and close its page. Unsaved changes there are
+ * asked about first. When its page was shown, the first badge's page (Calendar) is shown.
+ */
+function removeHomeBadge(badge)
+{
+    const tab = app_view_model.application_data.tabs.tabsList().find((t) => t.name() === badge.name);
+    if (tab && tabHasUnsavedChanges(tab.window) && !confirm(xl('You have unsaved changes. Do you want to proceed without saving?'))) {
+        return false;
+    }
+    const wasShown = app_view_model.application_data.homeViewShown() === badge.name;
+    badge.pinned(false);
+    saveWorklists();
+    if (tab) {
+        app_view_model.application_data.tabs.tabsList.remove(tab);
+    }
+    const first = app_view_model.application_data.homeBadges()[0];
+    if (wasShown && first) {
+        openHomeView(first);
+    }
+    return true;
+}
 
 // The badge row in keyboard order: the home badges, then the open patients.
 function patientBadges()
@@ -773,6 +847,13 @@ async function openPatientTabNow(pid, encounter)
 {
     pid = parseInt(pid, 10);
     encounter = parseInt(encounter, 10) || 0;
+    // One patient at a time: the patient open now is closed by this, so their unsaved
+    // work is asked about first, as closing them would.
+    const replaced = app_view_model.application_data.multiplePatientTabs() ? [] : app_view_model.application_data.patientTabs().filter((tab) => tab.pid() !== pid);
+    const dirty = replaced.some((tab) => chartTabsOf(tab.id).some((chartTab) => tabHasUnsavedChanges(chartTab.window)));
+    if (dirty && !top.timed_out && !confirm(xl('You have unsaved changes. Do you want to proceed without saving?'))) {
+        return;
+    }
     const answer = await patientTabsRequest('open', {pid: pid});
     if (answer.status === 409 && answer.body.error === 'limit') {
         syncPatientTabs(answer.body);
@@ -823,7 +904,8 @@ function patientTabsStopNewPatientForm(url)
 function patientTabsFull()
 {
     const data = app_view_model.application_data;
-    return data.patientTabs().length >= data.patientTabsMax();
+    // One patient at a time: a new patient replaces the one open, so it is never full.
+    return data.multiplePatientTabs() && data.patientTabs().length >= data.patientTabsMax();
 }
 
 /**
@@ -942,7 +1024,7 @@ async function closePatientTabNow(patientTab)
 }
 
 /**
- * A home badge (Calendar, Finder, Flow Board): show no patient, then its page. The shown
+ * A home badge (Calendar, Finder, Flow Board, Recalls, Messages, Tasks): show no patient, then its page. The shown
  * patient stays open, with their chart tabs parked as on a switch, so unsaved work is
  * kept; the server clears the session's patient, so their pages' requests are refused
  * until the user picks them again.

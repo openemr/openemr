@@ -2,7 +2,10 @@
 
 /**
  * The views opened from the badges at the top of the page, left of the open
- * patients: Calendar, Finder and Flow Board. Each shows no patient, and while
+ * patients: Calendar, Finder, Flow Board, Recalls, Messages and Tasks, the
+ * pages that are about no one patient. Calendar, Finder and Flow Board are
+ * always there; Recalls, Messages and Tasks are worklists, which the user adds
+ * from the Worklists menu and removes with their x. Each shows no patient, and while
  * one is shown the patient bar and the tab row are hidden
  * (public/js/patient-tabs/patient-tabs.js). They replace the menu items that
  * opened the same pages, so each asks what those items asked.
@@ -20,6 +23,7 @@ namespace OpenEMR\Tabs;
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 /**
  * Backed by the name of the view's tab, which the page's script uses.
@@ -29,6 +33,61 @@ enum HomeView: string
     case Calendar = 'cal';
     case Finder = 'fin';
     case FlowBoard = 'flb';
+    case Recalls = 'rcb';
+    case Messages = 'msg';
+    case Tasks = 'tsk';
+
+    /**
+     * The user setting that lists the worklists on the user's badge row (patient-tabs.js
+     * saves it as their names, comma separated, through library/ajax/user_settings.php).
+     */
+    public const PINNED_SETTING = 'patient_tabs_worklists';
+
+    /**
+     * Whether the user adds and removes the view's badge (Recalls, Messages, Tasks), rather
+     * than it always being on the badge row.
+     */
+    public function isWorklist(): bool
+    {
+        return match ($this) {
+            self::Calendar, self::Finder, self::FlowBoard => false,
+            self::Recalls, self::Messages, self::Tasks => true,
+        };
+    }
+
+    /**
+     * The worklists named in a saved PINNED_SETTING value. Anything else in it is ignored.
+     *
+     * @return list<self>
+     */
+    public static function pinnedWorklists(string $saved): array
+    {
+        $views = [];
+        foreach (explode(',', $saved) as $name) {
+            $view = self::tryFrom(trim($name));
+            if ($view !== null && $view->isWorklist() && !in_array($view, $views, true)) {
+                $views[] = $view;
+            }
+        }
+        return $views;
+    }
+
+    /**
+     * The worklists on the logged-in user's badge row. Only the user's own setting counts:
+     * library/ajax/user_settings.php also saves the first value anyone saves as the default
+     * (user 0), and one user's worklists are not everyone's.
+     *
+     * @return list<self>
+     */
+    public static function pinnedWorklistsOfCurrentUser(): array
+    {
+        $user = UserSettingsService::effectiveUser(null);
+        if (!is_numeric($user)) {
+            return [];
+        }
+        $saved = UserSettingsService::getUserSetting(self::PINNED_SETTING, $user, $user);
+        return self::pinnedWorklists(is_string($saved) ? $saved : '');
+    }
 
     /**
      * The page, relative to the web root.
@@ -39,19 +98,24 @@ enum HomeView: string
             self::Calendar => '/interface/main/main_info.php',
             self::Finder => '/interface/main/finder/dynamic_finder.php',
             self::FlowBoard => '/interface/patient_tracker/patient_tracker.php?skip_timeout_reset=1',
+            self::Recalls => '/interface/main/messages/messages.php?go=Recalls',
+            self::Messages => '/interface/main/messages/messages.php?form_active=1',
+            self::Tasks => '/interface/main/tasks/tasks.php',
         };
     }
 
     /**
-     * The access control section and value the view needs.
+     * The access the view needs: any one of these access control sections and values.
      *
-     * @return array{string, string}
+     * @return non-empty-list<array{string, string}>
      */
     public function acl(): array
     {
         return match ($this) {
-            self::Calendar, self::FlowBoard => ['patients', 'appt'],
-            self::Finder => ['patients', 'demo'],
+            self::Calendar, self::FlowBoard, self::Recalls => [['patients', 'appt']],
+            self::Finder => [['patients', 'demo']],
+            self::Messages => [['patients', 'notes']],
+            self::Tasks => [['patients', 'med'], ['patients', 'notes']],
         };
     }
 
@@ -66,6 +130,9 @@ enum HomeView: string
             self::Calendar => ['disable_calendar'],
             self::Finder => [],
             self::FlowBoard => ['disable_pat_trkr', 'disable_calendar'],
+            self::Recalls => ['disable_rcb'],
+            self::Messages => [],
+            self::Tasks => ['disable_tasks'],
         };
     }
 
@@ -80,7 +147,7 @@ enum HomeView: string
     {
         return array_values(array_filter(
             self::cases(),
-            static fn(self $view): bool => $allowed(...$view->acl())
+            static fn(self $view): bool => array_filter($view->acl(), static fn(array $acl): bool => $allowed(...$acl)) !== []
                 && array_filter($view->disabledBy(), $isSet) === [],
         ));
     }

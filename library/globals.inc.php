@@ -357,7 +357,7 @@ $GLOBALS_METADATA = [
                 '6' => '6',
             ],
             '4',
-            xl('How many patients a user may keep open as patient tabs, switching between them without losing work. Opening a patient always opens a patient tab; at this number, the user is asked to close a patient first. Only one patient is shown at a time.')
+            xl('How many patients a user may keep open as patient tabs, switching between them without losing work. Opening a patient always opens a patient tab; at this number, the user is asked to close a patient first. Only one patient is shown at a time. Used only when Multiple Patient Tabs (UI/UX Enhancements) is on; otherwise one patient is open at a time.')
         ],
 
         'gbl_pt_list_recent_same_columns' => [
@@ -1106,6 +1106,21 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default false
             xl('Warn if not enough data to graph')
+        ],
+
+    ],
+
+    // UI/UX Enhancements Tab
+    //
+    // Switches for screen features a practice may turn off, such as changes that have not had
+    // clinical safety review yet. Each says whether it is on or off by default.
+    'UI/UX Enhancements' => [
+
+        'gbl_multi_patient_tabs' => [
+            xl('Multiple Patient Tabs'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Let a user keep several patients open and switch between them without losing work (up to Most Patients Open at Once). Calendar, Finder and Flow Board move to a row of badges at the top of the page, and Recalls, Messages and Tasks to a Worklists menu. Off by default: one patient at a time, and opening another patient replaces the one shown.')
         ],
 
     ],

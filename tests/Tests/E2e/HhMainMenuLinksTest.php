@@ -67,6 +67,9 @@ class HhMainMenuLinksTest extends PantherTestCase
     public static function menuLinkProvider(): array
     {
         return [
+            'Calendar menu link' => ['Calendar', 'Calendar'],
+            'Finder menu link' => ['Finder', 'Patient Finder', 'undefined...||Loading'],
+            'Flow menu link' => ['Flow', 'Flow Board', 'undefined...||Loading'],
             'Recalls menu link' => ['Recalls', 'Recall Board', 'undefined...||Loading'],
             'Messages menu link' => ['Messages', 'Message Center'],
             'Tasks menu link' => ['Tasks', 'Tasks'],

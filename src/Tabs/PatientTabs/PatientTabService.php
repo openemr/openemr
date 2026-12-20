@@ -43,6 +43,8 @@ final readonly class PatientTabService
      *        mayViewByEvent(). Asked before a patient gets a tab, whichever way it is opened.
      * @param \Closure(int): ?int $encounterPatient the patient an encounter belongs to, or null
      *        when there is no such encounter; see encounterPatientFromDatabase()
+     * @param bool $multiple the gbl_multi_patient_tabs setting: when off, one patient is open at
+     *        a time, and opening another replaces it (PatientTabSet::openAlone())
      */
     public function __construct(
         private ClockInterface $clock,
@@ -50,6 +52,7 @@ final readonly class PatientTabService
         private \Closure $newId,
         private \Closure $mayView,
         private \Closure $encounterPatient,
+        private bool $multiple = true,
     ) {
     }
 
@@ -60,11 +63,29 @@ final readonly class PatientTabService
     {
         return new self(
             ServiceContainer::getClock(),
-            OEGlobalsBag::getInstance()->getInt('gbl_pt_max_open', self::DEFAULT_MAX_OPEN),
+            self::maxOpenOnThisSite(),
             self::newTabId(...),
             self::mayViewByEvent(...),
             self::encounterPatientFromDatabase(...),
+            self::multipleOnThisSite(),
         );
+    }
+
+    /**
+     * Whether Multiple Patient Tabs (gbl_multi_patient_tabs, UI/UX Enhancements) is on. Off by
+     * default: one patient at a time, as before patient tabs.
+     */
+    public static function multipleOnThisSite(): bool
+    {
+        return OEGlobalsBag::getInstance()->getBoolean('gbl_multi_patient_tabs');
+    }
+
+    /**
+     * The most patients a user may keep open: gbl_pt_max_open, or 1 with Multiple Patient Tabs off.
+     */
+    public static function maxOpenOnThisSite(): int
+    {
+        return self::multipleOnThisSite() ? OEGlobalsBag::getInstance()->getInt('gbl_pt_max_open', self::DEFAULT_MAX_OPEN) : 1;
     }
 
     public static function encounterPatientFromDatabase(int $encounter): ?int
@@ -129,7 +150,9 @@ final readonly class PatientTabService
      */
     public function open(int $pid): PatientTabSet
     {
-        return $this->change(fn(PatientTabSet $set): PatientTabSet => $set->open($this->viewable($pid), ($this->newId)(), $this->now(), $this->maxOpen), true);
+        return $this->change(fn(PatientTabSet $set): PatientTabSet => $this->multiple
+            ? $set->open($this->viewable($pid), ($this->newId)(), $this->now(), $this->maxOpen)
+            : $set->openAlone($this->viewable($pid), ($this->newId)(), $this->now()), true);
     }
 
     /**
@@ -181,7 +204,7 @@ final readonly class PatientTabService
         $result = PatientTabSet::empty();
         SessionUtil::updateSession(function (SessionInterface $session) use ($pid, &$result): array {
             $before = $this->current($session);
-            $set = $before->followMainPid($pid > 0 ? $this->viewable($pid) : $pid, ($this->newId)(), $this->now(), $this->maxOpen);
+            $set = $before->followMainPid($pid > 0 ? $this->viewable($pid) : $pid, ($this->newId)(), $this->now(), $this->maxOpen, !$this->multiple);
             $sessionPid = $session->get('pid');
             $samePatient = $pid > 0 && is_numeric($sessionPid) && (int) $sessionPid === $pid;
             if ($samePatient) {

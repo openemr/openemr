@@ -22,7 +22,6 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Tabs\PatientBarInfoEndpoint;
@@ -86,7 +85,7 @@ if ($mode === 'patient_tabs') {
     }
     PatientTabsEndpoint::forCurrentSite(
         PatientTabService::forCurrentSite(),
-        OEGlobalsBag::getInstance()->getInt('gbl_pt_max_open', PatientTabService::DEFAULT_MAX_OPEN),
+        PatientTabService::maxOpenOnThisSite(),
     )->respond($request, $session)->send();
 }
 

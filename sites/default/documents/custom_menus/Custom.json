@@ -1,5 +1,110 @@
 [
     {
+        "label": "Calendar",
+        "menu_id": "cal0",
+        "target": "cal",
+        "url": "/interface/main/main_info.php",
+        "children": [],
+        "requirement": 0,
+        "acl_req": [
+            "patients",
+            "appt"
+        ],
+        "global_req_strict": [
+            "!disable_calendar",
+            "!ippf_specific",
+            "!gbl_multi_patient_tabs"
+        ]
+    },
+    {
+        "label": "Finder",
+        "menu_id": "fin0",
+        "target": "fin",
+        "url": "/interface/main/finder/dynamic_finder.php",
+        "children": [],
+        "requirement": 0,
+        "acl_req": [
+            "patients",
+            "demo"
+        ],
+        "global_req_strict": [
+            "!gbl_multi_patient_tabs"
+        ]
+    },
+    {
+        "label": "Flow",
+        "menu_id": "pfb0",
+        "target": "flb",
+        "url": "/interface/patient_tracker/patient_tracker.php?skip_timeout_reset=1",
+        "children": [],
+        "requirement": 0,
+        "acl_req": [
+            "patients",
+            "appt"
+        ],
+        "global_req_strict": [
+            "!disable_pat_trkr",
+            "!disable_calendar",
+            "!gbl_multi_patient_tabs"
+        ]
+    },
+    {
+        "label": "Worklists",
+        "menu_id": "wkl0",
+        "children": [
+            {
+                "label": "Recalls",
+                "menu_id": "pfb0",
+                "target": "rcb",
+                "url": "/interface/main/messages/messages.php?go=Recalls",
+                "children": [],
+                "requirement": 0,
+                "acl_req": [
+                    "patients",
+                    "appt"
+                ],
+                "global_req_strict": [
+                    "!disable_rcb"
+                ]
+            },
+            {
+                "label": "Messages",
+                "menu_id": "msg0",
+                "target": "msg",
+                "url": "/interface/main/messages/messages.php?form_active=1",
+                "children": [],
+                "requirement": 0,
+                "acl_req": [
+                    "patients",
+                    "notes"
+                ]
+            },
+            {
+                "label": "Tasks",
+                "menu_id": "tsk0",
+                "target": "tsk",
+                "url": "/interface/main/tasks/tasks.php",
+                "children": [],
+                "requirement": 0,
+                "global_req": "!disable_tasks",
+                "acl_req": [
+                    [
+                        "patients",
+                        "med"
+                    ],
+                    [
+                        "patients",
+                        "notes"
+                    ]
+                ]
+            }
+        ],
+        "requirement": 0,
+        "global_req_strict": [
+            "gbl_multi_patient_tabs"
+        ]
+    },
+    {
         "label": "Recalls",
         "menu_id": "pfb0",
         "target": "rcb",
@@ -11,7 +116,8 @@
             "appt"
         ],
         "global_req_strict": [
-            "!disable_rcb"
+            "!disable_rcb",
+            "!gbl_multi_patient_tabs"
         ]
     },
     {
@@ -24,6 +130,9 @@
         "acl_req": [
             "patients",
             "notes"
+        ],
+        "global_req_strict": [
+            "!gbl_multi_patient_tabs"
         ]
     },
     {
@@ -43,6 +152,9 @@
                 "patients",
                 "notes"
             ]
+        ],
+        "global_req_strict": [
+            "!gbl_multi_patient_tabs"
         ]
     },
     {
@@ -95,6 +207,23 @@
                 "label": "Visits",
                 "icon": "fa-caret-right",
                 "children": [
+                    {
+                        "label": "Calendar",
+                        "menu_id": "cal0",
+                        "target": "cal",
+                        "url": "/interface/main/main_info.php",
+                        "children": [],
+                        "requirement": 0,
+                        "acl_req": [
+                            "patients",
+                            "appt"
+                        ],
+                        "global_req_strict": [
+                            "ippf_specific",
+                            "!disable_calendar",
+                            "!gbl_multi_patient_tabs"
+                        ]
+                    },
                     {
                         "label": "Create Visit",
                         "menu_id": "nen1",

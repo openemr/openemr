@@ -53,7 +53,7 @@ class PatientTabServiceTest extends TestCase
         (new \ReflectionClass($this->factory))->getProperty('activeSession')->setValue($this->factory, $this->savedSession);
     }
 
-    private function service(int $max = 2): PatientTabService
+    private function service(int $max = 2, bool $multiple = true): PatientTabService
     {
         $clock = new class implements ClockInterface {
             public function now(): \DateTimeImmutable
@@ -61,7 +61,7 @@ class PatientTabServiceTest extends TestCase
                 return new \DateTimeImmutable('@1000');
             }
         };
-        return new PatientTabService($clock, $max, fn(): string => 'tab' . ++$this->nextId, fn(int $pid): bool => !in_array($pid, $this->hidden, true), fn(int $encounter): ?int => $this->encounters[$encounter] ?? null);
+        return new PatientTabService($clock, $max, fn(): string => 'tab' . ++$this->nextId, fn(int $pid): bool => !in_array($pid, $this->hidden, true), fn(int $encounter): ?int => $this->encounters[$encounter] ?? null, $multiple);
     }
 
     public function testOpeningAPatientMakesItTheSessionPatientAndLeavesTheTherapyGroup(): void
@@ -117,6 +117,28 @@ class PatientTabServiceTest extends TestCase
         self::assertSame(0, $this->session->get('encounter'));
         $service->activate('tab1');
         self::assertSame(10, $this->session->get('pid'));
+    }
+
+    public function testWithMultiplePatientTabsOffOpeningAnotherPatientReplacesTheOneOpen(): void
+    {
+        $service = $this->service(1, false);
+        $service->open(10);
+
+        $set = $service->open(20);
+
+        self::assertSame([20], array_map(static fn($tab) => $tab->pid, $set->tabs));
+        self::assertSame(20, $this->session->get('pid'));
+    }
+
+    public function testWithMultiplePatientTabsOffAPageSettingThePidReplacesThePatientOpen(): void
+    {
+        $service = $this->service(1, false);
+        $service->open(10);
+
+        $set = $service->followMainPid(20);
+
+        self::assertSame([20], array_map(static fn($tab) => $tab->pid, $set->tabs));
+        self::assertSame(20, $this->session->get('pid'));
     }
 
     public function testOpeningOneOverTheMaxChangesNothing(): void

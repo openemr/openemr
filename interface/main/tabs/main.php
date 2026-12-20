@@ -635,7 +635,7 @@ $twig = ServiceContainer::getTwig();
     <?php
     // we use twig templates here so modules can customize some of these files
     // at some point we will twigify all of main.php so we can extend it.
-    echo $twig->render("interface/main/tabs/tabs_template.html.twig", ['assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'), 'patientTabsMax' => PatientTabService::forCurrentSite()->maxOpen(), 'homeViews' => HomeView::availableToCurrentUser()]);
+    echo $twig->render("interface/main/tabs/tabs_template.html.twig", ['assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'), 'patientTabsMax' => PatientTabService::forCurrentSite()->maxOpen(), 'multiplePatientTabs' => PatientTabService::multipleOnThisSite(), 'homeViews' => PatientTabService::multipleOnThisSite() ? HomeView::availableToCurrentUser() : [], 'pinnedWorklists' => array_map(static fn(HomeView $view): string => $view->value, HomeView::pinnedWorklistsOfCurrentUser())]);
     echo $twig->render("interface/main/tabs/menu_template.html.twig", []);
     // TODO: patient_data_template.php is a more extensive refactor that could be done in a future feature request but to not jeopardize 7.0.3 release we will hold off.
     ?>

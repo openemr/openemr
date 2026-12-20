@@ -39,8 +39,12 @@ class PatientTabsTest extends PantherTestCase
 
     /** @var list<int> */
     private array $pids = [];
-    private ?string $savedMaxOpen = null;
-    private bool $maxOpenSaved = false;
+    /**
+     * The globals these tests set, with the values they had before, to put back after.
+     *
+     * @var array<string, ?string>
+     */
+    private array $savedGlobals = [];
 
     #[Test]
     #[Depends('testLoginAuthorized')]
@@ -122,8 +126,8 @@ class PatientTabsTest extends PantherTestCase
             );
             $this->assertSame(
                 [],
-                $this->client->executeScript('return app_view_model.application_data.tabs.sharedTabs().map((t) => t.name()).filter((n) => ["cal", "fin", "flb"].includes(n));'),
-                'Calendar, Finder and Flow Board should never be in the tab row'
+                $this->client->executeScript('return app_view_model.application_data.tabs.sharedTabs().map((t) => t.name()).filter((n) => ["cal", "fin", "flb", "rcb", "msg", "tsk"].includes(n));'),
+                'The home views should never be in the tab row'
             );
             $this->assertSame(
                 409,
@@ -788,10 +792,12 @@ class PatientTabsTest extends PantherTestCase
     {
         $this->cleanUpFixtureData();
 
-        $value = QueryUtils::fetchSingleValue('SELECT gl_value FROM globals WHERE gl_name = ? AND gl_index = 0', 'gl_value', ['gbl_pt_max_open']);
-        $this->savedMaxOpen = is_string($value) ? $value : null;
-        $this->maxOpenSaved = true;
-        QueryUtils::sqlStatementThrowException('REPLACE INTO globals (gl_name, gl_index, gl_value) VALUES (?, 0, ?)', ['gbl_pt_max_open', (string) self::MAX_OPEN]);
+        // Multiple Patient Tabs is off by default (UI/UX Enhancements).
+        foreach (['gbl_multi_patient_tabs' => '1', 'gbl_pt_max_open' => (string) self::MAX_OPEN] as $name => $setting) {
+            $value = QueryUtils::fetchSingleValue('SELECT gl_value FROM globals WHERE gl_name = ? AND gl_index = 0', 'gl_value', [$name]);
+            $this->savedGlobals[$name] = is_string($value) ? $value : null;
+            QueryUtils::sqlStatementThrowException('REPLACE INTO globals (gl_name, gl_index, gl_value) VALUES (?, 0, ?)', [$name, $setting]);
+        }
 
         $this->pids = [];
         foreach ([['Ann', 'Tabfirst'], ['Bea', 'Tabsecond'], ['Cal', 'Tabthird']] as [$fname, $lname]) {
@@ -863,14 +869,14 @@ class PatientTabsTest extends PantherTestCase
 
     private function cleanUpFixtureData(): void
     {
-        if ($this->maxOpenSaved) {
-            if ($this->savedMaxOpen === null) {
-                QueryUtils::sqlStatementThrowException('DELETE FROM globals WHERE gl_name = ? AND gl_index = 0', ['gbl_pt_max_open']);
+        foreach ($this->savedGlobals as $name => $saved) {
+            if ($saved === null) {
+                QueryUtils::sqlStatementThrowException('DELETE FROM globals WHERE gl_name = ? AND gl_index = 0', [$name]);
             } else {
-                QueryUtils::sqlStatementThrowException('REPLACE INTO globals (gl_name, gl_index, gl_value) VALUES (?, 0, ?)', ['gbl_pt_max_open', $this->savedMaxOpen]);
+                QueryUtils::sqlStatementThrowException('REPLACE INTO globals (gl_name, gl_index, gl_value) VALUES (?, 0, ?)', [$name, $saved]);
             }
-            $this->maxOpenSaved = false;
         }
+        $this->savedGlobals = [];
         QueryUtils::sqlStatementThrowException('DELETE FROM form_misc_billing_options WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_dictation WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);

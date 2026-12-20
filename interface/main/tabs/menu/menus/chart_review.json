@@ -1,5 +1,20 @@
 [
     {
+        "label": "Finder",
+        "menu_id": "fin0",
+        "target": "fin",
+        "url": "/interface/main/finder/dynamic_finder.php",
+        "children": [],
+        "requirement": 0,
+        "acl_req": [
+            "patients",
+            "demo"
+        ],
+        "global_req_strict": [
+            "!gbl_multi_patient_tabs"
+        ]
+    },
+    {
         "label": "Report",
         "menu_id": "report",
         "target": "main",

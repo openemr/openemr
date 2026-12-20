@@ -81,6 +81,30 @@ class PatientTabSetTest extends TestCase
         self::assertSame('a', $set->activate('a', 300)->activeId);
     }
 
+    public function testOpeningAloneReplacesThePatientOpen(): void
+    {
+        $set = PatientTabSet::empty()->openAlone(10, 'a', 100)->openAlone(20, 'b', 200);
+
+        self::assertSame('b', $set->activeId);
+        self::assertSame([20], array_map(static fn($tab) => $tab->pid, $set->tabs));
+    }
+
+    public function testOpeningTheSamePatientAloneKeepsTheirTab(): void
+    {
+        $set = PatientTabSet::empty()->openAlone(10, 'a', 100)->showNone()->openAlone(10, 'b', 200);
+
+        self::assertSame('a', $set->activeId);
+        self::assertSame([['a', 10, 200]], array_map(static fn($tab): array => [$tab->id, $tab->pid, $tab->lastUsed], $set->tabs));
+    }
+
+    public function testFollowingTheMainPidAloneReplacesThePatientOpen(): void
+    {
+        $set = PatientTabSet::empty()->openAlone(10, 'a', 100)->followMainPid(30, 'x', 200, 1, true);
+
+        self::assertSame('x', $set->activeId);
+        self::assertSame([30], array_map(static fn($tab) => $tab->pid, $set->tabs));
+    }
+
     public function testFollowingTheMainPidOpensANewTab(): void
     {
         $set = PatientTabSet::empty()->open(10, 'a', 100, 4)->followMainPid(30, 'x', 200, 4);

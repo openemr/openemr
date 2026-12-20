@@ -22,6 +22,28 @@ Tracking issue: [#2556](https://github.com/openemr/openemr/issues/2556) —
       office, answering service, chart review). While one is shown there is
       no patient, no patient bar and no tab row; none of the three ever has a
       tab in the tab row (see "Home badges" under Client: UI).
+- [x] **Home badges: Recalls, Messages, Tasks** (David, 2026-12-20). The
+      other pages about no one patient join them, and leave the menus the
+      same way. A link from a patient's chart that opens one (the Tasks
+      card's "Open in Tasks" and "New task") now shows no patient too; the
+      page still filters to that patient from its link.
+- [x] **Multiple Patient Tabs switch and Worklists** (David, 2026-12-20).
+      - `gbl_multi_patient_tabs`, "Multiple Patient Tabs", in the new UI/UX
+        Enhancements section of Globals, off by default like every switch
+        there. Off: one patient at a time. Opening another patient replaces
+        the one shown (`PatientTabSet::openAlone()`, asking first about unsaved
+        changes), with no badge row and no limit dialog; Calendar, Finder,
+        Flow Board, Recalls, Messages and Tasks are menu items with tabs in the
+        tab row again (`"global_req_strict": ["!gbl_multi_patient_tabs"]`). The
+        new safety checks stay: a replaced patient's pages name a tab that is
+        gone, so the guard refuses their saves. It is not today's master: the
+        globals Brady retired (open in new window, prevent browser refresh)
+        stay retired.
+      - On: Calendar, Finder and Flow Board are fixed badges (no x). Recalls,
+        Messages and Tasks are worklists: a new Worklists menu opens them, and
+        opening one any way adds its badge, which stays, remembered per user
+        across logins (user setting `patient_tabs_worklists`), until its x
+        removes it and closes its page.
 
 The tabs prototype is done and reviewed (out of draft; CI green; CodeRabbit
 rounds addressed). The agreed next work is the plan in "Plan: no
@@ -309,10 +331,10 @@ patient's frame waits until that patient is shown (Navigation API).
 ### Client: UI
 
 ```
-(▦ Calendar) (⌕ Finder) (▥ Flow Board) │ (● Belford, Phil ×) (◆ Moore, Wanda ✎ ×)   ← badge row: Phil filled + bold, others outlined, grey text
-  Recalls  Messages  Tasks  Patient  ...                          ← the menu (no Calendar, Finder or Flow)
+(Calendar) (Finder) (Flow Board) (Messages ×) (Tasks ×) │ (● Belford, Phil ×) (◆ Moore, Wanda ✎ ×)   ← badge row (worklists added by this user)
+  Worklists  Patient  Fees  Modules  ...                          ← the menu (Worklists: Recalls, Messages, Tasks)
 ▌[photo] ● Phil Belford  ×   PID 1 • Male • DOB 1972-02-09        ← patient bar: shape + name in Phil's colour (hidden on a home view)
-▲ Dashboard │ Visit History ┆ Message Center                      ← Phil's chart tabs, then shared tabs (hidden on a home view)
+▲ Dashboard │ Visit History ┆ Reports                             ← Phil's chart tabs, then shared tabs (hidden on a home view)
 ▌ (content, edge in Phil's colour)
 ```
 
@@ -323,16 +345,20 @@ patient's frame waits until that patient is shown (Navigation API).
   the order opened. A badge not shown is outlined in its patient's colour
   with grey text; the shown one is filled and bold. Always there (the menu
   no longer has the home views), one height, so nothing below it moves.
-- Home badges (2026-12-17): Calendar, Finder and Flow Board, each shown only
+- Home badges (2026-12-17; Recalls, Messages and Tasks 2026-12-20, as
+  worklists the user adds and removes): Calendar,
+  Finder, Flow Board, Recalls, Messages and Tasks, each shown only
   to a user who may open it (`OpenEMR\Tabs\HomeView`: the menu's ACL and
-  global checks, `data-home-badges` on the script tag). Removed from every
-  menu file. Clicking one shows no patient, as the Calendar badge below
+  global checks, `data-home-badges` on the script tag). Hidden in every
+  menu file while Multiple Patient Tabs is on; Recalls, Messages and Tasks are
+  in the Worklists menu instead, and their badges have an x. Clicking one shows no patient, as the Calendar badge below
   does, then its page (its tab, opened if it isn't, kept as it is if it
   is). While one is shown the patient bar and tab row are hidden
-  (`d-none`), so the page takes their space. The three never appear in the
+  (`d-none`), so the page takes their space. They never appear in the
   tab row (`sharedTabs` leaves them out). If something else shows one of
   their tabs while a patient is shown (a keyboard shortcut, the Finder
-  after a patient closes), no patient is shown, as with a badge.
+  after a patient closes, the message and task counters, the Tasks card's
+  links), no patient is shown, as with a badge.
 - Calendar badge: no patient shown (2026-12-17). Clicking it parks the shown
   patient's chart tabs as a switch does (unsaved work is kept), clears the
   patient bar and the window title's patient, and shows the Calendar tab
@@ -344,8 +370,8 @@ patient's frame waits until that patient is shown (Navigation API).
   load) stays on its own badge; a link to an open patient switches to them
   and brings back their parked chart.
 - Tab row order: the shown patient's chart tabs (Dashboard, Encounter, Visit
-  History, ...), divider, then the tabs shared by all patients (Messages,
-  Reports, ...). Decided 2026-12-12; the home views left the tab row
+  History, ...), divider, then the tabs shared by all patients (Reports,
+  admin pages, ...). Decided 2026-12-12; the home views left the tab row
   2026-12-17.
 - Each open patient gets a colour **and** a shape (not colour alone), shown on
   its badge, the name in the patient bar, and an edge bar on the patient

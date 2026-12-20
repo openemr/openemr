@@ -43,14 +43,50 @@ class HomeViewTest extends TestCase
      */
     public static function availabilityProvider(): array
     {
-        $all = ['patients/appt', 'patients/demo'];
+        $all = ['patients/appt', 'patients/demo', 'patients/notes', 'patients/med'];
+        $every = [HomeView::Calendar, HomeView::Finder, HomeView::FlowBoard, HomeView::Recalls, HomeView::Messages, HomeView::Tasks];
         return [
-            'all, in badge order' => [$all, [], [HomeView::Calendar, HomeView::Finder, HomeView::FlowBoard]],
+            'all, in badge order' => [$all, [], $every],
             'no appointment access' => [['patients/demo'], [], [HomeView::Finder]],
-            'no demographics access' => [['patients/appt'], [], [HomeView::Calendar, HomeView::FlowBoard]],
+            'no demographics access' => [['patients/appt'], [], [HomeView::Calendar, HomeView::FlowBoard, HomeView::Recalls]],
             'no access' => [[], [], []],
-            'calendar turned off also turns off the flow board' => [$all, ['disable_calendar'], [HomeView::Finder]],
-            'flow board turned off' => [$all, ['disable_pat_trkr'], [HomeView::Calendar, HomeView::Finder]],
+            'calendar turned off also turns off the flow board' => [$all, ['disable_calendar'], [HomeView::Finder, HomeView::Recalls, HomeView::Messages, HomeView::Tasks]],
+            'flow board turned off' => [$all, ['disable_pat_trkr'], [HomeView::Calendar, HomeView::Finder, HomeView::Recalls, HomeView::Messages, HomeView::Tasks]],
+            'recall board turned off' => [$all, ['disable_rcb'], [HomeView::Calendar, HomeView::Finder, HomeView::FlowBoard, HomeView::Messages, HomeView::Tasks]],
+            'tasks turned off' => [$all, ['disable_tasks'], [HomeView::Calendar, HomeView::Finder, HomeView::FlowBoard, HomeView::Recalls, HomeView::Messages]],
+            'notes access opens messages and tasks' => [['patients/notes'], [], [HomeView::Messages, HomeView::Tasks]],
+            'medical access alone opens tasks' => [['patients/med'], [], [HomeView::Tasks]],
+        ];
+    }
+
+    public function testOnlyRecallsMessagesAndTasksAreWorklists(): void
+    {
+        self::assertSame(
+            [HomeView::Recalls, HomeView::Messages, HomeView::Tasks],
+            array_values(array_filter(HomeView::cases(), static fn(HomeView $view): bool => $view->isWorklist())),
+        );
+    }
+
+    /**
+     * @param list<HomeView> $expected
+     */
+    #[DataProvider('pinnedProvider')]
+    public function testTheSavedWorklistsAreRead(string $saved, array $expected): void
+    {
+        self::assertSame($expected, HomeView::pinnedWorklists($saved));
+    }
+
+    /**
+     * @return array<string, array{string, list<HomeView>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function pinnedProvider(): array
+    {
+        return [
+            'none saved' => ['', []],
+            'in the order saved' => ['tsk,msg', [HomeView::Tasks, HomeView::Messages]],
+            'not a worklist, unknown, repeated' => ['cal, msg,zzz,msg', [HomeView::Messages]],
         ];
     }
 
@@ -59,5 +95,8 @@ class HomeViewTest extends TestCase
         self::assertSame('/interface/main/main_info.php', HomeView::Calendar->url());
         self::assertSame('/interface/main/finder/dynamic_finder.php', HomeView::Finder->url());
         self::assertSame('/interface/patient_tracker/patient_tracker.php?skip_timeout_reset=1', HomeView::FlowBoard->url());
+        self::assertSame('/interface/main/messages/messages.php?go=Recalls', HomeView::Recalls->url());
+        self::assertSame('/interface/main/messages/messages.php?form_active=1', HomeView::Messages->url());
+        self::assertSame('/interface/main/tasks/tasks.php', HomeView::Tasks->url());
     }
 }
