@@ -22,7 +22,23 @@ Maintainers are asked to **accept or reject** the following strategy:
 4. **Sequence work** as: shared fail-closed site resolver + two-site tests → credentials out of `sqlconf.php` + env guards → authenticated hub → optional later single-DB ADR.
 5. **Align DI** with [`config/README.md`](../../config/README.md): constructor injection; no globals/locators inside container services; tenant bound **after** bootstrap, into the Firehed graph.
 
-A “yes” ratifies [multi-site.md](multi-site.md) as the living technical architecture note. A “no” should state the preferred alternative (e.g. deprecate on a timeline, container-per-site only, or a different phase order).
+A **yes** ratifies:
+
+- [multi-site-preservation-proposal.md](multi-site-preservation-proposal.md) as the **decision record**, and
+- [multi-site.md](multi-site.md) as the **living technical architecture note**.
+
+It does **not** by itself schedule implementation PRs or assign owners (see §9).
+
+A **no** should state the preferred alternative (e.g. deprecate on a dated timeline,
+container-per-site only, or a different phase order) on [#15980](https://github.com/openemr/openemr/pull/15980)
+or [#11387](https://github.com/openemr/openemr/issues/11387).
+
+### How to read the two docs
+
+| Document | Audience | Contents |
+|---|---|---|
+| **This file** | Maintainers deciding yes/no | Decision, summary, strategy, roadmap, P1–P11, asks |
+| **[multi-site.md](multi-site.md)** | Implementers / reviewers of later PRs | Current-state tables, DI deep dive (§5), phase mechanics, decision gate |
 
 ---
 
@@ -30,9 +46,15 @@ A “yes” ratifies [multi-site.md](multi-site.md) as the living technical arch
 
 OpenEMR multi-site lets many practices share **one code tree** and **one upgrade/patch cadence**, each with `sites/<id>/`, its own database, documents, and crypto material. That operational model is still used in production. Replacing it with **one container (or install) per clinic** can improve process isolation but **multiplies** ops cost for small multi-clinic hosts.
 
+**Terms:** In this program, **tenant** is the durable isolation unit. Today a tenant is implemented as a **site** (`sites/<site_id>/` + database + keys). “Site” remains the on-disk and URL term; “tenant” is used when describing outcomes that must survive a future single-DB design.
+
 Modernization (front controller, Firehed PSR-11 container, less global state) exposed real multi-site defects. The critical defect is **not** that `FallbackRouter` cannot route multi-site traffic. It is that **new DI code picks the site from process environment `OPENEMR_SITE` (default `default`)** while **legacy code picks the site from the request/session**. New and old code can therefore touch **different tenants** in one request.
 
 **Preservation strategy:** keep multi-site as a supported architecture; fix the seams; harden security; prove behavior with tests; defer single-database multi-tenancy.
+
+**Success after Phase 0 (docs only):** maintainers have accepted or clearly amended the strategy; operators know multi-site is not silently abandoned; implementers have a single technical guide ([multi-site.md](multi-site.md)).
+
+**Success after Phases 1–2 (minimum viable modernization):** one resolver; no silent cross-tenant attach on multi-site; automated two-site tests including front-controller paths; DI and legacy agree on the active site for a request.
 
 ---
 
@@ -150,9 +172,13 @@ Detail: [multi-site.md §5](multi-site.md) and [config/README.md](../../config/R
 | **5** | `TenantContext` in new services | Clean DI adoption |
 | **6** | Optional single-DB multi-tenant **ADR only after 1–2** | Do not sneak-rename multi-site |
 
+Phases 1 and 2 may land as separate PRs but should not be reordered behind 3–6. Phases 3 and 4 may proceed in parallel after 1–2 start, if staffing allows.
+
 **Suggested ownership (non-binding):** resolver/tests with FC/Docker maintainers; credentials + hub with multi-site stakeholders. A feature with no owners will still fail.
 
-**Validation expectation:** prove on **Docker (maintainer/CI parity)** and **local multi-site web + DB** (socket and/or TCP) for implementation phases—not docs-only.
+**Validation expectation (implementation phases):** prove on **Docker (maintainer/CI parity)** and **local multi-site web + DB** (unix socket and/or TCP, including remote/RDS-shaped config). Phase 0 needs no runtime proof.
+
+**Out of scope until a phase owns it:** full `setup.php` rewrite; product-fork admin feature ports; single-DB schema design.
 
 ---
 
@@ -220,5 +246,6 @@ If rejected, record the alternative path and sunset timeline in #11387 so operat
 | 0.2 | 2026-12-19 | Community feedback (Padgett et al.): DI diagnosis, phase order, CLI `--site` |
 | 0.3 | 2026-12-20 | DI architecture analysis (§5 of multi-site.md); `config/README.md` cross-link |
 | 0.4 | 2026-12-20 | This formal decision proposal |
+| 0.5 | 2026-12-20 | Clarity pass: doc roles, tenant/site terms, success criteria, phase parallelism |
 
 *When ratified, update Status to “Accepted”, link the accepting comment or issue decision, and keep [multi-site.md](multi-site.md) as the living engineering guide.*

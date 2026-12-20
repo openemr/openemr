@@ -372,8 +372,8 @@ Implications:
 
 1. **Routing works** without knowing the site: `FallbackRouter` only maps URL → file.
 2. **Anything resolved from the container before `unset`** (logger is fine; a future
-   controller that `get(SomeService::class)` which opens DB) uses **env site**, not request
-site.
+   controller that `get(SomeService::class)` which opens DB) uses **env site**, not
+   request site.
 3. **Legacy after `require`** uses **globals site**. Dual-stack pages that mix container-built
    services with legacy SQL are the foot-gun.
 4. `bootstrap.php` correctly **forbids** DB, session, and HTTP-derived data — so **tenant
@@ -741,6 +741,7 @@ Left for project decision (not silently assumed in implementation PRs):
 | Background services wrong-site fix | [#14359](https://github.com/openemr/openemr/pull/14359) |
 | Env DB settings / multi-site guard | [#15423](https://github.com/openemr/openemr/issues/15423) |
 | Telemetry before deprecation | [#11370](https://github.com/openemr/openemr/issues/11370) |
+| Formal decision proposal | [multi-site-preservation-proposal.md](multi-site-preservation-proposal.md) |
 | Architecture proposal PR | [#15980](https://github.com/openemr/openemr/pull/15980) |
 
 ---
