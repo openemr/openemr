@@ -1257,16 +1257,19 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs['btnClass'] = "iframe";
                     }
 
-                    $cwd = getcwd();
-                    chdir("../../../");
-                    $c = new Controller();
-                    // This is a hacky way to get a Smarty template from the controller and injecting it into
-                    // a Twig template. This reduces the amount of refactoring that is required but ideally the
-                    // Smarty template should be upgraded to Twig
-                    ob_start();
-                    echo $c->dispatch(['controller' => 'prescription', 'action' => 'fragment', 'patient_id' => $pid]);
-                    $viewArgs['content'] = ob_get_contents();
-                    ob_end_clean();
+                    $viewArgs['prescriptions'] = [];
+                    foreach (Prescription::prescriptions_factory($pid) as $prescription) {
+                        if ($prescription->get_active() <= 0) {
+                            continue;
+                        }
+                        $viewArgs['prescriptions'][] = [
+                            'drug' => $prescription->get_drug(),
+                            'details' => trim($prescription->get_size() . $prescription->get_unit_display() . ' ' . $prescription->get_dosage_display()),
+                            'quantity' => $prescription->get_quantity(),
+                            'refills' => $prescription->get_refills(),
+                            'dateAdded' => $prescription->get_date_added(),
+                        ];
+                    }
 
                     echo "<div class='col m-0 p-0 mx-1'>";
                     echo $t->render('patient/card/rx.html.twig', $viewArgs); // render core prescription card
