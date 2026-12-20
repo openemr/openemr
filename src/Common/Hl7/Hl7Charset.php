@@ -58,11 +58,10 @@ final class Hl7Charset
     /**
      * The encoding to read every field of a message in, decided once for the whole message.
      *
-     * A message that is valid UTF-8 as a whole is kept as it is, whatever it declares, since labs
-     * often declare a single-byte character set and send UTF-8. Deciding per field instead would
-     * misread single-byte text whose bytes happen to form UTF-8, such as all-caps Cyrillic in
-     * 8859/5. Otherwise the message is read in its declared encoding, or as Windows-1252 when it
-     * declares none.
+     * A message that is valid UTF-8 as a whole stays UTF-8, whatever it declares, since labs often
+     * declare a single-byte charset and send UTF-8. A per-field check would misread single-byte
+     * text that happens to form UTF-8, such as all-caps Cyrillic in 8859/5. Otherwise the message
+     * is read in its declared encoding, or as Windows-1252.
      *
      * @param list<string> $segments the segments of a file, split on the segment separator
      * @param int $mshIndex where the message's MSH segment is; the message runs to the next MSH

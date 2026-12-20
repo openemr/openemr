@@ -20,7 +20,7 @@ use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class Hl7CharsetTest extends TestCase
+final class Hl7CharsetTest extends TestCase
 {
     /**
      * @return array<string, array{string, ?string}> MSH-18, then the encoding it maps to
