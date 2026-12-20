@@ -785,8 +785,8 @@ function postcalendar_userapi_buildView($args): string
         // (library/js/calendarDragDrop.js).
         $renderData['dragConfirm'] = OEGlobalsBag::getInstance()->getString('calendar_drag_confirm', 'date_or_provider');
         $renderData['twelveHourTimes'] = $isTwelveHourFormat;
-        // The day view's Daily Schedule buttons (UI/UX Enhancements).
-        $renderData['dailyScheduleWindow'] = OEGlobalsBag::getInstance()->getBoolean(DailyScheduleController::SWITCH_GLOBAL);
+        // The day view's Daily Schedule buttons (UI/UX Enhancements > Schedule Windows).
+        $renderData['scheduleWindows'] = OEGlobalsBag::getInstance()->getBoolean(DailyScheduleController::SWITCH_GLOBAL);
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the

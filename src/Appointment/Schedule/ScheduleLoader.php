@@ -51,6 +51,9 @@ final readonly class ScheduleLoader
      * @param callable(string, list<int|string>): list<array<mixed>>|null $fetchRecords runs a query with binds
      * @param callable(string): string|null $translateList     a list option title as the user reads it
      * @param callable(string): string|null $translateCategory a calendar category name as the user reads it
+     * @param ?int $facilityUserId the user whose facilities limit which providers are shown, as the
+     *        calendar limits its provider list (restrict_user_facility on and the user not an
+     *        authorized provider); null when every provider with a calendar is shown
      */
     public function __construct(
         private VisitListService $visitLists = new VisitListService(),
@@ -59,6 +62,7 @@ final readonly class ScheduleLoader
         ?callable $fetchRecords = null,
         ?callable $translateList = null,
         ?callable $translateCategory = null,
+        private ?int $facilityUserId = null,
     ) {
         $this->fetchEvents = Closure::fromCallable($fetchEvents ?? self::calendarEvents(...));
         $this->fetchRecords = Closure::fromCallable($fetchRecords ?? QueryUtils::fetchRecords(...));
@@ -69,8 +73,12 @@ final readonly class ScheduleLoader
     }
 
     /**
-     * The names of those providers who have a calendar (active, authorized, Calendar checked
-     * in Users), by ID, in the order asked for. A provider without one is left out.
+     * The names of those providers the calendar would offer this user, by ID, in the order asked
+     * for: each has a calendar (active, authorized, Calendar checked in Users), and when the
+     * user's facilities limit the calendar, works at one of them (as UserService's calendar list
+     * decides it: the provider's default facility, or one added in Users). A user with no
+     * facilities of their own in Users isn't limited, as getUserFacilities() decides it. Any
+     * other provider is left out, so the schedule answers as for an unknown one.
      *
      * @param list<int> $providerIds
      * @return array<int, string>
@@ -81,19 +89,68 @@ final readonly class ScheduleLoader
         if ($providerIds === []) {
             return [];
         }
-        $rows = ($this->fetchRecords)(
-            self::inList(<<<'SQL'
-                SELECT
-                    `id`,
-                    `fname`,
-                    `lname`
-                FROM `users`
-                WHERE
-                    `active` = 1 AND `authorized` = 1 AND `calendar` = 1
-                    AND `id` IN (?)
-                SQL, $providerIds),
-            $providerIds
-        );
+        if ($this->facilityUserId === null) {
+            $rows = ($this->fetchRecords)(
+                self::inList(<<<'SQL'
+                    SELECT
+                        `id`,
+                        `fname`,
+                        `lname`
+                    FROM `users`
+                    WHERE
+                        `active` = 1 AND `authorized` = 1 AND `calendar` = 1
+                        AND `id` IN (?)
+                    SQL, $providerIds),
+                $providerIds
+            );
+        } else {
+            $rows = ($this->fetchRecords)(
+                self::inList(<<<'SQL'
+                    SELECT
+                        `p`.`id`,
+                        `p`.`fname`,
+                        `p`.`lname`
+                    FROM `users` AS `p`
+                    WHERE
+                        `p`.`active` = 1 AND `p`.`authorized` = 1 AND `p`.`calendar` = 1
+                        AND `p`.`id` IN (?)
+                        AND (
+                            NOT EXISTS (
+                                SELECT 1
+                                FROM `users_facility` AS `own`
+                                WHERE `own`.`tablename` = 'users' AND `own`.`table_id` = ?
+                            )
+                            OR EXISTS (
+                                SELECT 1
+                                FROM `facility` AS `f`
+                                INNER JOIN `users` AS `me` ON `me`.`id` = ?
+                                WHERE
+                                    (
+                                        `f`.`id` = `me`.`facility_id`
+                                        OR `f`.`id` IN (
+                                            SELECT `mine`.`facility_id`
+                                            FROM `users_facility` AS `mine`
+                                            WHERE
+                                                `mine`.`tablename` = 'users'
+                                                AND `mine`.`table_id` = `me`.`id`
+                                        )
+                                    )
+                                    AND (
+                                        `f`.`id` = `p`.`facility_id`
+                                        OR `f`.`id` IN (
+                                            SELECT `theirs`.`facility_id`
+                                            FROM `users_facility` AS `theirs`
+                                            WHERE
+                                                `theirs`.`tablename` = 'users'
+                                                AND `theirs`.`table_id` = `p`.`id`
+                                        )
+                                    )
+                            )
+                        )
+                    SQL, $providerIds),
+                [...$providerIds, $this->facilityUserId, $this->facilityUserId]
+            );
+        }
         $names = [];
         foreach ($rows as $row) {
             $id = self::positiveInt($row['id'] ?? null);

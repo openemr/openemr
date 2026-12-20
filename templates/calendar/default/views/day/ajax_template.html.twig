@@ -188,7 +188,7 @@
                 {% for provider in providers %}
                     <td class="schedule {{ provider.classForWeekend|attr }}{% if isHolidayDay %} schedule-holiday{% endif %}" title="{{ provider.fname|attr }} {{ provider.lname|attr }}" date="{{ Date|attr }}" provider="{{ provider.id|attr }}"{% if isHolidayDay %} data-holiday="1"{% endif %}>
                         <div class="providerheader providerday">
-                            {% if dailyScheduleWindow|default(false) -%}
+                            {% if scheduleWindows|default(false) -%}
                                 <button type="button" class="daily-schedule-open" data-provider="{{ provider.id|attr }}" data-date="{{ Date|attr }}" title="{{ 'Daily Schedule'|xla }}" aria-label="{{ 'Daily Schedule'|xla }}: {{ provider.fname|attr }} {{ provider.lname|attr }}"><i class="fa fa-list-ol" aria-hidden="true"></i></button>
                             {% endif -%}
                             {{ provider.fname|text }} {{ provider.lname|text }}

@@ -41,7 +41,7 @@ final class ScheduleLoaderTest extends TestCase
     /** @var list<array<string, string>> */
     private array $nextEvents = [];
 
-    private function loader(): ScheduleLoader
+    private function loader(?int $facilityUserId = null): ScheduleLoader
     {
         $none = static fn(): array => [];
         return new ScheduleLoader(
@@ -53,6 +53,10 @@ final class ScheduleLoaderTest extends TestCase
             },
             function (string $sql, array $binds): array {
                 $this->queries[] = [$sql, $binds];
+                if (str_contains($sql, 'FROM `users`') && str_contains($sql, '`users_facility`')) {
+                    // As the database answers when provider 8 works only at another facility.
+                    return [['id' => '7', 'fname' => 'Pat', 'lname' => 'First']];
+                }
                 if (str_contains($sql, 'FROM `users`')) {
                     return [
                         ['id' => '8', 'fname' => 'Sam', 'lname' => 'Second'],
@@ -80,6 +84,7 @@ final class ScheduleLoaderTest extends TestCase
             },
             static fn(string $title): string => $title,
             static fn(string $name): string => $name,
+            $facilityUserId,
         );
     }
 
@@ -103,6 +108,26 @@ final class ScheduleLoaderTest extends TestCase
         self::assertSame([7, 8, 9], $this->queries[0][1]);
         self::assertSame([], $loader->providers([0]));
         self::assertCount(1, $this->queries);
+        self::assertStringNotContainsString('users_facility', $this->queries[0][0]);
+    }
+
+    public function testAUserLimitedToTheirFacilitiesSeesOnlyTheirProviders(): void
+    {
+        $loader = $this->loader(42);
+
+        self::assertSame([7 => 'Pat First'], $loader->providers([7, 8]));
+        [$sql, $binds] = $this->queries[0];
+        // The provider list, then the user twice: whether they have facilities of their own, and which.
+        self::assertSame([7, 8, 42, 42], $binds);
+        self::assertStringContainsString('`p`.`id` IN (?,?)', $sql);
+        // The user's facilities: their default one and any added in Users.
+        self::assertStringContainsString('`f`.`id` = `me`.`facility_id`', $sql);
+        self::assertStringContainsString('`mine`.`table_id` = `me`.`id`', $sql);
+        // The provider's: the same two.
+        self::assertStringContainsString('`f`.`id` = `p`.`facility_id`', $sql);
+        self::assertStringContainsString('`theirs`.`table_id` = `p`.`id`', $sql);
+        // A user with no facilities of their own isn't limited (getUserFacilities()).
+        self::assertStringContainsString('NOT EXISTS', $sql);
     }
 
     public function testASchedule(): void

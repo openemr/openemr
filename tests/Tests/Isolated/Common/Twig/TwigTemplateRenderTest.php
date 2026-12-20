@@ -668,7 +668,7 @@ final class TwigTemplateRenderTest extends TestCase
         yield 'calendar day-screen with a Visit List' => [
             'calendar/default/views/day/ajax_template.html.twig',
             array_merge($screenCommon, [
-                'dailyScheduleWindow' => true,
+                'scheduleWindows' => true,
                 'viewtype'        => 'day',
                 'Date'            => '20260309',
                 'dayHeaderLabel'  => 'Monday March 9 2026',

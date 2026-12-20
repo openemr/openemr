@@ -31,8 +31,8 @@ final readonly class DailyScheduleController
 {
     public const TEMPLATE = 'calendar/schedule/daily.html.twig';
 
-    /** Administration > Config > UI/UX Enhancements: off by default. */
-    public const SWITCH_GLOBAL = 'gbl_daily_schedule_window';
+    /** Administration > Config > UI/UX Enhancements > Schedule Windows: off by default. */
+    public const SWITCH_GLOBAL = 'gbl_schedule_windows';
 
     public function __construct(
         private ScheduleLoader $loader,
