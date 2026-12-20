@@ -152,6 +152,8 @@ final class GlobalFunctionsTest extends TestCase
             'two words split by a line feed' => ["MARY\nANN", "Mary\nAnn"],
             'two words split by a vertical tab' => ["MARY\vANN", "Mary\vAnn"],
             'two words split by a form feed' => ["MARY\fANN", "Mary\fAnn"],
+            'two words split by a no-break space' => ["MARY\u{00A0}ANN", "Mary\u{00A0}Ann"],
+            'an invalid UTF-8 byte' => ["MU\xD1OZ", 'Mu?oz'],
             'hyphen' => ['SMITH-JONES', 'Smith-Jones'],
             'slash' => ['SMITH/JONES', 'Smith/Jones'],
             'a letter after a digit' => ['BABY 2ND', 'Baby 2nd'],

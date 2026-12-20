@@ -17,6 +17,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\Billing\Statement\StatementPortal;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
@@ -774,11 +775,12 @@ function trimPost(string $key): string
  */
 function ucname($string): string
 {
-    $string = mb_strtolower((string) $string, 'UTF-8');
-    foreach ([' ', "\t", "\r", "\n", "\v", "\f", '-', '\'', '/'] as $delimiter) {
-        $string = implode($delimiter, array_map(mb_ucfirst(...), explode($delimiter, $string)));
-    }
-    return $string;
+    // mb_strtolower() replaces invalid UTF-8 with ?, so the /u pattern below always gets valid input.
+    return Preg::replaceCallbackStrictGroups(
+        '~(?:^|(?<=[\s\p{Z}\-\'/]))\p{Ll}~u',
+        static fn(array $letter): string => mb_convert_case($letter[0], MB_CASE_TITLE, 'UTF-8'),
+        mb_strtolower((string) $string, 'UTF-8'),
+    );
 }
 
 // Helper function to generate an image URL that defeats browser/proxy caching when needed.
