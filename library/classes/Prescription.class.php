@@ -200,8 +200,8 @@ class Prescription extends ORDataObject
      */
     private static function spellOut(int|string $number): string
     {
-        $value = is_int($number) ? $number : filter_var($number, FILTER_VALIDATE_FLOAT);
-        if ($value === false) {
+        $value = is_int($number) ? $number : self::parseQuantity($number);
+        if ($value === null) {
             return '';
         }
         $words = (new NumberFormatter('en_US', NumberFormatter::SPELLOUT))->format($value);
@@ -209,6 +209,26 @@ class Prescription extends ORDataObject
             throw new RuntimeException('Failed to spell out a number');
         }
         return strtoupper($words);
+    }
+
+    /**
+     * Parse a stored quantity such as "30", "1,000" or "2.5" into a number.
+     *
+     * Whole numbers stay integers so large values are not rounded through a
+     * float. Returns null for a value that is not a number.
+     */
+    private static function parseQuantity(string $quantity): int|float|null
+    {
+        if (filter_var($quantity, FILTER_VALIDATE_FLOAT, FILTER_FLAG_ALLOW_THOUSAND) === false) {
+            return null;
+        }
+        $plain = str_replace(',', '', trim($quantity));
+        $integer = filter_var($plain, FILTER_VALIDATE_INT);
+        if ($integer !== false) {
+            return $integer;
+        }
+        $float = filter_var($plain, FILTER_VALIDATE_FLOAT);
+        return $float === false ? null : $float;
     }
 
     /**
