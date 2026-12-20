@@ -37,9 +37,9 @@
                         <?php echo xlt('Eventually file name becomes a Pending document selection in Portal Documents.'); ?><br />
                         <em><?php echo xlt('For example: Privacy_Agreement.txt becomes "Privacy Agreement" button in Patient Documents.'); ?></em></li>
                     <li><?php echo xlt('Templates are automatically uploaded to the Template Repository. All actions on template disposal such as sending templates based on what locations are selected from the Scope bar or selecting Profiles to activate in portal, will be carried out here.'); ?></li>
-                    <!--<li><?php /*echo xlt(''); */ ?></li>
-                    <li><?php /*echo xlt(''); */ ?></li>
-                    <li><?php /*echo xlt(''); */ ?></li>-->
+                    <!--<li><?php /* echo xlt(''); */ ?></li>
+                    <li><?php /* echo xlt(''); */ ?></li>
+                    <li><?php /* echo xlt(''); */ ?></li>-->
                 </ul>
             </div>
         </div>

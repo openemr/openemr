@@ -1,0 +1,61 @@
+# Close pull requests that have gone quiet. A PR with no activity for 150 days
+# (about five months) gets the Stale label and a warning comment. A comment
+# after that removes the label and restarts the 150-day clock. If nobody
+# comments, the PR is closed 30 days after the warning. A push or review
+# without a comment does not remove the label (actions/stale only counts
+# comments and issue events); it only delays the close until 30 days after
+# that activity.
+#
+# Issues are out of scope here; the Probot config in .github/stale.yml covers
+# WaitingForInfo issues. Add the stalebot-ignore label to keep a PR open
+# indefinitely.
+name: Stale Pull Requests
+
+on:
+  schedule:
+  - cron: '17 6 * * *'
+  workflow_dispatch:
+
+# Two overlapping runs would warn or close the same PR twice; let a second
+# run wait for the first instead.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  stale:
+    name: Mark and close stale pull requests
+    runs-on: ubuntu-latest
+    permissions:
+      # Save and restore the action's processed-items state in the cache.
+      actions: write
+      # Label, comment on, and close pull requests.
+      issues: write
+      pull-requests: write
+    steps:
+    - uses: actions/stale@v11
+      with:
+        days-before-issue-stale: -1
+        days-before-issue-close: -1
+        # Without this, an issue that already carries the Stale label still
+        # gets it removed when someone comments.
+        remove-issue-stale-when-updated: false
+        days-before-pr-stale: 150
+        days-before-pr-close: 30
+        stale-pr-label: Stale
+        exempt-pr-labels: Security,stalebot-ignore
+        # Walk oldest first, with enough operations to clear the backlog the
+        # first run finds.
+        ascending: true
+        operations-per-run: 300
+        stale-pr-message: >
+          This pull request has had no activity for 150 days, so it is now
+          marked stale. It will be closed in 30 days unless someone comments
+          on it. If you still plan to finish it, leave a comment to keep it
+          open.
+        close-pr-message: >
+          This pull request was closed because it stayed inactive for 30 days
+          after being marked stale. If you want to pick it back up, reopen it
+          or open a new one.

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Checks that the HTTP clients built for jwks_uri downloads stop at the JWKS size limit.
+ * Checks that the HTTP clients built for jwks_uri downloads stop at the JWKS size and time limits.
  *
  * @package   openemr
  * @link      https://www.open-emr.org
@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Services;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request;
 use Lcobucci\Clock\FrozenClock;
@@ -175,6 +176,64 @@ final class JWTClientAuthenticationServiceJwksDownloadLimitTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function clientKindProvider(): array
+    {
+        return [
+            'default client' => ['default'],
+            'pinned client' => ['pinned'],
+        ];
+    }
+
+    /**
+     * Guzzle reads the proxy from $_SERVER, then the environment, when it
+     * builds a client; curl reads no_proxy when it sends. Nothing listens on
+     * the discard port the proxy names, and no bypass list may excuse a host.
+     */
+    #[DataProvider('clientKindProvider')]
+    public function testJwksDownloadIgnoresProxyFromEnvironment(string $clientKind): void
+    {
+        $saved = self::overrideEnvironment([
+            'HTTP_PROXY' => 'http://127.0.0.1:9',
+            'NO_PROXY' => null,
+            'no_proxy' => null,
+        ]);
+        try {
+            [$client, $baseUrl] = $this->client($clientKind);
+            $response = $client->sendRequest(new Request('GET', $baseUrl . '/jwks'));
+        } finally {
+            self::restoreEnvironment($saved);
+        }
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('{"keys":[]}', (string) $response->getBody());
+    }
+
+    /**
+     * The server keeps sending bytes, so only the overall timeout ends the
+     * download, not an idle timeout.
+     */
+    #[DataProvider('clientKindProvider')]
+    public function testSlowJwksDownloadStopsAtTheTimeout(string $clientKind): void
+    {
+        [$client, $baseUrl] = $this->client($clientKind);
+
+        $start = microtime(true);
+        try {
+            $client->sendRequest(new Request('GET', $baseUrl . '/slow'));
+        } catch (ConnectException $exception) {
+            $elapsedSeconds = microtime(true) - $start;
+            self::assertSame(CURLE_OPERATION_TIMEDOUT, $exception->getHandlerContext()['errno'] ?? null);
+            self::assertLessThan(JWTClientAuthenticationService::JWKS_TIMEOUT_SECONDS + 2, $elapsedSeconds);
+            return;
+        }
+        self::fail('The download should have stopped at the JWKS timeout');
+    }
+
+    /**
      * Build the client under test and the base URL it should request.
      *
      * The pinned client gets a hostname that only resolves through its
@@ -212,6 +271,48 @@ final class JWTClientAuthenticationServiceJwksDownloadLimitTest extends TestCase
             'ips' => ['127.0.0.1'],
         ]);
         return [$client, 'http://' . $host . ':' . self::$port];
+    }
+
+    /**
+     * Set each variable in both $_SERVER and the process environment, or
+     * remove it from both when its value is null.
+     *
+     * @param array<string, ?string> $values
+     * @return array<string, array{env: string|false, inServer: bool, server: mixed}> what to restore
+     */
+    private static function overrideEnvironment(array $values): array
+    {
+        $saved = [];
+        foreach ($values as $name => $value) {
+            $saved[$name] = [
+                'env' => getenv($name),
+                'inServer' => array_key_exists($name, $_SERVER),
+                'server' => $_SERVER[$name] ?? null,
+            ];
+            if ($value === null) {
+                putenv($name);
+                unset($_SERVER[$name]);
+            } else {
+                putenv($name . '=' . $value);
+                $_SERVER[$name] = $value;
+            }
+        }
+        return $saved;
+    }
+
+    /**
+     * @param array<string, array{env: string|false, inServer: bool, server: mixed}> $saved
+     */
+    private static function restoreEnvironment(array $saved): void
+    {
+        foreach ($saved as $name => $original) {
+            putenv($original['env'] === false ? $name : $name . '=' . $original['env']);
+            if ($original['inServer']) {
+                $_SERVER[$name] = $original['server'];
+            } else {
+                unset($_SERVER[$name]);
+            }
+        }
     }
 
     /**

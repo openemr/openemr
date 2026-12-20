@@ -780,7 +780,7 @@ function writeFieldLine($linedata): void
     ++$fld_line_no;
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
-    //echo " <tr bgcolor='$bgcolor'>\n";
+    // echo " <tr bgcolor='$bgcolor'>\n";
     echo " <tr id='fld[" . attr($fld_line_no) . "]' class='" . ($fld_line_no % 2 ? 'even' : 'odd') . "'>\n";
 
     echo "  <td class='optcell'>";
@@ -931,7 +931,7 @@ function writeFieldLine($linedata): void
 
     echo "</td>\n";
 
-    //Backup List Begin
+    // Backup List Begin
     echo "  <td class='text-center optcell'>";
     if (
         in_array($linedata['data_type'], [1, 26, 33, 36, 43, 46])
@@ -944,7 +944,7 @@ function writeFieldLine($linedata): void
     }
 
     echo "</td>\n";
-    //Backup List End
+    // Backup List End
 
     echo "  <td class='text-center optcell'>";
     echo "<input type='text' name='fld[" . attr($fld_line_no) . "][titlecols]' value='" .
@@ -1590,7 +1590,7 @@ function myChangeCheck() {
     echo "<li>" . xlt("Generally, the first field in a group should be Label Cols = 1 Data Cols = number of Layout columns from Group Properties.") . "</li>";
     echo "<li>" . xlt("Make subsequent fields in the same row, Label = 0 Data = 0 and ensure enough columns are available from previous items to allow space for this new item. Otherwise result could be unpredictable") . "</li>";
     echo "<li>" . xlt("The Encounter Preview button is useful for showing encounter type layout forms as seen when using form in an encounter. Note, this feature is only useful for showing encounter forms and won't display system forms like Demographics") . "</li>";
-    //echo "<li>" . xlt("") . "</li>";
+    // echo "<li>" . xlt("") . "</li>";
     echo "<li>" . xlt("Please see http://www.open-emr.org/wiki/index.php/LBV_Forms for more on this topic") . "</li>";
 ?>
    </ul>

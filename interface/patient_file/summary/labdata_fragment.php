@@ -36,7 +36,7 @@ if (!AclMain::aclCheckCore('patients', 'lab')) {
 <div id='labdata' style='margin-top: 3px; margin-left: 10px; margin-right: 10px'><!--outer div-->
 <br />
 <?php
-//retrieve most recent set of labdata.
+// retrieve most recent set of labdata.
 $spell = "SELECT procedure_report.date_collected AS thedate, " .
             "procedure_order_code.procedure_name AS theprocedure, " .
             "procedure_order.encounter_id AS theencounter " .
@@ -47,7 +47,7 @@ $spell = "SELECT procedure_report.date_collected AS thedate, " .
             "ORDER BY procedure_report.date_collected DESC ";
 $result = sqlQuery($spell, [$pid]);
 
-if (!$result) { //If there are no lab data recorded
+if (!$result) { // If there are no lab data recorded
     ?>
   <span class='text'> <?php echo xlt("No lab data documented.");
     ?>

@@ -21,7 +21,7 @@ services:
       retries: 3
   openemr:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:71f93832be5cf1d0c0d27a66bba6c6c92b9d732a64c31a908372f3845c8746bb
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:d8d0ef2792f88e8e7fb0f31317032272e74c4e872dd71f9c2988eb589d4bdc5e
     ports:
     - 8080:80
     - 8523:443
@@ -100,7 +100,7 @@ services:
       dockerfile: Dockerfile.terminology
   couchdb:
     restart: always
-    image: couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
+    image: couchdb:3.5.4@sha256:7a230ebf27b5889f263108ea3d3bb37ae3337302c4a40520ded6571690425214
     ports:
     - 5984:5984
     - 6984:6984

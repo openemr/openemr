@@ -24,22 +24,16 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Twig\Environment;
 
-class TeleHealthVideoRegistrationControllerTest extends TestCase
+final class TeleHealthVideoRegistrationControllerTest extends TestCase
 {
-    /**
-     * @var TeleHealthVideoRegistrationController
-     */
-    private $controller;
+    private TeleHealthVideoRegistrationController $controller;
 
     /**
      * @var TelehealthGlobalConfig
      */
-    private $telehealthConfig;
+    private TelehealthGlobalConfig $telehealthConfig;
 
-    /**
-     * @var TelehealthRegistrationCodeService
-     */
-    private $registrationCodeService;
+    private TelehealthRegistrationCodeService $registrationCodeService;
 
     protected function setUp(): void
     {
@@ -171,7 +165,7 @@ class TeleHealthVideoRegistrationControllerTest extends TestCase
         return $userRequest;
     }
 
-    private function getMockUser($id, $username, $dbRecordId = null): TeleHealthUser
+    private function getMockUser(int $id, string $username, $dbRecordId = null): TeleHealthUser
     {
         $user = new TeleHealthUser();
         return $user->setId($id)->setUsername($username)->setDbRecordId($dbRecordId);

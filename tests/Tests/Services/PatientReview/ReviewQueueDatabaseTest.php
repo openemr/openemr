@@ -39,7 +39,7 @@ use OpenEMR\Services\PatientReview\ReviewSubmission;
 use OpenEMR\Services\PatientReview\ReviewType;
 use PHPUnit\Framework\TestCase;
 
-class ReviewQueueDatabaseTest extends TestCase
+final class ReviewQueueDatabaseTest extends TestCase
 {
     /** Patient ids no fixture uses, so the rows these tests create are easy to find and remove. */
     private const PID = 990071;

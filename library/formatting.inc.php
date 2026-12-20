@@ -30,24 +30,7 @@ function oeFormatShortDate($date = 'today', bool $showYear = true)
 
 
 /**
- * Returns the formatted time string according the global time format
- * 0 - Time format 24 hr
- * 1 - Time format 12 hr
- * @param $time
- * @param $format
- * @param bool $seconds
- * @return string
- *@deprecated use DateFormatterUtils::oeFormatTime()
- */
-function oeFormatTime($time, $format = "global", bool $seconds = false): string
-{
-    return DateFormatterUtils::oeFormatTime($time, $format, $seconds);
-}
-
-/**
  * Returns the complete formatted datetime string according the global date and time format
- * @param $timestamp
- * @return string
  */
 function oeTimestampFormatDateTime($timestamp): string
 {
@@ -74,6 +57,7 @@ function oeTimestampFormatDateTime($timestamp): string
 
 /**
  * Format short date from time.
+ *
  * @return string
  */
 function oeFormatSDFT($time)
@@ -83,6 +67,7 @@ function oeFormatSDFT($time)
 
 /**
  * Format the body of a patient note.
+ *
  * @param string $note
  * @return string
  */
@@ -112,30 +97,32 @@ function oeFormatClientID($id)
 }
 /**
  * note this function is implemented in the javascript side in the js/xl/formatting.js file
+ *
  * @param string $mode
- * @return string
  */
 function DateFormatRead($mode = 'legacy'): string
 {
-    //For the 3 supported date format,the javascript code also should be twicked to display the date as per it.
-    //Output of this function is given to 'ifFormat' parameter of the 'Calendar.setup'.
-    //This will show the date as per the global settings.
+    // For the 3 supported date format,the javascript code also should be twicked to display the date as per it.
+    // Output of this function is given to 'ifFormat' parameter of the 'Calendar.setup'.
+    // This will show the date as per the global settings.
     if (OEGlobalsBag::getInstance()->get('date_display_format') == 0) {
         if ($mode == 'legacy') {
             return "%Y-%m-%d";
         } elseif ($mode == 'validateJS') {
             return "YYYY-MM-DD";
-        } else { //$mode=='jquery-datetimepicker'
-            return "Y-m-d";
         }
+
+        // $mode=='jquery-datetimepicker'
+        return "Y-m-d";
     } elseif (OEGlobalsBag::getInstance()->get('date_display_format') == 1) {
         if ($mode == 'legacy') {
             return "%m/%d/%Y";
         } elseif ($mode == 'validateJS') {
             return "MM/DD/YYYY";
-        } else { //$mode=='jquery-datetimepicker'
-            return "m/d/Y";
         }
+
+        // $mode=='jquery-datetimepicker'
+        return "m/d/Y";
     }
 
     // date_display_format is a 3-value enum (0, 1, 2); fall through to 2 as the default.
@@ -147,7 +134,7 @@ function DateFormatRead($mode = 'legacy'): string
         return "DD/MM/YYYY";
     }
 
-    //$mode=='jquery-datetimepicker'
+    // $mode=='jquery-datetimepicker'
     return "d/m/Y";
 }
 
@@ -169,7 +156,7 @@ function TimeToHHMMSS($TimeValue): string
 
 function DateTimeToYYYYMMDDHHMMSS($DateTimeValue): string
 {
-    //This function accepts a timestamp in any of the selected formats, and as per the global setting, converts it to the yyyy-mm-dd hh:mm:ss format.
+    // This function accepts a timestamp in any of the selected formats, and as per the global setting, converts it to the yyyy-mm-dd hh:mm:ss format.
 
     // First deal with the date
     $fixed_date = DateToYYYYMMDD(substr((string) $DateTimeValue, 0, 10));
@@ -179,9 +166,9 @@ function DateTimeToYYYYMMDDHHMMSS($DateTimeValue): string
 
     if (empty($fixed_date) && empty($fixed_time)) {
         return "";
-    } else {
-        return $fixed_date . " " . $fixed_time;
     }
+
+    return $fixed_date . " " . $fixed_time;
 }
 
 // Returns age in a desired format:

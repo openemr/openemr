@@ -276,6 +276,12 @@ function find_available(extra) {
         s = document.forms[0].form_provider.value;
         f = document.forms[0].facility.value;
     } else {
+        // With no active provider the list is empty and selectedIndex is -1,
+        // so say so instead of throwing.
+        if (s.selectedIndex === -1) {
+            alert(addEditEventConfig.translations.noProvider);
+            return;
+        }
         s = document.forms[0].form_provider.options[s.selectedIndex].value;
         f = document.forms[0].facility.options[f.selectedIndex].value;
     }

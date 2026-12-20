@@ -352,7 +352,7 @@ function srchDone(pid){
 <body class="body_top">
 
 <?php
-/*Get the constraint from the DB-> LBF forms accordinf the form_id*/
+/* Get the constraint from the DB-> LBF forms accordinf the form_id */
 $constraints = LBF_Validation::generate_validate_constraints("DEM");
 ?>
 <script> var constraints = <?php echo $constraints; ?>; </script>
@@ -825,7 +825,7 @@ $(function () {
     <?php } ?>
 
     $('#search').click(function() { searchme(); });
-    $('#create').click(function() { check()});
+    $('#create').click(function(e) { check(e); });
 
     var check = function(e) {
         var f = document.forms[0];
@@ -986,12 +986,12 @@ function srcConfirmSave() {
 }
 
 </script>
-<?php /*Include the validation script and rules for this form*/
+<?php /* Include the validation script and rules for this form */
 $form_id = "DEM";
 ?>
 
 <?php
-//LBF forms use the new validation depending on the global value
+// LBF forms use the new validation depending on the global value
 $use_validate_js = OEGlobalsBag::getInstance()->getBoolean('new_validate');
 include_once("$srcdir/validation/validation_script.js.php");?>
 <script>

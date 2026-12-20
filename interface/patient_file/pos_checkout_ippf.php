@@ -41,11 +41,13 @@
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2006-2021 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2019 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -56,7 +58,7 @@ require_once("../../custom/code_types.inc.php");
 require_once($srcdir . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
-use OpenEMR\Billing\SLEOB;
+use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -64,6 +66,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\PaymentProcessing\LinePosting;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\FacilityService;
 
@@ -95,11 +98,8 @@ $checkout_id  = empty($_GET['coid']) ?   '' : $_GET['coid']; // timestamp of che
 // This flag comes from the Fee Sheet form and perhaps later others.
 $rapid_data_entry = empty($_GET['rde']) ? 0 : 1;
 
-if (
-    !AclMain::aclCheckCore('admin', 'super') &&
-    !AclMain::aclCheckCore('acct', 'bill') &&
-    !AclMain::aclCheckCore('acct', 'disc')
-) {
+$ippfPermission = new IppfCheckoutPermission(AclMain::aclCheckCore(...));
+if (!$ippfPermission->canViewReceipt()) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super or acct/bill or acct/disc: Client Receipt", xl("Client Receipt"));
 }
 
@@ -288,18 +288,6 @@ function pull_tax($lineid, &$aTaxes)
 
 /**
  * Output HTML for a receipt line item.
- *
- * @param string $code_type
- * @param string $code
- * @param string $description
- * @param int $quantity
- * @param float $charge
- * @param string &$aTotals
- * @param string $lineid
- * @param string $billtime
- * @param string $postdate
- * @param string $chargecat
- * @return void
  */
 function ippfReceiptDetailLine(
     string $code_type,
@@ -1686,25 +1674,20 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
                 if ($method !== '' && $refno !== '') {
                     $method .= " $refno";
                 }
+                // Store an absent method as an empty memo, as arPostPayment() did.
+                $method ??= '';
                 $session_id = 0; // Is this OK?
-                SLEOB::arPostPayment(
-                    $patient_id,
-                    $encounter_id,
-                    $session_id,
-                    $amount,
-                    '',
-                    0,
-                    $method,
-                    '',
-                    $postdate
-                );
+                $postUser = $session->get('authUserID');
+                if ((!is_int($patient_id) && !is_string($patient_id)) || !is_string($method) || (!is_int($postUser) && !is_string($postUser))) {
+                    throw new \UnexpectedValueException('A checkout payment needs a patient id, a method string and a signed-in user id');
+                }
+                (new Recorder())->recordActivity(LinePosting::payment($patient_id, $encounter_id, $session_id, $amount, '', 0, $method, '', $postUser, $postdate));
             }
         }
     }
 
     // If applicable, set the invoice reference number.
     if (!$current_irnumber) {
-        $invoice_refno = '';
         if (isset($_POST['form_irnumber'])) {
             $invoice_refno = trimPost('form_irnumber');
         } else {
@@ -1812,7 +1795,7 @@ if (!$encounter_id) {
 }
 
 // Form requires billing permission.
-if (!AclMain::aclCheckCore('admin', 'super') && !AclMain::aclCheckCore('acct', 'bill')) {
+if (!$ippfPermission->canCheckout()) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super or acct/bill: Patient Checkout", xl("Patient Checkout"));
 }
 
@@ -2282,10 +2265,10 @@ while ($urow = sqlFetchArray($ures)) {
         'heading_title' => xl('Patient Checkout'),
         'include_patient_name' => true,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ViewRendererListenerTest
- *
  * Covers the status-preservation contract added to ViewRendererListener
  * — RestControllerHelper::handleProcessingResult() sets the HTTP status
  * via http_response_code() but the JsonResponse / Response constructors
@@ -36,7 +34,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ViewEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
-class ViewRendererListenerTest extends TestCase
+final class ViewRendererListenerTest extends TestCase
 {
     protected function tearDown(): void
     {
@@ -60,7 +58,7 @@ class ViewRendererListenerTest extends TestCase
 
         $response = $event->getResponse();
         $this->assertInstanceOf(JsonResponse::class, $response);
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 
     /**
@@ -92,7 +90,7 @@ class ViewRendererListenerTest extends TestCase
 
         $response = $event->getResponse();
         $this->assertInstanceOf(JsonResponse::class, $response);
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     #[Test]
@@ -115,7 +113,7 @@ class ViewRendererListenerTest extends TestCase
         $response = $event->getResponse();
         $this->assertInstanceOf(Response::class, $response);
         $this->assertNotInstanceOf(JsonResponse::class, $response);
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
         $this->assertSame('plain-text payload', $response->getContent());
         $this->assertSame('text/plain; charset=UTF-8', $response->headers->get('Content-Type'));
     }

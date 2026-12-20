@@ -25,6 +25,7 @@ final readonly class PageStatementRunSteps implements StatementRunSteps
      * @param \Closure(array<string, mixed>): string $buildStatement make_statement() from the site's statement.inc.php
      * @param bool $htmlStatements statement_appearance is 1: documents are saved as PDFs made from the HTML
      * @param string $today Y-m-d
+     * @param int $userId users.id of who runs the statements
      */
     public function __construct(
         private \Closure $buildStatement,
@@ -33,6 +34,7 @@ final readonly class PageStatementRunSteps implements StatementRunSteps
         private bool $htmlStatements,
         private bool $rightToLeft,
         private string $today,
+        private int $userId,
     ) {
     }
 
@@ -51,7 +53,7 @@ final readonly class PageStatementRunSteps implements StatementRunSteps
         return ($this->buildStatement)($stmt);
     }
 
-    public function saveDocument(int $pid, string $statement): void
+    public function saveDocument(int $pid, string $statement): ?int
     {
         $category = QueryUtils::querySingleRow('SELECT id FROM categories WHERE name = ?', ['Invoices']);
         $categoryId = is_array($category) && is_numeric($category['id'] ?? null) ? (int) $category['id'] : 0;
@@ -65,13 +67,17 @@ final readonly class PageStatementRunSteps implements StatementRunSteps
             $pdfContent = $pdf->Output('', 'S');
             $statement = is_string($pdfContent) ? $pdfContent : '';
         }
-        (new \Document())->createDocument(
+        $document = new \Document();
+        $document->createDocument(
             (string) $pid,
             $categoryId,
             'Invoice-' . date('Y-m-d-H:i:s') . ($this->htmlStatements ? '.pdf' : '.txt'),
             $this->htmlStatements ? 'pdf' : 'text/plain',
             $statement
         );
+        // createDocument() returns '' on success and an error message otherwise; the id is the real signal.
+        $id = $document->get_id();
+        return is_numeric($id) && (int) $id > 0 ? (int) $id : null;
     }
 
     public function email(int $pid, string $statement): void
@@ -89,8 +95,14 @@ final readonly class PageStatementRunSteps implements StatementRunSteps
         return $this->portal->notify($pid, $invoices, $statement, $invoiceId);
     }
 
-    public function recordStatementRun(array $encounterIds): void
+    public function recordStatement(int $pid, StatementDelivery $delivery, array $visits, ?int $documentId): void
     {
-        StatementInvoices::recordStatementRun($encounterIds, $this->today);
+        QueryUtils::inTransaction(function () use ($pid, $delivery, $visits, $documentId): void {
+            StatementInvoices::recordStatementRun(
+                array_map(static fn(StatementVisit $visit): int => $visit->invoiceId, $visits),
+                $this->today
+            );
+            StatementLog::record($pid, $delivery, $visits, $documentId, $this->today, $this->userId);
+        });
     }
 }

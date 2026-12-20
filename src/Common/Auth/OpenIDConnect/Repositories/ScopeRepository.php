@@ -51,10 +51,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     private ServerScopeListEntity $serverScopeList;
 
-    /**
-     * ScopeRepository constructor.
-     * @param SessionInterface|null $session
-     */
     public function __construct(private ?SessionInterface $session = null)
     {
     }
@@ -129,8 +125,8 @@ class ScopeRepository implements ScopeRepositoryInterface
     /**
      * We check the scopes against the server supported scopes.
      * Checking the request against the client scopes comes later in the authorization process.
+     *
      * @param string $identifier
-     * @return ScopeEntity|null
      */
     public function getScopeEntityByIdentifier($identifier): ?ScopeEntity
     {
@@ -145,10 +141,7 @@ class ScopeRepository implements ScopeRepositoryInterface
             $scopeIdentifier = ScopeEntity::createFromString($identifier);
             $scopeLookupKey = $scopeIdentifier->getScopeLookupKey();
             if (
-                !(
-                    isset($this->validationScopes[$scopeLookupKey])
-                    && $this->validationScopes[$scopeLookupKey]->grantsScope($scopeIdentifier)
-                )
+                !isset($this->validationScopes[$scopeLookupKey]) || !$this->validationScopes[$scopeLookupKey]->grantsScope($scopeIdentifier)
             ) {
                 $this->getSystemLogger()->debug("ScopeRepository->getScopeEntityByIdentifier() scope requested does not exist in system", [
                     "identifier" => $identifier
@@ -171,9 +164,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param ScopeEntity[] $scopes
-     * @param $grantType
-     * @param ClientEntityInterface $clientEntity
-     * @param $userIdentifier
      * @return array|ScopeEntityInterface[]
      */
     public function finalizeScopes(
@@ -315,9 +305,9 @@ class ScopeRepository implements ScopeRepositoryInterface
             return $this->getServerScopeList()->lookupDescriptionForFullScopeString($scope->getIdentifier());
         } elseif (!empty($scope->getOperation())) {
             return $this->lookupDescriptionForResourceOperation($scope);
-        } else {
-            return $this->lookupDescriptionForSmartScope($scope);
         }
+
+        return $this->lookupDescriptionForSmartScope($scope);
     }
 
     private function lookupDescriptionForSmartScope(ScopeEntity $scope): string
@@ -386,6 +376,7 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * Checks if the given scopes array requires any manual approval by an administrator before an oauth2 client can be authorized
+     *
      * @param bool $is_confidential_client Whether the client is confidential (can keep a secret safe) or a public app
      * @param string[] $scopes The scopes to be checked to see if we need manual approval
      * @param string $oauthManualApprovalSetting The OAuthManualApproval setting from the globals table
@@ -424,7 +415,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param string[] $scopes
-     * @return bool
      */
     private function hasUserScopes(array $scopes): bool
     {
@@ -433,7 +423,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param string[] $scopes
-     * @return bool
      */
     private function hasSystemScopes(array $scopes): bool
     {

@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Event dispatched to locate the service for a REST API resource
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2022 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Events\RestApiExtend;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -30,7 +40,6 @@ class RestApiResourceServiceEvent extends Event
     }
 
     /**
-     * @param string $resource
      * @return RestApiResourceServiceEvent
      */
     public function setResource(string $resource): RestApiResourceServiceEvent

@@ -36,7 +36,7 @@ use Twig\Environment;
  * AI Generated: Unit test class for ObservationController
  * Tests all public methods and error scenarios
  */
-class ObservationControllerTest extends TestCase
+final class ObservationControllerTest extends TestCase
 {
     private ObservationController $controller;
 
@@ -56,6 +56,7 @@ class ObservationControllerTest extends TestCase
 
     /**
      * AI Generated: Set up test environment with mocked dependencies
+     *
      * @throws Exception
      */
     protected function setUp(): void
@@ -159,7 +160,7 @@ class ObservationControllerTest extends TestCase
             ->willReturn(true);
 
         // Mock CSRF verification (this would typically be done differently in real tests)
-        if (!function_exists('OpenEMR\\Common\\Csrf\\CsrfUtils::verifyCsrfToken')) {
+        if (!function_exists(\OpenEMR\Common\Csrf\CsrfUtils::class . '::verifyCsrfToken')) {
             $this->markTestSkipped('CSRF utility functions not available in test environment');
         }
 
@@ -460,6 +461,7 @@ class ObservationControllerTest extends TestCase
 
     /**
      * AI Generated: Test processEnhancedFormSave with existing observation
+     *
      * @throws \Exception
      */
     public function testProcessEnhancedFormSaveExistingObservation(): void

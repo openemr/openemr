@@ -29,6 +29,7 @@ class ForbiddenInstantiationsRule implements Rule
 {
     /**
      * Map of forbidden classes to their suggested replacement and a tip on where to look.
+     *
      * @var array<class-string, array{suggestion: string, tip: string}>
      */
     private const FORBIDDEN_CLASSES = [
@@ -56,18 +57,24 @@ class ForbiddenInstantiationsRule implements Rule
 
     /**
      * Classes that are exempt from this rule (they must instantiate these classes)
+     *
      * @var list<class-string>
      */
     private const EXEMPT_CLASSES = [
         ServiceContainer::class,
     ];
 
+    /**
+     * Inspect object construction expressions for forbidden service instantiations.
+     */
     public function getNodeType(): string
     {
         return New_::class;
     }
 
     /**
+     * Report direct construction of shared services outside their permitted callers.
+     *
      * @param New_ $node
      * @return list<\PHPStan\Rules\IdentifierRuleError>
      */
@@ -89,6 +96,13 @@ class ForbiddenInstantiationsRule implements Rule
         $classReflection = $scope->getClassReflection();
         if ($classReflection !== null) {
             $currentClass = $classReflection->getName();
+            // Constructor tests must exercise the real container rather than the shared service.
+            if (
+                $className === Common\Twig\TwigContainer::class
+                && $currentClass === \OpenEMR\Tests\Isolated\Common\Twig\TwigContainerIsolatedTest::class
+            ) {
+                return [];
+            }
             if (in_array($currentClass, self::EXEMPT_CLASSES, true)) {
                 return [];
             }

@@ -55,8 +55,6 @@ class BaseMenuItem implements MenuItemInterface
      *
      * $opts is an associative array where key matches the name of a private property of this class and value is the
      * value to be set.
-     *
-     * @param array $opts
      */
     public function __construct(array $opts)
     {

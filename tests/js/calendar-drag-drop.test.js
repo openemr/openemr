@@ -30,7 +30,7 @@ const dragDrop = new Function(
 const APPOINTMENT = {
     kind: 'patient', heading: 'Park, Sam', pid: 12, gid: 0, fields: {},
     reschedule: { eid: 60, from: '2026-12-11', options: [] },
-    change: { time: '08:30', provider: '10', facility: '3', category: '5', status: '-', comment: '' }
+    change: { time: '08:30', provider: '10', facility: '3', category: '5', status: '-', comment: '', duration: '3600' }
 };
 const BLOCK = {
     kind: 'block', heading: 'Home Visits', pid: 0, gid: 0, fields: {},
@@ -41,7 +41,7 @@ function row(eid, order) {
     return {
         kind: 'patient', heading: 'Patient ' + order, pid: eid, gid: 0, fields: {},
         reschedule: { eid: eid, from: '2026-12-11', options: [] },
-        change: { time: '', provider: '11', facility: '3', category: '5', status: '-', comment: '', order: String(order) }
+        change: { time: '', provider: '11', facility: '3', category: '5', status: '-', comment: '', duration: '0', order: String(order) }
     };
 }
 
@@ -301,8 +301,9 @@ describe('pcDragRequests', () => {
         const $ = grid();
         const source = dragDrop.pcDragSource($('appt'), 'day');
         const requests = dragDrop.pcDragRequests(source, { type: 'grid', date: '2026-12-12', time: '09:15', provider: '12' });
+        // With the length it showed, so a drop of an appointment changed since is refused.
         expect(requests.request.move).toEqual({
-            eid: 60, from: '2026-12-11', fromTime: '08:30', fromProvider: '10',
+            eid: 60, from: '2026-12-11', fromTime: '08:30', fromProvider: '10', fromDuration: '3600',
             to: '2026-12-12', time: '09:15', provider: '12', position: ''
         });
         expect(requests.undo.move).toEqual({
@@ -312,12 +313,35 @@ describe('pcDragRequests', () => {
         expect(requests.changesDate).toBe(true);
     });
 
+    test('an appointment put on a Visit List comes back from Undo with the length it had', () => {
+        const $ = grid();
+        const source = dragDrop.pcDragSource($('appt'), 'day');
+        const requests = dragDrop.pcDragRequests(source, { type: 'list', date: '2026-12-11', time: '08:00', provider: '11', position: 2 });
+        expect(requests.request.move).not.toHaveProperty('duration');
+        expect(requests.undo.move).toEqual({
+            // The list saved no length, so an Undo after someone gives it one is refused.
+            eid: 60, from: '2026-12-11', fromTime: '', fromProvider: '11', fromDuration: '0',
+            to: '2026-12-11', time: '08:30', provider: '10', position: '', duration: '3600'
+        });
+    });
+
+    test('an appointment with no length put on a Visit List gets its category\'s length back', () => {
+        const $ = grid();
+        $('appt').setAttribute('data-hover', JSON.stringify(Object.assign({}, APPOINTMENT, { change: Object.assign({}, APPOINTMENT.change, { duration: '0' }) })));
+        const source = dragDrop.pcDragSource($('appt'), 'day');
+        const requests = dragDrop.pcDragRequests(source, { type: 'list', date: '2026-12-11', time: '08:00', provider: '11', position: 2 });
+        expect(requests.undo.move).not.toHaveProperty('duration');
+        expect(requests.undo.move).toMatchObject({ fromDuration: '0' });
+    });
+
     test('a Visit List patient to another place, and back to its own', () => {
         const $ = grid();
         const source = dragDrop.pcDragSource($('r3'), 'day');
         const requests = dragDrop.pcDragRequests(source, { type: 'list', date: '2026-12-11', time: '08:00', provider: '11', position: 1 });
         expect(requests.request.move).toMatchObject({ eid: 83, fromTime: '', time: '08:00', position: '1' });
         expect(requests.undo.move).toMatchObject({ eid: 83, fromTime: '', time: '08:00', provider: '11', position: '3' });
+        // The card's length isn't checked for a patient that was on a list already.
+        expect(requests.undo.move).not.toHaveProperty('fromDuration');
     });
 
     test('a Visit List patient to the grid comes back to its list', () => {
@@ -325,7 +349,9 @@ describe('pcDragRequests', () => {
         const source = dragDrop.pcDragSource($('r2'), 'day');
         const requests = dragDrop.pcDragRequests(source, { type: 'grid', date: '2026-12-11', time: '09:00', provider: '12' });
         expect(requests.request.move).toMatchObject({ fromTime: '', time: '09:00', provider: '12', position: '' });
+        expect(requests.request.move).not.toHaveProperty('fromDuration');
         expect(requests.undo.move).toMatchObject({ fromTime: '09:00', fromProvider: '12', time: '08:00', provider: '11', position: '2' });
+        expect(requests.undo.move).not.toHaveProperty('duration');
     });
 
     test('a Visit List patient with no Order # comes back last on its list', () => {
@@ -386,8 +412,8 @@ describe('pcSetUpDragDrop', () => {
         expect(doc.querySelector('.pc-drag-ghost')).toBeNull();
         expect(doc.querySelector('.pc-drop-slot')).toBeNull();
         expect(calls.filter((c) => c[0] === 'move')).toEqual([['move', {
-            eid: 60, from: '2026-12-11', fromTime: '08:30', fromProvider: '10',
-            to: '2026-12-11', time: '09:15', provider: '12', position: '', anyway: false, check: false
+            eid: 60, from: '2026-12-11', fromTime: '08:30', fromProvider: '10', fromDuration: '3600',
+            to: '2026-12-11', time: '09:15', provider: '12', position: '', anyway: false, sure: false, check: false
         }]]);
         await flush();
         expect(calls).toContainEqual(['moved']);
@@ -401,7 +427,7 @@ describe('pcSetUpDragDrop', () => {
         await flush();
         expect(calls.filter((c) => c[0] === 'move')[1][1]).toEqual({
             eid: 60, from: '2026-12-11', fromTime: '09:15', fromProvider: '12',
-            to: '2026-12-11', time: '08:30', provider: '10', position: '', anyway: true, check: false
+            to: '2026-12-11', time: '08:30', provider: '10', position: '', anyway: true, sure: false, check: false
         });
         expect(toast().textContent).toContain('Move undone.');
         jest.advanceTimersByTime(10000);
@@ -489,6 +515,25 @@ describe('pcSetUpDragDrop', () => {
         await flush();
         const moves = calls.filter((c) => c[0] === 'move');
         expect(moves[1][1].anyway).toBe(true);
+        expect(calls).toContainEqual(['moved']);
+    });
+
+    test('a past block\'s question is answered with sure, and a warning after it with anyway too', async () => {
+        const $ = grid();
+        const { calls } = setUp([
+            { saved: false, reason: 'past_block_provider', confirm: true },
+            { saved: false, reason: 'slot_taken', confirm: true },
+            { saved: true }
+        ]);
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        toastButton('Use it anyway').click();
+        await flush();
+        toastButton('Use it anyway').click();
+        await flush();
+        const moves = calls.filter((c) => c[0] === 'move').map((c) => ({ anyway: c[1].anyway, sure: c[1].sure }));
+        // A yes to the past block doesn't also pass the calendar's own warnings.
+        expect(moves).toEqual([{ anyway: false, sure: false }, { anyway: false, sure: true }, { anyway: true, sure: true }]);
         expect(calls).toContainEqual(['moved']);
     });
 

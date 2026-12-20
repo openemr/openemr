@@ -55,6 +55,7 @@ class FhirMediaService extends FhirServiceBase implements IFhirExportableResourc
 
     /**
      * Returns an array mapping FHIR Media Resource search parameters to OpenEMR Media search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array

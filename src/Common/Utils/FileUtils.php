@@ -19,6 +19,8 @@ class FileUtils
 {
     /**
      * Map of file extensions to MIME types.
+     *
+     * @var array<string, string>
      */
     private static array $mimeTypes = [
         'txt' => 'text/plain',
@@ -68,8 +70,6 @@ class FileUtils
      *
      * @param int $bytes
      * @author    Kevin McCormick Longview, Texas
-     *
-     * @return string
      */
     public static function getHumanReadableFileSize($bytes): string
     {
@@ -79,12 +79,12 @@ class FileUtils
         }
 
         $i = floor(log($bytes) / log(1024));
-        //$i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)));
+        // $i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)));
         if ($i == 0) {
             return $bytes . ' ' . $sizes[$i];
-        } else {
-            return round($bytes / 1024 ** $i, 1) . ' ' . $sizes[$i];
         }
+
+        return round($bytes / 1024 ** $i, 1) . ' ' . $sizes[$i];
     }
 
     /**
@@ -119,7 +119,6 @@ class FileUtils
      * Retrieves the MIME type based on the file extension.
      *
      * @param string $extension
-     * @return string
      */
     public static function getMimeTypeFromExtension($extension, $default = 'text/plain'): string
     {
@@ -131,7 +130,6 @@ class FileUtils
      *
      * @param string $mimeType
      * @param string|null $fallback Fallback extension if MIME type not found
-     * @return string
      */
     public static function getExtensionFromMimeType($mimeType, ?string $fallback = null): string
     {
@@ -147,7 +145,6 @@ class FileUtils
      *
      * @param string $filePath
      * @param string $mimeType
-     * @return string
      */
     public static function ensureExtension($filePath, $mimeType): string
     {

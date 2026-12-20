@@ -43,6 +43,10 @@ services:
     - prod
     build:
       context: ../../docker/${DOCKER_CONTEXT_PATH}
+      # docker-test-core sets `test` for a Dockerfile that has that stage,
+      # which adds the test files back that the shipped `final` leaves out.
+      # Every docker/*/Dockerfile on every branch has a `final` stage.
+      target: ${OPENEMR_BUILD_TARGET:-final}
     ports:
     - 8080:80
     depends_on:

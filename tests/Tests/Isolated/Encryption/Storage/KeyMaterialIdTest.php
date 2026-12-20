@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 
 #[Small]
-class KeyMaterialIdTest extends TestCase
+final class KeyMaterialIdTest extends TestCase
 {
     public function testWrapping(): void
     {

@@ -41,7 +41,7 @@ function myAuth(): int
 
 <?php
 
-$break = "/* ---------------------------------- */"; //break between clone items
+$break = "/* ---------------------------------- */"; // break between clone items
 $limit = 100;
 $select_size = 20;
 $textarea_rows = 20;
@@ -72,7 +72,7 @@ $tbl_camos_category = escape_table_name("form_CAMOS_category");
 $tbl_camos_subcategory = escape_table_name("form_CAMOS_subcategory");
 $tbl_camos_item = escape_table_name("form_CAMOS_item");
 
-//handle changes to database
+// handle changes to database
 $hidden_mode = filter_input(INPUT_POST, 'hidden_mode') ?: '';
 $hidden_selection = filter_input(INPUT_POST, 'hidden_selection') ?: '';
 if ($hidden_mode !== '') {
@@ -172,14 +172,13 @@ if (str_starts_with($hidden_mode, 'add')) {
     }
 }
 
-  //preselect column items
-  //either a database change has been made, so the user should be made to feel that they never left the same CAMOS screen
-  //or, CAMOS has been started freshly, therefore the last entry of the current patient should be selected.
-  $preselect_mode = '';
+  // preselect column items
+  // either a database change has been made, so the user should be made to feel that they never left the same CAMOS screen
+  // or, CAMOS has been started freshly, therefore the last entry of the current patient should be selected.
 if ($preselect_category == '' && !$out_of_encounter) {
     $preselect_mode = 'by name';
-    //at this point, if this variable has not been set, CAMOS must have been start over
-    //so let's get the most recent values from form_CAMOS for this patient's pid
+    // at this point, if this variable has not been set, CAMOS must have been start over
+    // so let's get the most recent values from form_CAMOS for this patient's pid
     /** @var array{max: ?int}|false $tmp */
     $tmp = QueryUtils::querySingleRow("SELECT max(id) AS max FROM {$tbl_camos} WHERE pid = ?", [$session->get('pid')]);
     $maxid = ($tmp !== false ? $tmp['max'] : null) ?: 0;
@@ -375,8 +374,8 @@ function content_blur() {
 }
 <?php
 
-if (!$out_of_encounter) { //do not do stuff that is encounter specific if not in an encounter
-  //ICD10
+if (!$out_of_encounter) { // do not do stuff that is encounter specific if not in an encounter
+  // ICD10
     $code_list = '';
     $statement = QueryUtils::sqlStatementThrowException("SELECT code_text, code FROM billing WHERE encounter = ? AND pid = ? AND code_type LIKE 'ICD10' AND activity = 1", [$session->get('encounter'), $session->get('pid')]);
     /** @var array{code: ?string, code_text: ?string}|false $icd10Row */
@@ -445,8 +444,8 @@ function select_word(mode, mystring, myselect) { //take a string and select it i
 }
 <?php
 
-//cloning - similar process to preselect set to first time starting CAMOS
-//as above
+// cloning - similar process to preselect set to first time starting CAMOS
+// as above
     $clone_category = '';
     $clone_subcategory = '';
     $clone_item = '';
@@ -477,9 +476,9 @@ if (str_starts_with($hidden_mode, 'clone')) {
 
     $clone_search = trim(filter_input(INPUT_POST, 'clone_others_search') ?: '');
 
-    $name_data_flag = false; //flag to see if we are going to use patient names in search result of clone others.
-    $show_phone_flag = false; //if we do show patient names, flag to see if we show phone numbers too
-    $pid_list = []; //if name search, will return a limited list of pids to search for.
+    $name_data_flag = false; // flag to see if we are going to use patient names in search result of clone others.
+    $show_phone_flag = false; // if we do show patient names, flag to see if we show phone numbers too
+    $pid_list = []; // if name search, will return a limited list of pids to search for.
     if (str_contains($clone_search, "::")) {
         $name_data_flag = true;
         $show_phone_flag = true;
@@ -570,7 +569,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_data_array[$tmp] = $tmp;
             }
         } else {
-            if ($hidden_mode == 'clone others selected') { //clone from search box
+            if ($hidden_mode == 'clone others selected') { // clone from search box
                 $conditions = $clone_conditions;
                 $params = $clone_params;
             } else {
@@ -598,7 +597,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
             while ($camosRow = QueryUtils::fetchArrayFromResultSet($statement)) {
                 $tmp = '/*camos::' . ($camosRow['category'] ?? '') . '::' . ($camosRow['subcategory'] ?? '') .
                 '::' . ($camosRow['item'] ?? '') . '::' . ($camosRow['content'] ?? '') . '*/';
-                if ($name_data_flag === true) {
+                if ($name_data_flag) {
                         $tmp = getMyPatientData($camosRow['id'], $show_phone_flag) . "\n$break\n" . $tmp;
                 }
 
@@ -606,16 +605,16 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_data_array[$key_tmp] = $tmp;
             }
         }
-    } else {//end of clone others
+    } else {// end of clone others
         $pid = $session->get('pid');
         $last_encounter_id = 0;
         if ($hidden_mode == 'clone last visit') {
-            //go back $stepback # of encounters...
-            //This has been changed to clone last visit based on actual last encounter rather than as it was
-            //only looking at most recent BILLED encounters.  To go back to billed encounters, change the following
-            //two queries to the 'billing' table rather than form_encounter and make sure to add in 'and activity=1'
-            //OK, now I have tried tracking last encounter from billing, then form_encounter.  Now, we are going to
-            //try from forms where form_name like 'CAMOS%' so we will not bother with encounters that have no CAMOS entries...
+            // go back $stepback # of encounters...
+            // This has been changed to clone last visit based on actual last encounter rather than as it was
+            // only looking at most recent BILLED encounters.  To go back to billed encounters, change the following
+            // two queries to the 'billing' table rather than form_encounter and make sure to add in 'and activity=1'
+            // OK, now I have tried tracking last encounter from billing, then form_encounter.  Now, we are going to
+            // try from forms where form_name like 'CAMOS%' so we will not bother with encounters that have no CAMOS entries...
             $stepback = filter_input(INPUT_POST, 'stepback', FILTER_VALIDATE_INT) ?: 1;
             /** @var array{max: ?int}|false $tmp */
             $tmp = QueryUtils::querySingleRow("SELECT max(encounter) AS max FROM forms WHERE encounter < ? AND form_name LIKE 'CAMOS%' AND pid = ?", [$session->get('encounter'), $pid]);
@@ -648,13 +647,13 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_data2 = "$clone_content */";
                 $clone_data3 = $clone_data1 . $clone_data2;
                 if ($hidden_mode == 'clone last visit') {
-                    $clone_data1 = $clone_data3; //make key include whole entry so all 'last visit' data gets recorded and shown
+                    $clone_data1 = $clone_data3; // make key include whole entry so all 'last visit' data gets recorded and shown
                 }
 
-                if (!isset($clone_data_array[$clone_data1])) { //if does not exist, don't overwrite.
+                if (!isset($clone_data_array[$clone_data1])) { // if does not exist, don't overwrite.
                       $clone_data_array[$clone_data1] = "";
                     if ($hidden_mode == 'clone') {
-                        $clone_data_array[$clone_data1] = "/* ------  " . ($cloneRow['date'] ?? '') . "  --------- */\n"; //break between clone items
+                        $clone_data_array[$clone_data1] = "/* ------  " . ($cloneRow['date'] ?? '') . "  --------- */\n"; // break between clone items
                     }
 
                       $clone_data_array[$clone_data1] .= $clone_data3;
@@ -689,7 +688,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_units = $cloneBillingRow['units'] ?? '';
                 $clone_fee = $cloneBillingRow['fee'] ?? '';
 
-                //added ability to grab justifications also - bm
+                // added ability to grab justifications also - bm
                 $clone_justify = "";
                 $clone_justify_raw = $cloneBillingRow['justify'] ?? '';
                 $clone_justify_array = explode(":", $clone_justify_raw);
@@ -704,9 +703,9 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_data_array[$clone_billing_data] = $clone_billing_data;
             }
         }
-    } //end else (not clone others)
-}//end of clone stuff
-  //end preselect column items
+    } // end else (not clone others)
+}// end of clone stuff
+  // end preselect column items
 ?>
 function init() {
   var f2 = document.CAMOS;
@@ -1116,7 +1115,7 @@ if (!$out_of_encounter) {
 <input type='button' name='hide columns' value='<?php echo xla('Hide/Show Columns'); ?>' onClick="hide_columns()">
 <input type='button' name='submit form' value='<?php echo xla('Submit Selected Content'); ?>' onClick="js_button('submit','submit_selection')">
     <?php
-} //end of if !$out_of_encounter
+} // end of if !$out_of_encounter
 ?>
 <div id=id_info style="display:inline">
 <!-- supposedly where ajax induced php pages can print their output to... -->
@@ -1150,7 +1149,7 @@ if (!$out_of_encounter) {
     <select name='select_category' size='<?php echo attr((string) $select_size); ?>' onchange="click_category()"></select><br />
 <?php
 
-if (myAuth() == 1) {//root user only can see administration option
+if (myAuth() == 1) {// root user only can see administration option
     ?>
     <input type='text' name='change_category'><br />
     <input type='button' name='add1' value='<?php echo xla('add'); ?>' onClick="js_button('add','change_category')">
@@ -1166,7 +1165,7 @@ if (myAuth() == 1) {//root user only can see administration option
     <select name='select_subcategory' size='<?php echo attr((string) $select_size); ?>' onchange="click_subcategory()"></select><br />
 <?php
 
-if (myAuth() == 1) {//root user only can see administration option
+if (myAuth() == 1) {// root user only can see administration option
     ?>
     <input type='text' name='change_subcategory'><br />
     <input type='button' name='add2' value='<?php echo xla('add'); ?>' onClick="js_button('add','change_subcategory')">
@@ -1182,7 +1181,7 @@ if (myAuth() == 1) {//root user only can see administration option
     <select name='select_item[]' size='<?php echo attr((string) $select_size); ?>' onchange="click_item()" multiple="multiple"></select><br />
 <?php
 
-if (myAuth() == 1) {//root user only can see administration option
+if (myAuth() == 1) {// root user only can see administration option
     ?>
     <input type='text' name='change_item'><br />
     <input type='button' name='add3' value='<?php echo xla('add'); ?>' onClick="js_button('add','change_item')">
@@ -1202,7 +1201,7 @@ if (myAuth() == 1) {//root user only can see administration option
 <input type='button' name='clone_others_selected_search_button' value='<?php echo xla('Search Selected'); ?>' onClick="js_button('clone others selected', 'clone others selected')"/>
 <?php
 
-if (myAuth() == 1) {//root user only can see administration option
+if (myAuth() == 1) {// root user only can see administration option
     ?>
 <div id='id_main_content_buttons' style="display:block">
     <input type='button' name='add4' value='<?php echo xla('Add'); ?>' onClick="js_button('add','change_content')">
@@ -1210,7 +1209,7 @@ if (myAuth() == 1) {//root user only can see administration option
     <input type='button' name='lock' value='<?php echo xla('Lock'); ?>' onClick="lock_content()">
     <?php
 
-    if (!$out_of_encounter) { //do not do stuff that is encounter specific if not in an encounter
+    if (!$out_of_encounter) { // do not do stuff that is encounter specific if not in an encounter
         ?>
     <input type='button' name='icd10' value='<?php echo xla('ICD10'); ?>' onClick="append_icd10()">
 </div> <!-- end of id_main_content_buttons-->
@@ -1237,16 +1236,11 @@ if (myAuth() == 1) {//root user only can see administration option
 <input type='hidden' name='content' />
 <?php
 
-if (!$out_of_encounter) { //do not do stuff that is encounter specific if not in an encounter
+if (!$out_of_encounter) { // do not do stuff that is encounter specific if not in an encounter
     ?>
 <input type='button' name='submit form' value='<?php echo xla('Submit All Content'); ?>' onClick="js_button('submit','submit')">
 <input type='button' name='submit form' value='<?php echo xla('Submit Selected Content'); ?>' onClick="js_button('submit','submit_selection')">
     <?php
-}
-?>
-<?php
-
-if (!$out_of_encounter) { //do not do stuff that is encounter specific if not in an encounter
     echo "<a href='" . FormActionBarSettings::EXIT_URL . "' onclick='top.restoreSession()'>[" . xlt('Leave The Form') . "]</a>";
     echo "<a href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/CAMOS/help.html' target='new'> | [" . xlt('Help') . "]</a>";
 //  echo $previous_encounter_data; //probably don't need anymore now that we have clone last visit
@@ -1258,7 +1252,7 @@ if (!$out_of_encounter) { //do not do stuff that is encounter specific if not in
 <?php
 formFooter();
 
-//PHP FUNCTIONS
+// PHP FUNCTIONS
 
 /**
  * Search patient_data by name and return matching PIDs.
@@ -1307,7 +1301,7 @@ function searchNamePids(string $string, int $limit = 100): array
 }
 function getMyPatientData(int $form_id, bool $show_phone_flag): string
 {
-//return a string of patient data and encounter data based on the form_CAMOS id
+// return a string of patient data and encounter data based on the form_CAMOS id
     $ret = '';
     $name = '';
     $dob = '';
@@ -1339,7 +1333,7 @@ function getMyPatientData(int $form_id, bool $show_phone_flag): string
     }
 
     $ret = "/*$pid, $name, DOB: $dob, Enc: $enc_date, $days_ago days ago. */";
-    if ($show_phone_flag === true) {
+    if ($show_phone_flag) {
         $ret .= "\n" . $phone_list;
     }
 

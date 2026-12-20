@@ -2,6 +2,7 @@
 
 /**
  * JsonWebKeyParser.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -15,11 +16,15 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\OpenIDConnect\JWT;
 
+use DateInterval;
+use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Token\Parser;
+use Lcobucci\JWT\Token\RegisteredClaims;
 use Lcobucci\JWT\UnencryptedToken;
+use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\CryptTrait;
@@ -29,6 +34,11 @@ use Webmozart\Assert\Assert;
 class JsonWebKeyParser
 {
     use CryptTrait;
+
+    /**
+     * Clock drift allowed on nbf and iat, matching client assertion validation.
+     */
+    private const CLOCK_DRIFT = 'PT1M';
 
     /**
      * @param non-empty-string $publicKeyLocation
@@ -98,10 +108,17 @@ class JsonWebKeyParser
             $result['status'] = 'invalid_signature';
         }
 
-        // Ensure access token hasn't expired
-        if ($token->isExpired($this->clock->now()) === true) {
+        // Check the whole validity window, not just exp. The drift tolerance
+        // covers nbf and iat only: a token is expired from its exp onward.
+        $now = $this->clock->now();
+        $validAt = new PermissiveValidAt(new FrozenClock($now), new DateInterval(self::CLOCK_DRIFT));
+        if ($token->isExpired($now)) {
             $result['active'] = false;
             $result['status'] = 'expired';
+        } elseif (!$validator->validate($token, $validAt)) {
+            // Not expired, so nbf or iat is in the future, or exp is missing.
+            $result['active'] = false;
+            $result['status'] = $token->claims()->has(RegisteredClaims::EXPIRATION_TIME) ? 'not_yet_valid' : 'invalid';
         }
 
         return $result;
@@ -114,7 +131,6 @@ class JsonWebKeyParser
         }
         // determine if access or refresh.
         $access_parts = explode('.', $rawToken);
-        $token_hint = count($access_parts) === 3 ? 'access_token' : 'refresh_token';
-        return $token_hint;
+        return count($access_parts) === 3 ? 'access_token' : 'refresh_token';
     }
 }

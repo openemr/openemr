@@ -104,7 +104,7 @@ while ($row = sqlFetchArray($res)) {
             }
         }
     } else {
-        //$render .= '&nbsp;';
+        // $render .= '&nbsp;';
         if ($isOrder == 'grp' && $row['parent'] == 0) {
             $render .=  xlt('Top Group');
         } elseif ($isOrder == 'fgp' && $row['parent'] == 0) {
@@ -145,11 +145,11 @@ while ($row = sqlFetchArray($res)) {
         ")\" class=\"text-body haskids fa fa-pencil-alt fa-lg\" title=" . xla("Edit") . "></span>";
     $render .= "</td>";
     $render .= "<td class=\"col5\">";
-    //if ($isOrder != 'for') {//RP_MODIFIED 2018-08-03 to allow for manual lab entry
+    // if ($isOrder != 'for') {//RP_MODIFIED 2018-08-03 to allow for manual lab entry
         $render .= "<span style=\"margin-left: 30px\" onclick=\"handleNode(" .
         attr_js($chid) . "," . attr_js($typeIs) . ",true," . attr_js($thislab) .
         ")\" class=\"haskids text-body fa fa-plus fa-lg\" title=" . xla("Add") . " ></span>";
-    //}//RP_MODIFIED 2018-08-03
+    // }//RP_MODIFIED 2018-08-03
     $render .= "</td>";
     $render .= "</tr>";
 }

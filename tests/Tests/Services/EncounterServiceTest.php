@@ -2,6 +2,7 @@
 
 /**
  * EncounterServiceTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -19,17 +20,11 @@ use OpenEMR\Tests\Fixtures\EncounterFixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class EncounterServiceTest extends TestCase
+final class EncounterServiceTest extends TestCase
 {
-    /**
-     * @var EncounterService
-     */
-    private $service;
+    private EncounterService $service;
 
-    /**
-     * @var EncounterFixtureManager
-     */
-    private $fixtureManager;
+    private EncounterFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

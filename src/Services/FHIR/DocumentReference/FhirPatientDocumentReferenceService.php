@@ -2,6 +2,7 @@
 
 /**
  * FhirPatientDocumentReferenceService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -251,8 +252,8 @@ class FhirPatientDocumentReferenceService extends FhirServiceBase implements IPa
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $author);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 }

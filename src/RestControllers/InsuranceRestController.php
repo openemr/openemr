@@ -1,8 +1,6 @@
 <?php
 
 /**
- * InsuranceRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -104,6 +102,7 @@ class InsuranceRestController
 
     /**
      * Retrieves all insurances for a patient.
+     *
      * @param array<string, mixed> $searchParams
      */
     #[OA\Get(
@@ -324,9 +323,6 @@ class InsuranceRestController
         return RestControllerHelper::handleProcessingResult($processingResult, 200);
     }
 
-    /**
-     * Swap insurance operation.
-     */
     #[OA\Get(
         path: '/api/patient/{puuid}/insurance/$swap-insurance',
         description: 'Updates the insurance for the passed in uuid to be a policy of type `type` and updates (if one exists) the current or most recent insurance for the passed in `type` for a patient to be the `type` of the insurance for the given `uuid`. Validations on the swap operation are performed to make sure the effective `date` of the src and target policies being swapped can be received in each given policy `type` as a policy `type` and `date` must together be unique per patient.',

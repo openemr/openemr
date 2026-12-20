@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Core\Routing\Fixture;
 
-use Laminas\Mvc\Controller\AbstractActionController;
-
 /**
  * Loads the real Application\Controller\IndexController (the migration canary).
  *
@@ -25,7 +23,7 @@ use Laminas\Mvc\Controller\AbstractActionController;
  */
 final class CanaryControllerFactory
 {
-    public static function create(): AbstractActionController
+    public static function create(): \Application\Controller\IndexController
     {
         $base = dirname(__DIR__, 6)
             . '/interface/modules/zend_modules/module/Application/src/Application';

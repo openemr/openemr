@@ -75,7 +75,7 @@ if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
         header('Location: ' . $landingpage);
         exit();
     }
-    //owner is the user authUser
+    // owner is the user authUser
     $owner = $session->get('authUser');
 
     // For staff/dashboard sessions, derive sender identity from authenticated

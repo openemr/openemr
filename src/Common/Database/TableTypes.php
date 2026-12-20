@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Database;
 
 /**
@@ -333,7 +335,9 @@ namespace OpenEMR\Common\Database;
  *   external_id: ?string,
  *   pricelevel: ?string,
  *   revenue_code: string,
- *   chargecat: ?string
+ *   chargecat: ?string,
+ *   referring_provider_id: ?numeric-string,
+ *   ordering_provider_id: ?numeric-string
  * }
  *
  * @phpstan-type BackgroundServicesRow array{

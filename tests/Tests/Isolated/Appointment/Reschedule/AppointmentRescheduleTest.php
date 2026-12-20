@@ -73,6 +73,33 @@ final class AppointmentRescheduleTest extends TestCase
         $this->assertSame(['block 60 2026-03-09>2026-03-16'], $store->moves);
     }
 
+    public function testAPastVisitListBlockIsMovedOnlyWhenTheUserIsSure(): void
+    {
+        $store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        [$reschedule] = (new FakeScheduleCheck())->services($store, today: '2026-03-10');
+
+        $asked = $reschedule->move(60, new DateTimeImmutable('2026-03-09'), new DateTimeImmutable('2026-03-16'));
+
+        $this->assertSame(RescheduleResult::PastBlockDate, $asked);
+        $this->assertSame([], $store->moves);
+
+        $sure = $reschedule->move(60, new DateTimeImmutable('2026-03-09'), new DateTimeImmutable('2026-03-16'), sure: true);
+
+        $this->assertSame(RescheduleResult::Saved, $sure);
+        $this->assertSame(['block 60 2026-03-09>2026-03-16'], $store->moves);
+    }
+
+    public function testTodaysBlockAndAPastPatientAppointmentMoveWithoutAsking(): void
+    {
+        $block = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        [$reschedule] = (new FakeScheduleCheck())->services($block, today: '2026-03-09');
+        $this->assertSame(RescheduleResult::Saved, $reschedule->move(60, new DateTimeImmutable('2026-03-09'), new DateTimeImmutable('2026-03-16')));
+
+        $patient = FakeRescheduleStore::single();
+        [$reschedule] = (new FakeScheduleCheck())->services($patient, today: '2026-03-10');
+        $this->assertSame(RescheduleResult::Saved, $reschedule->move(60, new DateTimeImmutable('2026-03-09'), new DateTimeImmutable('2026-03-16')));
+    }
+
     public function testAMoveTellsTheRestOfOpenEmr(): void
     {
         $store = FakeRescheduleStore::single();

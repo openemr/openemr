@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
-class ObservationExtractorIsolatedTest extends TestCase
+final class ObservationExtractorIsolatedTest extends TestCase
 {
     private const DATA = __DIR__ . '/../../../../data/Services/FHIR/QuestionnaireResponse/';
 

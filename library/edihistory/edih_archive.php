@@ -17,11 +17,11 @@
 // a security measure to prevent direct web access to this file
 // must be accessed through the main calling script ibr_history.php
 // from admin at rune-city dot com;  found in php manual
-//if (!defined('SITE_IN')) die('Direct access not allowed!');
+// if (!defined('SITE_IN')) die('Direct access not allowed!');
 
 //
 // required functions
-//require_once("$srcdir/edihistory/test_edih_csv_inc.php");
+// require_once("$srcdir/edihistory/test_edih_csv_inc.php");
 //
 // constant DS = DIRECTORY_SEPARATOR
 
@@ -246,10 +246,8 @@ function edih_archive_filenames($csv_ar, $archive_date)
             $fn_ar[] = $row['FileName'];
         }
     }
-
-    $ret_ar = (count($fn_ar)) ? array_values(array_unique($fn_ar)) : $fn_ar;
     //
-    return $ret_ar;
+    return (count($fn_ar)) ? array_values(array_unique($fn_ar)) : $fn_ar;
 }
 
 /**
@@ -380,7 +378,7 @@ function edih_archive_create_zip($parameters, $filename_ar, $archive_date, $arch
     // close zip archive
     csv_edihist_log("edih_archive_create_zip: now closing archive");
     $isOK = $zip_obj->close();
-    if ($isOK !== true) {
+    if (!$isOK) {
         $msg = $zip_obj->getStatusString();
         csv_edihist_log("edih_archive_create_zip: $ft ZipArchive error $msg");
         return $isOK;
@@ -417,7 +415,7 @@ function edih_archive_create_zip($parameters, $filename_ar, $archive_date, $arch
             csv_edihist_log("edih_archive_create_zip: now closing archive");
             $isOK = $zip_obj->close();
             // errors on close would be non-existing file added or something else
-            if ($isOK !== true) {
+            if (!$isOK) {
                 $msg = $zip_obj->getStatusString();
                 csv_edihist_log("edih_archive_create_zip: $ft ZipArchive error $msg");
                 //
@@ -725,8 +723,6 @@ function edih_archive_csv_combine($filetype, $csvtype): int
  *
  * @uses edih_archive_csv_combine
  * @param string $archive_name
- *
- * @return string
  */
 function edih_archive_restore($archive_name): string
 {
@@ -756,7 +752,7 @@ function edih_archive_restore($archive_name): string
     //
     $zip_obj = new ZipArchive();
     // open archive (ZipArchive::CHECKCONS the ZipArchive::CREATE is supposedly necessary for microsoft)
-    //$res = $zip_obj->open($arch, ZipArchive::CHECKCONS);
+    // $res = $zip_obj->open($arch, ZipArchive::CHECKCONS);
     if ($zip_obj->open($arch, ZipArchive::CHECKCONS) === true) {
         $f_ct = $zip_obj->numFiles;
         $str_out .= "Extracting " . text($f_ct) . " items from " . text($archive_name) . " <br />";
@@ -853,7 +849,7 @@ function edih_archive_restore($archive_name): string
     }
 
     //
-    //edih_archive_cleanup($arch_fn, $tp_ar);
+    // edih_archive_cleanup($arch_fn, $tp_ar);
     csv_edihist_log("edih_archive_restore: now removing temporary files");
     $str_out .= "Archive:  now removing temporary files <br />" . PHP_EOL;
     //
@@ -876,8 +872,6 @@ function edih_archive_restore($archive_name): string
  * @uses csv_edih_basedir()
  * @uses csv_edih_tmpdir()
  * @uses csv_parameters()
- *
- * @return string
  */
 function edih_archive_undo(): string
 {
@@ -990,7 +984,7 @@ function edih_archive_rewrite_csv($csv_path, $csv_keys, $row_array): int
         return $rwct;
     }
 
-    //$csv_path should end with /history/tmp/[arch|keep]_[files|claims]_[type].csv
+    // $csv_path should end with /history/tmp/[arch|keep]_[files|claims]_[type].csv
     // with 'w' flag, place the file pointer at the beginning of the file
     // and truncate the file to zero length.
     // If the file does not exist, attempt to create it.
@@ -1019,8 +1013,6 @@ function edih_archive_rewrite_csv($csv_path, $csv_keys, $row_array): int
  *
  * @param string $archivename name of archive file
  * @param array $types_ar array of types included in archive
- *
- * @return string
  */
 function edih_archive_cleanup($archivename, $types_ar): string
 {
@@ -1031,8 +1023,7 @@ function edih_archive_cleanup($archivename, $types_ar): string
         $tdirs = $types_ar;
     } else {
         csv_edihist_log("edih_archive_cleanup: no types in file types list");
-        $str_out = "no types in file types list" . PHP_EOL;
-        return $str_out;
+        return "no types in file types list" . PHP_EOL;
     }
 
     $bdir = csv_edih_basedir();
@@ -1117,15 +1108,13 @@ function edih_archive_main($period): string
     if (is_dir($archive_dir)) {
         if (is_file($archive_dir . DS . $arch_fn)) {
             csv_edihist_log("edih_archive_main: archive file $arch_fn already exists");
-            $out_html = "Archive: archive file " . text($arch_fn) . " already exists<br />" . PHP_EOL;
-            return $out_html;
+            return "Archive: archive file " . text($arch_fn) . " already exists<br />" . PHP_EOL;
         }
     } else {
         // should have been created at setup
         if (!mkdir($archive_dir, 0755)) {
             csv_edihist_log("edih_archive_main: archive directory does not exist");
-            $out_html = "Archive: archive directory does not exist<br />" . PHP_EOL;
-            return $out_html;
+            return "Archive: archive directory does not exist<br />" . PHP_EOL;
         }
     }
 
@@ -1299,7 +1288,7 @@ function edih_archive_main($period): string
         csv_edihist_log("edih_archive_main: is_file false $tmp_dir.DS.$arch_fn");
     }
 
-    //edih_archive_cleanup($arch_fn, $tp_ar);
+    // edih_archive_cleanup($arch_fn, $tp_ar);
     $is_clear = csv_clear_tmpdir();
     if ($is_clear) {
         $out_html .= "Archive: temporary files removed. Process complete.<br />" . PHP_EOL;

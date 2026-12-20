@@ -32,6 +32,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\InsuranceCompanyService;
 use OpenEMR\Services\InsuranceService;
 
@@ -51,17 +52,6 @@ $insarray = [];
 
 /**
  * Render a line item for the receipts by method html table.
- *
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $memo
- * @param string $transdate
- * @param string $rowmethod
- * @param float $rowpayamount
- * @param float $rowadjamount
- * @param int $payer_type
- * @param string $irnumber
- * @return void
  */
 function receiptsByMethodLineItem(
     int $patient_id,
@@ -332,7 +322,7 @@ $form_proc_code = $tmp_code_array[1] ?? null;
 
         // This invokes the find-code popup.
         function sel_procedure() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url(collect_codetypes("procedure", "csv")) ?>', '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")) ?>', '_blank', 500, 400);
         }
 
         function editInvoice(e, id) {
@@ -553,13 +543,13 @@ if (!empty($_POST['form_refresh'])) {
             // If a facility was specified.
             if ($form_facility) {
                 $query .= " AND fe.facility_id = ?";
-                array_push($sqlBindArray, $form_facility);
+                $sqlBindArray[] = $form_facility;
             }
 
             // If a provider was specified.
             if ($form_provider) {
                 $query .= " AND fe.provider_id = ?";
-                array_push($sqlBindArray, $form_provider);
+                $sqlBindArray[] = $form_provider;
             }
 
             $query .= " ORDER BY fe.date, b.pid, b.encounter, fe.id";
@@ -620,7 +610,7 @@ if (!empty($_POST['form_refresh'])) {
         // If a facility was specified.
         if ($form_facility) {
             $query .= " AND fe.facility_id = ?";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         // If a provider was specified.
@@ -680,7 +670,7 @@ if (!empty($_POST['form_refresh'])) {
                             // bucketed as "Patient"/"Unknown" downstream.
                             $rowmethod = xl('Unnamed insurance company');
                         }
-                    } elseif (!($row['payer_type'] == '0')) {
+                    } elseif ($row['payer_type'] != '0') {
                         $rowmethod = xl('Unnamed insurance company');
                     }
                 } else {

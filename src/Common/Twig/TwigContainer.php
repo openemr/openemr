@@ -28,6 +28,8 @@ class TwigContainer
 {
     /**
      * Paths in /templates
+     *
+     * @var list<string>
      */
     private array $paths = [];
 
@@ -36,8 +38,8 @@ class TwigContainer
     /**
      * Create a new Twig superclass holding a twig environment
      *
-     * @var string|null $path   Additional path to add to $fileroot/templates string
-     * @var Kernel|null $kernel An instance of Kernel to test if the environment is dev vs prod
+     * @param string|null $path   Additional path to add to $fileroot/templates string
+     * @param Kernel|null $kernel An instance of Kernel to test if the environment is dev vs prod
      */
     public function __construct(?string $path = null, ?Kernel $kernel = null)
     {
@@ -49,7 +51,7 @@ class TwigContainer
         $templateRoot = $this->kernel?->getProjectDir() ?? $globalsBag->getProjectDir();
         $this->paths[] = $templateRoot . '/templates';
 
-        if (!empty($path)) {
+        if (!in_array($path, [null, '', '0'], true)) {
             $this->addPath($path);
         }
     }

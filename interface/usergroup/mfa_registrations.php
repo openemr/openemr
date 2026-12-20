@@ -21,6 +21,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 function writeRow($method, $name, $allowEdit = false): void
@@ -45,7 +46,7 @@ function writeRow($method, $name, $allowEdit = false): void
 }
 
 $userid = $session->get('authUserID');
-$user_name = getUserIDInfo($userid);
+$user_name = UserSettingsService::getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 $message = '';
 if (!empty($_POST['form_delete_method'])) {
@@ -127,10 +128,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Manage Multi Factor Authentication'),
     'include_patient_name' => false,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "mfa_help.php"
 ];

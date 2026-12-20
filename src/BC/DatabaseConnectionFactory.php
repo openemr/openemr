@@ -166,10 +166,7 @@ class DatabaseConnectionFactory
         if ($globals->getBoolean('enable_database_connection_pooling')) {
             return true;
         }
-        if (!empty($session->get('enable_database_connection_pooling'))) {
-            return true;
-        }
-        return false;
+        return $session->get('enable_database_connection_pooling') === true;
     }
 
     /**
@@ -187,11 +184,7 @@ class DatabaseConnectionFactory
             return true;
         }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        if (!empty($session->get('enable_database_connection_pooling'))) {
-            return true;
-        }
-
-        return false;
+        return $session->get('enable_database_connection_pooling') === true;
     }
 
     private static function loadAdodbClasses(): void

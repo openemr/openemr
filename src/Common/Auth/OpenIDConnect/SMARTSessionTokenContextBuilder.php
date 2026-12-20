@@ -15,6 +15,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Auth\OpenIDConnect;
 
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
@@ -37,7 +39,6 @@ class SMARTSessionTokenContextBuilder
     }
 
     /**
-     * @return array
      * @throws OAuthServerException
      */
     public function getEHRLaunchContext(): array
@@ -148,8 +149,6 @@ class SMARTSessionTokenContextBuilder
     }
 
     /**
-     * @param $scopes
-     * @return array
      * @throws OAuthServerException
      */
     public function getContextForScopes(array $scopes): array
@@ -191,7 +190,6 @@ class SMARTSessionTokenContextBuilder
 
     /**
      * @param ScopeEntityInterface[] $scopes
-     * @return bool
      */
     public function isStandaloneLaunchPatientRequest(array $scopes): bool
     {
@@ -200,7 +198,6 @@ class SMARTSessionTokenContextBuilder
 
     /**
      * @param ScopeEntityInterface[] $scopes
-     * @return bool
      */
     public function isEHRLaunchRequest(array $scopes): bool
     {
@@ -209,8 +206,6 @@ class SMARTSessionTokenContextBuilder
 
     /**
      * @param ScopeEntity[] $scopes
-     * @param string $searchScope
-     * @return bool
      */
     private function hasScope(array $scopes, string $searchScope): bool
     {

@@ -35,7 +35,7 @@ use OpenEMR\Services\Qdm\Services\SymptomService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class OpenEndedPeriodTest extends TestCase
+final class OpenEndedPeriodTest extends TestCase
 {
     private const MEASURES = __DIR__ . '/../../../../../vendor/openemr/oe-cqm-parsers/2025_reporting_period/json_measures/';
 

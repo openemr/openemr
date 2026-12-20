@@ -4,6 +4,7 @@
  * CustomRefreshTokenGrant Handles the custom nature of some of our scope api requests to differentiate between the
  * standard api and the regular api.  Since we don't have access to the old refresh token scopes when we are creating
  * our scope repository, we initialize them here so we can use them in our scope repo.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -59,11 +60,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
     }
 
 
-    /**
-     * Set the JWT authentication service
-     *
-     * @param JWTClientAuthenticationService $jwtAuthService
-     */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
     {
         $this->jwtAuthService = $jwtAuthService;
@@ -138,10 +134,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
 
     /**
      * Converts a scopes query array to a string so its in the format we need for the scope repository
-     *
-     * @param array $scopes
-     *
-     * @return string
      */
     private function convertScopesArrayToQueryString(array $scopes): string
     {
@@ -150,7 +142,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
 
     /**
      * Override to support JWT client assertions, otherwise fall back to traditional client secret authentication.
-     * @param ServerRequestInterface $request
+     *
      * @return array
      * @throws OAuthServerException
      */
@@ -173,11 +165,11 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
                 throw $e;
             }
             return [$clientId, null]; // No client secret for JWT authentication
-        } else {
-            // Fall back to traditional client secret authentication
-            $logger->debug('CustomRefreshTokenGrant::getClientCredentials: Using traditional client secret authentication');
-            return parent::getClientCredentials($request);
         }
+
+        // Fall back to traditional client secret authentication
+        $logger->debug('CustomRefreshTokenGrant::getClientCredentials: Using traditional client secret authentication');
+        return parent::getClientCredentials($request);
     }
 
     /**

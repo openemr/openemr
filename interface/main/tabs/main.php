@@ -530,7 +530,7 @@ $twig = ServiceContainer::getTwig();
                     }
                 }
                 // Always send reminder count text to model
-                app_view_model.application_data.user().messages(data.reminderText);
+                showUserWorkCounts(app_view_model.application_data.user(), data);
             }).catch(function (error) {
                 console.log('Request failed', error);
             });
@@ -593,7 +593,7 @@ $twig = ServiceContainer::getTwig();
         }
     </script>
 
-    <?php Header::setupHeader(['knockout', 'tabs-theme', 'i18next', 'hotkeys', 'i18formatting']); ?>
+    <?php Header::setupHeader(['knockout', 'tabs-theme', 'i18next', 'hotkeys', 'i18formatting', 'tab-scroll']); ?>
     <script>
         // set up global translations for js
         function setupI18n(lang_id) {

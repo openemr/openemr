@@ -132,11 +132,6 @@ class CryptoGen implements CryptoInterface
     /**
      * Legacy decryption method for older encryption versions.
      * Note that aes256DecryptTwo is used for KeyVersion::THREE as well as KeyVersion::TWO.
-     *
-     * @param string     $trimmedValue
-     * @param KeySource  $keySourceEnum
-     * @param KeyVersion $encryptionVersion
-     * @return false|string
      */
     protected function legacyDecrypt(string $trimmedValue, KeySource $keySourceEnum, KeyVersion $encryptionVersion): false|string
     {
@@ -255,12 +250,12 @@ class CryptoGen implements CryptoInterface
                 $sSecretKey,
                 $iv
             );
-        } else {
-            $this->logger->error('Decryption failed HMAC authentication', [
-                'exception' => new \RuntimeException('Possibly Config Password or Token'),
-            ]);
-            return false;
         }
+
+        $this->logger->error('Decryption failed HMAC authentication', [
+            'exception' => new \RuntimeException('Possibly Config Password or Token'),
+        ]);
+        return false;
     }
 
     /**
@@ -306,12 +301,12 @@ class CryptoGen implements CryptoInterface
                 $sSecretKey,
                 $iv
             );
-        } else {
-            $this->logger->error('Decryption failed HMAC authentication', [
-                'exception' => new \RuntimeException('Possibly Config Password or Token'),
-            ]);
-            return false;
         }
+
+        $this->logger->error('Decryption failed HMAC authentication', [
+            'exception' => new \RuntimeException('Possibly Config Password or Token'),
+        ]);
+        return false;
     }
 
     /**
@@ -501,8 +496,6 @@ class CryptoGen implements CryptoInterface
      * This is a wrapper to enable better testing.
      *
      * @codeCoverageIgnore
-     *
-     * @return bool
      */
     protected function isOpenSSLExtensionLoaded(): bool
     {
@@ -516,7 +509,6 @@ class CryptoGen implements CryptoInterface
      * @codeCoverageIgnore
      *
      * @param int<1, max> $length
-     * @return string
      */
     protected function getRandomBytes(int $length): string
     {

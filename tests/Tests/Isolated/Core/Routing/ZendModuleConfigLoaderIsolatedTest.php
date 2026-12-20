@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('core')]
-class ZendModuleConfigLoaderIsolatedTest extends TestCase
+final class ZendModuleConfigLoaderIsolatedTest extends TestCase
 {
     private const FIXTURE_NAMESPACE = 'OpenEMR\\Tests\\Isolated\\Core\\Routing\\Fixture\\';
 

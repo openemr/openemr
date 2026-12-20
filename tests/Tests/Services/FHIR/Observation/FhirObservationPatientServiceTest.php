@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  * 2. Retrieving and converting them via FhirObservationPatientService
  * 3. Validating against US Core profiles for occupation and sexual orientation observations
  */
-class FhirObservationPatientServiceTest extends TestCase
+final class FhirObservationPatientServiceTest extends TestCase
 {
     private FhirObservationPatientService $fhirService;
     private PatientService $patientService;
@@ -173,6 +173,7 @@ class FhirObservationPatientServiceTest extends TestCase
     /**
      * AI GENERATED CODE - START
      * Update patient data with specific field values
+     *
      * @param array $fieldValues - Field values to update
      * @return bool Success of update operation
      * AI GENERATED CODE - END
@@ -341,9 +342,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test patient context filtering
-     */
     public function testPatientContextFiltering(): void
     {
         // AI GENERATED CODE - START: Test patient context filtering
@@ -435,9 +433,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test category filtering
-     */
     public function testCategoryFiltering(): void
     {
         // AI GENERATED CODE - START: Test category filtering
@@ -477,9 +472,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test code filtering
-     */
     public function testCodeFiltering(): void
     {
         // AI GENERATED CODE - START: Test code filtering

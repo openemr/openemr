@@ -284,10 +284,6 @@ if (($_REQUEST['mode'] ?? '') === 'editor_render_html') {
     }
 }
 
-/**
- * @param $template_id
- * @param $content
- */
 function renderEditorHtml($template_id, $content): void
 {
     global $authUploadTemplates;
@@ -634,7 +630,7 @@ function renderProfileHtml(): void
             <?php
             // exclude templates sent to all patients(defaults)
             $templates = $templateService->getTemplateListAllCategories(-1, true);
-            //$templates = $templateService->getTemplateListUnique(); // Reserved TBD future use
+            // $templates = $templateService->getTemplateListUnique(); // Reserved TBD future use
             ?>
             <div class='row'>
                 <div class='col-6 col-height'>
@@ -695,7 +691,7 @@ function renderProfileHtml(): void
                                         <div class='input-group-sm input-group-prepend'>
                                             <label><?php echo xlt('On') ?></label>
                                             <select name="when" class='input-control-sm mx-1'>
-                                                <!--<option value=""><?php /*echo xlt('Unassigned') */ ?></option>-->
+                                                <!--<option value=""><?php /* echo xlt('Unassigned') */ ?></option>-->
                                                 <option value="completed"><?php echo xlt('Completed') ?></option>
                                                 <option value='always'><?php echo xlt('Always') ?></option>
                                                 <option value='once'><?php echo xlt('One time') ?></option>
@@ -776,7 +772,7 @@ function renderProfileHtml(): void
                                             <div class='input-group-sm input-group-prepend'>
                                                 <label><?php echo xlt('On') ?></label>
                                                 <select name="when" class='input-control-sm mx-1'>
-                                                    <!--<option value=""><?php /*echo xlt('Unassigned') */ ?></option>-->
+                                                    <!--<option value=""><?php /* echo xlt('Unassigned') */ ?></option>-->
                                                     <option <?php echo $trigger === 'completed' ? 'selected' : ''; ?> value="completed"><?php echo xlt('Completed') ?></option>
                                                     <option <?php echo $trigger === 'always' ? 'selected' : ''; ?> value='always'><?php echo xlt('Always') ?></option>
                                                     <option <?php echo $trigger === 'once' ? 'selected' : ''; ?> value='once'><?php echo xlt('One time') ?></option>

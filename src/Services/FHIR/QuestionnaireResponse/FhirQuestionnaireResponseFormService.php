@@ -95,7 +95,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
      * and the R4 models keep their top-level members as the raw decoded values, so
      * `getMeta()->getVersionId()` and friends are reading a plain array on this path.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -236,7 +235,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     /**
      * @param array $dataRecord
      * @param bool $encode
-     * @return OpenEMRFhirQuestionnaireResponse
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): OpenEMRFhirQuestionnaireResponse
     {
@@ -357,9 +355,9 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
      * This method returns the FHIR search definition objects that are used to map FHIR search fields to OpenEMR fields.
      * Since the mapping can be one FHIR search object to many OpenEMR fields, we use the search definition objects.
      * Search fields can be combined as Composite fields and represent a host of search options.
+     *
      * @see https://www.hl7.org/fhir/search.html to see the types of search operations, and search types that are available
      * for use.
-     * @return array
      */
     protected function loadSearchParameters(): array
     {
@@ -391,7 +389,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -401,6 +398,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     /**
      * Healthcare resources often need to provide an AUDIT trail of who last touched a resource and when was it modified.
      * The ownership and AUDIT trail in FHIR is done via the Provenance record.
+     *
      * @param FHIRDomainResource $dataRecord The record we are generating a provenance from
      * @param bool $encode Whether to serialize the record or not
      */

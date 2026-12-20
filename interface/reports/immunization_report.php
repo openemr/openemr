@@ -98,12 +98,12 @@ $query .=
 
 if (!empty($form_from_date)) {
     $query .= "i.vis_date >= ? and ";
-    array_push($sqlBindArray, $form_from_date);
+    $sqlBindArray[] = $form_from_date;
 }
 
 if (!empty($form_to_date)) {
     $query .= "i.vis_date <= ? and ";
-    array_push($sqlBindArray, $form_to_date);
+    $sqlBindArray[] = $form_to_date;
 }
 
 $form_code = $_POST['form_code'] ?? [];
@@ -114,7 +114,7 @@ if (empty($form_code)) {
     $codes = '';
     foreach ($form_code as $code) {
         $codes .= '?,';
-        array_push($sqlBindArray, $code);
+        $sqlBindArray[] = $code;
     }
     $codes = substr($codes, 0, -1);
     $query_codes .= $codes . ") and ";
@@ -124,7 +124,7 @@ $query .= "i.patient_id=p.pid and " .
     $query_codes .
     "i.cvx_code = c.code and ";
 
-//do not show immunization added erroneously
+// do not show immunization added erroneously
 $query .= "i.added_erroneously = 0";
 
 $D = "\r";
@@ -354,7 +354,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
                                             " where ct.ct_key='CVX' ORDER BY name";
                                         $cres = sqlStatement($query1);
                                         echo "   <select multiple='multiple' size='3' name='form_code[]' class='form-control'>\n";
-                                        //echo "    <option value=''>-- " . xl('All Codes') . " --\n";
+                                        // echo "    <option value=''>-- " . xl('All Codes') . " --\n";
                                         while ($crow = sqlFetchArray($cres)) {
                                             $codeid = $crow['id'];
                                             echo "    <option value='" . attr($codeid) . "'";

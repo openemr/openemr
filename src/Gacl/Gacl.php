@@ -5,11 +5,6 @@
  *
  * Original code from phpGACL - Generic Access Control List
  *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Lesser General Public
- * License as published by the Free Software Foundation; either
- * version 2.1 of the License, or (at your option) any later version.
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Mike Benoit <ipso@snappymail.ca>
@@ -72,13 +67,12 @@ class Gacl {
     private string $_group_switch = '_group_';
 
     /**
-     * Constructor
      * @param array<string, mixed>|null $options An array of options to override the class defaults
      */
     public function __construct($options = NULL) {
         $available_options = ['db','debug','items_per_page','max_select_box_items','max_search_return_items','db_table_prefix'];
 
-        //Values supplied in $options array overwrite those in the config file.
+        // Values supplied in $options array overwrite those in the config file.
         if ( file_exists($this->config_file) ) {
                 $config = parse_ini_file($this->config_file);
 
@@ -125,7 +119,7 @@ class Gacl {
             $this->db = &$this->_db;
         } else {
             $this->db = $db;
-            //Use NUM for slight performance/memory reasons.
+            // Use NUM for slight performance/memory reasons.
             $this->db->SetFetchMode(ADODB_FETCH_NUM);
 
             if (!empty(OEGlobalsBag::getInstance()->get('debug_ssl_mysql_connection'))) {
@@ -137,10 +131,11 @@ class Gacl {
     }
 
     /**
-    * Prints debug text if debug is enabled.
-    * @param string $text THe text to output
-    * @return bool Always returns true
-    */
+     * Prints debug text if debug is enabled.
+     *
+     * @param string $text THe text to output
+     * @return bool Always returns true
+     */
     public function debug_text($text): bool {
 
         if ($this->_debug) {
@@ -151,10 +146,11 @@ class Gacl {
     }
 
     /**
-    * Prints database debug text if debug is enabled.
-    * @param string $function_name The name of the function calling this method
-    * @return string Returns an error message
-    */
+     * Prints database debug text if debug is enabled.
+     *
+     * @param string $function_name The name of the function calling this method
+     * @return string Returns an error message
+     */
     public function debug_db($function_name = '') {
         if ($function_name != '') {
             $function_name .= ' (): ';
@@ -164,22 +160,21 @@ class Gacl {
     }
 
     /**
-    *
-        * Check if the current user has a given type or types of access to an access control object.
-    *
-        * Implemented as a wrapper of acl_query().
-    * This function exists simply to return TRUE/FALSE accordingly.
-        *
-    * @param string $aco_section_value The ACO section value
-    * @param string $aco_value The ACO value
-    * @param string $aro_section_value The ARO section value
-    * @param string $aro_value The ARO value
-    * @param string $axo_section_value The AXO section value (optional)
-    * @param string $axo_value The AXO section value (optional)
-    * @param int $root_aro_group The group id of the ARO (optional)
-    * @param int $root_axo_group The group id of the AXO (optional)
-    * @return bool true if the check succeeds, false if not.
-    */
+     * Check if the current user has a given type or types of access to an access control object.
+     *
+     * Implemented as a wrapper of acl_query().
+     * This function exists simply to return TRUE/FALSE accordingly.
+     *
+     * @param string $aco_section_value The ACO section value
+     * @param string $aco_value The ACO value
+     * @param string $aro_section_value The ARO section value
+     * @param string $aro_value The ARO value
+     * @param string $axo_section_value The AXO section value (optional)
+     * @param string $axo_value The AXO section value (optional)
+     * @param int $root_aro_group The group id of the ARO (optional)
+     * @param int $root_axo_group The group id of the AXO (optional)
+     * @return bool true if the check succeeds, false if not.
+     */
     public function acl_check($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value=NULL, $axo_value=NULL, $root_aro_group=NULL, $root_axo_group=NULL) {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
@@ -187,19 +182,20 @@ class Gacl {
     }
 
     /**
-    * Wraps the actual acl_query() function.
-    *
-    * Quick access to the return value of an ACL.
-    * @param string $aco_section_value The ACO section value
-    * @param string $aco_value The ACO value
-    * @param string $aro_section_value The ARO section value
-    * @param string $aro_value The ARO section
-    * @param string $axo_section_value The AXO section value (optional)
-    * @param string $axo_value The AXO section value (optional)
-    * @param int $root_aro_group The group id of the ARO (optional)
-    * @param int $root_axo_group The group id of the AXO (optional)
-    * @return string The return value of the ACL
-    */
+     * Wraps the actual acl_query() function.
+     *
+     * Quick access to the return value of an ACL.
+     *
+     * @param string $aco_section_value The ACO section value
+     * @param string $aco_value The ACO value
+     * @param string $aro_section_value The ARO section value
+     * @param string $aro_value The ARO section
+     * @param string $axo_section_value The AXO section value (optional)
+     * @param string $axo_value The AXO section value (optional)
+     * @param int $root_aro_group The group id of the ARO (optional)
+     * @param int $root_axo_group The group id of the AXO (optional)
+     * @return string The return value of the ACL
+     */
     public function acl_return_value($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value=NULL, $axo_value=NULL, $root_aro_group=NULL, $root_axo_group=NULL) {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
@@ -207,11 +203,12 @@ class Gacl {
     }
 
     /**
-    * Handles ACL lookups over arrays of AROs
-    * @param string $aco_section_value The ACO section value
-    * @param string $aco_value The ACO value
-    * @param array $aro_array An named array of arrays, each element in the format aro_section_value=>array(aro_value1,aro_value1,...)
-    * @return mixed The same data format as inputted.
+     * Handles ACL lookups over arrays of AROs
+     *
+     * @param string $aco_section_value The ACO section value
+     * @param string $aco_value The ACO value
+     * @param array $aro_array An named array of arrays, each element in the format aro_section_value=>array(aro_value1,aro_value1,...)
+     * @return mixed The same data format as inputted.
      */
     public function acl_check_array($aco_section_value, $aco_value, $aro_array) {
         /*
@@ -244,20 +241,20 @@ class Gacl {
     }
 
     /**
-    * The Main function that does the actual ACL lookup.
-        *
-    * @param string $aco_section_value The ACO section value
-    * @param string $aco_value The ACO value
-    * @param string $aro_section_value The ARO section value
-    * @param string $aro_value The ARO value
-    * @param string $axo_section_value The AXO section value (optional)
-    * @param string $axo_value The AXO value (optional)
-    * @param string $root_aro_group The value of the ARO group (optional)
-    * @param string $root_axo_group The value of the AXO group (optional)
-    * @param bool $debug Debug the operation if true (optional)
-        * @param bool $return_all Option to return all applicable ACL's rather than just one. (optional) (Added by OpenEMR)
-    * @return array Returns as much information as possible about the ACL so other functions can trim it down and omit unwanted data.
-    */
+     * The Main function that does the actual ACL lookup.
+     *
+     * @param string $aco_section_value The ACO section value
+     * @param string $aco_value The ACO value
+     * @param string $aro_section_value The ARO section value
+     * @param string $aro_value The ARO value
+     * @param string $axo_section_value The AXO section value (optional)
+     * @param string $axo_value The AXO value (optional)
+     * @param string $root_aro_group The value of the ARO group (optional)
+     * @param string $root_axo_group The value of the AXO group (optional)
+     * @param bool $debug Debug the operation if true (optional)
+     * @param bool $return_all Option to return all applicable ACL's rather than just one. (optional) (Added by OpenEMR)
+     * @return array Returns as much information as possible about the ACL so other functions can trim it down and omit unwanted data.
+     */
     public function acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value=NULL, $axo_value=NULL, $root_aro_group=NULL, $root_axo_group=NULL, $debug=NULL, $return_all=FALSE) {
 
         $retarr = FALSE;
@@ -328,8 +325,8 @@ class Gacl {
 					LEFT JOIN	'. $this->_db_table_prefix .'axo_groups xg ON xg.id=axg.group_id';
         }
 
-            //Move the below line to the LEFT JOIN above for PostgreSQL's sake.
-            //AND   ac.acl_id=a.id
+            // Move the below line to the LEFT JOIN above for PostgreSQL's sake.
+            // AND   ac.acl_id=a.id
             $query .= '
 					WHERE		a.enabled=1
 						AND		(ac.section_value='. $this->db->Quote($aco_section_value) .' AND ac.value='. $this->db->Quote($aco_value) .')';
@@ -479,12 +476,13 @@ class Gacl {
     }
 
     /**
-    * Grabs all groups mapped to an ARO. You can also specify a root_group for subtree'ing.
-    * @param string $section_value The section value or the ARO or ACO
-    * @param string $value The value of the ARO or ACO
-    * @param int $root_group The group id of the group to start at (optional)
-    * @param string $group_type The type of group, either ARO or AXO (optional)
-    */
+     * Grabs all groups mapped to an ARO. You can also specify a root_group for subtree'ing.
+     *
+     * @param string $section_value The section value or the ARO or ACO
+     * @param string $value The value of the ARO or ACO
+     * @param int $root_group The group id of the group to start at (optional)
+     * @param string $group_type The type of group, either ARO or AXO (optional)
+     */
     public function acl_get_groups($section_value, $value, $root_group=NULL, $group_type='ARO') {
 
         switch (strtolower(is_scalar($group_type) ? (string) $group_type : '')) {
@@ -502,7 +500,7 @@ class Gacl {
                 break;
         }
 
-        //$profiler->startTimer( "acl_get_groups()");
+        // $profiler->startTimer( "acl_get_groups()");
 
             // Make sure we get the groups
             $query = '
@@ -531,8 +529,8 @@ class Gacl {
              * Useful for sites like sourceforge where you may separate groups by "project".
              */
         if ( $root_group != '') {
-            //It is important to note the below line modifies the tables being selected.
-            //This is the reason for the WHERE variable.
+            // It is important to note the below line modifies the tables being selected.
+            // This is the reason for the WHERE variable.
             $query .= ','. $group_table .' g3';
 
             $where .= '
@@ -555,7 +553,7 @@ class Gacl {
 
             $retarr = [];
 
-            //Unbuffered query?
+            // Unbuffered query?
         while (!$rs->EOF) {
             $retarr[] = reset($rs->fields);
             $rs->MoveNext();

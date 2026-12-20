@@ -4,7 +4,7 @@
 var dwv = dwv || {};
 // external
 var i18next = i18next || {};
-var i18nextXHRBackend = i18nextXHRBackend || {};
+var i18nextHttpBackend = i18nextHttpBackend || {};
 var i18nextBrowserLanguageDetector = i18nextBrowserLanguageDetector || {};
 
 // This is mainly a wrapper around the i18next object.
@@ -19,7 +19,7 @@ dwv.i18nLocalesPath = null;
  *   gets the language from the browser.
  * @param {String} localesPath Path to the locales directory.
  * @external i18next
- * @external i18nextXHRBackend
+ * @external i18nextHttpBackend
  * @external i18nextBrowserLanguageDetector
  */
 dwv.i18nInitialise = function (language, localesPath)
@@ -35,8 +35,8 @@ dwv.i18nInitialise = function (language, localesPath)
         load: "languageOnly",
         backend: { loadPath: lpath + "/locales/{{lng}}/{{ns}}.json" }
     };
-    // use the XHR backend to get translation files
-    var i18n = i18next.use(i18nextXHRBackend);
+    // use the HTTP backend to get translation files
+    var i18n = i18next.use(i18nextHttpBackend);
     // use browser language or the specified one
     if (lng === "auto") {
         i18n.use(i18nextBrowserLanguageDetector);

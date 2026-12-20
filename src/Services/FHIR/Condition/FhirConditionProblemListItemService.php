@@ -53,7 +53,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
 
     const USCDI_PROFILE = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition-problems-health-concerns";
 
-    private $conditionService;
+    private ConditionService $conditionService;
 
     /**
      * AI Generated
@@ -110,7 +110,6 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
      * This handles problem list items and health concerns (NOT linked to specific encounters)
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -205,9 +204,6 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
         return $results;
     }
 
-    /**
-     * Compute verification status
-     */
     private function computeVerificationStatus($dataRecord): string
     {
         if (!empty($dataRecord['verification'])) {
@@ -247,9 +243,9 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
 
         if ($encode) {
             return json_encode($conditionResource);
-        } else {
-            return $conditionResource;
         }
+
+        return $conditionResource;
     }
     // end AI Generated
 
@@ -262,6 +258,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -270,8 +267,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
         $profileSets = [];
         $profileSets[] = $this->getProfileForVersions(self::USCGI_PROFILE_URI_3_1_1, ['', '3.1.1']);
         $profileSets[] = $this->getProfileForVersions(self::USCGI_PROFILE_PROBLEMS_HEALTH_CONCERNS_URI, $this->getSupportedVersions());
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 
 

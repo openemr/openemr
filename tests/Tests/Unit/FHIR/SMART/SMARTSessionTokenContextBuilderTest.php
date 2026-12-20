@@ -20,7 +20,7 @@ use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class SMARTSessionTokenContextBuilderTest extends TestCase
+final class SMARTSessionTokenContextBuilderTest extends TestCase
 {
     public function testExistingAppointmentContextIsUnchanged(): void
     {

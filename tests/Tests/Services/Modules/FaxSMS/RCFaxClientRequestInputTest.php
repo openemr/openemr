@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Services\Modules\FaxSMS;
 use Composer\Autoload\ClassLoader;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -479,7 +480,7 @@ final class RCFaxClientRequestInputTest extends TestCase
             ->getMock();
         $client->method('authenticate')->willReturn(1);
         $client->credentials = [];
-        $this->initialize($client, 'request', Request::create($uri, 'POST', $post));
+        (new \ReflectionProperty(AppDispatch::class, 'request'))->setValue($client, Request::create($uri, 'POST', $post));
         $this->initialize($client, 'platform', $platform ?? $this->createMock(Platform::class));
         $this->initialize($client, 'logger', $logger ?? $this->createStub(LoggerInterface::class));
         return $client;

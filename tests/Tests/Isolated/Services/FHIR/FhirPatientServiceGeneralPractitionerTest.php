@@ -23,7 +23,7 @@ use OpenEMR\Services\FHIR\FhirPatientService;
 use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\TestCase;
 
-class FhirPatientServiceGeneralPractitionerTest extends TestCase
+final class FhirPatientServiceGeneralPractitionerTest extends TestCase
 {
     private const PRACTITIONER_UUID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
     private const ORGANIZATION_UUID = 'ffffffff-bbbb-cccc-dddd-eeeeeeeeeeee';

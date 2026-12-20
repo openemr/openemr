@@ -27,8 +27,6 @@ use OpenEMR\Validators\ProcessingResult;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Condition Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786gmail.com>
@@ -46,10 +44,7 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
     use MappedServiceCodeTrait;
     use SystemLoggerAwareTrait;
 
-    /**
-     * @var ConditionService
-     */
-    private $conditionService;
+    private ConditionService $conditionService;
 
     private FhirConditionProblemListItemService $problemListItemService;
 
@@ -328,6 +323,7 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -337,8 +333,7 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
         $profileSets[] = $this->getProfileForVersions(FhirConditionProblemListItemService::USCGI_PROFILE_URI_3_1_1, ['', '3.1.1']);
         $profileSets[] = $this->getProfileForVersions(FhirConditionEncounterDiagnosisService::USCGI_PROFILE_ENCOUNTER_DIAGNOSIS_URI, $this->getSupportedVersions());
         $profileSets[] = $this->getProfileForVersions(FhirConditionProblemListItemService::USCGI_PROFILE_PROBLEMS_HEALTH_CONCERNS_URI, $this->getSupportedVersions());
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 
     protected function getSupportedVersions(): array
