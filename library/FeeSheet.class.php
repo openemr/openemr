@@ -34,6 +34,7 @@ require_once(__DIR__ . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetBillingLine;
+use OpenEMR\Billing\FeeSheetPayer;
 use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Billing\NoChargeLine;
 use OpenEMR\Billing\ServiceCategory;
@@ -106,9 +107,6 @@ class FeeSheet
 
         $this->pid = $pid;
         $this->encounter = $encounter;
-        // get provider field for pid's primary insurance from insurance_data to be added to billing row table as payer_id
-        $primary_insurance = getInsuranceData($this->pid);
-        $this->payer_id = $primary_insurance['provider'] ?? null;
 
         // IPPF doesn't want any payments to be made or displayed in the Fee Sheet.
         $this->ALLOW_COPAYS = empty(OEGlobalsBag::getInstance()->get('ippf_specific'));
@@ -130,15 +128,9 @@ class FeeSheet
           "LEFT JOIN facility AS fac ON fac.id = fe.facility_id " .
           "WHERE fe.pid = ? AND fe.encounter = ? LIMIT 1", [$this->pid, $this->encounter]);
         $this->visit_date    = substr((string) $visit_row['date'], 0, 10);
-        // The payer written to the billing rows is the primary policy in force on the date of the visit.
-        // The constructor lookup above takes the newest policy, which is wrong for a visit dated in the
-        // period of an older policy. Keep the newest policy only when none covers the visit date.
-        if ($this->visit_date !== '') {
-            $insuranceOnVisitDate = getInsuranceDataByDate($this->pid, $this->visit_date, 'primary', 'insd.provider');
-            if (is_array($insuranceOnVisitDate) && isset($insuranceOnVisitDate['provider']) && $insuranceOnVisitDate['provider'] !== '') {
-                $this->payer_id = $insuranceOnVisitDate['provider'];
-            }
-        }
+        // The payer written to the billing rows (billing.payer_id) is the primary policy in force on the date of the
+        // visit, null when there is none or the date can't be read. This is the rule the Billing Manager and the ledger use.
+        $this->payer_id = FeeSheetPayer::forVisit($this->pid, $this->visit_date);
         $this->provider_id   = $visit_row['provider_id'];
         if (empty($this->provider_id)) {
             $this->provider_id = $this->findProvider();
