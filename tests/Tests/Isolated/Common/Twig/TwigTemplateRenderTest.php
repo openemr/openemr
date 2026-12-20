@@ -338,6 +338,54 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/daily-schedule-empty.html',
         ];
 
+        // The Total Schedule window: two days, each provider's day under its date; a provider
+        // the user may choose but didn't is in the list, not selected.
+        $scheduleNextDay = new \DateTimeImmutable('2026-03-10');
+        $totalForm = [
+            'from' => '2026-03-09',
+            'to' => '2026-03-10',
+            'providers' => [7, 8],
+            'choices' => [7 => 'Pat Provider', 8 => 'Sam <Second>', 9 => 'Lee Later'],
+            'maxDays' => 31,
+        ];
+        yield 'calendar/schedule/total over two days' => [
+            'calendar/schedule/total.html.twig',
+            [
+                'webroot' => '/openemr',
+                'mayEdit' => false,
+                'problem' => null,
+                'maxAppointments' => 2000,
+                'form' => $totalForm,
+                'schedule' => (new ScheduleDataset($scheduleDay, $scheduleNextDay, [
+                    new ScheduleProviderDay($scheduleDay, 7, 'Pat Provider', [
+                        $scheduleAppointment(1, '2026-03-09 08:30', null, $schedulePatient(10, 'Doe'), 'Bring list'),
+                    ]),
+                    new ScheduleProviderDay($scheduleDay, 8, 'Sam <Second>', [
+                        new ScheduleVisitList(50, 'Home visits', new \DateTimeImmutable('2026-03-09 09:00'), new \DateTimeImmutable('2026-03-09 12:00'), [
+                            $scheduleAppointment(2, '2026-03-09 09:00', 1, $schedulePatient(20, 'Roe'), ''),
+                        ]),
+                    ]),
+                    new ScheduleProviderDay($scheduleNextDay, 7, 'Pat Provider', [
+                        $scheduleAppointment(4, '2026-03-10 13:15', null, $schedulePatient(30, 'Poe'), ''),
+                    ]),
+                ]))->toArray(true),
+            ],
+            $fixtureDir . '/total-schedule-two-days.html',
+        ];
+
+        yield 'calendar/schedule/total with too many days' => [
+            'calendar/schedule/total.html.twig',
+            [
+                'webroot' => '/openemr',
+                'mayEdit' => false,
+                'problem' => 'tooLong',
+                'maxAppointments' => 2000,
+                'form' => array_merge($totalForm, ['to' => '2026-06-30', 'providers' => []]),
+                'schedule' => null,
+            ],
+            $fixtureDir . '/total-schedule-too-long.html',
+        ];
+
         yield 'oauth2/ehr-launch-autosubmit' => [
             'oauth2/ehr-launch-autosubmit.html.twig',
             [
@@ -669,6 +717,7 @@ final class TwigTemplateRenderTest extends TestCase
             'calendar/default/views/day/ajax_template.html.twig',
             array_merge($screenCommon, [
                 'scheduleWindows' => true,
+                'totalSchedule'   => ['from' => '2026-03-09', 'to' => '2026-03-09', 'providers' => [7, 8]],
                 'viewtype'        => 'day',
                 'Date'            => '20260309',
                 'dayHeaderLabel'  => 'Monday March 9 2026',

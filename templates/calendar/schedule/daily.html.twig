@@ -33,90 +33,9 @@
     {{ setupHeader(['common', 'ibm-plex-sans']) }}
 {% endblock %}
 
-{# A category, status or comment: a button that opens its choices (or, for the comment, a text
-   box) in place when the user may change appointments, plain text otherwise. #}
-{% macro changeable(field, changeLabel, value, mayEdit) %}
-    {%- if mayEdit -%}
-        <button type="button" class="daily-schedule-change" data-oe-edit="{{ field|attr }}" aria-label="{{ changeLabel|attr }}: {{ value|attr }}">
-            <span>{{ value|text }}</span><i class="fa fa-pen" aria-hidden="true"></i>
-        </button>
-    {%- else -%}
-        {{ value|text }}
-    {%- endif -%}
-{% endmacro %}
-
-{# listId: the Visit List block's pc_eid for a patient on a list, else null. A patient with an
-   Order # can be dragged to another place on its list. #}
-{% macro patientGroup(appointment, listId, mayEdit) %}
-    {% import _self as schedule %}
-    {% set patient = appointment.patient %}
-    {% set details = patient.details %}
-    {% set onList = listId is not null %}
-    {% set draggable = onList and mayEdit and appointment.order is not null %}
-    <tbody class="daily-schedule-patient-group" data-oe-appointment="{{ appointment.eventId|attr }}" data-oe-date="{{ appointment.date|attr }}" data-oe-status-color="{{ appointment.status.color|attr }}"
-        {%- if draggable %} data-oe-drag="{{ listId|attr }}" data-oe-order="{{ appointment.order|attr }}"{% endif %}>
-        <tr>
-            <td class="daily-schedule-when">
-                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="{{ 'Open the appointment'|xla }}">
-                    {%- if onList -%}
-                        #{{ appointment.order is null ? '?' : appointment.order|text }}
-                    {%- else -%}
-                        {{ appointment.timeLabel|text }}
-                    {%- endif -%}
-                </button>
-            </td>
-            <td>
-                <div class="daily-schedule-name-line">
-                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="{{ patient.pid|attr }}" title="{{ 'Open the patient'|xla }}">{{ patient.name|text }}</button>
-                    {% if details is not null and details.age is not null %}
-                        <span class="daily-schedule-age">{{ '%s yo'|xl|format(details.age)|text }}</span>
-                    {% endif %}
-                </div>
-            </td>
-            <td>
-                {% if details is not null %}
-                    {{ [details.street, details.streetLine2]|filter(part => part != '')|join(', ')|text }}
-                {% endif %}
-            </td>
-            <td>
-                {% if details is not null and details.phoneCell != '' %}c: {{ details.phoneCell|text }}{% endif %}
-            </td>
-            <td>{{ schedule.changeable('category', 'Change category'|xl, appointment.category, mayEdit) }}</td>
-            <td>{{ schedule.changeable('status', 'Change status'|xl, appointment.status.title, mayEdit) }}</td>
-        </tr>
-        <tr>
-            <td></td>
-            <td>{{ appointment.followupInterval|default('')|text }}</td>
-            <td>
-                {% if details is not null %}
-                    {{ [details.city, details.state]|filter(part => part != '')|join(', ')|text }} {{ details.postalCode|text }}
-                {% endif %}
-            </td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-        <tr>
-            <td></td>
-            <td>
-                {% if details is not null %}
-                    {{ [details.dob is null ? '' : details.dob|shortDate, details.ssn]|filter(part => part != '')|join(', ')|text }}
-                {% endif %}
-            </td>
-            <td>
-                {% if details is not null and (details.insuranceName != '' or details.insuranceId != '') %}
-                    {{ details.insuranceName|text }}: {{ details.insuranceId|text }}
-                {% endif %}
-            </td>
-            <td class="daily-schedule-comment">{{ schedule.changeable('comment', 'Change comment'|xl, appointment.comment, mayEdit) }}</td>
-            <td></td>
-            <td></td>
-        </tr>
-    </tbody>
-{% endmacro %}
+{% import "calendar/schedule/_schedule_macros.html.twig" as macros %}
 
 {% block content %}
-{% set columns = 6 %}
 <div class="container-fluid daily-schedule" data-oe-schedule data-webroot="{{ webroot|attr }}"
     data-text-refused="{{ 'This appointment can\'t be changed here. Open it to change it.'|xla }}"
     data-text-failed="{{ 'The change was not saved. The schedule will now reload.'|xla }}"
@@ -142,40 +61,7 @@
                     <span class="daily-schedule-date">{{ day.date|shortDate|text }}</span>
                 </div>
             </div>
-            {% if provider.items is empty %}
-                <p>{{ 'No appointments.'|xlt }}</p>
-            {% else %}
-                <table class="daily-schedule-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ 'Time'|xlt }}</th>
-                            <th scope="col">{{ 'Patient'|xlt }}</th>
-                            <th scope="col">{{ 'Address'|xlt }}</th>
-                            <th scope="col">{{ 'Phone'|xlt }}</th>
-                            <th scope="col">{{ 'Category'|xlt }}</th>
-                            <th scope="col">{{ 'Status'|xlt }}</th>
-                        </tr>
-                    </thead>
-                    {% for item in provider.items %}
-                        {% if item.type == 'visitList' %}
-                            {% set visitList = item.visitList %}
-                            <tbody class="daily-schedule-visit-list-heading">
-                                <tr>
-                                    <th scope="rowgroup" colspan="{{ columns|attr }}">
-                                        {{ visitList.title|text }} · {{ visitList.startLabel|text }}–{{ visitList.endLabel|text }} ·
-                                        {% if visitList.appointments|length == 1 %}{{ '1 patient'|xlt }}{% else %}{{ '%s patients'|xl|format(visitList.appointments|length)|text }}{% endif %}
-                                    </th>
-                                </tr>
-                            </tbody>
-                            {% for appointment in visitList.appointments %}
-                                {{ _self.patientGroup(appointment, visitList.eventId, mayEdit) }}
-                            {% endfor %}
-                        {% else %}
-                            {{ _self.patientGroup(item.appointment, null, mayEdit) }}
-                        {% endif %}
-                    {% endfor %}
-                </table>
-            {% endif %}
+            {{ macros.providerTable(provider, mayEdit) }}
         {% endfor %}
     {% endfor %}
 </div>

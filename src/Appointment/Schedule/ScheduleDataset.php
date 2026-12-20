@@ -54,6 +54,22 @@ final readonly class ScheduleDataset
     }
 
     /**
+     * The same schedule without the provider days that have no patient appointments (a Visit
+     * List with no patients on it counts as none), for a window that lists only busy days.
+     */
+    public function withoutEmptyDays(): self
+    {
+        return new self(
+            $this->from,
+            $this->to,
+            array_values(array_filter(
+                $this->providerDays,
+                static fn(ScheduleProviderDay $providerDay): bool => $providerDay->appointmentCount() > 0
+            )),
+        );
+    }
+
+    /**
      * @return ScheduleData
      */
     public function toArray(bool $twelveHourTime): array

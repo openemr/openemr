@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
+use OpenEMR\Appointment\Schedule\TotalScheduleLink;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\Month;
 use OpenEMR\Common\Database\QueryUtils;
@@ -787,6 +788,9 @@ function postcalendar_userapi_buildView($args): string
         $renderData['twelveHourTimes'] = $isTwelveHourFormat;
         // The day view's Daily Schedule buttons (UI/UX Enhancements > Schedule Windows).
         $renderData['scheduleWindows'] = OEGlobalsBag::getInstance()->getBoolean(DailyScheduleController::SWITCH_GLOBAL);
+        // The header's Total Schedule button: the dates and providers in view.
+        $renderData['totalSchedule'] = $renderData['scheduleWindows']
+            ? TotalScheduleLink::forCalendarView($viewtype, $starting_date, $ending_date, $providersList) : null;
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the

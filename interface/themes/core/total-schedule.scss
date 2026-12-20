@@ -1,0 +1,82 @@
+/**
+ * Total Schedule window (templates/calendar/schedule/total.html.twig)
+ *
+ * Builds on the Daily Schedule's styles (the page carries both classes): a title and range at
+ * the top, the date and provider form under it, a heading per day and a smaller one per
+ * provider, and a printed page in portrait, each day starting on its own page.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+.total-schedule {
+  .total-schedule-top {
+    align-items: baseline;
+    display: flex;
+    justify-content: space-between;
+    margin: 0.75rem 0 0.5rem;
+  }
+
+  .total-schedule-title {
+    display: inline;
+    font-size: 1.25rem;
+    font-weight: $font-weight-bold;
+    margin: 0 0.75rem 0 0;
+  }
+
+  .total-schedule-form {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin-bottom: 0.5rem;
+
+    .form-group {
+      margin-bottom: 0.5rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      margin-bottom: 0.125rem;
+    }
+
+    select[multiple] {
+      min-width: 14rem;
+    }
+  }
+
+  .total-schedule-day + .total-schedule-day {
+    margin-top: 1.5rem;
+  }
+
+  .total-schedule-day-heading {
+    border-bottom: 1px solid var(--gray300, #{$gray-300});
+    font-size: 1.125rem;
+    font-weight: $font-weight-bold;
+    margin: 0.75rem 0 0;
+    padding-bottom: 0.25rem;
+  }
+}
+
+@page total-schedule {
+  size: portrait;
+}
+
+@media print {
+  .daily-schedule.total-schedule {
+    page: total-schedule;
+
+    .total-schedule-day + .total-schedule-day {
+      break-before: page;
+      margin-top: 0;
+    }
+
+    .daily-schedule-heading {
+      break-after: avoid;
+    }
+  }
+}

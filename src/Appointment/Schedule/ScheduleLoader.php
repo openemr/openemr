@@ -168,12 +168,47 @@ final readonly class ScheduleLoader
     }
 
     /**
+     * Every provider the calendar would offer this user, by ID, by last name then first name:
+     * the choices of a schedule window's provider list.
+     *
+     * @return array<int, string>
+     */
+    public function calendarProviders(): array
+    {
+        $rows = ($this->fetchRecords)(
+            <<<'SQL'
+                SELECT `id`
+                FROM `users`
+                WHERE `active` = 1 AND `authorized` = 1 AND `calendar` = 1
+                ORDER BY `lname`, `fname`, `id`
+                SQL,
+            []
+        );
+        $ids = [];
+        foreach ($rows as $row) {
+            $id = self::positiveInt($row['id'] ?? null);
+            if ($id !== null) {
+                $ids[] = $id;
+            }
+        }
+        return $this->providers($ids);
+    }
+
+    /**
      * @param array<int, string> $providers names by ID, as providers() returns them
      * @param bool $withPatientDetails whether to read each patient's date of birth, address and
      *        phones (the user may read demographics)
+     * @param bool $withNextAppointments whether to find each patient's next appointment after
+     *        the range (a range of more than one day leaves it out: an appointment early in the
+     *        range would show one after the range, not its own next one)
      */
-    public function load(DateTimeImmutable $from, DateTimeImmutable $to, array $providers, bool $withPatientDetails): ScheduleDataset
-    {
+    public function load(
+        DateTimeImmutable $from,
+        DateTimeImmutable $to,
+        array $providers,
+        bool $withPatientDetails,
+        bool $withNextAppointments = true,
+    ): ScheduleDataset {
         $fromYmd = $from->format('Y-m-d');
         $toYmd = $to->format('Y-m-d');
         if ($toYmd < $fromYmd) {
@@ -207,7 +242,7 @@ final readonly class ScheduleLoader
             $events,
             $this->visitLists->forDates($from, $to, $providerIds),
             $this->patients($patientIds, $from, $withPatientDetails),
-            $this->nextAppointments($patientIds, $to),
+            $withNextAppointments ? $this->nextAppointments($patientIds, $to) : [],
             $this->statuses(),
             $this->translateCategory,
         );

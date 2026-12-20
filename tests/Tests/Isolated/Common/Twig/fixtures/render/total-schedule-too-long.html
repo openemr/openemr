@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <!-- setupHeader stub -->
+
+    <title>Total Schedule</title>
+</head>
+<body>
+        <div id="container_div" class="container-fluid">
+                <div class="container-fluid daily-schedule total-schedule" data-oe-schedule data-webroot="/openemr"
+    data-text-refused="This appointment can`t be changed here. Open it to change it."
+    data-text-failed="The change was not saved. The schedule will now reload."
+    data-text-anyway="Save it anyway?"
+    data-text-too-long="The comment is too long.">
+    <div class="total-schedule-top">
+        <div>
+            <h1 class="total-schedule-title">Total Schedule</h1>
+                    </div>
+        <div class="daily-schedule-date-corner">
+            <button type="button" class="btn btn-secondary btn-sm d-print-none daily-schedule-print" data-oe-print>
+                <i class="fa fa-print" aria-hidden="true"></i> Print
+            </button>
+                    </div>
+    </div>
+
+    <form method="get" class="total-schedule-form d-print-none">
+        <div class="form-group">
+            <label for="total-schedule-from">From</label>
+            <input type="date" id="total-schedule-from" name="from" class="form-control form-control-sm" value="2026-03-09" required>
+        </div>
+        <div class="form-group">
+            <label for="total-schedule-to">To</label>
+            <input type="date" id="total-schedule-to" name="to" class="form-control form-control-sm" value="2026-06-30" required>
+        </div>
+        <div class="form-group">
+            <label for="total-schedule-providers">Providers</label>
+            <select id="total-schedule-providers" name="provider[]" class="form-control form-control-sm" multiple size="3">
+                                    <option value="7">Pat Provider</option>
+                                    <option value="8">Sam &lt;Second&gt;</option>
+                                    <option value="9">Lee Later</option>
+                            </select>
+        </div>
+        <div class="form-group">
+            <button type="submit" class="btn btn-primary btn-sm">Show</button>
+            <small class="form-text text-muted">Up to 31 days at once.</small>
+        </div>
+    </form>
+
+            <div class="alert alert-warning" role="alert">
+                            Choose 31 days or fewer.
+                    </div>
+    </div>
+<script type="module" src="/openemr/public/js/calendar-schedule/daily-schedule.js?v=82"></script>
+                            </div>
+</body>
+</html>

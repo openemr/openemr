@@ -70,6 +70,30 @@ final class ScheduleDatasetTest extends TestCase
         self::assertSame(1, $data['days'][0]['providers'][0]['appointmentCount']);
     }
 
+    public function testWithoutEmptyDaysKeepsOnlyDaysWithPatients(): void
+    {
+        $monday = new DateTimeImmutable('2026-03-09');
+        $tuesday = new DateTimeImmutable('2026-03-10');
+        $emptyList = new ScheduleVisitList(50, 'Home visits', new DateTimeImmutable('2026-03-10 09:00'), new DateTimeImmutable('2026-03-10 12:00'), []);
+        $dataset = new ScheduleDataset($monday, $tuesday, [
+            new ScheduleProviderDay($monday, 7, 'Pat Provider', [self::appointment(1, '2026-03-09 08:00')]),
+            new ScheduleProviderDay($monday, 8, 'Sam Provider', []),
+            new ScheduleProviderDay($tuesday, 7, 'Pat Provider', [$emptyList]),
+            new ScheduleProviderDay($tuesday, 8, 'Sam Provider', [self::appointment(2, '2026-03-10 08:00')]),
+        ]);
+
+        $busy = $dataset->withoutEmptyDays();
+
+        self::assertSame($monday, $busy->from);
+        self::assertSame($tuesday, $busy->to);
+        self::assertSame([[7, '2026-03-09'], [8, '2026-03-10']], array_map(
+            static fn(ScheduleProviderDay $day): array => [$day->providerId, $day->date->format('Y-m-d')],
+            $busy->providerDays
+        ));
+        self::assertSame(2, $busy->appointmentCount());
+        self::assertCount(4, $dataset->providerDays);
+    }
+
     public function testAnAppointmentAndItsPatient(): void
     {
         $details = new SchedulePatientDetails(

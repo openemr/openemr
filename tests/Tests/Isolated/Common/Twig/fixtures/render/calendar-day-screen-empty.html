@@ -183,6 +183,23 @@
   }
  }
 
+ // The Total Schedule of the dates (Y-m-d) and providers (IDs, comma-separated) in view, in a
+ // tab of its own.
+ function openTotalSchedule(from, to, providers) {
+  var params = new URLSearchParams({from: from, to: to});
+  providers.split(',').filter(Boolean).forEach(function (id) {
+   params.append('provider[]', id);
+  });
+  var url = pcWebroot + '/interface/main/calendar/total_schedule.php?' + params;
+  if (typeof top.navigateTab === 'function') {
+   top.navigateTab(url, 'tsch', function () {
+    top.activateTabByName('tsch', true);
+   });
+  } else {
+   window.open(url, '_blank');
+  }
+ }
+
  function goGid(gid) {
   top.restoreSession();
   const params = new URLSearchParams({method: 'groupDetails', group_id: gid, csrf_token_form: top.csrf_token_js});
@@ -247,6 +264,9 @@
           $(this).toggleClass("tdDatePickerHighlightCurrent");
         });
         $("#printview").click(function() { PrintView(this); });
+        $("#totalscheduleview").on("click", function() {
+            openTotalSchedule(String($(this).data("from")), String($(this).data("to")), String($(this).data("providers")));
+        });
         pcBindCalendar(document);
         $(".tdMonthName-small").click(function() {
             dpCal = $("#datePicker > table");

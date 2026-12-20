@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 require_once('../../globals.php');
 
+use OpenEMR\Appointment\Schedule\ScheduleFacilityLimit;
 use OpenEMR\Appointment\Schedule\ScheduleLoader;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
@@ -27,14 +28,12 @@ use OpenEMR\Controllers\Interface\Calendar\DailyScheduleController;
 use OpenEMR\Core\OEGlobalsBag;
 
 $globals = OEGlobalsBag::getInstance();
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
-$userId = $session->get('authUserID');
-$userId = is_int($userId) ? $userId : (is_string($userId) && ctype_digit($userId) ? (int) $userId : 0);
-// Only the providers the calendar would offer: its own facility rule (index.php).
-$limitFacilities = !in_array($session->get('userauthorized'), [1, '1'], true)
-    && $globals->getBoolean('restrict_user_facility');
 (new DailyScheduleController(
-    new ScheduleLoader(facilityUserId: $limitFacilities ? $userId : null),
+    // Only the providers the calendar would offer: its own facility rule.
+    new ScheduleLoader(facilityUserId: ScheduleFacilityLimit::userId(
+        SessionWrapperFactory::getInstance()->getActiveSession(),
+        $globals->getBoolean('restrict_user_facility'),
+    )),
     ServiceContainer::getTwig(),
     $globals->getBoolean(DailyScheduleController::SWITCH_GLOBAL),
     AclMain::aclCheckCore('patients', 'appt'),

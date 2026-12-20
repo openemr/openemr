@@ -166,6 +166,43 @@ final class ScheduleLoaderTest extends TestCase
         self::assertCount(2, $this->eventCalls);
     }
 
+    public function testEveryProviderTheCalendarOffersInTheDatabasesOrder(): void
+    {
+        $loader = $this->loader();
+
+        self::assertSame([8 => 'Sam Second', 7 => 'Pat First'], $loader->calendarProviders());
+        self::assertStringContainsString('ORDER BY `lname`, `fname`', $this->queries[0][0]);
+        self::assertSame([8, 7], $this->queries[1][1]);
+    }
+
+    public function testCalendarProvidersFollowTheFacilityRule(): void
+    {
+        self::assertSame([7 => 'Pat First'], $this->loader(42)->calendarProviders());
+    }
+
+    public function testARangeLeavesOutNextAppointmentsWhenAsked(): void
+    {
+        $this->events = [self::event(1, '2026-03-09', '08:00:00'), self::event(2, '2026-03-10', '08:00:00')];
+        $this->nextEvents = [self::event(4, '2026-04-01', '10:00:00')];
+
+        $dataset = $this->loader()->load(
+            new DateTimeImmutable('2026-03-09'),
+            new DateTimeImmutable('2026-03-10'),
+            [7 => 'Pat First'],
+            true,
+            withNextAppointments: false,
+        );
+
+        self::assertSame(2, $dataset->appointmentCount());
+        self::assertCount(1, $this->eventCalls);
+        foreach ($dataset->providerDays as $providerDay) {
+            foreach ($providerDay->items as $item) {
+                self::assertInstanceOf(ScheduleAppointment::class, $item);
+                self::assertNull($item->nextAppointment);
+            }
+        }
+    }
+
     public function testNoDetailsWhenTheUserMayNotReadDemographics(): void
     {
         $this->events = [self::event(1, '2026-03-09', '08:00:00')];
