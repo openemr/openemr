@@ -89,6 +89,7 @@ use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\ORDataObject\Person;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\SpelledNumber;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FHIR\Enum\FHIRMedicationIntentEnum;
 use OpenEMR\Services\ListService;
@@ -191,44 +192,6 @@ class Prescription extends ORDataObject
             return (string) $value;
         }
         return '';
-    }
-
-    /**
-     * Spell out a number in capital English words, such as THIRTY for 30.
-     *
-     * Returns an empty string for a value that is not a number.
-     */
-    private static function spellOut(int|string $number): string
-    {
-        $value = is_int($number) ? $number : self::parseQuantity($number);
-        if ($value === null) {
-            return '';
-        }
-        $words = (new NumberFormatter('en_US', NumberFormatter::SPELLOUT))->format($value);
-        if ($words === false) {
-            throw new RuntimeException('Failed to spell out a number');
-        }
-        return strtoupper($words);
-    }
-
-    /**
-     * Parse a stored quantity such as "30", "1,000" or "2.5" into a number.
-     *
-     * Whole numbers stay integers so large values are not rounded through a
-     * float. Returns null for a value that is not a number.
-     */
-    private static function parseQuantity(string $quantity): int|float|null
-    {
-        if (filter_var($quantity, FILTER_VALIDATE_FLOAT, FILTER_FLAG_ALLOW_THOUSAND) === false) {
-            return null;
-        }
-        $plain = str_replace(',', '', trim($quantity));
-        $integer = filter_var($plain, FILTER_VALIDATE_INT);
-        if ($integer !== false) {
-            return $integer;
-        }
-        $float = filter_var($plain, FILTER_VALIDATE_FLOAT);
-        return $float === false ? null : $float;
     }
 
     /**
@@ -1171,11 +1134,11 @@ class Prescription extends ORDataObject
         }
 
         if ($this->quantity !== '') {
-            $string .= "Disp: " . $this->quantity . " (" . self::spellOut($this->quantity) . ")" . "\n";
+            $string .= "Disp: " . $this->quantity . " (" . SpelledNumber::spellOut($this->quantity) . ")" . "\n";
         }
 
         $string .= "\n";
-        $string .= "Refills: " . $this->refills . " (" . self::spellOut($this->refills) . "), Per Refill Disp: " . $this->per_refill . " (" . self::spellOut($this->per_refill) . ")" . "\n";
+        $string .= "Refills: " . $this->refills . " (" . SpelledNumber::spellOut($this->refills) . "), Per Refill Disp: " . $this->per_refill . " (" . SpelledNumber::spellOut($this->per_refill) . ")" . "\n";
         $string .= $this->substitute_array[$this->substitute] . "\n";
         $string .= "\n";
 
