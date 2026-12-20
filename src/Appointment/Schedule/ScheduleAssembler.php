@@ -154,7 +154,9 @@ final readonly class ScheduleAssembler
         foreach ($list->entries as $entry) {
             $key = $entry->eventId . '|' . $block->date();
             $found = $appointments[$key] ?? null;
-            if ($found === null) {
+            // An appointment moved to another provider between the two reads stays with the
+            // provider the appointment read found it under.
+            if ($found === null || $found['providerId'] !== $block->providerId) {
                 continue;
             }
             unset($appointments[$key]);

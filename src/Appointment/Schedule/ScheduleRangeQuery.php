@@ -71,7 +71,7 @@ final readonly class ScheduleRangeQuery
             return ScheduleRangeProblem::NotUnderstood;
         }
         // Nothing asked: the default days ending today. One end asked: the default days from or to it.
-        $to ??= $from === null ? $today->setTime(0, 0) : $from->add($span);
+        $to ??= $from?->add($span) ?? $today->setTime(0, 0);
         $from ??= $to->sub($span);
         $providerIds = self::providerIds($query->all()['provider'] ?? []);
         if ($providerIds === null) {

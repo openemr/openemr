@@ -292,7 +292,10 @@ export function setUpVisitListDrag(root, ctx) {
         root.querySelectorAll('.' + marks.join(', .')).forEach((group) => group.classList.remove(...marks));
     };
     const placeOn = (group) => {
-        if (!dragged || group === dragged || group.dataset.oeDrag !== dragged.dataset.oeDrag) {
+        // The same list on the same date: a repeating Visit List block keeps its event ID on every
+        // date, and the endpoint can only renumber the dragged appointment's own date.
+        if (!dragged || group === dragged || group.dataset.oeDrag !== dragged.dataset.oeDrag
+            || group.dataset.oeDate !== dragged.dataset.oeDate) {
             return null;
         }
         return dropPlace(Number(dragged.dataset.oeOrder), Number(group.dataset.oeOrder));

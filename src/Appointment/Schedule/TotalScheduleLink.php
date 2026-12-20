@@ -40,7 +40,12 @@ final class TotalScheduleLink
             return null;
         }
         if ($viewtype === 'month') {
-            $from = $to->modify('first day of this month');
+            // The month grid is padded with days of the months around it (up to six at each
+            // end, depending on the week's first day), so either end can be in another month.
+            // Its middle day is always in the month shown.
+            $middle = $from->modify('+' . intdiv((int) $from->diff($to)->days, 2) . ' days');
+            $from = $middle->modify('first day of this month');
+            $to = $middle->modify('last day of this month');
         }
         $providers = [];
         foreach ($providerRows as $row) {

@@ -322,4 +322,25 @@ describe('daily schedule', () => {
         expect(Object.fromEntries(win.fetch.mock.calls[0][1].body)).toMatchObject({ eid: '13', field: 'order', expect: '3', value: '1' });
         expect(win.location.reload).toHaveBeenCalled();
     });
+
+    test('a repeating Visit List takes drops only from its own date', () => {
+        document.body.innerHTML = `<div data-oe-schedule><table>
+            <tbody data-oe-appointment="11" data-oe-date="2026-03-09" data-oe-drag="100" data-oe-order="1"><tr><td>a</td></tr></tbody>
+            <tbody data-oe-appointment="12" data-oe-date="2026-03-10" data-oe-drag="100" data-oe-order="2"><tr><td>b</td></tr></tbody>
+        </table></div>`;
+        const win = { top: {}, fetch: jest.fn(), location: { reload: jest.fn() }, alert: jest.fn() };
+        const root = document.querySelector('[data-oe-schedule]');
+        setUpVisitListDrag(root, { win, webroot: '', text: { failed: 'f', anyway: 'a' } });
+        const [monday, tuesday] = root.querySelectorAll('tbody');
+        const fire = (target, type) => {
+            const event = new Event(type, { bubbles: true, cancelable: true });
+            target.dispatchEvent(event);
+            return event;
+        };
+
+        fire(monday, 'dragstart');
+        expect(fire(tuesday, 'dragover').defaultPrevented).toBe(false);
+        fire(tuesday, 'drop');
+        expect(win.fetch).not.toHaveBeenCalled();
+    });
 });

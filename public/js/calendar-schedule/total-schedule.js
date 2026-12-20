@@ -102,6 +102,9 @@ export function providerPicker(picker) {
         const selected = mode.value === 'selected';
         toggle.hidden = !selected;
         open(selected);
+        if (!selected) {
+            list.setCustomValidity('');
+        }
         if (selected) {
             // Coming from All, every name is chosen: start from none so a click picks one.
             if (list.selectedOptions.length === list.options.length) {
@@ -114,7 +117,10 @@ export function providerPicker(picker) {
         }
     });
     toggle.addEventListener('click', () => open(panel.hidden));
-    list.addEventListener('change', showCount);
+    list.addEventListener('change', () => {
+        list.setCustomValidity('');
+        showCount();
+    });
     picker.ownerDocument.addEventListener('mousedown', (event) => {
         if (!panel.hidden && event.target instanceof Node && !picker.contains(event.target)) {
             open(false);
@@ -127,12 +133,20 @@ export function providerPicker(picker) {
         }
     });
     if (mode.form) {
-        mode.form.addEventListener('submit', () => {
+        mode.form.addEventListener('submit', (event) => {
             // All sends no providers; the page then shows every one.
             if (mode.value === 'all') {
+                list.setCustomValidity('');
                 Array.from(list.options).forEach((option) => {
                     option.selected = false;
                 });
+            } else if (list.selectedOptions.length === 0) {
+                // Selected with no one chosen would also send no providers, and be read as All.
+                event.preventDefault();
+                open(true);
+                list.setCustomValidity(picker.dataset.textNoneSelected || '');
+                list.reportValidity();
+                list.focus();
             }
         });
     }

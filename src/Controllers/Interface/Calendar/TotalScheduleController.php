@@ -89,7 +89,8 @@ final readonly class TotalScheduleController
         $form = [
             'from' => InputString::of($request->query, 'from') ?? '',
             'to' => InputString::of($request->query, 'to') ?? '',
-            'providers' => [],
+            // Kept on a refused range, so correcting the dates doesn't turn a selection into All.
+            'providers' => self::askedProviders($request->query->all()['provider'] ?? [], $choices),
             'choices' => $choices,
             'presets' => ScheduleRangePreset::choices($today, $maxDays),
             'maxDays' => $maxDays,
@@ -122,6 +123,24 @@ final readonly class TotalScheduleController
             return $this->page($form, null, 'tooMany', Response::HTTP_OK);
         }
         return $this->page($form, $schedule->toArray($this->twelveHourTime), null, Response::HTTP_OK);
+    }
+
+    /**
+     * The providers asked for that the user may choose, in the order asked; none when none were
+     * asked (All). Anything else asked is left out.
+     *
+     * @param array<int, string> $choices
+     * @return list<int>
+     */
+    private static function askedProviders(mixed $asked, array $choices): array
+    {
+        $ids = [];
+        foreach (is_array($asked) ? $asked : [$asked] as $value) {
+            if (is_string($value) && ctype_digit($value) && isset($choices[(int) $value])) {
+                $ids[(int) $value] = (int) $value;
+            }
+        }
+        return array_values($ids);
     }
 
     /**

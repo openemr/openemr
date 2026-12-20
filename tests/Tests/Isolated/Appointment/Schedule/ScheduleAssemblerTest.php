@@ -284,6 +284,19 @@ final class ScheduleAssemblerTest extends TestCase
         self::assertNull($second->nextAppointment);
     }
 
+    public function testAVisitListTakesOnlyItsOwnProvidersAppointments(): void
+    {
+        // Moved to provider 8 between the appointment read and the Visit List read.
+        $dataset = self::assemble(
+            [self::event(50, '09:00:00', 'Home visits'), self::appointment(2, 20, '09:00:00', provider: 8)],
+            new VisitListSchedule([self::visitList(50, '09:00', '12:00', self::entry(2, 20, '09:00', 1))], []),
+        );
+
+        $list = $dataset->providerDays[0]->items[0];
+        self::assertInstanceOf(ScheduleVisitList::class, $list);
+        self::assertSame([], $list->appointments);
+    }
+
     public function testCommentsAreWithheldWithoutDemographicsAccess(): void
     {
         $dataset = self::assemble(

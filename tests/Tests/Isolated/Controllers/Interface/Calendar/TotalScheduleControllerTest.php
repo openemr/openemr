@@ -225,6 +225,14 @@ final class TotalScheduleControllerTest extends TestCase
         self::assertStringStartsWith('endsBeforeStart|', self::page($response));
     }
 
+    public function testARefusedRangeKeepsTheProvidersChosen(): void
+    {
+        $response = $this->show(['from' => '2026-03-09', 'to' => '2026-03-01', 'provider' => ['8', '99', '8']]);
+
+        // 99 isn't one the user may choose; the selection doesn't become All.
+        self::assertStringStartsWith('endsBeforeStart|2026-03-09|2026-03-01|8|', self::page($response));
+    }
+
     public function testTooManyAppointmentsShowsAProblem(): void
     {
         for ($eid = 1; $eid <= TotalScheduleController::MAX_APPOINTMENTS + 1; $eid++) {

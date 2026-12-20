@@ -28,7 +28,7 @@ function page() {
             </select>
             <input type="date" name="from" value="2026-12-01" data-oe-range="from">
             <input type="date" name="to" value="2026-12-02" data-oe-range="to">
-            <div data-oe-provider-picker>
+            <div data-oe-provider-picker data-text-none-selected="Choose one">
                 <select data-oe-provider-mode>
                     <option value="all">All</option>
                     <option value="selected" selected>Selected</option>
@@ -174,5 +174,25 @@ describe('total schedule form', () => {
         expect(document.querySelector('[data-oe-provider-toggle]').hidden).toBe(false);
         expect(document.querySelector('[data-oe-toggle-select]').selectedOptions.length).toBe(0);
         expect(document.querySelector('[data-oe-provider-count]').textContent).toBe('0');
+    });
+
+    test('Selected with no one chosen is not sent, since it would be read as All', () => {
+        page();
+        const form = document.querySelector('form');
+        const list = document.querySelector('[data-oe-toggle-select]');
+        list.querySelector('option[value="7"]').selected = false;
+
+        const event = new Event('submit', { cancelable: true });
+        form.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.querySelector('[data-oe-provider-list]').hidden).toBe(false);
+        expect(list.validationMessage).toBe('Choose one');
+
+        list.querySelector('option[value="8"]').selected = true;
+        list.dispatchEvent(new Event('change'));
+        expect(list.validationMessage).toBe('');
+        const again = new Event('submit', { cancelable: true });
+        form.dispatchEvent(again);
+        expect(again.defaultPrevented).toBe(false);
     });
 });
