@@ -252,26 +252,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../contrib/util/chart_review_pids.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
-    'count' => 130,
-    'path' => __DIR__ . '/../../contrib/util/dupecheck/index.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 32,
-    'path' => __DIR__ . '/../../contrib/util/dupecheck/index.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
-    'count' => 22,
-    'path' => __DIR__ . '/../../contrib/util/dupecheck/mergerecords.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 18,
-    'path' => __DIR__ . '/../../contrib/util/dupecheck/mergerecords.php',
-];
-$ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
     'count' => 5,
     'path' => __DIR__ . '/../../contrib/util/dupscore.cli.php',
@@ -5708,7 +5688,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 8,
+    'count' => 7,
     'path' => __DIR__ . '/../../library/sql.inc.php',
 ];
 $ignoreErrors[] = [

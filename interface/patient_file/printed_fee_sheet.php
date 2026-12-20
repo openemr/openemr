@@ -27,6 +27,7 @@ require_once($srcdir . "/appointments.inc.php");
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 
 $facilityService = new FacilityService();
@@ -216,12 +217,12 @@ if (empty($SBCODES)) {
         $lines -= $lines_this_page;
         array_splice($SBCODES, $lines_this_page * 3 + $page_start_index, 0, '*C|');
         array_splice($SBCODES, $lines_this_page * 2 + $page_start_index, 0, '*C|');
-        array_splice($SBCODES, $lines_this_page * 1 + $page_start_index, 0, '*C|');
+        array_splice($SBCODES, $lines_this_page + $page_start_index, 0, '*C|');
         $page_start_index += $lines_this_page * 3 + 3;
     }
 
     array_splice($SBCODES, $lines * 2 + $page_start_index, 0, '*C|');
-    array_splice($SBCODES, $lines * 1 + $page_start_index, 0, '*C|');
+    array_splice($SBCODES, $lines + $page_start_index, 0, '*C|');
 }
 
 $lheight = sprintf('%d', ($page_height - $header_height) / $lines_per_page);
@@ -379,7 +380,7 @@ foreach ($pid_list as $pid) {
         // Get the patient's name and chart number.
         $patdata = getPatientData($pid);
         // Get the referring providers info
-        $referDoc = getUserIDInfo($patdata['ref_providerID']);
+        $referDoc = UserSettingsService::getUserIDInfo($patdata['ref_providerID']);
     }
 
 // This tracks our position in the $SBCODES array.

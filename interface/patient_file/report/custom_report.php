@@ -37,6 +37,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -346,7 +347,7 @@ function getContent()
                         print "<h4>" . xlt('Patient Data') . ":</h4>";
                         // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
                         $result1 = getPatientData($pid);
-                        $result2 = getEmployerData($pid);
+                        $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
                         echo "   <div class='table-responsive'><table class='table'>\n";
                         display_layout_rows('DEM', $result1, $result2);
                         echo "   </table></div>\n";

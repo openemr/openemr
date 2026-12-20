@@ -17,8 +17,6 @@ namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaFactory;
 
 /**
- * Description of RuleCriteraFilterFactory
- *
  * @author aron
  */
 class RuleCriteriaFilterFactory extends RuleCriteriaFactory

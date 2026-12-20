@@ -15,8 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 /**
- * Description of RuleCriteriaDbModel
- *
  * @author aron
  */
 class RuleCriteriaDbView

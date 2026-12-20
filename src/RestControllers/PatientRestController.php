@@ -157,6 +157,7 @@ class PatientRestController
 
     /**
      * Process a HTTP POST request used to create a patient record.
+     *
      * @param $data - array of patient fields.
      * @return ResponseInterface 201/Created status code and the patient identifier if successful.
      */
@@ -228,6 +229,7 @@ class PatientRestController
 
     /**
      * Processes a HTTP PUT request used to update an existing patient record.
+     *
      * @param string $puuidString The patient uuid identifier in string format.
      * @param array<mixed> $data array of patient fields (full resource).
      * @return ResponseInterface 200/Ok status code and the patient resource.
@@ -273,6 +275,7 @@ class PatientRestController
 
     /**
      * Fetches a single patient resource by id.
+     *
      * @param $puuidString - The patient uuid identifier in string format.
      */
     #[OA\Get(
@@ -331,6 +334,7 @@ class PatientRestController
 
     /**
      * Returns patient resources which match an optional search criteria.
+     *
      * @param HttpRestRequest $request - The HTTP request object.
      * @param array $search - An array of search fields to filter the results.
      * @param SearchQueryConfig $config - The search query configuration object.

@@ -5,25 +5,13 @@
  *
  * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
  *
- * Copyright (C) 2013-2016 Rod Roark <rod@sunsetsystems.com>
- * Copyright (C) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
- * Copyright (C) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
- *
  * @package OpenEMR
  * @author  Rod Roark <rod@sunsetsystems.com>
  * @author  Jerry Padgett <sjpadgett@gmail.com>
  * @author  Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2013-2016 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -34,6 +22,8 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\EmployerService;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\Procedure\ResultsFileArchive;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
@@ -73,8 +63,7 @@ function parseZPS($segment): string
     $labdir = $zps[0]['lab_director'][0] . " " . $zps[0]['lab_director'][1] . ", " . $zps[0]['lab_director'][2];
     $address = $zps[0]['lab_address'][0] . "\n" . $zps[0]['lab_address'][2] . " " . $zps[0]['lab_address'][3] .
         " " . $zps[0]['lab_address'][4];
-    $r = $zps[0]['lab_name'] . "\n" . $address . "\n" . $zps[0]['lab_phone'] . "\n" . $labdir . "\n";
-    return $r;
+    return $zps[0]['lab_name'] . "\n" . $address . "\n" . $zps[0]['lab_phone'] . "\n" . $labdir . "\n";
 }
 
 /**
@@ -196,9 +185,8 @@ function rhl7Text($s, $allow_newlines = false)
     $s = str_replace('\\T\\', '&', $s);
     $s = str_replace('\\X0d\\', "\r", $s);
     $s = str_replace('\\E\\', '\\', $s);
-    $s = $allow_newlines ? str_replace('\\.br\\', "\n", $s) : str_replace('\\.br\\', '~', $s);
 
-    return $s;
+    return $allow_newlines ? str_replace('\\.br\\', "\n", $s) : str_replace('\\.br\\', '~', $s);
 }
 
 function rhl7DateTime($s): string
@@ -554,9 +542,8 @@ function lookupTestCode($labid, $procedure_code)
         "(procedure_type LIKE 'ord' OR procedure_type LIKE 'pro') AND " .
         "activity = 1 AND procedure_code = ? " .
         "LIMIT 1";
-    $res = sqlQuery($query, [$labid, $procedure_code]);
 
-    return $res;
+    return sqlQuery($query, [$labid, $procedure_code]);
 }
 
 // create encounter
@@ -564,7 +551,7 @@ function create_encounter($pid, $provider_id, $order_date, $lab_name)
 {
     global $orphanLog;
     $encounter = QueryUtils::generateId();
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "Auto Generated Lab Encounter",
         sqlInsert(
@@ -701,7 +688,7 @@ function create_skeleton_patient($patient_data): int
     $patient_data['pubpid'] ??= $ptid;
 
     updatePatientData($ptid, $patient_data, true);
-    updateEmployerData($ptid, $employer_data, true);
+    (new EmployerService())->updateEmployerData($ptid, $employer_data, true);
     newHistoryData($ptid);
     $tmp = "Pid: $ptid " . $patient_data['fname'] . ' ' . $patient_data['lname'] . ' ' . $patient_data['DOB'];
     $orphanLog .= "New Patient for $tmp created. ";
@@ -1277,7 +1264,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                         // If an encounter was identified then link the order to it.
                         $form_name = ($lab_npi > '' ? $lab_npi : "Auto Result") . "-" . $in_orderid;
                         if ($encounter_id && $in_orderid) {
-                            addForm($encounter_id, $form_name, $in_orderid, "procedure_order", $patient_id);
+                            (new FormService())->addForm($encounter_id, $form_name, $in_orderid, "procedure_order", $patient_id);
                         }
                         // create a note to provider about these actions
                         $txdate = rhl7DateTime($a[7]);
@@ -1677,7 +1664,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 function poll_hl7_results(&$info, $labs = 0): string
 {
     global $srcdir, $orphanLog, $lab_npi;
-    $labs = (int)$labs + 0;
+    $labs = (int)$labs;
     // echo "<!-- post: "; print_r($_POST); echo " -->\n"; // debugging
     // echo "<!-- in:   "; print_r($info); echo " -->\n"; // debugging
 

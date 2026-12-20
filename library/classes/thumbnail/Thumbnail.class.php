@@ -5,17 +5,6 @@
  *
  * version 1 - just for images.
  *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
  * @package OpenEMR
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
@@ -29,6 +18,7 @@ class Thumbnail
     public $thumbnail_type = 'jpg';
     /**
      * Enable to set max size of thumbnail
+     *
      * @param int $max_size
      */
     public function __construct($max_size = null)
@@ -44,6 +34,7 @@ class Thumbnail
 
     /**
      * Check if system could make thumbnail for current file.
+     *
      * @param string $file path to file
      * @return (boolean)
      */
@@ -59,6 +50,7 @@ class Thumbnail
 
     /**
      * Create thumbnail (calculate by the size at $this->max_size)
+     *
      * @param string|null $file path to file
      * @param string|null $content_file content of file (prevent to get content again)
      * @return resource|false resource of new file or false if failed.
@@ -113,24 +105,24 @@ class Thumbnail
 
     /**
      * Save the image to a file. Type is determined from the extension.
+     *
      * @param resource $resource_file file resource from create_thumbnail()
      * @param string $fileName file name (pull path with wanted name)
      * @param int $quality quality for 'jpeg' type
      * @return bool
      */
-    public function image_to_file($resource_file, $fileName, $quality = 80)
+    public function image_to_file($resource_file, $fileName, $quality = 80): bool
     {
         if (!$resource_file || file_exists($fileName)) {
             return false;
         }
 
-        $new_file = $this->create_file($resource_file, $fileName, $quality);
-
-        return $new_file;
+        return $this->create_file($resource_file, $fileName, $quality);
     }
 
     /**
      * Return content file. Type is determined from the extension.
+     *
      * @param resource $resource_file file resource from create_thumbnail()
      * @return string content file
      */

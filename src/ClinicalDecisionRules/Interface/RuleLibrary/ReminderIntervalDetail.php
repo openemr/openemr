@@ -19,8 +19,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalDetail
- *
  * @author aron
  */
 class ReminderIntervalDetail
@@ -37,8 +35,7 @@ class ReminderIntervalDetail
 
     public function display(): string
     {
-        $display = $this->intervalRange->lbl . ": "
+        return $this->intervalRange->lbl . ": "
             . $this->amount . " " . $this->timeUnit->lbl;
-        return $display;
     }
 }

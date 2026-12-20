@@ -21,32 +21,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\EdiHistory;
 
-/*
- * edih_x12file_class.php
- *
- * Copyright 2014 Kevin McCormick Longview, Texas
- *
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; version 3 or later.  You should have
- * received a copy of the GNU General Public License along with this program;
- * if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
- *  <http://opensource.org/licenses/gpl-license.php>
- *
- *
- * @link       https://www.open-emr.org
- * @author     Kevin McCormick
- * @package    OpenEMR
- * @subpackage ediHistory
- */
-
 /* ********* project notes =================
  * determine GET and POST array elements
  * process new files -- type and csv data values
@@ -548,9 +522,7 @@ class X12File
             $this->message[] = "edih_x12_delimiters: too few elements in ISA string";
             return $delim_ar;
         }
-
-        $delim_ar = ['t' => $dt, 'e' => $de, 's' => $ds, 'r' => $dr];
-        return $delim_ar;
+        return ['t' => $dt, 'e' => $de, 's' => $ds, 'r' => $dr];
     }
 
     /**
@@ -1312,6 +1284,7 @@ class X12File
      * The return value will be an array of one or more segments.
      * The 'search' parameter results in one or more segments containing
      * the search string.  The
+     *
      * @param array $arg_array note: all element values except 'keys' are strings
      */
     public function edih_x12_slice($arg_array, $file_text = ''): array

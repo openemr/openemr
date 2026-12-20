@@ -195,9 +195,6 @@ final class HttpRestRequestTest extends TestCase
         $this->assertEquals('/default/fhir/Patient/123/', $request->getPathInfo(), 'Request path info should handle slashes correctly');
     }
 
-    /**
-     * Test createFromGlobals with empty _REWRITE_COMMAND
-     */
     public function testCreateFromGlobalsWithEmptyRewriteCommand(): void
     {
         $_GET = [

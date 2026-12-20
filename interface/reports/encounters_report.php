@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Encounters report.
+ * Encounters report.
  *
  *  This report shows past encounters with filtering and sorting,
  *  Added filtering to show encounters not e-signed, encounters e-signed and forms e-signed.
@@ -29,6 +29,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/coding_a: Encounters Report", xl("Encounters Report"));
@@ -438,7 +439,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             if ($form_details) {
                 // Fetch all other forms for this encounter.
                 $encnames = '';
-                $encarr = getFormByEncounter(
+                $encarr = (new FormService())->getFormByEncounter(
                     $patient_id,
                     $row['encounter'],
                     "formdir, user, form_name, form_id"

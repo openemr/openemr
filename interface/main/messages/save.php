@@ -182,14 +182,14 @@ if ($_REQUEST['action'] == "new_recall") {
     unset($result['uuid']);
 
     /**
-     *  Did the clinician create a PLAN at the last visit?
-     *  To do an in office test, and get paid for it,
-     *  we must have an order (and a report of the findings).
-     *  If the practice is using the eye form then uncomment the 5 lines below.
-     *  It provides the PLAN and orders for next visit.
-     *  As forms mature, there should be a uniform way to find the PLAN?
-     *  And when that day comes we'll put it here...
-     *  The other option is to use Visit Categories here.  Maybe both?  Consensus?
+     * Did the clinician create a PLAN at the last visit?
+     * To do an in office test, and get paid for it,
+     * we must have an order (and a report of the findings).
+     * If the practice is using the eye form then uncomment the 5 lines below.
+     * It provides the PLAN and orders for next visit.
+     * As forms mature, there should be a uniform way to find the PLAN?
+     * And when that day comes we'll put it here...
+     * The other option is to use Visit Categories here.  Maybe both?  Consensus?
      */
     $query = "SELECT ORDER_DETAILS FROM form_eye_mag_orders WHERE pid=? AND ORDER_DATE_PLACED < NOW() ORDER BY ORDER_DATE_PLACED DESC LIMIT 1";
     $result2 = sqlQuery($query, [$targetPidInput]);

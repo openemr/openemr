@@ -42,6 +42,7 @@ class UserService
     /**
      * Sensitive fields in the database that are excluded by default from the service can be included here.
      * Things such as username are normally excluded.
+     *
      * @return void
      */
     public function toggleSensitiveFields($fields)
@@ -69,7 +70,7 @@ class UserService
     public function getAuthGroupForUser($username)
     {
         $return = false;
-        $result = privQuery("select `name` from `groups` where BINARY `user` = ?", [$username]);
+        $result = QueryUtils::querySingleRow("select `name` from `groups` where BINARY `user` = ?", [$username], log: false);
         if ($result !== false && !empty($result['name'])) {
             $return = $result['name'];
         }
@@ -171,6 +172,7 @@ class UserService
 
     /**
      * Retrieves a single user that is authorized for the calendar
+     *
      * @return array|null
      */
     public function getUserForCalendar($userId)
@@ -182,6 +184,7 @@ class UserService
     /**
      * Retrieves all the users that have been set to show up on the calendar optionally filtered by the facility if one
      * is provided.
+     *
      * @param string $facility
      * @return array|null
      */
@@ -368,6 +371,7 @@ class UserService
 
     /**
      * Allows any mapping data conversion or other properties needed by a service to be returned.
+     *
      * @param $row The record returned from the database
      */
     protected function createResultRecordFromDatabaseResult($row)

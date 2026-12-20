@@ -74,7 +74,8 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
     }
 
     /**
-     *  AI Generated
+     * AI Generated
+     *
      * @return array
      */
     protected function loadSearchParameters(): array
@@ -320,7 +321,7 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
     }
 
     /**
-     *  AI Generated
+     * AI Generated
      */
     private function populateEncounter($dataRecord, FHIRCondition $conditionResource): void
     {
@@ -336,7 +337,7 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
     // end AI Generated
 
     /**
-     *  AI Generated
+     * AI Generated
      */
     private function populateNote($dataRecord, FHIRCondition $conditionResource): void
     {
@@ -357,6 +358,7 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

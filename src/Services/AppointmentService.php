@@ -433,7 +433,7 @@ class AppointmentService extends BaseService
         $sql .= "     pc_aid=?,";
         $sql .= "     pc_website=?";
 
-        $results = sqlInsert(
+        return sqlInsert(
             $sql,
             [
                 $uuid,
@@ -454,8 +454,6 @@ class AppointmentService extends BaseService
                 $data["pc_website"] ?? null,
             ]
         );
-
-        return $results;
     }
 
     /**
@@ -600,6 +598,7 @@ class AppointmentService extends BaseService
 
     /**
      * Returns a list of categories
+     *
      * @return array
      */
     public function getCalendarCategories()
@@ -641,12 +640,12 @@ class AppointmentService extends BaseService
     public function getAppointmentStatuses(): array
     {
         $listService = new ListService();
-        $options = $listService->getOptionsByListName('apptstat', ['activity' => 1]);
-        return $options;
+        return $listService->getOptionsByListName('apptstat', ['activity' => 1]);
     }
 
     /**
      * Checks to see if the passed in status is a valid appointment status for calendar appointments.
+     *
      * @param $status_option_id The status to check if its a valid appointment status
      * @return bool True if its valid, false otherwise
      */
@@ -659,6 +658,7 @@ class AppointmentService extends BaseService
 
     /**
      * Updates the status for an appointment.  TODO: should be refactored at some point to update the entire record
+     *
      * @param $eid number The id of the appointment event
      * @param $status string The status the appointment event should be set to.
      * @param $user number The user performing the update
@@ -760,6 +760,7 @@ class AppointmentService extends BaseService
 
     /**
      * Returns the calendar category record from a supplied category id
+     *
      * @return array
      */
     public function getOneCalendarCategory($cat_id)

@@ -22,6 +22,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 require_once(__DIR__ . "/../../globals.php");
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/FeeSheetHtml.class.php");
@@ -54,15 +55,15 @@ while ($prefs = sqlFetchArray($result)) {
 // Could do ALL preferences this way instead of the modified extract above...
 // mdsupport - user_settings prefix
 $uspfx = "EyeFormSettings_";
-$setting_tabs_left  = prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
-$setting_HPI        = prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
-$setting_PMH        = prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
-$setting_EXT        = prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
-$setting_ANTSEG     = prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
-$setting_RETINA     = prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
-$setting_SDRETINA   = prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
-$setting_NEURO      = prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
-$setting_IMPPLAN    = prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
+$setting_tabs_left  = UserSettingsService::prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
+$setting_HPI        = UserSettingsService::prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
+$setting_PMH        = UserSettingsService::prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
+$setting_EXT        = UserSettingsService::prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
+$setting_ANTSEG     = UserSettingsService::prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
+$setting_RETINA     = UserSettingsService::prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
+$setting_SDRETINA   = UserSettingsService::prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
+$setting_NEURO      = UserSettingsService::prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
+$setting_IMPPLAN    = UserSettingsService::prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
 
 // Verify the requested form exists and belongs to the session's active patient and encounter.
 if ($id > 0) {
@@ -3958,16 +3959,16 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                                     $class2 = 'nodisplay';
                                                                 }
                                                                 /**
-                                                                   *  This will link to a report generator for billable procedures/tests.
-                                                                   *  They items need to be read/interpreted/dictated/documented to be billable.
-                                                                   *  The reading may already be documented within the scanned item itself.
-                                                                   *  Thus this will be optional.
-                                                                   *  If needed, these reports should be categoriezed and filed ala the document engine.
-                                                                   *  If a procedure/test has a document category and there is a document uploaded for today's encounter
-                                                                   *  an icon should be displayed linked to the test/interpretation.
-                                                                   *  Procedures/surgeries performed will need an op-note like format.
-                                                                   *  This will be another series of forms then.
-                                                                   *  echo "<i class='far fa-file-word'></i>";
+                                                                   * This will link to a report generator for billable procedures/tests.
+                                                                   * They items need to be read/interpreted/dictated/documented to be billable.
+                                                                   * The reading may already be documented within the scanned item itself.
+                                                                   * Thus this will be optional.
+                                                                   * If needed, these reports should be categoriezed and filed ala the document engine.
+                                                                   * If a procedure/test has a document category and there is a document uploaded for today's encounter
+                                                                   * an icon should be displayed linked to the test/interpretation.
+                                                                   * Procedures/surgeries performed will need an op-note like format.
+                                                                   * This will be another series of forms then.
+                                                                   * echo "<i class='far fa-file-word'></i>";
                                                                    */
                                                                 echo '<td class="' . $class1 . ' ">';
                                                                 echo "<input type='checkbox' class='TESTS indent20' id='TEST_$counter' data-codetext='" . attr($codetext) . "' data-title='" . attr($codetext) . "' name='TEST[]' $checked value='" . attr($row['codes']) . "'> ";

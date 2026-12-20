@@ -3,6 +3,7 @@
 /**
  * Capability holds the enumerated capabilities for SMART
  * The SMART extension capabilities that our system supports
+ *
  * @see http://hl7.org/fhir/smart-app-launch/conformance/index.html
  *
  * @package openemr
@@ -20,6 +21,7 @@ class Capability
 {
     /**
      * The SMART extension capabilities that our system supports
+     *
      * @see https://hl7.org/fhir/smart-app-launch/STU2/conformance.html for v2
      *
      * All of these capabilities for MU3 are required to be implemented before HIT certification

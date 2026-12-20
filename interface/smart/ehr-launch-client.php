@@ -3,6 +3,7 @@
 /**
  * ehr-launch-client.php  Main entry point for the OpenEMR OAUTH2 / SMART client in ehr launch
  * Allows a smart app to launch into the OpenEMR EHR in a seamless interaction
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
