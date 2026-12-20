@@ -211,11 +211,10 @@ repos:
 # including the in-container prek path (no docker socket required). The shim
 # downloads the official hadolint binary from the upstream GitHub release
 # (SHA256-pinned in its setup.py), so it executes the same hadolint binary
-# upstream publishes. CI's docker image (hadolint/hadolint, untagged ->
-# floating :latest) and this hook's pinned rev can drift between upstream
-# releases, so findings are consistent in steady state but may diverge
-# briefly when upstream ships a new version. Dependabot bumps the hook rev
-# to close that window.
+# upstream publishes. CI's docker image (HADOLINT_IMAGE in that workflow)
+# and this hook's rev are pinned separately, so findings can differ when
+# one is bumped ahead of the other. Dependabot bumps the hook rev; the CI
+# image is bumped by hand.
 - repo: https://github.com/AleksaC/hadolint-py
   rev: v2.15.1
   hooks:
