@@ -383,15 +383,15 @@ return [
 
         return (new ListRestController())->getOptions($list_name);
     },
-    "GET /api/user" => function (HttpRestRequest $request) {
+    "GET /api/user" => function (HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
 
-        return (new UserRestController())->getAll($request->query->all());
+        return (new UserRestController())->getAll($request, $request->query->all());
     },
-    "GET /api/user/:uuid" => function ($uuid, HttpRestRequest $request) {
+    "GET /api/user/:uuid" => function (string $uuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
 
-        return (new UserRestController())->getOne($uuid);
+        return (new UserRestController())->getOne($uuid, $request);
     },
     "GET /api/version" => function (HttpRestRequest $request) {
         return (new VersionRestController())->getOne();
