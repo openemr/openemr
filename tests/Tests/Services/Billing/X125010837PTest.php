@@ -128,7 +128,7 @@ class X125010837PTest extends TestCase
         $this->assertSame(['HI', 'ABK:I10'], $this->elements($segments, 'HI')[0]);
     }
 
-    public function testDirectClaimsUseTheirOwnBillingProviderLoop(): void
+    public function testDirectClaimsUseBillingProviderLoopsForFacilitiesABA(): void
     {
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO facility (id, name, street, city, state, postal_code, phone, attn, federal_ein, facility_npi, pos_code, " .
@@ -151,7 +151,7 @@ class X125010837PTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO form_encounter (pid, encounter, date, reason, facility_id, billing_facility, provider_id, pos_code) " .
             "VALUES (?, ?, '2026-09-03', 'test', ?, ?, 1, 11)",
-            [self::PID, self::ENC_3, self::FACILITY, self::FACILITY_2]
+            [self::PID, self::ENC_3, self::FACILITY, self::FACILITY]
         );
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO billing (date, code_type, code, pid, encounter, provider_id, user, groupname, authorized, " .
@@ -207,11 +207,86 @@ class X125010837PTest extends TestCase
         $this->assertSame(['HL', '2', '1', '22', '0'], $this->elements($segments, 'HL')[1]);
         $this->assertSame(['HL', '3', '', '20', '1'], $this->elements($segments, 'HL')[2]);
         $this->assertSame(['HL', '4', '3', '22', '0'], $this->elements($segments, 'HL')[3]);
-        $this->assertSame(['HL', '5', '3', '22', '0'], $this->elements($segments, 'HL')[4]);
-        $this->assertCount(2, array_filter($segments, static fn(string $segment): bool => str_starts_with($segment, 'NM1*85*')));
+        $this->assertSame(['HL', '5', '', '20', '1'], $this->elements($segments, 'HL')[4]);
+        $this->assertSame(['HL', '6', '5', '22', '0'], $this->elements($segments, 'HL')[5]);
+        $this->assertCount(3, array_filter($segments, static fn(string $segment): bool => str_starts_with($segment, 'NM1*85*')));
         $this->assertContains('NM1*85*2*SECOND BILLING ENTITY*****XX*1679576722', $segments);
         $this->assertContains('N4*SECOND CITY*NY*10001', $segments);
         $this->assertContains('REF*EI*987654321', $segments);
+    }
+
+    public function testDirectClaimWithDependentSubscriberAddsPatientLoopBeforeBillingFacilityChange(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO facility (id, name, street, city, state, postal_code, phone, attn, federal_ein, facility_npi, pos_code, " .
+            "billing_location, accepts_assignment) " .
+            "VALUES (?, 'SECOND BILLING ENTITY', '2 MAIN ST', 'SECOND CITY', 'NY', '10001', '2125550100', 'BILLING', '987654321', '1679576722', '11', 1, 1)",
+            [self::FACILITY_2]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO form_encounter (pid, encounter, date, reason, facility_id, billing_facility, provider_id, pos_code) " .
+            "VALUES (?, ?, '2026-09-02', 'test', ?, ?, 1, 11)",
+            [self::PID, self::ENC_2, self::FACILITY, self::FACILITY_2]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO billing (date, code_type, code, pid, encounter, provider_id, user, groupname, authorized, " .
+            "activity, billed, units, fee, code_text, justify, payer_id) " .
+            "VALUES (NOW(), 'ICD10', 'I10', ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 0, 'Hypertension', '', ?), " .
+            "(NOW(), 'CPT4', '99213', ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 100.00, 'Office visit', 'ICD10|I10:', ?)",
+            [self::PID, self::ENC_2, self::PRIMARY, self::PID, self::ENC_2, self::PRIMARY]
+        );
+
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE insurance_data SET subscriber_relationship = 'spouse' WHERE pid = ? AND type = 'primary'",
+            [self::PID]
+        );
+        $claims = [
+            new BillingClaim(
+                self::PID . '-' . self::ENC,
+                ['partner' => (string) self::PARTNER, 'payer' => 'P' . self::PRIMARY],
+                'validate'
+            ),
+            new BillingClaim(
+                self::PID . '-' . self::ENC_2,
+                ['partner' => (string) self::PARTNER, 'payer' => 'P' . self::PRIMARY],
+                'validate'
+            ),
+        ];
+        $generator = new class('validate') extends GeneratorX12Direct {
+            public function processClaim(BillingClaim $claim): string
+            {
+                return $this->updateBatchFile($claim)->getBatContent();
+            }
+        };
+        $generator->setLogger($this->createMock(BillingLogger::class));
+
+        $globals = OEGlobalsBag::getInstance();
+        $previousDirectMode = $globals->getBoolean('gen_x12_based_on_ins_co');
+        $globals->set('gen_x12_based_on_ins_co', true);
+        $batch = '';
+        try {
+            $generator->setup(['claims' => $claims]);
+            $batch = $generator->processClaim($claims[0]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE insurance_data SET subscriber_relationship = 'self' WHERE pid = ? AND type = 'primary'",
+                [self::PID]
+            );
+            $batch = $generator->processClaim($claims[1]);
+        } finally {
+            $globals->set('gen_x12_based_on_ins_co', $previousDirectMode);
+        }
+
+        $segments = array_values(array_filter(
+            array_map(trim(...), explode('~', $batch)),
+            static fn(string $segment): bool => $segment !== ''
+        ));
+        $this->assertTransactionIsWellFormed($segments, count($segments));
+        $this->assertSame(['HL', '1', '', '20', '1'], $this->elements($segments, 'HL')[0]);
+        $this->assertSame(['HL', '2', '1', '22', '1'], $this->elements($segments, 'HL')[1]);
+        $this->assertSame(['HL', '3', '2', '23', '0'], $this->elements($segments, 'HL')[2]);
+        $this->assertSame(['HL', '4', '', '20', '1'], $this->elements($segments, 'HL')[3]);
+        $this->assertSame(['HL', '5', '4', '22', '0'], $this->elements($segments, 'HL')[4]);
+        $this->assertContains('PAT*01', $segments);
     }
 
     public function testAThirdPartySubmitterIdHasNoTrailingSpaces(): void
