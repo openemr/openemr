@@ -237,7 +237,7 @@ function doWait(e){
         // Get patient matching selections from this form if there are any.
         if (!empty($_POST['select']) && is_array($_POST['select'])) {
             foreach ($_POST['select'] as $selkey => $selval) {
-                $info['select'][urldecode((string) $selkey)] = $selval;
+                $info['select'][(string) $selkey] = $selval;
             }
         }
         // Get file delete requests from this form if there are any.

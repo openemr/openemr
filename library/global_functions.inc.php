@@ -767,7 +767,7 @@ function trimPost(string $key): string
 }
 
 /**
- * Properly capitalize a UTF-8 name, starting a word after a space, tab, hyphen, apostrophe or slash.
+ * Properly capitalize a UTF-8 name, starting a word after whitespace, a hyphen, an apostrophe or a slash.
  *
  * @param string $string The name to capitalize
  * @return string The properly capitalized name
@@ -775,7 +775,7 @@ function trimPost(string $key): string
 function ucname($string): string
 {
     $string = mb_strtolower((string) $string, 'UTF-8');
-    foreach ([' ', "\t", '-', '\'', '/'] as $delimiter) {
+    foreach ([' ', "\t", "\r", "\n", "\v", "\f", '-', '\'', '/'] as $delimiter) {
         $string = implode($delimiter, array_map(mb_ucfirst(...), explode($delimiter, $string)));
     }
     return $string;
