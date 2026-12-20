@@ -527,24 +527,23 @@ return [
 
         return (new MessageRestController())->post($pid, $data);
     },
-    "GET /api/patient/:pid/transaction" => function ($pid, HttpRestRequest $request) {
+    "GET /api/patient/:pid/transaction" => function (string $pid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "trans");
-        $cont = new TransactionRestController();
 
-        return (new TransactionRestController())->GetPatientTransactions($pid);
+        return (new TransactionRestController())->GetPatientTransactions($pid, $request);
     },
 
-    "POST /api/patient/:pid/transaction" => function ($pid, HttpRestRequest $request) {
+    "POST /api/patient/:pid/transaction" => function (string $pid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "trans", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
 
-        return (new TransactionRestController())->CreateTransaction($pid, $data);
+        return (new TransactionRestController())->CreateTransaction($pid, $data, $request);
     },
-    "PUT /api/transaction/:tid" => function ($tid, HttpRestRequest $request) {
+    "PUT /api/transaction/:tid" => function (string $tid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "trans", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
 
-        return (new TransactionRestController())->UpdateTransaction($tid, $data);
+        return (new TransactionRestController())->UpdateTransaction($tid, $data, $request);
     },
     "PUT /api/patient/:pid/message/:mid" => function ($pid, $mid, HttpRestRequest $request) {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "notes", 'write');
