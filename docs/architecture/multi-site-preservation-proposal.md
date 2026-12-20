@@ -153,9 +153,9 @@ TenantResolver         # ONE implementation; fail closed on multi-site
 
 **DI worlds today that must stop disagreeing:**
 
-1. Firehed + `OPENEMR_SITE` env  
-2. Legacy `globals.php` + request/session  
-3. `ServiceContainer` + `OE_SITE_DIR`  
+1. Firehed + `OPENEMR_SITE` env
+2. Legacy `globals.php` + request/session
+3. `ServiceContainer` + `OE_SITE_DIR`
 
 **DB open path (most of the app today):**
 
@@ -166,7 +166,7 @@ ADODB/mysqli — see [multi-site.md §5.2.1](multi-site.md).
 
 Detail: [multi-site.md §5](multi-site.md) and [config/README.md](../../config/README.md).
 
-**Front controller:** preferred new web doorway; **not** the enemy of multi-site.  
+**Front controller:** preferred new web doorway; **not** the enemy of multi-site.
 **Hub:** authenticated, `default` tenant only, ops-gated provisioning.
 
 ### 5.1 Transition: FC as unified multi-tenant web entry

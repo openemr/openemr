@@ -645,7 +645,7 @@ TenantResolutionRequest
 4. **Precedence** (product-tunable, but must be documented and tested). Recommended default:
    - CLI: CLI flag > env (only if intentionally set for this process) > fail
    - Web: path segment (API) > query `site` > host map > session **only if equal to
-     request-derived or establishing login** > fail  
+     request-derived or establishing login** > fail
    Never: session alone overrides a conflicting URL/host on multi-site.
 5. **Conflict** — if two high-precedence sources disagree (e.g. path `clinicb` vs query
    `clinica`), **fail closed** (do not pick winner quietly).
