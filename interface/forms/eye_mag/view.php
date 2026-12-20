@@ -22,8 +22,12 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\DimPupils;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 
 require_once(__DIR__ . "/../../globals.php");
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/FeeSheetHtml.class.php");
@@ -214,12 +218,11 @@ $prov_data      = sqlQuery($query, [$provider_id]);
 $query = "SELECT * FROM users WHERE id=?";
 $pcp_data =  sqlQuery($query, [$pat_data['providerID']]);
 $ref_data =  sqlQuery($query, [$pat_data['ref_providerID']]);
-$insurance_info[1] = getInsuranceData($pid, "primary");
-$insurance_info[2] = getInsuranceData($pid, "secondary");
-$insurance_info[3] = getInsuranceData($pid, "tertiary");
-$ins_coA = $insurance_info[1]['provider_name'];
-$ins_coB = $insurance_info[2]['provider_name'];
-$ins_coC = $insurance_info[3]['provider_name'];
+// The policies in force on the visit date.
+$policies = PoliciesOnDay::read(new InsuranceService(), $pid, $encounter_data['encounter_date'] ?? null);
+$ins_coA = $policies->companyName(InsuranceLevel::Primary);
+$ins_coB = $policies->companyName(InsuranceLevel::Secondary);
+$ins_coC = $policies->companyName(InsuranceLevel::Tertiary);
 // build $PMSFH array
 global $priors;
 global $earlier;
@@ -1281,7 +1284,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                 <br />
 
                 <!-- start of slide down pupils_panel -->
-                <?php $display_dim_pupils_panel = (($DIMODPUPILSIZE ?? '') != '') ? ("display") : ("nodisplay"); ?>
+                <?php $display_dim_pupils_panel = DimPupils::anyMeasured($DIMODPUPILSIZE1, $DIMODPUPILSIZE2, $DIMOSPUPILSIZE1, $DIMOSPUPILSIZE2) ? "display" : "nodisplay"; ?>
                 <div id="dim_pupils_panel" name="dim_pupils_panel" class="vitals <?php echo attr($display_dim_pupils_panel); ?>">
                   <span class="top_left"><b id="pupils_DIM"><?php echo xlt('Pupils') ?>: <?php echo xlt('Dim'); ?></b> </span>
                   <div id="Lyr71">
