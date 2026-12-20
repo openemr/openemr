@@ -207,6 +207,11 @@ class EhiExporter
         $job->include_patient_documents = $includePatientDocuments;
         $job->addPatientIdList($patientPids);
         $job->setDocumentLimitSize($defaultZipSize * 1024 * 1024); // set our max size in bytes
+        if (!$job->hasPatientIds()) {
+            $job->setStatus("failed"); // no patients means no tasks, so save the job as failed from the start
+            $this->jobService->insert($job); // sets the job's id
+            return $job;
+        }
         $updatedJob = $this->jobService->insert($job);
 
         // now create the job tasks
