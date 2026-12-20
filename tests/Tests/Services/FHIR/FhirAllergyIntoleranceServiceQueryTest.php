@@ -7,14 +7,13 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAllergyIntolerance;
 use OpenEMR\Services\FHIR\FhirAllergyIntoleranceService;
 use OpenEMR\Tests\Fixtures\FixtureManager;
+use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Allergy Intolerance Service Query Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -36,8 +35,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
     private static function getFhirUrl(): string
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
-        $fhirUrl =  $baseUrl . self::FHIR_BASE_URL;
-        return $fhirUrl;
+        return $baseUrl . self::FHIR_BASE_URL;
     }
 
     public static function setUpBeforeClass(): void
@@ -62,10 +60,11 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
 
     /**
      * Executes assertions against a 'GetAll' AllergyIntolerance Search processing result
+     *
      * @param $processingResult The OpenEMR Processing Result
      * @param $isExpectedToHaveAResult Indicates if the result is expected to have at least one search result
      */
-    private function assertGetAllSearchResults($processingResult, $isExpectedToHaveAResult = true): void
+    private function assertGetAllSearchResults(ProcessingResult $processingResult, $isExpectedToHaveAResult = true): void
     {
         $this->assertTrue($processingResult->isValid());
 
@@ -76,10 +75,9 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
         }
     }
 
-    private static function getReferenceURL($reference): string
+    private static function getReferenceURL(string $reference): string
     {
-        $url = self::getFhirUrl() . $reference;
-        return $url;
+        return self::getFhirUrl() . $reference;
     }
 
     /**
@@ -111,7 +109,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
     */
     #[Test]
     #[DataProvider('searchParameterPatientReferenceDataProvider')]
-    public function testGetAllPatientReference($parameterName, $parameterValue): void
+    public function testGetAllPatientReference(string $parameterName, string $parameterValue): void
     {
         $pubpid = FixtureManager::PATIENT_FIXTURE_PUBPID_PREFIX . "%";
         $select = "SELECT `lists`.`pid`,`patient_data`.`uuid` FROM `lists` INNER JOIN `patient_data` ON `patient_data`.`pid` = "

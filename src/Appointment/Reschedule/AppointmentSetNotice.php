@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentSetNotice
- *
  * Tells the rest of OpenEMR that the box changed an appointment, as the appointment dialog does
  * after it saves one: AppointmentSetEvent (appointment.set) with the appointment's ID. Modules
  * listen for it (real-time eligibility, telehealth) instead of watching the calendar table.

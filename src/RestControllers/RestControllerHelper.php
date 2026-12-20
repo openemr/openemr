@@ -1,8 +1,6 @@
 <?php
 
 /**
- * RestControllerHelper
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -237,7 +235,7 @@ class RestControllerHelper
                     413
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 413, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_REQUEST_ENTITY_TOO_LARGE, ['Content-Type' => 'application/json']);
         }
 
         // Read from the request object, not php://input. HttpRestRequest can be constructed with
@@ -258,7 +256,7 @@ class RestControllerHelper
                     400
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 400, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_BAD_REQUEST, ['Content-Type' => 'application/json']);
         }
 
         // Check actual size after read (Content-Length may be absent or spoofed)
@@ -271,7 +269,7 @@ class RestControllerHelper
                     413
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 413, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_REQUEST_ENTITY_TOO_LARGE, ['Content-Type' => 'application/json']);
         }
 
         $decoded = json_decode($rawBody, true);
@@ -285,7 +283,7 @@ class RestControllerHelper
                     400
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 400, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_BAD_REQUEST, ['Content-Type' => 'application/json']);
         }
 
         if (!is_array($decoded)) {
@@ -297,7 +295,7 @@ class RestControllerHelper
                     400
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 400, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_BAD_REQUEST, ['Content-Type' => 'application/json']);
         }
 
         // Re-key so the declared array<string, mixed> return is provable rather
@@ -484,10 +482,9 @@ class RestControllerHelper
         }
         // TODO: Do we want to use JsonResponse here? makes it hard to interoperate with other PSR-7 implementations if we go w/ symfony internally
         $psrFactory = new Psr17Factory();
-        $response = $psrFactory->createResponse($statusCode)
+        return $psrFactory->createResponse($statusCode)
             ->withHeader("Content-Type", "application/json")
             ->withBody($psrFactory->createStream(json_encode($httpResponseBody)));
-        return $response;
     }
 
     /**
@@ -587,11 +584,11 @@ class RestControllerHelper
             // a 404 rather than the correlated 500 it is.
             ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() 404 records not found");
             return new JsonResponse([], Response::HTTP_NOT_FOUND);
-        } else {
-            $dataResult = $processingResult->getData();
-            ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() Records found", ['count' => count($dataResult)]);
-            return new JsonResponse($dataResult[0], $successStatusCode);
         }
+
+        $dataResult = $processingResult->getData();
+        ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() Records found", ['count' => count($dataResult)]);
+        return new JsonResponse($dataResult[0], $successStatusCode);
     }
 
     public function setSearchParams($resource, FHIRCapabilityStatementResource $capResource, $service)
@@ -822,6 +819,7 @@ class RestControllerHelper
     /**
      * Given a payload, returns a JsonResponse or Response object based on the type of the payload.  If the payload type is not supported,
      * a TypeError is thrown.
+     *
      * @param $payload The payload to convert into a response.
      * @throws \TypeError if the payload is not a supported type
      * @return JsonResponse|Response

@@ -2,6 +2,7 @@
 
 /**
  * FhirObservationVitalsService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -19,6 +20,7 @@ use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
@@ -398,6 +400,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, \OpenEMR\Services\Search\ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -531,7 +534,10 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         ];
     }
 
-    private function parseVitalsIntoObservationRecords(ProcessingResult $processingResult, $record, $observationCodesToReturn): void
+    /**
+     * @param array<mixed> $observationCodesToReturn
+     */
+    private function parseVitalsIntoObservationRecords(ProcessingResult $processingResult, $record, array $observationCodesToReturn): void
     {
         $uuidMappings = $this->getVitalSignsUuidMappings(UuidRegistry::uuidToBytes($record['uuid']));
         // convert each record into it's own openEMR record array
@@ -606,7 +612,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         }
     }
 
-    private function getVitalSignsUuidMappings($uuid): array
+    private function getVitalSignsUuidMappings(string $uuid): array
     {
         $mappedRecords = UuidMapping::getMappedRecordsForTableUUID($uuid);
         $codeMappings = [];
@@ -625,7 +631,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     /**
      * Parses an OpenEMR data record, returning the equivalent FHIR Resource
      *
-     * @param array $dataRecord The source OpenEMR data record
+     * @param array<mixed> $dataRecord The source OpenEMR data record
      * @param bool $encode Indicates if the returned resource is encoded into a string. Defaults to True.
      * @return FHIRDomainResource|string the FHIR Resource. Returned format is defined using $encode parameter.
      */
@@ -731,12 +737,12 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         $observation->setMeta($meta);
         if ($encode) {
             return json_encode($observation);
-        } else {
-            return $observation;
         }
+
+        return $observation;
     }
 
-    private function getColumnsForCode($code): array
+    private function getColumnsForCode(string $code): array
     {
         $codeMapping = self::COLUMN_MAPPINGS[$code] ?? null;
         if (isset($codeMapping)) {
@@ -754,17 +760,20 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         return "";
     }
 
-    private function populateCoding(FHIRObservation $observation, $code): void
+    private function populateCoding(FHIRObservation $observation, string $code): void
     {
         // add additional oxygen-saturation coding
         $oxSaturation = new FHIRCoding();
-        $oxSaturation->setCode($code);
+        $oxSaturation->setCode(new FHIRCode($code));
         $oxSaturation->setDisplay($this->getDescriptionForCode($code));
         $oxSaturation->setSystem(FhirCodeSystemConstants::LOINC);
 
         $observation->getCode()->addCoding($oxSaturation);
     }
 
+    /**
+     * @param array<mixed> $dataRecord
+     */
     private function populatePulseOximetryObservation(FHIRObservation $observation, $dataRecord): void
     {
         // going to reset the codeable concept as inferno validation appears to care about the order of the codings
@@ -814,7 +823,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         }
     }
 
-    private function isVitalSignPanelCodes($code)
+    private function isVitalSignPanelCodes(int|string $code)
     {
         $codeMapping = self::COLUMN_MAPPINGS[$code] ?? null;
         if (isset($codeMapping)) {
@@ -823,7 +832,10 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         return false;
     }
 
-    private function populateBasicQuantityObservation($column, FHIRObservation $observation, $record): void
+    /**
+     * @param array<mixed> $record
+     */
+    private function populateBasicQuantityObservation(string $column, FHIRObservation $observation, $record): void
     {
         $quantity = $this->getFHIRQuantityForColumn($column, $record);
         if ($quantity != null) {
@@ -832,16 +844,22 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
             $observation->setDataAbsentReason(UtilsService::createDataAbsentUnknownCodeableConcept());
         }
 
-        if (isset($record['details'][$column])) {
-            $observation->addInterpretation($this->getInterpretationForColumn($record, $column));
+        $interpretation = $this->getInterpretationForColumn($record, $column);
+        if ($interpretation !== null) {
+            $observation->addInterpretation($interpretation);
         }
     }
 
-    private function getInterpretationForColumn($record, $column): ?FHIRCodeableConcept
+    /**
+     * @param array<mixed> $record
+     */
+    private function getInterpretationForColumn($record, string $column): ?FHIRCodeableConcept
     {
-        if (isset($record['details'][$column])) {
-            $code = $record['details'][$column]['interpretation_codes'];
-            $text = $record['details'][$column]['interpretation_title'];
+        $details = $record['details'] ?? null;
+        $detail = is_array($details) ? ($details[$column] ?? null) : null;
+        if (is_array($detail)) {
+            $code = $detail['interpretation_codes'];
+            $text = $detail['interpretation_title'];
             return UtilsService::createCodeableConcept([$code =>
                 ['code' => $code, 'description' => $text, 'system' => FhirCodeSystemConstants::HL7_V3_OBSERVATION_INTERPRETATION]
             ]);
@@ -849,7 +867,10 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         return null;
     }
 
-    private function getFHIRQuantityForColumn($column, $record): ?FHIRQuantity
+    /**
+     * @param array<mixed> $record
+     */
+    private function getFHIRQuantityForColumn(string $column, $record): ?FHIRQuantity
     {
         if ($this->columnHasPositiveFloatValue($column, $record)) {
             $quantity = new FHIRQuantity();
@@ -874,11 +895,17 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         return null;
     }
 
-    private function columnHasPositiveFloatValue($column, $record): bool
+    /**
+     * @param array<mixed> $record
+     */
+    private function columnHasPositiveFloatValue(string $column, $record): bool
     {
         return (isset($record[$column]) && floatval($record[$column]) > 0.00);
     }
 
+    /**
+     * @param array<mixed> $dataRecord
+     */
     private function populateBloodPressurePanel(FHIRObservation $observation, $dataRecord): void
     {
         // Based on conversations with Jerry Padget and Brady Miller on August 14th 2021 we decided that if the values
@@ -905,8 +932,9 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
 
     /**
      * @param literal-string $description
+     * @param array<mixed> $dataRecord
      */
-    private function populateComponentColumn(FHIRObservation $observation, $dataRecord, $column, $code, $description): void
+    private function populateComponentColumn(FHIRObservation $observation, $dataRecord, string $column, string $code, string $description): void
     {
         $component = new FHIRObservationComponent();
         $coding = UtilsService::createCodeableConcept(
@@ -921,8 +949,9 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         } else {
             $component->setDataAbsentReason(UtilsService::createDataAbsentUnknownCodeableConcept());
         }
-        if (isset($dataRecord['details'][$column])) {
-            $component->addInterpretation($this->getInterpretationForColumn($dataRecord, $column));
+        $interpretation = $this->getInterpretationForColumn($dataRecord, $column);
+        if ($interpretation !== null) {
+            $component->addInterpretation($interpretation);
         }
         $observation->addComponent($component);
     }
@@ -1166,7 +1195,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     {
         $fragment = FhirPayloadReader::stringKeyed($quantity);
         $value = $fragment['value'] ?? null;
-        if (!is_int($value) && !is_float($value) && !(is_string($value) && is_numeric($value))) {
+        if (!is_int($value) && !is_float($value) && (!is_string($value) || !is_numeric($value))) {
             return null;
         }
         // Quantity.code is the UCUM symbol and Quantity.unit the human spelling; prefer

@@ -216,7 +216,7 @@ final class PatientFinderQueryServiceTest extends TestCase
 
         // Two count queries in order: total then filtered.
         $counts = [['count' => 5], ['count' => 1]];
-        $sqlQuery = static function (string $sql, array $binds) use (&$counts) {
+        $sqlQuery = static function (string $sql, array $binds) use (&$counts): ?array {
             return array_shift($counts);
         };
 

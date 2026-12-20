@@ -21,9 +21,6 @@ class ContactService extends BaseService
 {
     public const TABLE_NAME = 'contact';
 
-    /**
-     * Default constructor.
-     */
     public function __construct($base_table = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);

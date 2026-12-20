@@ -381,7 +381,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         }
     }
 
-    private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, $clientId, $userId): bool
+    private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, string $clientId, $userId): bool
     {
         $ips = $request->getClientIps();
         $ip = [
@@ -483,14 +483,14 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
                     ["message" => $exception->getMessage()]
                 );
                 throw new HttpException(500, "Server Error", $exception);
-            } else {
-                $this->getSystemLogger()->error(
-                    "BearerTokenAuthorizationStrategy::verifyAccessToken() Exception",
-                    ["message" => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
-                );
-                // do NOT reveal what happened at the server level if we have a server exception
-                throw new HttpException(500, "Server Error", $exception);
             }
+
+            $this->getSystemLogger()->error(
+                "BearerTokenAuthorizationStrategy::verifyAccessToken() Exception",
+                ["message" => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
+            );
+            // do NOT reveal what happened at the server level if we have a server exception
+            throw new HttpException(500, "Server Error", $exception);
         }
 
         return $raw;

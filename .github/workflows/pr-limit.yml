@@ -1,0 +1,70 @@
+# Holds each author to a few open pull requests at a time, so one author
+# can't fill the review queue.
+#
+# Sets a "PR limit" commit status on every open pull request: green for an
+# author's oldest PR_LIMIT open pull requests, red with one comment on each
+# one after those. Members, owners, collaborators, bots, PR_LIMIT_EXEMPT and
+# authors with more than PR_LIMIT_MERGES pull requests merged in the last
+# year have no limit; pull requests opened before PR_LIMIT_SINCE don't count.
+# Make "PR limit" a required check in the branch ruleset to hold the extra
+# ones back from merging.
+#
+# It runs on a schedule, like welcome-new-contributors.yml: GitHub blocks
+# `pull_request_target` on public repositories by default, and a
+# `pull_request` run from a fork gets a read-only GITHUB_TOKEN. So a new
+# pull request, or a new push to one, gets its status within about half an
+# hour. It runs this repository's own code from master, never the pull
+# request's: a manual run from any other branch is skipped.
+#
+# Who is held to what is decided by .github/scripts/pr-limit.sh.
+name: PR Limit
+
+on:
+  schedule:
+  - cron: '17,47 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print each change instead of making it
+        type: boolean
+        default: false
+
+permissions: {}
+
+# One run at a time, so two runs can't both comment on the same pull request.
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  pr-limit:
+    # Not "PR limit": that is the status this job writes on pull requests.
+    name: Set PR limit statuses
+    if: github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      statuses: write
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        sparse-checkout: .github/scripts
+        persist-credentials: false
+
+    - name: Set the PR limit statuses
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR_LIMIT: 3
+        # The day the limit started; pull requests opened before it don't
+        # count. Set to the merge date.
+        PR_LIMIT_SINCE: '2026-12-18'
+        # Authors with more than this many pull requests merged in the last
+        # 365 days have no limit.
+        PR_LIMIT_MERGES: 5
+        # Logins with no limit, separated by spaces, for anyone the rules
+        # above miss.
+        PR_LIMIT_EXEMPT: ''
+        DRY_RUN: ${{ inputs.dry_run }}
+      run: .github/scripts/pr-limit.sh

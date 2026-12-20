@@ -39,6 +39,7 @@ use OpenEMR\Controllers\Interface\Reports\DirectMessageLogController;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\PostOutcome;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailabilityController;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Menu\BaseMenuItem;
 use OpenEMR\PostCalendar\PostCalendarTwigExtension;
 use OpenEMR\Services\Globals\CollapsedSections;
 use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
@@ -245,6 +246,27 @@ final class TwigTemplateRenderTest extends TestCase
                 'localLink' => false,
             ],
             $fixtureDir . '/nav-icon-external-link.html',
+        ];
+
+        // Menu item attribute values are quoted, so a space or quote in one cannot add another attribute.
+        yield 'oemr_ui tab_row_controls primary menu with attributes' => [
+            'oemr_ui/page_heading/partials/tab_row_controls.html.twig',
+            [
+                'primaryMenu' => [
+                    new BaseMenuItem([
+                        'id' => '#summary',
+                        'displayText' => 'Summary',
+                        'attributes' => [
+                            'data-section' => 'a b onmouseover=alert(1)',
+                            'title' => 'Say "hi"',
+                            'href' => 'javascript:alert(1)',
+                        ],
+                    ]),
+                ],
+                'buttonList' => [],
+                'titleNavContent' => '',
+            ],
+            $fixtureDir . '/tab-row-controls-primary-menu.html',
         ];
 
         // Task text is what staff and API clients typed: it is shown as text, markup and all.
@@ -1689,6 +1711,24 @@ final class TwigTemplateRenderTest extends TestCase
             ['hasCharges' => false, 'canCheckout' => true],
             $fixtureDir . '/ippf-save-close-button-no-charges.html',
         ];
+
+        yield 'forms/fee_sheet/section_toggle open' => [
+            'forms/fee_sheet/section_toggle.html.twig',
+            ['section' => 'fee_sheet_select_code_expand', 'title' => 'Select Code', 'collapsed' => false],
+            $fixtureDir . '/fee-sheet-section-toggle-open.html',
+        ];
+
+        yield 'forms/fee_sheet/section_toggle collapsed, with the save script' => [
+            'forms/fee_sheet/section_toggle.html.twig',
+            [
+                'section' => 'fee_sheet_price_level_expand',
+                'title' => 'Set <Price> Level',
+                'collapsed' => true,
+                'csrfToken' => 'test-token',
+                'webroot' => '',
+            ],
+            $fixtureDir . '/fee-sheet-section-toggle-collapsed.html',
+        ];
     }
 
     /**
@@ -1794,7 +1834,6 @@ final class TwigTemplateRenderTest extends TestCase
      * Stubs setupHeader() because the real implementation needs the kernel and
      * event dispatcher, which aren't available in isolated tests. Render tests
      * verify template structure, not header generation.
-     *
      */
     private static function twigEnvironment(): Environment
     {

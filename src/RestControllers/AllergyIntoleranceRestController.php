@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AllergyIntoleranceRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -53,6 +51,7 @@ class AllergyIntoleranceRestController
 
     /**
      * Fetches a single allergyIntolerance resource by id.
+     *
      * @param $uuid - The allergyIntolerance uuid identifier in string format.
      */
     #[OA\Get(

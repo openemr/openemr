@@ -15,6 +15,7 @@
  * @author    Stephen Waite <stephen.waite@open-emr.org>
  * @author    AI Generated - Claude (Anthropic)
  * @copyright Copyright (c) 2026 - Public Domain for AI generated content
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -150,6 +151,27 @@ final class RecorderTest extends TestCase
             'follow_up',
             [self::PID, self::ENC],
         ));
+    }
+
+    /**
+     * A manual posting gives no payer claim number or post date, and both
+     * columns stay NULL rather than empty strings.
+     */
+    #[Test]
+    public function testPayerClaimNumberAndPostDateDefaultToNull(): void
+    {
+        $this->recorder->recordActivity($this->activity());
+
+        $row = QueryUtils::querySingleRow(
+            'SELECT payer_claim_number, post_date FROM ar_activity WHERE pid = ? AND encounter = ?',
+            [self::PID, self::ENC],
+        );
+        if (!is_array($row)) {
+            throw new \RuntimeException('recordActivity() did not write an ar_activity row');
+        }
+
+        $this->assertNull($row['payer_claim_number']);
+        $this->assertNull($row['post_date']);
     }
 
     /**

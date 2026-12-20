@@ -166,7 +166,7 @@ if (count($result2 ?? []) == 1) {
     $defaultLangName = $result2[0]["lang_description"];
     $direction = (int)$result2[0]["lang_is_rtl"] === 1 ? 'rtl' : 'ltr';
 } else {
-    //default to english if any problems
+    // default to english if any problems
     $defaultLangID = 1;
     $defaultLangName = "English";
 }
@@ -604,7 +604,7 @@ header('Content-type: text/html; charset=utf-8');
                     $sqlUpgradeService->flush_echo("<script>processProgress = 100;doPoll = 0;</script>");
 
                     echo "<p class='text-success'>" . xlt("Updating global configuration defaults") . "..." . "</p><br />\n";
-                    $skipGlobalEvent = true; //use in globals.inc.php script to skip event stuff
+                    $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
                     require_once("library/globals.inc.php");
                     foreach ($GLOBALS_METADATA as $grpname => $grparr) {
                         foreach ($grparr as $fldid => $fldarr) {

@@ -121,7 +121,7 @@ class ObservationService extends BaseService
         return $this->statiiById[$status] ?? $status;
     }
 
-    private function getOptionsByListName($listName): array
+    private function getOptionsByListName(string $listName): array
     {
         $options = $this->getListService()->getOptionsByListName($listName);
         $optionsById = [];
@@ -254,9 +254,9 @@ class ObservationService extends BaseService
         ]);
         if ($result->hasData()) {
             return $result->getData();
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     public function searchAndPopulateChildObservations($search, $isAndCondition = true): ProcessingResult

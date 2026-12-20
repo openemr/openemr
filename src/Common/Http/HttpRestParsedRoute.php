@@ -4,6 +4,7 @@
  * HttpRestParsedRoute represents a parsed http rest api request.  It splits apart an OpenEMR route definition and
  * parses the provided http request against that route definition.  Validates the route definition and extracts the
  * resource name as well as any route parameters defined in the route definition.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -21,6 +22,7 @@ class HttpRestParsedRoute
 
     /**
      * Whether the route definition is a valid match against the current request
+     *
      * @var bool
      */
     private bool $isValid;
@@ -28,6 +30,7 @@ class HttpRestParsedRoute
     /**
      * The endpoint resource that the api request is for.  Only populated if the route definition
      * matches against the current route
+     *
      * @var ?string
      */
     private ?string $resource = null;
@@ -35,6 +38,7 @@ class HttpRestParsedRoute
     /**
      * The endpoint operation that the api request is for.  Only populated if the route definition
      * matches against the current route
+     *
      * @var ?string
      */
     private ?string $operation = null;
@@ -42,6 +46,7 @@ class HttpRestParsedRoute
     /**
      * The identifier of a resource for an instance level operation ie fhir/Patient/{id} -> id or
      * /api/patient/{id} -> id or /api/patient/{id}/encounter/{encounter_id} -> encounter_id
+     *
      * @var string|null
      */
     private ?string $instanceIdentifier;
@@ -49,6 +54,7 @@ class HttpRestParsedRoute
     /**
      * The endpoint parameters (identifiers, and anything else marked with the :colon param).
      * Only populated if the route definition matches against the current route
+     *
      * @var array
      */
     private array $routeParams = [];
@@ -124,6 +130,7 @@ class HttpRestParsedRoute
 
     /**
      * Returns the operation name for the parsed route.  Operations are prefixed with a $
+     *
      * @return string
      */
     public function getOperation(): ?string
@@ -142,10 +149,10 @@ class HttpRestParsedRoute
     /**
      * Returns the regex for a given path we use to match against a route.
      */
-    private function getRouteMatchExpression($path): string
+    private function getRouteMatchExpression(string $path): string
     {
         // Taken from https://stackoverflow.com/questions/11722711/url-routing-regex-php/11723153#11723153
-        return "@^" . preg_replace('/\\\:[a-zA-Z0-9\_\-]+/', '([a-zA-Z0-9\-\_\$\:]+)', preg_quote((string) $path)) . "$@D";
+        return "@^" . preg_replace('/\\\:[a-zA-Z0-9\_\-]+/', '([a-zA-Z0-9\-\_\$\:]+)', preg_quote($path)) . "$@D";
     }
 
     /**
@@ -158,9 +165,11 @@ class HttpRestParsedRoute
 
     /**
      * Sets up the operation and resource definitions for this parsed route
+     *
+     * @param array<int|string, string> $routeParams
      * @return mixed|void
      */
-    private function parseRouteParams($routeParams, $routeDefinition)
+    private function parseRouteParams(array $routeParams, $routeDefinition)
     {
         $parts = explode("/", (string) $routeDefinition);
         if (empty($parts)) {
@@ -177,7 +186,8 @@ class HttpRestParsedRoute
 
         if (str_starts_with($finalArg, ':')) {
             // valid match so every part should be accounted for, so the ending part is the instance identifier
-            $this->instanceIdentifier = end($routeParams);
+            $lastParam = end($routeParams);
+            $this->instanceIdentifier = $lastParam === false ? null : $lastParam;
             array_pop($parts);
             $finalArg = end($parts);
         }

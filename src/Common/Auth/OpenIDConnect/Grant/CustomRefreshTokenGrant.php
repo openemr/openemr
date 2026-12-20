@@ -4,6 +4,7 @@
  * CustomRefreshTokenGrant Handles the custom nature of some of our scope api requests to differentiate between the
  * standard api and the regular api.  Since we don't have access to the old refresh token scopes when we are creating
  * our scope repository, we initialize them here so we can use them in our scope repo.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -141,6 +142,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
 
     /**
      * Override to support JWT client assertions, otherwise fall back to traditional client secret authentication.
+     *
      * @return array
      * @throws OAuthServerException
      */
@@ -163,11 +165,11 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
                 throw $e;
             }
             return [$clientId, null]; // No client secret for JWT authentication
-        } else {
-            // Fall back to traditional client secret authentication
-            $logger->debug('CustomRefreshTokenGrant::getClientCredentials: Using traditional client secret authentication');
-            return parent::getClientCredentials($request);
         }
+
+        // Fall back to traditional client secret authentication
+        $logger->debug('CustomRefreshTokenGrant::getClientCredentials: Using traditional client secret authentication');
+        return parent::getClientCredentials($request);
     }
 
     /**

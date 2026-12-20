@@ -2,6 +2,7 @@
 
 /**
  * ClientAdminControllerTest - Unit tests for the ClientAdminController class
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Claude AI
@@ -481,13 +482,13 @@ final class ClientAdminControllerTest extends TestCase
         // smoke test, individual routes will be handled elsewhere
         $request = new Request(['action' => RouteController::EXTERNAL_CDR_ACTION . '/edit/1']);
         $router = $this->createMock(RouteController::class);
-        $router->expects($this->once())->method('dispatch')->willReturn(new Response('', 200));
+        $router->expects($this->once())->method('dispatch')->willReturn(new Response('', Response::HTTP_OK));
         $router->expects($this->once())->method("supportsRequest")->willReturn(true);
         $controller = $this->getAdminController();
         $controller->setExternalCDRController($router);
         $response = $controller->dispatch($request);
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
     }
 
     protected function tearDown(): void

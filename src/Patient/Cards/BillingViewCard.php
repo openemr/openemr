@@ -17,6 +17,7 @@ use OpenEMR\Billing\PatientBalance\PatientBalanceLoader;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
 
 class BillingViewCard extends CardModel
@@ -42,7 +43,7 @@ class BillingViewCard extends CardModel
         $opts['title'] = xl('Billing');
         $opts['identifier'] = self::CARD_ID;
         $opts['templateFile'] = self::TEMPLATE_FILE;
-        $opts['initiallyCollapsed'] = (getUserSetting(self::CARD_ID . '_expand') == 0);
+        $opts['initiallyCollapsed'] = (UserSettingsService::getUserSetting(self::CARD_ID . '_expand') == 0);
         $opts['templateVariables'] = [];
         return $opts;
     }
@@ -77,7 +78,7 @@ class BillingViewCard extends CardModel
         $viewArgs = [
             'title' => xl('Billing'),
             'id' => $id,
-            'initiallyCollapsed' => getUserSetting($id) == 0,
+            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
             'hideBtn' => true,
             'patientBalance' => $patientbalance,
             'insuranceBalance' => $insurancebalance,

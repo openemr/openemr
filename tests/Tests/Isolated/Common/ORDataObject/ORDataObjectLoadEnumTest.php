@@ -179,7 +179,7 @@ final class ORDataObjectLoadEnumTest extends TestCase
     /**
      * @param list<string> $enums
      */
-    private function createColumnObject(string $name, string $type, array $enums): object
+    private function createColumnObject(string $name, string $type, array $enums): \stdClass
     {
         $col = new \stdClass();
         $col->name = $name;

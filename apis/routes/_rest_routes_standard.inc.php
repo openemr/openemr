@@ -22,10 +22,9 @@ use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\RestControllers\AllergyIntoleranceRestController;
 use OpenEMR\RestControllers\AppointmentRestController;
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\BackgroundServiceRestController;
 use OpenEMR\RestControllers\ConditionRestController;
-// TODO: Remove this import when the OpenEMR\RestControllers\Config\RestConfig is no longer needed
-use OpenEMR\RestControllers\Config\RestConfig;
 use OpenEMR\RestControllers\DocumentRestController;
 use OpenEMR\RestControllers\DrugRestController;
 use OpenEMR\RestControllers\EmployerRestController;
@@ -47,470 +46,400 @@ use OpenEMR\RestControllers\TransactionRestController;
 use OpenEMR\RestControllers\UserRestController;
 use OpenEMR\RestControllers\VersionRestController;
 use OpenEMR\Services\Search\SearchQueryConfig;
+use Psr\Http\Message\ResponseInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 return [
-    "GET /api/facility" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users");
-        $return = (new FacilityRestController())->getAll($request, $request->query->all());
-        return $return;
+    "GET /api/facility" => function (HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
+        return (new FacilityRestController())->getAll($request, $request->query->all());
     },
-    "GET /api/facility/:fuuid" => function ($fuuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users");
-        $return = (new FacilityRestController())->getOne($fuuid, $request);
+    "GET /api/facility/:fuuid" => function ($fuuid, HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
 
-        return $return;
+        return (new FacilityRestController())->getOne($fuuid, $request);
     },
-    "POST /api/facility" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "POST /api/facility" => function (HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new FacilityRestController())->post($data, $request);
 
-        return $return;
+        return (new FacilityRestController())->post($data, $request);
     },
-    "PUT /api/facility/:fuuid" => function ($fuuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "PUT /api/facility/:fuuid" => function ($fuuid, HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return =  (new FacilityRestController())->patch($fuuid, $data, $request);
 
-        return $return;
+        return (new FacilityRestController())->patch($fuuid, $data, $request);
     },
     "GET /api/patient" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo");
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
         $config = SearchQueryConfig::createConfigFromQueryParams($request->query->all());
-        $return = (new PatientRestController())->getAll($request, $request->query->all(), $config);
 
-        return $return;
+        return (new PatientRestController())->getAll($request, $request->query->all(), $config);
     },
 
-    "POST /api/patient" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo", ['write', 'addonly']);
+    "POST /api/patient" => function (HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new PatientRestController())->post($data, $request);
 
-        return $return;
+        return (new PatientRestController())->post($data, $request);
     },
 
     "PUT /api/patient/:puuid" => function (string $puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new PatientRestController())->put($puuid, $data, $request);
 
-        return $return;
+        return (new PatientRestController())->put($puuid, $data, $request);
     },
     "GET /api/patient/:puuid" => function ($puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo");
-        $return = (new PatientRestController())->getOne($puuid, $request);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
 
-        return $return;
+        return (new PatientRestController())->getOne($puuid, $request);
     },
-    "GET /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "auth_a");
-        $return = (new EncounterRestController())->getAll($puuid);
+    "GET /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request): array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a");
 
-        return $return;
+        return (new EncounterRestController())->getAll($puuid);
     },
 
-    "POST /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "auth_a", ['write', 'addonly']);
+    "POST /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request): array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController())->post($puuid, $data, $request);
 
-        return $return;
+        return (new EncounterRestController())->post($puuid, $data, $request);
     },
 
-    "PUT /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "auth_a", 'write');
+    "PUT /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request): array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController())->put($puuid, $euuid, $data);
 
-        return $return;
+        return (new EncounterRestController())->put($puuid, $euuid, $data);
     },
-    "GET /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "auth_a");
-        $return = (new EncounterRestController())->getOne($puuid, $euuid);
+    "GET /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request): array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a");
 
-        return $return;
+        return (new EncounterRestController())->getOne($puuid, $euuid);
     },
-    "GET /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new EncounterRestController())->getSoapNotes($pid, $eid);
+    "GET /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");
 
-        return $return;
+        return (new EncounterRestController())->getSoapNotes($pid, $eid);
     },
 
-    "POST /api/patient/:pid/encounter/:eid/vital" => function ($pid, $eid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes", ['write', 'addonly']);
+    "POST /api/patient/:pid/encounter/:eid/vital" => function ($pid, $eid, HttpRestRequest $request): Response|array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController())->postVital($pid, $eid, $data);
 
-        return $return;
+        return (new EncounterRestController())->postVital($pid, $eid, $data);
     },
-    "PUT /api/patient/:pid/encounter/:eid/vital/:vid" => function ($pid, $eid, $vid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes", 'write');
+    "PUT /api/patient/:pid/encounter/:eid/vital/:vid" => function ($pid, $eid, $vid, HttpRestRequest $request): Response|array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController())->putVital($pid, $eid, $vid, $data);
 
-        return $return;
+        return (new EncounterRestController())->putVital($pid, $eid, $vid, $data);
     },
-    "GET /api/patient/:pid/encounter/:eid/vital" => function ($pid, $eid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new EncounterRestController())->getVitals($pid, $eid);
+    "GET /api/patient/:pid/encounter/:eid/vital" => function ($pid, $eid, HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");
 
-        return $return;
+        return (new EncounterRestController())->getVitals($pid, $eid);
     },
-    "GET /api/patient/:pid/encounter/:eid/vital/:vid" => function ($pid, $eid, $vid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new EncounterRestController())->getVital($pid, $eid, $vid);
+    "GET /api/patient/:pid/encounter/:eid/vital/:vid" => function ($pid, $eid, $vid, HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");
 
-        return $return;
+        return (new EncounterRestController())->getVital($pid, $eid, $vid);
     },
-    "GET /api/patient/:pid/encounter/:eid/soap_note/:sid" => function ($pid, $eid, $sid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new EncounterRestController())->getSoapNote($pid, $eid, $sid);
+    "GET /api/patient/:pid/encounter/:eid/soap_note/:sid" => function ($pid, $eid, $sid, HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");
 
-        return $return;
+        return (new EncounterRestController())->getSoapNote($pid, $eid, $sid);
     },
 
-    "POST /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes", ['write', 'addonly']);
+    "POST /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request): Response|array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController())->postSoapNote($pid, $eid, $data);
 
-        return $return;
+        return (new EncounterRestController())->postSoapNote($pid, $eid, $data);
     },
-    "PUT /api/patient/:pid/encounter/:eid/soap_note/:sid" => function ($pid, $eid, $sid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes", 'write');
+    "PUT /api/patient/:pid/encounter/:eid/soap_note/:sid" => function ($pid, $eid, $sid, HttpRestRequest $request): Response|array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController())->putSoapNote($pid, $eid, $sid, $data);
 
-        return $return;
+        return (new EncounterRestController())->putSoapNote($pid, $eid, $sid, $data);
     },
-    "GET /api/practitioner" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users");
-        $return = (new PractitionerRestController())->getAll($request, $request->query->all());
-        return $return;
+    "GET /api/practitioner" => function (HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
+        return (new PractitionerRestController())->getAll($request, $request->query->all());
     },
-    "GET /api/practitioner/:pruuid" => function ($pruuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users");
-        $return = (new PractitionerRestController())->getOne($pruuid, $request);
-        return $return;
+    "GET /api/practitioner/:pruuid" => function ($pruuid, HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
+        return (new PractitionerRestController())->getOne($pruuid, $request);
     },
-    "POST /api/practitioner" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users", ['write', 'addonly']);
+    "POST /api/practitioner" => function (HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new PractitionerRestController())->post($data, $request);
-        return $return;
+        return (new PractitionerRestController())->post($data, $request);
     },
-    "PUT /api/practitioner/:pruuid" => function ($pruuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users", 'write');
+    "PUT /api/practitioner/:pruuid" => function ($pruuid, HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new PractitionerRestController())->patch($pruuid, $data, $request);
-        return $return;
+        return (new PractitionerRestController())->patch($pruuid, $data, $request);
     },
     "GET /api/medical_problem" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new ConditionRestController())->getAll();
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");
 
-        return $return;
+        return (new ConditionRestController())->getAll();
     },
     "GET /api/medical_problem/:muuid" => function ($muuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new ConditionRestController())->getOne($muuid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");
 
-        return $return;
+        return (new ConditionRestController())->getOne($muuid);
     },
     "GET /api/patient/:puuid/medical_problem" => function ($puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new ConditionRestController())->getAll(['puuid' => $puuid]);
-        return $return;
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");
+        return (new ConditionRestController())->getAll(['puuid' => $puuid]);
     },
     "GET /api/patient/:puuid/medical_problem/:muuid" => function ($puuid, $muuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ConditionRestController())->getAll(['puuid' => $puuid, 'condition_uuid' => $muuid]);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ConditionRestController())->getAll(['puuid' => $puuid, 'condition_uuid' => $muuid]);
     },
 
     "POST /api/patient/:puuid/medical_problem" => function ($puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new ConditionRestController())->post($puuid, $data);
 
-        return $return;
+        return (new ConditionRestController())->post($puuid, $data);
     },
     "PUT /api/patient/:puuid/medical_problem/:muuid" => function ($puuid, $muuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new ConditionRestController())->put($puuid, $muuid, $data);
 
-        return $return;
+        return (new ConditionRestController())->put($puuid, $muuid, $data);
     },
     "DELETE /api/patient/:puuid/medical_problem/:muuid" => function ($puuid, $muuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
-        $return = (new ConditionRestController())->delete($puuid, $muuid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
 
-        return $return;
+        return (new ConditionRestController())->delete($puuid, $muuid);
     },
     "GET /api/allergy" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new AllergyIntoleranceRestController())->getAll();
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new AllergyIntoleranceRestController())->getAll();
     },
     "GET /api/allergy/:auuid" => function ($auuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new AllergyIntoleranceRestController())->getOne($auuid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new AllergyIntoleranceRestController())->getOne($auuid);
     },
     "GET /api/patient/:puuid/allergy" => function ($puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new AllergyIntoleranceRestController())->getAll(['puuid' => $puuid]);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new AllergyIntoleranceRestController())->getAll(['puuid' => $puuid]);
     },
     "GET /api/patient/:puuid/allergy/:auuid" => function ($puuid, $auuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new AllergyIntoleranceRestController())->getAll(['puuid' => $puuid, 'allergy_uuid' => $auuid]);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new AllergyIntoleranceRestController())->getAll(['puuid' => $puuid, 'allergy_uuid' => $auuid]);
     },
 
     "POST /api/patient/:puuid/allergy" => function ($puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new AllergyIntoleranceRestController())->post($puuid, $data);
 
-        return $return;
+        return (new AllergyIntoleranceRestController())->post($puuid, $data);
     },
     "PUT /api/patient/:puuid/allergy/:auuid" => function ($puuid, $auuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new AllergyIntoleranceRestController())->put($puuid, $auuid, $data);
 
-        return $return;
+        return (new AllergyIntoleranceRestController())->put($puuid, $auuid, $data);
     },
     "DELETE /api/patient/:puuid/allergy/:auuid" => function ($puuid, $auuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
-        $return = (new AllergyIntoleranceRestController())->delete($puuid, $auuid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
 
-        return $return;
+        return (new AllergyIntoleranceRestController())->delete($puuid, $auuid);
     },
     "GET /api/patient/:pid/medication" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ListRestController())->getAll($pid, "medication");
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ListRestController())->getAll($pid, "medication");
     },
 
     "POST /api/patient/:pid/medication" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new ListRestController())->post($pid, "medication", $data);
 
-        return $return;
+        return (new ListRestController())->post($pid, "medication", $data);
     },
     "PUT /api/patient/:pid/medication/:mid" => function (string $pid, string $mid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new ListRestController())->put($pid, $mid, "medication", $data);
 
-        return $return;
+        return (new ListRestController())->put($pid, $mid, "medication", $data);
     },
     "GET /api/patient/:pid/medication/:mid" => function ($pid, $mid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ListRestController())->getOne($pid, "medication", $mid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ListRestController())->getOne($pid, "medication", $mid);
     },
     "DELETE /api/patient/:pid/medication/:mid" => function ($pid, $mid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
-        $return = (new ListRestController())->delete($pid, $mid, "medication");
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
 
-        return $return;
+        return (new ListRestController())->delete($pid, $mid, "medication");
     },
     "GET /api/patient/:pid/surgery" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ListRestController())->getAll($pid, "surgery");
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ListRestController())->getAll($pid, "surgery");
     },
     "GET /api/patient/:pid/surgery/:sid" => function ($pid, $sid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ListRestController())->getOne($pid, "surgery", $sid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ListRestController())->getOne($pid, "surgery", $sid);
     },
     "DELETE /api/patient/:pid/surgery/:sid" => function ($pid, $sid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
-        $return = (new ListRestController())->delete($pid, $sid, "surgery");
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
 
-        return $return;
+        return (new ListRestController())->delete($pid, $sid, "surgery");
     },
 
     "POST /api/patient/:pid/surgery" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new ListRestController())->post($pid, "surgery", $data);
 
-        return $return;
+        return (new ListRestController())->post($pid, "surgery", $data);
     },
     "PUT /api/patient/:pid/surgery/:sid" => function (string $pid, string $sid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new ListRestController())->put($pid, $sid, "surgery", $data);
 
-        return $return;
+        return (new ListRestController())->put($pid, $sid, "surgery", $data);
     },
     "GET /api/patient/:pid/dental_issue" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ListRestController())->getAll($pid, "dental");
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ListRestController())->getAll($pid, "dental");
     },
     "GET /api/patient/:pid/dental_issue/:did" => function ($pid, $did, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ListRestController())->getOne($pid, "dental", $did);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ListRestController())->getOne($pid, "dental", $did);
     },
     "DELETE /api/patient/:pid/dental_issue/:did" => function ($pid, $did, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
-        $return = (new ListRestController())->delete($pid, $did, "dental");
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
 
-        return $return;
+        return (new ListRestController())->delete($pid, $did, "dental");
     },
 
     "POST /api/patient/:pid/dental_issue" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new ListRestController())->post($pid, "dental", $data);
 
-        return $return;
+        return (new ListRestController())->post($pid, "dental", $data);
     },
     "PUT /api/patient/:pid/dental_issue/:did" => function (string $pid, string $did, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new ListRestController())->put($pid, $did, "dental", $data);
 
-        return $return;
+        return (new ListRestController())->put($pid, $did, "dental", $data);
     },
     "GET /api/patient/:pid/appointment" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "appt");
-        $return = (new AppointmentRestController())->getAllForPatient($pid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "appt");
 
-        return $return;
+        return (new AppointmentRestController())->getAllForPatient($pid);
     },
     "POST /api/patient/:pid/appointment" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "appt", ['write', 'addonly']);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "appt", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new AppointmentRestController())->post($pid, $data);
 
-        return $return;
+        return (new AppointmentRestController())->post($pid, $data);
     },
     "GET /api/appointment" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "appt");
-        $return = (new AppointmentRestController())->getAll();
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "appt");
 
-        return $return;
+        return (new AppointmentRestController())->getAll();
     },
-    "GET /api/appointment/:eid" => function ($eid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "appt");
-        $return = (new AppointmentRestController())->getOne($eid);
+    "GET /api/appointment/:eid" => function ($eid, HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "appt");
 
-        return $return;
+        return (new AppointmentRestController())->getOne($eid);
     },
-    "DELETE /api/patient/:pid/appointment/:eid" => function (string $pid, string $eid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "appt", 'write');
-        $return = (new AppointmentRestController())->delete($pid, $eid);
+    "DELETE /api/patient/:pid/appointment/:eid" => function (string $pid, string $eid, HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "appt", 'write');
 
-        return $return;
+        return (new AppointmentRestController())->delete($pid, $eid);
     },
-    "GET /api/patient/:pid/appointment/:eid" => function (string $pid, string $eid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "appt");
+    "GET /api/patient/:pid/appointment/:eid" => function (string $pid, string $eid, HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "appt");
         return (new AppointmentRestController())->getOneScopedByPatient($pid, $eid);
     },
 
     "GET /api/list/:list_name" => function ($list_name, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "lists", "default");
-        $return = (new ListRestController())->getOptions($list_name);
+        RestApiAclPermissionChecker::getInstance()->check($request, "lists", "default");
 
-        return $return;
+        return (new ListRestController())->getOptions($list_name);
     },
     "GET /api/user" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users");
-        $return = (new UserRestController())->getAll($request->query->all());
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
 
-        return $return;
+        return (new UserRestController())->getAll($request->query->all());
     },
     "GET /api/user/:uuid" => function ($uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users");
-        $return = (new UserRestController())->getOne($uuid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
 
-        return $return;
+        return (new UserRestController())->getOne($uuid);
     },
     "GET /api/version" => function (HttpRestRequest $request) {
-        $return = (new VersionRestController())->getOne();
-
-        return $return;
+        return (new VersionRestController())->getOne();
     },
     "GET /api/product" => function (HttpRestRequest $request) {
-        $return = (new ProductRegistrationRestController())->getOne();
-
-        return $return;
+        return (new ProductRegistrationRestController())->getOne();
     },
-    "GET /api/insurance_company" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "acct", "bill");
-        $return = (new InsuranceCompanyRestController())->getAll($request);
+    "GET /api/insurance_company" => function (HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "acct", "bill");
 
-        return $return;
+        return (new InsuranceCompanyRestController())->getAll($request);
     },
     "GET /api/insurance_company/:iid" => function ($iid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "acct", "bill");
-        $return = (new InsuranceCompanyRestController())->getOne($iid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "acct", "bill");
 
-        return $return;
+        return (new InsuranceCompanyRestController())->getOne($iid);
     },
     "GET /api/insurance_type" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "acct", "bill");
-        $return = (new InsuranceCompanyRestController())->getInsuranceTypes();
+        RestApiAclPermissionChecker::getInstance()->check($request, "acct", "bill");
 
-        return $return;
+        return (new InsuranceCompanyRestController())->getInsuranceTypes();
     },
 
     "POST /api/insurance_company" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "acct", "bill", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "acct", "bill", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new InsuranceCompanyRestController())->post($request, $data);
 
-        return $return;
+        return (new InsuranceCompanyRestController())->post($request, $data);
     },
     "PUT /api/insurance_company/:iid" => function ($iid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "acct", "bill", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "acct", "bill", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new InsuranceCompanyRestController())->put($request, $iid, $data);
 
-        return $return;
+        return (new InsuranceCompanyRestController())->put($request, $iid, $data);
     },
     "POST /api/patient/:pid/document" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "docs", ['write','addonly']);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "docs", ['write','addonly']);
         $controller = new DocumentRestController();
         $controller->setSession($request->getSession());
-        $return = $controller->postWithPath($pid, $request->query->get('path'), $_FILES['document'], $request->query->get('eid'));
 
-        return $return;
+        return $controller->postWithPath($pid, $request->query->get('path'), $_FILES['document'], $request->query->get('eid'));
     },
     "GET /api/patient/:pid/document" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "docs");
-        $return = (new DocumentRestController())->getAllAtPath($pid, $request->query->get('path'));
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "docs");
 
-        return $return;
+        return (new DocumentRestController())->getAllAtPath($pid, $request->query->get('path'));
     },
     "GET /api/patient/:pid/document/:did" => function ($pid, $did, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "docs");
-        $return = (new DocumentRestController())->downloadFile($pid, $did);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "docs");
 
-        return $return;
+        return (new DocumentRestController())->downloadFile($pid, $did);
     },
     "GET /api/patient/:puuid/employer" => function ($puuid, HttpRestRequest $request) {
         if (!UuidRegistry::isValidStringUUID($puuid)) {
@@ -526,7 +455,7 @@ return [
             $searchParams['puuid'] = $request->getPatientUUIDString();
         } else {
             // For staff users, verify they have permission to view demographic data.
-            RestConfig::request_authorization_check($request, "patients", "demo");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
             $searchParams['puuid'] = $puuid;
         }
 
@@ -535,173 +464,155 @@ return [
 
         return $return;
     },
-    "GET /api/patient/:puuid/insurance" => function ($puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo");
+    "GET /api/patient/:puuid/insurance" => function ($puuid, HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
         $searchParams = $request->getQueryParams();
         $searchParams['puuid'] = $puuid;
         if ($request->isPatientRequest()) {
             $searchParams['puuid'] = $request->getPatientUUIDString();
         }
-        $return = (new InsuranceRestController())->getAll($request, $searchParams);
 
-        return $return;
+        return (new InsuranceRestController())->getAll($request, $searchParams);
     },
-    'GET /api/patient/:puuid/insurance/$swap-insurance' => function ($puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo", 'write');
+    'GET /api/patient/:puuid/insurance/$swap-insurance' => function ($puuid, HttpRestRequest $request): array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", 'write');
         if ($request->isPatientRequest()) {
             $puuid = $request->getPatientUUIDString();
         }
         $type = $request->getQueryParam('type');
         $insuranceUuid = $request->getQueryParam('uuid');
 
-        $return = (new InsuranceRestController())->operationSwapInsurance($puuid, $type, $insuranceUuid);
-
-        return $return;
+        return (new InsuranceRestController())->operationSwapInsurance($puuid, $type, $insuranceUuid);
     },
-    "GET /api/patient/:puuid/insurance/:uuid" => function ($puuid, $uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo");
+    "GET /api/patient/:puuid/insurance/:uuid" => function ($puuid, $uuid, HttpRestRequest $request): array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
         if ($request->isPatientRequest()) {
             $puuid = $request->getPatientUUIDString();
         }
-        $return = (new InsuranceRestController())->getOne($uuid, $puuid);
 
-        return $return;
+        return (new InsuranceRestController())->getOne($uuid, $puuid);
     },
 
     // Reopening charges is a billing action, so both methods need acct/bill/write
     // on top of the demographics ACL the other insurance routes check.
-    'GET /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo");
-        RestConfig::request_authorization_check($request, "acct", "bill", 'write');
+    'GET /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
+        RestApiAclPermissionChecker::getInstance()->check($request, "acct", "bill", 'write');
 
         return (new InsuranceReopenChargesRestController())->getCandidates($request, $puuid, $insuranceUuid);
     },
-    'POST /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo");
-        RestConfig::request_authorization_check($request, "acct", "bill", 'write');
+    'POST /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
+        RestApiAclPermissionChecker::getInstance()->check($request, "acct", "bill", 'write');
 
         return (new InsuranceReopenChargesRestController())->reopen($request, $puuid, $insuranceUuid);
     },
-    "PUT /api/patient/:puuid/insurance/:insuranceUuid" => function ($puuid, $insuranceUuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo", 'write');
+    "PUT /api/patient/:puuid/insurance/:insuranceUuid" => function ($puuid, $insuranceUuid, HttpRestRequest $request): array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new InsuranceRestController())->put($puuid, $insuranceUuid, $data);
 
-        return $return;
+        return (new InsuranceRestController())->put($puuid, $insuranceUuid, $data);
     },
-    "POST /api/patient/:puuid/insurance" => function ($puuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "demo", ['write','addonly']);
+    "POST /api/patient/:puuid/insurance" => function ($puuid, HttpRestRequest $request): array {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", ['write','addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new InsuranceRestController())->post($puuid, $data);
 
-        return $return;
+        return (new InsuranceRestController())->post($puuid, $data);
     },
     "POST /api/patient/:pid/message" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "notes", ['write', 'addonly']);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "notes", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new MessageRestController())->post($pid, $data);
 
-        return $return;
+        return (new MessageRestController())->post($pid, $data);
     },
     "GET /api/patient/:pid/transaction" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "trans");
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "trans");
         $cont = new TransactionRestController();
-        $return = (new TransactionRestController())->GetPatientTransactions($pid);
 
-        return $return;
+        return (new TransactionRestController())->GetPatientTransactions($pid);
     },
 
     "POST /api/patient/:pid/transaction" => function ($pid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "trans", ['write', 'addonly']);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "trans", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new TransactionRestController())->CreateTransaction($pid, $data);
 
-        return $return;
+        return (new TransactionRestController())->CreateTransaction($pid, $data);
     },
     "PUT /api/transaction/:tid" => function ($tid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "trans", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "trans", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new TransactionRestController())->UpdateTransaction($tid, $data);
 
-        return $return;
+        return (new TransactionRestController())->UpdateTransaction($tid, $data);
     },
     "PUT /api/patient/:pid/message/:mid" => function ($pid, $mid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "notes", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "notes", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new MessageRestController())->put($pid, $mid, $data);
 
-        return $return;
+        return (new MessageRestController())->put($pid, $mid, $data);
     },
     "DELETE /api/patient/:pid/message/:mid" => function ($pid, $mid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "notes", 'write');
-        $return = (new MessageRestController())->delete($pid, $mid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "notes", 'write');
 
-        return $return;
+        return (new MessageRestController())->delete($pid, $mid);
     },
     "GET /api/immunization" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ImmunizationRestController())->getAll($request->query->all());
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ImmunizationRestController())->getAll($request->query->all());
     },
     "GET /api/immunization/:uuid" => function ($uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ImmunizationRestController())->getOne($uuid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ImmunizationRestController())->getOne($uuid);
     },
     "GET /api/procedure" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ProcedureRestController())->getAll();
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ProcedureRestController())->getAll();
     },
     "GET /api/procedure/:uuid" => function ($uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new ProcedureRestController())->getOne($uuid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new ProcedureRestController())->getOne($uuid);
     },
     "GET /api/drug" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new DrugRestController())->getAll();
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new DrugRestController())->getAll();
     },
     "GET /api/drug/:uuid" => function ($uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new DrugRestController())->getOne($uuid);
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return $return;
+        return (new DrugRestController())->getOne($uuid);
     },
     // Prescription routes are gated on `patients/rx` (not `patients/med`) so a
     // caller with only Medical Records / History read scope cannot reach these
     // endpoints. Write operations (POST, DELETE) additionally require the
     // `write` (or `addonly` on POST) permission bit, so a caller with only
     // `patients/rx` view access cannot create or deactivate prescriptions.
-    "GET /api/prescription" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "rx");
+    "GET /api/prescription" => function (HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "rx");
         return (new PrescriptionRestController())->getAll($request);
     },
-    "GET /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "rx");
+    "GET /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "rx");
         return (new PrescriptionRestController())->getOne($uuid, $request);
     },
-    "POST /api/prescription" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "rx", ['write', 'addonly']);
+    "POST /api/prescription" => function (HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "rx", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
         return (new PrescriptionRestController())->post($data, $request);
     },
-    "DELETE /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "rx", ['write']);
+    "DELETE /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request): ResponseInterface {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "rx", ['write']);
         return (new PrescriptionRestController())->delete($uuid, $request);
     },
-    "GET /api/background_service" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "GET /api/background_service" => function (HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         return (new BackgroundServiceRestController())->listAll();
     },
-    "GET /api/background_service/:name" => function (string $name, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "GET /api/background_service/:name" => function (string $name, HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         return (new BackgroundServiceRestController())->getOne($name);
     },
     // Named via the `$run` operation suffix (rather than a plain `/run`
@@ -711,8 +622,8 @@ return [
     // rather than `<scope>/run.c`, which would require a resource scope
     // that does not and should not exist. The run-all-due operation below
     // uses the same convention for the same reason.
-    'POST /api/background_service/:name/$run' => function (string $name, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    'POST /api/background_service/:name/$run' => function (string $name, HttpRestRequest $request): JsonResponse|Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $body = file_get_contents("php://input");
         $data = [];
         if (is_string($body) && $body !== '') {

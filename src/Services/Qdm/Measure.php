@@ -93,18 +93,16 @@ class Measure extends AbstractType
     public ?array $value_set_ids = null;
 
     /**
-     * Measure constructor.
-     *
      * wrap a CQM measure with some extra functionality for reports
      */
     public function __construct($measure)
     {
         parent::__construct($measure);
-        //$this->id = ($measure['_id'] ?? [])['oid'] ?? '';
+        // $this->id = ($measure['_id'] ?? [])['oid'] ?? '';
         // calculation_method is the bundle's own. Every measure in the 2023-2025 bundles is
         // PATIENT based; forcing EPISODE_OF_CARE here used to change their results.
 
-        //$this->_measure = $measure;
+        // $this->_measure = $measure;
         $this->population_sets = [];
         if ($measure['population_sets']) {
             foreach ($measure['population_sets'] as $population_set) {
@@ -214,7 +212,7 @@ class Measure extends AbstractType
         $population_set_hash = $this->population_sets_and_stratifications_for_measure();
         $filtered_set_hash = array_filter(
             $population_set_hash,
-            function ($ps) use ($population_set_key) {
+            function ($ps) use ($population_set_key): bool {
                 $set_id = $ps['population_set_id'] ?? null;
                 $strat_id = $ps['stratification_id'] ?? null;
                 return $set_id == $population_set_key || $strat_id == $population_set_key;

@@ -12,8 +12,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Practitioner Service Crud Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -24,10 +22,7 @@ use Psr\Log\LoggerInterface;
 final class FhirPractitionerServiceCrudTest extends TestCase
 {
     private PractitionerFixtureManager $fixtureManager;
-    /**
-     * @var FHIRPractitioner
-     */
-    private $fhirPractitionerFixture;
+    private FHIRPractitioner $fhirPractitionerFixture;
 
     private FhirPractitionerService $fhirPractitionerService;
 

@@ -1,0 +1,26 @@
+{#
+  The heading of a fee sheet section that folds away, and the opening tag of the
+  section body. new.php writes the body and closes the div after it.
+
+  The body's id is the per-user setting key, so super/_collapse_persist.html.twig
+  saves the choice when the section opens or closes.
+
+  Parameters:
+    section    setting key, ending in _expand
+    title      translated heading
+    collapsed  whether the section starts folded
+    csrfToken  given on the first section only: adds the script that saves
+               every section's choice, which must be on the page once
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @author    Stephen Waite <stephen.waite@cmsvt.com>
+  @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{% import 'super/_collapse_persist.html.twig' as collapse %}
+<legend>{{ collapse.toggle(section, title, collapsed) }}</legend>
+{% if csrfToken is defined %}
+{% include 'super/_collapse_persist.html.twig' %}
+{% endif %}
+<div id="{{ section|attr }}" class="collapse{{ collapsed ? '' : ' show' }}" data-persist-collapse>

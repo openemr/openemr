@@ -81,8 +81,10 @@ enum HomeView: string
      */
     public static function pinnedWorklistsOfCurrentUser(): array
     {
-        $user = UserSettingsService::effectiveUser(null);
-        if (!is_numeric($user)) {
+        // The session holds the logged-in user's ID as an int or a digit string.
+        $raw = UserSettingsService::effectiveUser(null);
+        $user = is_int($raw) ? $raw : (is_string($raw) && ctype_digit($raw) ? (int) $raw : 0);
+        if ($user <= 0) {
             return [];
         }
         $saved = UserSettingsService::getUserSetting(self::PINNED_SETTING, $user, $user);

@@ -23,8 +23,6 @@ use OpenEMR\Validators\ProcessingResult;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Organization Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786@gmail.com>
@@ -189,12 +187,12 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
 
     public function getPrimaryBusinessEntityReference()
     {
-        $ref = $this->facilityService->getPrimaryBusinessEntityReference();
-        return $ref;
+        return $this->facilityService->getPrimaryBusinessEntityReference();
     }
 
     /**
      * Returns the organization that we can find connected to the user.
+     *
      * @param FHIRReference $user Practitioner that we want to return the corresponding organization
      * @return FHIRReference|null
      */
@@ -203,14 +201,15 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         $referenceUuid = UtilsService::getUuidFromReference($user);
         if ($user->getType() == (new FHIRPractitioner())->get_fhirElementName()) {
             return $this->facilityService->getOrganizationReferenceForUser($referenceUuid);
-        } else {
-            // TODO: if we need to support person, patient, or another mapping put that here
-            return null;
         }
+
+        // TODO: if we need to support person, patient, or another mapping put that here
+        return null;
     }
 
     /**
      * Given the uuid of a user assigned to an organization, return a FHIR Reference to the organization record.
+     *
      * @param $userUuid The unique user id of the user we are retrieving the reference for.
      * @return FHIRReference|null The reference to the organization the user belongs to
      */
@@ -223,6 +222,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

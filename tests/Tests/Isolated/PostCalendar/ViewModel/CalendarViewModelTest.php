@@ -96,12 +96,6 @@ final class CalendarViewModelTest extends TestCase
         self::assertFalse(ViewType::MonthPrint->usesClinicHoursFilter());
     }
 
-    /**
-     * @param  int    $catid
-     * @param  string $expectedDay
-     * @param  string $expectedWeek
-     * @param  string $expectedMonth
-     */
     #[DataProvider('eventClassPerViewProvider')]
     public function testEventClassForCategoryDispatchesByCategoryAndView(
         int $catid,
@@ -161,7 +155,6 @@ final class CalendarViewModelTest extends TestCase
     }
 
     /**
-     * @param  ?string $input
      * @param  array{lname: string, fname: string} $expected
      */
     #[DataProvider('patientNameProvider')]
@@ -268,8 +261,6 @@ final class CalendarViewModelTest extends TestCase
     /**
      * A fall-back day is 25 hours and a spring-forward day is 23.
      * The month must still show each date once, including the last week.
-     *
-     * @param string $zone
      */
     #[DataProvider('daylightSavingZoneProvider')]
     public function testBuildMiniCalendarKeepsEveryDateWhenClocksChange(string $zone): void

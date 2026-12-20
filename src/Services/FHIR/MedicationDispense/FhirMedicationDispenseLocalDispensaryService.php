@@ -50,9 +50,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
-/**
- * FHIR MedicationDispense Local Dispensary Service
- */
 class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase implements
     IResourceUSCIGProfileService,
     IPatientCompartmentResourceService,
@@ -357,9 +354,9 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
 
         if ($encode) {
             return json_encode($medicationDispenseResource);
-        } else {
-            return $medicationDispenseResource;
         }
+
+        return $medicationDispenseResource;
     }
 
     /**
@@ -543,9 +540,9 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**

@@ -27,8 +27,6 @@ use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR MedicationDispense Service
- *
  * Coordinates between different dispense sources (local dispensary, immunizations)
  * to provide unified FHIR MedicationDispense resources.
  */
@@ -75,6 +73,7 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
 
     /**
      * Retrieves all of the fhir medication dispense resources mapped to the underlying openemr data elements.
+     *
      * @param $fhirSearchParameters The FHIR resource search parameters
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      */
@@ -139,20 +138,18 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
             self::USCGI_PROFILE_URI,
             ['', '7.0.0', '8.0.0']
         );
-
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 
     /**
      * Performs a FHIR MedicationDispense Resource lookup by FHIR Resource ID
+     *
      * @param $fhirResourceId The OpenEMR uuid or mapped uuid that is to be looked up
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      */
     public function getOne($fhirResourceId, $puuidBind = null): ProcessingResult
     {
         $fhirSearchParameters = ['_id' => $fhirResourceId];
-        $result = $this->getAll($fhirSearchParameters, $puuidBind);
-        return $result;
+        return $this->getAll($fhirSearchParameters, $puuidBind);
     }
 }

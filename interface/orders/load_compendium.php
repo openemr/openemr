@@ -1,28 +1,16 @@
 <?php
 
 /**
-* Administrative loader for lab compendium data.
-*
-* Supports loading of lab order codes and related order entry questions from CSV
-* format into the procedure_order and procedure_questions tables, respectively.
-*
-* Copyright (C) 2012-2013 Rod Roark <rod@sunsetsystems.com>
-*
-* LICENSE: This program is free software; you can redistribute it and/or
-* modify it under the terms of the GNU General Public License
-* as published by the Free Software Foundation; either version 2
-* of the License, or (at your option) any later version.
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
-*
-* @package   OpenEMR
-* @author    Rod Roark <rod@sunsetsystems.com>
-* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ * Administrative loader for lab compendium data.
+ *
+ * Supports loading of lab order codes and related order entry questions from CSV
+ * format into the procedure_order and procedure_questions tables, respectively.
+ *
+ * @package   OpenEMR
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2012-2013 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 set_time_limit(0);
 
@@ -387,18 +375,18 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                         );
                                         if (empty($qrow['procedure_code'])) {
                                                     continue; // should not happen
-                                        } else {
-                                            if ($qrow['activity'] == '1' && $qrow['options'] !== '') {
-                                                $options = $qrow['options'] . ';' . $options;
-                                            }
-
-                                                    sqlStatement(
-                                                        "UPDATE procedure_questions SET " .
-                                                        "options = ? WHERE " .
-                                                        "lab_id = ? AND procedure_code = ? AND question_code = ?",
-                                                        [$options, $lab_id, $pcode, $qcode]
-                                                    );
                                         }
+
+                                        if ($qrow['activity'] == '1' && $qrow['options'] !== '') {
+                                            $options = $qrow['options'] . ';' . $options;
+                                        }
+
+                                                sqlStatement(
+                                                    "UPDATE procedure_questions SET " .
+                                                    "options = ? WHERE " .
+                                                    "lab_id = ? AND procedure_code = ? AND question_code = ?",
+                                                    [$options, $lab_id, $pcode, $qcode]
+                                                );
                                     } // end while
                                 } // end load questions
                             } // End Pathgroup

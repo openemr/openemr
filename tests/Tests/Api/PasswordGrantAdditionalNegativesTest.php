@@ -190,7 +190,7 @@ final class PasswordGrantAdditionalNegativesTest extends TestCase
         $this->assertContains(
             $response->getStatusCode(),
             [400, 401],
-            'Missing user_role must return 4xx. Body: ' . (string) $response->getBody()
+            'Missing user_role must return 4xx. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -225,7 +225,7 @@ final class PasswordGrantAdditionalNegativesTest extends TestCase
         $this->assertContains(
             $response->getStatusCode(),
             [400, 401],
-            'Wrong password must return 4xx. Body: ' . (string) $response->getBody()
+            'Wrong password must return 4xx. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

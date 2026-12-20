@@ -23,7 +23,6 @@ use Symfony\Component\HttpFoundation\Response;
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 class FhirOrganizationRestController
 {
@@ -61,6 +60,7 @@ class FhirOrganizationRestController
      * - name
      * - phone (work)
      * - telecom (email, phone)
+     *
      * @return Response The http response object containing the FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -199,6 +199,7 @@ class FhirOrganizationRestController
 
     /**
      * Queries for a single FHIR organization resource by FHIR id
+     *
      * @param $fhirId string The FHIR organization resource id (uuid)
      * @param $puuidBind string|null Optional to restrict visibility of the organization to the one with this puuid.
      * @returns Response 200 if the operation completes successfully
@@ -293,6 +294,7 @@ class FhirOrganizationRestController
 
     /**
      * Creates a new FHIR organization resource
+     *
      * @param $fhirJson array The FHIR organization resource
      * @returns Response 201 if the resource is created, 400 if the resource is invalid
      */
@@ -438,6 +440,7 @@ class FhirOrganizationRestController
 
     /**
      * Updates an existing FHIR organization resource
+     *
      * @param $fhirId string The FHIR organization resource id (uuid)
      * @param $fhirJson array The updated FHIR organization resource (complete resource)
      * @returns Response 200 if the resource is created, 400 if the resource is invalid
@@ -542,7 +545,10 @@ class FhirOrganizationRestController
         return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
     }
 
-    private function createOrganizationFromJSON($fhirJson): FHIROrganization
+    /**
+     * @param array<mixed> $fhirJson
+     */
+    private function createOrganizationFromJSON(array $fhirJson): FHIROrganization
     {
         return FhirOrganizationSerializer::deserialize($fhirJson);
     }

@@ -121,10 +121,10 @@ class AuthorizationListener implements EventSubscriberInterface
         if (!$event->getKernel() instanceof OEHttpKernel) {
             // We only want to process this if the kernel is an OEHttpKernel.
             return;
-        } else {
-            $this->setLogger($event->getKernel()->getSystemLogger());
-            $this->setGlobals($event->getKernel()->getGlobalsBag());
         }
+
+        $this->setLogger($event->getKernel()->getSystemLogger());
+        $this->setGlobals($event->getKernel()->getGlobalsBag());
 
         $request = $event->getRequest();
         if ($this->shouldProcessRequest($request)) {
@@ -133,11 +133,6 @@ class AuthorizationListener implements EventSubscriberInterface
         }
     }
 
-    /**
-     * @param RestApiSecurityCheckEvent $event
-     * @return RestApiSecurityCheckEvent
-     * @throws AccessDeniedException
-     */
     /**
      * Routes that have no fine-grained resource/permission to gate on and
      * are protected entirely by the Bearer strategy's api:oemr scope check.
@@ -153,6 +148,10 @@ class AuthorizationListener implements EventSubscriberInterface
         '/api/product',
     ];
 
+    /**
+     * @return RestApiSecurityCheckEvent
+     * @throws AccessDeniedException
+     */
     public function onRestApiSecurityCheck(RestApiSecurityCheckEvent $event): RestApiSecurityCheckEvent
     {
         $request = $event->getRestRequest();

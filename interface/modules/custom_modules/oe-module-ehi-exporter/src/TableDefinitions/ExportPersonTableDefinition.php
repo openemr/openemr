@@ -36,13 +36,12 @@ class ExportPersonTableDefinition extends ExportTableDefinition
         $sql = "SELECT $selectQuery FROM `" . self::TABLE_NAME . "` JOIN contact_relation cr ON " . self::TABLE_NAME
             . ".id = cr.target_id AND cr.target_table='person' WHERE cr.contact_id IN ( "
             . $parameters . " )";
-        $records = QueryUtils::fetchRecords($sql, $contactIds);
-        return $records;
+        return QueryUtils::fetchRecords($sql, $contactIds);
     }
 
     private function getContactIds(): array {
         // instead of hunting down to figure where this is at, for now will just leverage
-        //$this->getHashmapForKey('contact_id');
+        // $this->getHashmapForKey('contact_id');
         $patientPids = $this->getHashmapForKey('pid');
         $patientIdsCount = count($patientPids);
         $patientIdParameters = str_repeat("?, ", $patientIdsCount - 1) . "? ";
@@ -58,8 +57,6 @@ class ExportPersonTableDefinition extends ExportTableDefinition
             . " WHERE cr.contact_id IN (select contact.id FROM contact WHERE foreign_table_name='patient_data' AND foreign_id IN ( "
             . $patientIdParameters . ") ) ) ";
         $personContactIds = QueryUtils::fetchTableColumn($personContactIdsSql, 'id', $patientPids);
-
-        $combinedRecords = array_merge($records, $personContactIds);
-        return $combinedRecords;
+        return array_merge($records, $personContactIds);
     }
 }

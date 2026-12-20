@@ -417,10 +417,7 @@ CODE_SAMPLE
         if ($node instanceof Int_ && $node->value === 1) {
             return true;
         }
-        if ($node instanceof Node\Expr\ConstFetch && $node->name->toLowerString() === 'true') {
-            return true;
-        }
-        return false;
+        return $node instanceof Node\Expr\ConstFetch && $node->name->toLowerString() === 'true';
     }
 
     /**

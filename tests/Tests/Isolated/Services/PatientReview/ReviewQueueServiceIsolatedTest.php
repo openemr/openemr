@@ -484,7 +484,7 @@ final class ReviewQueueServiceIsolatedTest extends TestCase
         $request = $service->submit($this->profile(), $this->patient());
 
         try {
-            $service->cancelAlongside($request->id, $this->staff(), 'removed', static function (): void {
+            $service->cancelAlongside($request->id, $this->staff(), 'removed', static function (): never {
                 throw new \RuntimeException('delete failed');
             });
             $this->fail('The side effect failure should propagate');

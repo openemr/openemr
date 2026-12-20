@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ConditionService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -31,9 +29,6 @@ class ConditionService extends BaseService
     private const ENCOUNTER_TABLE = "form_encounter";
     private readonly ConditionValidator $conditionValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::CONDITION_TABLE);
@@ -182,6 +177,7 @@ class ConditionService extends BaseService
 
     /**
      * Returns a single condition record by uuid.
+     *
      * @param $uuid - The condition uuid identifier in string format.
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data

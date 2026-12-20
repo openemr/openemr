@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Common\Uuid;
 
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -8,8 +10,6 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\UuidFactory;
 
 /**
- * Uuid Registry Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>

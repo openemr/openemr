@@ -190,7 +190,7 @@ class ObservationController
             $parentObservation = new TokenSearchField("parent_observation_id", [new TokenSearchValue(null)]);
             $parentObservation->setModifier(SearchModifier::MISSING);
             $result = $this->observationService->searchAndPopulateChildObservations(['pid' => $pid, 'encounter' => $encounter
-                ,'parent_observation_id' => $parentObservation, 'form_id' => $request->query->get('id', null)]); //, 'parent_observation' => $parentObservation]);
+                ,'parent_observation_id' => $parentObservation, 'form_id' => $request->query->get('id', null)]); // , 'parent_observation' => $parentObservation]);
             $observations = $result->getData();
 
             // Prepare template data
@@ -659,7 +659,7 @@ class ObservationController
         return new Response($content, $status, ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
-    private function createRedirectResponse(string $url, int $status = Response::HTTP_SEE_OTHER): Response
+    private function createRedirectResponse(string $url, int $status = Response::HTTP_SEE_OTHER): RedirectResponse
     {
         return new RedirectResponse($url, $status);
     }
@@ -681,11 +681,8 @@ class ObservationController
 
     /**
      * Render observation report (unchanged from original)
-     *
-     * @param mixed $cols
-     * @param int|null $id
      */
-    private function renderReport(int $pid, int $encounter, $cols, $id): string
+    private function renderReport(int $pid, int $encounter, int $cols, ?int $id): string
     {
         if (!$id) {
             return "";
@@ -765,10 +762,10 @@ class ObservationController
         } elseif ($request->query->getInt('form_id') <= 0) {
             // if we only have an id(form_id) provided we show the list view as data exists for this form
             return true;
-        } else {
-            // we have either a form_id (new observation) or both id and form_id provided (edit observation)
-            // show the edit view
-            return false;
         }
+
+        // we have either a form_id (new observation) or both id and form_id provided (edit observation)
+        // show the edit view
+        return false;
     }
 }

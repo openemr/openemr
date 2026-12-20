@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirCareTeamRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -67,6 +65,7 @@ class FhirCareTeamRestController
 
     /**
      * Queries for a single FHIR CareTeam resource by FHIR id
+     *
      * @param $fhirId The FHIR CareTeam resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -175,6 +174,7 @@ class FhirCareTeamRestController
 
     /**
      * Queries for FHIR CareTeam resources using various search parameters.
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
@@ -265,9 +265,9 @@ class FhirCareTeamRestController
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('CareTeam', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR CareTeam resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -275,7 +275,6 @@ class FhirCareTeamRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/CareTeam',
         description: 'Creates a new CareTeam (patient-scoped). Only Practitioner participants are writable: a participant.member that is not a Practitioner reference (Organization, RelatedPerson) is rejected with a 400 rather than dropped.',

@@ -92,15 +92,15 @@ class RouteController
             return $this->saveAction($request);
         } elseif ($mainActionChild == 'cdr-info') {
             return $this->cdrInfoAction($request);
-        } else {
-            return $this->notFoundAction($request);
         }
+
+        return $this->notFoundAction($request);
     }
 
     public function notFoundAction(Request $request): Response
     {
         $bodyContents = $this->twig->render("interface/smart/admin-client/404.html.twig");
-        return new Response($bodyContents, 404);
+        return new Response($bodyContents, Response::HTTP_NOT_FOUND);
     }
 
     public function cdrInfoAction(Request $request): Response
@@ -218,7 +218,6 @@ class RouteController
         }
 
         $saveResponseUrl = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'edit', $service->getId()], ['queryParams' => ['status' => $status]]);
-        $response = new Response("", 302, ['Location' => $saveResponseUrl]);
-        return $response;
+        return new Response("", Response::HTTP_FOUND, ['Location' => $saveResponseUrl]);
     }
 }

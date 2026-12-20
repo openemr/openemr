@@ -30,7 +30,7 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-//the maximum number of patient records to display:
+// the maximum number of patient records to display:
 $M = 100;
 
 $browsenum = (is_numeric($_REQUEST['browsenum'])) ? $_REQUEST['browsenum'] : 1;
@@ -184,7 +184,7 @@ function auto_populate_employer_address(){
 <td><span class='text'><?php echo xlt('State'); ?>:</span></td>
 <td><span class='text'>
     <?php
-  //Modified 7/2009 by BM to incorporate data types
+  // Modified 7/2009 by BM to incorporate data types
     echo generate_display_field(['data_type' => OEGlobalsBag::getInstance()->get('state_data_type'),'list_id' => OEGlobalsBag::getInstance()->getString('state_list')], $result3['subscriber_state']);
     ?>
 </span></td>
@@ -197,7 +197,7 @@ function auto_populate_employer_address(){
 <td><span class='text'><?php echo xlt('Country'); ?>:</span></td>
 <td><span class='text'>
     <?php
-  //Modified 7/2009 by BM to incorporate data types
+  // Modified 7/2009 by BM to incorporate data types
     echo generate_display_field(['data_type' => OEGlobalsBag::getInstance()->get('country_data_type'),'list_id' => OEGlobalsBag::getInstance()->getString('country_list')], $result3['subscriber_country']);
     ?>
 </span></td>
@@ -253,7 +253,7 @@ function auto_populate_employer_address(){
 <td><span class='text'><?php echo xlt('Subscriber Employer State'); ?>:</span></td>
 <td><span class='text'>
         <?php
-      //Modified 7/2009 by BM to incorporate data types
+      // Modified 7/2009 by BM to incorporate data types
         echo generate_display_field(['data_type' => OEGlobalsBag::getInstance()->get('state_data_type'),'list_id' => OEGlobalsBag::getInstance()->getString('state_list')], $result3['subscriber_employer_state']);
         ?>
 </span></td>
@@ -262,7 +262,7 @@ function auto_populate_employer_address(){
 <td><span class='text'><?php echo xlt('Subscriber Employer Country'); ?>:</span></td>
 <td><span class='text'>
         <?php
-       //Modified 7/2009 by BM to incorporate data types
+       // Modified 7/2009 by BM to incorporate data types
         echo generate_display_field(['data_type' => OEGlobalsBag::getInstance()->get('country_data_type'),'list_id' => OEGlobalsBag::getInstance()->getString('country_list')], $result3['subscriber_employer_country']);
         ?>
 </span></td>

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ImmunizationRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -32,6 +30,7 @@ class ImmunizationRestController
 
     /**
      * Fetches a single immunization resource by id.
+     *
      * @param $uuid- The immunization uuid identifier in string format.
      */
     #[OA\Get(

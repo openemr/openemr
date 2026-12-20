@@ -39,7 +39,7 @@ final readonly class MfaChallengeUser
         $username = $session->get('authUser');
         $authGroup = $session->get('authProvider');
         if (
-            !(is_int($id) || (is_string($id) && $id !== ''))
+            !is_int($id) && (!is_string($id) || $id === '')
             || !is_string($username)
             || !is_string($authGroup)
         ) {

@@ -12,8 +12,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Organization Service Crud Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -25,10 +23,7 @@ final class FhirOrganizationServiceCrudTest extends TestCase
 {
     private FacilityFixtureManager $fixtureManager;
 
-    /**
-     * @var FHIROrganization
-     */
-    private $fhirOrganizationFixture;
+    private FHIROrganization $fhirOrganizationFixture;
     private FhirOrganizationService $fhirOrganizationService;
 
     protected function setUp(): void
