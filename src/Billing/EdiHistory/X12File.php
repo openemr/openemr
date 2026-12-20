@@ -1469,7 +1469,7 @@ class X12File
                     break;
                 }
             }
-        } elseif ($icn && !($stn || $gsn)) {
+        } elseif ($icn && (!$stn && !$gsn)) {
             if (isset($env_ar['ISA'][$icn])) {
                 $ret_ar = array_slice($seg_ar, $this->toInt($env_ar['ISA'][$icn]['start']), $this->toInt($env_ar['ISA'][$icn]['count']), $prskeys);
             }

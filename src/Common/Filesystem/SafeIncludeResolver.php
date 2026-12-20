@@ -101,7 +101,7 @@ final class SafeIncludeResolver
         if (str_contains($component, "\0")) {
             return false;
         }
-        return !(str_contains($component, '/') || str_contains($component, '\\'));
+        return !str_contains($component, '/') && !str_contains($component, '\\');
     }
 
     private static function containsUnsafeSegment(string $path): bool

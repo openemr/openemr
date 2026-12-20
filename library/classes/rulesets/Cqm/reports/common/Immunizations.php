@@ -83,8 +83,7 @@ class Immunizations
         $dobPlus2Years = date('Y-m-d 00:00:00', strtotime('+2 year', strtotime((string) $patient->dob)));
         return Helper::checkMed(Medication::HEP_B_VAC, $patient, $patient->dob, $dobPlus2Years, $options) ||
             Helper::checkDiagResolved(Diagnosis::HEP_B, $patient, $patient->dob, $endDate) &&
-            !( Helper::checkAllergy(Allergy::HEP_B_VAC, $patient, $patient->dob, $endDate) ||
-               Helper::checkAllergy(Allergy::BAKERS_YEAST, $patient, $patient->dob, $endDate) );
+            (!Helper::checkAllergy(Allergy::HEP_B_VAC, $patient, $patient->dob, $endDate) && !Helper::checkAllergy(Allergy::BAKERS_YEAST, $patient, $patient->dob, $endDate));
     }
 
     public static function checkVzv(CqmPatient $patient, $beginDate, $endDate): bool

@@ -38,7 +38,7 @@ function processAmcCall($amc_id, $complete, $mode, $patient_id, $object_category
 
   // Ensure $complete is a boolean
   // (since this is run via javascript/ajax, need to convert the boolean)
-    if (!($complete === true || $complete === false)) {
+    if ($complete !== true && $complete !== false) {
         if ($complete === "true") {
             $complete = true;
         }

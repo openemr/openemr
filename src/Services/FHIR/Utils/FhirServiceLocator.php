@@ -36,7 +36,7 @@ class FhirServiceLocator
      */
     public function findServices($type): array
     {
-        if (empty($type) || !(class_exists($type) || interface_exists($type))) {
+        if (empty($type) || !class_exists($type) && !interface_exists($type)) {
             throw new \InvalidArgumentException('$type must be a valid class or instance');
         }
 
