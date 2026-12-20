@@ -17,6 +17,7 @@
 
 require_once("../globals.php");
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -58,8 +59,19 @@ function format_ethnicity($ethnicity): string
     };
 }
 
-// A database row value arrives as mixed; anything unparsable becomes the all-zero HL7 phone.
-$formatHl7Phone = static fn(mixed $phone): string => (is_string($phone) ? PhoneNumber::tryParse($phone)?->toHL7() : null) ?? '000^0000000';
+// Format a phone for HL7 the way the removed PhoneNumberService::toHL7Phone() did: a possible
+// number uses toHL7(), any other 7-digit value keeps its digits, and anything else is all zeros.
+$formatHl7Phone = static function (mixed $phone): string {
+    if (!is_string($phone)) {
+        return '000^0000000';
+    }
+    $parsed = PhoneNumber::tryParse($phone);
+    if ($parsed?->isPossible()) {
+        return $parsed->toHL7();
+    }
+    $digits = Preg::replace('/\D/', '', $phone);
+    return strlen($digits) === 7 ? '000^' . $digits : '000^0000000';
+};
 
 $sqlBindArray = [];
 $query =

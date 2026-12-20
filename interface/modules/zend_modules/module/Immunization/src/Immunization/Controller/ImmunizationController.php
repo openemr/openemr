@@ -13,6 +13,7 @@
 namespace Immunization\Controller;
 
 use Application\Listener\Listener;
+use Composer\Pcre\Preg;
 use Immunization\Form\ImmunizationForm;
 use Immunization\Model\ImmunizationTable;
 use Immunization\Model\PatientSelectionMarker;
@@ -779,10 +780,19 @@ class ImmunizationController extends AbstractActionController
         return $cvx_code;
     }
 
-    // A database row value arrives as mixed; anything unparsable becomes the all-zero HL7 phone.
+    // Format a phone for HL7 the way the removed PhoneNumberService::toHL7Phone() did: a possible
+    // number uses toHL7(), any other 7-digit value keeps its digits, and anything else is all zeros.
     private static function formatHl7Phone(mixed $phone): string
     {
-        return (is_string($phone) ? PhoneNumber::tryParse($phone)?->toHL7() : null) ?? '000^0000000';
+        if (!is_string($phone)) {
+            return '000^0000000';
+        }
+        $parsed = PhoneNumber::tryParse($phone);
+        if ($parsed?->isPossible()) {
+            return $parsed->toHL7();
+        }
+        $digits = Preg::replace('/\D/', '', $phone);
+        return strlen($digits) === 7 ? '000^' . $digits : '000^0000000';
     }
 
     /*
