@@ -74,31 +74,22 @@ function pcHoverTypedValue(value) {
 
 /**
  * The editor a typed line becomes, in its place: a text box and Save and Cancel. inline is
- * {field, draft, view: 'edit'|'saving'|'error', message}. The follow-up is a one-line box that
- * offers config.followupChoices (the Appointment Follow-ups list) to pick from or type over.
+ * {field, draft, view: 'edit'|'saving'|'error', message}. The follow-up is a one-line box with
+ * an arrow beside it that opens config.followupChoices (the Appointment Follow-ups list): a
+ * choice fills the box, and any other text can still be typed.
  */
 function pcBuildInlineEditor(detail, inline, label, config) {
     var doc = detail.ownerDocument;
     var text = config.text || {};
     var input;
+    var choices = [];
     if (inline.field === 'comment') {
         input = doc.createElement('textarea');
         input.rows = 2;
     } else {
         input = doc.createElement('input');
         input.type = 'text';
-        var choices = Array.isArray(config.followupChoices) ? config.followupChoices : [];
-        if (choices.length) {
-            var list = doc.createElement('datalist');
-            list.id = 'pc_hover_followup_choices';
-            choices.forEach(function (choice) {
-                var option = doc.createElement('option');
-                option.value = String(choice);
-                list.appendChild(option);
-            });
-            detail.appendChild(list);
-            input.setAttribute('list', list.id);
-        }
+        choices = Array.isArray(config.followupChoices) ? config.followupChoices : [];
     }
     input.className = 'pc-hover-inline-input';
     input.maxLength = PC_HOVER_TYPED[inline.field];
@@ -106,7 +97,31 @@ function pcBuildInlineEditor(detail, inline, label, config) {
     input.setAttribute('aria-label', label);
     input.setAttribute('data-inline-field', inline.field);
     input.disabled = inline.view === 'saving';
-    detail.appendChild(input);
+    if (choices.length) {
+        var combo = doc.createElement('div');
+        combo.className = 'pc-hover-combo';
+        combo.appendChild(input);
+        var toggle = pcHoverIconButton(doc, 'choices-toggle', text.chooseFollowup || 'Choose a follow-up', 'caret-down');
+        toggle.className = 'pc-hover-combo-toggle';
+        toggle.setAttribute('aria-haspopup', 'true');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-controls', 'pc_hover_followup_choices');
+        toggle.disabled = input.disabled;
+        combo.appendChild(toggle);
+        detail.appendChild(combo);
+        var menu = doc.createElement('div');
+        menu.className = 'pc-hover-combo-menu';
+        menu.id = 'pc_hover_followup_choices';
+        menu.hidden = true;
+        choices.forEach(function (choice) {
+            var item = pcHoverButton(doc, 'choice', String(choice), 'pc-hover-combo-item', '');
+            item.setAttribute('data-value', String(choice));
+            menu.appendChild(item);
+        });
+        detail.appendChild(menu);
+    } else {
+        detail.appendChild(input);
+    }
     if (inline.view === 'error') {
         // The reason is read with the text box, which is marked as refused.
         pcHoverMessage(detail, inline.message, 'pc-hover-error');
@@ -873,21 +888,38 @@ function pcSetUpHoverCards(root, config) {
             // typed text is one line).
             if (e.key === 'Escape') {
                 e.preventDefault();
+                if (showChoices(false)) {
+                    var typed = card.querySelector('.pc-hover-inline-input');
+                    if (typed) {
+                        typed.focus();
+                    }
+                    return;
+                }
                 if (panel.view !== 'saving') {
                     closePanel('[data-field="' + panel.field + '"]');
                 }
                 return;
             }
+            // Down in the follow-up opens its choices; Up and Down move through them.
+            var choiceMenu = card.querySelector('.pc-hover-combo-menu');
+            if (choiceMenu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                var items = Array.prototype.slice.call(choiceMenu.querySelectorAll('button'));
+                var at = items.indexOf(e.target);
+                if (at >= 0) {
+                    e.preventDefault();
+                    items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+                    return;
+                }
+                if (e.key === 'ArrowDown' && e.target.classList.contains('pc-hover-inline-input')) {
+                    e.preventDefault();
+                    showChoices(true);
+                    return;
+                }
+            }
             // Not while an input method is composing: its Enter picks a candidate.
             if (e.key === 'Enter' && !e.isComposing && e.target.classList.contains('pc-hover-inline-input')) {
-                if (e.target.hasAttribute('list')) {
-                    // Enter may also pick a suggestion from the list: leave the key to the
-                    // browser (the box is in no form), and save once it has filled it in.
-                    view.setTimeout(saveInline, 0);
-                } else {
-                    e.preventDefault();
-                    saveInline();
-                }
+                e.preventDefault();
+                saveInline();
                 return;
             }
         }
@@ -1332,12 +1364,46 @@ function pcSetUpHoverCards(root, config) {
         commit(request, record, true, record.field === 'date', '[data-field="' + record.field + '"]');
     };
 
+    // Opens or closes the follow-up's list of choices; true when it was open and is now closed.
+    var showChoices = function (open) {
+        var menu = card.querySelector('.pc-hover-combo-menu');
+        var toggle = card.querySelector('.pc-hover-combo-toggle');
+        if (!menu || !toggle) {
+            return false;
+        }
+        var wasOpen = !menu.hidden;
+        menu.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+            var first = menu.querySelector('button');
+            if (first) {
+                first.focus();
+            }
+        }
+        return wasOpen && !open;
+    };
+
     card.addEventListener('click', function (e) {
         var button = e.target.closest ? e.target.closest('[data-pc-hover-action]') : null;
         if (!button || !current || button.disabled) {
             return;
         }
         var action = button.getAttribute('data-pc-hover-action');
+        if (action === 'choices-toggle') {
+            var menu = card.querySelector('.pc-hover-combo-menu');
+            showChoices(!!menu && menu.hidden);
+            return;
+        }
+        if (action === 'choice') {
+            var box = card.querySelector('.pc-hover-inline-input');
+            showChoices(false);
+            if (box) {
+                box.value = button.getAttribute('data-value') || '';
+                box.focus();
+            }
+            return;
+        }
+        showChoices(false);
         if (action === 'pick') {
             return; // the list's own handler saves the choice
         }

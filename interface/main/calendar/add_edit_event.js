@@ -316,3 +316,13 @@ function find_available(extra) {
     // completed.
     dlgopen(url.pathname + url.search + extra, 'find_appt_popup', 725, 200, '', title);
 }
+
+// A choice in the Follow-up menu fills the Follow-up box, which still takes any text.
+document.addEventListener('click', (event) => {
+    const choice = event.target instanceof Element ? event.target.closest('[data-followup]') : null;
+    const box = document.getElementById('form_followup_interval');
+    if (choice && box) {
+        box.value = choice.dataset.followup;
+        box.focus();
+    }
+});

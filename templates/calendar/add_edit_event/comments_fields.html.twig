@@ -3,7 +3,8 @@
 
    Input: comments (string), showFollowupInterval (bool), followupInterval (string|null),
    followupIntervalMaxLength (int), followupChoices (list of string: the active options of the
-   Appointment Follow-ups list, which staff may pick from or type over)
+   Appointment Follow-ups list, offered by the arrow beside the box; a choice fills the box
+   (add_edit_event.js) and any other text can still be typed)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -18,13 +19,20 @@
 {% if showFollowupInterval %}
     <div class="col-sm-4 form-group">
         <label for='form_followup_interval'>{{ 'Follow-up'|xlt }}:</label>
-        <input class='form-control' type='text' name='form_followup_interval' id='form_followup_interval' maxlength='{{ followupIntervalMaxLength|attr }}' value='{{ (followupInterval ?? '')|attr }}' title='{{ 'Optional; when this patient is to be seen again'|xla }}'{% if followupChoices is not empty %} list='form_followup_interval_choices'{% endif %} />
     {% if followupChoices is not empty %}
-        <datalist id='form_followup_interval_choices'>
-        {% for choice in followupChoices %}
-            <option value='{{ choice|attr }}'></option>
-        {% endfor %}
-        </datalist>
+        <div class="input-group">
+            <input class='form-control' type='text' name='form_followup_interval' id='form_followup_interval' maxlength='{{ followupIntervalMaxLength|attr }}' value='{{ (followupInterval ?? '')|attr }}' title='{{ 'Optional; when this patient is to be seen again'|xla }}' />
+            <div class="input-group-append">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="{{ 'Choose a follow-up'|xla }}"></button>
+                <div class="dropdown-menu dropdown-menu-right">
+                {% for choice in followupChoices %}
+                    <button class="dropdown-item" type="button" data-followup="{{ choice|attr }}">{{ choice|text }}</button>
+                {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <input class='form-control' type='text' name='form_followup_interval' id='form_followup_interval' maxlength='{{ followupIntervalMaxLength|attr }}' value='{{ (followupInterval ?? '')|attr }}' title='{{ 'Optional; when this patient is to be seen again'|xla }}' />
     {% endif %}
     </div>
 {% endif %}

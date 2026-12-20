@@ -841,7 +841,7 @@ describe('Editing the follow-up interval in place', () => {
         const editor = card.querySelector('.pc-hover-inline-input');
         expect(editor.maxLength).toBe(64);
         expect(editor.tagName).toBe('INPUT');
-        expect(editor.getAttribute('list')).toBeNull();
+        expect(card.querySelector('.pc-hover-combo-toggle')).toBeNull();
 
         editor.value = ' 4 wks ';
         button(card, 'inline-save').click();
@@ -850,7 +850,7 @@ describe('Editing the follow-up interval in place', () => {
         expect(line(card, 'followup').textContent).toBe('4 wks');
     });
 
-    test('it offers the Appointment Follow-ups list, and saves a choice or what was typed', async () => {
+    test('its arrow opens the Appointment Follow-ups list; a choice fills the box, which still takes any text', async () => {
         const { api, card, calls } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
         const element = document.getElementById('appt');
         const data = JSON.parse(element.getAttribute('data-hover'));
@@ -861,8 +861,19 @@ describe('Editing the follow-up interval in place', () => {
 
         line(card, 'followup').click();
         const editor = card.querySelector('.pc-hover-inline-input');
-        const list = card.querySelector('#' + editor.getAttribute('list'));
-        expect(Array.from(list.options, (option) => option.value)).toEqual(['2 wk', '3 mo']);
+        const toggle = card.querySelector('.pc-hover-combo-toggle');
+        const menu = card.querySelector('.pc-hover-combo-menu');
+        expect(menu.hidden).toBe(true);
+        expect(Array.from(menu.querySelectorAll('button'), (item) => item.textContent)).toEqual(['2 wk', '3 mo']);
+
+        toggle.click();
+        expect(menu.hidden).toBe(false);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        menu.querySelectorAll('button')[1].click();
+        expect(menu.hidden).toBe(true);
+        expect(editor.value).toBe('3 mo');
+        expect(document.activeElement).toBe(editor);
+        expect(calls.changes).toEqual([]);
 
         editor.value = 'r/s 5 wks';
         button(card, 'inline-save').click();
@@ -870,7 +881,43 @@ describe('Editing the follow-up interval in place', () => {
         expect(calls.changes[0].value).toBe('r/s 5 wks');
     });
 
-    test('Enter in the box with the list saves once the browser has filled in its pick', async () => {
+    test('Down opens the follow-up list, Up and Down move through it, and Escape closes only the list', () => {
+        const { api, card } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        const menu = card.querySelector('.pc-hover-combo-menu');
+        const items = menu.querySelectorAll('button');
+        const press = (target, key) => {
+            const event = new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true });
+            target.dispatchEvent(event);
+            return event;
+        };
+
+        expect(press(editor, 'ArrowDown').defaultPrevented).toBe(true);
+        expect(menu.hidden).toBe(false);
+        expect(document.activeElement).toBe(items[0]);
+        press(items[0], 'ArrowDown');
+        expect(document.activeElement).toBe(items[1]);
+        press(items[1], 'ArrowDown');
+        expect(document.activeElement).toBe(items[0]);
+        press(items[0], 'ArrowUp');
+        expect(document.activeElement).toBe(items[1]);
+
+        press(items[1], 'Escape');
+        expect(menu.hidden).toBe(true);
+        expect(document.activeElement).toBe(editor);
+        // The editor is still open.
+        expect(card.querySelector('.pc-hover-inline-input')).toBe(editor);
+    });
+
+    test('Enter in the follow-up box saves what is in it', async () => {
         const { api, card, calls } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
         const element = document.getElementById('appt');
         const data = JSON.parse(element.getAttribute('data-hover'));
@@ -881,15 +928,10 @@ describe('Editing the follow-up interval in place', () => {
 
         line(card, 'followup').click();
         const editor = card.querySelector('.pc-hover-inline-input');
-        editor.value = '2';
+        editor.value = '2 wk';
         const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
         editor.dispatchEvent(enter);
-        // Left to the browser, which may pick a suggestion with it.
-        expect(enter.defaultPrevented).toBe(false);
-        // The pick lands after the key, as a browser fills in a suggestion.
-        editor.value = '2 wk';
-        expect(calls.changes).toEqual([]);
-        jest.advanceTimersByTime(0);
+        expect(enter.defaultPrevented).toBe(true);
         await settle();
         expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: '', value: '2 wk' }]);
     });
