@@ -10,11 +10,13 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Yash Raj Bothra <yashrajbothra786@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018 Matthew Vita <matthewvita48@gmail.com>
  * @copyright Copyright (c) 2018-2020 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019-2021 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Yash Raj Bothra <yashrajbothra786@gmail.com>
  * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -575,15 +577,15 @@ return [
 
         return (new ProcedureRestController())->getOne($uuid);
     },
-    "GET /api/drug" => function (HttpRestRequest $request) {
+    "GET /api/drug" => function (HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return (new DrugRestController())->getAll();
+        return (new DrugRestController())->getAll($request);
     },
-    "GET /api/drug/:uuid" => function ($uuid, HttpRestRequest $request) {
+    "GET /api/drug/:uuid" => function (string $uuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return (new DrugRestController())->getOne($uuid);
+        return (new DrugRestController())->getOne($uuid, $request);
     },
     // Prescription routes are gated on `patients/rx` (not `patients/med`) so a
     // caller with only Medical Records / History read scope cannot reach these
