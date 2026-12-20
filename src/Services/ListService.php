@@ -72,8 +72,7 @@ class ListService
     {
         $sql = "SELECT * FROM list_options WHERE list_id IN (" . str_repeat('?,', count($lists) - 1) . "?) "
             . " ORDER BY list_id, seq";
-        $records = QueryUtils::fetchRecords($sql, $lists, false);
-        return $records;
+        return QueryUtils::fetchRecords($sql, $lists, false);
     }
 
     /**
@@ -150,6 +149,7 @@ class ListService
 
     /**
      * Returns the list option record that was found
+     *
      * @param array $search
      * @return array Record
      */
@@ -164,6 +164,7 @@ class ListService
 
     /**
      * Retrieves a list option for a given list by the code value
+     *
      * @param string $code The exact code(s) to match.  This must match the string precisely and fuzzy matching is not currently supported.
      * @return array|null
      */

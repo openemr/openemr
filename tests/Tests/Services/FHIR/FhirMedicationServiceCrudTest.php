@@ -14,8 +14,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Medication Service CRUD Tests
- *
  * Medication is master data; not patient-bound. Writes target the `drugs` table only —
  * batch (lot/expiration/manufacturer) lives on drug_inventory and is intentionally
  * not round-trip-writable through this endpoint.

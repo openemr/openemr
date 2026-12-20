@@ -138,14 +138,13 @@ class FhirDocRefService
             $this->getSystemLogger()->error("Failed to find patient with uuid {uuids}", ['uuids' => $searchPatient->getValues()]);
             throw new SearchFieldException($field, "Invalid argument");
         }
-
-        $patient = $patient[0];
-        return $patient;
+        return $patient[0];
     }
 
     /**
      * At some point we could return an already generated CCD, but we generate a CCD that covers the patient's entire
      * medical history as their most current
+     *
      * @param array<ISearchField> $oeSearchParameters
      * @throws \Exception
      */

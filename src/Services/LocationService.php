@@ -133,6 +133,7 @@ class LocationService extends BaseService
 
     /**
      * Returns a single location record by id.
+     *
      * @param $uuid - The location uuid identifier in string format.
      */
     public function getOne($uuid): ProcessingResult

@@ -31,10 +31,12 @@ concurrency:
 
 jobs:
   build:
-    # packages: write lets docker-build-flex-core.yml mirror the images to GHCR.
+    # packages: write and id-token: write let docker-build-flex-core.yml
+    # mirror the images to GHCR, ECR Public, and Quay.io.
     permissions:
       contents: read
       packages: write
+      id-token: write
     uses: ./.github/workflows/docker-build-flex-core.yml
     with:
       is_default_flex: false

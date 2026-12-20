@@ -3,6 +3,7 @@
 /**
  * ServiceDeleteEvent is intended to be used and dispatched whenever an OpenEMR Service deletes a record.  Listeners
  * can key off the pre delete event or the post delete event to handle data cleanup or other tasks.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Discover and Change, Inc. <snielson@discoverandchange.com>

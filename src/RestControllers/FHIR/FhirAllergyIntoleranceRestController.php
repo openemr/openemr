@@ -33,6 +33,7 @@ class FhirAllergyIntoleranceRestController
 
     /**
      * Queries for a single FHIR allergyIntolerance resource by FHIR id
+     *
      * @param $fhirId The FHIR allergyIntolerance resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -143,6 +144,7 @@ class FhirAllergyIntoleranceRestController
      * Queries for FHIR allergyIntolerance resources using various search parameters.
      * Search parameters include:
      * - patient (puuid)
+     *
      * @param array<string, mixed> $searchParams
      * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
@@ -227,10 +229,10 @@ class FhirAllergyIntoleranceRestController
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('AllergyIntolerance', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR AllergyIntolerance resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -238,7 +240,6 @@ class FhirAllergyIntoleranceRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/AllergyIntolerance',
         description: 'Creates a new AllergyIntolerance resource.',

@@ -25,6 +25,7 @@ class DrugRestController
 
     /**
      * Fetches a single drug resource by id.
+     *
      * @param $uuid- The drug uuid identifier in string format.
      */
     #[OA\Get(

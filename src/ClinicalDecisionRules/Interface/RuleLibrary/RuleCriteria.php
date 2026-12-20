@@ -21,8 +21,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria
- *
  * @author aron
  */
 abstract class RuleCriteria

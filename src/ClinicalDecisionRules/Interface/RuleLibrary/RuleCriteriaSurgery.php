@@ -17,8 +17,6 @@ namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaSimpleText;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaMedication
- *
  * @author aron
  */
 class RuleCriteriaSurgery extends RuleCriteriaSimpleText

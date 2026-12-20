@@ -880,6 +880,7 @@ function test_rules_clinic_collate($provider = '', $type = '', $dateTarget = '',
 
 /**
  * Runs the AMC or CQM calculations for a given rule.
+ *
  * @param $rowRule The rule we are going to run calculations against
  * @param $patientData The list of patient pids we are going to calculate our rules on
  * @param $dateArray The start and end date of the rule for AMC calculation purposes
@@ -1498,8 +1499,7 @@ function buildPatientArrayEncounterBillingFacility($start, $batchSize, $onlyCoun
     $rez = sqlStatementCdrEngine($sql, $binds);
 
     if ($onlyCount) {
-        $patientNumber = sqlNumRows($rez);
-        return $patientNumber;
+        return sqlNumRows($rez);
     }
 
     $patientData = [];
@@ -1558,8 +1558,7 @@ function buildPatientArrayPrimaryProviderBillingFacility($start, $batchSize, $on
     $rez = sqlStatementCdrEngine($sql, $binds);
 
     if ($onlyCount) {
-        $patientNumber = sqlNumRows($rez);
-        return $patientNumber;
+        return sqlNumRows($rez);
     }
 
     $patientData = [];
@@ -1899,13 +1898,13 @@ function returnTargetGroups($rule): array
  * @param  string   $dateFocus   date used for determining left boundary of intervals (format Y-m-d H:i:s).
  * @param  string   $dateTarget  date used for determining right boundary of intervals (format Y-m-d H:i:s).
  * @return bool if target passes then true, otherwise false
-
-This can be called even if no targets defined for a rule
-
-HR: note: currently, this logic ignores inclusion/exclusion flag. Treats all as inclusion
-
-test_targets() was previously called only with a single date param, which was $dateFocus in calling function.
-I changed this to pass both $dateFocus and $dateTarget so left and right interval boundaries could be determined separately
+ *
+ * This can be called even if no targets defined for a rule
+ *
+ * HR: note: currently, this logic ignores inclusion/exclusion flag. Treats all as inclusion
+ *
+ * test_targets() was previously called only with a single date param, which was $dateFocus in calling function.
+ * I changed this to pass both $dateFocus and $dateTarget so left and right interval boundaries could be determined separately
  */
 function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus = null, $dateTarget = null): bool
 {
@@ -2061,9 +2060,7 @@ function resolve_plans_sql($type = '', $patient_id = '0', $configurableOnly = fa
         }
     }
 
-    $returnArray = $newReturnArray;
-
-    return $returnArray;
+    return $newReturnArray;
 }
 
 
@@ -2225,9 +2222,7 @@ function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = fa
         }
     }
 
-    $returnArray = $newReturnArray;
-
-    return $returnArray;
+    return $newReturnArray;
 }
 
 /**
@@ -2388,16 +2383,6 @@ function resolve_action_sql($rule, $group_id = ''): array
     return $returnArray;
 }
 
-/**
- * Function to check database filters and targets
- *
- * @param  string  $patient_id  pid of selected patient.
- * @param  array   $filter      array containing filter/target elements
- * @param  array   $interval    array containing interval elements
- * @param  string  $dateFocus   date for determining left boundary of interval (format Y-m-d H:i:s)
- * @param  string  $dateTarget  date for determining right boundary of interval (format Y-m-d H:i:s). blank is current date.
- * @return bool true if check passed, otherwise false
- */
 /*
   HR: is called for processing both filters and targets
   When called for filters, $interval and $dateFocus are empty strings, and database_check() will look for data with start date prior to $dateTarget
@@ -2421,6 +2406,16 @@ function resolve_action_sql($rule, $group_id = ''): array
   (where $dateFocus and $dateTarget passed to sql_interval_string() are the same as $dateFocus and $dateTarget in test_rules_clinic() )
   See comments in sql_interval_string() for reasons for this change
 */
+/**
+ * Function to check database filters and targets
+ *
+ * @param  string  $patient_id  pid of selected patient.
+ * @param  array   $filter      array containing filter/target elements
+ * @param  array   $interval    array containing interval elements
+ * @param  string  $dateFocus   date for determining left boundary of interval (format Y-m-d H:i:s)
+ * @param  string  $dateTarget  date for determining right boundary of interval (format Y-m-d H:i:s). blank is current date.
+ * @return bool true if check passed, otherwise false
+ */
 function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $dateTarget = '')
 {
     // HR: add 'continue' return value option
@@ -2548,8 +2543,6 @@ function procedure_check($patient_id, $filter, $interval = '', $dateFocus = '', 
 }
 
 /**
- * Function to check for appointment
- *
  * @todo Complete this to allow appointment reminders.
  * @param  string  $patient_id  pid of selected patient.
  * @param  string  $dateTarget  target date(format Y-m-d H:i:s). blank is current date.
@@ -2596,6 +2589,12 @@ function appointment_check($patient_id, $dateFocus = '', $dateTarget = '')
     return $isMatch;
 }
 
+/*
+    HR: this function is called only for evaluating filters. Not targets
+    Function returns true if criteria met, "continue" if criteria found and none passed but all were optional, otherwise false
+
+    lists_check is called only if $filter has some items to check
+*/
 /**
  * Function to check lists filters and targets. Customizable and currently includes diagnoses, medications, allergies and surgeries.
  *
@@ -2604,12 +2603,6 @@ function appointment_check($patient_id, $dateFocus = '', $dateTarget = '')
  * @param  string  $dateTarget  target date(format Y-m-d H:i:s). blank is current date.
  * @return bool true if check passed, otherwise false
  */
-/*
-    HR: this function is called only for evaluating filters. Not targets
-    Function returns true if criteria met, "continue" if criteria found and none passed but all were optional, otherwise false
-
-    lists_check is called only if $filter has some items to check
-*/
 function lists_check($patient_id, $filter, $dateTarget)
 {
     // HR: add 'continue' return value option
@@ -3026,16 +3019,6 @@ function exist_lists_item($patient_id, $type, $value, $dateTarget): bool
     return false;
 }
 
-/**
- * Function to return part of sql query to deal with interval
- *
- * @param  string  $table          selected mysql table (or EXCEPTION(s))
- * @param  string  $intervalType   type of interval (ie. year)
- * @param  string  $intervalValue  searched for within this many times of the interval type
- * @param  string  $dateFocus      used for determinig left boundary of interval
- * @param  string  $dateTarget     used for determinig right boundary of interval (format Y-m-d H:i:s).
- * @return string                  contains pertinent date interval filter for mysql query
- */
 /*
    HR: is called for building sql used in processing both filters and targets.
    When called for filters, $dateFocus, $intervalType and $intervalValue are empty strings
@@ -3081,6 +3064,16 @@ function exist_lists_item($patient_id, $type, $value, $dateTarget): bool
    The new interval logic allows both targets to be valid during interval (3),
    generating the proper rule status
 */
+/**
+ * Function to return part of sql query to deal with interval
+ *
+ * @param  string  $table          selected mysql table (or EXCEPTION(s))
+ * @param  string  $intervalType   type of interval (ie. year)
+ * @param  string  $intervalValue  searched for within this many times of the interval type
+ * @param  string  $dateFocus      used for determinig left boundary of interval
+ * @param  string  $dateTarget     used for determinig right boundary of interval (format Y-m-d H:i:s).
+ * @return string                  contains pertinent date interval filter for mysql query
+ */
 function sql_interval_string($table, $intervalType, $intervalValue, $dateFocus, $dateTarget): string
 {
 
@@ -3243,8 +3236,6 @@ function collect_database_label($label, $table)
 }
 
 /**
- * Calculate the reminder dates.
- *
  * This function returns an array that contains three elements (each element is a date).
  * <pre>The three dates are:
  *   first date is before the target date (past_due) (default of 1 month)
@@ -3488,14 +3479,6 @@ function convertDobtoAgeMonthDecimal($dob, $target)
     return $ageInfo['age_in_months'];
 }
 
-/**
- * Function to calculate the percentage for reports.
- *
- * @param int $pass_filter number of patients that pass filter
- * @param int $exclude_filter number of patients that are excluded
- * @param int $pass_target number of patients that pass target
- * @return string                    Number formatted into a percentage
- */
 /*
    HR: not sure what this function is trying to calculate
    The description suggests it is used for evaluations across patients.
@@ -3504,6 +3487,14 @@ function convertDobtoAgeMonthDecimal($dob, $target)
    evaluated to true. $exclude_filter is the # of exclusion filters that evaluated
    to true. $pass_targ is # of targets that evalued to true
 */
+/**
+ * Function to calculate the percentage for reports.
+ *
+ * @param int $pass_filter number of patients that pass filter
+ * @param int $exclude_filter number of patients that are excluded
+ * @param int $pass_target number of patients that pass target
+ * @return string                    Number formatted into a percentage
+ */
 function calculate_percentage($pass_filt, $exclude_filt, $pass_targ): string
 {
     if ($pass_filt > 0) {

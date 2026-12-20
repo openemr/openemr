@@ -73,7 +73,6 @@ class Hcfa1500
     /**
      * Process the diagnoses for a given claim. log any errors
      *
-     * @param Claim $claim
      * @param string $log
      */
     private function processDiagnoses0212(Claim $claim, &$log): void
@@ -118,7 +117,6 @@ class Hcfa1500
      * calculate where on the form a given diagnosis belongs and add it to the entries
      *
      * @param HCFAInfo[] $hcfa_entries
-     * @param int $number
      * @param string $diag
      */
     private function addDiagnosis(&$hcfa_entries, int $number, $diag): void
@@ -170,9 +168,6 @@ class Hcfa1500
         return $this->hcfa_data;
     }
 
-    /**
-     * @param Claim $claim
-     */
     private function genHcfa1500Page($pid, $encounter, &$log, Claim $claim): void
     {
 

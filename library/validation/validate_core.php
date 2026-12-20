@@ -12,6 +12,7 @@
  */
 
 /**get all the validation on the page
+ *
  * @param $title
  * @return array of validation rules and forms names
  */
@@ -41,6 +42,7 @@ function collectValidationPageRules($title, $active = true): array
 }
 
 /**this function creates client side validation rules for each <form> declared in list : Patient Validation - patient_validation
+ *
  * @output a generated javascript tag with the validation
  */
 function validateUsingPageRules($fileNamePath): void

@@ -2,6 +2,7 @@
 
 /**
  * FhirObservationVitalsService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -399,6 +400,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, \OpenEMR\Services\Search\ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -1193,7 +1195,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     {
         $fragment = FhirPayloadReader::stringKeyed($quantity);
         $value = $fragment['value'] ?? null;
-        if (!is_int($value) && !is_float($value) && !(is_string($value) && is_numeric($value))) {
+        if (!is_int($value) && !is_float($value) && (!is_string($value) || !is_numeric($value))) {
             return null;
         }
         // Quantity.code is the UCUM symbol and Quantity.unit the human spelling; prefer

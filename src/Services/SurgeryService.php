@@ -217,6 +217,7 @@ class SurgeryService extends BaseService
 
     /**
      * Returns a single surgery record by id.
+     *
      * @param $uuid - The procedure uuid identifier in string format.
      */
     public function getOne($uuid, $puuidBind = null): ProcessingResult

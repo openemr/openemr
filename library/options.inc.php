@@ -53,7 +53,7 @@
  * 1 = Write Once (not editable when not empty) (text fields)
  * 2 = Show descriptions instead of codes for billing code input
  *
- * Note: isOption() returns true/false
+ * Note: LayoutsUtils::isOption() returns true/false
  * NOTE: All of the magic constants for the data types here are found in library/layout.inc.php
  */
 
@@ -72,6 +72,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\RenderPharmacySectionEvent;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientNameHistoryService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
@@ -100,18 +101,18 @@ function optionalAge($frow, $date, &$asof, $description = ''): string
         return '';
     }
 
-    $edit_options = $frow['edit_options'] ?? null;
+    $edit_options = is_string($frow['edit_options'] ?? null) ? $frow['edit_options'] : null;
 
     $date = substr((string) $date, 0, 10);
-    if (isOption($edit_options, 'A')) {
+    if (LayoutsUtils::isOption($edit_options, 'A')) {
         $format = 0;
-    } elseif (isOption($edit_options, 'B')) {
+    } elseif (LayoutsUtils::isOption($edit_options, 'B')) {
         $format = 3;
     } else {
         return '';
     }
 
-    if (isOption($frow['form_id'], 'LBF') === false) {
+    if (LayoutsUtils::isOption(is_string($frow['form_id']) ? $frow['form_id'] : null, 'LBF') === false) {
         $tmp = sqlQuery(
             "SELECT date FROM form_encounter WHERE " .
             "pid = ? AND encounter = ? ORDER BY id DESC LIMIT 1",
@@ -599,7 +600,7 @@ function generate_form_field($frow, $currvalue): void
     $field_id    = $frow['field_id'];
     $list_id     = $frow['list_id'] ?? null;
     $backup_list = $frow['list_backup_id'] ?? null;
-    $edit_options = $frow['edit_options'] ?? null;
+    $edit_options = is_string($frow['edit_options'] ?? null) ? $frow['edit_options'] : null;
     $form_id = $frow['form_id'] ?? null;
     $autoComplete = $frow['autocomplete'] ?? false;
 
@@ -627,7 +628,7 @@ function generate_form_field($frow, $currvalue): void
 
     // Support edit option T which assigns the (possibly very long) description as
     // the default value.
-    if (isOption($edit_options, 'T')) {
+    if (LayoutsUtils::isOption($edit_options, 'T')) {
         if (strlen($currescaped) == 0) {
             $currescaped = $description;
         }
@@ -637,7 +638,7 @@ function generate_form_field($frow, $currvalue): void
     }
 
     // Support using the description as a placeholder
-    $placeholder = (isOption($edit_options, 'DAP')) ? " placeholder='{$description}' " : '';
+    $placeholder = (LayoutsUtils::isOption($edit_options, 'DAP')) ? " placeholder='{$description}' " : '';
 
     // added 5-2009 by BM to allow modification of the 'empty' text title field.
     //  Can pass $frow['empty_title'] with this variable, otherwise
@@ -657,7 +658,7 @@ function generate_form_field($frow, $currvalue): void
         $empty_title = "Unassigned";
     }
 
-    $disabled = isOption($edit_options, '0') === false ? '' : 'disabled';
+    $disabled = LayoutsUtils::isOption($edit_options, '0') === false ? '' : 'disabled';
 
     $lbfchange = (
         !empty($form_id) &&
@@ -737,9 +738,9 @@ function generate_form_field($frow, $currvalue): void
             title='{$description}'
             value='{$currescaped}'";
         $tmp = $lbfchange;
-        if (isOption($edit_options, 'C')) {
+        if (LayoutsUtils::isOption($edit_options, 'C')) {
             $tmp .= "capitalizeMe(this);";
-        } elseif (isOption($edit_options, 'U')) {
+        } elseif (LayoutsUtils::isOption($edit_options, 'U')) {
             $tmp .= "this.value = this.value.toUpperCase();";
         }
 
@@ -757,7 +758,7 @@ function generate_form_field($frow, $currvalue): void
             echo " onblur='maskblur(this,\"$tmp\")'";
         }
 
-        if (isOption($edit_options, '1') && strlen($currescaped) > 0) {
+        if (LayoutsUtils::isOption($edit_options, '1') && strlen($currescaped) > 0) {
             echo " readonly";
         }
 
@@ -780,7 +781,7 @@ function generate_form_field($frow, $currvalue): void
         ">" . $currescaped . "</textarea>";
     } elseif ($data_type == 4) { // date
         $age_asof_date = ''; // optionalAge() sets this
-        $age_format = isOption($edit_options, 'A') === false ? 3 : 0;
+        $age_format = LayoutsUtils::isOption($edit_options, 'A') === false ? 3 : 0;
         $agestr = optionalAge($frow, $currvalue, $age_asof_date, $description);
         if ($agestr) {
             echo "<table class='table'><tr><td class='text'>";
@@ -792,7 +793,7 @@ function generate_form_field($frow, $currvalue): void
             "updateAgeString('$field_id','$age_asof_date', $age_format, '$description')\"";
         }
         if ($data_type == 4) {
-            $modtmp = isOption($edit_options, 'F') === false ? 0 : 1;
+            $modtmp = LayoutsUtils::isOption($edit_options, 'F') === false ? 0 : 1;
             $datetimepickerclass = ($frow['validation'] ?? null) === 'past_date' ? '-past' : ( ($frow['validation'] ?? null) === 'future_date' ? '-future' : '' );
             if (!$modtmp) {
                 $dateValue  = oeFormatShortDate(substr($currescaped, 0, 10));
@@ -905,13 +906,13 @@ function generate_form_field($frow, $currvalue): void
         // Alternatively the letter R in edit_options means that abook_type
         // must be "dist", indicating the Distributor type.
 
-        if (isOption($edit_options, 'L')) {
+        if (LayoutsUtils::isOption($edit_options, 'L')) {
             $tmp = "abook_type = 'ord_lab'";
-        } elseif (isOption($edit_options, 'O')) {
+        } elseif (LayoutsUtils::isOption($edit_options, 'O')) {
             $tmp = "abook_type LIKE 'ord\\_%'";
-        } elseif (isOption($edit_options, 'V')) {
+        } elseif (LayoutsUtils::isOption($edit_options, 'V')) {
             $tmp = "abook_type LIKE 'vendor%'";
-        } elseif (isOption($edit_options, 'R')) {
+        } elseif (LayoutsUtils::isOption($edit_options, 'R')) {
             $tmp = "abook_type LIKE 'dist'";
         } else {
             $tmp = "( username = '' OR authorized = 1 )";
@@ -1284,7 +1285,7 @@ function generate_form_field($frow, $currvalue): void
         // In this special case, fld_length is the number of columns generated.
         $cols = max(1, $frow['fld_length']);
         // Support for edit option M.
-        if (isOption($edit_options, 'M')) {
+        if (LayoutsUtils::isOption($edit_options, 'M')) {
             ++$membership_group_number;
         }
         //
@@ -1306,10 +1307,10 @@ function generate_form_field($frow, $currvalue): void
             echo "<input type='radio' name='form_{$field_id_esc}' id='form_{$field_id_esc}[$option_id_esc]'" .
             " value='$option_id_esc' $lbfonchange";
             // Support for edit options M and m.
-            if (isOption($edit_options, 'M')) {
+            if (LayoutsUtils::isOption($edit_options, 'M')) {
                 echo " class='form-check-inline'";
                 echo " onclick='checkGroupMembers(this, $membership_group_number);'";
-            } elseif (isOption($edit_options, 'm')) {
+            } elseif (LayoutsUtils::isOption($edit_options, 'm')) {
                 echo " class='form-check-inline lbf_memgroup_$membership_group_number'";
             } else {
                 echo " class='form-check-inline'";
@@ -1787,7 +1788,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
         if ($currvalue === '') {
             echo '&nbsp;';
         } else {
-            $modtmp = isOption($frow['edit_options'], 'F') === false ? 0 : 1;
+            $modtmp = LayoutsUtils::isOption(is_string($frow['edit_options']) ? $frow['edit_options'] : null, 'F') === false ? 0 : 1;
             if (!$modtmp) {
                 echo text(oeFormatShortDate($currvalue));
             } else {
@@ -2386,7 +2387,7 @@ function generate_display_field($frow, $currvalue): string
         if ($currvalue === '') {
             $s .= '&nbsp;';
         } else {
-            $modtmp = isOption($frow['edit_options'], 'F') === false ? 0 : 1;
+            $modtmp = LayoutsUtils::isOption(is_string($frow['edit_options']) ? $frow['edit_options'] : null, 'F') === false ? 0 : 1;
             if (!$modtmp) {
                 $s .= text(oeFormatShortDate($currvalue));
             } else {
@@ -2829,7 +2830,7 @@ function generate_plaintext_field($frow, $currvalue)
     $field_id  = $frow['field_id'] ?? null;
     $list_id   = $frow['list_id'];
     $backup_list = $frow['backup_list'] ?? null;
-    $edit_options = $frow['edit_options'] ?? null;
+    $edit_options = is_string($frow['edit_options'] ?? null) ? $frow['edit_options'] : null;
     $s = '';
 
     // generic selection list or the generic selection list with add on the fly
@@ -2869,7 +2870,7 @@ function generate_plaintext_field($frow, $currvalue)
         $billingCodeType = new BillingCodeType();
         $s = $billingCodeType->buildPlaintextView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
     } elseif ($data_type == 4) { // date
-        $modtmp = isOption($edit_options, 'F') === false ? 0 : 1;
+        $modtmp = LayoutsUtils::isOption($edit_options, 'F') === false ? 0 : 1;
         $s = !$modtmp ? text(oeFormatShortDate($currvalue)) : text(DateFormatterUtils::oeFormatDateTime($currvalue));
         $description = (isset($frow['description']) ? htmlspecialchars(xl_layout_label($frow['description']), ENT_QUOTES) : '');
         $age_asof_date = '';
@@ -3051,8 +3052,7 @@ function generate_plaintext_field($frow, $currvalue)
         if ($data_type == SmokingStatusType::OPTIONS_TYPE_INDEX) {
             // support for SmokingStatusType
             $smokingType = new SmokingStatusType();
-            $s = $smokingType->buildPlaintextView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
-            return $s;
+            return $smokingType->buildPlaintextView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
         }
 
         // VicarePlus :: A selection list for smoking status.
@@ -3461,10 +3461,11 @@ function display_layout_rows($formtype, $result1, $result2 = ''): void
             $field_id   = $frow['field_id'];
             $list_id    = $frow['list_id'];
             $currvalue  = '';
-            $jump_new_row = isOption($frow['edit_options'], 'J');
-            $prepend_blank_row = isOption($frow['edit_options'], 'K');
-            $portal_exclude = (!empty($patientPortalOnsiteTwo) && isOption($frow['edit_options'], 'EP')) ?? null;
-            $span_col_row = isOption($frow['edit_options'], 'SP');
+            $edit_options = is_string($frow['edit_options']) ? $frow['edit_options'] : null;
+            $jump_new_row = LayoutsUtils::isOption($edit_options, 'J');
+            $prepend_blank_row = LayoutsUtils::isOption($edit_options, 'K');
+            $portal_exclude = (!empty($patientPortalOnsiteTwo) && LayoutsUtils::isOption($edit_options, 'EP')) ?? null;
+            $span_col_row = LayoutsUtils::isOption($edit_options, 'SP');
 
             if (!empty($portal_exclude)) {
                 continue;
@@ -3700,10 +3701,10 @@ function display_layout_tabs_data($formtype, $result1, $result2 = ''): void
                 $field_id      = $group_fields['field_id'];
                 $list_id       = $group_fields['list_id'];
                 $currvalue     = '';
-                $edit_options  = $group_fields['edit_options'];
-                $jump_new_row = isOption($edit_options, 'J');
-                $prepend_blank_row = isOption($edit_options, 'K');
-                $span_col_row = isOption($edit_options, 'SP');
+                $edit_options  = is_string($group_fields['edit_options']) ? $group_fields['edit_options'] : null;
+                $jump_new_row = LayoutsUtils::isOption($edit_options, 'J');
+                $prepend_blank_row = LayoutsUtils::isOption($edit_options, 'K');
+                $span_col_row = LayoutsUtils::isOption($edit_options, 'SP');
 
                 if ($formtype == 'DEM') {
                     if (str_starts_with((string) $field_id, 'em_')) {
@@ -3732,7 +3733,7 @@ function display_layout_tabs_data($formtype, $result1, $result2 = ''): void
                 $skip_this_field = isSkipped($group_fields, $currvalue) == 'skip';
 
                 // Skip this field if its do-not-print option is set.
-                if (isOption($edit_options, 'X')) {
+                if (LayoutsUtils::isOption($edit_options, 'X')) {
                     $skip_this_field = true;
                 }
 
@@ -4003,9 +4004,10 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
                 $backup_list = $group_fields['list_backup_id'];
                 $currvalue  = '';
                 $action     = 'skip';
-                $jump_new_row = isOption($group_fields['edit_options'], 'J');
-                $prepend_blank_row = isOption($group_fields['edit_options'], 'K');
-                $span_col_row = isOption($group_fields['edit_options'], 'SP');
+                $edit_options = is_string($group_fields['edit_options']) ? $group_fields['edit_options'] : null;
+                $jump_new_row = LayoutsUtils::isOption($edit_options, 'J');
+                $prepend_blank_row = LayoutsUtils::isOption($edit_options, 'K');
+                $span_col_row = LayoutsUtils::isOption($edit_options, 'SP');
 
                 // Accumulate action conditions into a JSON expression for the browser side.
                 accumActionConditions($group_fields, $condition_str);
@@ -4155,7 +4157,7 @@ function get_layout_form_value($frow, $prefix = 'form_')
     $value  = '';
     if (isset($_POST["$prefix$field_id"])) {
         if ($data_type == 4) {
-            $modtmp = isOption($frow['edit_options'], 'F') === false ? 0 : 1;
+            $modtmp = LayoutsUtils::isOption(is_string($frow['edit_options']) ? $frow['edit_options'] : null, 'F') === false ? 0 : 1;
             if (!$modtmp) {
                 $value = DateToYYYYMMDD($_POST["$prefix$field_id"]);
             } else {
@@ -4571,7 +4573,7 @@ function expand_collapse_widget($title, $label, $buttonLabel, $buttonLink, $butt
     if ($session->get('patient_portal_onsite_two') !== null) {
         // collapse all entries in the patient portal
         $text = xl('expand');
-    } elseif (getUserSetting($label . "_ps_expand")) {
+    } elseif (UserSettingsService::getUserSetting($label . "_ps_expand")) {
         $text = xl('collapse');
     } else {
         $text = xl('expand');
@@ -4587,7 +4589,7 @@ function expand_collapse_widget($title, $label, $buttonLabel, $buttonLink, $butt
     } elseif ($session->get('patient_portal_onsite_two') !== null) {
         // collapse all entries in the patient portal
         $styling = "style='display: none'";
-    } elseif (getUserSetting($label . "_ps_expand")) {
+    } elseif (UserSettingsService::getUserSetting($label . "_ps_expand")) {
         $styling = "";
     } else {
         $styling = "style='display: none'";
@@ -4623,7 +4625,7 @@ function getListItemTitle($list, $option)
         $option = (string) $option;
     }
     // Hand back anything that cannot name a list option, as an unmatched lookup always has.
-    if (!is_string($list) || !(is_string($option) || $option === null)) {
+    if (!is_string($list) || !is_string($option) && $option !== null) {
         return $option;
     }
     return LayoutsUtils::getListItemTitle($list, $option);
@@ -4819,14 +4821,4 @@ EOD;
     }
 
     return $s;
-}
-
-/**
- *  Test if modifier($test) is in array of options for data type.
- * @deprecated use LayoutsUtils::isOption
- * @param mixed $options legacy callers pass raw layout values; only a string holds options
- */
-function isOption($options, string $test): bool
-{
-    return LayoutsUtils::isOption(is_string($options) ? $options : null, $test);
 }

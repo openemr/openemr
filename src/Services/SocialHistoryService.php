@@ -219,8 +219,7 @@ class SocialHistoryService extends BaseService
         $record['id'] = $insertId;
         $record['uuid'] = $uuid;
         $record['pid'] = $pid;
-        $record = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $record);
-        return $record;
+        return $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $record);
     }
 
     public function getUuidFields(): array

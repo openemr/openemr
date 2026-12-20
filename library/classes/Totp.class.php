@@ -45,6 +45,7 @@ class Totp
 
     /**
      * Generates a QR code code
+     *
      * @return bool|string
      */
     public function generateQrCode()
@@ -63,6 +64,7 @@ class Totp
 
     /**
      * Validates a TOTP
+     *
      * @param $totp : unencrypted
      */
     public function validateCode($totp): bool
@@ -109,6 +111,7 @@ class Totp
 
     /**
      * Gets the encrypted value of the secret
+     *
      * @return string
      */
     public function getSecret()

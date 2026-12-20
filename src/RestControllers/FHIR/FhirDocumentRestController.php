@@ -55,6 +55,7 @@ class FhirDocumentRestController
     /**
      * Given a document and user, attempt to download the document to the calling agent.  Access rights and document
      * expiration are checked against the document.
+     *
      * @param $documentId  The document we are requesting to access
      */
     #[OA\Get(
