@@ -120,7 +120,7 @@ final class PatientTransactionApiTest extends TestCase
         $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . $raw);
         $payload = json_decode($raw, true);
         $this->assertIsArray($payload);
-        // handleProcessingResult may wrap in {validationErrors, internalErrors, data: [{...}]}
+        // createProcessingResultResponse may wrap in {validationErrors, internalErrors, data: [{...}]}
         // or return the single row directly depending on $isMultipleResultResponse.
         if (isset($payload['data']) && is_array($payload['data'])) {
             $row = $payload['data'];

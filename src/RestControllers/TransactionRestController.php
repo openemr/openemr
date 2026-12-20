@@ -15,9 +15,11 @@ declare(strict_types=1);
 namespace OpenEMR\RestControllers;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\PatientTransactionService;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Http\Message\ResponseInterface;
 
 #[OA\Schema(
     schema: 'api_transaction_request',
@@ -74,8 +76,7 @@ class TransactionRestController
     /**
      * Process a HTTP POST request used to create a patient record.
      *
-     * @param  $data - array of patient fields.
-     * @return a 201/Created status code and the patient identifier if successful.
+     * @param array<mixed> $data patient transaction fields
      */
     #[OA\Post(
         path: '/api/patient/{pid}/transaction',
@@ -104,7 +105,7 @@ class TransactionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function CreateTransaction($pid, $data)
+    public function CreateTransaction(string $pid, array $data, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = new ProcessingResult();
 
@@ -118,9 +119,12 @@ class TransactionRestController
         $serviceResult = $this->patientTransactionService->insert($pid, $data);
         $processingResult->addData($serviceResult);
 
-        return RestControllerHelper::handleProcessingResult($processingResult, 201, true);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 201, true);
     }
 
+    /**
+     * @param array<mixed> $data patient transaction fields
+     */
     #[OA\Put(
         path: '/api/transaction/{tid}',
         description: 'Updates a transaction',
@@ -148,13 +152,13 @@ class TransactionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function UpdateTransaction($tid, $data)
+    public function UpdateTransaction(string $tid, array $data, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = new ProcessingResult();
 
         $data = $this->patientTransactionService->update($tid, $data);
         $processingResult->addData($data);
-        return RestControllerHelper::handleProcessingResult($processingResult, 200, false);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, false);
     }
 
     /**
@@ -180,7 +184,7 @@ class TransactionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function GetPatientTransactions($pid)
+    public function GetPatientTransactions(string $pid, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = $this->patientTransactionService->getAll($pid);
 
@@ -189,6 +193,6 @@ class TransactionRestController
         // single-resource lookup where "no such row" is the correct
         // signal). Mirrors the same fix PR #14605 applied to
         // AppointmentRestController and PR #14681 to ListRestController.
-        return RestControllerHelper::handleProcessingResult($processingResult, 200, true);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, true);
     }
 }
