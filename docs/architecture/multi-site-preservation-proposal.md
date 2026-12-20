@@ -108,6 +108,10 @@ Deprecation does not delete work; it **moves** multi-clinic operations onto sepa
 - **Fail closed** — no unsafe `?? 'default'` on multi-site.
 - **Bind resolved tenant into the Firehed container** before site-scoped services open DB or files (`DatabaseConnectionOptions`, Flysystem `Manager`, etc.).
 - **Passwords out of `sqlconf.php`**; socket **or** TCP/RDS; **per-site** secrets; DB user per site as ops practice; guard global env DB settings ([#15423](https://github.com/openemr/openemr/issues/15423)).
+- **Legacy openers:** treat `DatabaseConnectionFactory` (ADODB/mysqli/DBAL from options) as
+  the hot path most of the app still uses — credentials feed **options**, then the factory;
+  finish **unix-socket parity** on ADODB/mysqli (today only DBAL/`toDbalParams()` is complete),
+  or document host/port-required until then. No new factory call sites (`@deprecated`).
 - **Required `--site`** (or equivalent) for CLI/cron when multiple sites exist.
 - **Authenticated hub** on `default` (replace unauthenticated enabled `admin.php`).
 - **Two-site automated tests**, including front-controller paths.
@@ -153,6 +157,13 @@ TenantResolver         # ONE implementation; fail closed on multi-site
 2. Legacy `globals.php` + request/session  
 3. `ServiceContainer` + `OE_SITE_DIR`  
 
+**DB open path (most of the app today):**
+
+`sqlconf.php` → `DatabaseConnectionOptions::forSite()` → `DatabaseConnectionFactory`
+(`createAdodb` / `createMysqli` / `createDbal`) or Firehed DBAL. Factory does **not** pick
+the site; wrong tenant upstream still yields wrong DB. Socket support is incomplete on
+ADODB/mysqli — see [multi-site.md §5.2.1](multi-site.md).
+
 Detail: [multi-site.md §5](multi-site.md) and [config/README.md](../../config/README.md).
 
 **Front controller:** preferred new web doorway; **not** the enemy of multi-site.  
@@ -167,7 +178,7 @@ Detail: [multi-site.md §5](multi-site.md) and [config/README.md](../../config/R
 | **0** | This proposal + [multi-site.md](multi-site.md) | Direction without runtime risk |
 | **1** | Shared fail-closed site resolver; bind into DI | Fixes split brain; valuable even if multi-site later deprecated |
 | **2** | Automated tests ≥2 sites (incl. FC) | Prevents regressions; proves FC compatibility |
-| **3** | Credentials out of `sqlconf.php`; per-site env; installer; #15423-class guards | Security |
+| **3** | Credentials out of `sqlconf.php`; per-site env; installer; #15423-class guards; **`DatabaseConnectionFactory` socket parity** (or explicit host/port constraint) | Security + legacy SQL path |
 | **4** | Authenticated hub; retire unauthenticated admin surface | Security / ops UX |
 | **5** | `TenantContext` in new services | Clean DI adoption |
 | **6** | Optional single-DB multi-tenant **ADR only after 1–2** | Do not sneak-rename multi-site |
@@ -201,7 +212,7 @@ Maintainers ratifying this proposal accept:
 | P2 | Fail-closed tenant resolution; one shared resolver |
 | P3 | Hub is `default` only; authenticated |
 | P4 | Provisioning is ops-gated (not clinic UI toggle / permanent source edit) |
-| P5 | No DB passwords in site PHP config; per-site secrets; TCP and socket |
+| P5 | No DB passwords in site PHP config; per-site secrets; TCP and socket (options + all live openers, including factory) |
 | P6 | Socket XOR host+port |
 | P7 | New surfaces prefer `public/index.php`; FC routes, resolver selects tenant |
 | P8 | Per-tenant trust roots until a deliberate shared-store design |
@@ -247,5 +258,6 @@ If rejected, record the alternative path and sunset timeline in #11387 so operat
 | 0.3 | 2026-12-20 | DI architecture analysis (§5 of multi-site.md); `config/README.md` cross-link |
 | 0.4 | 2026-12-20 | This formal decision proposal |
 | 0.5 | 2026-12-20 | Clarity pass: doc roles, tenant/site terms, success criteria, phase parallelism |
+| 0.6 | 2026-12-20 | Explicit `DatabaseConnectionFactory` legacy path, socket gaps, Phase 3 criteria |
 
 *When ratified, update Status to “Accepted”, link the accepting comment or issue decision, and keep [multi-site.md](multi-site.md) as the living engineering guide.*

@@ -73,7 +73,9 @@ the feature.
 | Tenant identity | Directory under `sites/`; request `site` query and/or host; session `site_id`; API path segment via `SiteSetupListener` |
 | DB credentials | Per-site `sites/<id>/sqlconf.php` with **clear-text** `$host`, `$port`, `$login`, `$pass`, `$dbase` |
 | Install commit marker | `$config = 0` or `1` in that file (two-phase write in `Installer::write_configuration_file()`) |
-| Connection object | `OpenEMR\BC\DatabaseConnectionOptions::forSite($siteDir)` — already supports **host+port XOR unix socket**, SSL CA/client certs under `documents/certificates/`, password redaction in `__debugInfo` |
+| Connection options | `OpenEMR\BC\DatabaseConnectionOptions::forSite($siteDir)` — supports **host+port XOR unix socket**, SSL CA/client certs, password redaction in `__debugInfo` |
+| Connection openers | `OpenEMR\BC\DatabaseConnectionFactory` — builds **ADODB**, **mysqli**, and **DBAL** from options (legacy path; `@deprecated` for new code). **Socket support is incomplete** on ADODB/mysqli (see §5.2.1) |
+| Legacy DB singleton | `OpenEMR\BC\Database::instance()` — first use freezes a DBAL connection from `OE_SITE_DIR` via options + factory |
 | Deprecated loader | `library/sqlconf.php` no longer loads settings; emits deprecation toward `DatabaseConnectionOptions::forSite()` |
 | Documents / keys | Per-site under `sites/<id>/documents/` (CryptoGen drive keys, OAuth keypairs, patient files) |
 | Hub UI | Root `admin.php`: **disabled unless** `OPENEMR_ADMIN_PHP_ENABLED=1`; when enabled it is **unauthenticated** and connects with clear-text passwords from each site's `sqlconf.php` |
@@ -357,6 +359,42 @@ container, a connection or filesystem bound to site A would be wrong for site B.
 is usually one request per container instance **if** `bootstrap.php` runs each request — but
 the **env site** can still be wrong for that request.
 
+### 5.2.1 Legacy connection path: `DatabaseConnectionFactory`
+
+Most of the running application still opens MySQL through **legacy helpers**, not through
+the Firehed `Connection` service alone. The seam is:
+
+```
+sites/<id>/sqlconf.php
+    → DatabaseConnectionOptions::forSite(OE_SITE_DIR or sites/$OPENEMR_SITE)
+        → DatabaseConnectionFactory::createAdodb()   # library/sql.inc.php era
+        → DatabaseConnectionFactory::createMysqli()  # Gacl, audit, installer-ish paths
+        → DatabaseConnectionFactory::createDbal()    # Database::instance(), some BC
+```
+
+| Fact | Implication for multi-site |
+|---|---|
+| Factory is **`@deprecated`** for *new* code | Prefer QueryUtils / DI DBAL; do not add new factory call sites |
+| Factory does **not** choose the site | Tenant must already be correct in options; factory only materializes connections |
+| **`createDbal()`** uses `toDbalParams()` | Host/port **or** `unix_socket` already work when options say so |
+| **`createAdodb()`** rejects null host | Throws: ADODB path **does not yet support unix sockets** — requires host/port |
+| **`createMysqli()`** | Explicit **TODO**: socket support not finished; still host/port-oriented |
+| Pooling helpers | `detectConnectionPersistenceFromGlobalState()` still reads `OEGlobalsBag` / session — BC only; do not extend |
+| Call sites today | `library/sql.inc.php`, `Database::instance()`, `EventAuditLogger`, `Gacl`, `Installer`, tests |
+
+**Preservation impact:**
+
+1. **Credentials / options work (Phase 3)** must feed **options** that every factory method can
+   consume. Password-out-of-file helps all three drivers equally.
+2. **“Socket first-class”** is **not done** until ADODB and mysqli factory methods honor
+   `DatabaseConnectionOptions::$unixSocket` (or those drivers are retired from the hot path).
+   Document deploy constraint until then: socket-only MariaDB is safe for **DBAL/DI** paths;
+   **full app** multi-site still needs host/port **or** completed factory socket work.
+3. **Phase 1 resolver** must run before first `Database::instance()` / `sql.inc.php` connect so
+   the singleton and ADODB link match the request tenant.
+4. New multi-site services must **not** call the factory; they take a DBAL `Connection` or
+   repository via constructor DI ([`config/README.md`](../../config/README.md), P11).
+
 ### 5.3 Front controller interaction (why FC is not the villain)
 
 ```
@@ -390,9 +428,14 @@ Implications:
 4. **Cached site-scoped services:** `DatabaseConnectionOptions`, `Connection`, `Manager`
    memoized for the wrong tenant if the container outlives a site switch (CLI daemons,
    future roadrunner/swoole, mistaken static hold of the container).
-5. **ServiceContainer vs Firehed drift:** code using `ServiceContainer::getStorageManager()`
+5. **`Database::instance()` singleton:** first connect freezes DBAL for whatever
+   `OE_SITE_DIR` was at construction time — same class of bug if site was wrong or changes.
+6. **Socket gap on legacy factory drivers:** options allow unix socket, but
+   `DatabaseConnectionFactory::createAdodb` / `createMysqli` do not fully implement it —
+   socket-only multi-site deploys break classic SQL until factory parity lands.
+7. **ServiceContainer vs Firehed drift:** code using `ServiceContainer::getStorageManager()`
    follows `OE_SITE_DIR`; code using Firehed `ManagerInterface` follows `OPENEMR_SITE`.
-6. **Non-root / subdirectory deploys** (`webRoot` FIXME): multi-site host-based resolution
+8. **Non-root / subdirectory deploys** (`webRoot` FIXME): multi-site host-based resolution
    and asset URLs interact with incomplete DI app config (#12690).
 
 ### 5.5 Target DI shape for multi-site (normative for later phases)
@@ -426,7 +469,7 @@ Align with `config/README.md` **and** fail-closed tenancy:
 |---|---|
 | **1 Resolver** | Must integrate at FC/API/CLI **after** bootstrap and **before** first site-scoped `get()`. May require Firehed definition changes so `OPENEMR_SITE` is not a frozen env default for web. |
 | **2 Tests** | Two-site tests must boot container (or legacy) **per site** and assert no cross-site connection reuse. |
-| **3 Credentials** | Credential resolver is a constructor-injected service; wire in `config/database.php` without globals. Per-site secrets only. |
+| **3 Credentials** | Credential resolver → `DatabaseConnectionOptions`; wire DI DBAL without globals. **Also** extend or retire `DatabaseConnectionFactory` ADODB/mysqli socket gaps so legacy `sql.inc.php` matches options; no new factory call sites. |
 | **4 Hub** | Hub controllers are container entrypoints on `default` tenant only; still no locators inside actions. |
 | **5 TenantContext** | Becomes a normal constructor dependency for new services. |
 | **6 Single-DB** | Would change what `DatabaseConnectionOptions` means (one connection, tenant discriminator) — still DI-clean, separate ADR. |
@@ -476,7 +519,7 @@ query. CLI uses env / flags. The target is **one resolver** with thin adapters p
 aligned with "unify the logic for multi-site detection" in
 [#15359](https://github.com/openemr/openemr/issues/15359).
 
-### 5.2 Tenant context (conceptual API)
+### 6.2 Tenant context (conceptual API)
 
 Introduce an explicit, injectable context (names illustrative):
 
@@ -490,7 +533,7 @@ This is the seam that later allows "TenantId → connection name / row scope" wi
 callers. **Centralizing this is valuable even if multi-site were later deprecated** (same
 point as in #11387 / community discussion).
 
-### 5.3 Database configuration without passwords on disk
+### 6.3 Database configuration without passwords on disk
 
 Split today's `sqlconf.php` responsibilities:
 
@@ -526,13 +569,19 @@ Two-phase `$config` commit semantics remain (uncommitted `0`, then committed `1`
 requirement. SSL options already inferred from `documents/certificates/mysql-*` stay valid
 for managed MySQL.
 
+**Legacy openers:** `DatabaseConnectionFactory` turns options into ADODB, mysqli, or DBAL
+connections for most of the app today (`sql.inc.php`, Gacl, audit, `Database::instance()`,
+etc.). It does **not** select the tenant. DBAL already honors unix sockets via
+`toDbalParams()`; ADODB/mysqli still need Phase 3 parity (see §5.2.1). New code must not add
+factory call sites.
+
 **Guard for global env DB settings:** any feature that injects database settings from the
 environment ([#15423](https://github.com/openemr/openemr/issues/15423) and successors) must
 **fail closed on multi-site** unless settings are clearly keyed per site. Shipping
 process-global DB env that rewires every tenant to one database is a release blocker for
 multi-site compatibility.
 
-### 5.4 Hub administration (core-shaped)
+### 6.4 Hub administration (core-shaped)
 
 Core needs a **minimal, authenticated hub** for multi-tenant ops:
 
@@ -549,7 +598,7 @@ Core needs a **minimal, authenticated hub** for multi-tenant ops:
 Product-only extensions (statement release calendars, visitor counters, custom chrome) stay
 out of core or arrive later as modules via events.
 
-### 5.5 Sessions, cookies, and workers
+### 6.5 Sessions, cookies, and workers
 
 - Session binding must include tenant identity so a session issued for tenant A cannot be
   accepted as tenant B by swapping query parameters alone.
@@ -558,11 +607,13 @@ out of core or arrive later as modules via events.
 - Hub admin session is default-tenant only, with privilege revalidation.
 - **CLI / cron:** require `--site` (or equivalent) when multiple sites exist (P10).
 
-### 5.6 Alignment with existing BC pieces
+### 6.6 Alignment with existing BC pieces
 
 | Existing | Role under this proposal |
 |---|---|
-| `DatabaseConnectionOptions` | Keep; feed passwords from resolver; socket/TCP unchanged |
+| `DatabaseConnectionOptions` | Keep; feed passwords from resolver; socket XOR TCP |
+| `DatabaseConnectionFactory` | Legacy ADODB/mysqli/DBAL opener from options; finish socket parity; no new call sites |
+| `Database::instance()` | BC singleton; must see correct `OE_SITE_DIR` before first connect |
 | `ServiceContainer::getSiteInstallState()` | Read install marker from descriptor; still per site dir |
 | `SiteSetupListener` | Prior art for API site resolution; converge on shared resolver |
 | `FallbackRouter` | Routes to legacy files; must not be blamed for site selection |
@@ -606,14 +657,20 @@ admin are parallel security tracks.
 
 - Implement credentials resolver; wire `DatabaseConnectionOptions` for web + CLI.
 - Change `Installer::write_configuration_file()` to omit clear-text password.
-- Support TCP and unix socket descriptors equally.
+- Support TCP and unix socket descriptors equally **in options** and in **every** live opener:
+  - DI / `createDbal()` / `toDbalParams()` (already socket-capable).
+  - **`DatabaseConnectionFactory::createAdodb` and `createMysqli`** — complete unix-socket
+    support (or document and enforce “host/port required until done”; do not claim
+    socket-only production multi-site until legacy openers match options).
+- Do not add new call sites to `DatabaseConnectionFactory` (class is `@deprecated`); prefer
+  QueryUtils / injected DBAL.
 - Document and, where installer-assisted, encourage **DB user per site**.
 - Guard process-global env DB settings on multi-site
   ([#15423](https://github.com/openemr/openemr/issues/15423)).
 - BC: if legacy `sqlconf.php` still contains `pass`, accept with deprecation for a published
   window, then refuse for **new** installs.
-- Tests: isolated resolver precedence; installer write tests assert secrets are absent from
-  artifacts.
+- Tests: credentials resolver precedence; installer write tests assert secrets absent;
+  factory tests for host/port **and** unix socket on each remaining driver path.
 
 ### Phase 4 — Authenticated hub (replace unauthenticated `admin.php` surface)
 
@@ -680,6 +737,8 @@ When a change touches multi-site or tenancy:
   process-wide default on multi-site web.
 - **New container service?** → constructor DI only per [`config/README.md`](../../config/README.md)
   (no globals/locators/singletons); see §5 and P11.
+- **New DB connection open?** → do not add `DatabaseConnectionFactory` call sites; inject
+  DBAL/QueryUtils. Factory socket parity is Phase 3 BC work only (see §5.2.1).
 - **Writing DB settings?** → no password field on disk; credentials resolver; per-site env
   on multi-site.
 - **Global env DB config?** → must not silently apply one database to all sites (#15423-class
@@ -711,6 +770,8 @@ Left for project decision (not silently assumed in implementation PRs):
    they interact with Docker / flex entrypoints.
 6. **Shape of per-site secret env** (`OPENEMR_DB_PASSWORD_<SITE>` vs secret-id map vs files).
 7. **Telemetry (#11370):** what multi-site fields to collect before any deprecation decision.
+8. **`DatabaseConnectionFactory` sockets:** complete ADODB/mysqli unix-socket support in
+   Phase 3, or accept host/port-only for full-app multi-site until drivers are retired?
 
 *(CLI `--site` when multiple sites exist is no longer an open product question — it is P10.)*
 
@@ -722,6 +783,8 @@ Left for project decision (not silently assumed in implementation PRs):
 |---|---|
 | Front controller | `public/index.php`, `bootstrap.php`, `src/BC/FallbackRouter.php`, [front-controller.md](front-controller.md) |
 | DB options / socket | `src/BC/DatabaseConnectionOptions.php` |
+| Legacy connection factory | `src/BC/DatabaseConnectionFactory.php` (ADODB/mysqli/DBAL; socket TODOs) |
+| Legacy DB singleton | `src/BC/Database.php` |
 | Installer write | `library/classes/Installer.class.php` → `write_configuration_file()` |
 | Site install state | `src/BC/ServiceContainer::getSiteInstallState()` |
 | DI rules / Firehed config | [`config/README.md`](../../config/README.md), `config/*.php`, `bootstrap.php` |
@@ -756,7 +819,9 @@ Left for project decision (not silently assumed in implementation PRs):
 - [ ] Phase 0 is docs-only.
 - [ ] Current-state table matches master (hub gate, setup flags, `DatabaseConnectionOptions`).
 - [ ] Hub architecture is "minimal authenticated core," not a mandate to import product UIs.
-- [ ] Socket **and** TCP/RDS are both first-class; env DB settings are **per-site** on multi-site.
+- [ ] Socket **and** TCP/RDS are both first-class in **options**; legacy
+      `DatabaseConnectionFactory` ADODB/mysqli socket gap is acknowledged with a Phase 3 plan.
+- [ ] Env DB settings are **per-site** on multi-site.
 - [ ] CLI `--site` required when multiple sites exist (P10).
 - [ ] Shared-process security limitation is acknowledged without abandoning hardening.
 - [ ] Architecture hub routing table / decision gate / front-controller cross-link are
