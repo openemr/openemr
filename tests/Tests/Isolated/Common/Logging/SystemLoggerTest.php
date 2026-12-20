@@ -25,18 +25,25 @@ final class SystemLoggerTest extends TestCase
     private string $logFile;
     private string|false $previousErrorLog;
     private mixed $previousSetting;
+    private bool $hadSetting;
 
     protected function setUp(): void
     {
         $filesystem = new Filesystem();
         $this->logFile = $filesystem->tempnam(sys_get_temp_dir(), 'system-logger-test-');
         $this->previousErrorLog = ini_set('error_log', $this->logFile);
+        $this->hadSetting = OEGlobalsBag::getInstance()->has('system_error_logging');
         $this->previousSetting = OEGlobalsBag::getInstance()->get('system_error_logging');
     }
 
     protected function tearDown(): void
     {
-        OEGlobalsBag::getInstance()->set('system_error_logging', $this->previousSetting);
+        // Remove a setting the test created, so has() reports what it did before.
+        if ($this->hadSetting) {
+            OEGlobalsBag::getInstance()->set('system_error_logging', $this->previousSetting);
+        } else {
+            OEGlobalsBag::getInstance()->remove('system_error_logging');
+        }
         if ($this->previousErrorLog !== false) {
             ini_set('error_log', $this->previousErrorLog);
         }
@@ -74,8 +81,11 @@ final class SystemLoggerTest extends TestCase
 
         OEGlobalsBag::getInstance()->set('system_error_logging', SystemLogger::LOG_LEVEL_DEBUG);
         $logger->debug('explicit level debug');
+        $logger->warning('explicit level warning');
 
-        $this->assertStringNotContainsString('explicit level debug', $this->readLog());
+        $log = $this->readLog();
+        $this->assertStringContainsString('explicit level warning', $log);
+        $this->assertStringNotContainsString('explicit level debug', $log);
     }
 
     private function readLog(): string
