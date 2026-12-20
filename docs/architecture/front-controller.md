@@ -103,3 +103,8 @@ are the beginnings of a real HTTP kernel the UI routes through.
 > (default `default`) while the request selected another tenant — so new and legacy code
 > can disagree. Request-scoped (and CLI-scoped) tenant resolution bound into the container
 > is part of the proposed multi-site architecture — see [multi-site.md](multi-site.md).
+>
+> **Activation:** making `public/index.php` the unified web entry for **all sites** on an
+> install is staged (opt-in → resolver-on-FC → default FC → shrink fallback). Do not default
+> FC on multi-site hosts without the resolver bind step. Transition detail:
+> [multi-site.md §5.3.1](multi-site.md).

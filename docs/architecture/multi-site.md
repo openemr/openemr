@@ -418,6 +418,109 @@ Implications:
    resolution cannot live inside bootstrap**. It must run **after** the request (or CLI argv)
    is known, then **rebind or rebuild** site-scoped definitions.
 
+### 5.3.1 Transition: front controller as the unified multi-tenant web entry
+
+This subsection is the **activation and strangler plan** for making `public/index.php` the
+single web composition root for **all tenants (sites)** on an install. It complements
+[front-controller.md](front-controller.md); multi-site rules here win when they conflict with
+“FC first, tenancy later.”
+
+#### Goal
+
+One HTTP doorway for every clinic on the tree:
+
+```text
+browser  →  web server  →  public/index.php  →  tenant bind  →  route or legacy require
+```
+
+URLs stay familiar (`/interface/...`, `/portal/...`, `/apis/...`, `?site=` or host-based
+site ids). Operators do not get a different product URL scheme per tenant; they get a
+**unified entry** that cannot silently attach the wrong site’s DB or documents.
+
+#### Today (pre-activation)
+
+| Path | Behavior |
+|---|---|
+| Direct `.php` under install root | Common; each script may bootstrap `globals.php` and pick site alone |
+| `public/index.php` | Exists; **opt-in** via `.htaccess.example` / server config |
+| Site selection | Split: request/session/host in legacy vs `OPENEMR_SITE` in Firehed |
+| Multi-tenant safety | Depends on every entrypoint doing the right thing |
+
+#### Target (FC activated + multi-tenant-safe)
+
+```text
+public/index.php
+    │
+    ├─ require bootstrap.php          # Firehed container; no DB/session/site
+    ├─ ServerRequest::fromGlobals()
+    ├─ TenantResolver::resolve($request)   # fail closed if multi-site + invalid/missing
+    ├─ bind TenantContext into container   # options, DBAL, Flysystem, …
+    ├─ align OE_SITE_DIR / session site    # legacy FallbackRouter path stays consistent
+    │
+    ├─ modern Router (growing)
+    │     └─ $container->get(SomeController::class)->handle($request)
+    │
+    └─ FallbackRouter (shrinking)
+          └─ prepareRuntime + require legacy script
+                (same tenant; no second silent default)
+```
+
+CLI/workers are **not** this file; they share **bootstrap + TenantResolver** with explicit
+`--site` / env (P10). Same resolver contract, different SAPI adapter.
+
+#### Transition stages (strangler)
+
+| Stage | Web server | Application behavior | Multi-tenant bar |
+|---|---|---|---|
+| **T0 — Docs / design** | Unchanged | This proposal | Direction only |
+| **T1 — Opt-in FC** | Deploy rewrite to `public/index.php` (from `.htaccess.example` or vhost) on pilot hosts | Current FC + FallbackRouter | Measure only; still env-site risk |
+| **T2 — Resolver on FC path** | Same | Resolve + bind tenant **before** any site-scoped `get()` or legacy `require` | **Required** for multi-site pilots: no split brain on FC traffic |
+| **T3 — Default FC** | New installs / Docker images default document root or rewrites to `public/` | FC on by default; direct PHP access discouraged | Resolver mandatory whenever >1 site configured |
+| **T4 — Shrink fallback** | Unchanged | Modern routes for hub, then high-traffic UI; FallbackRouter only for remainder | New multi-tenant surfaces are FC routes only (P7) |
+| **T5 — Detect bypass** | Optional deny rules on legacy doorways | `FRONT_CONTROLLER_USED` (or successor) + logging/alerts if bypassed | Bypass on multi-site = misconfiguration |
+
+T2 aligns with **Phase 1** of this document; T1 can start earlier for single-site. **Do not
+make FC default on multi-site hosts without T2.**
+
+#### Request identity (what the unified entry must accept)
+
+The resolver (one implementation, many adapters) should accept, in a documented precedence
+order (exact order is an open product choice; fail closed on conflict):
+
+- Explicit query/body site id where historically used (`site=`),
+- Host / vhost mapped site id (already partially used in root `index.php`),
+- Session site id **only if** it matches the request-derived site (or is being established at
+  login) — never “session says default, URL says clinicb → run as default,”
+- Path-segment site id where API already uses it (`SiteSetupListener`).
+
+Single-site installs may omit an explicit site when exactly one configured site exists.
+
+#### What must not happen at the unified entry
+
+- Resolving tenant inside `bootstrap.php` (no request there).
+- Opening DB or documents before tenant bind.
+- Serving FC traffic on multi-site with only process-wide `OPENEMR_SITE=default`.
+- Re-picking a different site inside legacy after FallbackRouter (second chance defaults).
+- New multi-tenant admin/setup as parallel root scripts outside FC (P7).
+
+#### Relationship to Doctrine / `config/`
+
+As more code uses Firehed + `config/database.php` (Doctrine DBAL/ORM), the unified entry is
+the **only** place that should stamp the active site onto that graph for a web request.
+Legacy `DatabaseConnectionFactory` consumers must see the **same** site via `OE_SITE_DIR`
+aligned in T2 (see §5.2.1).
+
+#### Exit criteria for “FC is the multi-tenant entry”
+
+- [ ] Multi-site deploy docs describe FC activation (rewrite/`public` docroot).
+- [ ] With two sites, FC request for site B never reads/writes site A’s DB or documents
+      (automated test).
+- [ ] Invalid site on multi-site FC request fails closed (4xx/controlled error), no silent
+      `default`.
+- [ ] Hub and future multi-tenant UI register on FC routes, not new root PHP doorways.
+- [ ] Direct legacy entry on multi-site is documented as unsupported or blocked in hardened
+      deploys.
+
 ### 5.4 Concrete multi-site failure modes caused by DI-as-is
 
 1. **Split brain:** legacy UI on `?site=clinicb` while a container-fetched service writes to
@@ -828,6 +931,7 @@ Left for project decision (not silently assumed in implementation PRs):
       consistent.
 - [ ] Related issues (#11387, #15359, #14359, #15423, #11370) are correctly cited.
 - [ ] §5 DI analysis matches current Firehed/`OPENEMR_SITE`/legacy split; P11 accepted.
+- [ ] §5.3.1 FC unified multi-tenant entry (T1–T5) accepted; no default FC on multi-site without T2.
 
 ---
 

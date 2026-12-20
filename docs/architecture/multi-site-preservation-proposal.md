@@ -169,6 +169,27 @@ Detail: [multi-site.md §5](multi-site.md) and [config/README.md](../../config/R
 **Front controller:** preferred new web doorway; **not** the enemy of multi-site.  
 **Hub:** authenticated, `default` tenant only, ops-gated provisioning.
 
+### 5.1 Transition: FC as unified multi-tenant web entry
+
+When the front controller is activated, **every** browser request for every site on the
+install should enter **`public/index.php`**, then bind tenant, then route:
+
+```text
+web server → public/index.php → bootstrap (Firehed) → TenantResolver
+          → bind container + OE_SITE_DIR → modern route | FallbackRouter → legacy
+```
+
+| Stage | Meaning |
+|---|---|
+| **T1 Opt-in FC** | Rewrites/docroot to `public/` on pilot hosts |
+| **T2 Resolver on FC** | **Required before multi-site default FC** — no env-only site for web |
+| **T3 Default FC** | New installs/Docker default to unified entry |
+| **T4 Shrink fallback** | Hub and new UI as FC routes; fewer `require` legacy scripts |
+| **T5 Detect bypass** | Hardened deploys flag or block non-FC doorways |
+
+Do **not** turn FC on by default for multi-site without T2. Full sequence, fail-closed rules,
+and exit criteria: [multi-site.md §5.3.1](multi-site.md).
+
 ---
 
 ## 6. Delivery roadmap (strangler)
@@ -259,5 +280,6 @@ If rejected, record the alternative path and sunset timeline in #11387 so operat
 | 0.4 | 2026-12-20 | This formal decision proposal |
 | 0.5 | 2026-12-20 | Clarity pass: doc roles, tenant/site terms, success criteria, phase parallelism |
 | 0.6 | 2026-12-20 | Explicit `DatabaseConnectionFactory` legacy path, socket gaps, Phase 3 criteria |
+| 0.7 | 2026-12-20 | FC unified multi-tenant entry transition (T1–T5) |
 
 *When ratified, update Status to “Accepted”, link the accepting comment or issue decision, and keep [multi-site.md](multi-site.md) as the living engineering guide.*
