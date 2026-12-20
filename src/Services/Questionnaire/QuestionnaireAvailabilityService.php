@@ -506,9 +506,12 @@ class QuestionnaireAvailabilityService
     /**
      * @param array{string, string, string} $event user, provider and comment
      */
-    private function logUnaudited(array $event, \Throwable $e): void
-    {
-        $this->logger->error('Questionnaire observation recording change saved but not audited', [
+    private function logUnaudited(
+        array $event,
+        \Throwable $e,
+        string $message = 'Questionnaire observation recording change saved but not audited',
+    ): void {
+        $this->logger->error($message, [
             'user' => $event[0],
             'provider' => $event[1],
             'comment' => $event[2],
@@ -570,11 +573,20 @@ class QuestionnaireAvailabilityService
             // Filled by setRecordObservations() while $action ran.
             $committed = $this->queuedAudits();
         } catch (\Throwable $e) {
+            if (!$finished) {
+                // $action failed, so the transaction rolled back and its events describe nothing.
+                throw $e;
+            }
             // $action ran to the end, so this is the commit failing. Either the database marked
             // the transaction failed and it was rolled back, or the COMMIT itself failed, and if
-            // the connection dropped mid-COMMIT the writes may have been saved. Reported like any
-            // failed write, without claiming either outcome.
-            if ($finished && !$e instanceof SqlQueryException) {
+            // the connection dropped mid-COMMIT the writes may have been saved. The events are
+            // not audited, since the changes may not exist, but each goes to the error log so a
+            // change that was saved is still on record. Reported like any failed write, without
+            // claiming either outcome.
+            foreach ($this->queuedAudits() as $event) {
+                $this->logUnaudited($event, $e, 'Questionnaire observation recording change may or may not have been saved, and was not audited');
+            }
+            if (!$e instanceof SqlQueryException) {
                 throw new SqlQueryException('', 'The transaction failed and its writes may not have been saved', 0, $e);
             }
             throw $e;
