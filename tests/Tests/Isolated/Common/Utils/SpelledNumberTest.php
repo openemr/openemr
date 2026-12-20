@@ -41,6 +41,8 @@ final class SpelledNumberTest extends TestCase
             'surrounding space' => [' 2,500 ', 'TWO THOUSAND FIVE HUNDRED'],
             'all zeros' => ['00', 'ZERO'],
             'decimal' => ['2.5', 'TWO POINT FIVE'],
+            'plus sign' => ['+5', 'FIVE'],
+            'double plus sign' => ['++5', ''],
             'trailing decimal point' => ['5.', 'FIVE'],
             'decimal point alone' => ['.', ''],
             'trailing decimal zero' => ['2.50', 'TWO POINT FIVE ZERO'],

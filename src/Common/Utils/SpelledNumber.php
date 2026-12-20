@@ -25,9 +25,11 @@ final class SpelledNumber
      *
      * A string quantity such as "1,000" or "2.50" is spelled from its own
      * digits, never through a float, so the words always match the digits
-     * printed beside them. Returns an empty string for anything else,
-     * including negative numbers and whole parts too large to spell, which
-     * is anything from 10^18 up, where ICU falls back to digits.
+     * printed beside them. A leading plus sign is allowed. Exponent notation
+     * such as "2e2" is not, so the words never reinterpret the digits.
+     * Returns an empty string for anything else, including negative numbers
+     * and whole parts too large to spell, which is anything from 10^18 up,
+     * where ICU falls back to digits.
      */
     public static function spellOut(int|string $quantity): string
     {
@@ -35,7 +37,7 @@ final class SpelledNumber
         if (is_int($quantity)) {
             return self::spellWhole($formatter, $quantity);
         }
-        if (!Preg::isMatchStrictGroups('/^(\d{1,3}(?:,\d{3})+|\d+)((?:\.\d*)?)$/', trim($quantity), $parts)) {
+        if (!Preg::isMatchStrictGroups('/^\+?(\d{1,3}(?:,\d{3})+|\d+)((?:\.\d*)?)$/', trim($quantity), $parts)) {
             return '';
         }
         $whole = ltrim(str_replace(',', '', $parts[1]), '0');
