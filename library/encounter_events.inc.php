@@ -18,6 +18,7 @@ require_once(__DIR__ . '/patient_tracker.inc.php');
 use OpenEMR\Appointment\Arrival\ArrivalAppointmentPicker;
 use OpenEMR\Appointment\Arrival\ArrivalStatuses;
 use OpenEMR\Appointment\FollowupInterval;
+use OpenEMR\Appointment\RecurringCheckIn;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -247,8 +248,10 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): vo
         $oldRecurrspec['exdate'] .= $selected_date;
     }
 
-    // mod original event recur specs to exclude this date
-        sqlStatement("UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ?", [serialize($oldRecurrspec),$eid]);
+    // mod original event recur specs to exclude this date, unless the series was saved meanwhile
+    if (!RecurringCheckIn::excludeDay(is_numeric($eid) ? (int) $eid : 0, $origEvent, serialize($oldRecurrspec))) {
+        return;
+    }
     // specify some special variables needed for the INSERT
   // no recurr specs, this is used for adding a new non-recurring event
         $noRecurrspec = ["event_repeat_freq" => "",

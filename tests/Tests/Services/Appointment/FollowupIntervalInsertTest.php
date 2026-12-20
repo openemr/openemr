@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Appointment;
 
 use OpenEMR\Appointment\FollowupInterval;
+use OpenEMR\Appointment\RecurringCheckIn;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\HttpRestRequest;
@@ -197,6 +198,28 @@ class FollowupIntervalInsertTest extends TestCase
             [],
             QueryUtils::fetchRecords('SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?', [self::TITLE, $series])
         );
+    }
+
+    public function testAPaymentCheckInLeavesASeriesSavedMeanwhileAlone(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $series = self::insert(['recurrspec' => ['exdate' => '']]);
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$series]);
+        $read = QueryUtils::querySingleRow('SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?', [$series]);
+        self::assertIsArray($read);
+        $recurrspec = QueryUtils::fetchSingleValue('SELECT pc_recurrspec FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_recurrspec', [$series]);
+
+        // Saved for another patient, or with other repeat settings, after the check-in read it.
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 2 WHERE pc_eid = ?', [$series]);
+        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1, pc_recurrspec = ? WHERE pc_eid = ?', ['changed', $series]);
+        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
+        $this->assertSame('changed', QueryUtils::fetchSingleValue('SELECT pc_recurrspec FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_recurrspec', [$series]));
+
+        // As it was read: the day is excluded.
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ?', [$recurrspec, $series]);
+        $this->assertTrue(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
+        $this->assertSame('excluded', QueryUtils::fetchSingleValue('SELECT pc_recurrspec FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_recurrspec', [$series]));
     }
 
     private function storedInterval(int $eventId): ?string
