@@ -79,7 +79,7 @@ final class PoliciesOnDayTest extends TestCase
         QueryUtils::sqlStatementThrowException("DELETE FROM `insurance_companies` WHERE `id` IN ($marks)", $companies);
     }
 
-    private function addPolicy(string $type, int $company, string $start, ?string $end, string $policyNumber): void
+    private function addPolicy(string $type, int $company, ?string $start, ?string $end, string $policyNumber): void
     {
         QueryUtils::sqlInsert(
             "INSERT INTO `insurance_data` (`uuid`, `pid`, `type`, `provider`, `date`, `date_end`, `policy_number`)"
@@ -132,27 +132,40 @@ final class PoliciesOnDayTest extends TestCase
     }
 
     /**
-     * @return array<string, array{mixed, bool}>
+     * Each case pairs a visit date with how the patient id is given: as stored, or a form
+     * storedId() rejects but a cast to int would read as the same patient.
+     *
+     * @return array<string, array{?string, string}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function unreadable(): array
     {
         return [
-            'no date' => ['', true],
-            'a zero date' => ['0000-00-00 00:00:00', true],
-            'no patient' => ['2026-06-01', false],
+            'no date' => ['', 'as stored'],
+            'a zero date' => ['0000-00-00 00:00:00', 'as stored'],
+            'a null date' => [null, 'as stored'],
+            'a patient id with trailing text' => ['2026-06-01', 'trailing text'],
+            'a patient id with a decimal' => ['2026-06-01', 'decimal'],
         ];
     }
 
+    /**
+     * The policy has no dates, so it is in force on any day the guards let through: only
+     * they keep it out.
+     */
     #[Test]
     #[DataProvider('unreadable')]
-    public function aDateOrPatientItCantReadGivesNoPolicies(string $date, bool $withPatient): void
+    public function aDateOrPatientItCantReadGivesNoPolicies(?string $date, string $pidForm): void
     {
-        $this->addPolicy('primary', self::CURRENT, '2026-01-01', null, 'P-CUR');
+        $this->addPolicy('primary', self::CURRENT, null, null, 'P-CUR');
+        $pid = match ($pidForm) {
+            'trailing text' => $this->pid . 'x',
+            'decimal' => $this->pid . '.0',
+            default => $this->pid,
+        };
 
-        $policies = PoliciesOnDay::read(new InsuranceService(), $withPatient ? $this->pid : 0, $date);
-
-        self::assertFalse($policies->has(InsuranceLevel::Primary));
+        self::assertTrue($this->read('2026-06-01')->has(InsuranceLevel::Primary), 'the undated policy is in force');
+        self::assertFalse(PoliciesOnDay::read(new InsuranceService(), $pid, $date)->has(InsuranceLevel::Primary));
     }
 }

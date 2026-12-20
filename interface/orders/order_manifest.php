@@ -97,8 +97,9 @@ function generate_order_summary($orderid): void
     $ins_city   = '';
     $ins_state  = '';
     $ins_zip    = '';
-    // The primary policy in force on the visit date.
-    $policies = PoliciesOnDay::read(new InsuranceService(), $patient_id, $encdate);
+    // The primary policy in force on the visit date, or on the order date for an order with no visit.
+    $dateOrdered = is_array($orow) ? ($orow['date_ordered'] ?? null) : null;
+    $policies = PoliciesOnDay::read(new InsuranceService(), $patient_id, $encdate !== '' ? $encdate : $dateOrdered);
     $insuranceCompanyId = $policies->companyId(InsuranceLevel::Primary);
     if ($insuranceCompanyId !== null) {
         $ins_policy = $policies->column(InsuranceLevel::Primary, 'policy_number');
