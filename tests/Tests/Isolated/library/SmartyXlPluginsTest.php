@@ -76,7 +76,7 @@ final class SmartyXlPluginsTest extends TestCase
     /**
      * @param callable-string $functionName
      */
-    #[DataProvider('functionPluginProvider')]
+    #[DataProvider('functionPluginProvider', false)]
     public function testFunctionPluginWarnsOnMissingTParam(
         string $functionName,
         string $file,
@@ -107,7 +107,7 @@ final class SmartyXlPluginsTest extends TestCase
     /**
      * @param callable-string $functionName
      */
-    #[DataProvider('functionPluginProvider')]
+    #[DataProvider('functionPluginProvider', false)]
     public function testFunctionPluginWarnsOnNonStringTParam(
         string $functionName,
         string $file,
