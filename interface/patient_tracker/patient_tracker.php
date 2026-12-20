@@ -455,7 +455,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                             data-pname="' . attr($ptname) . '"
                             class="text-small"
                             style="background-color:#' . attr($bgcolor) . ';" >';
-                        echo ServiceContainer::getTwig()->render('patient_tracker/appointment_when.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'date' => oeFormatShortDate($date_appt), 'dateKey' => $date_appt, 'time' => oeFormatTime($appt_time), 'visitList' => $appointment['visit_list'] ?? null] + $when);
+                        echo ServiceContainer::getTwig()->render('patient_tracker/appointment_when.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'date' => oeFormatShortDate($date_appt), 'dateKey' => $date_appt, 'time' => DateFormatterUtils::oeFormatTime($appt_time), 'visitList' => $appointment['visit_list'] ?? null] + $when);
 
                         $appt_repeating = !empty($appointment['pc_recurrtype']);
                         echo ServiceContainer::getTwig()->render('patient_tracker/patient_cells.html.twig', ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'pid' => $appt_pid, 'encounter' => $appt_enc, 'name' => $ptname, 'initials' => $ptname_short]);
@@ -486,7 +486,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         <td class="detail text-center">
                             <?php
                             if ($newarrive) {
-                                echo text(oeFormatTime($newarrive));
+                                echo text(DateFormatterUtils::oeFormatTime($newarrive));
                             }
                             ?>
                         </td>
@@ -523,7 +523,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         <td class="detail text-center">
                             <?php
                             if (strtotime((string) $newend) != '') {
-                                echo text(oeFormatTime(substr((string) $newend, 11))) ;
+                                echo text(DateFormatterUtils::oeFormatTime(substr((string) $newend, 11))) ;
                             }
                             ?>
                         </td>
