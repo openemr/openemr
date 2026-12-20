@@ -220,7 +220,7 @@ function showChartOf(patientTab)
         return;
     }
     const chart = chartTabsOf(patientTab.id);
-    const name = chart.some((tab) => tab.name() === patientTab.lastShownTabName) ? patientTab.lastShownTabName : chart[0]?.name();
+    const name = chart.some((tab) => tab.homeName === patientTab.lastShownTabName) ? patientTab.lastShownTabName : chart[0]?.homeName;
     if (name) {
         activateTabByName(name, true);
     } else {
@@ -765,8 +765,10 @@ function showPatientTab(patientTab, encounter = 0)
         top.document.title = WindowTitleBase + ' - ' + patientTab.label();
     }
 
-    const shown = patientTab.lastShownTabName || 'pat';
-    if (chartTabsOf(patientTab.id).length === 0 || patientTab.patient === null || patientTab.patient.placeholder) {
+    // The chart tab shown when the patient was left, or another of theirs if that one was closed.
+    const chart = chartTabsOf(patientTab.id);
+    const shown = chart.some((tab) => tab.homeName === patientTab.lastShownTabName) ? patientTab.lastShownTabName : (chart[0]?.homeName ?? 'pat');
+    if (chart.length === 0 || patientTab.patient === null || patientTab.patient.placeholder) {
         // Nothing of this patient's chart is open yet: open the dashboard (on the
         // encounter asked for, as from the Flow Board).
         openPatientDashboard(patientTab.pid(), encounter);
@@ -826,8 +828,12 @@ function openPatientDashboard(pid, encounter)
     if (encounter > 0) {
         params.set('set_encounterid', encounter);
     }
+    // A dashboard that loads after the user moved to another patient must not change their view.
+    const owner = app_view_model.application_data.activePatientTabId();
     navigateTab(webroot_url + '/interface/patient_file/summary/demographics.php?' + params, 'pat', function () {
-        activateTabByName('pat', true);
+        if (app_view_model.application_data.activePatientTabId() === owner) {
+            activateTabByName('pat', true);
+        }
     });
 }
 

@@ -320,6 +320,36 @@ describe('opening and switching patients', () => {
     });
 });
 
+describe('switching back to a patient', () => {
+    test('shows another of their chart tabs when the one shown last was closed', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        tabs().push(chartTab('enc', 'tab1'));
+        tabs()().find((tab) => tab.name() === 'pat').visible(false);
+        await pt.openPatientTab(20);
+        dashboardLoaded(20);
+        // Phil's dashboard, the tab shown when he was left, has since been closed.
+        tabs().remove((tab) => tab.homeName === 'pat' && tab.owner() === 'tab1');
+        pt.findPatientTab('tab1').lastShownTabName = 'pat';
+
+        await pt.patientTabClicked(pt.findPatientTab('tab1'));
+
+        expect(window.activateTabByName).toHaveBeenLastCalledWith('enc', true);
+    });
+
+    test('a dashboard that loads after the user moved to another patient leaves the view alone', async () => {
+        await pt.openPatientTab(10);
+        const philsLoad = window.navigateTab.mock.calls.at(-1)[2];
+        dashboardLoaded(10);
+        await pt.openPatientTab(20);
+        window.activateTabByName.mockClear();
+
+        philsLoad();
+
+        expect(window.activateTabByName).not.toHaveBeenCalled();
+    });
+});
+
 describe('markers', () => {
     test('each open patient keeps its shape, and a new patient takes the first free one', async () => {
         server.max = 3;
