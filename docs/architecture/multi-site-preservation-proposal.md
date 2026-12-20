@@ -244,12 +244,27 @@ Phases 1 and 2 may land as separate PRs but should not be reordered behind 3–6
 
 ---
 
-## 7. Security and compliance posture
+## 7. Security and isolation requirements (summary)
 
-- Acknowledge **shared process** risk; recommend separate instances when hard isolation is required.
-- Mitigate multi-site with: least-privilege DB users, secret hygiene, fail-closed resolution, hub auth, tenant-scoped keys/documents.
-- ONC/FHIR obligations remain **per tenant** API/trust root; multi-site does not weaken certification surfaces by design.
-- Backups of `sites/` must stop being equivalent to a password dump once Phase 3 lands.
+Full normative catalog (MUST/SHOULD/MAY): [multi-site.md §5.9](multi-site.md).
+
+**Posture:** supported multi-tenant = shared code/runtime, **separate** data/keys/sessions;
+hard isolation (separate containers/instances) when tenants are mutually hostile.
+
+| Domain | Core requirements (abbrev.) |
+|---|---|
+| **Identity** | One `TenantContext` before I/O; fail closed; no silent default; DI and legacy agree; CLI requires explicit tenant when multi-tenant |
+| **Database** | One DB per tenant (until Phase 6 ADR); DB user per tenant SHOULD; no clear-text passwords in PHP config; no global env DSN for all tenants; factory uses bound options |
+| **Files / keys** | Tenant-scoped documents; per-tenant crypto/OAuth roots; shared object store only with enforced prefix/bucket isolation |
+| **Session / cache** | Partition by tenant; Redis key prefix or equivalent |
+| **Hub** | Authenticated default-tenant ACL; CSRF; ops-gated provision; audit cross-tenant admin |
+| **Entry** | FC unified entry when activated; no new ambient globals for tenant id in `src/` |
+
+**Non-requirements:** one PHP process is not hostile multi-tenant SaaS isolation; arbitrary
+code execution in the shared tree can still cross tenants — use hard isolation then.
+
+**Phase map:** resolver → I-*; credentials → D-*/F-4; hub → C-*; TenantContext strangler →
+durable E-4; FC T-stages → E-1/E-2.
 
 ---
 
@@ -313,5 +328,6 @@ If rejected, record the alternative path and sunset timeline in #11387 so operat
 | 0.7 | 2026-12-20 | FC unified multi-tenant entry transition (T1–T5) |
 | 0.8 | 2026-12-20 | TenantResolver implementation strategy (§5.7) |
 | 0.9 | 2026-12-20 | Legacy globals → TenantContext migration (§5.8) |
+| 1.0 | 2026-12-20 | Security and isolation requirements catalog (§5.9) |
 
 *When ratified, update Status to “Accepted”, link the accepting comment or issue decision, and keep [multi-site.md](multi-site.md) as the living engineering guide.*

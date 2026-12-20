@@ -899,6 +899,166 @@ facade call sites in greenfield controllers.
 | G3 | Phase 5 (services take `TenantContext`) |
 | G4–G5 | Post–Phase 5 / globals-bag epic |
 
+### 5.9 Security and isolation requirements (multi-tenant)
+
+This section states **normative security and isolation requirements** for preserving
+multi-tenant (multi-site) OpenEMR. Prefer **tenant** for the isolation unit; **site** only
+for legacy paths and identifiers (`sites/`, `site_id`, `OE_SITE_DIR`, `OPENEMR_SITE`).
+
+These requirements apply whether the deploy is bare metal, VM, or containers. Containers can
+**raise** the isolation ceiling; they do not remove the need for application-level tenant
+hygiene when multiple tenants share one code tree and one PHP runtime.
+
+#### 5.9.1 Isolation model and threat posture
+
+| Model | What is shared | What must stay separate |
+|---|---|---|
+| **Supported multi-tenant (this program)** | Code tree, PHP workers (often), optional Redis host, optional object-storage *account* | DB schema (or future row scope), documents/keys, sessions, resolved tenant context, secrets |
+| **Hard isolation** | Little or nothing | Separate OS/container/network per tenant — **recommended** when tenants are mutually hostile or untrusted code is installed per clinic |
+
+**Assumption for the supported model:** tenants are distinct practices that trust the
+**operator** of the shared install, not each other. A compromise of the shared PHP process
+can still cross tenants; mitigations below reduce blast radius and eliminate *accidental*
+cross-tenant access (the dominant historical failure mode).
+
+#### 5.9.2 Security objectives
+
+1. **No accidental cross-tenant data access** (wrong DB, documents, or keys due to resolution
+   bugs, defaults, or DI/env split).
+2. **No credential sprawl** on disk (passwords in `sqlconf.php`, world-readable secrets).
+3. **Least privilege** between tenants at the database and storage layers.
+4. **Authenticated, least-privilege control plane** for cross-tenant ops (hub on default
+   tenant only).
+5. **Fail closed** when tenant identity is missing, invalid, or conflicting.
+6. **Auditability** of cross-tenant administrative actions and security-relevant failures.
+7. **Per-tenant trust roots** for crypto and OAuth so one tenant’s key loss does not decrypt
+   another’s data by design.
+8. **Honest limits:** document when operators must choose hard isolation instead.
+
+#### 5.9.3 Requirement catalog
+
+Requirements use **MUST / SHOULD / MAY** in the RFC 2119 sense.
+
+##### Identity and request binding
+
+| ID | Requirement |
+|---|---|
+| **I-1** | Every web/API/CLI execution that touches tenant data **MUST** run under exactly one resolved `TenantContext` (or equivalent) before DB or document I/O. |
+| **I-2** | On multi-tenant installs, missing/unknown/conflicting tenant identity **MUST** fail closed (no silent default tenant). |
+| **I-3** | Session tenant id **MUST NOT** alone override a conflicting request-derived tenant id (§5.7). |
+| **I-4** | Firehed/DI and legacy (`OE_SITE_DIR` / factory) **MUST** agree on the active tenant for a given request after bind (§5.7.6, §5.8 G1). |
+| **I-5** | CLI/cron on multi-tenant installs **MUST** require explicit tenant selection (`--site` or equivalent) (P10). |
+
+##### Data plane (database)
+
+| ID | Requirement |
+|---|---|
+| **D-1** | Until a Phase 6 ADR, each tenant **MUST** use a distinct database (schema) as the supported isolation mechanism. |
+| **D-2** | Each tenant **SHOULD** use a distinct DB user granted only on that tenant’s database. |
+| **D-3** | DB passwords **MUST NOT** be stored in clear text in tenant PHP config files going forward (Phase 3); legacy clear-text **MUST** be deprecated on a published window. |
+| **D-4** | Process-global env DB settings **MUST NOT** silently point every tenant at one database (#15423-class) on multi-tenant installs. |
+| **D-5** | Connection openers (`DatabaseConnectionFactory`, DI DBAL) **MUST** consume options for the **bound** tenant only; no ambient “last site wins” without re-resolve. |
+| **D-6** | Socket and TCP transports **MUST** be supported in options; legacy ADODB/mysqli socket gaps **MUST** be closed or explicitly constrained before claiming socket-only multi-tenant production (§5.2.1). |
+
+##### Data plane (files, objects, keys)
+
+| ID | Requirement |
+|---|---|
+| **F-1** | Patient documents and tenant private files **MUST** be stored under a tenant-scoped root (directory or object prefix). |
+| **F-2** | CryptoGen drive keys and OAuth signing material **MUST** remain per-tenant unless a stronger shared key hierarchy is designed and accepted (P8). |
+| **F-3** | Shared object storage (S3/Azure/GCS) **MAY** be used only with **enforced tenant prefix or bucket isolation** and no cross-tenant list/get by default credentials. |
+| **F-4** | Backups of tenant trees **MUST NOT** be treated as safe to share across orgs once they contain keys; after Phase 3 they **MUST NOT** be equivalent to a password dump. |
+| **F-5** | Key/document directory permissions **SHOULD** be verified after deploy/upgrade (operator checklist; e.g. restrictive modes on key material). |
+
+##### Session and cache
+
+| ID | Requirement |
+|---|---|
+| **S-1** | Session data **MUST** be partitioned by tenant (cookie binding and/or key prefix) so a session issued for tenant A cannot be accepted as tenant B by swapping query params alone. |
+| **S-2** | Shared Redis/session backends **MUST** use tenant key prefix or separate logical DB index per tenant policy. |
+| **S-3** | Caches that hold tenant data **MUST** include tenant id in the cache key space. |
+
+##### Control plane (hub / provisioning)
+
+| ID | Requirement |
+|---|---|
+| **C-1** | Cross-tenant administration **MUST** authenticate against the **default** tenant’s users/ACL (P3). |
+| **C-2** | Enabled hub surfaces **MUST NOT** remain unauthenticated (`admin.php` status quo when enabled is non-compliant). |
+| **C-3** | State-changing hub actions **MUST** use CSRF protection and **SHOULD** re-validate admin privilege each request. |
+| **C-4** | Tenant create/clone **MUST** be ops-gated (env/policy), default deny (P4). |
+| **C-5** | Hub actions that create tenants or scan cross-tenant status **SHOULD** emit audit events after successful commit. |
+
+##### Application entry and code trust
+
+| ID | Requirement |
+|---|---|
+| **E-1** | New multi-tenant web features **MUST** enter via `public/index.php` routes once FC is the deploy standard (P7, §5.3.1). |
+| **E-2** | Hardened multi-tenant deploys **SHOULD** detect or block non-FC PHP doorways (T5). |
+| **E-3** | Custom modules that run in-process **MUST** be treated as part of the shared trust boundary; untrusted per-tenant code **MUST** use hard isolation instead. |
+| **E-4** | New services **MUST** use constructor DI for tenant dependencies; no tenant identity via `$GLOBALS` / bag in new `src/` code (P11, §5.8). |
+
+##### Compliance-adjacent
+
+| ID | Requirement |
+|---|---|
+| **P-1** | Each tenant’s FHIR/SMART/OAuth trust root **MUST** remain independently manageable (keys, base URLs as deployed). |
+| **P-2** | Cross-tenant bulk export or analytics **MUST NOT** ship without an explicit, audited product design (out of scope for Phase 0–5 defaults). |
+| **P-3** | Logging **MUST NOT** include secrets or unnecessary PHI; use PSR-3 context; prefer tenant id over patient identifiers in infra logs. |
+
+#### 5.9.4 Non-requirements (honest limits)
+
+The supported multi-tenant model **does not** by itself provide:
+
+- Confidential computing / hostile multi-tenant SaaS isolation inside one PHP worker,
+- Guaranteed protection if an attacker can execute arbitrary PHP in the shared tree,
+- Network segmentation between tenants without operator infrastructure,
+- Automatic compliance certification per tenant (ops and clinical configuration still apply).
+
+When those are required, operators **MUST** use separate instances/containers (hard
+isolation) **in addition to** application requirements above.
+
+#### 5.9.5 Controls mapped to delivery phases
+
+| Phase | Primary controls delivered |
+|---|---|
+| **1 Resolver + bind** | I-1–I-5, E-4 (entry), S-1 foundation |
+| **2 Two-tenant tests** | Regression proof for I-1–I-4, D-5 |
+| **3 Credentials + factory** | D-2–D-6, F-4 |
+| **4 Authenticated hub** | C-1–C-5 |
+| **5 TenantContext strangler** | E-4, I-4 durable, reduce bag attack surface |
+| **FC T1–T5** | E-1–E-2 |
+| **6 Single-DB ADR (future)** | Re-specify D-1 and row-level rules; cannot weaken I-* or F-2 |
+
+#### 5.9.6 Verification checklist (implementation / ops)
+
+**Automated (CI / tests)**
+
+- [ ] Two-tenant FC test: request tenant B never reads tenant A DB or documents
+- [ ] Multi-tenant missing/invalid tenant → fail closed
+- [ ] CLI multi-tenant without explicit tenant → non-zero exit
+- [ ] No clear-text password written by installer for new tenants
+- [ ] Hub unauthenticated access denied when hub is enabled
+
+**Operational**
+
+- [ ] Distinct DB users per tenant where platform allows
+- [ ] Secrets via env/secret manager; backup encryption and access control
+- [ ] Key file modes verified post-deploy
+- [ ] Session/cache backend tenant partitioning configured
+- [ ] Document hard-isolation recommendation for hostile tenants
+
+#### 5.9.7 Relationship to earlier sections
+
+| Topic | Section |
+|---|---|
+| Shared process honesty | §2.4 |
+| Principles P2–P8, P10–P11 | §4 |
+| Factory / sockets | §5.2.1 |
+| FC entry | §5.3.1 |
+| Resolver fail closed | §5.7 |
+| Globals strangler | §5.8 |
+| Brief compliance notes | §8 |
+
 ---
 
 ## 6. Target architecture
@@ -1137,18 +1297,20 @@ split.
 
 ## 8. Security and compliance notes
 
-- **Credential hygiene:** backups of `sites/` must no longer be equivalent to a password dump.
+Normative multi-tenant isolation requirements live in **§5.9**. This section remains a short
+index for reviewers.
+
+- **Credential hygiene:** backups of tenant trees must no longer be equivalent to a password
+  dump (F-4, Phase 3).
 - **Key material:** losing `sites/<id>/documents/` still loses drive keys; operators must
-  persist that tree ([subsystems.md](subsystems.md)). That requirement does not change.
+  persist that tree ([subsystems.md](subsystems.md)) (F-2).
 - **Privileged DB** (`secure_sqlconf.php` / priv-db HOWTO) should follow the same "no
-  password on disk" rule when next touched.
-- **Shared PHP risk:** acknowledge container-per-site is stronger isolation; multi-site
-  mitigations are least-privilege DB users, secret hygiene, fail-closed resolution, hub auth.
-- **Audit:** hub actions that create tenants or read cross-tenant status should emit audit
-  events after successful commit (see `AGENTS.md` audit-in-transaction guidance).
-- **Certification:** multi-site does not remove US Core / SMART obligations per tenant API
-  base URL; treat each tenant's OAuth keys as part of that tenant's trust root
-  ([compliance.md](compliance.md)).
+  password on disk" rule when next touched (D-3).
+- **Shared PHP risk:** container-per-site is stronger isolation; application mitigations are
+  mandatory for accidental cross-tenant access (§5.9.1, §5.9.4).
+- **Audit:** hub cross-tenant actions after successful commit (C-5; `AGENTS.md` audit guidance).
+- **Certification:** per-tenant FHIR/SMART/OAuth trust roots (P-1;
+  [compliance.md](compliance.md)).
 
 ---
 
@@ -1256,6 +1418,7 @@ Left for project decision (not silently assumed in implementation PRs):
 - [ ] §5.3.1 FC unified multi-tenant entry (T1–T5) accepted; no default FC on multi-site without T2.
 - [ ] §5.7 TenantResolver strategy accepted (fail closed, bind order, slices 1a–1c minimum).
 - [ ] §5.8 globals → `TenantContext` strangler accepted (G1 dual-write; G2–G5 read migration).
+- [ ] §5.9 security/isolation requirements accepted (I/D/F/S/C/E/P catalog + honest limits).
 
 ---
 
