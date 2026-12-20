@@ -205,6 +205,21 @@ Phase 1 is not a vague “fix site detection.” It is a concrete resolver + bin
 Full algorithm, precedence, testing matrix, and non-goals:
 [multi-site.md §5.7](multi-site.md).
 
+### 5.3 Legacy globals → `TenantContext`
+
+Prefer **tenant** in new design language; keep **site** only for legacy paths/params
+(`sites/`, `site_id`, `OE_SITE_DIR`).
+
+| Stage | Action |
+|---|---|
+| **G1** | Dual-write: resolver binds `TenantContext` **and** mirrors `OE_SITE_*` / session for old readers (Phase 1) |
+| **G2** | Facades prefer context; forbid new bag reads for tenant identity in `src/` |
+| **G3** | Services take `TenantContext` via constructor (Phase 5) |
+| **G4–G5** | Thin `globals.php` tenant block; deprecate/remove bag tenant keys |
+
+`TenantContext` replaces ambient tenant identity — it is **not** a second globals bag.
+Detail: [multi-site.md §5.8](multi-site.md).
+
 ---
 
 ## 6. Delivery roadmap (strangler)
@@ -216,7 +231,7 @@ Full algorithm, precedence, testing matrix, and non-goals:
 | **2** | Automated tests ≥2 sites (incl. FC) | Prevents regressions; proves FC compatibility |
 | **3** | Credentials out of `sqlconf.php`; per-site env; installer; #15423-class guards; **`DatabaseConnectionFactory` socket parity** (or explicit host/port constraint) | Security + legacy SQL path |
 | **4** | Authenticated hub; retire unauthenticated admin surface | Security / ops UX |
-| **5** | `TenantContext` in new services | Clean DI adoption |
+| **5** | `TenantContext` in services; strangler off `OE_SITE_*` globals (§5.8 G2–G3) | Clean DI adoption |
 | **6** | Optional single-DB multi-tenant **ADR only after 1–2** | Do not sneak-rename multi-site |
 
 Phases 1 and 2 may land as separate PRs but should not be reordered behind 3–6. Phases 3 and 4 may proceed in parallel after 1–2 start, if staffing allows.
@@ -297,5 +312,6 @@ If rejected, record the alternative path and sunset timeline in #11387 so operat
 | 0.6 | 2026-12-20 | Explicit `DatabaseConnectionFactory` legacy path, socket gaps, Phase 3 criteria |
 | 0.7 | 2026-12-20 | FC unified multi-tenant entry transition (T1–T5) |
 | 0.8 | 2026-12-20 | TenantResolver implementation strategy (§5.7) |
+| 0.9 | 2026-12-20 | Legacy globals → TenantContext migration (§5.8) |
 
 *When ratified, update Status to “Accepted”, link the accepting comment or issue decision, and keep [multi-site.md](multi-site.md) as the living engineering guide.*

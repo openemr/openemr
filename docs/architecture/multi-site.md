@@ -734,6 +734,171 @@ Isolated unit tests for algorithm; integration/FC tests for bind (Phase 2).
 Slices 1a→1c are the minimum before calling Phase 1 “done” for FC multi-site pilots (T2 in
 §5.3.1).
 
+### 5.8 Migrating legacy global state to `TenantContext`
+
+This section is the **strangler plan** for moving tenant-scoped state out of `$GLOBALS` /
+`OEGlobalsBag` / session ad-hoc keys and into an explicit **`TenantContext`** (and related
+constructor-injected services). Prefer the word **tenant** for the isolation unit in new
+code and docs; retain **site** only where it is an existing on-disk path, query param, or
+legacy identifier (`sites/`, `site_id`, `OE_SITE_DIR`, `OPENEMR_SITE`).
+
+#### 5.8.1 Why this migration exists
+
+Legacy OpenEMR boot (`interface/globals.php`) still materializes tenant identity as global
+bag entries, for example:
+
+| Legacy key / pattern | Role today |
+|---|---|
+| Session `site_id` | Selected tenant id string |
+| `OE_SITES_BASE` | Parent directory of all tenant trees |
+| `OE_SITE_DIR` | Absolute path `…/sites/{id}` |
+| `OE_SITE_WEBROOT` | Web path to tenant assets |
+| Tenant `config.php` require | Per-tenant PHP config side effects |
+| Paths derived from `OE_SITE_DIR` | edi, documents, certificates, … |
+| `incoming_site_id` (and similar) | Ad-hoc request copies into the bag |
+
+`OEGlobalsBag` improves encapsulation versus raw `$GLOBALS`, but it remains a **process-wide
+mutable bag**. That conflicts with:
+
+- constructor DI ([`config/README.md`](../../config/README.md)),
+- request-scoped multi-tenant FC entry (§5.3.1 / §5.7),
+- testability (hard to run two tenants in one process without bag pollution).
+
+`TenantContext` is the typed replacement for **tenant-scoped** values. It is not a second
+globals bag.
+
+#### 5.8.2 Target shape
+
+```text
+TenantResolver  →  TenantContext  →  constructors / TenantBinder
+                         │
+                         ├─ id: TenantId
+                         ├─ filesystemRoot: path to sites/{id}   (legacy OE_SITE_DIR)
+                         ├─ webPath: sites/{id} web prefix     (legacy OE_SITE_WEBROOT)
+                         ├─ sitesBase: parent dir              (legacy OE_SITES_BASE)
+                         └─ installState / flags
+
+Tenant-scoped services (DB options, Flysystem Manager, crypto paths, …)
+    receive TenantContext or narrower ports — never OEGlobalsBag for tenant identity.
+```
+
+Session may still **store** `site_id` as a string for cookie continuity, but **authorization
+and DB open** must use the resolved `TenantContext` for this request, not “whatever is in
+the bag.”
+
+#### 5.8.3 Classification of legacy state
+
+| Class | Examples | Migration |
+|---|---|---|
+| **A. Tenant identity** | `site_id`, `OE_SITE_DIR`, `OE_SITE_WEBROOT`, `OE_SITES_BASE` | → `TenantContext` / registry; bag becomes facade during transition |
+| **B. Tenant-derived paths** | `edi_271_file_path`, documents paths under site dir | → methods on context or path service taking `TenantContext` |
+| **C. Tenant config file side effects** | `require sites/{id}/config.php` | → explicit loader returning config object; no ambient require in new code |
+| **D. Request copies** | `incoming_site_id` | → stay on `Request` / resolution DTO; do not re-park in globals |
+| **E. Non-tenant globals** | `webroot`, kernel, many app settings | → stay on `OEGlobalsBag` or future app config **until** their own migration; out of scope here except “do not overload them with tenant id” |
+
+This section owns **A–D**. Class E remains the broader globals-bag program (v8+).
+
+#### 5.8.4 Strangler stages (G0–G5)
+
+| Stage | What ships | Legacy bag behavior |
+|---|---|---|
+| **G0** | `TenantContext` + resolver (§5.7) exist | Bag still primary for most code |
+| **G1** | **TenantBinder** writes context → bag (`OE_SITE_*`, session `site_id`) **and** container | Dual-write: old readers keep working; FC path authoritative |
+| **G2** | Facades: helpers like “current tenant dir” read **context holder first**, bag second | New code forbidden from `OEGlobalsBag::get('OE_SITE_DIR')` |
+| **G3** | High-churn modules migrate to constructor `TenantContext` | Bag still filled for unmigrated UI |
+| **G4** | `globals.php` tenant block becomes thin: resolve/bind only when not already bound by FC | Direct entry scripts call same binder or fail if multi-tenant without FC |
+| **G5** | Bag tenant keys **deprecated** (`Deprecation::emit` / static analysis); optional removal after window | Tenant identity only via context / DI |
+
+**G1 is part of Phase 1 (slice 1b/1c).** G2–G3 span Phase 5. G4–G5 are later cleanup and may
+track the wider globals-bag migration.
+
+#### 5.8.5 Dual-write binder rules (G1)
+
+After `TenantResolver` succeeds:
+
+1. Set request-scoped **context holder** (DI) — source of truth for the rest of the request.
+2. Mirror into legacy keys for unmigrated code:
+   - session `site_id` = context id (when session is writable / appropriate),
+   - `OE_SITES_BASE`, `OE_SITE_DIR`, `OE_SITE_WEBROOT` on `OEGlobalsBag` / `$GLOBALS` as
+     required by current readers.
+3. **Never** the reverse as authority: do not let a later bag mutation change the bound
+   context mid-request without an explicit re-resolve (should be rare; prefer immutable
+   context per request).
+4. If bag and context disagree, treat as programming error: log and fail closed in
+   development; log + prefer context in production until G5.
+
+#### 5.8.6 Read-path migration pattern (G2–G3)
+
+**Before (legacy):**
+
+```php
+$dir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+```
+
+**After (target):**
+
+```php
+public function __construct(
+    private readonly TenantContext $tenant,
+) {}
+
+// ...
+$dir = $this->tenant->filesystemRoot();
+```
+
+**Transitional facade (G2 only):**
+
+```php
+// e.g. TenantPaths::dir(): string
+// 1) if request-scoped TenantContext present → use it
+// 2) else legacy bag (and Deprecation::emit in FC mode)
+```
+
+Facades must live in `src/`, be thin, and disappear as call sites migrate. Do not add new
+facade call sites in greenfield controllers.
+
+#### 5.8.7 Session and “no coalesce” rules
+
+- Do not introduce `session site_id ?? 'default'` (or bag equivalents) in new code.
+- Multi-tenant: missing/invalid tenant → fail closed (§5.7.5).
+- Login/setup may **set** session tenant id after successful resolve; subsequent requests
+  still re-validate against registry and request identity (§5.7.4).
+- Portal and API sessions follow the same rule: session confirms, resolver decides.
+
+#### 5.8.8 Interaction with `DatabaseConnectionFactory` and Doctrine
+
+| Consumer | Today | After G1+ |
+|---|---|---|
+| `DatabaseConnectionOptions::forSite()` | Path string from bag or env | Path from `TenantContext` |
+| `DatabaseConnectionFactory` | Options only | Unchanged opener; options must reflect bound tenant |
+| `Database::instance()` | First call freezes bag-based options | Must run only after binder; long-term replace singleton |
+| Firehed `config/database.php` | `OPENEMR_SITE` env | Context / binder override (§5.7.6) |
+
+#### 5.8.9 Testing and enforcement
+
+| Mechanism | Use |
+|---|---|
+| Isolated tests | Context pure; binder dual-write with fake bag |
+| FC two-tenant tests | Bag mirrors context; DB paths differ per tenant |
+| PHPStan (future) | Forbid `OE_SITE_DIR` / `site_id` bag reads in `src/` new code (candidate rule) |
+| Code review | No new tenant identity via `$GLOBALS` / bag in features touching multi-tenant |
+
+#### 5.8.10 Non-goals
+
+- Renaming on-disk `sites/` directory or URL param `site` in the first migration waves
+- Moving all non-tenant globals off `OEGlobalsBag` in this program
+- Single-DB tenant row filters (Phase 6 ADR)
+- Instant removal of bag keys without a deprecation window
+
+#### 5.8.11 Mapping to delivery phases
+
+| Globals stage | Multi-site phase |
+|---|---|
+| G0–G1 | Phase 1 (resolver + bind) |
+| G2 | Early Phase 5 (facades + stop new bag reads) |
+| G3 | Phase 5 (services take `TenantContext`) |
+| G4–G5 | Post–Phase 5 / globals-bag epic |
+
 ---
 
 ## 6. Target architecture
@@ -937,11 +1102,15 @@ admin are parallel security tracks.
   disabled-by-default with auth if temporarily kept.
 - Thin legacy `setup.php` toward controller + installer service (may span releases).
 
-### Phase 5 — `TenantContext` adoption in services
+### Phase 5 — `TenantContext` adoption in services (legacy globals strangler)
 
+- Execute **§5.8** stages **G2–G3** (and plan G4–G5): migrate readers off `OE_SITE_*` bag
+  keys to constructor-injected `TenantContext`.
 - New services take `TenantContext` or a tenant-bound connection factory — not ad-hoc path
-  strings in business logic.
+  strings and not `OEGlobalsBag` for tenant identity.
 - Flysystem locations always from tenant-bound `ManagerInterface`.
+- Transitional facades allowed only with deprecation; no new facade call sites in greenfield
+  code.
 
 ### Phase 6 — (Optional, separate ADR) Single-DB multi-tenant
 
@@ -1086,6 +1255,7 @@ Left for project decision (not silently assumed in implementation PRs):
 - [ ] §5 DI analysis matches current Firehed/`OPENEMR_SITE`/legacy split; P11 accepted.
 - [ ] §5.3.1 FC unified multi-tenant entry (T1–T5) accepted; no default FC on multi-site without T2.
 - [ ] §5.7 TenantResolver strategy accepted (fail closed, bind order, slices 1a–1c minimum).
+- [ ] §5.8 globals → `TenantContext` strangler accepted (G1 dual-write; G2–G5 read migration).
 
 ---
 
