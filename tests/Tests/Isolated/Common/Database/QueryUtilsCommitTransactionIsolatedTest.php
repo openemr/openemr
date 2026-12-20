@@ -40,7 +40,7 @@ final class QueryUtilsCommitTransactionIsolatedTest extends TestCase
     {
         $this->hadAdodb = array_key_exists('adodb', $GLOBALS);
         $this->savedAdodb = $GLOBALS['adodb'] ?? null;
-        unset($GLOBALS['last_mysql_error']);
+        unset($GLOBALS['last_mysql_error'], $GLOBALS['last_mysql_error_no']);
     }
 
     protected function tearDown(): void
@@ -50,7 +50,7 @@ final class QueryUtilsCommitTransactionIsolatedTest extends TestCase
         } else {
             unset($GLOBALS['adodb']);
         }
-        unset($GLOBALS['last_mysql_error']);
+        unset($GLOBALS['last_mysql_error'], $GLOBALS['last_mysql_error_no']);
     }
 
     public function testCommitTransReturnsTrueAndLeavesTheTransactionWhenCommitSucceeds(): void
@@ -88,6 +88,7 @@ final class QueryUtilsCommitTransactionIsolatedTest extends TestCase
     {
         $connection = $this->useConnection(commitFails: true);
         $GLOBALS['last_mysql_error'] = 'MySQL server has gone away';
+        $GLOBALS['last_mysql_error_no'] = 2006;
         $ran = false;
 
         $caught = null;
@@ -104,6 +105,7 @@ final class QueryUtilsCommitTransactionIsolatedTest extends TestCase
         $this->assertInstanceOf(SqlQueryException::class, $caught);
         $this->assertSame('COMMIT', $caught->getSqlStatement());
         $this->assertSame('MySQL server has gone away', $caught->sqlError);
+        $this->assertSame(2006, $caught->getCode());
         $this->assertSame(['BEGIN', 'COMMIT', 'ROLLBACK'], $connection->statements);
         $this->assertFalse(QueryUtils::isInTransaction());
     }

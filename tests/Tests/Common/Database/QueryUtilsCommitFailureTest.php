@@ -83,6 +83,8 @@ final class QueryUtilsCommitFailureTest extends TestCase
 
         $this->assertInstanceOf(SqlQueryException::class, $caught);
         $this->assertSame('COMMIT', $caught->getSqlStatement());
+        // The driver's error number, whichever one the server sends for a killed connection.
+        $this->assertGreaterThan(0, $caught->getCode());
         $this->assertFalse(QueryUtils::isInTransaction());
     }
 

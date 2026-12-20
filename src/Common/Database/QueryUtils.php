@@ -483,13 +483,22 @@ class QueryUtils
      * except when the connection drops while the COMMIT is in flight: then
      * nobody knows whether it did.
      *
+     * The exception's code is the driver's error number, so a caller can
+     * tell a deadlock, after which the server rolled back and a retry is
+     * safe, from a lost connection, where a retry may write twice.
+     *
      * @throws SqlQueryException if the COMMIT statement failed, for example
      *     because the connection was lost
      */
     public static function commitTransaction(): void
     {
         if (self::getADODB()->CommitTrans() !== true) {
-            throw new SqlQueryException('COMMIT', 'The transaction could not be committed', sqlError: self::getLastError());
+            throw new SqlQueryException(
+                'COMMIT',
+                'The transaction could not be committed',
+                OEGlobalsBag::getInstance()->getInt('last_mysql_error_no'),
+                sqlError: self::getLastError(),
+            );
         }
     }
 
@@ -557,7 +566,7 @@ class QueryUtils
             throw $e;
         }
         if ($database->CompleteTrans() !== true) {
-            throw new \RuntimeException('The transaction was rolled back after a database error');
+            throw new \RuntimeException('The transaction failed and its writes may not have been saved');
         }
         return $return;
     }
