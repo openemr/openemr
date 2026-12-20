@@ -1120,7 +1120,7 @@ $GLOBALS_METADATA = [
             xl('Multiple Patient Tabs'),
             'bool',                           // data type
             '0',                              // default = false
-            xl('Let a user keep several patients open and switch between them without losing work (up to Most Patients Open at Once). Calendar, Finder and Flow Board move to a row of badges at the top of the page, and Recalls, Messages and Tasks to a Worklists menu. Off by default: one patient at a time, and opening another patient replaces the one shown.')
+            xl('Let a user keep several patients open and switch between them without losing work (up to Most Patients Open at Once). Calendar, Finder and Flow Board move to a row of badges at the top of the page; Flow Board, Recalls, Messages and Tasks are in a Worklists menu, and each user chooses which of them stay on that row. Off by default: one patient at a time, and opening another patient replaces the one shown.')
         ],
 
     ],

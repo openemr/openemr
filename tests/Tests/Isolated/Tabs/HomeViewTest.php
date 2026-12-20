@@ -59,10 +59,10 @@ class HomeViewTest extends TestCase
         ];
     }
 
-    public function testOnlyRecallsMessagesAndTasksAreWorklists(): void
+    public function testOnlyCalendarAndFinderAreNotWorklists(): void
     {
         self::assertSame(
-            [HomeView::Recalls, HomeView::Messages, HomeView::Tasks],
+            [HomeView::FlowBoard, HomeView::Recalls, HomeView::Messages, HomeView::Tasks],
             array_values(array_filter(HomeView::cases(), static fn(HomeView $view): bool => $view->isWorklist())),
         );
     }
@@ -71,22 +71,24 @@ class HomeViewTest extends TestCase
      * @param list<HomeView> $expected
      */
     #[DataProvider('pinnedProvider')]
-    public function testTheSavedWorklistsAreRead(string $saved, array $expected): void
+    public function testTheSavedWorklistsAreRead(?string $saved, array $expected): void
     {
         self::assertSame($expected, HomeView::pinnedWorklists($saved));
     }
 
     /**
-     * @return array<string, array{string, list<HomeView>}>
+     * @return array<string, array{?string, list<HomeView>}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function pinnedProvider(): array
     {
         return [
-            'none saved' => ['', []],
+            'never saved: the Flow Board' => [null, [HomeView::FlowBoard]],
+            'all removed' => ['', []],
             'in the order saved' => ['tsk,msg', [HomeView::Tasks, HomeView::Messages]],
-            'not a worklist, unknown, repeated' => ['cal, msg,zzz,msg', [HomeView::Messages]],
+            'the Flow Board removed' => ['msg', [HomeView::Messages]],
+            'not a worklist, unknown, repeated' => ['cal, msg,zzz,msg,flb', [HomeView::Messages, HomeView::FlowBoard]],
         ];
     }
 

@@ -229,7 +229,7 @@ beforeEach(() => {
     window.app_view_model.application_data.multiplePatientTabs(true);
     window.app_view_model.application_data.availableHomeBadges(['cal', 'fin', 'flb', 'rcb', 'msg', 'tsk'].map((name) => ({
         name, url: '/openemr/' + name + '.php', label: name, icon: 'fa-' + name, home: true,
-        removable: ['rcb', 'msg', 'tsk'].includes(name), pinned: ko.observable(true),
+        removable: ['flb', 'rcb', 'msg', 'tsk'].includes(name), pinned: ko.observable(true),
     })));
 });
 
@@ -961,7 +961,7 @@ describe('the worklist badges', () => {
         await flush();
 
         expect(homeBadgeNames()).toEqual(['cal', 'fin', 'flb', 'rcb', 'tsk']);
-        expect(server.settings.patient_tabs_worklists).toBe('rcb,tsk');
+        expect(server.settings.patient_tabs_worklists).toBe('flb,rcb,tsk');
         expect(tabs()().map((tab) => tab.name())).toEqual([]);
     });
 
@@ -993,11 +993,22 @@ describe('the worklist badges', () => {
         await flush();
 
         expect(homeBadgeNames()).toEqual(['cal', 'fin', 'flb', 'msg', 'tsk']);
-        expect(server.settings.patient_tabs_worklists).toBe('msg,tsk');
+        expect(server.settings.patient_tabs_worklists).toBe('flb,msg,tsk');
     });
 
-    test('Calendar, Finder and Flow Board have no x', () => {
-        expect(['cal', 'fin', 'flb', 'rcb', 'msg', 'tsk'].map((name) => homeBadge(name).removable)).toEqual([false, false, false, true, true, true]);
+    test('Calendar and Finder have no x', () => {
+        expect(['cal', 'fin', 'flb', 'rcb', 'msg', 'tsk'].map((name) => homeBadge(name).removable)).toEqual([false, false, true, true, true, true]);
+    });
+
+    test('the Flow Board comes off the row like the others', async () => {
+        showHomeTab('flb');
+
+        pt.removeHomeBadge(homeBadge('flb'));
+        await flush();
+
+        expect(homeBadgeNames()).toEqual(['cal', 'fin', 'rcb', 'msg', 'tsk']);
+        expect(server.settings.patient_tabs_worklists).toBe('rcb,msg,tsk');
+        expect(window.navigateTab).toHaveBeenLastCalledWith('/openemr/cal.php', 'cal', expect.any(Function));
     });
 });
 

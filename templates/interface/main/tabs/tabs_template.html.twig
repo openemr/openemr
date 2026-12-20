@@ -11,7 +11,7 @@
 {# A classic script: it has to add to app_view_model before main.php applies the bindings (see its header). #}
 {# The home badges (Calendar, Finder, Flow Board, Recalls, Messages, Tasks) this user may open: OpenEMR\Tabs\HomeView. #}
 {% set homeLabels = {cal: 'Calendar'|xl, fin: 'Finder'|xl, flb: 'Flow Board'|xl, rcb: 'Recalls'|xl, msg: 'Messages'|xl, tsk: 'Tasks'|xl} %}
-{# Recalls, Messages and Tasks are worklists: on the row only once the user adds them (pinnedWorklists). #}
+{# Flow Board, Recalls, Messages and Tasks are worklists: on the row only while the user has them there (pinnedWorklists; Flow Board by default). #}
 {% set homeBadges = homeViews|map(view => {name: view.value, url: webroot ~ view.url(), label: homeLabels[view.value], removable: view.isWorklist(), pinned: view.value in pinnedWorklists}) %}
 <script src="{{ webroot|attr }}/public/js/patient-tabs/patient-tabs.js?v={{ assetVersion|attr_url }}" data-patient-tabs-max="{{ patientTabsMax|attr }}" data-multiple-patient-tabs="{{ multiplePatientTabs ? '1' : '0' }}" data-home-badges="{{ homeBadges|json_encode|attr }}"></script>
 <script type="module" src="{{ webroot|attr }}/public/js/patient-tabs/window-lock.js?v={{ assetVersion|attr_url }}"></script>

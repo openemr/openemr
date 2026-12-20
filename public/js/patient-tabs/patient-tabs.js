@@ -129,9 +129,10 @@ function activePatientTab()
 // The home views (OpenEMR\Tabs\HomeView): the tabs of the Calendar, the Finder, the Flow
 // Board, Recalls, Messages and Tasks. With Multiple Patient Tabs on, they never show in the
 // tab row, as the home badges open them; while one is shown no patient is shown, and the
-// patient bar and the tab row are hidden (main_frames.html.twig). Recalls, Messages and Tasks
-// are worklists: their badges are on the row once the user adds them (the Worklists menu, or
-// any other way of opening them) and until the user removes them with their x.
+// patient bar and the tab row are hidden (main_frames.html.twig). Flow Board, Recalls, Messages
+// and Tasks are worklists: their badges are on the row once the user adds them (the Worklists
+// menu, or any other way of opening them) and until the user removes them with their x. Flow
+// Board is on the row until the user first changes their worklists (HomeView::defaultWorklists()).
 const HOME_VIEW_NAMES = ['cal', 'fin', 'flb', 'rcb', 'msg', 'tsk'];
 const HOME_VIEW_ICONS = {cal: 'fa-calendar', fin: 'fa-search', flb: 'fa-columns', rcb: 'fa-bell', msg: 'fa-envelope', tsk: 'fa-check-square'};
 

@@ -3,9 +3,10 @@
 /**
  * The views opened from the badges at the top of the page, left of the open
  * patients: Calendar, Finder, Flow Board, Recalls, Messages and Tasks, the
- * pages that are about no one patient. Calendar, Finder and Flow Board are
- * always there; Recalls, Messages and Tasks are worklists, which the user adds
- * from the Worklists menu and removes with their x. Each shows no patient, and while
+ * pages that are about no one patient. Calendar and Finder are always there;
+ * Flow Board, Recalls, Messages and Tasks are worklists, which the user adds
+ * from the Worklists menu and removes with their x (Flow Board is there until
+ * the user first changes their worklists). Each shows no patient, and while
  * one is shown the patient bar and the tab row are hidden
  * (public/js/patient-tabs/patient-tabs.js). They replace the menu items that
  * opened the same pages, so each asks what those items asked.
@@ -44,24 +45,40 @@ enum HomeView: string
     public const PINNED_SETTING = 'patient_tabs_worklists';
 
     /**
-     * Whether the user adds and removes the view's badge (Recalls, Messages, Tasks), rather
-     * than it always being on the badge row.
+     * Whether the user adds and removes the view's badge (Flow Board, Recalls, Messages,
+     * Tasks), rather than it always being on the badge row.
      */
     public function isWorklist(): bool
     {
         return match ($this) {
-            self::Calendar, self::Finder, self::FlowBoard => false,
-            self::Recalls, self::Messages, self::Tasks => true,
+            self::Calendar, self::Finder => false,
+            self::FlowBoard, self::Recalls, self::Messages, self::Tasks => true,
         };
     }
 
     /**
-     * The worklists named in a saved PINNED_SETTING value. Anything else in it is ignored.
+     * The worklists on the row of a user who has never added or removed one: the Flow Board,
+     * so a clinic that runs on it finds it where it was.
      *
      * @return list<self>
      */
-    public static function pinnedWorklists(string $saved): array
+    public static function defaultWorklists(): array
     {
+        return [self::FlowBoard];
+    }
+
+    /**
+     * The worklists named in a saved PINNED_SETTING value, or the defaults when nothing is
+     * saved (null). An empty value means the user removed them all. Anything that is not a
+     * worklist is ignored.
+     *
+     * @return list<self>
+     */
+    public static function pinnedWorklists(?string $saved): array
+    {
+        if ($saved === null) {
+            return self::defaultWorklists();
+        }
         $views = [];
         foreach (explode(',', $saved) as $name) {
             $view = self::tryFrom(trim($name));
@@ -88,7 +105,7 @@ enum HomeView: string
             return [];
         }
         $saved = UserSettingsService::getUserSetting(self::PINNED_SETTING, $user, $user);
-        return self::pinnedWorklists(is_string($saved) ? $saved : '');
+        return self::pinnedWorklists(is_string($saved) ? $saved : null);
     }
 
     /**

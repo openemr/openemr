@@ -39,11 +39,14 @@ Tracking issue: [#2556](https://github.com/openemr/openemr/issues/2556) —
         gone, so the guard refuses their saves. It is not today's master: the
         globals Brady retired (open in new window, prevent browser refresh)
         stay retired.
-      - On: Calendar, Finder and Flow Board are fixed badges (no x). Recalls,
+      - On: Calendar and Finder are fixed badges (no x). Flow Board, Recalls,
         Messages and Tasks are worklists: a new Worklists menu opens them, and
         opening one any way adds its badge, which stays, remembered per user
         across logins (user setting `patient_tabs_worklists`), until its x
-        removes it and closes its page.
+        removes it and closes its page. Flow Board is on the row by default
+        (2026-12-20): not every role uses it, but a clinic that runs on it must
+        not find it gone; a user's first change of worklists replaces the
+        default (`HomeView::defaultWorklists()`).
 
 The tabs prototype is done and reviewed (out of draft; CI green; CodeRabbit
 rounds addressed). The agreed next work is the plan in "Plan: no
@@ -332,7 +335,7 @@ patient's frame waits until that patient is shown (Navigation API).
 
 ```
 (Calendar) (Finder) (Flow Board) (Messages ×) (Tasks ×) │ (● Belford, Phil ×) (◆ Moore, Wanda ✎ ×)   ← badge row (worklists added by this user)
-  Worklists  Patient  Fees  Modules  ...                          ← the menu (Worklists: Recalls, Messages, Tasks)
+  Worklists  Patient  Fees  Modules  ...                          ← the menu (Worklists: Flow Board, Recalls, Messages, Tasks)
 ▌[photo] ● Phil Belford  ×   PID 1 • Male • DOB 1972-02-09        ← patient bar: shape + name in Phil's colour (hidden on a home view)
 ▲ Dashboard │ Visit History ┆ Reports                             ← Phil's chart tabs, then shared tabs (hidden on a home view)
 ▌ (content, edge in Phil's colour)
@@ -350,8 +353,8 @@ patient's frame waits until that patient is shown (Navigation API).
   Finder, Flow Board, Recalls, Messages and Tasks, each shown only
   to a user who may open it (`OpenEMR\Tabs\HomeView`: the menu's ACL and
   global checks, `data-home-badges` on the script tag). Hidden in every
-  menu file while Multiple Patient Tabs is on; Recalls, Messages and Tasks are
-  in the Worklists menu instead, and their badges have an x. Clicking one shows no patient, as the Calendar badge below
+  menu file while Multiple Patient Tabs is on; Flow Board, Recalls, Messages
+  and Tasks are in the Worklists menu instead, and their badges have an x. Clicking one shows no patient, as the Calendar badge below
   does, then its page (its tab, opened if it isn't, kept as it is if it
   is). While one is shown the patient bar and tab row are hidden
   (`d-none`), so the page takes their space. They never appear in the
