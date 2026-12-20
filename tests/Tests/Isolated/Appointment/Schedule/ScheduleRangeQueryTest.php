@@ -3,8 +3,8 @@
 /**
  * Isolated ScheduleRangeQuery Test
  *
- * Reading a Total Schedule's dates and providers from the request: today and the default number
- * of days when they're missing, providers in the order asked with no repeats, and refusing dates
+ * Reading a Total Schedule's dates and providers from the request: the default number of days
+ * ending today, or from or to the one date given, when they're missing, providers in the order asked with no repeats, and refusing dates
  * that aren't real, providers that aren't positive IDs, a range that ends before it starts, and
  * one longer than allowed.
  *
@@ -48,13 +48,13 @@ final class ScheduleRangeQueryTest extends TestCase
         self::assertSame(7, $query->days());
     }
 
-    public function testNothingAskedIsTodayForTheDefaultDaysAndEveryProvider(): void
+    public function testNothingAskedIsTheDefaultDaysEndingTodayAndEveryProvider(): void
     {
         $query = self::parse([], 7);
 
         self::assertInstanceOf(ScheduleRangeQuery::class, $query);
-        self::assertSame('2026-03-09 00:00:00', $query->from->format('Y-m-d H:i:s'));
-        self::assertSame('2026-03-15', $query->to->format('Y-m-d'));
+        self::assertSame('2026-03-03 00:00:00', $query->from->format('Y-m-d H:i:s'));
+        self::assertSame('2026-03-09 00:00:00', $query->to->format('Y-m-d H:i:s'));
         self::assertSame([], $query->providerIds);
     }
 
@@ -64,6 +64,14 @@ final class ScheduleRangeQueryTest extends TestCase
 
         self::assertInstanceOf(ScheduleRangeQuery::class, $query);
         self::assertSame('2026-03-02', $query->to->format('Y-m-d'));
+    }
+
+    public function testNoFirstDateCoversTheDefaultDaysUpToTheLast(): void
+    {
+        $query = self::parse(['to' => '2026-03-02'], 5);
+
+        self::assertInstanceOf(ScheduleRangeQuery::class, $query);
+        self::assertSame('2026-02-26', $query->from->format('Y-m-d'));
     }
 
     public function testTheDefaultIsNeverMoreThanTheMostAllowed(): void
@@ -109,6 +117,7 @@ final class ScheduleRangeQueryTest extends TestCase
         return [
             'first date not a date' => [['from' => '03/09/2026'], ScheduleRangeProblem::NotUnderstood],
             'first date that does not exist' => [['from' => '2026-02-30'], ScheduleRangeProblem::NotUnderstood],
+            'last date not a date with no first date' => [['to' => 'tomorrow'], ScheduleRangeProblem::NotUnderstood],
             'last date with a time' => [['from' => '2026-03-09', 'to' => '2026-03-10 08:00'], ScheduleRangeProblem::NotUnderstood],
             'provider zero' => [['provider' => ['7', '0']], ScheduleRangeProblem::NotUnderstood],
             'provider not a number' => [['provider' => ['7a']], ScheduleRangeProblem::NotUnderstood],

@@ -182,6 +182,29 @@ describe('daily schedule', () => {
         expect(win.location.reload).toHaveBeenCalled();
     });
 
+    test('a follow-up interval changes in a text box of at most 64 characters', async () => {
+        document.body.innerHTML = '<table><tbody><tr><td><button data-oe-edit="followup">4 wks</button></td></tr></tbody></table>';
+        const answers = [{ current: '4 wks' }, { saved: true }];
+        const win = {
+            top: {},
+            fetch: jest.fn(() => Promise.resolve({ json: () => Promise.resolve(answers.shift()) })),
+            location: { reload: jest.fn() },
+            alert: jest.fn(),
+            confirm: jest.fn(),
+        };
+        editInPlace(document.querySelector('button'), '9', { win, webroot: '', text: { refused: 'r', failed: 'f', anyway: 'a' } });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const input = document.querySelector('input');
+        expect(input.value).toBe('4 wks');
+        expect(input.maxLength).toBe(64);
+        input.value = '6 wks';
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(Object.fromEntries(win.fetch.mock.calls[1][1].body)).toMatchObject({ eid: '9', field: 'followup', expect: '4 wks', value: '6 wks' });
+        expect(win.alert).not.toHaveBeenCalled();
+    });
+
     test('an unchanged comment puts the button back when the box is left', async () => {
         document.body.innerHTML = '<table><tbody draggable="true"><tr><td><button data-oe-edit="comment"></button></td></tr></tbody></table>';
         const win = {

@@ -12,8 +12,8 @@
  * Daily Schedule; the change is saved by the calendar's own change endpoint, which checks that
  * access again.
  *
- * How many days one page shows is limited by the Calendar settings (Total Schedule - Days Shown,
- * Most Days at Once), and how many appointments by MAX_APPOINTMENTS.
+ * How many days one page shows is limited by the Calendar settings (Total Schedule: Default
+ * Number of Days Shown, Maximum Number of Days Shown), and how many appointments by MAX_APPOINTMENTS.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OpenEMR\Controllers\Interface\Calendar;
 
 use OpenEMR\Appointment\Schedule\ScheduleLoader;
+use OpenEMR\Appointment\Schedule\ScheduleRangePreset;
 use OpenEMR\Appointment\Schedule\ScheduleRangeProblem;
 use OpenEMR\Appointment\Schedule\ScheduleRangeQuery;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -81,12 +82,14 @@ final readonly class TotalScheduleController
         $maxDays = $this->maxDays > 0 ? $this->maxDays : self::MAX_DAYS;
         $defaultDays = $this->defaultDays > 0 ? $this->defaultDays : self::DEFAULT_DAYS;
         $choices = $this->loader->calendarProviders();
-        $query = ScheduleRangeQuery::fromQuery($request->query, $this->clock->now(), $defaultDays, $maxDays);
+        $today = $this->clock->now();
+        $query = ScheduleRangeQuery::fromQuery($request->query, $today, $defaultDays, $maxDays);
         $form = [
             'from' => $request->query->getString('from'),
             'to' => $request->query->getString('to'),
             'providers' => [],
             'choices' => $choices,
+            'presets' => ScheduleRangePreset::choices($today, $maxDays),
             'maxDays' => $maxDays,
         ];
         if ($query instanceof ScheduleRangeProblem) {
@@ -120,7 +123,7 @@ final readonly class TotalScheduleController
     }
 
     /**
-     * @param array{from: string, to: string, providers: list<int>, choices: array<int, string>, maxDays: int} $form
+     * @param array{from: string, to: string, providers: list<int>, choices: array<int, string>, presets: list<array{value: string, from: string, to: string}>, maxDays: int} $form
      * @param array<string, mixed>|null $schedule
      */
     private function page(array $form, ?array $schedule, ?string $problem, int $status): Response

@@ -1848,14 +1848,14 @@ $GLOBALS_METADATA = [
         ],
 
         'total_schedule_default_days' => [
-            xl('Total Schedule - Days Shown'),
+            xl('Total Schedule: Default Number of Days Shown'),
             'num',                            // data type
             '7',                              // default
-            xl('How many days, from today, the Total Schedule window shows when it opens without dates.')
+            xl('How many days, ending today, the Total Schedule window shows when it opens without dates.')
         ],
 
         'total_schedule_max_days' => [
-            xl('Total Schedule - Most Days at Once'),
+            xl('Total Schedule: Maximum Number of Days Shown'),
             'num',                            // data type
             '31',                             // default
             xl('The most days the Total Schedule window shows at once. A longer range asks for fewer days, since every appointment in it is loaded together.')

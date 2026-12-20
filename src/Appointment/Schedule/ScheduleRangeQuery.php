@@ -2,8 +2,9 @@
 
 /**
  * Which Total Schedule was asked for: a first and last date (from=Y-m-d, to=Y-m-d) and the
- * providers (provider[]=ID, repeated). A missing first date is today, a missing last date makes
- * the range the default number of days, and no providers means every provider the user may see.
+ * providers (provider[]=ID, repeated). With neither date the range is the default number of days
+ * ending today; with one, the default number of days from or to it. No providers means every
+ * provider the user may see.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -43,7 +44,7 @@ final readonly class ScheduleRangeQuery
 
     /**
      * @param DateTimeImmutable $today  the user's date; its time is ignored
-     * @param int               $defaultDays how many days a range without a last date covers
+     * @param int               $defaultDays how many days a range missing a date covers
      * @param int               $maxDays the most days one page may cover
      */
     public static function fromQuery(
@@ -57,16 +58,17 @@ final readonly class ScheduleRangeQuery
         }
         $defaultDays = max(1, min($defaultDays, $maxDays));
 
+        $span = new DateInterval('P' . ($defaultDays - 1) . 'D');
         $fromText = $query->getString('from');
-        $from = $fromText === '' ? $today->setTime(0, 0) : self::date($fromText);
-        if ($from === null) {
-            return ScheduleRangeProblem::NotUnderstood;
-        }
         $toText = $query->getString('to');
-        $to = $toText === '' ? $from->add(new DateInterval('P' . ($defaultDays - 1) . 'D')) : self::date($toText);
-        if ($to === null) {
+        $from = $fromText === '' ? null : self::date($fromText);
+        $to = $toText === '' ? null : self::date($toText);
+        if (($fromText !== '' && $from === null) || ($toText !== '' && $to === null)) {
             return ScheduleRangeProblem::NotUnderstood;
         }
+        // Nothing asked: the default days ending today. One end asked: the default days from or to it.
+        $to ??= $from === null ? $today->setTime(0, 0) : $from->add($span);
+        $from ??= $to->sub($span);
         $providerIds = self::providerIds($query->all()['provider'] ?? []);
         if ($providerIds === null) {
             return ScheduleRangeProblem::NotUnderstood;

@@ -28,23 +28,55 @@
     </div>
 
     <form method="get" class="total-schedule-form d-print-none">
-        <div class="form-group">
-            <label for="total-schedule-from">From</label>
-            <input type="date" id="total-schedule-from" name="from" class="form-control form-control-sm" value="2026-03-09" required>
+        <div class="total-schedule-dates">
+            <div class="form-group">
+                <label for="total-schedule-range">Range</label>
+                <select id="total-schedule-range" class="form-control form-control-sm" data-oe-range-menu>
+                                        <option value="" selected>Choose a range</option>
+                                            <option value="today" data-from="2026-03-10" data-to="2026-03-10">Today</option>
+                                            <option value="tomorrow" data-from="2026-03-11" data-to="2026-03-11">Tomorrow</option>
+                                            <option value="yesterday" data-from="2026-03-09" data-to="2026-03-09">Yesterday</option>
+                                            <option value="last1d" data-from="2026-03-10" data-to="2026-03-10">Last 1 day</option>
+                                            <option value="last3d" data-from="2026-03-08" data-to="2026-03-10">Last 3 days</option>
+                                            <option value="last7d" data-from="2026-03-04" data-to="2026-03-10">Last 7 days</option>
+                                            <option value="last1m" data-from="2026-02-11" data-to="2026-03-10">Last 1 month</option>
+                                    </select>
+            </div>
+            <div class="total-schedule-from-to">
+                <div class="form-group">
+                    <label for="total-schedule-from">From</label>
+                    <input type="date" id="total-schedule-from" name="from" class="form-control form-control-sm" value="2026-03-09" data-oe-range="from" required>
+                </div>
+                <div class="form-group">
+                    <label for="total-schedule-to">To</label>
+                    <input type="date" id="total-schedule-to" name="to" class="form-control form-control-sm" value="2026-03-10" data-oe-range="to" required>
+                </div>
+            </div>
+        </div>
+                <div class="form-group">
+            <label for="total-schedule-provider-mode">Providers</label>
+            <div class="total-schedule-provider-picker" data-oe-provider-picker>
+                <select id="total-schedule-provider-mode" class="form-control form-control-sm" data-oe-provider-mode>
+                    <option value="all">All</option>
+                    <option value="selected" selected>Selected</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary total-schedule-provider-toggle" data-oe-provider-toggle
+                    aria-controls="total-schedule-provider-list" aria-expanded="false" title="Choose providers">
+                    <span data-oe-provider-count>2</span>
+                    <i class="fa fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div id="total-schedule-provider-list" class="total-schedule-provider-list shadow rounded" data-oe-provider-list hidden>
+                    <select id="total-schedule-providers" name="provider[]" class="form-control form-control-sm" multiple size="3" data-oe-toggle-select
+                        aria-label="Providers" title="Click a name to add it or take it away.">
+                                                    <option value="7" selected>Pat Provider</option>
+                                                    <option value="8" selected>Sam &lt;Second&gt;</option>
+                                                    <option value="9">Lee Later</option>
+                                            </select>
+                </div>
+            </div>
         </div>
         <div class="form-group">
-            <label for="total-schedule-to">To</label>
-            <input type="date" id="total-schedule-to" name="to" class="form-control form-control-sm" value="2026-03-10" required>
-        </div>
-        <div class="form-group">
-            <label for="total-schedule-providers">Providers</label>
-            <select id="total-schedule-providers" name="provider[]" class="form-control form-control-sm" multiple size="3">
-                                    <option value="7" selected>Pat Provider</option>
-                                    <option value="8" selected>Sam &lt;Second&gt;</option>
-                                    <option value="9">Lee Later</option>
-                            </select>
-        </div>
-        <div class="form-group">
+            <span class="total-schedule-label-space" aria-hidden="true">&nbsp;</span>
             <button type="submit" class="btn btn-primary btn-sm">Show</button>
             <small class="form-text text-muted">Up to 31 days at once.</small>
         </div>
@@ -52,211 +84,116 @@
 
                         <section class="total-schedule-day">
                 <h2 class="total-schedule-day-heading">Monday, 2026-03-09</h2>
-                                    <div class="daily-schedule-heading">
-                        <div class="daily-schedule-provider">
-                            <h3 class="daily-schedule-provider-name">Pat Provider</h3>
-                            <span class="daily-schedule-count">
-                                                                    1 appointment
-                                                            </span>
-                        </div>
+                                    <div class="total-schedule-provider">
+                        <h3 class="total-schedule-provider-heading">
+                            <span class="total-schedule-provider-name">Pat Provider</span>
+                            <span class="daily-schedule-count">1 appointment</span>
+                        </h3>
+                                <table class="total-schedule-table">
+        <colgroup>
+            <col class="total-schedule-col-when">
+            <col class="total-schedule-col-name">
+            <col class="total-schedule-col-address">
+            <col class="total-schedule-col-followup">
+            <col class="total-schedule-col-category">
+        </colgroup>
+        <tbody>
+                                                                        <tr class="total-schedule-line" data-oe-appointment="1" data-oe-date="2026-03-09">
+        <td class="total-schedule-when">
+            <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="Open the appointment">8:30 AM</button>
+        </td>
+        <td class="total-schedule-name">
+            <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="10" title="Doe, Jane">Doe, Jane</button>
+        </td>
+        <td class="total-schedule-address" title="1 &lt;b&gt;Main&lt;/b&gt; St, Apt 2, Springfield">1 &lt;b&gt;Main&lt;/b&gt; St, Apt 2, Springfield</td>
+        <td class="total-schedule-followup"><button type="button" class="daily-schedule-change" data-oe-edit="followup" aria-label="Change follow-up interval: 4 &lt;wks&gt;">
+            <span>4 &lt;wks&gt;</span><i class="fa fa-pen" aria-hidden="true"></i>
+        </button></td>
+        <td class="total-schedule-category"><button type="button" class="daily-schedule-change" data-oe-edit="category" aria-label="Change category: Office Visit">
+            <span>Office Visit</span><i class="fa fa-pen" aria-hidden="true"></i>
+        </button></td>
+    </tr>
+
+                                    </tbody>
+    </table>
+
                     </div>
-                                        <table class="daily-schedule-table">
-            <thead>
-                <tr>
-                    <th scope="col">Time</th>
-                    <th scope="col">Patient</th>
-                    <th scope="col">Address</th>
-                    <th scope="col">Phone</th>
-                    <th scope="col">Category</th>
-                    <th scope="col">Status</th>
-                </tr>
-            </thead>
-                                                                        <tbody class="daily-schedule-patient-group" data-oe-appointment="1" data-oe-date="2026-03-09" data-oe-status-color="#FFDDDD">
-        <tr>
-            <td class="daily-schedule-when">
-                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="Open the appointment">8:30 AM</button>
-            </td>
-            <td>
-                <div class="daily-schedule-name-line">
-                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="10" title="Open the patient">Doe, Jane</button>
-                                            <span class="daily-schedule-age">75 yo</span>
-                                    </div>
-            </td>
-            <td>
-                                    1 &lt;b&gt;Main&lt;/b&gt; St, Apt 2
-                            </td>
-            <td>
-                c: 555-0101            </td>
-            <td>Office Visit</td>
-            <td>Arrived</td>
-        </tr>
-        <tr>
-            <td></td>
-            <td></td>
-            <td>
-                                    Springfield, IL 62701
-                            </td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-        <tr>
-            <td></td>
-            <td>
-                                    1950-06-01, 123-45-6789
-                            </td>
-            <td>
-                                    Medicare &lt;Part B&gt;: MA001
-                            </td>
-            <td class="daily-schedule-comment">Bring list</td>
-            <td></td>
-            <td></td>
-        </tr>
-    </tbody>
+                                    <div class="total-schedule-provider">
+                        <h3 class="total-schedule-provider-heading">
+                            <span class="total-schedule-provider-name">Sam &lt;Second&gt;</span>
+                            <span class="daily-schedule-count">1 appointment</span>
+                        </h3>
+                                <table class="total-schedule-table">
+        <colgroup>
+            <col class="total-schedule-col-when">
+            <col class="total-schedule-col-name">
+            <col class="total-schedule-col-address">
+            <col class="total-schedule-col-followup">
+            <col class="total-schedule-col-category">
+        </colgroup>
+        <tbody>
+                                                                    <tr class="total-schedule-list-heading">
+                        <th scope="rowgroup" colspan="5">
+                            Home visits · 9:00 AM–12:00 PM ·
+                            1 patient                        </th>
+                    </tr>
+                                                                    <tr class="total-schedule-line total-schedule-on-list" data-oe-appointment="2" data-oe-date="2026-03-09" data-oe-drag="50" data-oe-order="1">
+        <td class="total-schedule-when">
+            <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="Open the appointment">#1</button>
+        </td>
+        <td class="total-schedule-name">
+            <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="20" title="Roe, Jane">Roe, Jane</button>
+        </td>
+        <td class="total-schedule-address" title="1 &lt;b&gt;Main&lt;/b&gt; St, Apt 2, Springfield">1 &lt;b&gt;Main&lt;/b&gt; St, Apt 2, Springfield</td>
+        <td class="total-schedule-followup"></td>
+        <td class="total-schedule-category"><button type="button" class="daily-schedule-change" data-oe-edit="category" aria-label="Change category: Office Visit">
+            <span>Office Visit</span><i class="fa fa-pen" aria-hidden="true"></i>
+        </button></td>
+    </tr>
 
-                                    </table>
+                                                        </tbody>
+    </table>
 
-                                    <div class="daily-schedule-heading">
-                        <div class="daily-schedule-provider">
-                            <h3 class="daily-schedule-provider-name">Sam &lt;Second&gt;</h3>
-                            <span class="daily-schedule-count">
-                                                                    1 appointment
-                                                            </span>
-                        </div>
                     </div>
-                                        <table class="daily-schedule-table">
-            <thead>
-                <tr>
-                    <th scope="col">Time</th>
-                    <th scope="col">Patient</th>
-                    <th scope="col">Address</th>
-                    <th scope="col">Phone</th>
-                    <th scope="col">Category</th>
-                    <th scope="col">Status</th>
-                </tr>
-            </thead>
-                                                                    <tbody class="daily-schedule-visit-list-heading">
-                        <tr>
-                            <th scope="rowgroup" colspan="6">
-                                Home visits · 9:00 AM–12:00 PM ·
-                                1 patient                            </th>
-                        </tr>
-                    </tbody>
-                                                                    <tbody class="daily-schedule-patient-group" data-oe-appointment="2" data-oe-date="2026-03-09" data-oe-status-color="#FFDDDD">
-        <tr>
-            <td class="daily-schedule-when">
-                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="Open the appointment">#1</button>
-            </td>
-            <td>
-                <div class="daily-schedule-name-line">
-                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="20" title="Open the patient">Roe, Jane</button>
-                                            <span class="daily-schedule-age">75 yo</span>
-                                    </div>
-            </td>
-            <td>
-                                    1 &lt;b&gt;Main&lt;/b&gt; St, Apt 2
-                            </td>
-            <td>
-                c: 555-0101            </td>
-            <td>Office Visit</td>
-            <td>Arrived</td>
-        </tr>
-        <tr>
-            <td></td>
-            <td></td>
-            <td>
-                                    Springfield, IL 62701
-                            </td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-        <tr>
-            <td></td>
-            <td>
-                                    1950-06-01, 123-45-6789
-                            </td>
-            <td>
-                                    Medicare &lt;Part B&gt;: MA001
-                            </td>
-            <td class="daily-schedule-comment"></td>
-            <td></td>
-            <td></td>
-        </tr>
-    </tbody>
-
-                                                        </table>
-
                             </section>
                     <section class="total-schedule-day">
                 <h2 class="total-schedule-day-heading">Tuesday, 2026-03-10</h2>
-                                    <div class="daily-schedule-heading">
-                        <div class="daily-schedule-provider">
-                            <h3 class="daily-schedule-provider-name">Pat Provider</h3>
-                            <span class="daily-schedule-count">
-                                                                    1 appointment
-                                                            </span>
-                        </div>
+                                    <div class="total-schedule-provider">
+                        <h3 class="total-schedule-provider-heading">
+                            <span class="total-schedule-provider-name">Pat Provider</span>
+                            <span class="daily-schedule-count">1 appointment</span>
+                        </h3>
+                                <table class="total-schedule-table">
+        <colgroup>
+            <col class="total-schedule-col-when">
+            <col class="total-schedule-col-name">
+            <col class="total-schedule-col-address">
+            <col class="total-schedule-col-followup">
+            <col class="total-schedule-col-category">
+        </colgroup>
+        <tbody>
+                                                                        <tr class="total-schedule-line" data-oe-appointment="4" data-oe-date="2026-03-10">
+        <td class="total-schedule-when">
+            <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="Open the appointment">1:15 PM</button>
+        </td>
+        <td class="total-schedule-name">
+            <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="30" title="Poe, Jane">Poe, Jane</button>
+        </td>
+        <td class="total-schedule-address" title="1 &lt;b&gt;Main&lt;/b&gt; St, Apt 2, Springfield">1 &lt;b&gt;Main&lt;/b&gt; St, Apt 2, Springfield</td>
+        <td class="total-schedule-followup"></td>
+        <td class="total-schedule-category"><button type="button" class="daily-schedule-change" data-oe-edit="category" aria-label="Change category: Office Visit">
+            <span>Office Visit</span><i class="fa fa-pen" aria-hidden="true"></i>
+        </button></td>
+    </tr>
+
+                                    </tbody>
+    </table>
+
                     </div>
-                                        <table class="daily-schedule-table">
-            <thead>
-                <tr>
-                    <th scope="col">Time</th>
-                    <th scope="col">Patient</th>
-                    <th scope="col">Address</th>
-                    <th scope="col">Phone</th>
-                    <th scope="col">Category</th>
-                    <th scope="col">Status</th>
-                </tr>
-            </thead>
-                                                                        <tbody class="daily-schedule-patient-group" data-oe-appointment="4" data-oe-date="2026-03-10" data-oe-status-color="#FFDDDD">
-        <tr>
-            <td class="daily-schedule-when">
-                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="Open the appointment">1:15 PM</button>
-            </td>
-            <td>
-                <div class="daily-schedule-name-line">
-                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="30" title="Open the patient">Poe, Jane</button>
-                                            <span class="daily-schedule-age">75 yo</span>
-                                    </div>
-            </td>
-            <td>
-                                    1 &lt;b&gt;Main&lt;/b&gt; St, Apt 2
-                            </td>
-            <td>
-                c: 555-0101            </td>
-            <td>Office Visit</td>
-            <td>Arrived</td>
-        </tr>
-        <tr>
-            <td></td>
-            <td></td>
-            <td>
-                                    Springfield, IL 62701
-                            </td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-        <tr>
-            <td></td>
-            <td>
-                                    1950-06-01, 123-45-6789
-                            </td>
-            <td>
-                                    Medicare &lt;Part B&gt;: MA001
-                            </td>
-            <td class="daily-schedule-comment"></td>
-            <td></td>
-            <td></td>
-        </tr>
-    </tbody>
-
-                                    </table>
-
                             </section>
             </div>
 <script type="module" src="/openemr/public/js/calendar-schedule/daily-schedule.js?v=82"></script>
+<script type="module" src="/openemr/public/js/calendar-schedule/total-schedule.js?v=82"></script>
                             </div>
 </body>
 </html>

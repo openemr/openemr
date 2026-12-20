@@ -346,29 +346,42 @@ final class TwigTemplateRenderTest extends TestCase
             'to' => '2026-03-10',
             'providers' => [7, 8],
             'choices' => [7 => 'Pat Provider', 8 => 'Sam <Second>', 9 => 'Lee Later'],
+            'presets' => [
+                ['value' => 'today', 'from' => '2026-03-10', 'to' => '2026-03-10'],
+                ['value' => 'tomorrow', 'from' => '2026-03-11', 'to' => '2026-03-11'],
+                ['value' => 'yesterday', 'from' => '2026-03-09', 'to' => '2026-03-09'],
+                ['value' => 'last1d', 'from' => '2026-03-10', 'to' => '2026-03-10'],
+                ['value' => 'last3d', 'from' => '2026-03-08', 'to' => '2026-03-10'],
+                ['value' => 'last7d', 'from' => '2026-03-04', 'to' => '2026-03-10'],
+                ['value' => 'last1m', 'from' => '2026-02-11', 'to' => '2026-03-10'],
+            ],
             'maxDays' => 31,
         ];
+        $totalSchedule = (new ScheduleDataset($scheduleDay, $scheduleNextDay, [
+            new ScheduleProviderDay($scheduleDay, 7, 'Pat Provider', [
+                $scheduleAppointment(1, '2026-03-09 08:30', null, $schedulePatient(10, 'Doe'), 'Bring list'),
+            ]),
+            new ScheduleProviderDay($scheduleDay, 8, 'Sam <Second>', [
+                new ScheduleVisitList(50, 'Home visits', new \DateTimeImmutable('2026-03-09 09:00'), new \DateTimeImmutable('2026-03-09 12:00'), [
+                    $scheduleAppointment(2, '2026-03-09 09:00', 1, $schedulePatient(20, 'Roe'), ''),
+                ]),
+            ]),
+            new ScheduleProviderDay($scheduleNextDay, 7, 'Pat Provider', [
+                $scheduleAppointment(4, '2026-03-10 13:15', null, $schedulePatient(30, 'Poe'), ''),
+            ]),
+        ]))->toArray(true);
+        // The follow-up interval, as the schedule data carries it once the follow-up interval
+        // column is in (until then the cell stays empty, as for the other appointments here).
+        $totalSchedule['days'][0]['providers'][0]['items'][0]['appointment']['followupInterval'] = '4 <wks>';
         yield 'calendar/schedule/total over two days' => [
             'calendar/schedule/total.html.twig',
             [
                 'webroot' => '/openemr',
-                'mayEdit' => false,
+                'mayEdit' => true,
                 'problem' => null,
                 'maxAppointments' => 2000,
                 'form' => $totalForm,
-                'schedule' => (new ScheduleDataset($scheduleDay, $scheduleNextDay, [
-                    new ScheduleProviderDay($scheduleDay, 7, 'Pat Provider', [
-                        $scheduleAppointment(1, '2026-03-09 08:30', null, $schedulePatient(10, 'Doe'), 'Bring list'),
-                    ]),
-                    new ScheduleProviderDay($scheduleDay, 8, 'Sam <Second>', [
-                        new ScheduleVisitList(50, 'Home visits', new \DateTimeImmutable('2026-03-09 09:00'), new \DateTimeImmutable('2026-03-09 12:00'), [
-                            $scheduleAppointment(2, '2026-03-09 09:00', 1, $schedulePatient(20, 'Roe'), ''),
-                        ]),
-                    ]),
-                    new ScheduleProviderDay($scheduleNextDay, 7, 'Pat Provider', [
-                        $scheduleAppointment(4, '2026-03-10 13:15', null, $schedulePatient(30, 'Poe'), ''),
-                    ]),
-                ]))->toArray(true),
+                'schedule' => $totalSchedule,
             ],
             $fixtureDir . '/total-schedule-two-days.html',
         ];

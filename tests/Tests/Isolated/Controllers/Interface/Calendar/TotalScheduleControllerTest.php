@@ -76,7 +76,8 @@ final class TotalScheduleControllerTest extends TestCase
             TotalScheduleController::TEMPLATE => '{{ problem ?? "none" }}|{{ form.from }}|{{ form.to }}|'
                 . '{{ form.providers|join(",") }}|{{ form.choices|keys|join(",") }}|{{ form.maxDays }}|'
                 . '{% if schedule is null %}no schedule{% else %}{{ schedule.appointmentCount }}:'
-                . '{% for day in schedule.days %}{{ day.date }}={% for p in day.providers %}{{ p.id }}{% endfor %};{% endfor %}{% endif %}',
+                . '{% for day in schedule.days %}{{ day.date }}={% for p in day.providers %}{{ p.id }}{% endfor %};{% endfor %}{% endif %}'
+                . '#{% for p in form.presets %}{{ p.value }}={{ p.from }}..{{ p.to }} {% endfor %}',
         ]));
         return new TotalScheduleController(
             $loader,
@@ -101,6 +102,14 @@ final class TotalScheduleControllerTest extends TestCase
     }
 
     /**
+     * The stand-in page without its range menu (what follows the #).
+     */
+    private static function page(Response $response): string
+    {
+        return explode('#', (string) $response->getContent())[0];
+    }
+
+    /**
      * @return array<string, string>
      */
     private static function event(int $eid, string $date, string $provider): array
@@ -120,14 +129,14 @@ final class TotalScheduleControllerTest extends TestCase
         self::assertSame([], $this->eventCalls);
     }
 
-    public function testNothingAskedShowsTodayForTheDefaultDaysAndEveryProvider(): void
+    public function testNothingAskedShowsTheDefaultDaysEndingTodayAndEveryProvider(): void
     {
         $response = $this->show([], $this->controller(defaultDays: 3));
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertSame('none|2026-03-09|2026-03-11|7,8|7,8|31|0:', $response->getContent());
-        self::assertSame('2026-03-09', $this->eventCalls[0][0]);
-        self::assertSame('2026-03-11', $this->eventCalls[0][1]);
+        self::assertSame('none|2026-03-07|2026-03-09|7,8|7,8|31|0:', self::page($response));
+        self::assertSame('2026-03-07', $this->eventCalls[0][0]);
+        self::assertSame('2026-03-09', $this->eventCalls[0][1]);
         self::assertSame(['7', '8'], $this->eventCalls[0][3]);
     }
 
@@ -135,7 +144,18 @@ final class TotalScheduleControllerTest extends TestCase
     {
         $response = $this->show([], $this->controller(defaultDays: 0, maxDays: 0));
 
-        self::assertSame('none|2026-03-09|2026-03-15|7,8|7,8|31|0:', $response->getContent());
+        self::assertSame('none|2026-03-03|2026-03-09|7,8|7,8|31|0:', self::page($response));
+    }
+
+    public function testTheRangeMenuOffersOnlyRangesThatFit(): void
+    {
+        $response = $this->show([], $this->controller(maxDays: 7));
+
+        self::assertSame(
+            'today=2026-03-09..2026-03-09 tomorrow=2026-03-10..2026-03-10 yesterday=2026-03-08..2026-03-08 '
+            . 'last1d=2026-03-09..2026-03-09 last3d=2026-03-07..2026-03-09 last7d=2026-03-03..2026-03-09 ',
+            explode('#', (string) $response->getContent())[1]
+        );
     }
 
     public function testDaysWithoutPatientsAreLeftOutAndNoNextAppointmentsAreRead(): void
@@ -144,7 +164,7 @@ final class TotalScheduleControllerTest extends TestCase
 
         $response = $this->show(['from' => '2026-03-09', 'to' => '2026-03-11', 'provider' => ['8', '7']]);
 
-        self::assertSame('none|2026-03-09|2026-03-11|8,7|7,8|31|2:2026-03-09=8;2026-03-11=7;', $response->getContent());
+        self::assertSame('none|2026-03-09|2026-03-11|8,7|7,8|31|2:2026-03-09=8;2026-03-11=7;', self::page($response));
         self::assertCount(1, $this->eventCalls);
     }
 
@@ -153,7 +173,7 @@ final class TotalScheduleControllerTest extends TestCase
         $response = $this->show(['from' => '2026-03-09', 'to' => '2026-03-09', 'provider' => ['9', '8']]);
 
         self::assertSame(['8'], $this->eventCalls[0][3]);
-        self::assertStringStartsWith('none|2026-03-09|2026-03-09|8|', (string) $response->getContent());
+        self::assertStringStartsWith('none|2026-03-09|2026-03-09|8|', self::page($response));
     }
 
     public function testOnlyProvidersTheUserMayNotSeeShowsAProblem(): void
@@ -161,7 +181,7 @@ final class TotalScheduleControllerTest extends TestCase
         $response = $this->show(['provider' => ['9']]);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertSame('noProviders|2026-03-09|2026-03-15||7,8|31|no schedule', $response->getContent());
+        self::assertSame('noProviders|2026-03-03|2026-03-09||7,8|31|no schedule', self::page($response));
         self::assertSame([], $this->eventCalls);
     }
 
@@ -170,7 +190,7 @@ final class TotalScheduleControllerTest extends TestCase
         $response = $this->show(['from' => '2026-03-01', 'to' => '2026-04-15'], $this->controller(maxDays: 31));
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
-        self::assertSame('tooLong|2026-03-01|2026-04-15||7,8|31|no schedule', $response->getContent());
+        self::assertSame('tooLong|2026-03-01|2026-04-15||7,8|31|no schedule', self::page($response));
         self::assertSame([], $this->eventCalls);
     }
 
@@ -179,14 +199,14 @@ final class TotalScheduleControllerTest extends TestCase
         $response = $this->show(['from' => 'yesterday']);
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
-        self::assertStringStartsWith('notUnderstood|yesterday|', (string) $response->getContent());
+        self::assertStringStartsWith('notUnderstood|yesterday|', self::page($response));
     }
 
     public function testARangeThatEndsBeforeItStartsShowsAProblem(): void
     {
         $response = $this->show(['from' => '2026-03-09', 'to' => '2026-03-01']);
 
-        self::assertStringStartsWith('endsBeforeStart|', (string) $response->getContent());
+        self::assertStringStartsWith('endsBeforeStart|', self::page($response));
     }
 
     public function testTooManyAppointmentsShowsAProblem(): void
@@ -198,6 +218,6 @@ final class TotalScheduleControllerTest extends TestCase
         $response = $this->show(['from' => '2026-03-09', 'to' => '2026-03-09']);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertStringStartsWith('tooMany|', (string) $response->getContent());
+        self::assertStringStartsWith('tooMany|', self::page($response));
     }
 }

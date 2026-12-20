@@ -1,10 +1,10 @@
 /**
- * The Daily Schedule window (templates/calendar/schedule/daily.html.twig): each patient's lines
- * take the appointment status color, the time (or a double-click on the patient's lines) opens
+ * The schedule windows (templates/calendar/schedule/daily.html.twig and total.html.twig): each
+ * patient's lines take the appointment status color (where the template gives one), the time (or a double-click on the patient's lines) opens
  * the appointment dialog, the name opens the patient, and Print prints the page. A category,
  * status or comment shown as a button changes in place: a click turns a category or status into a
  * list of its choices, and picking one saves it; a click turns the comment into a text box, and
- * Enter (or leaving the box) saves it. A Visit List patient dragged onto another patient on the
+ * Enter (or leaving the box) saves it; the follow-up interval works the same way. A Visit List patient dragged onto another patient on the
  * same list takes that patient's place. Each saves through the calendar's change endpoint (the
  * one the hover box uses). The schedule reloads after the dialog closes or a change is saved, so
  * a change shows at once.
@@ -16,7 +16,8 @@
  *                                    data-oe-status-color (its lines' background)
  *   data-oe-open="appointment"       opens the appointment dialog (inside an appointment)
  *   data-oe-open="patient"           opens the patient in data-oe-pid
- *   data-oe-edit="field"             changes the field in place: category, status or comment
+ *   data-oe-edit="field"             changes the field in place: category, status, comment or
+ *                                    followup (the follow-up interval)
  *   data-oe-drag="list pc_eid"       on an appointment: a Visit List patient that drags to another
  *                                    place on that list, with data-oe-order (its Order #)
  *   data-oe-print                    prints the page
@@ -33,6 +34,12 @@ export const PATIENT_TAB = 'pat';
 
 /** The longest comment the endpoint takes (AppointmentChange::MAX_COMMENT). */
 export const MAX_COMMENT = 1000;
+
+/**
+ * The values typed into a text box rather than picked from a list, with the most characters each
+ * takes: the comment, and the follow-up interval (pc_followup_interval, varchar(64)).
+ */
+export const TYPED_FIELDS = { comment: MAX_COMMENT, followup: 64 };
 
 /**
  * The appointment dialog's URL for an appointment on a date.
@@ -140,11 +147,11 @@ export function saveChange(ctx, fields) {
 }
 
 /**
- * Turns a category, status or comment button into its editor: a list of choices, or for the
- * comment a text box. Picking a choice saves it; the text box saves on Enter or when it is left.
- * Escape (or leaving an unchanged one) puts the button back.
+ * Turns a category, status, comment or follow-up button into its editor: a list of choices, or
+ * for the comment and follow-up a text box. Picking a choice saves it; the text box saves on Enter
+ * or when it is left. Escape (or leaving an unchanged one) puts the button back.
  *
- * @param {HTMLButtonElement} button the value's button (data-oe-edit: category, status or comment)
+ * @param {HTMLButtonElement} button the value's button (data-oe-edit: category, status, comment or followup)
  * @param {string} eventId the appointment's pc_eid
  * @param {object} ctx {win, webroot, text: {refused, failed, anyway, tooLong}}
  */
@@ -152,7 +159,7 @@ export function editInPlace(button, eventId, ctx) {
     const { win, webroot, text } = ctx;
     const field = button.dataset.oeEdit || '';
     const doc = button.ownerDocument;
-    const typed = field === 'comment';
+    const typed = Object.prototype.hasOwnProperty.call(TYPED_FIELDS, field);
     postChange(win, webroot, { eid: eventId, field, options: '1' }).then((answer) => {
         if (!answer || typeof answer.current !== 'string' || (!typed && !Array.isArray(answer.options))) {
             win.alert(text.refused);
@@ -164,7 +171,7 @@ export function editInPlace(button, eventId, ctx) {
             editor = doc.createElement('input');
             editor.type = 'text';
             editor.className = 'daily-schedule-comment-input';
-            editor.maxLength = MAX_COMMENT;
+            editor.maxLength = TYPED_FIELDS[field];
             editor.value = answer.current;
         } else {
             editor = doc.createElement('select');
