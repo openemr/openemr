@@ -598,6 +598,13 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
     if (!empty($_POST['form_save'])) {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+        // Amount Paid is a plain amount (digits with an optional decimal part). Anything else is refused before
+        // anything is posted, and an amount of zero posts no payment.
+        $postedAmount = trim((string) ($_POST['form_amount'] ?? ''));
+        if ($postedAmount !== '' && preg_match('/^\d+(\.\d+)?$/', $postedAmount) !== 1) {
+            die(xlt('Amount Paid must be a number, for example 25.00. Nothing was saved.'));
+        }
+
       // On a save, do the following:
       // Flag drug_sales and billing items as billed.
       // Post the corresponding invoice with its payment(s) to sql-ledger
@@ -718,8 +725,8 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
       // Post payment.
-        if ($_POST['form_amount']) {
-            $amount  = sprintf('%01.2f', trim((string) $_POST['form_amount']));
+        if ((float) $postedAmount > 0) {
+            $amount  = sprintf('%01.2f', $postedAmount);
             $form_source = trim((string) $_POST['form_source']);
             $paydesc = trim((string) $_POST['form_method']);
             // Fetching the existing code and modifier
