@@ -43,10 +43,12 @@ if (!AclMain::aclCheckCore('patients', 'demo')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Patient Selector", xl("Patient Selector"));
 }
 
-$fstart = $_REQUEST['fstart'] ?? 0;
-$popup  = empty($_REQUEST['popup']) ? 0 : 1;
-$message = $_GET['message'] ?? "";
-$from_page = $_REQUEST['from_page'] ?? "";
+// Callers send criteria in the query string; this page's own form posts them.
+$input = $request->getRealMethod() === 'POST' ? $request->request : $request->query;
+$fstart = $input->getInt('fstart');
+$popup  = $input->getBoolean('popup') ? 1 : 0;
+$message = $request->query->getString('message');
+$from_page = $input->getString('from_page');
 
 ?>
 <!DOCTYPE html>
@@ -159,7 +161,7 @@ form {
 <form method='post' action='patient_select.php' name='theform' onsubmit='return top.restoreSession()'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
-<input type='hidden' name='fstart'  value='<?php echo attr($fstart); ?>' />
+<input type='hidden' name='fstart'  value='<?php echo attr((string) $fstart); ?>' />
 
 <?php
 $MAXSHOW = 100; // maximum number of results to display at once
@@ -169,7 +171,7 @@ $sqllimit = $MAXSHOW;
 $given = "*";
 $orderby = "lname ASC, fname ASC";
 
-$search_service_code = trim($_POST['search_service_code'] ?? '');
+$search_service_code = trim($request->request->getString('search_service_code'));
 echo "<input type='hidden' name='search_service_code' value='" .
   attr($search_service_code) . "' />\n";
 
@@ -184,13 +186,13 @@ if ($popup) {
     "ORDER BY group_id, seq");
     while ($frow = sqlFetchArray($fres)) {
         $field_id  = $frow['field_id'];
-        if (str_starts_with((string) $field_id, 'em_')) {
+        if (!is_string($field_id) || str_starts_with($field_id, 'em_')) {
             continue;
         }
 
         $data_type = $frow['data_type'];
-        if (!empty($_REQUEST[$field_id])) {
-            $value = trim((string) $_REQUEST[$field_id]);
+        $value = trim($input->getString($field_id));
+        if ($value !== '') {
             if ($field_id == 'pid') {
                 $where .= " AND " . escape_sql_column_name($field_id, ['patient_data']) . " = ?";
                 $sqlBindArray[] = $value;
@@ -241,7 +243,7 @@ if ($popup) {
     $countBindArray = $sqlBindArray;
 
     $sqlBindArray[] = $sqllimit;
-    $sqlBindArray[] = (is_numeric($fstart) ? (int) $fstart : 0);
+    $sqlBindArray[] = $fstart;
     $rez = sqlStatement($sql, $sqlBindArray);
     $result = [];
     while ($row = sqlFetchArray($rez)) {
@@ -252,16 +254,16 @@ if ($popup) {
 } elseif ($from_page == "cdr_report") {
   // Collect setting from cdr report
     echo "<input type='hidden' name='from_page' value='" . attr($from_page) . "' />\n";
-    $report_id = $_REQUEST['report_id'] ?? 0;
-    echo "<input type='hidden' name='report_id' value='" . attr($report_id) . "' />\n";
-    $itemized_test_id = $_REQUEST['itemized_test_id'] ?? 0;
-    echo "<input type='hidden' name='itemized_test_id' value='" . attr($itemized_test_id) . "' />\n";
-    $numerator_label = $_REQUEST['numerator_label'] ?? '';
+    $report_id = $input->getInt('report_id');
+    echo "<input type='hidden' name='report_id' value='" . attr((string) $report_id) . "' />\n";
+    $itemized_test_id = $input->getInt('itemized_test_id');
+    echo "<input type='hidden' name='itemized_test_id' value='" . attr((string) $itemized_test_id) . "' />\n";
+    $numerator_label = $input->getString('numerator_label');
     echo "<input type='hidden' name='numerator_label' value='" . attr($numerator_label) . "' />\n";
-    $pass_id = $_REQUEST['pass_id'] ?? "all";
+    $pass_id = $input->getString('pass_id', 'all');
     echo "<input type='hidden' name='pass_id' value='" . attr($pass_id) . "' />\n";
-    $print_patients = $_REQUEST['print_patients'] ?? 0;
-    echo "<input type='hidden' name='print_patients' value='" . attr($print_patients) . "' />\n";
+    $print_patients = $input->getInt('print_patients');
+    echo "<input type='hidden' name='print_patients' value='" . attr((string) $print_patients) . "' />\n";
 
   // Collect patient listing from cdr report
     if ($print_patients) {
@@ -276,9 +278,9 @@ if ($popup) {
         $result = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass_id, $numerator_label, false, $sqllimit, $fstart);
     }
 } else {
-    $patient = $_REQUEST['patient'];
-    $findBy  = $_REQUEST['findBy'];
-    $searchFields = $_REQUEST['searchFields'];
+    $patient = $input->getString('patient');
+    $findBy  = $input->getString('findBy');
+    $searchFields = $input->getString('searchFields');
 
     echo "<input type='hidden' name='patient' value='" . attr($patient) . "' />\n";
     echo "<input type='hidden' name='findBy'  value='" . attr($findBy) . "' />\n";
@@ -310,7 +312,7 @@ if ($popup) {
  <tr>
   <td class='text'>
     <?php if ($from_page == "cdr_report") { ?>
-   <a href='../../reports/cqm.php?report_id=<?php echo attr_url($report_id); ?>' class='btn btn-secondary' onclick='top.restoreSession()'><span><?php echo xlt("Return To Report Results"); ?></span></a>
+   <a href='../../reports/cqm.php?report_id=<?php echo attr_url((string) $report_id); ?>' class='btn btn-secondary' onclick='top.restoreSession()'><span><?php echo xlt("Return To Report Results"); ?></span></a>
     <?php } else { ?>
    <a href="./patient_select_help.php" target=_new onclick='top.restoreSession()'>[<?php echo xlt('Help'); ?>]&nbsp;</a>
     <?php } ?>
@@ -322,11 +324,11 @@ if ($popup) {
   </td>
   <td>
     <?php if ($from_page == "cdr_report") { ?>
-        <?php echo "<a href='patient_select.php?from_page=cdr_report&pass_id=" . attr_url($pass_id) . "&report_id=" . attr_url($report_id) . "&itemized_test_id=" . attr_url($itemized_test_id) . "&numerator_label=" . attr_url($row['numerator_label'] ?? '') . "&print_patients=1&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' class='btn btn-primary' onclick='top.restoreSession()'><span>" . xlt("Print Entire Listing") . "</span></a>"; ?>
+        <?php echo "<a href='patient_select.php?from_page=cdr_report&pass_id=" . attr_url($pass_id) . "&report_id=" . attr_url((string) $report_id) . "&itemized_test_id=" . attr_url((string) $itemized_test_id) . "&numerator_label=" . attr_url($numerator_label) . "&print_patients=1&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' class='btn btn-primary' onclick='top.restoreSession()'><span>" . xlt("Print Entire Listing") . "</span></a>"; ?>
     <?php } ?> &nbsp;
   </td>
   <td class='text' align='right'><?php
-    $paginator = new PaginationUtils();
+    $paginator = new PaginationUtils($input->all());
     echo $paginator->render(
         offset: $fstart,
         pageSize: $MAXSHOW,
