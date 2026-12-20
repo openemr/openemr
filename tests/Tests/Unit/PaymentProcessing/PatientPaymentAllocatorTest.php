@@ -5,8 +5,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
+ * @author    Shwetank Tomar <53561753+shwetanktomar@users.noreply.github.com>
+ * @copyright Copyright (c) 2026 Shwetank Tomar <53561753+shwetanktomar@users.noreply.github.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -55,5 +55,15 @@ final class PatientPaymentAllocatorTest extends TestCase
         $this->assertSame(0.0, $allocation['allocatedAmount']);
         $this->assertSame(135.0, $allocation['remainingAmount']);
         $this->assertSame(25.0, $allocation['remainingCopay']);
+    }
+
+    #[Test]
+    public function testNegativeCopayPreservesMasterAllocationOnFirstLine(): void
+    {
+        $allocation = PatientPaymentAllocator::allocateLine(100, -20, 0, 0, 200);
+
+        $this->assertSame(120.0, $allocation['allocatedAmount']);
+        $this->assertSame(80.0, $allocation['remainingAmount']);
+        $this->assertSame(0.0, $allocation['remainingCopay']);
     }
 }
