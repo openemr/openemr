@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import js from "@eslint/js";
 import { FlatCompat } from "@eslint/eslintrc";
+import noInlineStyle from "./scripts/eslint/no-inline-style.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,25 +59,14 @@ export default [{
         sourceType: "module",
     },
 
+    plugins: {
+        openemr: { rules: { "no-inline-style": noInlineStyle } },
+    },
     rules: {
         "no-undef": "warn",
         "no-unused-vars": "warn",
         "no-redeclare": "warn",
-        "no-restricted-syntax": [
-            "error",
-            {
-                selector: "Literal[value=/\\bstyle\\s*=/i]",
-                message: "Put styling in a stylesheet or Bootstrap utility classes, not a style attribute.",
-            },
-            {
-                selector: "TemplateElement[value.raw=/\\bstyle\\s*=/i]",
-                message: "Put styling in a stylesheet or Bootstrap utility classes, not a style attribute.",
-            },
-            {
-                selector: "CallExpression[callee.property.name='attr'][arguments.0.value='style']",
-                message: "Put styling in a stylesheet or Bootstrap utility classes, not a style attribute.",
-            },
-        ],
+        "openemr/no-inline-style": "error",
     },
 }, ...compat.extends("plugin:jest/recommended").map(config => ({
     ...config,
