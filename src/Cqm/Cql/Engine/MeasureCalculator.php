@@ -538,7 +538,7 @@ final readonly class MeasureCalculator
         return match (true) {
             $result === true => true,
             $result === false, $result === null => false,
-            is_array($result) => $result !== [] && !(count($result) === 1 && $result[0] === null),
+            is_array($result) => $result !== [] && (count($result) !== 1 || $result[0] !== null),
             $result instanceof Interval => true,
             $result instanceof Code => $result->code !== '',
             default => true,

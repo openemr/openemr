@@ -74,7 +74,7 @@ final readonly class PendingMfaLogin
         $passwordHash = $session->get('authPass');
         $userAuthorized = $session->get('userauthorized');
         if (
-            !is_int($userId) && !(is_string($userId) && $userId !== '')
+            !is_int($userId) && (!is_string($userId) || $userId === '')
             || !is_string($username) || $username === ''
             || !is_string($authGroup)
             || !is_string($passwordHash) || $passwordHash === ''

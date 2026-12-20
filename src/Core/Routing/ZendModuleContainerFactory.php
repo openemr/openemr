@@ -99,7 +99,7 @@ final readonly class ZendModuleContainerFactory
             foreach (self::arrayAt($config, 'abstract_factories') as $factory) {
                 if (
                     !$factory instanceof AbstractFactoryInterface
-                    && !(is_string($factory) && is_a($factory, AbstractFactoryInterface::class, true))
+                    && (!is_string($factory) || !is_a($factory, AbstractFactoryInterface::class, true))
                 ) {
                     throw new \UnexpectedValueException('Zend module abstract_factories entry is not an abstract factory');
                 }
