@@ -4,7 +4,7 @@
 #   - refusing to run outside GitHub Actions
 #   - no daemon.json, an empty one, and one with other settings
 #   - keeping mirrors that are already configured, and not restarting
-#     when the mirror is already there
+#     (but still checking dockerd answers) when the mirror is already there
 #   - MIRROR_URL override
 #   - invalid daemon.json left untouched
 #   - waiting for dockerd after the restart, and giving up
@@ -63,6 +63,16 @@ teardown() {
     run bash "${ENABLE_DOCKER_REGISTRY_MIRROR_SCRIPT}"
     [[ ${status} -eq 0 ]]
     [[ "${output}" == *"already a registry mirror"* ]]
+    [[ ! -e "${CWD}/systemctl.log" ]]
+    [[ "$(< "${CWD}/docker.log")" == 'info' ]]
+}
+
+@test "mirror already configured but dockerd down -> exit 1 without restarting" {
+    printf '%s\n' '{"registry-mirrors":["https://mirror.gcr.io"]}' > "${DAEMON_JSON}"
+    MOCK_DOCKER_INFO_FAILURES='100' DOCKER_READY_TIMEOUT='1' \
+        run bash "${ENABLE_DOCKER_REGISTRY_MIRROR_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"::error::dockerd did not answer"* ]]
     [[ ! -e "${CWD}/systemctl.log" ]]
 }
 

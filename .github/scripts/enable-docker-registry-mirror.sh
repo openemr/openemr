@@ -23,12 +23,12 @@
 #   DAEMON_JSON   optional, default "/etc/docker/daemon.json".
 #   DOCKER_READY_TIMEOUT
 #                 optional, default 60. Seconds to wait for dockerd to
-#                 answer after the restart.
+#                 answer.
 #
 # Exit codes
 #   0   mirror configured (or already present) and dockerd answering
 #   1   not running in GitHub Actions, bad daemon.json, or dockerd did not
-#       come back after the restart
+#       answer
 
 set -euo pipefail
 
@@ -37,7 +37,7 @@ wait_for_docker() {
     local waited=0
     until docker info > /dev/null 2>&1; do
         if (( waited >= timeout )); then
-            echo "::error::dockerd did not answer within ${timeout}s of restarting."
+            echo "::error::dockerd did not answer within ${timeout}s."
             return 1
         fi
         sleep 1
@@ -74,7 +74,10 @@ main() {
     fi
 
     if [[ -z "${updated}" ]]; then
-        echo "${mirror_url} is already a registry mirror; nothing to do."
+        # A previous call may have written the mirror and then failed to
+        # bring dockerd back, so confirm it answers before reporting success.
+        echo "${mirror_url} is already a registry mirror; not restarting dockerd."
+        wait_for_docker
         return 0
     fi
 

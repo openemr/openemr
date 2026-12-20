@@ -95,7 +95,11 @@ with_registry_fallback() {
         return 0
     fi
     echo '::warning::Pulling from Docker Hub failed; retrying through the mirror.gcr.io cache.' >&2
-    "$(dirname "${BASH_SOURCE[0]}")/../.github/scripts/enable-docker-registry-mirror.sh"
+    # Resolve from the repo root, not BASH_SOURCE: callers source this
+    # library by a relative path and then cd elsewhere before pulling.
+    local toplevel
+    toplevel="$(git rev-parse --show-toplevel)"
+    "${toplevel}/.github/scripts/enable-docker-registry-mirror.sh"
     with_retry 3 5 "$@"
 }
 
