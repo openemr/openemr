@@ -1125,7 +1125,7 @@ class ReferralTaskService
      */
     private static function countsForRecipient(array $task): bool
     {
-        return !(in_array($task['status'] ?? null, self::SET_ASIDE_STATUSES, true) && in_array($task['status_reason'] ?? null, self::OWN_REASONS, true));
+        return !in_array($task['status'] ?? null, self::SET_ASIDE_STATUSES, true) || !in_array($task['status_reason'] ?? null, self::OWN_REASONS, true);
     }
 
     /**

@@ -420,7 +420,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
             $query['bind']
         );
 
-        addForm(
+        (new FormService())->addForm(
             $encounter,
             "New Patient Encounter",
             $results,

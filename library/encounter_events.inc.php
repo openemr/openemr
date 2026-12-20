@@ -22,6 +22,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Encounter\ArrivalEncounterCreator;
+use OpenEMR\Services\FormService;
 
 //===============================================================================
 // This section handles the events of payment screen.
@@ -124,7 +125,7 @@ function todaysTherapyGroupEncounterCheck($group_id, $enc_date = '', $reason = '
     $billing_facility = $billing_fac ? (int)$billing_fac : $tmprow['facility_id'];
     $visit_cat = $cat ?: '(NULL)';
     $encounter = QueryUtils::generateId();
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "New Therapy Group Encounter",
         sqlInsert(
@@ -205,7 +206,7 @@ function todaysEncounter($patient_id, $reason = '')
     $facility_id = $tmprow['facility_id'];
     $encounter = QueryUtils::generateId();
     $provider_id = $userauthorized ? $authUserID : 0;
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "New Patient Encounter",
         sqlInsert(

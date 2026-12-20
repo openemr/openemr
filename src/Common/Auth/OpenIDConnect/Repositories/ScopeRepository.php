@@ -143,10 +143,7 @@ class ScopeRepository implements ScopeRepositoryInterface
             $scopeIdentifier = ScopeEntity::createFromString($identifier);
             $scopeLookupKey = $scopeIdentifier->getScopeLookupKey();
             if (
-                !(
-                    isset($this->validationScopes[$scopeLookupKey])
-                    && $this->validationScopes[$scopeLookupKey]->grantsScope($scopeIdentifier)
-                )
+                !isset($this->validationScopes[$scopeLookupKey]) || !$this->validationScopes[$scopeLookupKey]->grantsScope($scopeIdentifier)
             ) {
                 $this->logger()->debug("ScopeRepository->getScopeEntityByIdentifier() scope requested does not exist in system", [
                     "identifier" => $identifier

@@ -18,6 +18,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 class DemographicsViewCard extends CardModel
 {
@@ -41,7 +42,7 @@ class DemographicsViewCard extends CardModel
         $opts['edit'] = true;
         $opts['add'] = false;
         $opts['requireRestore'] = !$session->has('patient_portal_onsite_two');
-        $opts['initiallyCollapsed'] = getUserSetting("demographics_ps_expand") == 0;
+        $opts['initiallyCollapsed'] = UserSettingsService::getUserSetting("demographics_ps_expand") == 0;
         $opts['identifier'] = self::CARD_ID;
         $opts['templateFile'] = self::TEMPLATE_FILE;
         $opts['templateVariables'] = [];
@@ -63,7 +64,7 @@ class DemographicsViewCard extends CardModel
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         return [
             'requireRestore' => !$session->has('patient_portal_onsite_two'),
-            'initiallyCollapsed' => getUserSetting("demographics_ps_expand") == 0,
+            'initiallyCollapsed' => UserSettingsService::getUserSetting("demographics_ps_expand") == 0,
             'tabID' => "DEM",
             'title' => xl("Demographics"),
             'id' => self::CARD_ID . '_ps_expand',

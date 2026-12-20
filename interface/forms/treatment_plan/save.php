@@ -20,6 +20,7 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -78,7 +79,7 @@ if (empty($id)) {
         ]
     );
 
-    addForm($encounter, "Treatment Plan", $newid, "treatment_plan", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "Treatment Plan", $newid, "treatment_plan", $pid, $userauthorized);
 } else {
     sqlStatement(
         "UPDATE form_treatment_plan SET $sets WHERE id = ?",

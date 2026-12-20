@@ -1195,7 +1195,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     {
         $fragment = FhirPayloadReader::stringKeyed($quantity);
         $value = $fragment['value'] ?? null;
-        if (!is_int($value) && !is_float($value) && !(is_string($value) && is_numeric($value))) {
+        if (!is_int($value) && !is_float($value) && (!is_string($value) || !is_numeric($value))) {
             return null;
         }
         // Quantity.code is the UCUM symbol and Quantity.unit the human spelling; prefer
