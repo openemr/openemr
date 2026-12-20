@@ -289,11 +289,154 @@ When more than one site is configured, background jobs and CLI commands **requir
 explicit site (e.g. `--site=<id>` and/or a deliberate per-process `OPENEMR_SITE`). No
 silent default to `default`. Single-site installs may keep today's convenience behavior.
 
+### P11 — Multi-site services obey `config/README.md` DI rules
+
+New multi-site / tenant services wired into the container **must** follow
+[`config/README.md`](../../config/README.md):
+
+- constructor injection only;
+- no `$GLOBALS`, `OEGlobalsBag`, service locators, or static singletons for dependencies;
+- no construction side effects;
+- no singleton API on the service class.
+
+The container itself may still reuse instances **per request**. Do not add a second
+process-wide site singleton.
+
 ---
 
-## 5. Target architecture
+## 5. Dependency injection architecture (current) and multi-site impact
 
-### 5.1 Request path (web)
+This section is the analytical bridge between OpenEMR’s **emerging DI stack** and multi-site.
+It is descriptive of **master today**, then prescriptive for implementation phases.
+Authoritative DI *rules* for services live in [`config/README.md`](../../config/README.md);
+do not weaken those rules for multi-site convenience.
+
+### 5.1 What exists today (three concurrent worlds)
+
+OpenEMR does **not** use PHP-DI. Dependency wiring is split across three patterns that can
+disagree on **which site is active**:
+
+| World | Entry / mechanism | How site is chosen | DB / files |
+|---|---|---|---|
+| **A. Firehed PSR-11 container** | `bootstrap.php` → `Firehed\Container\AutoDetect::instance('config')`; used by `public/index.php` and experimental CLI | Process env `OPENEMR_SITE` via `config/env.php` (**defaults to `default`**; file comments: CLI only, not real multi-site) | `config/database.php` → `DatabaseConnectionOptions::forSite("sites/$site")`; `config/services.php` → Flysystem `Manager` under `sites/$OPENEMR_SITE` |
+| **B. Legacy web bootstrap** | `interface/globals.php` (and most `interface/` / portal scripts) | Request / session / host → `site_id` → `$GLOBALS['OE_SITE_DIR']` / `OEGlobalsBag` | Classic `sql.inc.php` / `QueryUtils` path using site `sqlconf.php` |
+| **C. Transitional static locator** | `OpenEMR\BC\ServiceContainer` | Reads `OEGlobalsBag` `OE_SITE_DIR` (must already be set) | Cache, crypto, storage manager, install state, etc. |
+
+Additionally:
+
+- **`symfony/dependency-injection`** is on the Composer graph as part of the Symfony component
+  stack; it is **not** the application container for OpenEMR entrypoints.
+- **`src/Core/Kernel.php` / `OEHttpKernel`** support the legacy-ish kernel/event path; they are
+  not a substitute for request-scoped tenant binding in Firehed.
+- **API** resolves site in `SiteSetupListener` (path segment + `sites/<id>` validation) — a
+  fourth partial resolver that should converge on the shared one (Phase 1).
+
+`config/README.md` states plainly: **the DI container is not yet fully integrated**. Only
+entrypoints should `get()` from the container; the container must not be passed into domain
+services. That remains true for multi-site work.
+
+### 5.2 Container configuration map (site-sensitive definitions)
+
+| Config file | Responsibility | Multi-site sensitivity |
+|---|---|---|
+| `config/env.php` | `LOG_LEVEL`, **`OPENEMR_SITE`** | **Critical.** Env default `default` freezes tenant for the whole process |
+| `config/app.php` | `installRoot`, `webRoot` | `installRoot` is fine process-wide; `webRoot` still incomplete for subdirectory installs (#12690) |
+| `config/database.php` | DBAL `Connection`, `ConnectionManager`, `DatabaseConnectionOptions`, Doctrine | **Critical.** Options and connections are built from `OPENEMR_SITE` once and reused by the container |
+| `config/services.php` | `FallbackRouter`, `ManagerInterface` (documents FS), logger, HTTP client, installer | **Critical for files.** `Manager` paths use `installRoot` + `OPENEMR_SITE` |
+| `config/psr.php` | PSR-3/17/18/20 bindings | Usually site-agnostic |
+| `config/sessions.php`, `audit.php`, … | Cross-cutting | May become site-sensitive when sessions/audit are tenant-prefixed |
+
+Firehed’s default behavior **reuses** resolved services for the life of the container
+instance. On a long-lived worker that handled multiple tenants without rebuilding the
+container, a connection or filesystem bound to site A would be wrong for site B. Web PHP-FPM
+is usually one request per container instance **if** `bootstrap.php` runs each request — but
+the **env site** can still be wrong for that request.
+
+### 5.3 Front controller interaction (why FC is not the villain)
+
+```
+public/index.php
+  $container = require bootstrap.php;     # Firehed up; OPENEMR_SITE already fixed from env
+  $request   = ServerRequest::fromGlobals();
+  $file      = FallbackRouter->performLegacyRouting($request);
+  unset($container, …);                   # container discarded before legacy run
+  require $file;                          # legacy globals.php picks site from request/session
+```
+
+Implications:
+
+1. **Routing works** without knowing the site: `FallbackRouter` only maps URL → file.
+2. **Anything resolved from the container before `unset`** (logger is fine; a future
+   controller that `get(SomeService::class)` which opens DB) uses **env site**, not request
+site.
+3. **Legacy after `require`** uses **globals site**. Dual-stack pages that mix container-built
+   services with legacy SQL are the foot-gun.
+4. `bootstrap.php` correctly **forbids** DB, session, and HTTP-derived data — so **tenant
+   resolution cannot live inside bootstrap**. It must run **after** the request (or CLI argv)
+   is known, then **rebind or rebuild** site-scoped definitions.
+
+### 5.4 Concrete multi-site failure modes caused by DI-as-is
+
+1. **Split brain:** legacy UI on `?site=clinicb` while a container-fetched service writes to
+   `sites/default` DB or documents.
+2. **Silent default:** missing `OPENEMR_SITE` → `default` even on multi-site hosts.
+3. **Global env DB credentials (#15423-class):** one process-wide password/dsn applied through
+   container definitions to every tenant.
+4. **Cached site-scoped services:** `DatabaseConnectionOptions`, `Connection`, `Manager`
+   memoized for the wrong tenant if the container outlives a site switch (CLI daemons,
+   future roadrunner/swoole, mistaken static hold of the container).
+5. **ServiceContainer vs Firehed drift:** code using `ServiceContainer::getStorageManager()`
+   follows `OE_SITE_DIR`; code using Firehed `ManagerInterface` follows `OPENEMR_SITE`.
+6. **Non-root / subdirectory deploys** (`webRoot` FIXME): multi-site host-based resolution
+   and asset URLs interact with incomplete DI app config (#12690).
+
+### 5.5 Target DI shape for multi-site (normative for later phases)
+
+Align with `config/README.md` **and** fail-closed tenancy:
+
+1. **Bootstrap** remains site-agnostic (no DB, no request).
+2. **Entrypoint** (FC, API kernel, CLI Application) obtains the raw request or argv.
+3. **Shared `TenantResolver`** (or equivalent) validates tenant; **no** unsafe coalesce to
+   `default` on multi-site.
+4. **Site-scoped bindings** are applied in one place:
+   - preferred: container definitions factory that takes `TenantContext` / site id so
+     `DatabaseConnectionOptions`, `ConnectionManager`, and `ManagerInterface` are created
+     for that tenant only; or
+   - rebuild/branch a request-scoped container overlay after resolution.
+5. **Entrypoint** `get(Controller::class)` and dispatch; controllers receive
+   `TenantContext` + collaborators via **constructor injection** only.
+6. **Legacy FallbackRouter path** must receive the **same** resolved site (set
+   `OE_SITE_DIR` / session site) **before** `require`, so worlds A and B do not diverge.
+7. **CLI:** multi-site requires explicit `--site` / env for that process only (P10); one
+   process → one tenant unless a future supervised multi-tenant runner rebuilds scope per
+   job.
+8. **Do not** put the container into the container (`config/psr.php` already forbids PSR-11
+   self-registration). Do not pass the container into domain services.
+9. **Do not** “fix” multi-site by reading `OEGlobalsBag` inside a Firehed-defined service
+   — that violates `config/README.md` and re-hides the dependency.
+
+### 5.6 Impact on phased delivery
+
+| Phase | DI impact |
+|---|---|
+| **1 Resolver** | Must integrate at FC/API/CLI **after** bootstrap and **before** first site-scoped `get()`. May require Firehed definition changes so `OPENEMR_SITE` is not a frozen env default for web. |
+| **2 Tests** | Two-site tests must boot container (or legacy) **per site** and assert no cross-site connection reuse. |
+| **3 Credentials** | Credential resolver is a constructor-injected service; wire in `config/database.php` without globals. Per-site secrets only. |
+| **4 Hub** | Hub controllers are container entrypoints on `default` tenant only; still no locators inside actions. |
+| **5 TenantContext** | Becomes a normal constructor dependency for new services. |
+| **6 Single-DB** | Would change what `DatabaseConnectionOptions` means (one connection, tenant discriminator) — still DI-clean, separate ADR. |
+
+**Bottom line:** multi-site survival depends less on replacing Firehed and more on **binding
+tenant identity into the Firehed graph the same way the request does**, while migrating
+services toward constructor DI rules in `config/README.md`. Until that binding exists,
+treating “DI is multi-site incompatible” is a misdiagnosis; **unbound process-wide site
+config** is the defect.
+
+---
+
+## 6. Target architecture
+
+### 6.1 Request path (web)
 
 ```
 HTTP request
@@ -423,7 +566,7 @@ out of core or arrive later as modules via events.
 
 ---
 
-## 6. Phased delivery (strangler)
+## 7. Phased delivery (strangler)
 
 Phases are independently shippable. **Order reflects community consensus:** shared resolver
 and multi-site tests **before** large hub UI or single-DB work; credentials and authenticated
@@ -505,7 +648,7 @@ split.
 
 ---
 
-## 7. Security and compliance notes
+## 8. Security and compliance notes
 
 - **Credential hygiene:** backups of `sites/` must no longer be equivalent to a password dump.
 - **Key material:** losing `sites/<id>/documents/` still loses drive keys; operators must
@@ -522,7 +665,7 @@ split.
 
 ---
 
-## 8. Decision gate (authors and reviewers)
+## 9. Decision gate (authors and reviewers)
 
 When a change touches multi-site or tenancy:
 
@@ -530,6 +673,8 @@ When a change touches multi-site or tenancy:
   coalesce to `'default'`.
 - **DI / container DB connection?** → bound to request- or CLI-resolved tenant, not a stale
   process-wide default on multi-site web.
+- **New container service?** → constructor DI only per [`config/README.md`](../../config/README.md)
+  (no globals/locators/singletons); see §5 and P11.
 - **Writing DB settings?** → no password field on disk; credentials resolver; per-site env
   on multi-site.
 - **Global env DB config?** → must not silently apply one database to all sites (#15423-class
@@ -546,7 +691,7 @@ When a change touches multi-site or tenancy:
 
 ---
 
-## 9. Open questions for maintainers
+## 10. Open questions for maintainers
 
 Left for project decision (not silently assumed in implementation PRs):
 
@@ -566,7 +711,7 @@ Left for project decision (not silently assumed in implementation PRs):
 
 ---
 
-## 10. References (code, docs, and tracking)
+## 11. References (code, docs, and tracking)
 
 | Topic | Location |
 |---|---|
@@ -574,7 +719,9 @@ Left for project decision (not silently assumed in implementation PRs):
 | DB options / socket | `src/BC/DatabaseConnectionOptions.php` |
 | Installer write | `library/classes/Installer.class.php` → `write_configuration_file()` |
 | Site install state | `src/BC/ServiceContainer::getSiteInstallState()` |
+| DI rules / Firehed config | [`config/README.md`](../../config/README.md), `config/*.php`, `bootstrap.php` |
 | DI DB wiring | `config/database.php`, `config/env.php` (`OPENEMR_SITE` FIXME) |
+| DI analysis (multi-site) | §5 of this document |
 | API site resolution | `src/RestControllers/Subscriber/SiteSetupListener.php` |
 | Example opt-in rewrite | `.htaccess.example` |
 | Root site picker | `index.php` |
@@ -593,9 +740,9 @@ Left for project decision (not silently assumed in implementation PRs):
 
 ---
 
-## 11. Reviewer checklist (Phase 0 docs)
+## 12. Reviewer checklist (Phase 0 docs)
 
-- [ ] Principles P1–P10 are acceptable as project direction (or list objections).
+- [ ] Principles P1–P11 are acceptable as project direction (or list objections).
 - [ ] Diagnosis accepted: **DI / `OPENEMR_SITE` split** is the primary FC-era bug; routing is
       not inherently incompatible with multi-site.
 - [ ] Phase order accepted: **resolver + two-site tests first**; credentials + hub auth next;
@@ -609,6 +756,7 @@ Left for project decision (not silently assumed in implementation PRs):
 - [ ] Architecture hub routing table / decision gate / front-controller cross-link are
       consistent.
 - [ ] Related issues (#11387, #15359, #14359, #15423, #11370) are correctly cited.
+- [ ] §5 DI analysis matches current Firehed/`OPENEMR_SITE`/legacy split; P11 accepted.
 
 ---
 
