@@ -153,12 +153,21 @@ class CarecoordinationController extends AbstractActionController
 
         $upload = $request->getPost('upload');
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
+        $zipOmissions = [];
+        $reportedZipOmissions = [];
+        $reportedJson = $request->getPost('zip_omissions');
+        if (is_string($reportedJson)) {
+            $decoded = json_decode($reportedJson, true);
+            if (is_array($decoded)) {
+                $reportedZipOmissions = array_values(array_filter($decoded, 'is_string'));
+            }
+        }
 
         if ($upload == 1) {
             $time_start = date('Y-m-d H:i:s');
             $obj_doc = $this->documentsController;
             if ($obj_doc->isZipUpload($request)) {
-                $this->importZipUpload($request);
+                $zipOmissions = $this->importZipUpload($request);
             } else {
                 $cdoc = $obj_doc->uploadAction($request);
                 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -257,7 +266,9 @@ class CarecoordinationController extends AbstractActionController
             'category_id' => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
             'patient_id' => '00',
-            'listenerObject' => $this->listenerObject
+            'listenerObject' => $this->listenerObject,
+            'zipOmissions' => $zipOmissions,
+            'reportedZipOmissions' => $reportedZipOmissions,
         ]);
         // I haven't a clue why this delay is needed to allow batch to work from fetch.
         if (!empty($upload)) {
@@ -1030,7 +1041,10 @@ class CarecoordinationController extends AbstractActionController
         return $audit;
     }
 
-    private function sanitizeZip($zipLocation)
+    /**
+     * @return list<string> Archive paths omitted because a patient or document limit was reached.
+     */
+    private function sanitizeZip($zipLocation): array
     {
         // TODO: @adunsulag NOTE that zip files can be in any order... so we can't assume that this is alphabetical
         // to fix this may involve extracting the zip and re-ordering all of the entries...
@@ -1051,6 +1065,7 @@ class CarecoordinationController extends AbstractActionController
         $maxPatients = 500;
         $maxDocuments = 500;
         $maxFileComponents = 5;
+        $omitted = [];
 
         // Deleting from the end keeps ZipArchive index shifts from skipping entries.
         for ($i = $z->numFiles - 1; $i >= 0; $i--) {
@@ -1071,29 +1086,33 @@ class CarecoordinationController extends AbstractActionController
                     $shouldDeleteIndex = true;
                 } elseif (!isset($patientCountHash[$patientName]) && $patientCount >= $maxPatients) {
                     $shouldDeleteIndex = true;
+                    $omitted[] = $stat['name'];
                 } elseif (!isset($patientCountHash[$patientName])) {
                     $patientCountHash[$patientName] = 0;
                     $patientCount++;
                 }
-            } elseif ($componentCount == ($patientDocumentsIndex + 1)) {
+            } elseif (
+                $componentCount == ($patientDocumentsIndex + 1)
+                && $fileComponents[$patientDocumentsIndex] !== ''
+            ) {
                 $patientName = $fileComponents[$patientNameIndex];
                 if (!isset($patientCountHash[$patientName]) && $patientCount >= $maxPatients) {
                     $shouldDeleteIndex = true;
+                    $omitted[] = $stat['name'];
                 } else {
                     if (!isset($patientCountHash[$patientName])) {
                         $patientCountHash[$patientName] = 0;
                         $patientCount++;
                     }
 
-                    if ($fileComponents[$patientDocumentsIndex] !== '') {
-                        if ($patientCountHash[$patientName] >= $maxDocuments) {
-                            $shouldDeleteIndex = true;
-                        } else {
-                            $patientCountHash[$patientName]++;
-                        }
+                    if ($patientCountHash[$patientName] >= $maxDocuments) {
+                        $shouldDeleteIndex = true;
+                        $omitted[] = $stat['name'];
+                    } else {
+                        $patientCountHash[$patientName]++;
                     }
                 }
-            } else {
+            } elseif ($componentCount != ($patientDocumentsIndex + 1)) {
                 $shouldDeleteIndex = true;
             }
 
@@ -1105,6 +1124,7 @@ class CarecoordinationController extends AbstractActionController
             }
         }
         $z->close();
+        return $omitted;
     }
 
     private function printZipContents($zipLocation)
@@ -1118,7 +1138,10 @@ class CarecoordinationController extends AbstractActionController
         $z->close();
     }
 
-    private function importZipUpload($request)
+    /**
+     * @return list<string>
+     */
+    private function importZipUpload($request): array
     {
         // our file structure is
         // import_name / patient_name / ccda.xml
@@ -1135,14 +1158,19 @@ class CarecoordinationController extends AbstractActionController
         $this->printZipContents($tmpFileName);
 
         // make sure we only have our documents folder and our ccda file
-        $this->sanitizeZip($tmpFileName);
+        $omitted = $this->sanitizeZip($tmpFileName);
+        if ($omitted !== []) {
+            ServiceContainer::getLogger()->warning('CCDA import omitted archive entries due to limits', [
+                'entries' => $omitted,
+            ]);
+        }
         $z->open($tmpFileName);
         if (!\OpenEMR\Common\Zip\ZipExtractionGuard::isSafe($z)) {
             $z->close();
             ServiceContainer::getLogger()->warning('CCDA import archive exceeds extraction limits', [
                 'archive' => $tmpFileName,
             ]);
-            return;
+            return [...$omitted, xl('The entire archive was not imported because it exceeds extraction limits.')];
         }
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
         $catId = $category_details[0]['id'] ?? null;
@@ -1178,5 +1206,6 @@ class CarecoordinationController extends AbstractActionController
             }
         }
         $z->close();
+        return $omitted;
     }
 }

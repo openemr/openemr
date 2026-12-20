@@ -24,25 +24,26 @@ require_once dirname(__DIR__, 5) . '/interface/modules/zend_modules/module/Carec
 #[Group('isolated')]
 final class CarecoordinationZipSanitizationTest extends TestCase
 {
-    private string $tmpDir;
+    private string $zipPath;
+
+    /** @var list<string> */
+    private array $omissions = [];
 
     protected function setUp(): void
     {
-        $this->tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'openemr-carecoord-zip-' . uniqid('', true);
-        mkdir($this->tmpDir);
+        $this->zipPath = dirname(__DIR__, 5) . '/carecoord-test-' . uniqid('', true) . '.zip';
     }
 
     protected function tearDown(): void
     {
-        foreach (glob($this->tmpDir . '/*') ?: [] as $file) {
-            unlink($file);
+        if (file_exists($this->zipPath)) {
+            unlink($this->zipPath);
         }
-        rmdir($this->tmpDir);
     }
 
     public function testCapsTheNumberOfPatients(): void
     {
-        $zipPath = $this->tmpDir . '/patients.zip';
+        $zipPath = $this->zipPath;
         $zip = new ZipArchive();
         self::assertTrue($zip->open($zipPath, ZipArchive::CREATE));
         for ($i = 0; $i <= 500; $i++) {
@@ -58,11 +59,12 @@ final class CarecoordinationZipSanitizationTest extends TestCase
         self::assertCount(500, $xmlEntries);
         $patientNames = array_map(static fn(string $name): string => explode('/', $name)[1], $xmlEntries);
         self::assertCount(500, array_unique($patientNames));
+        self::assertSame(['import/patient-000/ccda.xml'], $this->omissions);
     }
 
     public function testCapsDocumentsPerPatientWithoutCountingDirectoryEntries(): void
     {
-        $zipPath = $this->tmpDir . '/documents.zip';
+        $zipPath = $this->zipPath;
         $zip = new ZipArchive();
         self::assertTrue($zip->open($zipPath, ZipArchive::CREATE));
         $zip->addEmptyDir('import/patient');
@@ -76,6 +78,21 @@ final class CarecoordinationZipSanitizationTest extends TestCase
 
         self::assertCount(500, $xmlEntries);
         self::assertContains('import/patient/', $names);
+        self::assertSame(['import/patient/ccda-000.xml'], $this->omissions);
+    }
+
+    public function testEmptyDirectoriesDoNotConsumePatientSlots(): void
+    {
+        $zip = new ZipArchive();
+        self::assertTrue($zip->open($this->zipPath, ZipArchive::CREATE));
+        $zip->addFromString('import/real/ccda.xml', '<xml/>');
+        for ($i = 0; $i < 500; $i++) {
+            $zip->addEmptyDir('import/empty-' . $i);
+        }
+        $zip->close();
+
+        self::assertContains('import/real/ccda.xml', $this->sanitizeAndReadNames($this->zipPath));
+        self::assertSame([], $this->omissions);
     }
 
     /**
@@ -86,7 +103,7 @@ final class CarecoordinationZipSanitizationTest extends TestCase
         $controller = (new \ReflectionClass(\Carecoordination\Controller\CarecoordinationController::class))
             ->newInstanceWithoutConstructor();
         $sanitizeMethod = (new \ReflectionClass($controller))->getMethod('sanitizeZip');
-        $sanitizeMethod->invoke($controller, $zipPath);
+        $this->omissions = $sanitizeMethod->invoke($controller, $zipPath);
 
         $zip = new ZipArchive();
         self::assertTrue($zip->open($zipPath));

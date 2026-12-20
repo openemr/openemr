@@ -268,6 +268,7 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
 
     async function handleFileUpload(files, obj) {
         let fnames = '';
+        const zipOmissions = [];
         let uploadURL = "<?php echo $this->basePath();?>/carecoordination/upload";
         // flash to let user know we're working.
         let flashText = document.getElementById('uploadFlashText');
@@ -306,18 +307,35 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
             await fetch(uploadURL, {
                 method: "POST",
                 body: fd
-            }).then((response) => {
-                response.text();
-            }).then(function (data) {
+            }).then(async (response) => {
+                if (!response.ok) {
+                    throw new Error('Upload failed');
+                }
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const payload = page.getElementById('zip-omission-payload');
+                if (!payload) {
+                    throw new Error('Upload response missing status');
+                }
+                const paths = JSON.parse(payload.value);
+                paths.forEach(path => zipOmissions.push(files[i].name + ': ' + path));
                 $("html, body").animate({
                     scrollTop: $('html, body').get(0).scrollHeight
                 }, 500);
                 status.setProgress(100);
                 $('#status1').show('clip', '', 500, '');
+            }).catch(function () {
+                alert(<?php echo xlj('Upload failed. Please check the imported records.'); ?>);
             });
         }
         if (fnames != '') {
             alert('<?php echo $this->listenerObject->z_xlt("Abort upload wrong document type for!");?> ' + fnames);
+        }
+        if (zipOmissions.length > 0) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'zip_omissions';
+            input.value = JSON.stringify(zipOmissions);
+            document.getElementById('form_ccda_import').appendChild(input);
         }
         $('#form_ccda_import').submit();
     }
@@ -361,6 +379,17 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
     }
 </script>
 <body id="dragandrophandler" style="min-height: 600px">
+    <input type="hidden" id="zip-omission-payload" value="<?php echo attr(json_encode($this->zipOmissions ?? [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)); ?>">
+    <?php if (!empty($this->reportedZipOmissions)) { ?>
+        <div class="alert alert-warning" role="alert">
+            <?php echo xlt('The following entries were not imported because an import limit was reached:'); ?>
+            <ul>
+                <?php foreach ($this->reportedZipOmissions as $omission) { ?>
+                    <li><?php echo text($omission); ?></li>
+                <?php } ?>
+            </ul>
+        </div>
+    <?php } ?>
     <form class="form-inline" method="post" enctype="multipart/form-data" id="form_ccda_import">
         <input type="hidden" name="action" id="action">
         <input type="hidden" name="am_id" id="am_id">
