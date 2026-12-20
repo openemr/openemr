@@ -69,6 +69,7 @@ use OpenEMR\Patient\Cards\DemographicsViewCard;
 use OpenEMR\Patient\Cards\InsuranceViewCard;
 use OpenEMR\Patient\Cards\PatientFlagsViewCard;
 use OpenEMR\Patient\Cards\PortalCard;
+use OpenEMR\Patient\Cards\PrescriptionCardRow;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
 use OpenEMR\Reminder\BirthdayReminder;
 use OpenEMR\Services\AllergyIntoleranceService;
@@ -1257,19 +1258,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs['btnClass'] = "iframe";
                     }
 
-                    $viewArgs['prescriptions'] = [];
-                    foreach (Prescription::prescriptions_factory($pid) as $prescription) {
-                        if ($prescription->get_active() <= 0) {
-                            continue;
-                        }
-                        $viewArgs['prescriptions'][] = [
-                            'drug' => $prescription->get_drug(),
-                            'details' => trim($prescription->get_size() . $prescription->get_unit_display() . ' ' . $prescription->get_dosage_display()),
-                            'quantity' => $prescription->get_quantity(),
-                            'refills' => $prescription->get_refills(),
-                            'dateAdded' => $prescription->get_date_added(),
-                        ];
-                    }
+                    $viewArgs['prescriptions'] = PrescriptionCardRow::forActive(Prescription::prescriptions_factory($pid));
 
                     echo "<div class='col m-0 p-0 mx-1'>";
                     echo $t->render('patient/card/rx.html.twig', $viewArgs); // render core prescription card
