@@ -22,6 +22,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
@@ -108,13 +109,13 @@ $communication = trim($_POST["communication"] ?? '');
         //This invokes the find-code popup.
         function sel_diagnosis(e) {
             current_sel_name = e.name;
-            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url(collect_codetypes("diagnosis", "csv")); ?>', '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>', '_blank', 500, 400);
         }
 
         //This invokes the find-code popup.
         function sel_procedure(e) {
             current_sel_name = e.name;
-            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url(collect_codetypes("procedure", "csv")); ?>', '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")); ?>', '_blank', 500, 400);
         }
     </script>
 
