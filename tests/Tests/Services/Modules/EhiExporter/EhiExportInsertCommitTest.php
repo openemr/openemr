@@ -52,6 +52,9 @@ final class EhiExportInsertCommitTest extends TestCase
 
     private Connection $other;
 
+    /** Whether setUpBeforeClass() created the module's tables, so they are dropped after. */
+    private static bool $installedTables = false;
+
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
@@ -69,7 +72,20 @@ final class EhiExportInsertCommitTest extends TestCase
             $install->setRenderOutputToScreen(false);
             $install->setThrowExceptionOnError(true);
             $install->upgradeFromSqlFile('table.sql', self::root() . self::MODULE_DIR);
+            self::$installedTables = true;
         }
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        // Leave the database as it was: drop the tables only if setup created them.
+        if (self::$installedTables) {
+            foreach (['ehi_export_job_task_patients', 'ehi_export_job_tasks', 'ehi_export_job_patients', 'ehi_export_job'] as $table) {
+                QueryUtils::sqlStatementThrowException('DROP TABLE IF EXISTS ' . QueryUtils::escapeTableName($table));
+            }
+            self::$installedTables = false;
+        }
+        parent::tearDownAfterClass();
     }
 
     protected function setUp(): void
