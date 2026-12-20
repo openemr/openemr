@@ -30,6 +30,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\AddressBookOrganizationService;
 use OpenEMR\Services\CareTeamService;
+use OpenEMR\Services\Cda\CdaVitalsExportQuery;
 use OpenEMR\Services\Cda\VitalSignConversion;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\ContactAddressService;
@@ -2764,10 +2765,8 @@ class EncounterccdadispatchTable
     */
     public function getVitals($pid): string
     {
-        $wherCon = '';
         $first_encounter = null;
         if (!empty($this->encounterFilterList)) {
-            $wherCon .= " AND fe.encounter IN (" . implode(",", array_map(intval(...), $this->encounterFilterList)) . ") ";
             $first_encounter = reset($this->encounterFilterList);
         } elseif ($this->searchFiltered) {
             // if we are filtering our results, if there is no connected procedures to an encounter that fits within our
@@ -2775,8 +2774,18 @@ class EncounterccdadispatchTable
             return "<vitals_list></vitals_list>";
         }
 
-        $vitalIds = QueryUtils::fetchRecords("SELECT `form_id` FROM `forms` WHERE `form_name` = 'Vitals' AND `deleted` = 0 AND `pid` = ?", [$pid]);
-        $form_ids = array_column($vitalIds, 'form_id');
+        if (is_string($pid) && ctype_digit($pid)) {
+            $pid = (int) $pid;
+        }
+        if (!is_int($pid)) {
+            throw new \InvalidArgumentException('getVitals() needs a numeric patient id');
+        }
+        $encounterIds = array_values(array_map(intval(...), $this->encounterFilterList));
+        $res = (new CdaVitalsExportQuery())->rows($pid, $encounterIds);
+
+        // Average only the vitals this document exports, so a filtered export
+        // carries no readings from encounters outside the filter.
+        $form_ids = array_column($res, 'id');
         $bpMean = null;
         $avg_systolic = null;
         $avg_diastolic = null;
@@ -2806,15 +2815,6 @@ class EncounterccdadispatchTable
         }
 
         $vitals = '';
-        $query = "SELECT DATE(fe.date) AS date, fe.encounter, fv.id, fv.*
-                ,u.id AS provenance_updated_by, f.date AS modifydate  FROM forms AS f
-                JOIN form_encounter AS fe ON fe.encounter = f.encounter AND fe.pid = f.pid
-                JOIN form_vitals AS fv ON fv.id = f.form_id
-                LEFT JOIN users as u on u.username = fv.user
-                WHERE f.pid = ? AND f.formdir = 'vitals' AND f.deleted=0 $wherCon
-                ORDER BY fe.date DESC";
-        $res = QueryUtils::fetchRecords($query, [$pid]);
-
         $site_id = $this->session->get('site_id');
         $vitals .= "<vitals_list>";
         foreach ($res as $row) {
