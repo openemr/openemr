@@ -1456,7 +1456,7 @@ class BillingUtilities
         }
 
         // Sanity check.
-        $tmp = sqlQuery(
+        $tmp = QueryUtils::querySingleRow(
             "SELECT count(*) AS count from form_encounter WHERE pid = ? AND encounter = ?",
             [$pid, $encounter_id]
         );
@@ -1469,7 +1469,7 @@ class BillingUtilities
             "modifier, units, fee, ndc_info, justify, notecodes, pricelevel, revenue_code, payer_id) VALUES (" .
             "NOW(), ?, ?, ?, ?, ?, ?, ?, ?,  1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-        return sqlInsert($sql, [$encounter_id, $code_type, $code, $code_text, $pid, $authorized,
+        return QueryUtils::sqlInsert($sql, [$encounter_id, $code_type, $code, $code_text, $pid, $authorized,
             $session->get('authUserID'), $session->get('authProvider'), $billed, $provider, $modifier, $units, $fee,
             $ndc_info, $justify, $notecodes, $pricelevel, $revenue_code, $payer_id]);
     }
@@ -1545,7 +1545,7 @@ class BillingUtilities
             }
 
             $sql .= "ORDER BY version DESC LIMIT 1";
-            $row = sqlQuery($sql, $sqlBindArray);
+            $row = QueryUtils::querySingleRow($sql, $sqlBindArray);
             if (!$row) {
                 return 0;
             }
@@ -1647,7 +1647,7 @@ class BillingUtilities
             array_push($sqlBindArray, $encounter_id, $patient_id);
             $sql = "UPDATE billing SET " . $billset . " WHERE " .
                 "encounter = ? AND pid= ? AND activity = 1";
-            sqlStatement($sql, $sqlBindArray);
+            QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
         }
 
         $claimset .= ", submitted_claim = ?";
@@ -1675,7 +1675,7 @@ class BillingUtilities
              * "x12_partner_id = '$partner_id'";
              ****/
             QueryUtils::inTransaction(function () use ($patient_id, $encounter_id, $crossover, $claimset, $sqlBindClaimset, $status): void {
-                $version = sqlQuery(
+                $version = QueryUtils::querySingleRow(
                     'SELECT IFNULL(MAX(version), 0) + 1 AS increment FROM claims WHERE patient_id = ? AND encounter_id = ?',
                     [$patient_id, $encounter_id]
                 );
@@ -1704,7 +1704,7 @@ class BillingUtilities
                     array_push($sqlBindArray, $status, $version['increment']);
                 }
 
-                sqlStatement($sql, $sqlBindArray);
+                QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
             });
         } elseif ($claimset) { // Otherwise update the existing claim row.
             $sqlBindArray = $sqlBindClaimset;
@@ -1713,13 +1713,13 @@ class BillingUtilities
             $sql = "UPDATE claims SET " . $claimset . " WHERE " .
                 "patient_id = ? AND encounter_id = ? AND " .
                 "version = ?";
-            sqlStatement($sql, $sqlBindArray);
+            QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
         }
 
         // Whenever a claim is marked billed, update A/R accordingly.
         if ($status == 2) {
             if ($payer_type > 0) {
-                sqlStatement("UPDATE form_encounter SET " .
+                QueryUtils::sqlStatementThrowException("UPDATE form_encounter SET " .
                     "last_level_billed = ? WHERE " .
                     "pid = ? AND encounter = ?", [$payer_type, $patient_id, $encounter_id]);
             }
@@ -1797,7 +1797,7 @@ class BillingUtilities
     public static function getInvoiceRefNumber()
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $trow = sqlQuery(
+        $trow = QueryUtils::querySingleRow(
             "SELECT lo.notes " .
             "FROM users AS u, list_options AS lo " .
             "WHERE u.username = ? AND " .
@@ -1819,7 +1819,7 @@ class BillingUtilities
         if (preg_match('/^(.*?)(\d+)(\D*)$/', (string) $irnumber, $matches)) {
             $newdigs = sprintf('%0' . strlen($matches[2]) . 'd', $matches[2] + 1);
             $newnumber = $matches[1] . $newdigs . $matches[3];
-            sqlStatement(
+            QueryUtils::sqlStatementThrowException(
                 "UPDATE users AS u, list_options AS lo " .
                 "SET lo.notes = ? WHERE " .
                 "u.username = ? AND " .

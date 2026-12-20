@@ -16,6 +16,7 @@ namespace OpenEMR\Billing;
 
 use OpenEMR\Billing\EraPosting\LineControlNumbers;
 use OpenEMR\Billing\EraPosting\UnseparatedClaimId;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class SLEOB
@@ -86,7 +87,7 @@ class SLEOB
         }
 
         if ($payer_id) {
-            $row = sqlQuery("SELECT session_id FROM ar_session WHERE " .
+            $row = QueryUtils::querySingleRow("SELECT session_id FROM ar_session WHERE " .
                 "payer_id = ? AND reference = ? AND " .
                 "check_date = ? AND deposit_date = ? " .
                 "ORDER BY session_id DESC LIMIT 1", [$payer_id, $reference, $check_date, $deposit_date]);
@@ -96,7 +97,7 @@ class SLEOB
         }
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        return sqlInsert("INSERT INTO ar_session ( " .
+        return QueryUtils::sqlInsert("INSERT INTO ar_session ( " .
             "payer_id, user_id, reference, check_date, deposit_date, pay_total " .
             ") VALUES ( ?, ?, ?, ?, ?, ? )", [$payer_id, $session->get('authUserID'), $reference, $check_date, $deposit_date, $pay_total]);
     }
@@ -175,7 +176,7 @@ class SLEOB
         $query = "SELECT provider FROM insurance_data WHERE " .
             "pid = ? AND type = ? AND (date <= ? OR date IS NULL) AND (date_end >= ? OR date_end IS NULL) " .
             "ORDER BY date DESC LIMIT 1";
-        $nprow = sqlQuery($query, [$patient_id, $value, $date_of_service, $date_of_service]);
+        $nprow = QueryUtils::querySingleRow($query, [$patient_id, $value, $date_of_service, $date_of_service]);
         if (empty($nprow)) {
             return 0;
         }
@@ -221,7 +222,7 @@ class SLEOB
         }
 
         // Determine the next insurance level to be billed.
-        $ferow = sqlQuery("SELECT date, last_level_billed " .
+        $ferow = QueryUtils::querySingleRow("SELECT date, last_level_billed " .
             "FROM form_encounter WHERE " .
             "pid = ? AND encounter = ?", [$patient_id, $encounter_id]);
         $date_of_service = substr((string) $ferow['date'], 0, 10);
