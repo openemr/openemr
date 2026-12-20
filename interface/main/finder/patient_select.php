@@ -25,6 +25,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\BoundFilter;
 use OpenEMR\Events\PatientSelect\PatientSelectFilterEvent;
+use OpenEMR\Services\PatientSelect\PatientSelectInput;
 
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
@@ -43,12 +44,11 @@ if (!AclMain::aclCheckCore('patients', 'demo')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Patient Selector", xl("Patient Selector"));
 }
 
-// Callers send criteria in the query string; this page's own form posts them.
-$input = $request->getRealMethod() === 'POST' ? $request->request : $request->query;
-$fstart = $input->getInt('fstart');
-$popup  = $input->getBoolean('popup') ? 1 : 0;
-$message = $request->query->getString('message');
-$from_page = $input->getString('from_page');
+$input = PatientSelectInput::fromRequest($request);
+$fstart = $input->fstart;
+$popup  = $input->popup;
+$message = $input->message;
+$from_page = $input->fromPage;
 
 ?>
 <!DOCTYPE html>
@@ -171,7 +171,7 @@ $sqllimit = $MAXSHOW;
 $given = "*";
 $orderby = "lname ASC, fname ASC";
 
-$search_service_code = trim($request->request->getString('search_service_code'));
+$search_service_code = $input->searchServiceCode;
 echo "<input type='hidden' name='search_service_code' value='" .
   attr($search_service_code) . "' />\n";
 
@@ -191,7 +191,7 @@ if ($popup) {
         }
 
         $data_type = $frow['data_type'];
-        $value = trim($input->getString($field_id));
+        $value = $input->field($field_id);
         if ($value !== '') {
             if ($field_id == 'pid') {
                 $where .= " AND " . escape_sql_column_name($field_id, ['patient_data']) . " = ?";
@@ -254,15 +254,15 @@ if ($popup) {
 } elseif ($from_page == "cdr_report") {
   // Collect setting from cdr report
     echo "<input type='hidden' name='from_page' value='" . attr($from_page) . "' />\n";
-    $report_id = $input->getInt('report_id');
+    $report_id = $input->reportId;
     echo "<input type='hidden' name='report_id' value='" . attr((string) $report_id) . "' />\n";
-    $itemized_test_id = $input->getInt('itemized_test_id');
+    $itemized_test_id = $input->itemizedTestId;
     echo "<input type='hidden' name='itemized_test_id' value='" . attr((string) $itemized_test_id) . "' />\n";
-    $numerator_label = $input->getString('numerator_label');
+    $numerator_label = $input->numeratorLabel;
     echo "<input type='hidden' name='numerator_label' value='" . attr($numerator_label) . "' />\n";
-    $pass_id = $input->getString('pass_id', 'all');
+    $pass_id = $input->passId;
     echo "<input type='hidden' name='pass_id' value='" . attr($pass_id) . "' />\n";
-    $print_patients = $input->getInt('print_patients');
+    $print_patients = $input->printPatients;
     echo "<input type='hidden' name='print_patients' value='" . attr((string) $print_patients) . "' />\n";
 
   // Collect patient listing from cdr report
@@ -278,9 +278,9 @@ if ($popup) {
         $result = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass_id, $numerator_label, false, $sqllimit, $fstart);
     }
 } else {
-    $patient = $input->getString('patient');
-    $findBy  = $input->getString('findBy');
-    $searchFields = $input->getString('searchFields');
+    $patient = $input->patient;
+    $findBy  = $input->findBy;
+    $searchFields = $input->searchFields;
 
     echo "<input type='hidden' name='patient' value='" . attr($patient) . "' />\n";
     echo "<input type='hidden' name='findBy'  value='" . attr($findBy) . "' />\n";
@@ -328,7 +328,7 @@ if ($popup) {
     <?php } ?> &nbsp;
   </td>
   <td class='text' align='right'><?php
-    $paginator = new PaginationUtils($input->all());
+    $paginator = new PaginationUtils($input->paginationParams());
     echo $paginator->render(
         offset: $fstart,
         pageSize: $MAXSHOW,

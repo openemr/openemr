@@ -33,6 +33,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DocumentSelectInput;
 use OpenEMR\Services\DocumentService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Search\SearchModifier;
@@ -50,13 +51,13 @@ if (!CsrfUtils::verifyFormRequest($request, $session)) {
 // request `pid` would let any logged-in user enumerate another patient's
 // document metadata. Falls back to the session patient when the request
 // omits one. Refuses the search entirely if neither source yields a usable
-// pid. Read input from the bag the method carries, never from cookies.
-$input = $request->getRealMethod() === 'POST' ? $request->request : $request->query;
+// pid.
+$input = DocumentSelectInput::fromRequest($request);
 $sessionPid = $session->get('pid') ?? null;
 $sessionPidInt = (int) ($sessionPid ?? 0);
 $pid = null;
-if ($input->getString('pid') !== '') {
-    $requestedPid = $input->getInt('pid');
+$requestedPid = $input->requestedPid;
+if ($requestedPid !== null) {
     if ($sessionPidInt > 0 && $sessionPidInt === $requestedPid) {
         $pid = $requestedPid;
     } elseif (AclMain::aclCheckCore('patients', 'docs')) {
@@ -79,7 +80,7 @@ if (!empty($patientArray)) {
     $patientName = trim(($patientArray['fname'] ?? '') . ' ' . ($patientArray['lname'] ?? ''));
 }
 $MAX_RECORDS = 25;
-$searchparm = trim($input->getString('searchparm'));
+$searchparm = $input->searchParm;
 $searchResult = [];
 if (!empty($searchparm)) {
     $fuzzySearchName = new StringSearchField("name", [$searchparm], SearchModifier::CONTAINS);
@@ -191,7 +192,7 @@ foreach ($searchResult as $docResult) {
         </form>
     </div>
 
-    <?php if (!$input->has('searchparm')) : ?>
+    <?php if (!$input->searched) : ?>
         <div id="searchstatus"><?php echo htmlspecialchars(xl('Enter your search criteria above'), ENT_NOQUOTES); ?></div>
     <?php elseif (! is_countable($result)) : ?>
         <div id="searchstatus" class="alert alert-danger rounded-0"><?php echo htmlspecialchars(xl('No records found. Please expand your search criteria.'), ENT_NOQUOTES); ?>
