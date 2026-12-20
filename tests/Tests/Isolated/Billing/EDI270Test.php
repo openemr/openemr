@@ -312,6 +312,13 @@ final class EDI270Test extends TestCase
                 self::assertIsString($result);
                 self::assertStringStartsWith('Error:', $result);
             }
+
+            $partner['x12_eligibility_endpoint'] = 'http://127.0.0.1:1/';
+            $GLOBALS['X12info'] = $partner;
+            $result = EDI270::requestEligibility(1, 'ST*270~');
+            self::assertIsString($result);
+            self::assertStringStartsWith('Error:', $result);
+            self::assertStringContainsString('Unable to contact the eligibility service.', $result);
         } finally {
             if ($hadX12Info) {
                 $GLOBALS['X12info'] = $previousX12Info;

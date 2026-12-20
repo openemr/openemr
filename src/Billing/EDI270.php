@@ -843,10 +843,10 @@ HTML;
             return $errorMessage;
         }
         $cryptoGen = ServiceContainer::getCrypto();
-        $rt_password = $cryptoGen->decryptFromDatabase(is_string($X12info['x12_sftp_pass']) ? $X12info['x12_sftp_pass'] : null);
-        $rt_user = $X12info['x12_sftp_login'];
-        $sender_id = $X12info['x12_sender_id'];
-        $receiver_id = $X12info['x12_receiver_id'];
+        $rt_password = $cryptoGen->decryptFromDatabase(is_string($X12info['x12_sftp_pass'] ?? null) ? $X12info['x12_sftp_pass'] : null);
+        $rt_user = is_string($X12info['x12_sftp_login'] ?? null) ? $X12info['x12_sftp_login'] : '';
+        $sender_id = is_string($X12info['x12_sender_id'] ?? null) ? $X12info['x12_sender_id'] : '';
+        $receiver_id = is_string($X12info['x12_receiver_id'] ?? null) ? $X12info['x12_receiver_id'] : '';
         $now_date = date("Y-m-d\TH:i:s\Z");
         $multipart_form = [
             [
