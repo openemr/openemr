@@ -566,15 +566,15 @@ return [
 
         return (new ImmunizationRestController())->getOne($uuid);
     },
-    "GET /api/procedure" => function (HttpRestRequest $request) {
+    "GET /api/procedure" => function (HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return (new ProcedureRestController())->getAll();
+        return (new ProcedureRestController())->getAll($request);
     },
-    "GET /api/procedure/:uuid" => function ($uuid, HttpRestRequest $request) {
+    "GET /api/procedure/:uuid" => function (string $uuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return (new ProcedureRestController())->getOne($uuid);
+        return (new ProcedureRestController())->getOne($uuid, $request);
     },
     "GET /api/drug" => function (HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");

@@ -12,12 +12,15 @@
 namespace OpenEMR\RestControllers;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\ProcedureService;
+use OpenEMR\Services\Search\ISearchField;
+use Psr\Http\Message\ResponseInterface;
 
 class ProcedureRestController
 {
-    private $procedureService;
+    private readonly ProcedureService $procedureService;
 
     public function __construct()
     {
@@ -26,8 +29,6 @@ class ProcedureRestController
 
     /**
      * Fetches a single procedure resource by id.
-     *
-     * @param $uuid- The procedure uuid identifier in string format.
      */
     #[OA\Get(
         path: '/api/procedure/{uuid}',
@@ -49,19 +50,21 @@ class ProcedureRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getOne($uuid)
+    public function getOne(string $uuid, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = $this->procedureService->getOne($uuid);
 
         if (!$processingResult->hasErrors() && count($processingResult->getData()) == 0) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 404);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 404);
         }
 
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 
     /**
      * Returns procedure resources which match an optional search criteria.
+     *
+     * @param array<string, ISearchField|string> $search
      */
     #[OA\Get(
         path: '/api/procedure',
@@ -74,9 +77,9 @@ class ProcedureRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getAll($search = [])
+    public function getAll(HttpRestRequest $request, array $search = []): ResponseInterface
     {
         $processingResult = $this->procedureService->getAll($search);
-        return RestControllerHelper::handleProcessingResult($processingResult, 200, true);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, true);
     }
 }
