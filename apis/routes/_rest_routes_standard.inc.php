@@ -99,29 +99,29 @@ return [
 
         return (new PatientRestController())->getOne($puuid, $request);
     },
-    "GET /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request): array {
+    "GET /api/patient/:puuid/encounter" => function (string $puuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a");
 
-        return (new EncounterRestController())->getAll($puuid);
+        return (new EncounterRestController())->getAll($puuid, $request);
     },
 
-    "POST /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request): array {
+    "POST /api/patient/:puuid/encounter" => function (string $puuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
 
         return (new EncounterRestController())->post($puuid, $data, $request);
     },
 
-    "PUT /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request): array {
+    "PUT /api/patient/:puuid/encounter/:euuid" => function (string $puuid, string $euuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
 
-        return (new EncounterRestController())->put($puuid, $euuid, $data);
+        return (new EncounterRestController())->put($puuid, $euuid, $data, $request);
     },
-    "GET /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request): array {
+    "GET /api/patient/:puuid/encounter/:euuid" => function (string $puuid, string $euuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a");
 
-        return (new EncounterRestController())->getOne($puuid, $euuid);
+        return (new EncounterRestController())->getOne($puuid, $euuid, $request);
     },
     "GET /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request): Response {
         RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");

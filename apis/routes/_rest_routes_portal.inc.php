@@ -22,6 +22,7 @@ use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\AppointmentRestController;
 use OpenEMR\RestControllers\EncounterRestController;
 use OpenEMR\RestControllers\PatientRestController;
+use Psr\Http\Message\ResponseInterface;
 
 // Note that the portal (api) route is only for patient role
 //  (there is a mechanism in place to ensure only patient role can access the portal (api) route)
@@ -29,11 +30,11 @@ return [
     "GET /portal/patient" => function (HttpRestRequest $request) {
         return (new PatientRestController())->getOne($request->getPatientUUIDString(), $request);
     },
-    "GET /portal/patient/encounter" => function (HttpRestRequest $request): array {
-        return (new EncounterRestController())->getAll($request->getPatientUUIDString());
+    "GET /portal/patient/encounter" => function (HttpRestRequest $request): ResponseInterface {
+        return (new EncounterRestController())->getAll($request->getPatientUUIDString(), $request);
     },
-    "GET /portal/patient/encounter/:euuid" => function ($euuid, HttpRestRequest $request): array {
-        return (new EncounterRestController())->getOne($request->getPatientUUIDString(), $euuid);
+    "GET /portal/patient/encounter/:euuid" => function (string $euuid, HttpRestRequest $request): ResponseInterface {
+        return (new EncounterRestController())->getOne($request->getPatientUUIDString(), $euuid, $request);
     },
     "GET /portal/patient/appointment" => function (HttpRestRequest $request) {
         return (new AppointmentRestController())->getAllForPatientByUuid($request->getPatientUUIDString());
