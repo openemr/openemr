@@ -219,28 +219,6 @@ class PhoneNumberService extends BaseService
     }
 
     /**
-     * Format a phone number string for display.
-     *
-     * @param string $phone The phone number to format
-     * @param string $defaultRegion Default region code (default: 'US')
-     * @param bool $strict If true, validates against real area codes
-     * @return string Locale-aware formatted phone number or empty string
-     * @deprecated Use PhoneNumber::tryParse()->formatLocal() instead
-     */
-    public static function formatPhone(string $phone, string $defaultRegion = 'US', bool $strict = false): string
-    {
-        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
-        if ($parsed === null) {
-            return '';
-        }
-        $isValid = $strict ? $parsed->isValid() : $parsed->isPossible();
-        if (!$isValid) {
-            return '';
-        }
-        return $parsed->formatLocal();
-    }
-
-    /**
      * Try to format a phone number, returning original with warning on failure.
      *
      * Use this when you want to display a formatted phone number but need to
@@ -255,7 +233,8 @@ class PhoneNumberService extends BaseService
         if ($phone === '') {
             return '';
         }
-        $formatted = self::formatPhone($phone, $defaultRegion);
+        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
+        $formatted = $parsed?->isPossible() ? $parsed->formatLocal() : '';
         if ($formatted === '') {
             ServiceContainer::getLogger()->warning("Could not format phone number", ['phone' => $phone]);
             return $phone;
@@ -283,27 +262,5 @@ class PhoneNumberService extends BaseService
             return '000^' . $stripped;
         }
         return '000^0000000';
-    }
-
-    /**
-     * Extracts the 10-digit national number from a phone number.
-     *
-     * @param string $phone The phone number to extract digits from
-     * @param string $defaultRegion Default region code (default: 'US')
-     * @param bool $strict If true, validates against real area codes
-     * @return string|null 10-digit national number or null if invalid
-     * @deprecated Use PhoneNumber::tryParse()->getNationalDigits() instead
-     */
-    public static function toNationalDigits(string $phone, string $defaultRegion = 'US', bool $strict = false): ?string
-    {
-        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
-        if ($parsed === null) {
-            return null;
-        }
-        $isValid = $strict ? $parsed->isValid() : $parsed->isPossible();
-        if (!$isValid) {
-            return null;
-        }
-        return $parsed->getNationalDigits();
     }
 }
