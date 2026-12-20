@@ -49,6 +49,7 @@ use OpenEMR\Services\Search\SearchQueryConfig;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return [
     "GET /api/facility" => function (HttpRestRequest $request): ResponseInterface {
@@ -474,23 +475,23 @@ return [
 
         return (new InsuranceRestController())->getAll($request, $searchParams);
     },
-    'GET /api/patient/:puuid/insurance/$swap-insurance' => function ($puuid, HttpRestRequest $request): array {
+    'GET /api/patient/:puuid/insurance/$swap-insurance' => function (string $puuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", 'write');
         if ($request->isPatientRequest()) {
-            $puuid = $request->getPatientUUIDString();
+            $puuid = $request->getPatientUUIDString() ?? throw new AccessDeniedHttpException('Patient request has no bound patient');
         }
         $type = $request->getQueryParam('type');
         $insuranceUuid = $request->getQueryParam('uuid');
 
-        return (new InsuranceRestController())->operationSwapInsurance($puuid, $type, $insuranceUuid);
+        return (new InsuranceRestController())->operationSwapInsurance($puuid, $type, $insuranceUuid, $request);
     },
-    "GET /api/patient/:puuid/insurance/:uuid" => function ($puuid, $uuid, HttpRestRequest $request): array {
+    "GET /api/patient/:puuid/insurance/:uuid" => function (string $puuid, string $uuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
         if ($request->isPatientRequest()) {
-            $puuid = $request->getPatientUUIDString();
+            $puuid = $request->getPatientUUIDString() ?? throw new AccessDeniedHttpException('Patient request has no bound patient');
         }
 
-        return (new InsuranceRestController())->getOne($uuid, $puuid);
+        return (new InsuranceRestController())->getOne($uuid, $puuid, $request);
     },
 
     // Reopening charges is a billing action, so both methods need acct/bill/write
@@ -507,17 +508,17 @@ return [
 
         return (new InsuranceReopenChargesRestController())->reopen($request, $puuid, $insuranceUuid);
     },
-    "PUT /api/patient/:puuid/insurance/:insuranceUuid" => function ($puuid, $insuranceUuid, HttpRestRequest $request): array {
+    "PUT /api/patient/:puuid/insurance/:insuranceUuid" => function (string $puuid, string $insuranceUuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
 
-        return (new InsuranceRestController())->put($puuid, $insuranceUuid, $data);
+        return (new InsuranceRestController())->put($puuid, $insuranceUuid, $data, $request);
     },
-    "POST /api/patient/:puuid/insurance" => function ($puuid, HttpRestRequest $request): array {
+    "POST /api/patient/:puuid/insurance" => function (string $puuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", ['write','addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
 
-        return (new InsuranceRestController())->post($puuid, $data);
+        return (new InsuranceRestController())->post($puuid, $data, $request);
     },
     "POST /api/patient/:pid/message" => function ($pid, HttpRestRequest $request) {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "notes", ['write', 'addonly']);
