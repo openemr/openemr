@@ -37,7 +37,10 @@ final class SpelledNumber
         if (is_int($quantity)) {
             return self::spellWhole($formatter, $quantity);
         }
-        if (!Preg::isMatchStrictGroups('/^\+?(\d{1,3}(?:,\d{3})+|\d+)((?:\.\d*)?)$/', trim($quantity), $parts)) {
+        if (!Preg::isMatchStrictGroups('/^\+?(\d{1,3}(?:,\d{3})+|\d*)((?:\.\d*)?)$/', trim($quantity), $parts)) {
+            return '';
+        }
+        if ($parts[1] === '' && strlen($parts[2]) < 2) {
             return '';
         }
         $whole = ltrim(str_replace(',', '', $parts[1]), '0');
