@@ -3,8 +3,8 @@
 /**
  * SignalWire sendFax() refuses a bad request before it decrypts anything, so
  * the staged upload survives for a retry. Once it has decrypted the upload,
- * it removes the upload and its decrypted copy whether the send succeeds or
- * fails.
+ * it always removes the decrypted copy, and removes the upload unless the
+ * failure left nothing sent to SignalWire.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -35,17 +35,22 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use Psr\Log\NullLogger;
 use ReflectionProperty;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 
 final class SignalWireSendFaxCleanupTest extends TestCase
 {
-    private const CONTENT = "%PDF-1.4\nsignalwire cleanup test\n%%EOF\n";
-
     private string $stageDir = '';
 
-    /** @var list<string> Outbound media files present before the test. */
-    private array $outboundBefore = [];
+    /** A PDF unique to this test, so no other process's temp file matches it. */
+    private string $pdf = '';
+
+    /** What stage() last wrote, which the decrypted copy would hold. */
+    private string $stagedContent = '';
+
+    /** @var list<string> Outbound media files the send under test named. */
+    private array $mediaPaths = [];
 
     public static function setUpBeforeClass(): void
     {
@@ -66,23 +71,21 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         parent::setUp();
         $this->stageDir = sys_get_temp_dir() . '/' . uniqid('signalwire-cleanup-', true);
         (new Filesystem())->mkdir($this->stageDir, 0700);
-        $this->outboundBefore = $this->outboundMediaFiles();
+        $this->pdf = "%PDF-1.4\n" . uniqid('signalwire cleanup test ', true) . "\n%%EOF\n";
+        $this->stagedContent = '';
+        $this->mediaPaths = [];
     }
 
     protected function tearDown(): void
     {
-        // A send leaves its media for SignalWire to fetch; remove what this test staged.
-        (new Filesystem())->remove([
-            $this->stageDir,
-            ...array_diff($this->outboundMediaFiles(), $this->outboundBefore),
-        ]);
+        // A send leaves its media for SignalWire to fetch; remove only what this test's send named.
+        (new Filesystem())->remove([$this->stageDir, ...$this->mediaPaths]);
         parent::tearDown();
     }
 
     public function testSuccessfulSendUsesTheRequestHostAndRemovesTheStagedUpload(): void
     {
-        $staged = $this->stage(self::CONTENT);
-        $plaintextBefore = $this->plaintextTempFiles();
+        $staged = $this->stage($this->pdf);
         $sent = $this->sentRequests();
         $rest = $this->restClient(new Response(201, [], '{"sid":"FX123","status":"queued"}'), $sent);
 
@@ -93,31 +96,21 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         ], $rest);
 
         $this->assertSame('Fax Successfully Sent', $vendor->sendFax());
-        $this->assertCount(1, $sent);
-        $sentRequest = $sent[0]['request'] ?? null;
-        $this->assertInstanceOf(RequestInterface::class, $sentRequest);
-        parse_str((string) $sentRequest->getBody(), $form);
-        $mediaUrl = $form['MediaUrl'] ?? null;
-        $this->assertIsString($mediaUrl);
+        $mediaUrl = $this->mediaUrlSentIn($sent);
         $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
         $this->assertStringStartsWith(
             'https://clinic.example.org' . $webRoot . '/interface/modules/custom_modules/oe-module-faxsms/library/faxMedia.php?',
             $mediaUrl
         );
         $this->assertFileDoesNotExist($staged);
-        $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
-        // Cleanup must leave the media SignalWire has yet to fetch. The
-        // stubbed crypto left the token as JSON that names this send's file.
-        $token = Json::decode(Request::create($mediaUrl)->query->getString('t'));
-        $this->assertIsArray($token);
-        $this->assertIsString($token['f'] ?? null);
-        $this->assertStringEqualsFile($this->outboundDir() . '/' . $token['f'], self::CONTENT);
+        $this->assertDecryptedCopyRemoved();
+        // Cleanup must leave the media SignalWire has yet to fetch.
+        $this->assertStringEqualsFile($this->mediaPathIn($mediaUrl), $this->pdf);
     }
 
     public function testFailedSendRemovesTheStagedUploadAndItsPlaintext(): void
     {
-        $staged = $this->stage(self::CONTENT);
-        $plaintextBefore = $this->plaintextTempFiles();
+        $staged = $this->stage($this->pdf);
         $sent = $this->sentRequests();
         $rest = $this->restClient(new Response(500, [], '{"message":"unavailable"}'), $sent);
 
@@ -128,16 +121,15 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         ], $rest);
 
         $this->assertStringStartsWith('Error: ', $vendor->sendFax());
-        $this->assertCount(1, $sent);
+        $this->mediaPathIn($this->mediaUrlSentIn($sent));
         $this->assertFileDoesNotExist($staged);
-        $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
+        $this->assertDecryptedCopyRemoved();
     }
 
-    public function testFailedMediaPreparationRemovesTheStagedUploadAndItsPlaintext(): void
+    public function testFailedMediaPreparationKeepsTheStagedUploadAndRemovesItsPlaintext(): void
     {
         // SignalWire only sends PDFs, so media preparation refuses this.
-        $staged = $this->stage("plain text, not a PDF\n");
-        $plaintextBefore = $this->plaintextTempFiles();
+        $staged = $this->stage(uniqid('plain text, not a PDF ', true) . "\n");
 
         $vendor = $this->vendor('https://clinic.example.org/', [
             'file' => $staged,
@@ -149,8 +141,9 @@ final class SignalWireSendFaxCleanupTest extends TestCase
             'Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.',
             $vendor->sendFax()
         );
-        $this->assertFileDoesNotExist($staged);
-        $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
+        // Nothing reached SignalWire, so the dialog can resubmit the same upload.
+        $this->assertFileExists($staged);
+        $this->assertDecryptedCopyRemoved();
     }
 
     /**
@@ -175,8 +168,7 @@ final class SignalWireSendFaxCleanupTest extends TestCase
     #[DataProvider('refusedBeforeDecryptingProvider')]
     public function testRefusalBeforeDecryptingKeepsTheStagedUpload(string $uri, string $phone, string $expected): void
     {
-        $staged = $this->stage(self::CONTENT);
-        $plaintextBefore = $this->plaintextTempFiles();
+        $staged = $this->stage($this->pdf);
 
         $vendor = $this->vendor($uri, [
             'file' => $staged,
@@ -186,7 +178,7 @@ final class SignalWireSendFaxCleanupTest extends TestCase
 
         $this->assertSame($expected, $vendor->sendFax());
         // Nothing was decrypted, and the encrypted upload is still there to retry.
-        $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
+        $this->assertDecryptedCopyRemoved();
         $this->assertFileExists($staged);
     }
 
@@ -194,7 +186,30 @@ final class SignalWireSendFaxCleanupTest extends TestCase
     {
         $staged = $this->stageDir . '/letter_0123abcd.pdf';
         file_put_contents($staged, $content);
+        $this->stagedContent = $content;
         return $staged;
+    }
+
+    /**
+     * FaxUploadStaging::decryptStagedToTemp() writes the decrypted copy to a
+     * fax_* temp file. No such file may still hold what this test staged.
+     */
+    private function assertDecryptedCopyRemoved(): void
+    {
+        $fs = new Filesystem();
+        $leftovers = [];
+        foreach (glob(sys_get_temp_dir() . '/fax_*') ?: [] as $path) {
+            try {
+                $content = $fs->readFile($path);
+            } catch (IOException) {
+                // Another process removed or locked it; it isn't this send's copy.
+                continue;
+            }
+            if ($content === $this->stagedContent) {
+                $leftovers[] = $path;
+            }
+        }
+        $this->assertSame([], $leftovers);
     }
 
     /**
@@ -205,6 +220,35 @@ final class SignalWireSendFaxCleanupTest extends TestCase
     private function sentRequests(): \ArrayObject
     {
         return new \ArrayObject();
+    }
+
+    /**
+     * @param \ArrayObject<int, array<array-key, mixed>> $sent
+     */
+    private function mediaUrlSentIn(\ArrayObject $sent): string
+    {
+        $this->assertCount(1, $sent);
+        $sentRequest = $sent[0]['request'] ?? null;
+        $this->assertInstanceOf(RequestInterface::class, $sentRequest);
+        parse_str((string) $sentRequest->getBody(), $form);
+        $mediaUrl = $form['MediaUrl'] ?? null;
+        $this->assertIsString($mediaUrl);
+        return $mediaUrl;
+    }
+
+    /**
+     * The outbound media file a media URL names, recorded for tearDown(). The
+     * stubbed crypto leaves the URL's token as the JSON that names it.
+     */
+    private function mediaPathIn(string $mediaUrl): string
+    {
+        $token = Json::decode(Request::create($mediaUrl)->query->getString('t'));
+        $this->assertIsArray($token);
+        $name = $token['f'] ?? null;
+        $this->assertIsString($name);
+        $path = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/logs_and_misc/fax_outbound/' . $name;
+        $this->mediaPaths[] = $path;
+        return $path;
     }
 
     /**
@@ -243,7 +287,7 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         // Leave the media token unencrypted, so a test can read the file name in it.
         $crypto->method('encryptStandard')->willReturnArgument(0);
 
-        $request =$uri === '' ? new Request([], $params) : Request::create($uri, 'POST', $params);
+        $request = $uri === '' ? new Request([], $params) : Request::create($uri, 'POST', $params);
 
         $this->set($vendor, SignalWireClient::class, 'client', $rest ?? $this->createStub(SignalWireRestClient::class));
         $this->set($vendor, SignalWireClient::class, 'crypto', $crypto);
@@ -259,32 +303,5 @@ final class SignalWireSendFaxCleanupTest extends TestCase
     private function set(object $object, string $declaringClass, string $property, mixed $value): void
     {
         (new ReflectionProperty($declaringClass, $property))->setValue($object, $value);
-    }
-
-    /**
-     * The decrypted copies FaxUploadStaging::decryptStagedToTemp() writes.
-     *
-     * @return list<string>
-     */
-    private function plaintextTempFiles(): array
-    {
-        $files = glob(sys_get_temp_dir() . '/fax_*');
-        return $files === false ? [] : $files;
-    }
-
-    /**
-     * The media files uploadFileForFax() stages for SignalWire to fetch.
-     *
-     * @return list<string>
-     */
-    private function outboundMediaFiles(): array
-    {
-        $files = glob($this->outboundDir() . '/fax_out_*.pdf');
-        return $files === false ? [] : $files;
-    }
-
-    private function outboundDir(): string
-    {
-        return OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/logs_and_misc/fax_outbound';
     }
 }

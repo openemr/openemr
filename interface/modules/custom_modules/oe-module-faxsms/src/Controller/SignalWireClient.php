@@ -243,6 +243,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // Everything after decryption runs inside this try so the finally
         // below removes the plaintext copy on every return path.
         $emailPath = null;
+        $keepStagedUpload = false;
         try {
             // Handle document retrieval, enforcing the document ACLs and patient
             // ownership for the request-supplied id.
@@ -279,6 +280,9 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             // Upload file to accessible URL
             $mediaUrl = $this->uploadFileForFax($file, $mediaBase, $isDocuments !== 0);
             if ($mediaUrl === null) {
+                // Nothing reached SignalWire, and the dialog resubmits the same
+                // upload, so keep the encrypted upload for a retry.
+                $keepStagedUpload = true;
                 return xlt('Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.');
             }
 
@@ -311,7 +315,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             }
         } finally {
             $this->uploadStaging->removeStagedArtifacts(
-                $stagedPath,
+                $keepStagedUpload ? null : $stagedPath,
                 $plainStagePath,
                 $emailPath
             );
