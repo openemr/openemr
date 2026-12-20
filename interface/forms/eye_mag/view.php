@@ -22,6 +22,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 require_once(__DIR__ . "/../../globals.php");
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/FeeSheetHtml.class.php");
@@ -54,15 +55,15 @@ while ($prefs = sqlFetchArray($result)) {
 // Could do ALL preferences this way instead of the modified extract above...
 // mdsupport - user_settings prefix
 $uspfx = "EyeFormSettings_";
-$setting_tabs_left  = prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
-$setting_HPI        = prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
-$setting_PMH        = prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
-$setting_EXT        = prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
-$setting_ANTSEG     = prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
-$setting_RETINA     = prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
-$setting_SDRETINA   = prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
-$setting_NEURO      = prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
-$setting_IMPPLAN    = prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
+$setting_tabs_left  = UserSettingsService::prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
+$setting_HPI        = UserSettingsService::prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
+$setting_PMH        = UserSettingsService::prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
+$setting_EXT        = UserSettingsService::prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
+$setting_ANTSEG     = UserSettingsService::prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
+$setting_RETINA     = UserSettingsService::prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
+$setting_SDRETINA   = UserSettingsService::prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
+$setting_NEURO      = UserSettingsService::prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
+$setting_IMPPLAN    = UserSettingsService::prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
 
 // Verify the requested form exists and belongs to the session's active patient and encounter.
 if ($id > 0) {

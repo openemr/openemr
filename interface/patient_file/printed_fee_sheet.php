@@ -27,6 +27,7 @@ require_once($srcdir . "/appointments.inc.php");
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 
@@ -380,7 +381,7 @@ foreach ($pid_list as $pid) {
         // Get the patient's name and chart number.
         $patdata = getPatientData($pid);
         // Get the referring providers info
-        $referDoc = getUserIDInfo($patdata['ref_providerID']);
+        $referDoc = UserSettingsService::getUserIDInfo($patdata['ref_providerID']);
     }
 
 // This tracks our position in the $SBCODES array.

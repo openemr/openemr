@@ -133,7 +133,7 @@ class AuthHash
         }
     }
 
-    public function passwordHash(&$password): string
+    public function passwordHash(#[\SensitiveParameter] &$password): string
     {
         // Process SHA512HASH algo separately, since uses crypt
         if ($this->algo == "SHA512HASH") {
@@ -185,7 +185,7 @@ class AuthHash
     //  to provide the execution timing debugging feature to allow
     //  tuning of the hashing (can turn the debugging feature on
     //  at Administration->Globals->Security->Debug Hash Verification Time).
-    public static function passwordVerify(&$password, $hash): bool
+    public static function passwordVerify(#[\SensitiveParameter] &$password, $hash): bool
     {
         if (empty($password) || empty($hash)) {
             ServiceContainer::getLogger()->error("Call to passwordVerify is missing password or hash");

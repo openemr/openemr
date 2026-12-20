@@ -1,11 +1,6 @@
 <?php
 
 /**
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
@@ -88,8 +83,7 @@ class Immunizations
         $dobPlus2Years = date('Y-m-d 00:00:00', strtotime('+2 year', strtotime((string) $patient->dob)));
         return Helper::checkMed(Medication::HEP_B_VAC, $patient, $patient->dob, $dobPlus2Years, $options) ||
             Helper::checkDiagResolved(Diagnosis::HEP_B, $patient, $patient->dob, $endDate) &&
-            !( Helper::checkAllergy(Allergy::HEP_B_VAC, $patient, $patient->dob, $endDate) ||
-               Helper::checkAllergy(Allergy::BAKERS_YEAST, $patient, $patient->dob, $endDate) );
+            (!Helper::checkAllergy(Allergy::HEP_B_VAC, $patient, $patient->dob, $endDate) && !Helper::checkAllergy(Allergy::BAKERS_YEAST, $patient, $patient->dob, $endDate));
     }
 
     public static function checkVzv(CqmPatient $patient, $beginDate, $endDate): bool

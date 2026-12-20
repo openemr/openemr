@@ -16,6 +16,7 @@ require_once(__DIR__ . "/../../../library/patient_tracker.inc.php");
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\FormService;
 
 /**
  * Returns form_id of an existing attendance form for group encounter (if one already exists);
@@ -114,7 +115,7 @@ function insert_patient_encounter($pid, $gid, $group_encounter_date, $participan
 
     global $userauthorized;
 
-    addForm($enc_id, "New Patient Encounter", $form_id, "newpatient", $pid, $userauthorized, $group_encounter_date, '', '', null);
+    (new FormService())->addForm($enc_id, "New Patient Encounter", $form_id, "newpatient", $pid, $userauthorized, $group_encounter_date, '', '', null);
 
     return $enc_id;
 }

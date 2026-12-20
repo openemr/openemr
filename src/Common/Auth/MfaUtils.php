@@ -129,7 +129,7 @@ class MfaUtils
      * @return bool
      * @throws \Exception
      */
-    public function check($token, $type)
+    public function check(#[\SensitiveParameter] $token, $type)
     {
         return match ($type) {
             'TOTP' => $this->checkTOTP($token),
@@ -175,7 +175,7 @@ class MfaUtils
      * @param $token - token that sent in the request
      * Check code from TOTP application or device
      */
-    private function checkTOTP($token): bool
+    private function checkTOTP(#[\SensitiveParameter] $token): bool
     {
         // Refuse further attempts if this user or IP has already
         // exceeded the standard lockout threshold on MFA challenges.
@@ -374,7 +374,7 @@ class MfaUtils
      * @return bool
      * @throws \Exception
      */
-    private function validateToken($token, $type)
+    private function validateToken(#[\SensitiveParameter] $token, $type)
     {
         return match ($type) {
             'TOTP' => strlen((string) $token) === self::TOTP_TOKEN_LENGTH && is_numeric($token),
