@@ -8,6 +8,8 @@
  * in an open transaction with autocommit off. Another connection never saw
  * the row, and it was lost when the request ended.
  *
+ * A job that gets no tasks is saved as failed, not left as processing.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    David Eschelbacher <psoas@tampabay.rr.com>
@@ -28,10 +30,14 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\EhiExporter\Models\EhiExportJob;
 use OpenEMR\Modules\EhiExporter\Models\EhiExportJobTask;
+use OpenEMR\Modules\EhiExporter\Services\EhiExporter;
 use OpenEMR\Modules\EhiExporter\Services\EhiExportJobService;
 use OpenEMR\Modules\EhiExporter\Services\EhiExportJobTaskService;
 use OpenEMR\Services\Utils\SQLUpgradeService;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
 
 final class EhiExportInsertCommitTest extends TestCase
 {
@@ -105,29 +111,32 @@ final class EhiExportInsertCommitTest extends TestCase
         );
     }
 
+    public function testJobThatGetsNoTasksIsSavedAsFailed(): void
+    {
+        // With no patients (an empty patient_data table) no task is created.
+        // createExportPatientPopulationJob() returns such a job without
+        // updating it, so createJobForRequest() has to save the failure.
+        $exporter = new EhiExporter('', new Environment(new ArrayLoader()));
+        $createJob = new ReflectionMethod(EhiExporter::class, 'createJobForRequest');
+        $patientPids = [];
+        $job = $this->asUser(static fn(): mixed => $createJob->invokeArgs($exporter, [&$patientPids, false, 500]));
+        $this->assertInstanceOf(EhiExportJob::class, $job);
+        $jobId = $job->getId();
+        $this->assertIsInt($jobId);
+        $this->jobIds[] = $jobId;
+
+        $this->assertSame(
+            'failed',
+            $this->other->fetchOne('SELECT `status` FROM `ehi_export_job` WHERE `ehi_export_job_id` = ?', [$jobId]),
+        );
+    }
+
     /**
      * @return int the new job's id
      */
     private function insertJob(): int
     {
-        $userId = QueryUtils::fetchSingleValue('SELECT MIN(`id`) AS `id` FROM `users`', 'id');
-        $this->assertIsNumeric($userId);
-
-        // The constructor reads the user from the session, which the tests
-        // share: restore whatever was there before.
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $hadAuthUserId = $session->has('authUserID');
-        $priorAuthUserId = $session->get('authUserID');
-        $session->set('authUserID', (int) $userId);
-        try {
-            $job = new EhiExportJob();
-        } finally {
-            if ($hadAuthUserId) {
-                $session->set('authUserID', $priorAuthUserId);
-            } else {
-                $session->remove('authUserID');
-            }
-        }
+        $job = $this->asUser(static fn(): EhiExportJob => new EhiExportJob());
         $job->uuid = random_bytes(16);
         $job->include_patient_documents = false;
         $job->setDocumentLimitSize(1024);
@@ -138,6 +147,34 @@ final class EhiExportInsertCommitTest extends TestCase
         $this->assertIsInt($jobId);
         $this->jobIds[] = $jobId;
         return $jobId;
+    }
+
+    /**
+     * Runs $action with a user in the session, as EhiExportJob's constructor
+     * reads it. The tests share the session: restore whatever was there before.
+     *
+     * @template T
+     * @param callable(): T $action
+     * @return T
+     */
+    private function asUser(callable $action): mixed
+    {
+        $userId = QueryUtils::fetchSingleValue('SELECT MIN(`id`) AS `id` FROM `users`', 'id');
+        $this->assertIsNumeric($userId);
+
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $hadAuthUserId = $session->has('authUserID');
+        $priorAuthUserId = $session->get('authUserID');
+        $session->set('authUserID', (int) $userId);
+        try {
+            return $action();
+        } finally {
+            if ($hadAuthUserId) {
+                $session->set('authUserID', $priorAuthUserId);
+            } else {
+                $session->remove('authUserID');
+            }
+        }
     }
 
     private function countFromOtherConnection(string $sql, int $id): int

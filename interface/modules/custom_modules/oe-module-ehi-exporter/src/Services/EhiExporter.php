@@ -213,6 +213,7 @@ class EhiExporter
         $jobTasks = $this->createExportTasksFromJob($job);
         if (empty($jobTasks)) {
             $job->setStatus("failed"); // no tasks to process, we mark as failed.
+            $this->jobService->update($job);
         } else {
             foreach ($jobTasks as $jobTask) {
                 $job->addJobTask($jobTask);
