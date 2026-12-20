@@ -35,7 +35,7 @@ slice that matters:
 For humans this is a slight cost — no single-scroll read — so to read the whole architecture
 in order: this hub → [layers](layers.md) → [subsystems](subsystems.md) →
 [interface-and-forms](interface-and-forms.md) → [api](api.md) → [migration](migration.md) →
-[front-controller](front-controller.md) → [multi-site](multi-site.md) → [tech-stack](tech-stack.md) →
+[front-controller](front-controller.md) → [multi-site preservation proposal](multi-site-preservation-proposal.md) → [multi-site](multi-site.md) → [tech-stack](tech-stack.md) →
 [portal](portal.md) → [compliance](compliance.md) → [enforcement](enforcement.md).
 Keep each document honest against the code it describes; a split that drifts is worse than a
 monolith.
@@ -136,7 +136,7 @@ migration.
 | A REST/FHIR endpoint, or reusing one instead of reimplementing | [api.md](api.md) |
 | Modernizing legacy code; deprecating/retiring a function | [migration.md](migration.md) |
 | Routing / the `public/index.php` front controller | [front-controller.md](front-controller.md) |
-| Multi-site, tenants, `sites/<id>`, `sqlconf.php`, hub admin, DB secrets | [multi-site.md](multi-site.md) |
+| Multi-site, tenants, `sites/<id>`, `sqlconf.php`, hub admin, DB secrets | [multi-site.md](multi-site.md) (tech); [multi-site-preservation-proposal.md](multi-site-preservation-proposal.md) (decision) |
 | Choosing or retiring a library/runtime; version questions | [tech-stack.md](tech-stack.md) |
 | Anything in the patient portal | [portal.md](portal.md) |
 | Compliance-governed output (C-CDA, FHIR, QRDA, Direct), code systems/OIDs, API app approval | [compliance.md](compliance.md) |
@@ -282,7 +282,7 @@ When in doubt, read working code rather than this document:
 | Centralized query surface | `src/Common/Database/QueryUtils.php` |
 | Twig environment + extensions | `src/Common/Twig/TwigContainer.php` |
 | Whole-app front controller (direction) | `public/index.php` + `bootstrap.php` + `src/BC/FallbackRouter.php` (PR #9943) |
-| Multi-site / tenant isolation (proposal) | [multi-site.md](multi-site.md); `DatabaseConnectionOptions`, `Installer::write_configuration_file()`, `config/env.php` `OPENEMR_SITE` |
+| Multi-site / tenant isolation (proposal) | [multi-site-preservation-proposal.md](multi-site-preservation-proposal.md); [multi-site.md](multi-site.md); `DatabaseConnectionOptions`, `config/env.php` `OPENEMR_SITE` |
 | REST front controller (API doorway) | `apis/dispatch.php` + `_rest_routes.inc.php` + `src/Common/Http/HttpRestRouteHandler.php` |
 | Typed config access | `src/Core/OEGlobalsBag.php` |
 | Core↔module event seam | `src/Events/Core/` (e.g. `StyleFilterEvent`, `TwigEnvironmentEvent`) |

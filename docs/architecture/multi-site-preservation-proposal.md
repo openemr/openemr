@@ -1,0 +1,224 @@
+# Formal proposal: Preserve multi-site architecture (with modernization)
+
+| Field | Value |
+|---|---|
+| **Document type** | Architecture decision proposal (Phase 0) |
+| **Status** | Proposed — awaiting maintainer ratification |
+| **PR** | [#15980](https://github.com/openemr/openemr/pull/15980) |
+| **Technical companion** | [multi-site.md](multi-site.md) (full principles, DI analysis, phase detail) |
+| **Related** | [#11387](https://github.com/openemr/openemr/issues/11387), [#15359](https://github.com/openemr/openemr/issues/15359), [#14359](https://github.com/openemr/openemr/pull/14359), [#15423](https://github.com/openemr/openemr/issues/15423), [#11370](https://github.com/openemr/openemr/issues/11370) |
+| **Community** | [Saving Multi-Site from deprecation](https://community.open-emr.org/t/saving-multi-site-from-deprecation/27299) |
+| **Runtime impact of this docs set** | **None** — documentation and direction only |
+
+---
+
+## 1. Decision requested
+
+Maintainers are asked to **accept or reject** the following strategy:
+
+1. **Do not deprecate multi-site** solely because of the front controller or DI migration.
+2. **Do not freeze multi-site as-is** (clear-text passwords, unauthenticated hub when enabled, silent `default` fallbacks, process-wide `OPENEMR_SITE`).
+3. **Preserve tenant-isolation outcomes** (separate clinical data, documents, keys, and DB identity per site) via a **strangler modernization** program.
+4. **Sequence work** as: shared fail-closed site resolver + two-site tests → credentials out of `sqlconf.php` + env guards → authenticated hub → optional later single-DB ADR.
+5. **Align DI** with [`config/README.md`](../../config/README.md): constructor injection; no globals/locators inside container services; tenant bound **after** bootstrap, into the Firehed graph.
+
+A “yes” ratifies [multi-site.md](multi-site.md) as the living technical architecture note. A “no” should state the preferred alternative (e.g. deprecate on a timeline, container-per-site only, or a different phase order).
+
+---
+
+## 2. Executive summary
+
+OpenEMR multi-site lets many practices share **one code tree** and **one upgrade/patch cadence**, each with `sites/<id>/`, its own database, documents, and crypto material. That operational model is still used in production. Replacing it with **one container (or install) per clinic** can improve process isolation but **multiplies** ops cost for small multi-clinic hosts.
+
+Modernization (front controller, Firehed PSR-11 container, less global state) exposed real multi-site defects. The critical defect is **not** that `FallbackRouter` cannot route multi-site traffic. It is that **new DI code picks the site from process environment `OPENEMR_SITE` (default `default`)** while **legacy code picks the site from the request/session**. New and old code can therefore touch **different tenants** in one request.
+
+**Preservation strategy:** keep multi-site as a supported architecture; fix the seams; harden security; prove behavior with tests; defer single-database multi-tenancy.
+
+---
+
+## 3. Problem statement (why “save” is not “keep forever unchanged”)
+
+### 3.1 What multi-site delivers today
+
+- One application install, many `sites/<site_id>/` trees.
+- Per-site DB config (`sqlconf.php`), documents, OAuth/crypto keys.
+- Hub entry for listing sites (`admin.php`, off by default).
+- Setup/clone gated by source flags in `setup.php`.
+
+### 3.2 Why deprecation is being discussed
+
+- Perceived conflict with front controller / containers.
+- Maintenance cost and shared-process security limits.
+- Fragile site selection and historical wrong-site bugs (e.g. background services, [#14359](https://github.com/openemr/openemr/pull/14359)).
+- Incomplete DI integration (`config/README.md`: container not fully integrated).
+
+### 3.3 Correct diagnosis
+
+| Claim | Assessment |
+|---|---|
+| “Front controller cannot support multi-site” | **Overstated.** FC routes URL → file; legacy bootstrap can still select site. |
+| “DI / `OPENEMR_SITE` disagrees with request site” | **Accurate.** Primary FC-era hazard. |
+| “Shared PHP is weaker isolation than one container per site” | **Accurate.** Must be stated honestly. |
+| “Silent fallback to `default` is dangerous” | **Accurate.** Fail closed. |
+| “Clear-text passwords in `sqlconf.php` are unacceptable long-term” | **Accurate.** |
+| “Unauthenticated `admin.php` when enabled is unacceptable” | **Accurate.** |
+
+### 3.4 Cost of pure deprecation
+
+Deprecation does not delete work; it **moves** multi-clinic operations onto separate installs/containers and onto operators least able to absorb duplicated upgrades, backups, and patching—unless the project also ships a first-class multi-tenant replacement (it has not).
+
+**Telemetry ([#11370](https://github.com/openemr/openemr/issues/11370))** should inform any deprecation decision; usage is still poorly quantified.
+
+---
+
+## 4. Strategy: preserve outcomes, modernize mechanisms
+
+### 4.1 Outcomes to preserve
+
+- Distinct **tenant** identity per clinic (today: site id + directory + database).
+- Isolated **clinical data**, **documents**, and **key material** per tenant.
+- **One code tree** upgrade/patch for all tenants on that install.
+- Ability to run **many tenants** without one container per clinic (optional ops model, not the only model).
+
+### 4.2 Mechanisms that must change
+
+- **One shared site/tenant resolver** for web, API, portal, CLI, containers (converge `globals.php`, `SiteSetupListener`, `OPENEMR_SITE`).
+- **Fail closed** — no unsafe `?? 'default'` on multi-site.
+- **Bind resolved tenant into the Firehed container** before site-scoped services open DB or files (`DatabaseConnectionOptions`, Flysystem `Manager`, etc.).
+- **Passwords out of `sqlconf.php`**; socket **or** TCP/RDS; **per-site** secrets; DB user per site as ops practice; guard global env DB settings ([#15423](https://github.com/openemr/openemr/issues/15423)).
+- **Required `--site`** (or equivalent) for CLI/cron when multiple sites exist.
+- **Authenticated hub** on `default` (replace unauthenticated enabled `admin.php`).
+- **Two-site automated tests**, including front-controller paths.
+- New services: **constructor DI only** per [`config/README.md`](../../config/README.md).
+
+### 4.3 Mechanisms that stay (until a later ADR)
+
+- **One database per tenant** as the supported isolation mechanism.
+- **Per-tenant document/key roots** under site storage (or Flysystem with tenant prefix).
+- Single-site installs remain the simple default.
+
+### 4.4 Explicit non-goals (this program)
+
+- Porting product-fork admin UIs into core as-is.
+- Big-bang rewrite of all of `setup.php` in one PR.
+- Claiming multi-site equals container-grade isolation.
+- Implementing single-DB multi-tenant before resolver + tests land.
+
+---
+
+## 5. Target architecture (one page)
+
+```
+Request or CLI argv
+        │
+        ▼
+bootstrap.php          # Firehed container; NO DB, NO session, NO site yet
+        │
+        ▼
+TenantResolver         # ONE implementation; fail closed on multi-site
+        │
+        ├─ bind TenantContext into container (site-scoped DB, FS, …)
+        ├─ align OE_SITE_DIR / session for legacy
+        │
+        ├─ modern routes / controllers (constructor DI)
+        │
+        └─ FallbackRouter → legacy script (same tenant, no re-pick)
+```
+
+**DI worlds today that must stop disagreeing:**
+
+1. Firehed + `OPENEMR_SITE` env  
+2. Legacy `globals.php` + request/session  
+3. `ServiceContainer` + `OE_SITE_DIR`  
+
+Detail: [multi-site.md §5](multi-site.md) and [config/README.md](../../config/README.md).
+
+**Front controller:** preferred new web doorway; **not** the enemy of multi-site.  
+**Hub:** authenticated, `default` tenant only, ops-gated provisioning.
+
+---
+
+## 6. Delivery roadmap (strangler)
+
+| Phase | Deliverable | Why this order |
+|---|---|---|
+| **0** | This proposal + [multi-site.md](multi-site.md) | Direction without runtime risk |
+| **1** | Shared fail-closed site resolver; bind into DI | Fixes split brain; valuable even if multi-site later deprecated |
+| **2** | Automated tests ≥2 sites (incl. FC) | Prevents regressions; proves FC compatibility |
+| **3** | Credentials out of `sqlconf.php`; per-site env; installer; #15423-class guards | Security |
+| **4** | Authenticated hub; retire unauthenticated admin surface | Security / ops UX |
+| **5** | `TenantContext` in new services | Clean DI adoption |
+| **6** | Optional single-DB multi-tenant **ADR only after 1–2** | Do not sneak-rename multi-site |
+
+**Suggested ownership (non-binding):** resolver/tests with FC/Docker maintainers; credentials + hub with multi-site stakeholders. A feature with no owners will still fail.
+
+**Validation expectation:** prove on **Docker (maintainer/CI parity)** and **local multi-site web + DB** (socket and/or TCP) for implementation phases—not docs-only.
+
+---
+
+## 7. Security and compliance posture
+
+- Acknowledge **shared process** risk; recommend separate instances when hard isolation is required.
+- Mitigate multi-site with: least-privilege DB users, secret hygiene, fail-closed resolution, hub auth, tenant-scoped keys/documents.
+- ONC/FHIR obligations remain **per tenant** API/trust root; multi-site does not weaken certification surfaces by design.
+- Backups of `sites/` must stop being equivalent to a password dump once Phase 3 lands.
+
+---
+
+## 8. Principles (ratification checklist)
+
+Maintainers ratifying this proposal accept:
+
+| ID | Principle |
+|---|---|
+| P1 | Isolation outcomes are required; mechanisms may evolve |
+| P2 | Fail-closed tenant resolution; one shared resolver |
+| P3 | Hub is `default` only; authenticated |
+| P4 | Provisioning is ops-gated (not clinic UI toggle / permanent source edit) |
+| P5 | No DB passwords in site PHP config; per-site secrets; TCP and socket |
+| P6 | Socket XOR host+port |
+| P7 | New surfaces prefer `public/index.php`; FC routes, resolver selects tenant |
+| P8 | Per-tenant trust roots until a deliberate shared-store design |
+| P9 | Single-DB multi-tenant only via later ADR after resolver+tests |
+| P10 | Multi-site CLI/cron requires explicit `--site` (or equivalent) |
+| P11 | Container services follow `config/README.md` constructor DI |
+
+Full text: [multi-site.md §4](multi-site.md).
+
+---
+
+## 9. Asks of the community and maintainers
+
+**Maintainers**
+
+- [ ] Accept / reject / amend this strategy (comment on [#15980](https://github.com/openemr/openemr/pull/15980)).
+- [ ] Confirm phase order (resolver + tests first).
+- [ ] Confirm DI diagnosis (`OPENEMR_SITE` vs request) vs FC routing.
+- [ ] Name owners or willing co-owners for Phases 1–4.
+- [ ] Defer deprecation until telemetry and/or Phase 1 attempt completes or explicitly fails.
+
+**Operators / implementers**
+
+- [ ] Report multi-site usage on [#11387](https://github.com/openemr/openemr/issues/11387) or the [forum thread](https://community.open-emr.org/t/saving-multi-site-from-deprecation/27299) (site count, version, bare metal vs containers).
+- [ ] Volunteer test capacity for two-site FC scenarios.
+
+---
+
+## 10. Recommendation
+
+**Adopt the preservation strategy:** keep multi-site as a first-class architecture, modernize it through the strangler phases above, and treat “deprecate because of the front controller” as a misdiagnosis. Document the technical standard in [multi-site.md](multi-site.md); use **this** document as the decision record.
+
+If rejected, record the alternative path and sunset timeline in #11387 so operators can plan.
+
+---
+
+## 11. Document control
+
+| Version | Date | Notes |
+|---|---|---|
+| 0.1 | 2026-12-07 | Initial architecture note in #15980 |
+| 0.2 | 2026-12-19 | Community feedback (Padgett et al.): DI diagnosis, phase order, CLI `--site` |
+| 0.3 | 2026-12-20 | DI architecture analysis (§5 of multi-site.md); `config/README.md` cross-link |
+| 0.4 | 2026-12-20 | This formal decision proposal |
+
+*When ratified, update Status to “Accepted”, link the accepting comment or issue decision, and keep [multi-site.md](multi-site.md) as the living engineering guide.*

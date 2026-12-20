@@ -2,12 +2,17 @@
 
 Part of the [OpenEMR architecture docs](README.md).
 
-> **Status: proposed, not yet ratified.** This document is a formal proposal to
-> *preserve tenant-isolation outcomes* that multi-site already delivers, while making
-> multi-site safe with the DI container and front controller, secret-free on-disk DB config,
-> and a possible future single-database multi-tenant path. Treat the **principles** as the
-> durable part; concrete class and route names are illustrative until maintainers adopt the
-> work.
+> **Status: proposed, not yet ratified.** This document is the **technical architecture
+> companion** to the decision proposal
+> [multi-site-preservation-proposal.md](multi-site-preservation-proposal.md).
+> It details how to *preserve tenant-isolation outcomes* while making multi-site safe with
+> the DI container and front controller, secret-free on-disk DB config, and a possible
+> future single-database multi-tenant path. Treat the **principles** as the durable part;
+> concrete class and route names are illustrative until maintainers adopt the work.
+>
+> **Start here for ratification:** [multi-site-preservation-proposal.md](multi-site-preservation-proposal.md)
+> (decision requested, executive summary, roadmap, checklist). **Stay here for engineering
+> depth** (DI analysis, failure modes, phase mechanics).
 >
 > **Audience:** OpenEMR core maintainers and contributors. This is a **docs / architecture**
 > proposal (Phase 0). It does not change runtime behavior by itself.
