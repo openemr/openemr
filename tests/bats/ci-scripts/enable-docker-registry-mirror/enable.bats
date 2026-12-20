@@ -85,27 +85,30 @@ teardown() {
 
 @test "invalid daemon.json -> exit 1, file untouched, no restart" {
     printf '%s\n' '{not json' > "${DAEMON_JSON}"
+    cp "${DAEMON_JSON}" "${CWD}/daemon.json.orig"
     run bash "${ENABLE_DOCKER_REGISTRY_MIRROR_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ "${output}" == *"::error::"*"is not a single JSON object"* ]]
-    [[ "$(< "${DAEMON_JSON}")" == '{not json' ]]
+    cmp "${CWD}/daemon.json.orig" "${DAEMON_JSON}"
     [[ ! -e "${CWD}/systemctl.log" ]]
 }
 
 @test "several JSON documents -> exit 1, file untouched, no restart" {
     printf '%s\n' '{}{}' > "${DAEMON_JSON}"
+    cp "${DAEMON_JSON}" "${CWD}/daemon.json.orig"
     run bash "${ENABLE_DOCKER_REGISTRY_MIRROR_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ "${output}" == *"is not a single JSON object"* ]]
-    [[ "$(< "${DAEMON_JSON}")" == '{}{}' ]]
+    cmp "${CWD}/daemon.json.orig" "${DAEMON_JSON}"
     [[ ! -e "${CWD}/systemctl.log" ]]
 }
 
 @test "JSON that is not an object -> exit 1, file untouched, no restart" {
     printf '%s\n' '[]' > "${DAEMON_JSON}"
+    cp "${DAEMON_JSON}" "${CWD}/daemon.json.orig"
     run bash "${ENABLE_DOCKER_REGISTRY_MIRROR_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "$(< "${DAEMON_JSON}")" == '[]' ]]
+    cmp "${CWD}/daemon.json.orig" "${DAEMON_JSON}"
     [[ ! -e "${CWD}/systemctl.log" ]]
 }
 
