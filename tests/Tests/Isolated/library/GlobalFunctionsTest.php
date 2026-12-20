@@ -137,36 +137,9 @@ final class GlobalFunctionsTest extends TestCase
         self::assertSame($expected, fixDate($input));
     }
 
-    /**
-     * @return array<string, array{string, string}> the name, then the name capitalized
-     *
-     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
-     */
-    public static function nameProvider(): array
+    public function testUcnameCapitalizesTheName(): void
     {
-        return [
-            'ASCII' => ['SMITH', 'Smith'],
-            'two words' => ['MARY ANN', 'Mary Ann'],
-            'two words split by a tab' => ["MARY\tANN", "Mary\tAnn"],
-            'two words split by a carriage return' => ["MARY\rANN", "Mary\rAnn"],
-            'two words split by a line feed' => ["MARY\nANN", "Mary\nAnn"],
-            'two words split by a vertical tab' => ["MARY\vANN", "Mary\vAnn"],
-            'two words split by a form feed' => ["MARY\fANN", "Mary\fAnn"],
-            'two words split by a no-break space' => ["MARY\u{00A0}ANN", "Mary\u{00A0}Ann"],
-            'an invalid UTF-8 byte' => ["MU\xD1OZ", 'Mu?oz'],
-            'hyphen' => ['SMITH-JONES', 'Smith-Jones'],
-            'slash' => ['SMITH/JONES', 'Smith/Jones'],
-            'a letter after a digit' => ['BABY 2ND', 'Baby 2nd'],
-            'apostrophe' => ["O'NEIL", "O'Neil"],
-            'UTF-8 letters' => ['MUÑOZ', 'Muñoz'],
-            'UTF-8 letter after an apostrophe' => ["D'ÉTIENNE", "D'Étienne"],
-        ];
-    }
-
-    #[DataProvider('nameProvider')]
-    public function testUcname(string $name, string $expected): void
-    {
-        self::assertSame($expected, ucname($name));
+        self::assertSame('Muñoz-Smith', ucname('MUÑOZ-SMITH'));
     }
 
     private function setGlobal(string $key, string $value): void

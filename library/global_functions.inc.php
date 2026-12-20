@@ -17,11 +17,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use Composer\Pcre\Preg;
 use OpenEMR\Billing\Statement\StatementPortal;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\NameCase;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 
@@ -768,19 +768,14 @@ function trimPost(string $key): string
 }
 
 /**
- * Properly capitalize a UTF-8 name, starting a word after whitespace, a hyphen, an apostrophe or a slash.
+ * Properly capitalize a UTF-8 name; see NameCase::capitalize().
  *
  * @param string $string The name to capitalize
  * @return string The properly capitalized name
  */
 function ucname($string): string
 {
-    // mb_strtolower() replaces invalid UTF-8 with ?, so the /u pattern below always gets valid input.
-    return Preg::replaceCallbackStrictGroups(
-        '~(?:^|(?<=[\s\p{Z}\-\'/]))\p{Ll}~u',
-        static fn(array $letter): string => mb_convert_case($letter[0], MB_CASE_TITLE, 'UTF-8'),
-        mb_strtolower((string) $string, 'UTF-8'),
-    );
+    return NameCase::capitalize((string) $string);
 }
 
 // Helper function to generate an image URL that defeats browser/proxy caching when needed.
