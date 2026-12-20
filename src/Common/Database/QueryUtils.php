@@ -539,7 +539,7 @@ class QueryUtils
             throw $e;
         }
         if ($database->CompleteTrans() !== true) {
-            throw new \RuntimeException('The transaction was rolled back after a database error');
+            throw new \RuntimeException('The transaction could not be completed; its outcome may be unknown');
         }
         return $return;
     }

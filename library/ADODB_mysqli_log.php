@@ -16,6 +16,31 @@ use OpenEMR\Core\OEGlobalsBag;
 
 class ADODB_mysqli_log extends ADODB_mysqli
 {
+    private bool $commitFailed = false;
+    private bool $completingTransaction = false;
+
+    /**
+     * @param mixed $autoComplete Matches the untyped ADODB method.
+     * @return bool
+     */
+    public function CompleteTrans($autoComplete = true)
+    {
+        // The mysqli driver's CommitTrans() returns true even when COMMIT fails.
+        $this->completingTransaction = true;
+        try {
+            $completed = parent::CompleteTrans($autoComplete);
+            if ($this->commitFailed) {
+                $this->_transOK = false;
+                return false;
+            }
+
+            return $completed === true;
+        } finally {
+            $this->completingTransaction = false;
+            $this->commitFailed = false;
+        }
+    }
+
     /**
      * ADODB Execute function wrapper to ensure proper auditing in OpenEMR.
      *
@@ -26,6 +51,9 @@ class ADODB_mysqli_log extends ADODB_mysqli
     public function Execute($sql, $inputarr = false, $insertNeedReturn = false)
     {
         $retval = parent::Execute($sql, $inputarr);
+        if ($this->completingTransaction && $retval === false && $sql === 'COMMIT') {
+            $this->commitFailed = true;
+        }
         if ($retval === false) {
             $outcome = false;
             // Stash the error into last_mysql_error so it doesn't get clobbered when
