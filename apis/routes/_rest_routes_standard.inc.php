@@ -557,15 +557,15 @@ return [
 
         return (new MessageRestController())->delete($pid, $mid);
     },
-    "GET /api/immunization" => function (HttpRestRequest $request) {
+    "GET /api/immunization" => function (HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return (new ImmunizationRestController())->getAll($request->query->all());
+        return (new ImmunizationRestController())->getAll($request, $request->query->all());
     },
-    "GET /api/immunization/:uuid" => function ($uuid, HttpRestRequest $request) {
+    "GET /api/immunization/:uuid" => function (string $uuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return (new ImmunizationRestController())->getOne($uuid);
+        return (new ImmunizationRestController())->getOne($uuid, $request);
     },
     "GET /api/procedure" => function (HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");

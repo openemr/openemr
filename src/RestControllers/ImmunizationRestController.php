@@ -11,12 +11,14 @@
 namespace OpenEMR\RestControllers;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\ImmunizationService;
+use Psr\Http\Message\ResponseInterface;
 
 class ImmunizationRestController
 {
-    private $immunizationService;
+    private readonly ImmunizationService $immunizationService;
 
     /**
      * White list of immunization search fields
@@ -30,8 +32,6 @@ class ImmunizationRestController
 
     /**
      * Fetches a single immunization resource by id.
-     *
-     * @param $uuid- The immunization uuid identifier in string format.
      */
     #[OA\Get(
         path: '/api/immunization/{uuid}',
@@ -54,19 +54,21 @@ class ImmunizationRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getOne($uuid)
+    public function getOne(string $uuid, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = $this->immunizationService->getOne($uuid);
 
         if (!$processingResult->hasErrors() && count($processingResult->getData()) == 0) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 404);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 404);
         }
 
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 
     /**
      * Returns immunization resources which match an optional search criteria.
+     *
+     * @param array<string, mixed> $search
      */
     #[OA\Get(
         path: '/api/immunization',
@@ -277,10 +279,16 @@ class ImmunizationRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getAll($search = [])
+    public function getAll(HttpRestRequest $request, array $search = []): ResponseInterface
     {
-        $validSearchFields = $this->immunizationService->filterData($search, self::WHITELISTED_FIELDS);
+        // Drop array-valued query parameters (e.g. `?field[]=x`): the service matches strings only.
+        $validSearchFields = [];
+        foreach ($this->immunizationService->filterData($search, self::WHITELISTED_FIELDS) as $field => $value) {
+            if (is_string($field) && is_string($value)) {
+                $validSearchFields[$field] = $value;
+            }
+        }
         $processingResult = $this->immunizationService->getAll($validSearchFields);
-        return RestControllerHelper::handleProcessingResult($processingResult, 200, true);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, true);
     }
 }
