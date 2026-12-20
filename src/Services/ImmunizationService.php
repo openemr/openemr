@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ImmunizationService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -31,9 +29,6 @@ class ImmunizationService extends BaseService
     private const PATIENT_TABLE = "patient_data";
     private readonly ImmunizationValidator $immunizationValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::IMMUNIZATION_TABLE);
@@ -236,6 +231,7 @@ class ImmunizationService extends BaseService
 
     /**
      * Returns a single immunization record by id.
+     *
      * @param $uuid - The immunization uuid identifier in string format.
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data

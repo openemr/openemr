@@ -1,21 +1,11 @@
 <?php
 
-/* Copyright (C) 2014 Kevin Yeh <kevin.y@integralemr.com>
+/** Copyright (C) 2014 Kevin Yeh <kevin.y@integralemr.com>
  *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Kevin Yeh <kevin.y@integralemr.com>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Kevin Yeh <kevin.y@integralemr.com>
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 function find_or_create_constant($constant)
@@ -43,8 +33,7 @@ function find_or_create_constant($constant)
         }
         if ($row_count == 0) {
             $sqlInsert = " INSERT INTO lang_constants (constant_name) VALUES (?)";
-            $new_index = sqlInsert($sqlInsert, [$constant]);
-            return $new_index;
+            return sqlInsert($sqlInsert, [$constant]);
         }
     }
 }

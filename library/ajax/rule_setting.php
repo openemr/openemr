@@ -42,7 +42,7 @@ if (!$allowed) {
     AccessDeniedHelper::deny('rule_setting.php: patients/reminder or patients/med write required', format: AccessDeniedResponseFormat::Json);
 }
 
-//set the rule setting for patient (ensure all variables exist)
+// set the rule setting for patient (ensure all variables exist)
 if ($rule !== '' && $setting !== '' && $patientId > 0) {
     set_rule_activity_patient($rule, $type, $setting, $patientId);
 }

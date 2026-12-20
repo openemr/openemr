@@ -16,9 +16,6 @@ class ListAuthorizations
 {
     private int $pid;
 
-    /**
-     * @param int $pid
-     */
     public function setPid(int $pid): void
     {
         $this->pid = $pid;

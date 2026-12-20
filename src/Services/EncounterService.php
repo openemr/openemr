@@ -1,8 +1,6 @@
 <?php
 
 /**
- * EncounterService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -91,9 +89,6 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
         return ['encounter' => (int) $encounter, 'pid' => (int) $pid];
     }
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('form_encounter');
@@ -154,6 +149,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
 
     /**
      * Given a patient pid return the most recent patient encounter for that patient
+     *
      * @param $pid The unique public id (pid) for the patient.
      * @return array|null Returns the encounter if found, null otherwise
      */
@@ -424,7 +420,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
             $query['bind']
         );
 
-        addForm(
+        (new FormService())->addForm(
             $encounter,
             "New Patient Encounter",
             $results,
@@ -664,9 +660,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
         }
         $data['pid'] = $pid;
         $data['eid'] = $eid;
-
-        $updatedRecords = $vitalsService->save($data);
-        return $updatedRecords;
+        return $vitalsService->save($data);
     }
 
     public function insertVital($pid, $eid, $data): array
@@ -690,8 +684,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
     public function getVitals($pid, $eid)
     {
         $vitalsService = new VitalsService();
-        $vitals = $vitalsService->getVitalsForPatientEncounter($pid, $eid) ?? [];
-        return $vitals;
+        return $vitalsService->getVitalsForPatientEncounter($pid, $eid) ?? [];
     }
 
     public function getVital($pid, $eid, $vid)
@@ -907,8 +900,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
         $dateField = new DateSearchField('date', ['ge' . $startDate, 'le' . $endDate], DateSearchField::DATE_TYPE_DATE, $isAnd = true);
         $encounterResult = $this->search(['date' => $dateField]);
         if ($encounterResult->hasData()) {
-            $result = $encounterResult->getData();
-            return $result;
+            return $encounterResult->getData();
         }
         return [];
     }

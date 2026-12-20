@@ -23,7 +23,7 @@ if (!AclMain::aclCheckCore('encounters', 'notes')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/notes: Office Notes", xl("Office Notes"));
 }
 
-//display all the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
+// display all the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
 $N = 8;
 $oNoteService = new ONoteService();
 ?>
@@ -46,12 +46,12 @@ $oNoteService = new ONoteService();
         <table class="table table-hover table-striped">
             <?php
             $notes = $oNoteService->getNotes(1, 0, ($N + 1));
-            //retrieve all active notes
+            // retrieve all active notes
             if (!empty($notes)) {
-                $notes_count = 0;//number of notes so far displayed
+                $notes_count = 0;// number of notes so far displayed
                 foreach ($notes as $note) {
                     if ($notes_count >= $N) {
-                        //we have more active notes to print, but we've reached our display maximum (defined at top of this file)
+                        // we have more active notes to print, but we've reached our display maximum (defined at top of this file)
                         $notice = '';
                         $notice .= '<div class="alert alert-info">';
                         $notice .= '  <a href=\'office_comments_full.php?active=-1\' onclick=\'top.restoreSession()\'>' . xlt("Some office notes were not displayed. Click here to view all.") . '</a>';

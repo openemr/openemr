@@ -105,7 +105,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
         $this->uriDir = $this->serverUrl . $this->uriDir;
 
-        //if ($this::debugLogging) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
+        // if ($this::debugLogging) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
 
         return $credentials;
     }
@@ -790,8 +790,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     }
 
     /**
-     * Forward a fax
-     *
      * @throws \PHPMailer\PHPMailer\Exception
      */
     public function forwardFax(): string

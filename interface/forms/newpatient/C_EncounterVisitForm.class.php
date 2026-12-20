@@ -109,7 +109,7 @@ class C_EncounterVisitForm
     }
 
 
-/**
+    /**
      * Providers with more than one taxonomy code: provider id => [code, name] pairs, primary first.
      *
      * @return array<int, list<array{code: string, name: string}>>
@@ -205,13 +205,12 @@ class C_EncounterVisitForm
         $facilities = $facilityService->getAllServiceLocations();
 
         $facilities = array_map(function ($facility) use ($default_fac_override): array {
-            $item = [
+            return [
                 'id' => $facility['id'],
                 'name' => $facility['name'],
                 'pos_code' => $facility['pos_code'],
                 'selected' => $default_fac_override == $facility['id']
             ];
-            return $item;
         }, $facilities);
         // Without it the form shows no facility for the visit, and changing the field
         // could not put the visit's own facility back.
@@ -681,8 +680,8 @@ class C_EncounterVisitForm
         ];
 
 
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
         $validationConstraints = collectValidationPageRules("/interface/forms/newpatient/common.php");
         if (empty($validationConstraints)) {
             $validationConstraints = [];

@@ -99,7 +99,7 @@ final readonly class TaskListController
         $forQueues = $request->isMethod(Request::METHOD_POST)
             ? in_array($request->request->getString('action'), self::QUEUE_PAGE_ACTIONS, true)
             : $request->query->getString('view') === 'queues';
-        if (!$this->access->any() && !($queuesOnly && $forQueues)) {
+        if (!$this->access->any() && (!$queuesOnly || !$forQueues)) {
             return AccessDeniedHelper::createDeniedResponse('ACL check failed for patients/med and patients/notes: Tasks', xl('Tasks'));
         }
         $actor = $this->actor();

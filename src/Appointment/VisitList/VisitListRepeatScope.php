@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListRepeatScope
- *
  * Which dates of a repeating event a save in the appointment editor changes: the date it was
  * opened on, that date and later, or every date. The editor posts it as recurr_affect.
  *

@@ -93,7 +93,7 @@ $patient_id = $_GET['patient_id'] ?: "";
         </tr>
         <?php foreach ($plans_default as $plan) { ?>
             <?php
-          //only show the plan if there are any rules in it that the user has access to
+          // only show the plan if there are any rules in it that the user has access to
             $plan_check = resolve_rules_sql('', '0', true, $plan['id'], $session->get('authUser'));
             if (empty($plan_check)) {
                 continue;

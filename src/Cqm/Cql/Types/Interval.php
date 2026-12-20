@@ -694,7 +694,7 @@ final readonly class Interval implements \Stringable
     private static function areNumeric(mixed $x, mixed $y): bool
     {
         foreach ([$x, $y] as $z) {
-            if (!is_int($z) && !is_float($z) && !($z instanceof Uncertainty && (is_int($z->low) || is_float($z->low)))) {
+            if (!is_int($z) && !is_float($z) && (!$z instanceof Uncertainty || !is_int($z->low) && !is_float($z->low))) {
                 return false;
             }
         }

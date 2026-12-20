@@ -30,6 +30,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\AddressBookOrganizationService;
 use OpenEMR\Services\CareTeamService;
+use OpenEMR\Services\Cda\CdaVitalsExportQuery;
 use OpenEMR\Services\Cda\VitalSignConversion;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\ContactAddressService;
@@ -146,9 +147,7 @@ class EncounterccdadispatchTable
     private function getDateQueryClauseForColumn(string $column): SearchQueryFragment
     {
         $searchField = $this->convertDateSearchFieldForColumn($this->searchDateField, $column);
-
-        $queryClause = SearchFieldStatementResolver::resolveDateField($searchField);
-        return $queryClause;
+        return SearchFieldStatementResolver::resolveDateField($searchField);
     }
 
     private function convertDateSearchFieldForColumn(DateSearchField $searchField, string $column): DateSearchField
@@ -376,7 +375,7 @@ class EncounterccdadispatchTable
         $occupation_title = ($row['occupation_title'] ?? '');
         $industry_code = ($row['industry_codes'] ?? '');
         $industry_title = ($row['industry_title'] ?? '');
-        $xml = '<occupation>' .
+        return '<occupation>' .
             '<start_date>' . xmlEscape($start_date) . '</start_date>' .
             '<industry_start_date>' . xmlEscape($industry_start_date) . '</industry_start_date>' .
             '<occupation_code>' . xmlEscape($occupation_code) . '</occupation_code>' .
@@ -384,7 +383,6 @@ class EncounterccdadispatchTable
             '<industry_code>' . xmlEscape($industry_code) . '</industry_code>' .
             '<industry_title>' . xmlEscape($industry_title) . '</industry_title>' .
             '</occupation>';
-        return $xml;
     }
 
     public function getRelatedPersons($foreign_id)
@@ -758,7 +756,7 @@ class EncounterccdadispatchTable
             'patient' => 'Patient/' . $pid,
             'type' => '75320-2' // Living Will
         ]);*/
-        //$validation = $advanceDirectiveService->validateFhirResource($resource, 'DocumentReference');
+        // $validation = $advanceDirectiveService->validateFhirResource($resource, 'DocumentReference');
 
         $data = $advanceDirectiveService->getPatientAdvanceDirectives($pid);
 
@@ -768,7 +766,6 @@ class EncounterccdadispatchTable
     /**
      * Convert advance directive data to XML format for CCDA
      *
-     * @param array $data
      * @param int   $pid
      */
     private function convertAdvanceDirectivesToXml(array $data, $pid): string
@@ -1052,9 +1049,7 @@ class EncounterccdadispatchTable
         if (empty($time)) {
             $time = $this->getCarecoordinationModuleSettingValue('hie_author_date');
         }
-
-        $time = !empty($time) ? date('Y-m-d H:i:sO', strtotime($time)) : date('Y-m-d H:i:sO');
-        return $time;
+        return !empty($time) ? date('Y-m-d H:i:sO', strtotime($time)) : date('Y-m-d H:i:sO');
     }
 
     public function getDataEnterer($pid, $encounter): string
@@ -1062,7 +1057,7 @@ class EncounterccdadispatchTable
         $data_enterer = '';
         $details = $this->getDetails('hie_data_enterer_id');
 
-        $data_enterer = "
+        return "
         <data_enterer>
             <streetAddressLine>" . xmlEscape($details['street'] ?? '') . "</streetAddressLine>
             <city>" . xmlEscape($details['city'] ?? '') . "</city>
@@ -1073,8 +1068,6 @@ class EncounterccdadispatchTable
             <fname>" . xmlEscape($details['fname'] ?? '') . "</fname>
             <lname>" . xmlEscape($details['lname'] ?? '') . "</lname>
         </data_enterer>";
-
-        return $data_enterer;
     }
 
     public function getInformant($pid, $encounter): string
@@ -1083,7 +1076,7 @@ class EncounterccdadispatchTable
         $details = $this->getDetails('hie_informant_id');
         $personal_informant = $this->getDetails('hie_personal_informant_id');
 
-        $informant = "<informer>
+        return "<informer>
             <streetAddressLine>" . xmlEscape($details['street'] ?? '') . "</streetAddressLine>
             <city>" . xmlEscape($details['city'] ?? '') . "</city>
             <state>" . xmlEscape($details['state'] ?? '') . "</state>
@@ -1094,8 +1087,6 @@ class EncounterccdadispatchTable
             <lname>" . xmlEscape($details['lname'] ?? '') . "</lname>
             <personal_informant>" . xmlEscape($this->getSettings('Carecoordination', 'hie_personal_informant_id')) . "</personal_informant>
         </informer>";
-
-        return $informant;
     }
 
     public function getDocumentParticipants($pid, $encounter): string
@@ -1126,9 +1117,9 @@ class EncounterccdadispatchTable
         $details = $this->getDetails(intval($providerId));
         if (empty($details)) {
             return $participant;
-        } else {
-            $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
         }
+
+        $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
 
         // referral date does not follow the global date settings.  It saves off as Y-m-d so we need to format from there
         $referralDate = \DateTime::createFromFormat("Y-m-d", $refer_date);
@@ -1138,7 +1129,7 @@ class EncounterccdadispatchTable
             $referralDate = $referralDate->format('Y-m-d H:i:sO'); // we get it in the right format even though we have no time element...
         }
 
-        $participant = "<participant>
+        return "<participant>
             <date_time>" . xmlEscape($referralDate) . "</date_time>
             <fname>" . xmlEscape($details['fname'] ?? '') . "</fname>
             <lname>" . xmlEscape($details['lname'] ?? '') . "</lname>
@@ -1155,8 +1146,6 @@ class EncounterccdadispatchTable
             <address_use>WP</address_use>
             <type>REFB</type>
         </participant>";
-
-        return $participant;
     }
 
     public function getOfficeContact($pid, $encounter): string
@@ -1164,22 +1153,23 @@ class EncounterccdadispatchTable
         $details = $this->getDetails('hie_office_contact');
         if (empty($details)) {
             return '';
+        }
+
+        if (!empty($details['facility_uuid'])) {
+            $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
         } else {
-            if (!empty($details['facility_uuid'])) {
-                $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
-            } else {
-                $organization_uuid = ''; // leave it an empty string as we don't even know if we have a connected organization.
-                ServiceContainer::getLogger()->error(
-                    "EncounterccdadispatchTable: Failed to find facility uuid for hie_office_contact {fname} {lname}, uuid is either missing or office contact has no connected organization",
-                    ['fname' => $details['fname'], 'lname' => $details['lname'], 'organization' => $details['organization']
-                        ,
-                        'npi' => $details['facility_npi']]
-                );
-            }
+            $organization_uuid = ''; // leave it an empty string as we don't even know if we have a connected organization.
+            ServiceContainer::getLogger()->error(
+                "EncounterccdadispatchTable: Failed to find facility uuid for hie_office_contact {fname} {lname}, uuid is either missing or office contact has no connected organization",
+                ['fname' => $details['fname'], 'lname' => $details['lname'], 'organization' => $details['organization']
+                    ,
+                    'npi' => $details['facility_npi']]
+            );
         }
 
         $time = $this->getAuthorDate($pid, $encounter);
-        $officeContact = "<participant>
+
+        return "<participant>
             <date_time>" . xmlEscape($time) . "</date_time>
             <fname>" . xmlEscape($details['fname'] ?? '') . "</fname>
             <lname>" . xmlEscape($details['lname'] ?? '') . "</lname>
@@ -1196,8 +1186,6 @@ class EncounterccdadispatchTable
             <address_use>WP</address_use>
             <type>CALLBCK</type>
         </participant>";
-
-        return $officeContact;
     }
 
     public function getCustodian($pid, $encounter): string
@@ -1205,7 +1193,7 @@ class EncounterccdadispatchTable
         $custodian = '';
         $details = $this->getDetails('hie_custodian_id');
 
-        $custodian = "<custodian>
+        return "<custodian>
             <streetAddressLine>" . xmlEscape($details['street'] ?? '') . "</streetAddressLine>
             <city>" . xmlEscape($details['city'] ?? '') . "</city>
             <state>" . xmlEscape($details['state'] ?? '') . "</state>
@@ -1215,8 +1203,6 @@ class EncounterccdadispatchTable
             <name>" . xmlEscape($details['organization'] ?? '') . "</name>
             <organization>" . xmlEscape($details['organization'] ?? '') . "</organization>
         </custodian>";
-
-        return $custodian;
     }
 
     public function getInformationRecipient($pid, $encounter, $recipients, $params): string
@@ -1260,7 +1246,7 @@ class EncounterccdadispatchTable
             $details['phonew1'] = $result['phonew1'];
         }
 
-        $information_recipient = "<information_recipient>
+        return "<information_recipient>
         <fname>" . xmlEscape($details['fname'] ?? '') . "</fname>
         <lname>" . xmlEscape($details['lname'] ?? '') . "</lname>
         <organization>" . xmlEscape($details['organization'] ?? '') . "</organization>
@@ -1270,8 +1256,6 @@ class EncounterccdadispatchTable
         <zip>" . xmlEscape($details['zip'] ?? '') . "</zip>
         <phonew1>" . xmlEscape($details['phonew1'] ?? '') . "</phonew1>
         </information_recipient>";
-
-        return $information_recipient;
     }
 
     public function getLegalAuthenticator($pid, $encounter): string
@@ -1279,7 +1263,7 @@ class EncounterccdadispatchTable
         $legal_authenticator = '';
         $details = $this->getDetails('hie_legal_authenticator_id');
 
-        $legal_authenticator = "<legal_authenticator>
+        return "<legal_authenticator>
             <streetAddressLine>" . xmlEscape($details['street'] ?? '') . "</streetAddressLine>
             <city>" . xmlEscape($details['city'] ?? '') . "</city>
             <state>" . xmlEscape($details['state'] ?? '') . "</state>
@@ -1289,8 +1273,6 @@ class EncounterccdadispatchTable
             <fname>" . xmlEscape($details['fname'] ?? '') . "</fname>
             <lname>" . xmlEscape($details['lname'] ?? '') . "</lname>
         </legal_authenticator>";
-
-        return $legal_authenticator;
     }
 
     public function getAuthenticator($pid, $encounter): string
@@ -1298,7 +1280,7 @@ class EncounterccdadispatchTable
         $authenticator = '';
         $details = $this->getDetails('hie_authenticator_id');
 
-        $authenticator = "<authenticator>
+        return "<authenticator>
             <streetAddressLine>" . xmlEscape($details['street'] ?? '') . "</streetAddressLine>
             <city>" . xmlEscape($details['city'] ?? '') . "</city>
             <state>" . xmlEscape($details['state'] ?? '') . "</state>
@@ -1308,8 +1290,6 @@ class EncounterccdadispatchTable
             <fname>" . xmlEscape($details['fname'] ?? '') . "</fname>
             <lname>" . xmlEscape($details['lname'] ?? '') . "</lname>
         </authenticator>";
-
-        return $authenticator;
     }
 
     public function getPatientCareTeam($pid, $encounter): string
@@ -1672,7 +1652,7 @@ class EncounterccdadispatchTable
                 $start_date = $start_date ?: '0';
                 $end_date = $end_date ?: '0';
 
-                //Active - 55561003     Completed - 73425007
+                // Active - 55561003     Completed - 73425007
                 if ($end_date) {
                     $status = 'completed';
                     $status_table = 'Resolved';
@@ -1760,7 +1740,7 @@ class EncounterccdadispatchTable
                 $start_date = $start_date ?: '';
                 $end_date = $end_date ?: '';
 
-                //Active - 55561003     Completed - 73425007
+                // Active - 55561003     Completed - 73425007
                 if ($end_date) {
                     $status = 'completed';
                     $status_table = 'Resolved';
@@ -2785,10 +2765,8 @@ class EncounterccdadispatchTable
     */
     public function getVitals($pid): string
     {
-        $wherCon = '';
         $first_encounter = null;
         if (!empty($this->encounterFilterList)) {
-            $wherCon .= " AND fe.encounter IN (" . implode(",", array_map(intval(...), $this->encounterFilterList)) . ") ";
             $first_encounter = reset($this->encounterFilterList);
         } elseif ($this->searchFiltered) {
             // if we are filtering our results, if there is no connected procedures to an encounter that fits within our
@@ -2796,8 +2774,18 @@ class EncounterccdadispatchTable
             return "<vitals_list></vitals_list>";
         }
 
-        $vitalIds = QueryUtils::fetchRecords("SELECT `form_id` FROM `forms` WHERE `form_name` = 'Vitals' AND `deleted` = 0 AND `pid` = ?", [$pid]);
-        $form_ids = array_column($vitalIds, 'form_id');
+        if (is_string($pid) && ctype_digit($pid)) {
+            $pid = (int) $pid;
+        }
+        if (!is_int($pid)) {
+            throw new \InvalidArgumentException('getVitals() needs a numeric patient id');
+        }
+        $encounterIds = array_values(array_map(intval(...), $this->encounterFilterList));
+        $res = (new CdaVitalsExportQuery())->rows($pid, $encounterIds);
+
+        // Average only the vitals this document exports, so a filtered export
+        // carries no readings from encounters outside the filter.
+        $form_ids = array_column($res, 'id');
         $bpMean = null;
         $avg_systolic = null;
         $avg_diastolic = null;
@@ -2827,15 +2815,6 @@ class EncounterccdadispatchTable
         }
 
         $vitals = '';
-        $query = "SELECT DATE(fe.date) AS date, fe.encounter, fv.id, fv.*
-                ,u.id AS provenance_updated_by, f.date AS modifydate  FROM forms AS f
-                JOIN form_encounter AS fe ON fe.encounter = f.encounter AND fe.pid = f.pid
-                JOIN form_vitals AS fv ON fv.id = f.form_id
-                LEFT JOIN users as u on u.username = fv.user
-                WHERE f.pid = ? AND f.formdir = 'vitals' AND f.deleted=0 $wherCon
-                ORDER BY fe.date DESC";
-        $res = QueryUtils::fetchRecords($query, [$pid]);
-
         $site_id = $this->session->get('site_id');
         $vitals .= "<vitals_list>";
         foreach ($res as $row) {
@@ -2883,7 +2862,7 @@ class EncounterccdadispatchTable
             <extension_bpd>" . xmlEscape(base64_encode($site_id . $row['id'] . 'bpd')) . "</extension_bpd>
             <bps>" . xmlEscape(($row['bps'] ?: '')) . "</bps>
             <extension_bps>" . xmlEscape(base64_encode($site_id . $row['id'] . 'bps')) . "</extension_bps>
-            <bp_avg>" . xmlEscape(($bp_avg_value !== '' ? $bp_avg_value : '')) . "</bp_avg>
+            <bp_avg>" . xmlEscape(($bp_avg_value)) . "</bp_avg>
             <extension_bp_avg>" . xmlEscape(base64_encode($site_id . $row['id'] . 'bp_avg')) . "</extension_bp_avg>
             <avg_systolic>" . xmlEscape(($avg_systolic !== null ? round($avg_systolic, 1) : '')) . "</avg_systolic>
             <extension_avg_systolic>" . xmlEscape(base64_encode($site_id . $row['id'] . 'avg_systolic')) . "</extension_avg_systolic>
@@ -3346,13 +3325,13 @@ class EncounterccdadispatchTable
             $query = "select form_id,encounter from forms where pid = ? and formdir = ? AND deleted=0";
             $form_ids = QueryUtils::fetchRecords($query, [$pid, $formDir]);
 
-            if ($formTables_details[0] == 1) {//Fetching the values from an HTML form
-                if (!$formTables_details[1]) {//Fetching the complete form
+            if ($formTables_details[0] == 1) {// Fetching the values from an HTML form
+                if (!$formTables_details[1]) {// Fetching the complete form
                     $formsBasePath = OEGlobalsBag::getInstance()->getProjectDir() . '/interface/forms';
                     $resolvedReportPath = SafeIncludeResolver::resolve($formsBasePath, $formDir . '/report.php');
                     $reportPathValid = $resolvedReportPath !== false;
 
-                    foreach ($form_ids as $row) {//Fetching the values of each forms
+                    foreach ($form_ids as $row) {// Fetching the values of each forms
                         foreach ($row as $value) {
                             ob_start();
                             if ($reportPathValid) {
@@ -3366,7 +3345,7 @@ class EncounterccdadispatchTable
                             $res[0][$value] = ob_get_clean();
                         }
                     }
-                } else {//Fetching a single field from the table
+                } else {// Fetching a single field from the table
                     // The mapper stores the target table and column list in free-form text
                     // fields; both reach SQL grammar unparameterized below, so validate each
                     // identifier against the alphanumeric/underscore shape SQL identifiers
@@ -3461,7 +3440,7 @@ class EncounterccdadispatchTable
 
                     $res[0][$row['field_id']] .= $row['field_value'];
                 }
-            } elseif ($formTables_details[0] == 3) {//Fetching documents from mapped folders
+            } elseif ($formTables_details[0] == 3) {// Fetching documents from mapped folders
                 $query = "SELECT c.id, c.name, d.id AS document_id, d.type, d.mimetype, d.url, d.docdate
                 FROM categories AS c, documents AS d, categories_to_documents AS c2d
                 WHERE c.id = ? AND c.id = c2d.category_id AND c2d.document_id = d.id AND d.foreign_id = ?";
@@ -3530,7 +3509,7 @@ class EncounterccdadispatchTable
     */
     public function signOff($pid, $encounter): array
     {
-        /*Saving Demographics to locked data*/
+        /* Saving Demographics to locked data */
         $query_patient_data = "SELECT * FROM patient_data WHERE pid = ?";
         $result_patient_data = QueryUtils::fetchRecords($query_patient_data, [$pid]);
         $row_patient_data = [];
@@ -3556,26 +3535,26 @@ class EncounterccdadispatchTable
             $form_type = 0;
             $form_id = 0;
             $temp = explode('***', (string)$row_saved_forms['formid']);
-            if ($temp[1] == 1) { //Fetch HTML form id from the Combination form template
+            if ($temp[1] == 1) { // Fetch HTML form id from the Combination form template
                 $form_type = 0;
                 $form_dir = $temp[0];
-            } else { //Fetch LBF form from the Combination form template
+            } else { // Fetch LBF form from the Combination form template
                 $temp_1 = explode('*', $temp[1]);
-                if ($temp_1[1] == 1) { //Complete LBF in Combination form
+                if ($temp_1[1] == 1) { // Complete LBF in Combination form
                     $form_type = 1;
                     $form_dir = $temp[0];
-                } elseif ($temp_1[1] == 2) { //Particular section from LBF in Combination form
+                } elseif ($temp_1[1] == 2) { // Particular section from LBF in Combination form
                     $temp_2 = explode('|', $temp[0]);
                     $form_type = 1;
                     $form_dir = $temp_2[0];
                 }
             }
 
-            /*Fetch form id from the concerned tables*/
-            if ($form_dir == 'HIS') { //Fetching History form id
+            /* Fetch form id from the concerned tables */
+            if ($form_dir == 'HIS') { // Fetching History form id
                 $query_form_id = "SELECT MAX(id) AS form_id FROM history_data WHERE pid = ?";
                 $result_form_id = QueryUtils::fetchRecords($query_form_id, [$pid]);
-            } else { //Fetching normal form id
+            } else { // Fetching normal form id
                 $query_form_id = "select form_id from forms where pid = ? and encounter = ? and formdir = ?";
                 $result_form_id = QueryUtils::fetchRecords($query_form_id, [$pid, $encounter, $form_dir]);
             }
@@ -3632,9 +3611,8 @@ class EncounterccdadispatchTable
     public function getCCDAComponents($type): array
     {
         $get = new SendtoTable();
-        $components = $get->getCcdaComponents($type);
         // removed dependency on the ccda_table_mapping table sjp 07/25/25
-        return $components;
+        return $get->getCcdaComponents($type);
     }
 
     /*
@@ -3867,7 +3845,7 @@ class EncounterccdadispatchTable
         }
 
         $format = $format ?: 'm/d/y';
-        $temp = explode(' ', (string)$date); //split using space and consider the first portion, in case of date with time
+        $temp = explode(' ', (string)$date); // split using space and consider the first portion, in case of date with time
         $date = $temp[0];
         $date = str_replace('/', '-', $date);
         $arr = explode('-', $date);
@@ -3875,10 +3853,8 @@ class EncounterccdadispatchTable
         $formatted_date = $date;
         if ($format == 'm/d/y') {
             $formatted_date = $arr[1] . "/" . $arr[2] . "/" . $arr[0];
-        }
-
-        $formatted_date = ($temp[1] ?? '') ? $formatted_date . " " . $temp[1] : $formatted_date; //append the time, if exists, with the new formatted date
-        return $formatted_date;
+        } // append the time, if exists, with the new formatted date
+        return ($temp[1] ?? '') ? $formatted_date . " " . $temp[1] : $formatted_date;
     }
 
     /*
@@ -3915,9 +3891,7 @@ class EncounterccdadispatchTable
             $code .= $encrypted[$i];
             $i += 2;
         }
-
-        $code = strtoupper(substr($code, 0, 6));
-        return $code;
+        return strtoupper(substr($code, 0, 6));
     }
 
     /**
@@ -4437,9 +4411,9 @@ class EncounterccdadispatchTable
         if ($this->searchFiltered) {
             if (empty($this->encounterFilterList)) {
                 return "<clinical_notes></clinical_notes>";
-            } else {
-                $wherCon .= " f.encounter IN (" . implode(",", array_map(intval(...), $this->encounterFilterList)) . ") AND ";
             }
+
+            $wherCon .= " f.encounter IN (" . implode(",", array_map(intval(...), $this->encounterFilterList)) . ") AND ";
         } elseif ($encounter) {
             $wherCon = " f.encounter = ? AND ";
             $sqlBindArray[] = $encounter;

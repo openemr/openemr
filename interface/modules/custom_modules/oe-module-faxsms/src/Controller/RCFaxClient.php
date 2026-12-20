@@ -220,7 +220,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 continue;
             }
             $id = $attachment['id'] ?? null;
-            if (!(is_string($id) || is_int($id)) || (string)$id !== $attachmentId) {
+            if (!is_string($id) && !is_int($id) || (string)$id !== $attachmentId) {
                 continue;
             }
             // RingCentral documents text/plain as the default content type.
@@ -530,7 +530,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 $stem = pathinfo((string)$fileName, PATHINFO_FILENAME);
                 $fileName = ($stem !== '' ? $stem : 'fax') . '.' . $wantExt;
             }
-            //error_log($phone . ' ' . $fileName . ' ' . $type . ' ' . $name);
+            // error_log($phone . ' ' . $fileName . ' ' . $type . ' ' . $name);
             $request = $this->rcsdk->createMultipartBuilder()
                 ->setBody([
                     'to' => [['phoneNumber' => $phone, 'name' => $name]],
@@ -952,9 +952,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return json_encode($rows);
     }
 
-    /**
-     * @return false|string
-     */
     /*public function getPending(): false|string
     {
         // Authenticate and refresh token if needed

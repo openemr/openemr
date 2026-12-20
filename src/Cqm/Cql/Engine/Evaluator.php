@@ -1863,7 +1863,7 @@ final class Evaluator
         $spec = is_array($node['isTypeSpecifier'] ?? null)
             ? $node['isTypeSpecifier']
             : (is_string($node['isType'] ?? null) ? ['name' => $node['isType'], 'type' => 'NamedTypeSpecifier'] : null);
-        if (!($arg instanceof QdmObject && $arg->isDataElement) && !TypeMatcher::isSystemType($spec)) {
+        if ((!$arg instanceof QdmObject || !$arg->isDataElement) && !TypeMatcher::isSystemType($spec)) {
             throw new \UnexpectedValueException('Patient Source does not support Is operation');
         }
         return TypeMatcher::matches($arg, $spec);
@@ -2155,7 +2155,7 @@ final class Evaluator
     /** JavaScript truthiness. */
     public static function truthy(mixed $value): bool
     {
-        return !(in_array($value, [null, false, 0, 0.0, ''], true) || (is_float($value) && is_nan($value)));
+        return !in_array($value, [null, false, 0, 0.0, ''], true) && (!is_float($value) || !is_nan($value));
     }
 
     private static function boolean(mixed $value): ?bool

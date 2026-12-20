@@ -35,6 +35,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\IssueQuickPick;
+use OpenEMR\Services\CodeTypesService;
 
 $form_folder = "eye_mag";
 require_once('../../globals.php');
@@ -147,7 +148,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
         var aitypes = new Array(); // issue type attributes
         var aopts = new Array(); // Option objects
         <?php
-//This builds the little quick pick list in this section.
+// This builds the little quick pick list in this section.
 // If the provider has more 2 items already defined in the last month, they are collated
 // and ranked by frequency, sort alphabetically and <=10 are listed.
 // If not, we use the defaults from list_options/
@@ -171,7 +172,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                 $picks = QueryUtils::fetchRecords($stock->sql, $stock->params);
             }
 
-            foreach ($picks as $res) { //Should we take the top 10 and display alphabetically?
+            foreach ($picks as $res) { // Should we take the top 10 and display alphabetically?
                 echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length] = new Option(" . js_escape(xl_list_label(trim((string) $res['title']))) . ", " . js_escape(trim((string) $res['option_id'])) . ", false, false);\n";
                 if ($res['codes']) {
                     echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length-1].setAttribute('data-code','" . attr(trim((string) $res['codes'])) . "');\n";
@@ -447,11 +448,11 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             <?php
             if ((($irow['type'] ?? '') == 'PMH') || (($irow['type'] ?? '') == 'POH')) {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             } else {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             }
             ?>
@@ -614,7 +615,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                         HTML;
                 }
 
-//put them in the desired display order
+// put them in the desired display order
                 echo $HELLO['POH'] . $HELLO['POS'] . $HELLO['Eye Meds'] . $HELLO['PMH'] . $HELLO['Medication'] . $HELLO['Surgery'] . $HELLO['Allergy'] . $HELLO['FH'] . $HELLO['SOCH'] . $HELLO['ROS'];
                 ?>
             </div>

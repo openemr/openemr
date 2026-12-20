@@ -1,7 +1,6 @@
 <?php
 
 /**
- * FhirMetaDataRestController
  * TODO: @adunsulag we should probably rename this to be FhirCapabilityStatementRestController
  *
  * @package   OpenEMR

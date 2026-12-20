@@ -29,9 +29,6 @@ class GlobalsInitializedEvent extends Event
      */
     const EVENT_HANDLE = 'globals.initialized';
 
-    /**
-     * GlobalsInitializedEvent constructor.
-     */
     public function __construct(private readonly GlobalsService $globalsService)
     {
     }

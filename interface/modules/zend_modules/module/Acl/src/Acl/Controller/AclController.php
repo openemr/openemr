@@ -62,28 +62,25 @@ class AclController extends AbstractActionController
         foreach ($result as $row) {
             $array_active_modules[$row['mod_id']] = $row['mod_name'];
         }
-
-        $index = new ViewModel([
-                        'user_group_main'       => $user_group_main,
-            'user_group_allowed'    => $user_group_allowed,
-            'user_group_denied'     => $user_group_denied,
-            'sections'              => $sections,
-            'component_id'          => "0-" . $module_id,
-            'module_id'             => $module_id,
-            'listenerObject'            => $this->listenerObject,
-            'active_modules'        => $array_active_modules,
-                ]);
-                return $index;
+                return new ViewModel([
+                                'user_group_main'       => $user_group_main,
+                    'user_group_allowed'    => $user_group_allowed,
+                    'user_group_denied'     => $user_group_denied,
+                    'sections'              => $sections,
+                    'component_id'          => "0-" . $module_id,
+                    'module_id'             => $module_id,
+                    'listenerObject'            => $this->listenerObject,
+                    'active_modules'        => $array_active_modules,
+                        ]);
     }
 
     public function acltabAction(): ViewModel
     {
         $module_id = $this->params()->fromQuery('module_id');
         $this->layout('layout/layout_tabs');
-        $index = new ViewModel([
-            'mod_id' => $module_id,
-                ]);
-                return $index;
+                return new ViewModel([
+                    'mod_id' => $module_id,
+                        ]);
     }
 
     public function aclAction(): ViewModel
@@ -119,8 +116,7 @@ class AclController extends AbstractActionController
 
             $saved_ACL[$row['section_id']][] = $row['group_id'];
         }
-
-        $acl_view = new ViewModel(
+        return new ViewModel(
             [
                                         'user_groups'  => $user_groups,
                                         'listenerObject' => $this->listenerObject,
@@ -129,7 +125,6 @@ class AclController extends AbstractActionController
                                         'acl_data'     => $saved_ACL
                                     ]
         );
-        return $acl_view;
     }
 
     public function ajaxAction(): never
@@ -307,14 +302,14 @@ class AclController extends AbstractActionController
 
     /**
      * Function to Print Components Tree Structure
+     *
      * @param String $currentParent Root Node of Tree
      * @param String $currLevel Current Depth of Tree
      * @param String $prevLevel Prev Depth of Tree
-     *
      **/
     private function createTreeView($array, $currentParent, $currLevel = 0, $prevLevel = -1): void
     {
-      /** Html Escape Function */
+        /** Html Escape Function */
         $escapeHtml         = $this->htmlEscaper;
 
         foreach ($array as $categoryId => $category) {
@@ -350,11 +345,11 @@ class AclController extends AbstractActionController
 
     /**
      * Function to Print User group Tree Structure
+     *
      * @param String $id String to Prepend with <li> Id
      * @param String $visibility <li> Visibility
      * @param String $dragabble Class to Make <li> Title Draggable
      * @param String $li_class <li> Class Name
-     *
      **/
     private function createUserGroups(string $id = "user_group_", string $visibility = "", string $dragabble = "draggable", string $li_class = ""): string
     {

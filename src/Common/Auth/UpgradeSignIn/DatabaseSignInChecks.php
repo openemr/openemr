@@ -57,7 +57,7 @@ final class DatabaseSignInChecks implements SignInChecks
         return $this->hasColumns(self::TOTP_COLUMNS);
     }
 
-    public function verifyPassword(string $username, string $password): ?int
+    public function verifyPassword(string $username, #[\SensitiveParameter] string $password): ?int
     {
         // The API mode counts failures toward the lockouts without starting
         // an application session.

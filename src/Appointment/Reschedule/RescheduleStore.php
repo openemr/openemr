@@ -1,8 +1,6 @@
 <?php
 
 /**
- * RescheduleStore
- *
  * Where AppointmentReschedule and AppointmentChange read an appointment and write its new date
  * or line.
  *

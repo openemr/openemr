@@ -233,7 +233,6 @@
             "library/standard_tables_capture.inc.php",
             "library/transactions.inc.php",
             "library/translation.inc.php",
-            "library/user.inc.php",
             "library/validation/validate_core.php"
         ],
         "exclude-from-classmap": [

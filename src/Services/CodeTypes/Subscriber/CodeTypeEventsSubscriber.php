@@ -186,17 +186,11 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         if ($this->shouldUpdateListWithSnomedCodes(self::SNOMED_ENCOUNTER_TYPE_MAPPINGS, self::LIST_ID_ENCOUNTER_TYPES)) {
             return true;
         }
-
-        if (
-            $this->shouldUpdateListWithSnomedCodes(
-                self::SNOMED_IMMUNIZATION_REFUSAL_REASON_MAPPINGS,
-                self::LIST_ID_IMMUNIZATION_REFUSAL
-            )
-        ) {
-            return true;
-        }
         // no upgrade needed
-        return false;
+        return $this->shouldUpdateListWithSnomedCodes(
+            self::SNOMED_IMMUNIZATION_REFUSAL_REASON_MAPPINGS,
+            self::LIST_ID_IMMUNIZATION_REFUSAL
+        );
     }
 
     /**

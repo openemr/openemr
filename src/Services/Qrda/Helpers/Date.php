@@ -168,9 +168,9 @@ trait Date
             return $this->relevant_period($context);
         } elseif (!empty($context->find('relevantDatetime'))) {
             return $this->relevant_date_time_value($context);
-        } else {
-            return "<effectiveTime nullFlavor='UNK'/>";
         }
+
+        return "<effectiveTime nullFlavor='UNK'/>";
     }
 
     public function medication_duration_effective_time(Mustache_Context $context): string
@@ -207,8 +207,8 @@ trait Date
                 return (new \DateTime($dateTime))->format('YmdHis');
             }
             return 0;
-        } else {
-            return $dateTime->format("YmdHis");
         }
+
+        return $dateTime->format("YmdHis");
     }
 }

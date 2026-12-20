@@ -41,6 +41,8 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\PaymentProcessing\LinePosting;
+use OpenEMR\PaymentProcessing\Recorder;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
@@ -582,7 +584,7 @@ if (!empty($_POST['form_csvexport'])) {
                         <?php echo xlt('Payor'); ?>:
                         </td>
                         <td>
-                        <?php  //added dropdown for payors (TLH)
+                        <?php  // added dropdown for payors (TLH)
                         insuranceSelect();
                         ?>
                         </td>
@@ -615,7 +617,7 @@ if (!empty($_POST['form_csvexport'])) {
                                # Added (TLH)
 
                                $query = "SELECT id, lname, fname FROM users WHERE " .
-                               "authorized = 1  ORDER BY lname, fname"; #(CHEMED) facility filter
+                               "authorized = 1  ORDER BY lname, fname"; # (CHEMED) facility filter
 
                                $ures = sqlStatement($query);
 
@@ -1312,7 +1314,18 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
             if ($balance > 0 && $_POST['form_clear_ins_debt']) {
                 foreach ($invlines as $key => $value) {
                     $ar_session_id = SLEOB::arGetSession($ins_id, 'Adj from collt report', date('YmdHis'), '', $balance);
-                    SLEOB::arPostAdjustment($pid, $encounter, $ar_session_id, $value['bal'], $key, (string) $insposition, 'Adj from collt report', $value['code_type']);
+                    $bal = $value['bal'];
+                    $codeType = $value['code_type'] ?? null;
+                    $postUser = $session->get('authUserID');
+                    if (
+                        (!is_int($ar_session_id) && !is_string($ar_session_id))
+                        || (!is_int($bal) && !is_float($bal) && !is_string($bal))
+                        || ($codeType !== null && !is_string($codeType))
+                        || (!is_int($postUser) && !is_string($postUser))
+                    ) {
+                        throw new \UnexpectedValueException('Clearing insurance debt needs a posting session id, a balance, a code type and a signed-in user id');
+                    }
+                    (new Recorder())->recordActivity(LinePosting::adjustment($pid, $encounter, $ar_session_id, $bal, $key, (string) $insposition, 'Adj from collt report', $codeType, $postUser));
                     sqlStatement("UPDATE form_encounter SET last_level_closed = ? WHERE pid = ? AND encounter = ?", [$insposition, $pid, $encounter]);
                 }
             }

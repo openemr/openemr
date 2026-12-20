@@ -17,9 +17,6 @@ class QdmRequestSome implements QdmRequestInterface
 {
     protected $filter;
 
-    /**
-     * QdmQuery constructor.
-     */
     public function __construct(array $pids)
     {
         $filterClause = str_repeat("?,", count($pids));

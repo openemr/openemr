@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderQueryPlan
- *
  * The SQL produced by {@see PatientFinderQueryBuilder}: the paged data query and
  * the two DataTables count queries (total and post-filter), each with its bound
  * values in parameter order. It is a plain carrier — building it touches no

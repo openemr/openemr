@@ -41,6 +41,7 @@ require_once(Common::src_dir() . "/clinical_rules.php");
  * Responsible for handling the persistence (CRU operations, deletes are
  * not currently supported).
  * This class should be kept synchronized with clinical_rules.php
+ *
  * @author aron
  */
 class RuleManager
@@ -151,6 +152,7 @@ class RuleManager
      * rules specific to the patient.
      *
      * Returns null if no rule is found matching the id or patient.
+     *
      * @param string $id
      * @param int $pid
      * @return ?Rule
@@ -178,14 +180,12 @@ class RuleManager
 
     public function newRule(): Rule
     {
-        $rule = new Rule();
-        return $rule;
+        return new Rule();
     }
 
     /**
      * Adds a OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleType to the given rule based on the sql result row
      * passed to it, evaluating the *_flag columns.
-     * @param Rule $rule
      */
     private function fillRuleTypes(Rule $rule, $ruleResult): void
     {
@@ -215,7 +215,6 @@ class RuleManager
      * Fills the given rule with criteria derived from the rule_filter
      * table. Relies on the OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaFilterFactory for the parsing of
      * rows in this table into concrete subtypes of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria.
-     * @param Rule $rule
      */
     private function fillRuleFilterCriteria(Rule $rule): void
     {
@@ -256,7 +255,6 @@ class RuleManager
     }
 
     /**
-     * @param Rule $rule
      * @return RuleTargets[]
      */
     private function fetchRuleTargetCriteria(Rule $rule): array
@@ -279,7 +277,6 @@ class RuleManager
     }
 
     /**
-     * @param Rule $rule
      * @return RuleActions[]
      */
     private function fetchRuleActions(Rule $rule): array
@@ -402,6 +399,7 @@ class RuleManager
      *
      * Returns an array of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria subtypes, if they were parsable from the
      * supplied sql source.
+     *
      * @param Rule $rule
      * @param RuleCriteriaFactory $factory
      */
@@ -447,7 +445,6 @@ class RuleManager
     /**
      * Creates a OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervals object from rows in the rule_reminder table,
      * and sets it in the supplied OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule.
-     * @param Rule $rule
      */
     private function fillRuleReminderIntervals(Rule $rule): void
     {
@@ -552,8 +549,7 @@ class RuleManager
     public function getNextRuleId(): string
     {
         $result = sqlQuery("select count(*)+1 AS id from clinical_rules");
-        $ruleId = "rule_" . $result['id'];
-        return $ruleId;
+        return "rule_" . $result['id'];
     }
 
     /**
@@ -570,7 +566,7 @@ class RuleManager
             $typeDetails = $intervals->getDetailFor($type);
             foreach ($typeDetails as $detail) {
                 sqlStatement(self::SQL_INSERT_INTERVALS, [
-                    $rule->id,                                                      //id
+                    $rule->id,                                                      // id
                     $type->code . "_reminder_" . $detail->intervalRange->code,      // method
                     $detail->timeUnit->code,                                        // method_detail
                     $detail->amount                                                 // value
@@ -590,7 +586,7 @@ class RuleManager
 
         $guid = $criteria->guid;
         if (is_null($guid)) {
-            /// insert
+            // / insert
             sqlStatement(self::SQL_INSERT_FILTER, [
                 $rule->id,
                 $dbView->inclusion ? 1 : 0,
@@ -623,7 +619,7 @@ class RuleManager
         $group_id = $criteria->groupId;
 
         if (is_null($guid)) {
-            /// insert
+            // / insert
             if (!$group_id) {
                 $result = sqlQuery("SELECT max(group_id) AS group_id FROM rule_target WHERE id = ?", [$rule->id]);
                 $group_id = 1;
@@ -813,10 +809,6 @@ class RuleManager
     private function labelExists(string $listId, $optionId, $title): bool
     {
         $result = sqlQuery("SELECT COUNT(*) AS CT FROM list_options WHERE list_id = ? AND option_id = ? AND title = ? AND activity = 1", [$listId, $optionId, $title]);
-        if ($result && $result['CT'] > 0) {
-            return true;
-        } else {
-            return false;
-        }
+        return $result && $result['CT'] > 0;
     }
 }

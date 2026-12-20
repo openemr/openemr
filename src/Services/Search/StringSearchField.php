@@ -2,6 +2,7 @@
 
 /**
  * StringSearchField represents a string data field that can be searched on.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

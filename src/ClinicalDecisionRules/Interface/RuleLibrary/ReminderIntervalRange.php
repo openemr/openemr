@@ -19,6 +19,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 /**
  * todo docs
  * enum
+ *
  * @author aron
  */
 class ReminderIntervalRange
@@ -31,7 +32,6 @@ class ReminderIntervalRange
     }
 
     /**
-     *
      * @param string $value
      * @return ReminderIntervalType
      */
@@ -49,10 +49,9 @@ class ReminderIntervalRange
 
     private static function map(): array
     {
-        $map = [
+        return [
             'pre' => new ReminderIntervalType('pre', xl('Warning')),
             'post' => new ReminderIntervalType('post', xl('Past due'))
         ];
-        return $map;
     }
 }

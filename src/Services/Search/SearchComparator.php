@@ -2,6 +2,7 @@
 
 /**
  * SearchComparator is essentially an ENUM class that holds the types of comparator
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

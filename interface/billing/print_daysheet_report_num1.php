@@ -26,12 +26,12 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob or acct/bill: Billing Manager", xl("Billing Manager"));
 }
 
-//global variables:
+// global variables:
 if (!isset($_GET["mode"])) {
     $from_date = !isset($_GET["from_date"]) ? date("Y-m-d") : $_GET["from_date"];
 
@@ -184,7 +184,7 @@ if (!isset($_GET["mode"])) {
                                 </td>
                             </tr>
                             <?php
-                            //Next patient
+                            // Next patient
                             $old_pid = $iter['pid'];
                         }
 

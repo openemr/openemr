@@ -164,7 +164,7 @@ form {
 <?php
 $MAXSHOW = 100; // maximum number of results to display at once
 
-//the maximum number of patient records to display:
+// the maximum number of patient records to display:
 $sqllimit = $MAXSHOW;
 $given = "*";
 $orderby = "lname ASC, fname ASC";
@@ -197,7 +197,7 @@ if ($popup) {
             } elseif ($field_id == 'pubpid') {
                 $where .= " AND " . escape_sql_column_name($field_id, ['patient_data']) . " LIKE ?";
                 $sqlBindArray[] = $value;
-                //for 'date' field
+                // for 'date' field
             } elseif ($data_type == 4) {
                 $where .= " AND " . escape_sql_column_name($field_id, ['patient_data']) . " LIKE ?";
                 $sqlBindArray[] = DateToYYYYMMDD($value);
@@ -414,7 +414,7 @@ if ($result) {
         echo "<tr class='oneresult' id='" . attr($iter['pid']) . "'>";
         echo  "<td class='srName'>" . text($iter['lname'] . ", " . $iter['fname']) . "</td>\n";
         echo  "<td class='srGender'>" . text(getListItemTitle("sex", $iter['sex'])) . "</td>\n";
-        //other phone number display setup for tooltip
+        // other phone number display setup for tooltip
         $phone_biz = '';
         if ($iter["phone_biz"] != "") {
             $phone_biz = " [business phone " . $iter["phone_biz"] . "] ";
@@ -435,7 +435,7 @@ if ($result) {
             $all_other_phones = xl('No other phone numbers listed');
         }
 
-        //end of phone number display setup, now display the phone number(s)
+        // end of phone number display setup, now display the phone number(s)
         echo "<td class='srPhone' title='" . attr($all_other_phones) . "'>" .
             text($iter['phone_home']) . "</td>\n";
 
@@ -451,7 +451,7 @@ if ($result) {
         if (empty(OEGlobalsBag::getInstance()->get('patient_search_results_style'))) {
             echo "<td class='srPID'>" . text($iter['pid']) . "</td>";
 
-          //setup for display of encounter date info
+          // setup for display of encounter date info
             $encounter_count = 0;
             $day_diff = '';
             $last_date_seen = '';
@@ -493,8 +493,8 @@ if ($result) {
                 $next_appt_date = xl($results['next_appt_day']) . ', ' . oeFormatShortDate($results['next_appt']);
             }
 
-          //calculate count of encounters by distinct billing dates with cpt4
-          //entries
+          // calculate count of encounters by distinct billing dates with cpt4
+          // entries
             $query = "select count(distinct date) as encounter_count " .
                    " from billing " .
                    " where code_type not like 'COPAY' and activity = 1 " .

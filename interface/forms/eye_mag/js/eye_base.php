@@ -3394,7 +3394,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                                                      }
                                                                      });
 
-                  $("input[name$='_copy']").on("blur", function() {
+                  $("input[name$='_copy']").on("change", function() { // on change, not blur: the autosave runs on change, before blur
                                                  var hereValue = $(this).val();
                                                  var newValue = $(this).attr('name').replace('_copy', '');
                                                  $("#" + newValue).val(hereValue).css("background-color","#F0F8FF");;
@@ -3431,7 +3431,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                               // or Eye_defaults_for_CORNEA, RETINA, NEURO, PLASTICS, REFRACTIVE, PEDS, UVEITIS
                                               // Let's see if the public likes the form itself before developing these subspecialty lists...
 
-                                                //Copy the Eye_Defaults_for_GENERAL to Eye_defaults_$providerID
+                                                // Copy the Eye_Defaults_for_GENERAL to Eye_defaults_$providerID
                                                 $sql = "SELECT * from list_options where list_id = 'Eye_Defaults_for_GENERAL'";
                                                 $start = sqlStatement($sql);
                                                 $add_fields = [];
@@ -3461,9 +3461,9 @@ $("body").on("click","[name^='old_canvas']", function() {
                                             $DEFAULT_data = sqlStatement($query, ["Eye_defaults_$providerID"]);
                                             $zones = ['EXT' => [], 'ANTSEG' => [], 'RETINA' => [], 'NEURO' => []];
                                             while ($row = sqlFetchArray($DEFAULT_data)) {
-                                            //$row['notes'] is the clinical zone (EXT,ANTSEG,RETINA,NEURO)
-                                            //$row['option_id'] is the field name
-                                            //$row['title'] is the default value to use for this provider
+                                            // $row['notes'] is the clinical zone (EXT,ANTSEG,RETINA,NEURO)
+                                            // $row['option_id'] is the field name
+                                            // $row['title'] is the default value to use for this provider
                                                 $zone = $row['notes'];
                                                 $optionId = $row['option_id'];
                                                 $title = $row['title'];

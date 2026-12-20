@@ -2,6 +2,7 @@
 
 /**
  * SearchFieldOrder represents a field and its sort order for a search query.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>

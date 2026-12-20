@@ -2,6 +2,7 @@
 
 /**
  * This class is used to locate the form files for the encounter forms.
+ *
  * @package openemr
  * @license   There are segments of code in this file that have been generated via Claude.ai and are licensed as Public Domain.  They have been marked with a header and footer.
  * @link      https://www.open-emr.org
@@ -72,12 +73,12 @@ class FormLocator
         if ($finalPath != $initialFilename) {
             if (ModulesApplication::isSafeModuleFileForInclude($finalPath)) {
                 return $finalPath;
-            } else {
-                $this->logger->error(
-                    "Module attempted to load a file outside of its directory: {file} for form {formdir}",
-                    ['file' => $event->getFormIncludePath(), 'formdir' => $event->getFormName()]
-                );
             }
+
+            $this->logger->error(
+                "Module attempted to load a file outside of its directory: {file} for form {formdir}",
+                ['file' => $event->getFormIncludePath(), 'formdir' => $event->getFormName()]
+            );
         }
         if (!file_exists($finalPath)) {
             $this->logger->error("Form {formdir} is missing report.php file at {file}", ['file' => $finalPath, 'formdir' => $formDir]);

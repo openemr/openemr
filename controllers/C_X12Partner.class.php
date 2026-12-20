@@ -88,7 +88,7 @@ class C_X12Partner extends Controller
             return;
         }
 
-        //print_r($_POST);
+        // print_r($_POST);
         $this->x12_partners[0] = is_numeric($_POST['id']) ? new X12Partner($_POST['id']) : new X12Partner();
 
         parent::populate_object($this->x12_partners[0]);
@@ -129,14 +129,14 @@ class C_X12Partner extends Controller
                 ReceivePartnerRepository::emptiedFolderColumns(CurrentRequest::get()->request->all())
             );
         }
-        //insurance numbers need to be repopulated so that insurance_company_name receives a value
+        // insurance numbers need to be repopulated so that insurance_company_name receives a value
         $this->x12_partners[0]->populate();
 
-        //echo "action processed";
+        // echo "action processed";
         $_POST['process'] = "";
         $this->_state = false;
-        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&x12_partner&action=list");//Z&H
-        //return $this->edit_action(null,$this->x12_partner[0]);
+        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&x12_partner&action=list");// Z&H
+        // return $this->edit_action(null,$this->x12_partner[0]);
     }
 
     /**

@@ -1,33 +1,16 @@
 <?php
 
-/*
+/**
  * test_278_parse.php
- *
- * Copyright 2016 Kevin McCormick <kevin@kt61p>
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
- * MA 02110-1301, USA.
- *
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Kevin McCormick <kevin@kt61p>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 //
-//require_once("$srcdir/edihistory/codes/edih_271_code_class.php");
+// require_once("$srcdir/edihistory/codes/edih_271_code_class.php");
 //
 /*
  * HTML display of x12 278 file
@@ -44,8 +27,7 @@ function edih_278_transaction_html($obj278, $bht03)
     //
     $trans = $obj278->edih_x12_transaction($bht03);
     if (empty($trans)) {
-        $str_html = $obj278->edih_message();
-        return $str_html;
+        return $obj278->edih_message();
     }
 
     $de = $obj278->edih_delimiters()['e'];
@@ -111,7 +93,7 @@ function edih_278_transaction_html($obj278, $bht03)
                 continue;
             }
 
-            //'src''rcv'sbr''dep''evt''svc''
+            // 'src''rcv'sbr''dep''evt''svc''
             if (strncmp((string) $seg, 'HL' . $de, 3) === 0) {
                 $sar = explode($de, (string) $seg);
                 $hl = $sar[1];
@@ -344,8 +326,8 @@ function edih_278_transaction_html($obj278, $bht03)
                 * */
                 $elem06 = (isset($sar[6])) ? $cd27x->get_271_code('UM06', $sar[6]) : '';
                 // UM07 UM08 not used
-                //$elem07 = (isset($sar[7])) ? $cd27x->get_271_code('UM07', $sar[7]) : '';
-                //$elem08 = (isset($sar[8])) ? $cd27x->get_271_code('UM08', $sar[8]) : '';
+                // $elem07 = (isset($sar[7])) ? $cd27x->get_271_code('UM07', $sar[7]) : '';
+                // $elem08 = (isset($sar[8])) ? $cd27x->get_271_code('UM08', $sar[8]) : '';
                 //
                 if ($loopid == '2000E') {
                     $evt_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($elem01) . " <em>Certification Type:</em> " . text($elem02) . "</td></tr>" . PHP_EOL;
@@ -863,54 +845,54 @@ function edih_278_html($filename, $bht03 = ''): string
         csv_edihist_log("edih_278_html: called with no file arguments");
         $html_str .= "Error, no file given<br />" . PHP_EOL;
         return $html_str;
-    } else {
-        $obj278 = csv_check_x12_obj($filename, 'f278');
-        if ($obj278 !== false) {
-            if ($bht03) {
-                // particular transaction
-                $html_str .= edih_278_transaction_html($obj278, $bht03);
-            } else {
-                // file contents
-                $env_ar = $obj278->edih_envelopes();
-                if (!isset($env_ar['ST'])) {
-                    $html_str .= "<p>edih_278_html: file parse error, envelope error</p>" . PHP_EOL;
-                    $html_str .= text($obj278->edih_message());
-                    return $html_str;
-                } else {
-                    $html_str .= "<div id='accordion'>" . PHP_EOL;
+    }
+
+    $obj278 = csv_check_x12_obj($filename, 'f278');
+    if ($obj278 !== false) {
+        if ($bht03) {
+            // particular transaction
+            $html_str .= edih_278_transaction_html($obj278, $bht03);
+        } else {
+            // file contents
+            $env_ar = $obj278->edih_envelopes();
+            if (!isset($env_ar['ST'])) {
+                $html_str .= "<p>edih_278_html: file parse error, envelope error</p>" . PHP_EOL;
+                $html_str .= text($obj278->edih_message());
+                return $html_str;
+            }
+
+            $html_str .= "<div id='accordion'>" . PHP_EOL;
+
+            foreach ($env_ar['ST'] as $st) {
+                foreach ($env_ar['GS'] as $gs) {
+                    if ($gs['icn'] != $st['icn']) {
+                        continue;
+                    }
+
+                    if ($gs['gsn'] == $st['gsn']) {
+                        $gs_date = edih_format_date($gs['date']);
+                        $gs_sender = $gs['sender'];
+                        break;
+                    }
                 }
 
-                foreach ($env_ar['ST'] as $st) {
-                    foreach ($env_ar['GS'] as $gs) {
-                        if ($gs['icn'] != $st['icn']) {
-                            continue;
-                        }
-
-                        if ($gs['gsn'] == $st['gsn']) {
-                            $gs_date = edih_format_date($gs['date']);
-                            $gs_sender = $gs['sender'];
-                            break;
-                        }
-                    }
-
+                //
+                // get each transaction
+                foreach ($st['bht03'] as $bht) {
+                    $html_str .= "<h3>" . text($bht) . " Services Review</h3>" . PHP_EOL;
+                    $html_str .= "<div id='ac_" . attr($bht) . "'>" . PHP_EOL;
                     //
-                    // get each transaction
-                    foreach ($st['bht03'] as $bht) {
-                        $html_str .= "<h3>" . text($bht) . " Services Review</h3>" . PHP_EOL;
-                        $html_str .= "<div id='ac_" . attr($bht) . "'>" . PHP_EOL;
-                        //
-                        $html_str .= edih_278_transaction_html($obj278, $bht);
-                        //
-                        $html_str .= "</div>" . PHP_EOL;
-                    }
-
+                    $html_str .= edih_278_transaction_html($obj278, $bht);
+                    //
                     $html_str .= "</div>" . PHP_EOL;
                 }
+
+                $html_str .= "</div>" . PHP_EOL;
             }
-        } else {
-            csv_edihist_log("edih_278_html: error in retrieving file object");
-            $html_str .= "<p>x12 278 file parse error</p>" . PHP_EOL;
         }
+    } else {
+        csv_edihist_log("edih_278_html: error in retrieving file object");
+        $html_str .= "<p>x12 278 file parse error</p>" . PHP_EOL;
     }
 
     //

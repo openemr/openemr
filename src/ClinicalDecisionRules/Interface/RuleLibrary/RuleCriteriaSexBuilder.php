@@ -20,8 +20,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaSex;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaSexBuilder
- *
  * @author aron
  */
 class RuleCriteriaSexBuilder extends RuleCriteriaBuilder
@@ -47,7 +45,6 @@ class RuleCriteriaSexBuilder extends RuleCriteriaBuilder
     }
 
     /**
-     *
      * @param RuleCriteriaType $criteriaType
      */
     public function newInstance($criteriaType): RuleCriteria

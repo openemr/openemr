@@ -112,7 +112,7 @@ if (!empty($count)) {
         }
         // this is for related issues to the note
         $record['note_related_to'] = parse_note($record['description']);
-        //$record['note_related_to'] = $record['description'];
+        // $record['note_related_to'] = $record['description'];
         // note this is the form_id from the forms table and is NOT a unique record id
 
         $record['pid'] = $pid;

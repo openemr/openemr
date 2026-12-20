@@ -48,9 +48,9 @@ class ModuleManagerListener extends AbstractModuleActionListener
     {
         if (method_exists(self::class, $methodName)) {
             return self::$methodName($modId, $currentActionStatus);
-        } else {
-            return "Module cleanup method $methodName does not exist.";
         }
+
+        return "Module cleanup method $methodName does not exist.";
     }
 
     /**

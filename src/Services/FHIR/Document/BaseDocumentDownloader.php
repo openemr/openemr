@@ -27,9 +27,6 @@ class BaseDocumentDownloader implements IDocumentDownloader
 
     private readonly LoggerInterface $logger;
 
-    /**
-     * BaseDocumentDownloader constructor.
-     */
     public function __construct(?LoggerInterface $logger = null)
     {
         $this->logger = $logger ?? ServiceContainer::getLogger();
@@ -38,6 +35,7 @@ class BaseDocumentDownloader implements IDocumentDownloader
     /**
      * Given a Document object it will return an HTTP response that either includes the entire document or has opened
      * a stream to the document to be sent back to the HTTP requesting agent.
+     *
      * @param \Document $document The document object that is to be downloaded.
      */
     public function downloadDocument(\Document $document): ResponseInterface

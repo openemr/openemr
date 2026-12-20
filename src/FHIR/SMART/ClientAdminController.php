@@ -2,6 +2,7 @@
 
 /**
  * ClientAdminController is both the controller and presentation class for the OAUTH2 clients in the OpenEMR system.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -34,7 +35,6 @@ use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
@@ -47,6 +47,7 @@ use OpenEMR\Services\ReferralService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerAwareTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -55,7 +56,7 @@ use Twig\Environment;
 
 class ClientAdminController
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     const REVOKE_TRUSTED_USER = 'revoke-trusted-user';
     const REVOKE_ACCESS_TOKEN = 'revoke-access-token';
@@ -83,7 +84,6 @@ class ClientAdminController
     private string $webroot;
 
     /**
-     * ClientAdminController constructor.
      * @param ClientRepository $clientRepo The repository object that let's us retrieve OAUTH2 EntityClient objects
      * @param string $actionURL The URL that we will send requests back to
      */
@@ -140,6 +140,7 @@ class ClientAdminController
 
     /**
      * Validates the given request for CSRF attacks as well as ACL permissions.
+     *
      * @param Request $request The request, which carries the token to check
      * @param string $action The action that is being requested
      * @throws CsrfInvalidException If the CSRF token is required but invalid for the given action request
@@ -159,6 +160,7 @@ class ClientAdminController
     /**
      * Given an action and request array dispatch the action to the different request routes this
      * controller handles.
+     *
      * @throws AccessDeniedException
      */
     public function dispatch(Request $request): Response
@@ -286,6 +288,7 @@ class ClientAdminController
 
     /**
      * Action handler that displays the details/edit view of a client represented by the OAUTH2 $clientId
+     *
      * @param $clientId
      * @param $request
      * @return Response
@@ -644,16 +647,14 @@ class ClientAdminController
     /**
      * Checks to see if the request needs a CSRF check.  Which everything but
      * the list action (default page) does.
+     *
      * @return bool True if CSRF is required, false otherwise.
      */
     private function shouldCheckCSRFTokenForRequest(string $action): bool
     {
         // we don't check CSRF for a basic get and list action
         // anything else requires the CSRF token
-        if ($action === 'list/') {
-            return false;
-        }
-        return true;
+        return $action !== 'list/';
     }
 
     /**
@@ -681,11 +682,7 @@ class ClientAdminController
      * Returns a URL string representing an action request to this controller.  You can pass in a single action
      * or pass in an array with each element representing a segment of the action.  Additional query params to pass
      * to the actions can be specified in the options array.
-     * @param $action
-     * @param array $options
-     * @return string
-     */
-    /**
+     *
      * @param string|array<int, mixed> $action
      * @param array<string, mixed> $options
      */
@@ -916,11 +913,6 @@ class ClientAdminController
         return $repo->getTokenByToken($tokenId);
     }
 
-    /**
-     * @param $rawToken
-     * @return array
-     * @throws OAuth2KeyException if the token is not valid or cannot be parsed
-     */
     /**
      * @return array<string, mixed>
      * @throws OAuth2KeyException if the token is not valid or cannot be parsed

@@ -123,15 +123,15 @@ class TelemetryService
                 'eventTarget' => $eventTarget,
             ]);
             return json_encode(["success" => true]);
-        } else {
-            $this->logger->error("Telemetry Event failed to save", [
-                'eventType' => $eventType,
-                'eventLabel' => $eventLabel,
-                'eventUrl' => $eventUrl,
-                'eventTarget' => $eventTarget,
-            ]);
-            return json_encode(["error" => "Database insertion/update failed"]);
         }
+
+        $this->logger->error("Telemetry Event failed to save", [
+            'eventType' => $eventType,
+            'eventLabel' => $eventLabel,
+            'eventUrl' => $eventUrl,
+            'eventTarget' => $eventTarget,
+        ]);
+        return json_encode(["error" => "Database insertion/update failed"]);
     }
 
     /**

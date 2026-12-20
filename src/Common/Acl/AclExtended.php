@@ -22,6 +22,7 @@ namespace OpenEMR\Common\Acl;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\VersionService;
 
@@ -232,18 +233,18 @@ class AclExtended
     {
         $gacl = self::collectGaclApiObject();
 
-        //see if this user is gacl protected (ie. do not allow
-        //removal from the Administrators group)
+        // see if this user is gacl protected (ie. do not allow
+        // removal from the Administrators group)
         $userNameToID = (new UserService())->getIdByUsername($user_name);
 
-        $gacl_protect = checkUserSetting("gacl_protect", "1", $userNameToID) || $user_name == "admin";
+        $gacl_protect = UserSettingsService::checkUserSetting("gacl_protect", "1", $userNameToID) || $user_name == "admin";
 
-        //get array of all available group ID numbers
+        // get array of all available group ID numbers
         $parent_id = $gacl->get_root_group_id();
         $arr_all_group_ids = $gacl->get_group_children($parent_id, 'ARO', 'RECURSE');
 
-        //Cycle through ID array to find and process each selected group
-        //Create a counter since processing of first hit is unique
+        // Cycle through ID array to find and process each selected group
+        // Create a counter since processing of first hit is unique
         $counter = 0;
         foreach ($arr_all_group_ids as $value) {
             $arr_group_data = $gacl->get_group_data($value, 'ARO');
@@ -251,46 +252,46 @@ class AclExtended
                 (empty($arr_group_titles)) ||
                 (in_array($arr_group_data[3], $arr_group_titles))
             ) {
-                //We have a hit, so need to add group and increment counter
+                // We have a hit, so need to add group and increment counter
                 // because processing of first hit is unique
-                //This will also deal with an empty $arr_group_titles array
+                // This will also deal with an empty $arr_group_titles array
                 // removing user from all groups unless 'admin'
                 $counter += 1;
-                //create user full name field
+                // create user full name field
                 if ($middle_name) {
                     $full_name = $first_name . " " . $middle_name . " " . $last_name;
                 } else {
                     $full_name = $last_name ? $first_name . " " . $last_name : $first_name;
                 }
 
-                //If this is not the first group to be added, then will skip below
+                // If this is not the first group to be added, then will skip below
                 // and will be added. If this is the first group, then need to
                 // go thru several steps before adding the group.
                 if ($counter == 1) {
-                    //get ID of user ARO object, if it exist
+                    // get ID of user ARO object, if it exist
                     $user_aro_id = $gacl->get_object_id('users', $user_name, 'ARO');
                     if ($user_aro_id) {
-                        //user ARO object already exist, so will edit it
+                        // user ARO object already exist, so will edit it
                         $gacl->edit_object($user_aro_id, 'users', $full_name, $user_name, 10, 0, 'ARO');
 
-                        //remove all current user ARO object group associations
+                        // remove all current user ARO object group associations
                         $arr_remove_group_ids = $gacl->get_object_groups($user_aro_id, 'ARO', 'NO_RECURSE');
                         foreach ($arr_remove_group_ids as $value2) {
                             $gacl->del_group_object($value2, 'users', $user_name, 'ARO');
                         }
                     } else {
-                        //user ARO object does not exist, so will create it
+                        // user ARO object does not exist, so will create it
                         $gacl->add_object('users', $full_name, $user_name, 10, 0, 'ARO');
                     }
                 }
 
-                //place the user ARO object in the selected group (if group(s) is selected)
+                // place the user ARO object in the selected group (if group(s) is selected)
                 if (!empty($arr_group_titles)) {
                     $gacl->add_group_object($value, 'users', $user_name, 'ARO');
                 }
 
                 //
-                //Below will not allow 'admin' or gacl_protected user to be removed from 'admin' group
+                // Below will not allow 'admin' or gacl_protected user to be removed from 'admin' group
                 //
                 if ($gacl_protect) {
                     $boolean_admin = 0;
@@ -314,7 +315,7 @@ class AclExtended
                     }
                 }
             }
-            //if array of groups was empty, then we are done, and can break from loop
+            // if array of groups was empty, then we are done, and can break from loop
             if (empty($arr_group_titles)) {
                 break;
             }
@@ -352,11 +353,7 @@ class AclExtended
                 $acl = $gacl->search_acl(false, false, false, false, $title, false, false, false, $return_value);
             }
         }
-        if (!empty($acl)) {
-            return true;
-        } else {
-            return false;
-        }
+        return is_array($acl) && $acl !== [];
     }
 
     //
@@ -372,7 +369,7 @@ class AclExtended
         $gacl = self::collectGaclApiObject();
         $group_id = $gacl->get_group_id($acl_name, $acl_title, 'ARO');
         if ($group_id) {
-            //group already exist, so just create acl
+            // group already exist, so just create acl
             $gacl->add_acl(
                 ["placeholder" => ["filler"]],
                 null,
@@ -385,7 +382,7 @@ class AclExtended
                 $note
             );
         } else {
-            //create group, then create acl
+            // create group, then create acl
             $parent_id = $gacl->get_root_group_id();
             $aro_id = $gacl->add_group($acl_name, $acl_title, $parent_id, 'ARO');
             $gacl->add_acl(
@@ -415,10 +412,10 @@ class AclExtended
     public static function aclRemove($acl_title, $return_value)
     {
         $gacl = self::collectGaclApiObject();
-        //First, delete the acl
+        // First, delete the acl
         $acl_id = $gacl->search_acl(false, false, false, false, $acl_title, false, false, false, $return_value);
         $gacl->del_acl($acl_id[0]);
-        //Then, remove the group(if no more acl's are remaining)
+        // Then, remove the group(if no more acl's are remaining)
         $acl_search = $gacl->search_acl(false, false, false, false, $acl_title, false, false, false, false);
         if (empty($acl_search)) {
             $group_id = $gacl->get_group_id(null, $acl_title, 'ARO');
@@ -465,13 +462,13 @@ class AclExtended
         //  ensure the filler-placeholder aco in acl to avoid complete
         //  removal of the acl.
         if (count($aco_id) == self::aclCountAcos($acl_title, $return_value)) {
-            //1-get the filler-placeholder aco id
+            // 1-get the filler-placeholder aco id
             $filler_aco_id = $gacl->get_object_id('placeholder', 'filler', 'ACO');
-            //2-add filler-placeholder aco
+            // 2-add filler-placeholder aco
             self::aclAddAcos($acl_title, $return_value, [$filler_aco_id]);
-            //3-ensure filler-placeholder aco is not to be deleted
+            // 3-ensure filler-placeholder aco is not to be deleted
             $safeListaco = self::removeElement($_POST["selection"], $filler_aco_id);
-            //4-prepare to safely delete the acos
+            // 4-prepare to safely delete the acos
             $aco_id = $safeListaco;
         }
 
@@ -628,13 +625,13 @@ class AclExtended
     {
         $gacl = self::collectGaclApiObject();
 
-        //collect and sort all aco objects
+        // collect and sort all aco objects
         $list_aco_objects = $gacl->get_objects(null, 0, 'ACO');
         foreach ($list_aco_objects as $key => $value) {
             asort($list_aco_objects[$key]);
         }
 
-        //collect aco objects within the specified acl(already sorted)
+        // collect aco objects within the specified acl(already sorted)
         $acl_id = $gacl->search_acl(false, false, false, false, $group, false, false, false, $return_value);
         $acl = $gacl->get_acl($acl_id[0]);
         $active_aco_objects = $acl["aco"];
@@ -834,7 +831,7 @@ class AclExtended
             case 0:
                 $group_id = $gacl->get_group_id($name, $title, 'ARO');
                 if ($group_id) {
-                    //group already exist, so just create acl
+                    // group already exist, so just create acl
                     $temp_acl_id = $gacl->add_acl(["placeholder" => ["filler"]], null, [$group_id], null, null, 1, 1, $return_value, $note);
                     if ($temp_acl_id) {
                         echo "The '$title' group already exist.</BR>";
@@ -845,7 +842,7 @@ class AclExtended
                         echo "<B>ERROR</B>, Unable to create the '$title' group '$return_value' ACL.</BR>";
                     }
                 } else {
-                    //create group, then create acl
+                    // create group, then create acl
                     $parent_id = $gacl->get_root_group_id();
                     $aro_id = $gacl->add_group($name, $title, $parent_id, 'ARO');
                     $temp_acl_id = $gacl->add_acl(["placeholder" => ["filler"]], null, [$aro_id], null, null, 1, 1, $return_value, $note);

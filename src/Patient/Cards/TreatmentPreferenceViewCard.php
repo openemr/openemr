@@ -21,6 +21,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\TreatmentInterventionPreferenceService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -50,7 +51,7 @@ class TreatmentPreferenceViewCard extends CardModel
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
 
-        $newOpts = [
+        return [
             'auth' => ['patients', 'demo'],
             'initiallyCollapsed' => $initiallyCollapsed,
             'add' => true,
@@ -75,13 +76,11 @@ class TreatmentPreferenceViewCard extends CardModel
                 'auth' => $authCheck
             ]
         ];
-
-        return $newOpts;
     }
 
     private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 
     public function getTemplateFile(): string
@@ -148,9 +147,8 @@ class TreatmentPreferenceViewCard extends CardModel
             'current_datetime' => date('Y-m-d\TH:i'),
             'message'          => $this->flashMessage,
         ];
-        $templateVars = array_merge($templateVars, $pref);
 
-        return $templateVars;
+        return array_merge($templateVars, $pref);
     }
 
 
@@ -177,7 +175,7 @@ class TreatmentPreferenceViewCard extends CardModel
     public function canEdit(): bool
     {
         return true; }
-    //public function canCollapse(): bool { return true; }
+    // public function canCollapse(): bool { return true; }
     public function getTitle(): string
     {
         return xl('Treatment Intervention Preferences'); }
@@ -186,7 +184,7 @@ class TreatmentPreferenceViewCard extends CardModel
         return 'card_treatment_preferences'; }
     public function isInitiallyCollapsed(): bool
     {
-        return (getUserSetting('card_treatment_preferences') == 0); }
+        return (UserSettingsService::getUserSetting('card_treatment_preferences') == 0); }
     public function getBackgroundColorClass(): string
     {
         return ''; }

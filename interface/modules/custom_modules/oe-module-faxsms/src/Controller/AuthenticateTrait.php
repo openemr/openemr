@@ -69,9 +69,9 @@ trait AuthenticateTrait
 
             if ($this->platform->loggedIn()) {
                 return 1;
-            } else {
-                return $this->loginWithJWT();
             }
+
+            return $this->loginWithJWT();
         } catch (\Throwable $e) {
             return text($e->getMessage());
         }

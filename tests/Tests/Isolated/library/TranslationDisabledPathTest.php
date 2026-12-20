@@ -1,8 +1,6 @@
 <?php
 
 /**
- * TranslationDisabledPathTest
- *
  * Tests xl() when disable_translation is enabled.
  *
  * The disable_translation path should still run xlCleanup() so that

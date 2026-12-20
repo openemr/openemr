@@ -37,6 +37,7 @@ class PatientDocumentCreateCCDAEvent extends Event
 
     /**
      * The output format
+     *
      * @var string
      */
     private $format;
@@ -63,6 +64,7 @@ class PatientDocumentCreateCCDAEvent extends Event
 
     /**
      * If a dateFromSearchField is populated it will take precedence over the dateFrom field
+     *
      * @var DateSearchField Complex date search field - The start date from which to include clinically relevant data for the generated CCDA.  Null if all data from the start of the system is relevant.
      */
     private $dateFromSearchField;

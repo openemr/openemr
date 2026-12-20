@@ -34,7 +34,7 @@ $type = $request->getString('type');
 $setting = $request->getString('setting');
 $patientId = $request->getInt('patient_id');
 
-//set the rule setting for patient (ensure all variables exist)
+// set the rule setting for patient (ensure all variables exist)
 if ($plan !== '' && $type !== '' && $setting !== '' && $patientId > 0) {
     set_plan_activity_patient($plan, $type, $setting, $patientId);
 }
