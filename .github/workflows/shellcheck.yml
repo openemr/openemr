@@ -147,11 +147,10 @@ jobs:
       shell: bash
       #
       # The problem matcher turns each finding into a PR annotation, notes
-      # included as warnings. It replaces a Docker-based annotation action
-      # whose image build at job setup pulled from Docker Hub, which fails
-      # whenever Docker Hub locks out the runner's IP.
+      # included as warnings. It needs no Docker image, so a Docker Hub
+      # lockout of the runner's IP cannot fail this job at setup.
       run: |
-        echo "::add-matcher::${{ github.workspace }}/.github/problem-matchers/shellcheck.json"
+        echo "::add-matcher::${GITHUB_WORKSPACE}/.github/problem-matchers/shellcheck.json"
         shellcheck --check-sourced --external-sources --format=gcc ${{ steps.unique-files.outputs.files }} | tee shellcheck-results.txt
     - name: Upload shellcheck results
       if: ${{ failure() && hashFiles('shellcheck-results.txt') != '' }}

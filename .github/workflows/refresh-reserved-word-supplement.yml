@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     services:
-      # On mirror.gcr.io for the reason given in integration-tests.yml.
+      # See integration-tests.yml for why this image comes from mirror.gcr.io.
       mysql:
         image: mirror.gcr.io/library/mysql:latest
         env:

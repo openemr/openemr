@@ -36,10 +36,10 @@ jobs:
     name: Lint Dockerfiles
     runs-on: ubuntu-24.04
     env:
-      # Pulled from mirror.gcr.io, Google's cache of Docker Hub, which fork
-      # PRs can pull from anonymously when Docker Hub locks out the
-      # runner's IP. The digest pins the content the mirror serves, so a
-      # hadolint release cannot change the result without a commit.
+      # mirror.gcr.io, Google's cache of Docker Hub, serves fork PRs
+      # anonymously when Docker Hub locks out the runner's IP. The digest
+      # pins the content the mirror serves, so a hadolint release cannot
+      # change the result without a commit.
       HADOLINT_IMAGE: mirror.gcr.io/hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569
     steps:
     - name: Checkout code

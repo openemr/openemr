@@ -22,9 +22,9 @@ jobs:
     name: Docker Compose Linting
     runs-on: ubuntu-24.04
     env:
-      # Pulled from mirror.gcr.io, Google's cache of Docker Hub, which fork
-      # PRs can pull from anonymously when Docker Hub locks out the
-      # runner's IP. The digest pins the content the mirror serves.
+      # mirror.gcr.io, Google's cache of Docker Hub, serves fork PRs
+      # anonymously when Docker Hub locks out the runner's IP. The digest
+      # pins the content the mirror serves.
       DCLINT_IMAGE: mirror.gcr.io/zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77
     steps:
     - name: Checkout code

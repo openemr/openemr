@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       mysql:
-        # On mirror.gcr.io for the reason given in integration-tests.yml.
+        # See integration-tests.yml for why this image comes from mirror.gcr.io.
         image: mirror.gcr.io/library/mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
