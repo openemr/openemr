@@ -52,8 +52,21 @@ final class EhiExportInsertCommitTest extends TestCase
 
     private Connection $other;
 
-    /** Whether setUpBeforeClass() created the module's tables, so they are dropped after. */
-    private static bool $installedTables = false;
+    /** The module's tables, children first, so they can be dropped in this order. */
+    private const MODULE_TABLES = ['ehi_export_job_task_patients', 'ehi_export_job_tasks', 'ehi_export_job_patients', 'ehi_export_job'];
+
+    private const DOCUMENT_CATEGORY = 'EHI Export Zip File';
+
+    /** @var list<string> the tables setUpBeforeClass() created, dropped after the class */
+    private static array $createdTables = [];
+
+    /**
+     * What table.sql's category insert changes, saved before setup ran it, or
+     * null if the category was already there.
+     *
+     * @var array{rght: int, seq: int}|null
+     */
+    private static ?array $categoryState = null;
 
     public static function setUpBeforeClass(): void
     {
@@ -66,26 +79,50 @@ final class EhiExportInsertCommitTest extends TestCase
         $loader->addPsr4('OpenEMR\\Modules\\EhiExporter\\', self::root() . self::MODULE_DIR . '/src/');
 
         // The module's tables exist only where it is installed; table.sql is
-        // what installing runs, and every statement in it is guarded.
-        if (!QueryUtils::existsTable('ehi_export_job_tasks')) {
-            $install = new SQLUpgradeService();
-            $install->setRenderOutputToScreen(false);
-            $install->setThrowExceptionOnError(true);
-            $install->upgradeFromSqlFile('table.sql', self::root() . self::MODULE_DIR);
-            self::$installedTables = true;
+        // what installing runs, and every statement in it is guarded. Note
+        // what it will add, so tearDownAfterClass() can take exactly that out.
+        $missing = array_values(array_filter(self::MODULE_TABLES, static fn(string $table): bool => !QueryUtils::existsTable($table)));
+        if ($missing === []) {
+            return;
         }
+        if (!self::categoryExists()) {
+            $rght = QueryUtils::fetchSingleValue("SELECT `rght` FROM `categories` WHERE `name` = 'Categories'", 'rght');
+            $seq = QueryUtils::fetchSingleValue('SELECT `id` FROM `categories_seq`', 'id');
+            self::assertIsNumeric($rght);
+            self::assertIsNumeric($seq);
+            self::$categoryState = ['rght' => (int) $rght, 'seq' => (int) $seq];
+        }
+        self::$createdTables = $missing;
+
+        $install = new SQLUpgradeService();
+        $install->setRenderOutputToScreen(false);
+        $install->setThrowExceptionOnError(true);
+        $install->upgradeFromSqlFile('table.sql', self::root() . self::MODULE_DIR);
     }
 
     public static function tearDownAfterClass(): void
     {
-        // Leave the database as it was: drop the tables only if setup created them.
-        if (self::$installedTables) {
-            foreach (['ehi_export_job_task_patients', 'ehi_export_job_tasks', 'ehi_export_job_patients', 'ehi_export_job'] as $table) {
-                QueryUtils::sqlStatementThrowException('DROP TABLE IF EXISTS ' . QueryUtils::escapeTableName($table));
-            }
-            self::$installedTables = false;
+        // Leave the database as it was: take out only what setup added.
+        foreach (self::$createdTables as $table) {
+            QueryUtils::sqlStatementThrowException('DROP TABLE IF EXISTS ' . QueryUtils::escapeTableName($table));
         }
+        self::$createdTables = [];
+
+        $state = self::$categoryState;
+        if ($state !== null && self::categoryExists()) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `categories` WHERE `name` = ?', [self::DOCUMENT_CATEGORY]);
+            QueryUtils::sqlStatementThrowException("UPDATE `categories` SET `rght` = ? WHERE `name` = 'Categories'", [$state['rght']]);
+            QueryUtils::sqlStatementThrowException('UPDATE `categories_seq` SET `id` = ?', [$state['seq']]);
+        }
+        self::$categoryState = null;
         parent::tearDownAfterClass();
+    }
+
+    private static function categoryExists(): bool
+    {
+        $count = QueryUtils::fetchSingleValue('SELECT COUNT(*) AS `n` FROM `categories` WHERE `name` = ?', 'n', [self::DOCUMENT_CATEGORY]);
+        self::assertIsNumeric($count);
+        return (int) $count > 0;
     }
 
     protected function setUp(): void
