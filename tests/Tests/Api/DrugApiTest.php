@@ -64,9 +64,7 @@ final class DrugApiTest extends TestCase
         // (`DrugRestController::getOne` returns a 404 response when the
         // service returns zero rows) AND the body shape
         // (empty data array). Catches two distinct regression classes:
-        //   - a listener/controller regression that drops the 404
-        //     status (ViewRendererListener preserves http_response_code
-        //     under this PR — before this fix, the response was 200);
+        //   - a controller regression that drops the 404 status;
         //   - a routing regression that returns an arbitrary drug for
         //     a bogus UUID (data array still has to be empty).
         $response = $this->testClient->getOne(self::DRUG_API_ENDPOINT, "00000000-0000-4000-8000-000000000000");
