@@ -23,10 +23,10 @@ final class FeeSheetPayer
      * the visit date, or null when none is: no policy covers the day, the level
      * has no company ("Unassigned"), or the visit date can't be read.
      *
-     * @param int|string $pid       the patient id
+     * @param mixed      $pid       the patient id (getEffectiveInsurances() reads whole numbers only and gives no policies otherwise)
      * @param string     $visitDate the day of the visit: Y-m-d, or a DATETIME
      */
-    public static function forVisit(int|string $pid, string $visitDate): ?string
+    public static function forVisit(mixed $pid, string $visitDate): ?string
     {
         return self::fromEffectiveInsurances(getEffectiveInsurances($pid, $visitDate));
     }
