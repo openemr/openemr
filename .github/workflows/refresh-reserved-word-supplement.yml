@@ -42,9 +42,8 @@ jobs:
     runs-on: ubuntu-24.04
 
     services:
-      # See integration-tests.yml for why this image comes from mirror.gcr.io.
       mysql:
-        image: mirror.gcr.io/library/mysql:latest
+        image: mysql:latest
         env:
           MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
         ports:
@@ -55,7 +54,7 @@ jobs:
           --health-timeout=5s
           --health-retries=20
       mariadb:
-        image: mirror.gcr.io/library/mariadb:latest
+        image: mariadb:latest
         env:
           MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
         ports:
