@@ -219,7 +219,7 @@ return RectorConfig::configure()
         symfonyCodeQuality: true,
     )
     ->withDeadCodeLevel(30)
-    ->withCodeQualityLevel(21)
+    ->withCodeQualityLevel(24)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels
