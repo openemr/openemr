@@ -34,7 +34,7 @@ final class ScheduleQueryTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $input
+     * @param array<string, string|list<string>> $input
      */
     #[DataProvider('refusedProvider')]
     public function testRefused(array $input): void
@@ -43,7 +43,7 @@ final class ScheduleQueryTest extends TestCase
     }
 
     /**
-     * @return array<string, array{array<string, string>}>
+     * @return array<string, array{array<string, string|list<string>>}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
@@ -58,6 +58,9 @@ final class ScheduleQueryTest extends TestCase
             'date without dashes' => [['provider' => '7', 'date' => '20260309']],
             'date that does not exist' => [['provider' => '7', 'date' => '2026-02-30']],
             'date with a time' => [['provider' => '7', 'date' => '2026-03-09 08:00']],
+            'date with a NUL byte' => [['provider' => '7', 'date' => "2026-03-09\0"]],
+            'provider as an array' => [['provider' => ['7'], 'date' => '2026-03-09']],
+            'date as an array' => [['provider' => '7', 'date' => ['2026-03-09']]],
         ];
     }
 }

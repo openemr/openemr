@@ -29,7 +29,7 @@ use DomainException;
  *     order: ?int,
  *     category: string,
  *     status: array{code: string, title: string, color: string},
- *     comment: string,
+ *     comment: ?string,
  *     patient: PatientData,
  *     nextAppointment: ?NextAppointmentData
  * }
@@ -41,6 +41,8 @@ final readonly class ScheduleAppointment
      * @param DateTimeImmutable $start   the date and stored start time (a Visit List patient's
      *                                   is its block's start)
      * @param ?int              $order   the Order # when it is on a Visit List, else null
+     * @param ?string           $comment the appointment comment, or null when the user may not
+     *                                   see it (no demographics access)
      */
     public function __construct(
         public int $eventId,
@@ -48,7 +50,7 @@ final readonly class ScheduleAppointment
         public ?int $order,
         public string $category,
         public ScheduleStatus $status,
-        public string $comment,
+        public ?string $comment,
         public SchedulePatient $patient,
         public ?ScheduleNextAppointment $nextAppointment,
     ) {

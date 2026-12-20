@@ -41,6 +41,9 @@ final class ScheduleLoaderTest extends TestCase
     /** @var list<array<string, string>> */
     private array $nextEvents = [];
 
+    /** @var list<array<string, string>> the facility user's facilities, as the database answers */
+    private array $facilityRows = [];
+
     private function loader(?int $facilityUserId = null): ScheduleLoader
     {
         $none = static fn(): array => [];
@@ -53,6 +56,9 @@ final class ScheduleLoaderTest extends TestCase
             },
             function (string $sql, array $binds): array {
                 $this->queries[] = [$sql, $binds];
+                if (str_contains($sql, 'UNION')) {
+                    return $this->facilityRows;
+                }
                 if (str_contains($sql, 'FROM `users`') && str_contains($sql, '`users_facility`')) {
                     // As the database answers when provider 8 works only at another facility.
                     return [['id' => '7', 'fname' => 'Pat', 'lname' => 'First']];
@@ -175,10 +181,34 @@ final class ScheduleLoaderTest extends TestCase
 
         self::assertInstanceOf(ScheduleAppointment::class, $appointment);
         self::assertNull($appointment->patient->details);
+        self::assertNull($appointment->comment);
         self::assertNull($appointment->nextAppointment);
         foreach ($this->queries as [$sql]) {
             self::assertStringNotContainsString('insurance_data', $sql);
         }
+    }
+
+    public function testAUserLimitedToTheirFacilitiesSeesOnlyAppointmentsThere(): void
+    {
+        $this->facilityRows = [['facility_id' => '3'], ['facility_id' => '5'], ['facility_id' => '3']];
+        $date = new DateTimeImmutable('2026-03-09');
+
+        $this->loader(42)->load($date, $date, [7 => 'Pat First'], true);
+
+        self::assertSame([42, 42], $this->queries[0][1]);
+        self::assertSame(
+            ['2026-03-09', '2026-03-09', ' AND e.pc_eventstatus = 1 AND e.pc_aid IN (?) AND e.pc_facility IN (?,?)', ['7', '3', '5'], 0],
+            $this->eventCalls[0]
+        );
+    }
+
+    public function testAUserWithNoFacilitiesOfTheirOwnIsNotLimited(): void
+    {
+        $date = new DateTimeImmutable('2026-03-09');
+
+        $this->loader(42)->load($date, $date, [7 => 'Pat First'], true);
+
+        self::assertSame(' AND e.pc_eventstatus = 1 AND e.pc_aid IN (?)', $this->eventCalls[0][2]);
     }
 
     public function testNoPatientsMeansNoPatientQueries(): void

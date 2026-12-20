@@ -42,6 +42,7 @@ final readonly class DailyScheduleController
         private bool $mayReadDemographics,
         private bool $mayChangeAppointments,
         private bool $twelveHourTime,
+        private string $csrfToken,
     ) {
     }
 
@@ -68,9 +69,15 @@ final readonly class DailyScheduleController
             $this->twig->render(self::TEMPLATE, [
                 'schedule' => $schedule->toArray($this->twelveHourTime),
                 'mayEdit' => $this->mayChangeAppointments,
+                // For the change endpoint when the page has no tab shell above it to take it from.
+                'csrfToken' => $this->csrfToken,
             ]),
             Response::HTTP_OK,
-            ['Content-Type' => 'text/html; charset=utf-8']
+            [
+                'Content-Type' => 'text/html; charset=utf-8',
+                // Names, SSNs and insurance numbers: keep the page out of browser and proxy caches.
+                'Cache-Control' => 'no-store',
+            ]
         );
     }
 }

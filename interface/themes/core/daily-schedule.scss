@@ -69,8 +69,10 @@
       white-space: normal;
     }
 
+    // The row's text color (set by the script to read on its status color) reaches the buttons.
     .btn-link {
       border: 0;
+      color: inherit;
       font-size: inherit;
       line-height: inherit;
       text-align: $left;

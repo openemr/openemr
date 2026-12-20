@@ -40,6 +40,8 @@ final readonly class ScheduleAssembler
      * @param array<int, ScheduleNextAppointment>       $nextAppointments by pid
      * @param array<string, StatusInfo>                 $statuses         appointment statuses by code
      * @param callable(string): string                  $category         a category name as the user reads it
+     * @param bool                                      $withComments     whether the user may see appointment comments
+     *                                                                    (they may read demographics); else each comment is null
      */
     public function assemble(
         DateTimeImmutable $from,
@@ -51,6 +53,7 @@ final readonly class ScheduleAssembler
         array $nextAppointments,
         array $statuses,
         callable $category,
+        bool $withComments,
     ): ScheduleDataset {
         $titles = [];
         $appointments = [];
@@ -81,7 +84,7 @@ final readonly class ScheduleAssembler
                     null,
                     $category(self::string($event['pc_catname'] ?? null)),
                     new ScheduleStatus($statusCode, $status['title'], $status['color']),
-                    self::string($event['pc_hometext'] ?? null),
+                    $withComments ? self::string($event['pc_hometext'] ?? null) : null,
                     $patient,
                     $nextAppointments[$pid] ?? null,
                 ),

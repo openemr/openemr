@@ -21,6 +21,7 @@ require_once('../../globals.php');
 use OpenEMR\Appointment\Schedule\ScheduleLoader;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Controllers\Interface\Calendar\DailyScheduleController;
@@ -42,4 +43,5 @@ $limitFacilities = !in_array($session->get('userauthorized'), [1, '1'], true)
     // As the calendar's change endpoint (index.php) allows.
     AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome']),
     $globals->getInt('time_display_format') === 1,
+    CsrfUtils::collectCsrfToken($session),
 ))->show(CurrentRequest::get())->send();
