@@ -5,8 +5,10 @@
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018 Matthew Vita <matthewvita48@gmail.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -472,6 +474,12 @@ class RestControllerHelper
                 // cleanup a mod_rewrite piece so the URL is nicer.
                 if (isset($getParams['_REWRITE_COMMAND'])) {
                     unset($getParams['_REWRITE_COMMAND']);
+                }
+                // SiteSetupListener writes the site into $_GET after the request copied the
+                // query, so take it from the attribute the listener also sets.
+                $siteId = $request->attributes->get('siteId');
+                if (is_string($siteId)) {
+                    $getParams['site'] = $siteId;
                 }
                 $queryParams = http_build_query($getParams);
 

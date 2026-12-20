@@ -15,9 +15,11 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\RestControllers;
 
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 final class CreateProcessingResultResponseTest extends TestCase
@@ -40,5 +42,41 @@ final class CreateProcessingResultResponseTest extends TestCase
         $this->assertSame('application/json', $response->getHeaderLine('Content-Type'));
         $this->assertSame($expected->getContent(), (string) $response->getBody());
         $this->assertStringNotContainsString('<b>', (string) $response->getBody());
+    }
+
+    public function testPaginationLinksCarryTheSiteFromTheRequestAttribute(): void
+    {
+        $request = new HttpRestRequest(
+            query: ['name' => 'aspirin', '_limit' => '5', '_offset' => '10'],
+            attributes: ['siteId' => 'default'],
+            server: ['REDIRECT_URL' => '/apis/default/api/drug'],
+        );
+
+        $first = $this->decodeFirstLink(RestControllerHelper::createProcessingResultResponse($request, new ProcessingResult(), 200, true));
+
+        $this->assertStringStartsWith('/apis/default/api/drug?name=aspirin&site=default&_offset=', $first);
+    }
+
+    public function testPaginationLinksOmitTheSiteWhenTheRequestHasNone(): void
+    {
+        $request = new HttpRestRequest(
+            query: ['name' => 'aspirin'],
+            server: ['REDIRECT_URL' => '/apis/default/api/drug'],
+        );
+
+        $first = $this->decodeFirstLink(RestControllerHelper::createProcessingResultResponse($request, new ProcessingResult(), 200, true));
+
+        $this->assertStringStartsWith('/apis/default/api/drug?name=aspirin&_offset=', $first);
+    }
+
+    private function decodeFirstLink(ResponseInterface $response): string
+    {
+        $body = Json::decode((string) $response->getBody());
+        $this->assertIsArray($body);
+        $links = $body['links'] ?? null;
+        $this->assertIsArray($links);
+        $first = $links['first'] ?? null;
+        $this->assertIsString($first);
+        return $first;
     }
 }
