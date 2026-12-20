@@ -583,6 +583,157 @@ services toward constructor DI rules in `config/README.md`. Until that binding e
 treating “DI is multi-site incompatible” is a misdiagnosis; **unbound process-wide site
 config** is the defect.
 
+### 5.7 TenantResolver implementation strategy (Phase 1)
+
+This is the **implementation plan** for the shared site/tenant resolver. Names below are
+illustrative; the contract matters more than the final class names. All new types must obey
+[`config/README.md`](../../config/README.md) (constructor DI, no globals/locators).
+
+#### 5.7.1 Problem the resolver owns
+
+Today site id is chosen independently in several places (`globals.php`, `SiteSetupListener`,
+`OPENEMR_SITE`, root `index.php`, CLI flags). The resolver’s job is to be the **only**
+authoritative “what tenant is this execution?” answer for a given SAPI invocation, then hand
+that answer to DI bind + legacy alignment.
+
+It does **not** open the database, load globals, authenticate users, or render HTML.
+
+#### 5.7.2 Suggested types (illustrative)
+
+| Type | Responsibility |
+|---|---|
+| `TenantId` | Validated non-empty site id string (directory-safe charset); no “default” magic beyond explicit config |
+| `TenantContext` | Immutable: id, site directory path, documents root, install-state flag (from `$config` marker / sqlconf presence) |
+| `TenantRegistry` | Lists configured tenants (dirs under `sites/` with `sqlconf.php`, or future registry) |
+| `TenantResolver` | From a **resolution request** (web or CLI), returns `TenantContext` or a typed failure |
+| `TenantBinder` (or resolver method) | Applies context to Firehed site-scoped defs + sets legacy `OE_SITE_DIR` / session site for FallbackRouter |
+
+Place under something like `src/Common/Tenant/` or `src/BC/Tenant/` during transition — exact
+namespace is an implementation choice; prefer `OpenEMR\` PSR-4, not new globals.
+
+#### 5.7.3 Resolution inputs (SAPI adapters)
+
+Build a small **input DTO** so the core algorithm is SAPI-agnostic:
+
+```text
+TenantResolutionRequest
+  - candidateFromQuery: ?string      # site=
+  - candidateFromHost: ?string       # HTTP_HOST / vhost map
+  - candidateFromPath: ?string       # API first segment (SiteSetupListener)
+  - candidateFromSession: ?string    # existing session site_id
+  - candidateFromCli: ?string        # --site= / argv
+  - candidateFromEnv: ?string        # OPENEMR_SITE (workers only when explicit)
+  - configuredTenantCount: int
+  - installRoot: string
+```
+
+| Adapter | Fills |
+|---|---|
+| Web (FC `public/index.php`) | query, host, path (if any), session |
+| API (converge `SiteSetupListener`) | path segment primarily; align with FC when API is behind FC |
+| CLI / cron | `--site` / env; **required** when `configuredTenantCount > 1` (P10) |
+| Tests | Explicit candidates only |
+
+#### 5.7.4 Algorithm (normative behavior)
+
+1. **Load registry** — configured tenants = site dirs that look real (e.g. contain
+   `sqlconf.php`). Empty registry → install/setup path, not silent `default` invent.
+2. **Single-tenant fast path** — if exactly one configured tenant, allow omitting explicit
+   candidate (match root `index.php` spirit); context = that tenant.
+3. **Multi-tenant** — require a non-empty explicit candidate from the allowed sources.
+4. **Precedence** (product-tunable, but must be documented and tested). Recommended default:
+   - CLI: CLI flag > env (only if intentionally set for this process) > fail
+   - Web: path segment (API) > query `site` > host map > session **only if equal to
+     request-derived or establishing login** > fail  
+   Never: session alone overrides a conflicting URL/host on multi-site.
+5. **Conflict** — if two high-precedence sources disagree (e.g. path `clinicb` vs query
+   `clinica`), **fail closed** (do not pick winner quietly).
+6. **Validate** — charset (no `..`, no slashes; align with existing site id rules);
+   must be in registry (or allowed “needs setup” empty dir policy if product keeps that);
+   optional: reject unknown hosts.
+7. **Build `TenantContext`** — paths under `installRoot/sites/{id}`.
+8. **Bind** — see §5.7.6.
+
+#### 5.7.5 Fail-closed outcomes
+
+| Condition | Web result | CLI result |
+|---|---|---|
+| Multi-site, no candidate | 400/404 or controlled error page; **no** default site DB | Non-zero exit; message names missing `--site` |
+| Unknown site id | 404-equivalent; no disclosure beyond “invalid site” as needed | Non-zero exit |
+| Conflicting candidates | 400; log both candidates at warning without secrets | Non-zero exit |
+| Single-site, no candidate | OK → the only tenant | OK → the only tenant |
+
+Logging: tenant id and source used; never passwords. Use PSR-3 context arrays.
+
+#### 5.7.6 Binding strategy (after resolve)
+
+Order matters:
+
+1. Resolve `TenantContext` (pure).
+2. **Bind into container** so the next `get(DatabaseConnectionOptions::class)`,
+   `Connection`, `ManagerInterface`, etc. use this site — not frozen `OPENEMR_SITE` from
+   env alone. Implementation options (pick one in the Phase 1 PR, document it):
+   - **A.** Request-scoped container overlay / child container with overridden
+     `OPENEMR_SITE` + factories; or
+   - **B.** Replace env-derived site key with a `TenantContext` service defined as
+     factory that reads a request-scoped holder set by the entrypoint; or
+   - **C.** Rebuild site-scoped services explicitly in the binder (only if A/B blocked).
+3. **Legacy align** — set `OE_SITE_DIR` (and session site when appropriate) **before**
+   `FallbackRouter` `require`, so `DatabaseConnectionFactory` / `sql.inc.php` /
+   `Database::instance()` see the same tenant.
+4. Only then: modern route or legacy include.
+
+Do **not** implement bind by reading `OEGlobalsBag` inside `config/database.php` service
+classes — that violates constructor DI. The entrypoint/binder sets context; services receive
+it.
+
+#### 5.7.7 Convergence with existing code
+
+| Existing | Strategy |
+|---|---|
+| `SiteSetupListener` | Delegate path-segment parse to shared resolver/registry validation; delete duplicate rules over time |
+| `interface/globals.php` site block | Eventually call resolver or consume already-bound context when under FC; avoid second independent default |
+| `config/env.php` `OPENEMR_SITE` | Keep for **CLI single-process** workers; web FC must not rely on it as sole source |
+| Root `index.php` host/site pick | Move host mapping into registry/resolver host adapter |
+| Session `site_id` | Confirm-only after resolve; login flows set session to resolved id |
+
+#### 5.7.8 Testing matrix (Phase 1–2)
+
+| Case | Expect |
+|---|---|
+| One site, no `site` query | That site’s context |
+| Two sites, `?site=b` | Context b; DB options path `sites/b` |
+| Two sites, missing site | Fail closed |
+| Two sites, `site=a` vs session `b` | Fail or request wins per documented rule — **never silent session win** |
+| Two sites, unknown id | Fail closed |
+| CLI multi-site without `--site` | Fail |
+| CLI `--site=b` | Context b |
+| FC path + legacy require | `OE_SITE_DIR` matches resolver |
+| FC path + container DBAL get | Same site as legacy |
+
+Isolated unit tests for algorithm; integration/FC tests for bind (Phase 2).
+
+#### 5.7.9 Non-goals for the first resolver PR
+
+- Rewriting all of `globals.php`
+- Single-DB multi-tenant row filters
+- Replacing `DatabaseConnectionFactory`
+- Building the full authenticated hub
+- Changing site id character rules beyond centralizing existing validation
+
+#### 5.7.10 Delivery slices
+
+| Slice | Ship |
+|---|---|
+| **1a** | `TenantId`, registry, pure resolve algorithm + isolated tests |
+| **1b** | Web adapter + FC entrypoint hook + legacy `OE_SITE_DIR` align |
+| **1c** | Container bind for `DatabaseConnectionOptions` / FS manager |
+| **1d** | CLI adapter + multi-site requires `--site` |
+| **1e** | API `SiteSetupListener` convergence |
+
+Slices 1a→1c are the minimum before calling Phase 1 “done” for FC multi-site pilots (T2 in
+§5.3.1).
+
 ---
 
 ## 6. Target architecture
@@ -739,10 +890,12 @@ admin are parallel security tracks.
 
 ### Phase 1 — One site resolver + fail closed (highest leverage)
 
-- Implement a **single** site/tenant resolution API used by web (including front controller),
-  API (`SiteSetupListener` convergence), portal, CLI, and container entrypoints.
+- Implement per **§5.7 TenantResolver implementation strategy** (slices 1a–1c minimum; 1d–1e
+  as follow-ups in the same phase track).
+- Single API used by web (FC), API (`SiteSetupListener` convergence), portal, CLI, and
+  container entrypoints.
 - Eliminate unsafe silent fallback to `default` on multi-site.
-- Bind resolved tenant into the DI container so new code cannot disagree with legacy.
+- Bind resolved tenant into the DI container; align `OE_SITE_DIR` before legacy require.
 - Align with [#15359](https://github.com/openemr/openemr/issues/15359) /
   [#11387](https://github.com/openemr/openemr/issues/11387) so the project does not end up
   with two official ways to pick a site.
@@ -932,6 +1085,7 @@ Left for project decision (not silently assumed in implementation PRs):
 - [ ] Related issues (#11387, #15359, #14359, #15423, #11370) are correctly cited.
 - [ ] §5 DI analysis matches current Firehed/`OPENEMR_SITE`/legacy split; P11 accepted.
 - [ ] §5.3.1 FC unified multi-tenant entry (T1–T5) accepted; no default FC on multi-site without T2.
+- [ ] §5.7 TenantResolver strategy accepted (fail closed, bind order, slices 1a–1c minimum).
 
 ---
 

@@ -190,6 +190,21 @@ web server → public/index.php → bootstrap (Firehed) → TenantResolver
 Do **not** turn FC on by default for multi-site without T2. Full sequence, fail-closed rules,
 and exit criteria: [multi-site.md §5.3.1](multi-site.md).
 
+### 5.2 TenantResolver implementation (Phase 1)
+
+Phase 1 is not a vague “fix site detection.” It is a concrete resolver + bind path:
+
+| Piece | Role |
+|---|---|
+| **TenantId / TenantContext / Registry** | Validated id, paths, install state; list configured sites |
+| **TenantResolver** | SAPI-agnostic algorithm; adapters for web / API / CLI |
+| **Bind** | Firehed site-scoped services + legacy `OE_SITE_DIR` before FallbackRouter |
+| **Fail closed** | Multi-site missing/unknown/conflicting site → error, never silent `default` |
+| **Slices** | 1a pure resolve+tests → 1b FC+legacy align → 1c container bind → 1d CLI → 1e API |
+
+Full algorithm, precedence, testing matrix, and non-goals:
+[multi-site.md §5.7](multi-site.md).
+
 ---
 
 ## 6. Delivery roadmap (strangler)
@@ -197,7 +212,7 @@ and exit criteria: [multi-site.md §5.3.1](multi-site.md).
 | Phase | Deliverable | Why this order |
 |---|---|---|
 | **0** | This proposal + [multi-site.md](multi-site.md) | Direction without runtime risk |
-| **1** | Shared fail-closed site resolver; bind into DI | Fixes split brain; valuable even if multi-site later deprecated |
+| **1** | Shared fail-closed **TenantResolver** (see tech note §5.7); bind into DI + legacy `OE_SITE_DIR` | Fixes split brain; valuable even if multi-site later deprecated |
 | **2** | Automated tests ≥2 sites (incl. FC) | Prevents regressions; proves FC compatibility |
 | **3** | Credentials out of `sqlconf.php`; per-site env; installer; #15423-class guards; **`DatabaseConnectionFactory` socket parity** (or explicit host/port constraint) | Security + legacy SQL path |
 | **4** | Authenticated hub; retire unauthenticated admin surface | Security / ops UX |
@@ -281,5 +296,6 @@ If rejected, record the alternative path and sunset timeline in #11387 so operat
 | 0.5 | 2026-12-20 | Clarity pass: doc roles, tenant/site terms, success criteria, phase parallelism |
 | 0.6 | 2026-12-20 | Explicit `DatabaseConnectionFactory` legacy path, socket gaps, Phase 3 criteria |
 | 0.7 | 2026-12-20 | FC unified multi-tenant entry transition (T1–T5) |
+| 0.8 | 2026-12-20 | TenantResolver implementation strategy (§5.7) |
 
 *When ratified, update Status to “Accepted”, link the accepting comment or issue decision, and keep [multi-site.md](multi-site.md) as the living engineering guide.*
