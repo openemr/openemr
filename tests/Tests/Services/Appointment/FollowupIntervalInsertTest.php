@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Appointment;
 
+use OpenEMR\Appointment\AppointmentSharing;
 use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Appointment\RecurringCheckIn;
 use OpenEMR\Common\Database\QueryUtils;
@@ -118,9 +119,23 @@ class FollowupIntervalInsertTest extends TestCase
             $source = self::insert([]);
             QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = ? WHERE pc_eid = ?', [$sharing, $source]);
             $this->assertSame($kept, FollowupInterval::kept($noField->request, $source), "sharing $sharing");
+            // A row that replaces part of it is shared as it is, so it keeps the follow-up.
+            $this->assertSame('4 wks', FollowupInterval::kept($noField->request, $source, true), "sharing $sharing");
             // What staff type is theirs to save.
             $this->assertSame('6 wks', FollowupInterval::kept($typed->request, $source), "sharing $sharing");
         }
+    }
+
+    public function testARowThatReplacesPartOfAnAppointmentIsSharedAsItIs(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save']));
+        $private = self::insert(['sharing' => 0]);
+        $busy = self::insert(['sharing' => '2']);
+        $new = self::insert([]);
+        $sharing = static fn(int $eventId): mixed => QueryUtils::fetchSingleValue('SELECT pc_sharing FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_sharing', [$eventId]);
+        $this->assertSame(0, AppointmentSharing::of($sharing($private)));
+        $this->assertSame(2, AppointmentSharing::of($sharing($busy)));
+        $this->assertSame(AppointmentSharing::PUBLIC, AppointmentSharing::of($sharing($new)));
     }
 
     public function testTheFieldOffersTheActiveFollowUpsInOrder(): void
@@ -236,7 +251,7 @@ class FollowupIntervalInsertTest extends TestCase
     }
 
     /**
-     * @param array<string, string|array<string, string>|null> $extra
+     * @param array<string, int|string|array<string, string>|null> $extra
      */
     private static function insert(array $extra): int
     {

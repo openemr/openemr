@@ -64,14 +64,16 @@ final class FollowupInterval
      * the posted one, or when the form has no such field (the Provider tab, or the setting is
      * off), the one stored, so the save doesn't drop it. A follow-up is about one patient, so
      * when the form names another patient it is '' (none) rather than the stored one, which
-     * staff could not see. The rows the editor inserts are public (InsertEvent() shares them),
-     * so it is '' too when the stored appointment is private or busy-only: the copy would show
-     * text that only its provider could see.
+     * staff could not see. A duplicate is public, so it is '' too when the stored appointment
+     * is private or busy-only: the copy would show text that only its provider could see. A
+     * row that replaces part of the appointment keeps its sharing ($keepsSharing), and so its
+     * follow-up.
      *
-     * @param ParameterBag $post    the editor's posted form
-     * @param int          $eventId the appointment being saved over
+     * @param ParameterBag $post         the editor's posted form
+     * @param int          $eventId      the appointment being saved over
+     * @param bool         $keepsSharing the new row is shared as the stored appointment is
      */
-    public static function kept(ParameterBag $post, int $eventId): ?string
+    public static function kept(ParameterBag $post, int $eventId, bool $keepsSharing = false): ?string
     {
         $posted = self::posted($post);
         if ($posted !== null) {
@@ -84,22 +86,12 @@ final class FollowupInterval
         if (!is_array($row) || !is_string($row['pc_followup_interval'] ?? null)) {
             return null;
         }
-        if (!self::isShared($row['pc_sharing'] ?? null)) {
+        if (!$keepsSharing && !AppointmentSharing::isShared($row['pc_sharing'] ?? null)) {
             return '';
         }
         // No patient is stored as '', NULL or 0, and posted as '' or 0.
         $storedPid = is_numeric($row['pc_pid'] ?? null) ? (int) $row['pc_pid'] : 0;
         return $storedPid === self::postedPatientId($post) ? $row['pc_followup_interval'] : '';
-    }
-
-    /**
-     * Whether an appointment's text (comments, follow-up) is shared with everyone who sees it:
-     * its pc_sharing is public (1) or global (3), not private (0) or busy-only (2). Text from
-     * one that isn't must not be copied into a public row.
-     */
-    public static function isShared(mixed $sharing): bool
-    {
-        return is_numeric($sharing) && in_array((int) $sharing, [1, 3], true);
     }
 
     /**

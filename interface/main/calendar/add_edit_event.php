@@ -52,6 +52,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
 use OpenEMR\Appointment\AppointmentProviders;
+use OpenEMR\Appointment\AppointmentSharing;
 use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
@@ -199,6 +200,7 @@ function InsertEventFull()
             $args['endtime'] = $endtime;
             $args['locationspec'] = $locationspec;
             $args['followup_interval'] = $followup;
+            $args['sharing'] = AppointmentSharing::PUBLIC; // a new appointment or a duplicate, whatever was posted
             $pc_eid_temp = InsertEvent($args);
             if ($pc_eid == null) {
                 $pc_eid = $pc_eid_temp;
@@ -223,6 +225,7 @@ function InsertEventFull()
     $args['endtime'] = $endtime;
     $args['locationspec'] = $locationspec;
     $args['followup_interval'] = $followup;
+    $args['sharing'] = AppointmentSharing::PUBLIC; // a new appointment or a duplicate, whatever was posted
     return InsertEvent($args);
 }
 
@@ -490,7 +493,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
      * =====================================================*/
     if ($eid) {
         // what is multiple key around this $eid?
-        $row = sqlQuery("SELECT pc_multiple FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
+        // and pc_sharing: the rows that replace part of it (Current, Future, an added provider) keep it
+        $row = sqlQuery("SELECT pc_multiple, pc_sharing FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
 
         // ====================================
         // multiple providers
@@ -505,7 +509,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
             // get the new list of providers from the submitted form
             $providers_new = $_POST['form_provider'];
             // read before the series rows change; the Provider tab has no interval field
-            $keptFollowup = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
+            $keptFollowup = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'), true);
 
             // ===== Only current event of repeating series =====
             if ($_POST['recurr_affect'] == 'current') {
@@ -553,6 +557,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['endtime'] = $endtime;
                     $args['locationspec'] = $locationspec;
                     $args['followup_interval'] = $keptFollowup;
+                    $args['sharing'] = $row['pc_sharing'];
                     InsertEvent($args);
                 }
             } elseif ($_POST['recurr_affect'] == 'future') { // ===== Future Recurring events of a repeating series =====
@@ -594,6 +599,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['endtime'] = $endtime;
                     $args['locationspec'] = $locationspec;
                     $args['followup_interval'] = $keptFollowup;
+                    $args['sharing'] = $row['pc_sharing'];
                     InsertEvent($args);
                 }
             } else {
@@ -640,6 +646,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         $args['endtime'] = $endtime;
                         $args['locationspec'] = $locationspec;
                         $args['followup_interval'] = $keptFollowup;
+                        $args['sharing'] = $row['pc_sharing'];
                         $new_eid = InsertEvent($args);
                     }
                 }
@@ -747,7 +754,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
-                $args['followup_interval'] = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
+                $args['followup_interval'] = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'), true);
+                $args['sharing'] = $row['pc_sharing'];
                 InsertEvent($args);
             } elseif ($_POST['recurr_affect'] == 'future') {
                 // mod original event to stop recurring on this date-1
@@ -766,7 +774,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
-                $args['followup_interval'] = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
+                $args['followup_interval'] = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'), true);
+                $args['sharing'] = $row['pc_sharing'];
                 InsertEvent($args);
             } else {
         // perform a check to see if user changed event date
