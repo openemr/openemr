@@ -215,14 +215,44 @@ if (isset($array['key'])) {         // Check if array key exists and is not null
 if (array_key_exists('key', $array)) {  // Check if array key exists (even if null)
 ```
 
-**Configuration:** This rule is provided by `phpstan/phpstan-strict-rules` with only `disallowedEmpty` enabled:
+**Configuration:** This rule is provided by `phpstan/phpstan-strict-rules`, which is enabled rule by rule:
 
 ```yaml
 parameters:
   strictRules:
     allRules: false
     disallowedEmpty: true
+    noVariableVariables: true
 ```
+
+### No variable method, property or variable names (via phpstan-strict-rules)
+
+**Purpose:** Requires every method call, property access and variable to be named in the source, so PHPStan can check that its target exists.
+
+**What it catches:**
+- `$object->$method()` and `$class::$method()`
+- `$object->$method(...)` and `$class::$method(...)` (first-class callables)
+- `$object->$property` and `$class::$$property`
+- `$$name` (variable variables)
+
+**Rationale:** PHPStan checks that `$prescription->fragment_action()` exists, but it cannot resolve `$controller->$method()`, and a search for the method name doesn't find the caller either. #16531 removed `C_Prescription::fragment_action()` as having no callers. `Controller::dispatch()` still reached it by building the name `"{$action}_action"` from `'action' => 'fragment'`, so static analysis passed, and the patient dashboard's Prescriptions card failed on master with `Action 'fragment' does not exist on controller: C_Prescription`. #16598 fixes the card.
+
+**Before (❌ Forbidden):**
+```php
+$method = "{$action}_action";
+return $controller->$method();
+```
+
+**After (✅ Recommended):**
+```php
+// Name each target, so removing one is an analysis error
+return match ($action) {
+    'list' => $controller->list_action(),
+    'edit' => $controller->edit_action(),
+};
+```
+
+**Baseline:** existing occurrences are in `.phpstan/baseline/method.dynamicName.php`, `staticMethod.dynamicName.php`, `property.dynamicName.php` and `variable.dynamicName.php`, so the rule fails new code only (a variable static property, `staticProperty.dynamicName`, has none). A count can go down, never up. `Controller::dispatch()` is among them; replacing its string routing with named actions removes those entries.
 
 ### ForbiddenCurlFunctionsRule
 
