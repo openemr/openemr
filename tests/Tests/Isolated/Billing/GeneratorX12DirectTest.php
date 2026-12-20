@@ -5,8 +5,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
+ * @author    Shwetank Tomar <53561753+shwetanktomar@users.noreply.github.com>
+ * @copyright Copyright (c) 2026 Shwetank Tomar <53561753+shwetanktomar@users.noreply.github.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
