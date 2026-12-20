@@ -27,6 +27,7 @@ use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetAppointmentStatusPrompt;
 use OpenEMR\Billing\FeeSheetCsrfGate;
 use OpenEMR\Billing\FeeSheetPostedLine;
+use OpenEMR\Billing\FeeSheetRefreshPrice;
 use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Common\Acl\AclMain;
@@ -1447,24 +1448,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             $ndc_info = 'N4' . trim((string) $iter['ndcnum']) . '   ' . $iter['ndcuom'] .
                                             trim((string) $iter['ndcqty']);
                                         }
-                                        $units = (int) ($iter['units'] ?? 1);
-                                        if (!$units) {
-                                            $units = 1; // units may be negative.
-                                        }
-
-                                        // The form omits the price and units for unpriced diagnosis codes.
-                                        if (
-                                            !isset($iter['price'])
-                                            && !empty($code_types[$iter['code_type']]['diag'])
-                                            && empty($code_types[$iter['code_type']]['fee'])
-                                        ) {
-                                            $fee = formatMoneyNumber(0);
-                                        } elseif ($iter['price'] != 'X') {
-                                            $fee = formatMoneyNumber((0 + trim((string) ($iter['price'] ?? null))) * $units);
-                                        } else {
-                                            $fee = $fs->getPrice($iter['pricelevel'], $iter['code_type'], $iter['code']);
-                                            $fee = formatMoneyNumber((0 + $fee) * $units);
-                                        }
+                                        [$units, $fee] = FeeSheetRefreshPrice::calculate(
+                                            $iter,
+                                            $code_types[$iter['code_type']] ?? [],
+                                            $fs->getPrice(...)
+                                        );
+                                        $fee = formatMoneyNumber($fee);
 
                                         //the date is passed as $ndc_info, since this variable is not applicable in the case of copay.
                                         $ndc_info = '';

@@ -1,0 +1,35 @@
+<?php
+
+/**
+ * Calculate the displayed amount for an unsaved service on Fee Sheet refresh.
+ *
+ * @package OpenEMR
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Billing;
+
+final class FeeSheetRefreshPrice
+{
+    /**
+     * @param array<string, mixed> $line Posted service fields.
+     * @param array<string, mixed> $type Configuration for this code type.
+     * @param callable $lookup Native FeeSheet::getPrice, used only for the X sentinel.
+     * @return array{int, float} Units and total before native currency formatting.
+     */
+    public static function calculate(array $line, array $type, callable $lookup): array
+    {
+        $units = (int) ($line['units'] ?? 1) ?: 1;
+        if (!isset($line['price']) && !empty($type['diag']) && empty($type['fee'])) {
+            return [$units, 0.0];
+        }
+
+        $price = $line['price'] === 'X'
+            ? $lookup($line['pricelevel'], $line['code_type'], $line['code'])
+            : trim((string) $line['price']);
+
+        return [$units, (float) (0 + $price) * $units];
+    }
+}
