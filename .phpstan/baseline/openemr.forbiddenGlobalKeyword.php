@@ -467,7 +467,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/code_check.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Use of the "global" keyword is forbidden \\(\\$str_test, \\$str_nervous, \\$gad7_total, \\$pdf_as_string, \\$str_values, \\$str_difficulty_values, \\$data, \\$exp, \\$file_name, \\$str_generate_pdf\\)\\. Use dependency injection instead\\.$#',
+    'message' => '#^Use of the "global" keyword is forbidden \\(\\$gad7_total, \\$pdf_as_string, \\$str_difficulty_values, \\$data, \\$exp, \\$file_name\\)\\. Use dependency injection instead\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/gad7/report.php',
 ];

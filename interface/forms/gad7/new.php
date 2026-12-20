@@ -15,15 +15,19 @@ require_once("gad7.inc.php"); // common strings, require_once(globals.php), othe
 
 use OpenEMR\Common\Csrf\CsrfUtils;    // security module
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Forms\Gad7Labels;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+$rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
+$labels = new Gad7Labels();
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <html>
 <head>
-    <title><?php echo text($str_form_title); ?> </title>
+    <title><?php echo text($labels->formTitle); ?> </title>
     <?php Header::setupHeader(); ?>
 </head>
 <body class="body_top">
@@ -44,31 +48,31 @@ var changes_made = false;
 // javascript is only executed on the client
 function create_q8(question, menu){
  // create the 8th question - the second part is italicised. Only displayed if score > 0
-    var text = document.createTextNode(jsAttr(<?php echo js_escape($str_q8); ?>));
+    var text = document.createTextNode(jsAttr(<?php echo js_escape($labels->q8); ?>));
     question.appendChild(text);
     var new_line = document.createElement("br"); // second part is in italics
     var ital = document.createElement("i"); /* second part is in italics */
-    var question_2 = document.createTextNode(jsAttr(<?php echo js_escape($str_q8_2); ?>));
+    var question_2 = document.createTextNode(jsAttr(<?php echo js_escape($labels->q8Optional); ?>));
     ital.appendChild(question_2);
     question.name = "eighth";
     question.appendChild(new_line);
     question.appendChild(ital);
 // populate the   the menu
-     menu.options[0] = new Option ( <?php echo js_escape($str_default);  ?>, "undef");
-     menu.options[1] = new Option ( <?php echo js_escape($str_not); ?>, "0");
-     menu.options[2] = new Option ( <?php echo js_escape($str_somewhat); ?>, "1");
-     menu.options[3] = new Option ( <?php echo js_escape($str_very); ?>, "2");
-     menu.options[4] = new Option ( <?php echo js_escape($str_extremely);?>, "3");
+     menu.options[0] = new Option ( <?php echo js_escape($labels->default);  ?>, "undef");
+     menu.options[1] = new Option ( <?php echo js_escape($labels->not); ?>, "0");
+     menu.options[2] = new Option ( <?php echo js_escape($labels->somewhat); ?>, "1");
+     menu.options[3] = new Option ( <?php echo js_escape($labels->very); ?>, "2");
+     menu.options[4] = new Option ( <?php echo js_escape($labels->extremely);?>, "3");
 }
 </script>
 <form method=post action="<?php echo $rootdir;?>/forms/gad7/save.php?mode=new" name="my_form" onSubmit="return(check_all(true));" >
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <br></br>
-<span><font size=4><?php echo text($str_form_name); ?></font></span>
+<span><font size=4><?php echo text($labels->formName); ?></font></span>
 <br></br>
 <input type="Submit" value="<?php echo xla('Save Form'); ?>" style="color: #483D8B" >
  &nbsp &nbsp
- <input type="button" value="<?php echo attr($str_nosave_exit);?>" onclick="top.restoreSession();check_all(false);return( nosave_exit());" style="color: #483D8B">
+ <input type="button" value="<?php echo attr($labels->nosaveExit);?>" onclick="top.restoreSession();check_all(false);return( nosave_exit());" style="color: #483D8B">
 <br><br></br>
 <span class="text"> <h2><?php echo xlt('How often have you been bothered by the following over the past 2 weeks?'); ?></h2> </span>
 <br>
@@ -76,11 +80,11 @@ function create_q8(question, menu){
 <td>
 <span class="text" ><?php echo xlt('Feeling nervous, anxious, or on edge'); ?></span>
 <select name="nervous_score" onchange="update_score(0, my_form.nervous_score.value);">
-    <option selected value="undef"><?php echo text($str_default); ?></option>
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+    <option selected value="undef"><?php echo text($labels->default); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
 <br>
 </br>
@@ -91,11 +95,11 @@ function create_q8(question, menu){
 <td>
 <span class="text" ><?php echo xlt('Not being able to stop or control worrying'); ?></span>
 <select name="control_worry_score" onchange="update_score(1, my_form.control_worry_score.value);" >
-    <option selected value="undef"><?php echo text($str_default); ?></option>
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+    <option selected value="undef"><?php echo text($labels->default); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
 <br></br>
 </tr>
@@ -104,11 +108,11 @@ function create_q8(question, menu){
  <tr> <td>
 <span class=text ><?php echo xlt('Worrying too much about different things'); ?></span>
 <select name="worry_score" onchange="update_score(2, my_form.worry_score.value);" >
-    <option selected value="undef" ><?php echo text($str_default); ?></option>
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+    <option selected value="undef" ><?php echo text($labels->default); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
  <br></br>
 </tr>
@@ -118,11 +122,11 @@ function create_q8(question, menu){
 <td>
 <span class="text" ><?php echo xlt('Trouble relaxing'); ?></span>
  <select name="relax_score" onchange="update_score(3, my_form.relax_score.value);">
- <option selected value="undef" ><?php echo text($str_default); ?></option>
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+ <option selected value="undef" ><?php echo text($labels->default); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
     <br></br>
 </tr>
@@ -132,11 +136,11 @@ function create_q8(question, menu){
 <td>
 <span class="text"><?php echo xlt('Being so restless that it\'s hard to sit still'); ?></span>
 <select name="restless_score" onchange="update_score(4, my_form.restless_score.value);">
- <option selected value="undef" ><?php echo text($str_default); ?></option>
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+ <option selected value="undef" ><?php echo text($labels->default); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
     <br></br>
 </tr>
@@ -146,11 +150,11 @@ function create_q8(question, menu){
 <td>
 <span class="text"><?php echo xlt('Becoming easily annoyed or irritable'); ?></span>
 <select name="irritable_score" onchange="update_score(5, my_form.irritable_score.value);">
- <option selected value="undef" ><?php echo text($str_default); ?></option>
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+ <option selected value="undef" ><?php echo text($labels->default); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
  <br></br>
  </table>
@@ -160,11 +164,11 @@ function create_q8(question, menu){
 <td>
 <span class="text"><?php echo xlt('Feeling afraid as if something awful might happen'); ?></span>
 <select name="fear_score" onchange="update_score(6, my_form.fear_score.value);">
- <option selected value="undef" ><?php echo text($str_default); ?></option>
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+ <option selected value="undef" ><?php echo text($labels->default); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
  <br><br>
 </tr>
@@ -200,7 +204,7 @@ function  check_all(prod_user) {
 function nosave_exit() {
 var conf = true;
     if (changes_made){
-        conf = confirm (<?php echo js_escape($str_nosave_confirm) ; ?>);
+        conf = confirm (<?php echo js_escape($labels->nosaveConfirm) ; ?>);
     }
     if (conf) {
         window.location.href="<?php echo FormActionBarSettings::EXIT_URL; ?>";
@@ -219,7 +223,7 @@ update_score("undef",gad7_score);
  <tr><td>
  <input type="Submit" value="<?php echo xla('Save Form'); ?>" style="color: #483D8B">
  &nbsp &nbsp
- <input type="button" value="<?php echo attr($str_nosave_exit); ?>" onclick="top.restoreSession();check_all(false);return(nosave_exit());" style="color: #483D8B">
+ <input type="button" value="<?php echo attr($labels->nosaveExit); ?>" onclick="top.restoreSession();check_all(false);return(nosave_exit());" style="color: #483D8B">
  <br><br>
  </table>
 </form>
