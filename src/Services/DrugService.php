@@ -52,7 +52,7 @@ class DrugService extends BaseService
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
      */
-    public function getAll(array $search = [], $isAndCondition = true, $puuidBind = null)
+    public function getAll(array $search = [], $isAndCondition = true, $puuidBind = null): ProcessingResult
     {
         $newSearch = [];
         foreach ($search as $key => $value) {
@@ -77,7 +77,7 @@ class DrugService extends BaseService
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
      */
-    public function getOne($uuid)
+    public function getOne($uuid): ProcessingResult
     {
         // The uuid column is binary. TokenSearchValue only converts the string form to
         // those bytes when the value is flagged as a uuid -- unflagged, the raw string is

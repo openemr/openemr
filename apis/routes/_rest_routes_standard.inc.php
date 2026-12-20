@@ -575,15 +575,15 @@ return [
 
         return (new ProcedureRestController())->getOne($uuid);
     },
-    "GET /api/drug" => function (HttpRestRequest $request) {
+    "GET /api/drug" => function (HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return (new DrugRestController())->getAll();
+        return (new DrugRestController())->getAll($request);
     },
-    "GET /api/drug/:uuid" => function ($uuid, HttpRestRequest $request) {
+    "GET /api/drug/:uuid" => function (string $uuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return (new DrugRestController())->getOne($uuid);
+        return (new DrugRestController())->getOne($uuid, $request);
     },
     // Prescription routes are gated on `patients/rx` (not `patients/med`) so a
     // caller with only Medical Records / History read scope cannot reach these
