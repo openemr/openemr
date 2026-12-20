@@ -264,6 +264,7 @@ class ClientRepository implements ClientRepositoryInterface
 
     /**
      * Set a client in the database to be enabled if $isEnabled is true or disabled if $isEnabled is false.
+     *
      * @return bool True if it succeeded
      * @throws \RuntimeException If there is a database error in saving.
      */

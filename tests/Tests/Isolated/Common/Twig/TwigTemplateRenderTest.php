@@ -19,7 +19,6 @@
 
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
-use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Appointment\VisitList\VisitListForm;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
@@ -457,7 +456,7 @@ final class TwigTemplateRenderTest extends TestCase
                     'showFollowupInterval' => $show,
                     'followupInterval' => 'r/s "2 wks" of 5',
                     'followupIntervalMaxLength' => 64,
-                    'followupChoices' => FollowupInterval::CHOICES,
+                    'followupChoices' => ['2 wk', 'r/s "4 wk"'],
                 ],
                 $fixtureDir . "/appointment-comments-fields-$tab.html",
             ];
@@ -473,6 +472,7 @@ final class TwigTemplateRenderTest extends TestCase
                     'showFollowupInterval' => $show,
                     'followupInterval' => 'r/s "2 wks" of 5',
                     'followupIntervalMaxLength' => 64,
+                    'followupChoices' => ['2 wk', 'r/s "4 wk"'],
                 ],
                 $fixtureDir . "/appointment-classic-comments-fields-$tab.html",
             ];
@@ -1869,6 +1869,24 @@ final class TwigTemplateRenderTest extends TestCase
             'forms/fee_sheet/ippf_save_close_button.html.twig',
             ['hasCharges' => false, 'canCheckout' => true],
             $fixtureDir . '/ippf-save-close-button-no-charges.html',
+        ];
+
+        yield 'forms/fee_sheet/section_toggle open' => [
+            'forms/fee_sheet/section_toggle.html.twig',
+            ['section' => 'fee_sheet_select_code_expand', 'title' => 'Select Code', 'collapsed' => false],
+            $fixtureDir . '/fee-sheet-section-toggle-open.html',
+        ];
+
+        yield 'forms/fee_sheet/section_toggle collapsed, with the save script' => [
+            'forms/fee_sheet/section_toggle.html.twig',
+            [
+                'section' => 'fee_sheet_price_level_expand',
+                'title' => 'Set <Price> Level',
+                'collapsed' => true,
+                'csrfToken' => 'test-token',
+                'webroot' => '',
+            ],
+            $fixtureDir . '/fee-sheet-section-toggle-collapsed.html',
         ];
     }
 

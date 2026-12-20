@@ -226,8 +226,7 @@ function InsertEventFull()
     $args['endtime'] = $endtime;
     $args['locationspec'] = $locationspec;
     $args['followup_interval'] = $followup;
-    $pc_eid = InsertEvent($args);
-    return $pc_eid;
+    return InsertEvent($args);
 }
 
 function DOBandEncounter($pc_eid): void
@@ -368,8 +367,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         $tmpm = 0;
         $duration = 24 * 60;
     } else {
-        $tmph = (int) $_POST['form_hour'] + 0;
-        $tmpm = (int) $_POST['form_minute'] + 0;
+        $tmph = (int) $_POST['form_hour'];
+        $tmpm = (int) $_POST['form_minute'];
         if (!empty($_POST['form_ampm']) && ($_POST['form_ampm'] == '2' && $tmph < 12)) {
             $tmph += 12;
         }
@@ -657,12 +656,12 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 foreach ($_POST['form_provider'] as $provider) {
                     QueryUtils::sqlStatementThrowException(
                         "UPDATE openemr_postcalendar_events SET
+                        pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
                         pc_catid = ?,
                         pc_pid = ?,
                         pc_title = ?,
                         pc_time = NOW(),
                         pc_hometext = ?,
-                        pc_followup_interval = NULLIF(COALESCE(?, pc_followup_interval), ''),
                         pc_room = ?,
                         pc_informant = ?,
                         pc_eventDate = ?,
@@ -679,11 +678,14 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         pc_billing_location = ?
                         WHERE pc_aid = ? AND pc_multiple = ?",
                         [
+                            // Before pc_pid changes: assignments run in order. Without the field,
+                            // the row's own follow-up stays while the patient does.
+                            FollowupInterval::posted(CurrentRequest::get()->request),
+                            FollowupInterval::postedPatientId(CurrentRequest::get()->request),
                             $_POST['form_category'],
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
                             $_POST['form_comments'],
-                            FollowupInterval::posted(CurrentRequest::get()->request),
                             $_POST['form_room'],
                             $authUserID,
                             $event_date,
@@ -782,13 +784,13 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 // simple provider case
                 QueryUtils::sqlStatementThrowException(
                     "UPDATE openemr_postcalendar_events SET
+                    pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
                     pc_catid = ?,
                     pc_aid = ?,
                     pc_pid = ?,
                     pc_title = ?,
                     pc_time = NOW(),
                     pc_hometext = ?,
-                    pc_followup_interval = NULLIF(COALESCE(?, pc_followup_interval), ''),
                     pc_room = ?,
                     pc_informant = ?,
                     pc_eventDate = ?,
@@ -805,12 +807,15 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     pc_billing_location = ?
                     WHERE pc_eid = ?",
                     [
+                        // Before pc_pid changes: assignments run in order. Without the field, the
+                        // row's own follow-up stays while the patient does.
+                        FollowupInterval::posted(CurrentRequest::get()->request),
+                        FollowupInterval::postedPatientId(CurrentRequest::get()->request),
                         $_POST['form_category'],
                         $prov,
                         \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                         $_POST['form_title'],
                         $_POST['form_comments'],
-                        FollowupInterval::posted(CurrentRequest::get()->request),
                         $_POST['form_room'],
                         $session->get('authUserID'),
                         $event_date,
@@ -1550,7 +1555,7 @@ $redirectToNewPatient = !empty($_POST["resname"]) && ($_POST["resname"] == "nore
     'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
     'followupInterval' => $row['pc_followup_interval'] ?? null,
     'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
-    'followupChoices' => FollowupInterval::CHOICES,
+    'followupChoices' => FollowupInterval::choices(),
     ]);
     ?>
 </div>
@@ -1672,6 +1677,7 @@ $redirectToNewPatient = !empty($_POST["resname"]) && ($_POST["resname"] == "nore
             'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
             'followupInterval' => $row['pc_followup_interval'] ?? null,
             'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
+            'followupChoices' => FollowupInterval::choices(),
         ],
         'beforeActionBar' => $classicMarkup(static function () use ($eventDispatcher, $row): void {
             $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR);

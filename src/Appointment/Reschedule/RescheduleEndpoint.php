@@ -134,7 +134,11 @@ final readonly class RescheduleEndpoint
         ) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
-        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body), self::sure($body)));
+        // The patient the box showed it for: a save or Undo doesn't reach an appointment since
+        // given to another patient.
+        $patient = $body['pid'] ?? null;
+        $patientId = is_string($patient) && ctype_digit($patient) ? (int) $patient : null;
+        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body), self::sure($body), $patientId));
     }
 
     /**

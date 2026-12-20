@@ -950,10 +950,7 @@ class TeleconferenceRoomController
 
     public function shouldChangeProvider($appt, $userId): bool
     {
-        if ($appt['pc_aid'] != $userId) {
-            return true;
-        }
-        return false;
+        return $appt['pc_aid'] != $userId;
     }
 
     /**
@@ -1351,8 +1348,7 @@ class TeleconferenceRoomController
         if (!empty($session['pid_related'])) {
             $thirdPartyPatient = $this->getPatientForPid($session['pid_related']);
         }
-
-        $data = [
+        return [
             'calleeName' => $patientResult['fname'] . ' ' . $patientResult['lname']
             , 'calleeUuid' => $patientTelehealthSettings->getUsername()
             , 'apiKey' => $this->getApiKeyForPassword($providerTelehealthSettings->getAuthToken())
@@ -1373,7 +1369,6 @@ class TeleconferenceRoomController
             , 'sessionId' => $session['id']
             , 'thirdPartyPatient' => $thirdPartyPatient
         ];
-        return $data;
     }
 
 
@@ -1426,8 +1421,7 @@ class TeleconferenceRoomController
 
         $patientTelehealthSettings = $this->getOrCreateTelehealthPatient($patientResult);
         $providerTelehealthSettings = $this->getOrCreateTelehealthProvider($user);
-
-        $data = [
+        return [
             'calleeName' => $user['fname'] . ' ' . $user['lname']
             , 'calleeUuid' => $providerTelehealthSettings->getUsername()
             , 'apiKey' => $this->getApiKeyForPassword($patientTelehealthSettings->getAuthToken())
@@ -1444,7 +1438,6 @@ class TeleconferenceRoomController
             , 'participantList' => $this->getParticipantListForAppointment($user, $session)
             , 'serviceUrl' => OEGlobalsBag::getInstance()->get(Bootstrap::COMLINK_VIDEO_TELEHEALTH_API)
         ];
-        return $data;
     }
 
     /**
@@ -1456,10 +1449,7 @@ class TeleconferenceRoomController
         $related_session_pid = intval($session['pid_related'] ?? 0);
         // $related_session_pid = $session['pid_related'] ?? null;
         $sessionPid = intval($session['pid'] ?? 0);
-        if (0 !== $convertedPid && ($convertedPid === $sessionPid || $convertedPid === $related_session_pid)) {
-            return true;
-        }
-        return false;
+        return 0 !== $convertedPid && ($convertedPid === $sessionPid || $convertedPid === $related_session_pid);
     }
 
     /**

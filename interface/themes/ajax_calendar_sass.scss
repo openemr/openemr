@@ -1243,6 +1243,55 @@ $side-calendar-date-padding: 0.3rem !default;
     }
   }
 
+  // The follow-up box with an arrow beside it that opens its list of choices.
+  .pc-hover-combo {
+    display: flex;
+
+    .pc-hover-inline-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+  }
+
+  .pc-hover-combo-toggle {
+    flex: 0 0 auto;
+    padding: 0 0.5rem;
+    color: inherit;
+    background-color: var(--light);
+    border: 1px solid var(--primary);
+    border-left: 0;
+    border-top-right-radius: 0.375rem;
+    border-bottom-right-radius: 0.375rem;
+  }
+
+  .pc-hover-combo-menu {
+    margin-top: 0.25rem;
+    padding: 0.25rem 0;
+    max-height: 12rem;
+    overflow-y: auto;
+    background-color: var(--white);
+    border: 1px solid var(--gray-400);
+    border-radius: 0.375rem;
+  }
+
+  .pc-hover-combo-item {
+    display: block;
+    width: 100%;
+    padding: 0.1875rem 0.625rem;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+
+    &:hover,
+    &:focus {
+      background-color: var(--light);
+      outline: 0;
+    }
+  }
+
   .pc-hover-inline-actions {
     display: flex;
     justify-content: flex-end;

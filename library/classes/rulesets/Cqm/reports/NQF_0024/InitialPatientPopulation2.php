@@ -1,12 +1,18 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 class NQF_0024_InitialPatientPopulation2 implements CqmFilterIF
 {
     public function getTitle(): string
@@ -18,10 +24,6 @@ class NQF_0024_InitialPatientPopulation2 implements CqmFilterIF
     {
         // filter for Patient characteristic: birth date (age) >=2 and <=16 years
         $age = intval($patient->calculateAgeOnDate($beginDate));
-        if ($age >= 3 && $age <= 11 && Helper::check(ClinicalType::ENCOUNTER, Encounter::ENC_OUTPATIENT, $patient, $beginDate, $endDate, 1)) {
-            return true;
-        }
-
-        return false;
+        return $age >= 3 && $age <= 11 && Helper::check(ClinicalType::ENCOUNTER, Encounter::ENC_OUTPATIENT, $patient, $beginDate, $endDate, 1);
     }
 }

@@ -283,6 +283,17 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['followup 60 4 wks>'], $this->store->moves);
     }
 
+    public function testALineIsChangedOnlyForThePatientTheBoxShowed(): void
+    {
+        $other = $this->endpoint()->respond(self::postChange(['field' => 'followup', 'expect' => '4 wks', 'value' => '6 wks', 'pid' => '13']));
+        $this->assertSame(Response::HTTP_CONFLICT, $other->getStatusCode());
+        $this->assertSame([], $this->store->moves);
+
+        $same = $this->endpoint()->respond(self::postChange(['field' => 'followup', 'expect' => '4 wks', 'value' => '6 wks', 'pid' => '12']));
+        $this->assertSame(Response::HTTP_OK, $same->getStatusCode());
+        $this->assertSame(['followup 60 4 wks>6 wks'], $this->store->moves);
+    }
+
     public function testAFollowupIntervalIsNotChangedWhileTheBoxDoesNotShowIt(): void
     {
         $change = $this->endpoint(false)->respond(self::postChange(['field' => 'followup', 'expect' => '4 wks', 'value' => '6 wks']));

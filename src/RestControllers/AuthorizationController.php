@@ -146,6 +146,7 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Handles CRUD operations for OAUTH2 Trusted Users
+     *
      * @var TrustedUserService
      */
     private TrustedUserService $trustedUserService;
@@ -563,6 +564,7 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Verifies that the scope string only has approved scopes for the system.
+     *
      * @param $scopeString string the space separated scope string
      * @throws OAuthServerException
      */
@@ -884,6 +886,7 @@ class AuthorizationController implements LoggerAwareInterface
      * TODO: @adunsulag is there a better way to handle skipping the refresh token on the authorization grant?
      * Due to the way the server is created and the fact we have to skip the refresh token when an offline_scope is passed
      * for authorization_grant/password_grant.  We ignore offline_scope for custom_credentials
+     *
      * @param bool $includeAuthGrantRefreshToken Whether the authorization server should issue a refresh token for an authorization grant.
      * @throws Exception
      */
@@ -2207,7 +2210,7 @@ class AuthorizationController implements LoggerAwareInterface
     /**
      * Given a password grant response, save the trusted user information to the database so password grant users
      * can proceed.
-     * @param ResponseInterface $result
+     *
      * @throws \JsonException
      */
     private function saveTrustedUserForPasswordGrant(HttpRestRequest $request, ResponseInterface $result): void

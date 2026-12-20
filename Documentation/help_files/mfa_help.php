@@ -1,6 +1,6 @@
 <?php
 
-    /**
+/**
  * Message Center Help.
  *
  * @package   OpenEMR

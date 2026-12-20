@@ -54,6 +54,12 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     private const CHECKED = ' AND `e`.`pc_eventDate` = ? AND COALESCE(LEFT(`e`.`pc_startTime`, 5), \'\') = ?'
         . ' AND COALESCE(`e`.`pc_duration`, 0) = ? AND `e`.`pc_aid` = ? AND `e`.`pc_catid` = ?';
 
+    /**
+     * The appointment is still for the patient it was read with, so a line changed for one
+     * patient never lands on another's. No patient is stored as '', NULL or 0.
+     */
+    private const SAME_PATIENT = "CAST(COALESCE(NULLIF(`e`.`pc_pid`, ''), '0') AS SIGNED) = ?";
+
     /** The status of an appointment with none (apptstat), which a moved appointment starts with. */
     private const NO_STATUS = '-';
 
@@ -618,8 +624,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES
             . ' SET ' . $set . ', `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
             . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?' . self::NO_COPIES
-            . self::CHECKED . ' AND ' . $where,
-            [...$setBinds, $this->informant, $appointment->eventId, $appointment->onVisitList ? 1 : 0, ...self::checked($appointment), ...$whereBinds]
+            . self::CHECKED . ' AND ' . self::SAME_PATIENT . ' AND ' . $where,
+            [...$setBinds, $this->informant, $appointment->eventId, $appointment->onVisitList ? 1 : 0, ...self::checked($appointment), $appointment->patientId, ...$whereBinds]
         );
         return QueryUtils::affectedRows() === 1;
     }

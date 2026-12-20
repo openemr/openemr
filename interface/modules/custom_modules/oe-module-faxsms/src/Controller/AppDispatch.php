@@ -632,9 +632,8 @@ abstract class AppDispatch
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $id = $session->get('authUserID') ?? 1;
         $query = "SELECT fname, lname, fax, facility, username FROM users WHERE id = ?";
-        $result = sqlQuery($query, [$id]);
 
-        return $result;
+        return sqlQuery($query, [$id]);
     }
 
     public function validEmail($email): bool
@@ -687,8 +686,7 @@ abstract class AppDispatch
 
     public function verifyAcl($sect = 'patients', $v = 'demo', $u = ''): bool
     {
-        $ret = AclMain::aclCheckCore($sect, $v, $u);
-        return $ret;
+        return AclMain::aclCheckCore($sect, $v, $u);
     }
 
     /**

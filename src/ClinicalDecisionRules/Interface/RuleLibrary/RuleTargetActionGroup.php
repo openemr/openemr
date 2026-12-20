@@ -18,8 +18,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleActions;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleTargets;
 
 /**
- * Description of RuleGroup
- *
  * @author ken
  */
 class RuleTargetActionGroup

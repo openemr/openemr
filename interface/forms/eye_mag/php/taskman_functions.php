@@ -1,18 +1,14 @@
 <?php
 
 /**
- *  php/taskman_functions.php
+ * php/taskman_functions.php
  *
  * Function which extend taskman.php, current a email-to-fax gateway
  *
  * @package   OpenEMR
- *
  * @link      https://www.open-emr.org
- * Copyright (C) 2016 Raymond Magauran <rmagauran@gmail.com>
  * @author    Ray Magauran <rmagauran@gmail.com>
- *
  * @copyright Copyright (c) 2016 Raymond Magauran <rmagauran@gmail.com>
- * LICENSE: This program is free software: you can redistribute it and/or modify
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -25,7 +21,7 @@ use OpenEMR\Services\FacilityService;
 $facilityService = new FacilityService();
 
 /**
- *  This function creates a task as a record in the form_taskman DB_table.
+ * This function creates a task as a record in the form_taskman DB_table.
  */
 function make_task($ajax_req): void
 {
@@ -110,14 +106,14 @@ function make_task($ajax_req): void
 }
 
 /**
- *  This function reads and processes an order (or task).
+ * This function reads and processes an order (or task).
  */
 function process_tasks($task)
 {
     global $send;
     /**
-     *  First see if the doc_ID exists
-     *  if not we need to create this
+     * First see if the doc_ID exists
+     * if not we need to create this
      */
     $task = make_document($task);
     update_taskman($task, 'created', '1');
@@ -140,8 +136,8 @@ function process_tasks($task)
     return $send;
 }
 
- /**
- *  This function updates the taskman record in the form_taskman table.
+/**
+ * This function updates the taskman record in the form_taskman table.
  */
 function update_taskman($task, $action, $value): void
 {
@@ -171,14 +167,14 @@ function update_taskman($task, $action, $value): void
 
 
 /**
- *  This function delivers a document to the intended recipient.
- *  Will need to test for Hylafax.
- *  Will need code for Direct messaging.
- *  Will need expansion to other methods of delivery.
- *  Works for email-to-fax.
- *      To be HIPPA compliant fax address must be behind secure firewall with this server.
- *      Some suggest the fax server to fax machine portion of efaxing is not HIPPA compliant, no matter how it is done.
- *      Thus faxing is not HIPPA compliant, and if that affects you, don't deliver this way.
+ * This function delivers a document to the intended recipient.
+ * Will need to test for Hylafax.
+ * Will need code for Direct messaging.
+ * Will need expansion to other methods of delivery.
+ * Works for email-to-fax.
+ *     To be HIPPA compliant fax address must be behind secure firewall with this server.
+ *     Some suggest the fax server to fax machine portion of efaxing is not HIPPA compliant, no matter how it is done.
+ *     Thus faxing is not HIPPA compliant, and if that affects you, don't deliver this way.
  */
 function deliver_document($task): bool
 {
@@ -226,8 +222,8 @@ function deliver_document($task): bool
 
 
 /**
- *  This function will display the form_taskman table as requested, by date or by status?
- *  Currently it is not used.
+ * This function will display the form_taskman table as requested, by date or by status?
+ * Currently it is not used.
  */
 function show_task($ajax_req): void
 {
@@ -238,7 +234,7 @@ function show_task($ajax_req): void
 }
 
 /**
- *  This function makes and stores a document that we want to deliver.
+ * This function makes and stores a document that we want to deliver.
  */
 function make_document($task)
 {

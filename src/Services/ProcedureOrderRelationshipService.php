@@ -49,15 +49,13 @@ class ProcedureOrderRelationshipService
                 (procedure_order_id, resource_type, resource_uuid, relationship, created_by)
                 VALUES (?, ?, ?, ?, ?)";
 
-        $result = sqlInsert($sql, [
+        return sqlInsert($sql, [
             $procedureOrderId,
             $resourceType,
             $uuidBinary,
             $relationship,
             $userId
         ]);
-
-        return $result;
     }
 
     /**

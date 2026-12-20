@@ -162,13 +162,19 @@ describe('pcBuildHoverCard', () => {
         expect(card.querySelector('.pc-hover-heading').getAttribute('data-pc-hover-action')).toBe('group');
     });
 
-    test('a rule sets the patient lines apart from the appointment lines', () => {
+    test('rules set the status and notes, then the patient lines, apart from the lines above', () => {
         const card = document.createElement('div');
         const labels = Object.assign({}, LABELS, { born: 'DOB', address: 'Address' });
         const fields = Object.assign({}, PATIENT.fields, { born: '1950', address: '1 Main St' });
         hoverCard.pcBuildHoverCard(card, Object.assign({}, PATIENT, { fields: fields }), { labels: labels, text: TEXT });
         const divided = Array.from(card.querySelectorAll('.pc-hover-divider')).map((row) => row.querySelector('dt').textContent);
-        expect(divided).toEqual(['DOB']);
+        expect(divided).toEqual(['Status', 'DOB']);
+
+        // With no status, the rule goes on the first of its group that shows.
+        const noStatus = Object.assign({}, fields);
+        delete noStatus.status;
+        hoverCard.pcBuildHoverCard(card, Object.assign({}, PATIENT, { fields: noStatus }), { labels: labels, text: TEXT });
+        expect(Array.from(card.querySelectorAll('.pc-hover-divider'), (row) => row.querySelector('dt').textContent)).toEqual(['Comment', 'DOB']);
 
         hoverCard.pcBuildHoverCard(card, { kind: 'patient', heading: 'X', pid: 1, gid: 0, fields: { born: '1950' } }, { labels: labels, text: TEXT });
         expect(card.querySelector('.pc-hover-divider')).toBeNull();
@@ -731,7 +737,7 @@ describe('Editing the comment in place', () => {
         expect(editor(card).disabled).toBe(true);
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 60, field: 'comment', expect: '<b>gate</b> & dog', value: 'Gate code 4411' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'comment', expect: '<b>gate</b> & dog', value: 'Gate code 4411' }]);
         expect(editor(card)).toBeNull();
         expect(line(card, 'comment').textContent).toBe('Gate code 4411');
         expect(document.activeElement).toBe(line(card, 'comment'));
@@ -762,7 +768,7 @@ describe('Editing the comment in place', () => {
         editor(card).value = '';
         key(editor(card), 'Enter');
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, field: 'comment', expect: '<b>gate</b> & dog', value: '' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'comment', expect: '<b>gate</b> & dog', value: '' }]);
         expect(line(card, 'comment').textContent).toBe('—');
     });
 
@@ -804,7 +810,7 @@ describe('Editing the comment in place', () => {
         editor(card).value = 'Call twice';
         button(card, 'inline-save').click();
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, field: 'comment', expect: ':text:Call first', value: 'Call twice' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'comment', expect: ':text:Call first', value: 'Call twice' }]);
     });
 
     test('undo puts the old comment back', async () => {
@@ -815,7 +821,7 @@ describe('Editing the comment in place', () => {
         await settle();
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[1]).toEqual({ eid: 60, field: 'comment', expect: 'New', value: '<b>gate</b> & dog', anyway: true, sure: false });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'comment', expect: 'New', value: '<b>gate</b> & dog', anyway: true, sure: false });
         expect(line(card, 'comment').textContent).toBe('<b>gate</b> & dog');
     });
 });
@@ -834,13 +840,100 @@ describe('Editing the follow-up interval in place', () => {
         line(card, 'followup').click();
         const editor = card.querySelector('.pc-hover-inline-input');
         expect(editor.maxLength).toBe(64);
-        expect(editor.rows).toBe(1);
+        expect(editor.tagName).toBe('INPUT');
+        expect(card.querySelector('.pc-hover-combo-toggle')).toBeNull();
 
         editor.value = ' 4 wks ';
         button(card, 'inline-save').click();
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, field: 'followup', expect: '', value: '4 wks' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: '', value: '4 wks' }]);
         expect(line(card, 'followup').textContent).toBe('4 wks');
+    });
+
+    test('its arrow opens the Appointment Follow-ups list; a choice fills the box, which still takes any text', async () => {
+        const { api, card, calls } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        const toggle = card.querySelector('.pc-hover-combo-toggle');
+        const menu = card.querySelector('.pc-hover-combo-menu');
+        expect(menu.hidden).toBe(true);
+        expect(Array.from(menu.querySelectorAll('button'), (item) => item.textContent)).toEqual(['2 wk', '3 mo']);
+
+        toggle.click();
+        expect(menu.hidden).toBe(false);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        menu.querySelectorAll('button')[1].click();
+        expect(menu.hidden).toBe(true);
+        expect(editor.value).toBe('3 mo');
+        expect(document.activeElement).toBe(editor);
+        expect(calls.changes).toEqual([]);
+
+        editor.value = 'r/s 5 wks';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes[0].value).toBe('r/s 5 wks');
+    });
+
+    test('Down opens the follow-up list, Up and Down move through it, and Escape closes only the list', () => {
+        const { api, card } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        const menu = card.querySelector('.pc-hover-combo-menu');
+        const items = menu.querySelectorAll('button');
+        const press = (target, key) => {
+            const event = new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true });
+            target.dispatchEvent(event);
+            return event;
+        };
+
+        expect(press(editor, 'ArrowDown').defaultPrevented).toBe(true);
+        expect(menu.hidden).toBe(false);
+        expect(document.activeElement).toBe(items[0]);
+        press(items[0], 'ArrowDown');
+        expect(document.activeElement).toBe(items[1]);
+        press(items[1], 'ArrowDown');
+        expect(document.activeElement).toBe(items[0]);
+        press(items[0], 'ArrowUp');
+        expect(document.activeElement).toBe(items[1]);
+
+        press(items[1], 'Escape');
+        expect(menu.hidden).toBe(true);
+        expect(document.activeElement).toBe(editor);
+        // The editor is still open.
+        expect(card.querySelector('.pc-hover-inline-input')).toBe(editor);
+    });
+
+    test('Enter in the follow-up box saves what is in it', async () => {
+        const { api, card, calls } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        editor.value = '2 wk';
+        const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+        editor.dispatchEvent(enter);
+        expect(enter.defaultPrevented).toBe(true);
+        await settle();
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: '', value: '2 wk' }]);
     });
 
     test('a :text: at its start is its own text, kept when editing', async () => {
@@ -858,7 +951,7 @@ describe('Editing the follow-up interval in place', () => {
         editor.value = ':text:6 wks';
         button(card, 'inline-save').click();
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, field: 'followup', expect: ':text:4 wks', value: ':text:6 wks' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: ':text:4 wks', value: ':text:6 wks' }]);
     });
 
     test('a refused one says the follow-up is too long', async () => {
@@ -929,7 +1022,7 @@ describe('Changing a line', () => {
         expect(calls.changes.map((change) => change.field)).toEqual(['provider', 'provider', 'facility']);
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[3]).toEqual({ eid: 60, field: 'facility', expect: '8', value: '3', anyway: true, sure: false });
+        expect(calls.changes[3]).toEqual({ eid: 60, pid: 12, field: 'facility', expect: '8', value: '3', anyway: true, sure: false });
     });
 
     test('after a change made with the pointer, the box closes when the pointer leaves', async () => {
@@ -980,7 +1073,7 @@ describe('Changing a line', () => {
         expect(card.querySelector('.pc-hover-question').textContent).toBe('Saving...');
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 60, field: 'provider', expect: '7', value: '8', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'provider', expect: '7', value: '8', anyway: false, sure: false }]);
         expect(calls.redraws).toBe(1);
         expect(title(card)).toBeNull();
         expect(line(card, 'provider').textContent).toBe('Dana Lee');
@@ -1004,7 +1097,7 @@ describe('Changing a line', () => {
         card.querySelectorAll('.pc-hover-choice')[0].click();
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 60, field: 'status', expect: '@', value: '-', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'status', expect: '@', value: '-', anyway: false, sure: false }]);
         expect(line(card, 'status').textContent).toBe('—');
     });
 
@@ -1040,7 +1133,7 @@ describe('Changing a line', () => {
         search.dispatchEvent(new Event('input'));
         key(search, 'Enter');
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, field: 'facility', expect: '3', value: '11', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'facility', expect: '3', value: '11', anyway: false, sure: false }]);
     });
 
     test('choices that can\'t be fetched, or a refused save, say why; the arrow goes back to the box', async () => {
@@ -1110,7 +1203,7 @@ describe('Changing a line', () => {
         await settle();
 
         expect(calls.changes.length).toBe(2);
-        expect(calls.changes[1]).toEqual({ eid: 60, field: 'provider', expect: '7', value: '8', anyway: true, sure: false });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'provider', expect: '7', value: '8', anyway: true, sure: false });
         expect(line(card, 'provider').textContent).toContain('Dana Lee');
         expect(calls.redraws).toBe(1);
     });
@@ -1131,7 +1224,7 @@ describe('Changing a line', () => {
         button(card, 'anyway').click();
         await settle();
 
-        expect(calls.changes[1]).toEqual({ eid: 60, field: 'provider', expect: '7', value: '8', anyway: false, sure: true });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'provider', expect: '7', value: '8', anyway: false, sure: true });
         expect(calls.redraws).toBe(1);
     });
 
@@ -1192,7 +1285,7 @@ describe('Changing a line', () => {
         card.querySelectorAll('.pc-hover-choice')[1].click();
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 61, field: 'order', expect: '', value: '2', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 61, pid: 542, field: 'order', expect: '', value: '2', anyway: false, sure: false }]);
         expect(line(card, 'order').textContent).toBe('2');
         expect(button(card, 'undo')).toBeNull();
     });
@@ -1221,7 +1314,7 @@ describe('Changing a line', () => {
         card.querySelectorAll('.pc-hover-choice')[0].click();
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 61, field: 'stop', expect: '2', value: '', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 61, pid: 542, field: 'stop', expect: '2', value: '', anyway: false, sure: false }]);
         expect(line(card, 'stop').textContent).toBe('—');
     });
 
@@ -1245,7 +1338,7 @@ describe('Changing a line', () => {
         card.querySelectorAll('.pc-hover-choice')[2].click();
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 61, field: 'order', expect: '1', value: '3', anyway: false, sure: false }]);
+        expect(calls.changes).toEqual([{ eid: 61, pid: 542, field: 'order', expect: '1', value: '3', anyway: false, sure: false }]);
         expect(line(card, 'order').textContent).toBe('3');
     });
 
@@ -1303,7 +1396,7 @@ describe('Undo', () => {
 
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[1]).toEqual({ eid: 60, field: 'provider', expect: '8', value: '7', anyway: true, sure: false });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'provider', expect: '8', value: '7', anyway: true, sure: false });
         expect(line(card, 'provider').textContent).toBe('—');
         expect(button(card, 'undo')).toBeNull();
         expect(calls.redraws).toBe(2);
@@ -1521,12 +1614,12 @@ describe('After the calendar redraws', () => {
         await settle();
         card.querySelectorAll('.pc-hover-choice')[0].click();
         await settle();
-        expect(calls.changes[1]).toEqual({ eid: 60, field: 'status', expect: '@', value: '-', anyway: false, sure: false });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'status', expect: '@', value: '-', anyway: false, sure: false });
 
         // Undo puts back the status the user saw, with its own text, not the redrawn one's.
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[2]).toEqual({ eid: 60, field: 'status', expect: '-', value: '@', anyway: true, sure: false });
+        expect(calls.changes[2]).toEqual({ eid: 60, pid: 12, field: 'status', expect: '-', value: '@', anyway: true, sure: false });
         expect(line(card, 'status').textContent).toBe('@ Arrived');
     });
 

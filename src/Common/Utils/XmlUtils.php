@@ -46,7 +46,6 @@ class XmlUtils
      *                           is always applied regardless of this argument.
      * @param string $class      SimpleXMLElement subclass to instantiate (rarely needed).
      *
-     *
      * @throws XmlParseException If parsing fails, with the first libxml error message included.
      */
     public static function loadString(

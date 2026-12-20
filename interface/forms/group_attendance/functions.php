@@ -19,13 +19,13 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 
 /**
  * Returns form_id of an existing attendance form for group encounter (if one already exists);
+ *
  * @return array|null
  */
 function get_form_id_of_existing_attendance_form($encounter, $group_id)
 {
     $sql = "SELECT form_id FROM forms WHERE encounter = ? AND formdir = 'group_attendance' AND therapy_group_id = ? AND deleted = 0;";
-    $result = sqlQuery($sql, [$encounter, $group_id]);
-    return $result;
+    return sqlQuery($sql, [$encounter, $group_id]);
 }
 
 /**
@@ -85,8 +85,7 @@ function insert_patient_appt($pid, $gid, $pc_aid, $pc_eventDate, $pc_startTime, 
     $recurrspec = 'a:6:{s:17:"event_repeat_freq";s:1:"0";s:22:"event_repeat_freq_type";s:1:"0";s:19:"event_repeat_on_num";s:1:"1";s:19:"event_repeat_on_day";s:1:"0";s:20:"event_repeat_on_freq";s:1:"0";s:6:"exdate";s:0:"";}';
     $sqlBindArray = [];
     array_push($sqlBindArray, get_groups_cat_id(), $pc_aid, \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid), $gid, $pc_eventDate, $recurrspec, $pc_startTime, $participantData['status']);
-    $pc_eid = sqlInsert($insert_sql, $sqlBindArray);
-    return $pc_eid;
+    return sqlInsert($insert_sql, $sqlBindArray);
 }
 
 /**
@@ -122,6 +121,7 @@ function insert_patient_encounter($pid, $gid, $group_encounter_date, $participan
 
 /**
  * If the group encounter was created in relation to a group appointment, fetches the appointment relevant data.
+ *
  * @return array
  */
 function get_appt_data($encounter_id)
@@ -130,8 +130,7 @@ function get_appt_data($encounter_id)
         "SELECT ope.pc_aid, ope.pc_eventDate, ope.pc_startTime, ope.pc_room FROM form_groups_encounter as fge " .
         "JOIN openemr_postcalendar_events as ope ON fge.appt_id = ope.pc_eid " .
         "WHERE fge.encounter = ?;";
-    $result = sqlQuery($sql, [$encounter_id]);
-    return $result;
+    return sqlQuery($sql, [$encounter_id]);
 }
 
 function getGroupAttendance($form_id): array
@@ -148,26 +147,24 @@ function getGroupAttendance($form_id): array
     return $participants;
 }
 /**
- * Gets group encounter data
  * @return array
  */
 function get_group_encounter_data($encounter_id)
 {
     $sql = "SELECT date FROM form_groups_encounter WHERE encounter = ?";
-    $result = sqlQuery($sql, [$encounter_id]);
-    return $result;
+    return sqlQuery($sql, [$encounter_id]);
 }
 
 /**
  * Checks if to create appointment and encounter for patient himself based on the status in the attendance form.
  * [Note: `toggle_setting_1` in table `list_options` is used as a flag to know the statuses for which an appt or encounter should be created.]
+ *
  * @return bool
  */
 function if_to_create_for_patient($status)
 {
     $sql = 'SELECT toggle_setting_1 FROM list_options WHERE list_id = \'attendstat\' AND toggle_setting_1 = 1 AND option_id = ?';
-    $to_create = sqlQuery($sql, [$status]);
-    return $to_create;
+    return sqlQuery($sql, [$status]);
 }
 
 function getAttendanceStatus($status)
@@ -179,18 +176,19 @@ function getAttendanceStatus($status)
 
 /**
  * Returns the number after the greatest id number in the table
+ *
  * @return int
  */
 function largest_id_plus_one($table)
 {
     $maxId = largest_id($table);
-    $newid = $maxId ? $maxId + 1 : 1;
 
-    return $newid;
+    return $maxId ? $maxId + 1 : 1;
 }
 
 /**
  * Returns greatest id number in the table
+ *
  * @return mixed
  */
 function largest_id($table)

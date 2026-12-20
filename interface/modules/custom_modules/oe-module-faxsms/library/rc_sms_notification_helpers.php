@@ -183,8 +183,6 @@ if (!function_exists('faxsms_getAlertPatientData')) {
 
 if (!function_exists('cron_GetNotificationData')) {
     /**
-     * Cron Get Notification Data
-     *
      * @param string $type
      * @return array|false
      */
@@ -194,9 +192,8 @@ if (!function_exists('cron_GetNotificationData')) {
         $db_sms_msg['sms_gateway_type'] = '';
 
         $query = "Select * From automatic_notification Where type = ?";
-        $db_sms_msg = sqlFetchArray(sqlStatement($query, [$type]));
 
-        return $db_sms_msg;
+        return sqlFetchArray(sqlStatement($query, [$type]));
     }
 }
 

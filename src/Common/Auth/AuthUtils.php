@@ -728,7 +728,8 @@ class AuthUtils
                 $passwordSQL = "INSERT INTO `users_secure`" .
                     " (`id`,`username`,`password`,`last_update_password`)" .
                     " VALUES (?,?,?,NOW()) ";
-                QueryUtils::sqlInsert($passwordSQL, [$newUserId, $new_username, $hash]);
+                // The id is already known, so run it unlogged like the other password writes.
+                QueryUtils::sqlStatementThrowException($passwordSQL, [$newUserId, $new_username, $hash], noLog: true);
             } else {
                 $this->errorMessage = xl("Missing user credentials") . ":" . $targetUser;
                 $this->clearFromMemory($newPwd);
@@ -847,7 +848,7 @@ class AuthUtils
                     // the transaction's rollback path — privStatement()
                     // calls exit(1) on failure and never returns, which
                     // would leave the transaction dangling.
-                    QueryUtils::sqlStatementThrowException($updateSQL, $updateParams);
+                    QueryUtils::sqlStatementThrowException($updateSQL, $updateParams, noLog: true);
                     $userUuidRow = QueryUtils::querySingleRow(
                         "SELECT `uuid` FROM `users` WHERE `id` = ?",
                         [$targetUserId]
@@ -957,23 +958,19 @@ class AuthUtils
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if ((!empty($session->get('authUserID'))) && (!empty($session->get('authUser'))) && (!empty($session->get('authPass')))) {
-            $authDB = privQuery("SELECT `users`.`username`, `users_secure`.`password`" .
-                " FROM `users`, `users_secure`" .
-                " WHERE `users`.`id` = ? " .
-                " AND `users`.`id` = `users_secure`.`id` " .
-                " AND BINARY `users`.`username` = `users_secure`.`username`" .
-                " AND `users`.`active` = 1", [$session->get('authUserID')]);
-            if (
-                (!empty($authDB)) &&
-                (!empty($authDB['username'])) &&
-                (!empty($authDB['password'])) &&
-                ($session->get('authUser') == $authDB['username']) &&
-                (hash_equals($session->get('authPass'), $authDB['password']))
-            ) {
-                return true;
-            }
-
-            return false;
+            $authDB = privQuery('SELECT `users`.`username`, `users_secure`.`password`' .
+                ' FROM `users`, `users_secure`' .
+                ' WHERE `users`.`id` = ? ' .
+                ' AND `users`.`id` = `users_secure`.`id` ' .
+                ' AND BINARY `users`.`username` = `users_secure`.`username`' .
+                ' AND `users`.`active` = 1', [$session->get('authUserID')]);
+            $authPass = $session->get('authPass');
+            return is_array($authDB)
+                && is_string($authDB['username']) && $authDB['username'] !== '' && $authDB['username'] !== '0'
+                && is_string($authDB['password']) && $authDB['password'] !== '' && $authDB['password'] !== '0'
+                && is_string($authPass)
+                && $session->get('authUser') === $authDB['username']
+                && hash_equals($authDB['password'], $authPass);
         }
 
         return false;
@@ -2068,6 +2065,7 @@ class AuthUtils
 
     /**
      * Given an associative array representing the user, set the session variables
+     *
      * @param array $userInfo
      */
     public static function setUserSessionVariables($username, $hash, $userInfo, $authGroup)

@@ -91,6 +91,51 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertNull($this->storedInterval($copy));
     }
 
+    public function testASaveForAnotherPatientWithoutTheFieldDropsTheInterval(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $source = self::insert([]);
+        // Set the patient directly: InsertEvent() would also add a Flow Board row for one.
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$source]);
+
+        // A follow-up is about one patient: staff who can't see it don't copy or move it to another.
+        $samePatient = new HttpRestRequest([], ['form_action' => 'duplicate', 'form_pid' => '1']);
+        $otherPatient = new HttpRestRequest([], ['form_action' => 'duplicate', 'form_pid' => '2']);
+        $typed = new HttpRestRequest([], ['form_action' => 'duplicate', 'form_pid' => '2', 'form_followup_interval' => '6 wks']);
+        $this->assertSame('4 wks', FollowupInterval::kept($samePatient->request, $source));
+        $this->assertSame('', FollowupInterval::kept($otherPatient->request, $source));
+        $this->assertSame('6 wks', FollowupInterval::kept($typed->request, $source));
+    }
+
+    public function testTheFieldOffersTheActiveFollowUpsInOrder(): void
+    {
+        // Rows of its own, so options a site has added or turned off don't matter.
+        $tag = bin2hex(random_bytes(4));
+        $rows = [
+            ["later_$tag", "later $tag", 99998, 1],
+            ["sooner_$tag", "sooner $tag", 99997, 1],
+            ["off_$tag", "off $tag", 99996, 0],
+        ];
+        foreach ($rows as [$optionId, $title, $seq, $active]) {
+            QueryUtils::sqlStatementThrowException(
+                "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('appt_followup_intervals', ?, ?, ?, ?)",
+                [$optionId, $title, $seq, $active]
+            );
+        }
+        try {
+            $choices = FollowupInterval::choices();
+            $this->assertSame(["sooner $tag", "later $tag"], array_values(array_filter(
+                $choices,
+                static fn(string $choice): bool => str_ends_with($choice, $tag)
+            )));
+        } finally {
+            QueryUtils::sqlStatementThrowException(
+                "DELETE FROM list_options WHERE list_id = 'appt_followup_intervals' AND option_id IN (?, ?, ?)",
+                array_column($rows, 0)
+            );
+        }
+    }
+
     public function testAPaymentCheckInOfARepeatingAppointmentKeepsItsCommentAndInterval(): void
     {
         CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
@@ -104,6 +149,38 @@ class FollowupIntervalInsertTest extends TestCase
                 'SELECT pc_hometext, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?',
                 [self::TITLE, $series]
             )
+        );
+    }
+
+    public function testAPaymentCheckInOfAPrivateAppointmentDoesNotMakeItsTextPublic(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $series = self::insert(['form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = 0 WHERE pc_eid = ?', [$series]);
+
+        update_event($series, new \DateTimeImmutable('2026-12-21'));
+
+        $this->assertSame(
+            [['pc_hometext' => '', 'pc_followup_interval' => null]],
+            QueryUtils::fetchRecords(
+                'SELECT pc_hometext, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?',
+                [self::TITLE, $series]
+            )
+        );
+    }
+
+    public function testAPaymentCheckInForAnotherPatientDoesNotSplitTheSeries(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $series = self::insert(['recurrspec' => ['exdate' => '']]);
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$series]);
+
+        // The series was given to another patient after the one checking in chose it.
+        update_event($series, new \DateTimeImmutable('2026-12-21'), 2);
+
+        $this->assertSame(
+            [],
+            QueryUtils::fetchRecords('SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?', [self::TITLE, $series])
         );
     }
 

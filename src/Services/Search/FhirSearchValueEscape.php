@@ -4,6 +4,7 @@
  * Reads the escapes that FHIR allows in a search parameter value
  *
  * A backslash makes the next ',', '$', '|' or '\' a literal character.
+ *
  * @see https://hl7.org/fhir/R4/search.html#escaping
  *
  * @package   OpenEMR

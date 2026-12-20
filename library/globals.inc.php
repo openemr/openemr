@@ -1131,7 +1131,7 @@ $GLOBALS_METADATA = [
     // UI/UX Enhancements Tab
     //
     // Switches for screen features a practice may turn off, such as changes that have not had
-    // clinical safety review yet. Each is on by default.
+    // clinical safety review yet. Each says whether it is on or off by default.
     'UI/UX Enhancements' => [
 
         'gbl_pt_open_new_window' => [
@@ -1144,8 +1144,8 @@ $GLOBALS_METADATA = [
         'gbl_appt_followup_interval' => [
             xl('Show Appointment Follow-up'),
             'bool',                           // data type
-            '1',                              // default = true
-            xl('Show the Follow-up field in the appointment dialog and on the calendar\'s appointment hover box. Turn off to hide both. Follow-ups already saved are kept and come back if this is turned on again.')
+            '0',                              // default = false
+            xl('Show the Follow-up field in the appointment dialog and on the calendar\'s appointment hover box. Off by default. Follow-ups already saved are kept while it is off and show again when it is turned on.')
         ],
 
         'gbl_live_patient_search' => [

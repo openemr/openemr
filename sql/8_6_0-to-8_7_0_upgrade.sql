@@ -480,7 +480,67 @@ UPDATE `icd10_pcs_order_code` SET
   `long_desc` = RTRIM(TRIM(TRAILING '\r' FROM TRIM(TRAILING '\n' FROM `long_desc`)));
 #EndIf
 
--- v_database 602: Follow-up interval of an appointment: free text typed in the appointment dialog.
+-- Custom ICD-10 entries in `codes` (fee, active flag) saved from that list carry "I10."
+-- and stop joining to the cleaned formatted_dx_code, which drops their fee and shows
+-- inactive codes again. Undot them too, unless an "I10" row with the same modifier
+-- already exists, or another "I10." row with that modifier would become its twin.
+-- Safe to run again: undotted rows no longer match.
+#IfRow code_types ct_key ICD10
+UPDATE `codes` AS `dotted`
+  LEFT JOIN `codes` AS `undotted` ON `undotted`.`code_type` = `dotted`.`code_type`
+    AND `undotted`.`code` = LEFT(`dotted`.`code`, 3)
+    AND `undotted`.`modifier` = `dotted`.`modifier`
+  LEFT JOIN `codes` AS `twin` ON `twin`.`code_type` = `dotted`.`code_type`
+    AND LEFT(`twin`.`code`, 3) = LEFT(`dotted`.`code`, 3)
+    AND RTRIM(`twin`.`code`) LIKE '___.'
+    AND `twin`.`modifier` = `dotted`.`modifier`
+    AND `twin`.`id` <> `dotted`.`id`
+  SET `dotted`.`code` = LEFT(`dotted`.`code`, 3)
+  WHERE `dotted`.`code_type` = (SELECT `ct_id` FROM `code_types` WHERE `ct_key` = 'ICD10')
+    AND RTRIM(`dotted`.`code`) LIKE '___.'
+    AND `undotted`.`id` IS NULL
+    AND `twin`.`id` IS NULL;
+#EndIf
+
+-- v_database 603: Follow-up interval of an appointment: free text typed in the appointment dialog.
 #IfMissingColumn openemr_postcalendar_events pc_followup_interval
 ALTER TABLE `openemr_postcalendar_events` ADD `pc_followup_interval` varchar(64) DEFAULT NULL COMMENT 'Follow-up interval of this appointment, as typed (such as 4 wks)';
+#EndIf
+
+-- v_database 603: the Appointment Follow-ups list, which the dialog's Follow-up field offers;
+-- each option on its own, so an upgrade stopped part way adds the rest when run again.
+#IfNotRow2D list_options list_id lists option_id appt\_followup\_intervals
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'appt_followup_intervals', 'Appointment Follow-ups', 0, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 1\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '1_wk', '1 wk', 10, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 2\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '2_wk', '2 wk', 20, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 3\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '3_wk', '3 wk', 30, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 4\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '4_wk', '4 wk', 40, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 2\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '2_mo', '2 mo', 50, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 3\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '3_mo', '3 mo', 60, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 6\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '6_mo', '6 mo', 70, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 1\_year
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '1_year', '1 year', 80, 0, 1);
 #EndIf

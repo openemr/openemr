@@ -50,15 +50,18 @@ final readonly class AppointmentChange
      * @param bool   $anyway save a time or provider even when the provider isn't available
      * @param bool   $sure   give a Visit List block on a past date another provider, its
      *                       patients staying with the old one (the user was asked)
+     * @param ?int   $patientId the patient the calendar showed it for (0 for a block), or null
+     *                          when the caller didn't say; an appointment now for another
+     *                          patient is not changed
      */
-    public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $anyway = false, bool $sure = false): RescheduleResult
+    public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $anyway = false, bool $sure = false, ?int $patientId = null): RescheduleResult
     {
         $appointment = $this->store->find($eventId);
         $refusal = self::refusal($appointment, $field);
         if ($refusal !== null || $appointment === null) {
             return $refusal ?? RescheduleResult::NotFound;
         }
-        if ($appointment->current($field) !== $expect) {
+        if ($appointment->current($field) !== $expect || ($patientId !== null && $appointment->patientId !== $patientId)) {
             return RescheduleResult::Changed;
         }
         $maxLength = $field->maxLength();

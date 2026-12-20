@@ -3,6 +3,7 @@
 /**
  * SmartLaunchToken represents the opaque SMART 'launch' context values that are used to send the EHR session context
  * to the app which the app then hands back to the oauth2 authorization server.
+ *
  * @package OpenEMR\FHIR\SMART
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

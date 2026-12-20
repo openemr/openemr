@@ -66,4 +66,13 @@ class FollowupIntervalTest extends TestCase
         $this->assertFalse(FollowupInterval::isTooLong(new ParameterBag(['form_action' => 'save'])));
         $this->assertFalse(FollowupInterval::isTooLong(new ParameterBag(['form_followup_interval' => ' ' . str_repeat('a', 64) . ' '])));
     }
+
+    public function testThePostedPatientIsReadAsPcPidIsWritten(): void
+    {
+        $this->assertSame(5, FollowupInterval::postedPatientId(new ParameterBag(['form_pid' => '05'])));
+        $this->assertSame(5, FollowupInterval::postedPatientId(new ParameterBag(['form_pid' => ' 5 '])));
+        $this->assertSame(0, FollowupInterval::postedPatientId(new ParameterBag(['form_pid' => ''])));
+        $this->assertSame(0, FollowupInterval::postedPatientId(new ParameterBag([])));
+        $this->assertSame(0, FollowupInterval::postedPatientId(new ParameterBag(['form_pid' => 'x5'])));
+    }
 }

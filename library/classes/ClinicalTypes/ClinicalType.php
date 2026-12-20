@@ -1,12 +1,20 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * Base class for the clinical data types that rules check patients against.
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once(__DIR__ . "/../../clinical_rules.php");
 require_once(__DIR__ . "/../rulesets/library/RsPatient.php");
 require_once('codes.php');
@@ -41,7 +49,7 @@ abstract class ClinicalType
      *
      * @return true if type applies, false ow
      */
-    abstract public function doPatientCheck(RsPatient $patient, $beginDate = null, $endDate = null, $options = null);
+    abstract public function doPatientCheck(RsPatient $patient, $beginDate = null, $endDate = null, $options = null): bool;
     abstract public function getListId();
 
     public function getOptionId()
@@ -66,7 +74,6 @@ abstract class ClinicalType
                  "WHERE list_id = ? " .
                  "AND option_id = ? AND activity = 1";
         $results = sqlStatement($query, [ $this->getListId(), $id ]);
-        $arr = sqlFetchArray($results);
-        return $arr;
+        return sqlFetchArray($results);
     }
 }

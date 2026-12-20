@@ -2,6 +2,7 @@
 
 /**
  * Holds library functions used by events
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Z&H Consultancy Services Private Limited <sam@zhservices.com>
@@ -10,7 +11,7 @@
  * @author    Ian Jardine ( github.com/epsdky ) ( Modified calendar_arrived )
  * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 require_once(__DIR__ . '/patient_tracker.inc.php');
 
@@ -62,7 +63,7 @@ function calendar_arrived($form_pid)
     if ($appt['pc_recurrtype'] == 0) {
         sqlStatement("UPDATE openemr_postcalendar_events SET pc_apptstatus = '@' WHERE pc_eid = ?", [$appt['pc_eid']]);
     } else {
-        update_event($appt['pc_eid'], $now);
+        update_event($appt['pc_eid'], $now, is_numeric($form_pid) ? (int) $form_pid : null);
     }
     // No encounter (no patient UUID, or the insert failed): stop before a payment is recorded against 0.
     if (!$enc) {
@@ -225,12 +226,14 @@ function todaysEncounter($patient_id, $reason = '')
     return $encounter;
 }
 //===============================================================================
-// get the original event's repeat specs; $day is the day calendar_arrived() chose the appointment for
-function update_event($eid, \DateTimeImmutable $day): void
+// get the original event's repeat specs; $day is the day calendar_arrived() chose the appointment for,
+// $patientId the patient checking in (the split is skipped if the series is no longer theirs)
+function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): void
 {
     $origEventRes = sqlStatement("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
     $origEvent = sqlFetchArray($origEventRes);
-    if ($origEvent === false) {
+    // Not split for the patient checking in when the series is now another patient's.
+    if ($origEvent === false || ($patientId !== null && (!is_numeric($origEvent['pc_pid']) || (int) $origEvent['pc_pid'] !== $patientId))) {
         return;
     }
     $oldRecurrspec = unserialize($origEvent['pc_recurrspec'], ['allowed_classes' => false]);
@@ -283,8 +286,12 @@ function update_event($eid, \DateTimeImmutable $day): void
         $args['form_prefcat'] = $origEvent['pc_prefcatid'];
         $args['facility'] = $origEvent['pc_facility'];
         $args['billing_facility'] = $origEvent['pc_billing_location'];
-        $args['form_comments'] = $origEvent['pc_hometext'];
-        $args['followup_interval'] = $origEvent['pc_followup_interval'];
+        // The check-in is public (InsertEvent() shares it), so it takes the comment and
+        // follow-up only from a public appointment, not from a private or busy-only one.
+        $sharing = $origEvent['pc_sharing'] ?? null;
+        $sharedText = is_numeric($sharing) && in_array((int) $sharing, [1, 3], true);
+        $args['form_comments'] = $sharedText ? $origEvent['pc_hometext'] : '';
+        $args['followup_interval'] = $sharedText ? $origEvent['pc_followup_interval'] : null;
         InsertEvent($args, 'payment');
 }
 //===============================================================================
@@ -311,13 +318,8 @@ function check_event_exist($eid)
         $origEventRow = sqlFetchArray($origEvent);
         return $origEventRow['pc_eid'];
     }
-
-    if (!str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'))) {// ;'20110228'
-        return false;
-    }
-
-        // this happens in delete case
-    return true;
+    // True in the delete case, when exdate lists today (dates look like '20110228')
+    return str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'));
 }
 //===============================================================================
 // insert an event
@@ -386,11 +388,12 @@ function InsertEvent($args, $from = 'general')
 }
 //================================================================================================================
 /**
- *  __increment()
- *  returns the next valid date for an event based on the
- *  current day,month,year,freq and type
- *  @private
- *  @returns string YYYY-MM-DD
+ * __increment()
+ * returns the next valid date for an event based on the
+ * current day,month,year,freq and type
+ *
+ * @private
+ * @returns string YYYY-MM-DD
  */
 function &__increment($d, $m, $y, $f, $t)
 {
@@ -453,9 +456,7 @@ function getTheNextAppointment($appointment_date, $freq)
         $date = date('Y-m-d', strtotime("next " . $day, strtotime((string) $appointment_date)));
         $date_arr[] = $date;
     }
-
-    $next_appointment = getEarliestDate($date_arr);
-    return $next_appointment;
+    return getEarliestDate($date_arr);
 }
 
 function getDayName($day_num)

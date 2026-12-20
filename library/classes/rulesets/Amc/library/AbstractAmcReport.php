@@ -22,6 +22,7 @@
  * @author  Brady Miller <brady.g.miller@gmail.com>
  * @author Discover and Change, Inc. <snielson@discoverandchange.com>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(__DIR__ . "/../../library/RsFilterIF.php");
@@ -242,8 +243,7 @@ abstract class AbstractAmcReport implements RsReportIF
 
     private function getRuleBeginDateForPatient(AmcPatient $patient)
     {
-        $tempBeginMeasurement = empty($this->_beginMeasurement) ? $patient->dob : $this->_beginMeasurement;
-        return $tempBeginMeasurement;
+        return empty($this->_beginMeasurement) ? $patient->dob : $this->_beginMeasurement;
     }
 
     private function executeForPatientObjects($numerator, $denominator, $object_to_count, &$numeratorObjects, &$denominatorObjects)

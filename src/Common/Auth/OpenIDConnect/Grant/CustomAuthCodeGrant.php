@@ -2,6 +2,7 @@
 
 /**
  * CustomAuthCodeGrant.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -139,6 +140,7 @@ class CustomAuthCodeGrant extends AuthCodeGrant
 
     /**
      * Override to support JWT client assertions, otherwise fall back to traditional client secret authentication.
+     *
      * @return array
      * @throws OAuthServerException
      */
@@ -237,6 +239,7 @@ class CustomAuthCodeGrant extends AuthCodeGrant
 
     /**
      * SMART ON FHIR spec FORBIDS server support of 'plain' code_challenge_method.
+     *
      * @see https://build.fhir.org/ig/HL7/smart-app-launch/app-launch.html#considerations-for-pkce-support
      * Last Accessed on August 27th 11:09 AM
      * because of that we nearly duplicate the code_challenge_method check in the parent class and only support

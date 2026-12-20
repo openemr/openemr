@@ -73,6 +73,7 @@ class LoadEncounterFormFilterEvent extends Event
 
     /**
      * Will die if form name is invalid characters
+     *
      * @param mixed $formName
      */
     public function setFormName(string $formName): void

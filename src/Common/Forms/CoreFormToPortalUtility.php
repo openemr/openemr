@@ -41,11 +41,7 @@ class CoreFormToPortalUtility
     public static function isPatientPortalOther(?array $get): bool
     {
         // $_GET['formOrigin']; not set is from core, 0 is from portal, 1 is from portal module, 2 is from portal dashboard
-        if (($get['formOrigin'] ?? 0) > 0) {
-            return true;
-        }
-
-        return false;
+        return ($get['formOrigin'] ?? 0) > 0;
     }
 
     /**
