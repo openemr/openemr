@@ -740,7 +740,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
               $session_id = sqlInsert(
                   "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
                   " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
-                  " VALUES ('0',?,?,now(),?,?,'','patient','COPAY',?,?,'patient_payment',now())",
+                  " VALUES ('0',?,?,now(),?,?,'','patient','PAYMENT',?,?,'patient_payment',now())",
                   [$session->get('authUserID'),$form_source,$dosdate,$amount,$form_pid,$paydesc]
               );
 
@@ -755,8 +755,17 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                 'sessionId' => $session_id,
                 'payAmount' => $amount,
                 'adjustmentAmount' => '0.0',
-                'accountCode' => 'PCP',
+                'accountCode' => 'PP',
             ]);
+            frontPayment(
+                $form_pid,
+                $form_encounter,
+                $paydesc,
+                $form_source,
+                $amount,
+                0,
+                $this_bill_date
+            );
         }
 
       // If applicable, set the invoice reference number.
