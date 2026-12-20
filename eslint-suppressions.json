@@ -61,7 +61,7 @@
   },
   "tests/js/flow-board.test.js": {
     "openemr/no-inline-style": {
-      "count": 1
+      "count": 2
     }
   },
   "tests/js/issue-medication-search.test.js": {

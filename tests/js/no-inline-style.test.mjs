@@ -18,6 +18,7 @@ tester.run("no-inline-style", rule, {
         { code: "'<div style=\"color:red\">'", errors: [{ messageId: "inlineStyle" }] },
         { code: "`<div style\\u003d\"color:red\">`", errors: [{ messageId: "inlineStyle" }] },
         { code: "`<div class=\"${name}\" style=\"color:red\">`", errors: [{ messageId: "inlineStyle" }] },
+        { code: "`<tr${hidden ? ' style=\"display:none\"' : ''}>`", errors: [{ messageId: "inlineStyle" }] },
         { code: "html`<div style=\"color:red\">`", errors: [{ messageId: "inlineStyle" }] },
         { code: "'<div class=\"' + name + '\" style=\"color:red\">'", errors: [{ messageId: "inlineStyle" }] },
         { code: "$(node).attr('style', value)", errors: [{ messageId: "inlineStyle" }] },

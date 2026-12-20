@@ -22,31 +22,39 @@ export default {
             return "__EXPRESSION__";
         }
 
-        function check(node, value) {
-            if (typeof value !== "string") {
-                return;
-            }
-            const matches = [...value.matchAll(styleAttribute)];
-            matches.forEach(() => {
+        function check(node, values) {
+            const count = Math.max(0, ...values
+                .filter(value => typeof value === "string")
+                .map(value => [...value.matchAll(styleAttribute)].length));
+            for (let i = 0; i < count; i++) {
                 context.report({ node, messageId: "inlineStyle" });
-            });
+            }
         }
 
         return {
             Literal(node) {
                 if (node.parent.type !== "BinaryExpression" || node.parent.operator !== "+") {
-                    check(node, node.value);
+                    check(node, [node.value]);
                 }
             },
             BinaryExpression(node) {
                 if (node.operator === "+" &&
                     (node.parent.type !== "BinaryExpression" || node.parent.operator !== "+")) {
-                    check(node, text(node));
+                    check(node, [text(node)]);
                 }
             },
             TemplateLiteral(node) {
                 const tagged = node.parent.type === "TaggedTemplateExpression";
-                check(node, node.quasis.map(part => tagged ? part.value.raw : part.value.cooked).join("__EXPRESSION__"));
+                const part = quasi => tagged ? quasi.value.raw : quasi.value.cooked;
+                let values = [part(node.quasis[0])];
+                node.expressions.forEach((expression, index) => {
+                    const choices = expression.type === "ConditionalExpression"
+                        ? [text(expression.consequent), text(expression.alternate)]
+                        : [text(expression)];
+                    values = values.flatMap(value => choices.map(choice => value + choice + part(node.quasis[index + 1])))
+                        .slice(0, 64);
+                });
+                check(node, values);
             },
             CallExpression(node) {
                 if (node.callee.type === "MemberExpression" &&
