@@ -20,13 +20,13 @@ namespace OpenEMR\Tests\Isolated\Appointment\Schedule;
 use OpenEMR\Appointment\Schedule\ScheduleQuery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\Request;
 
 final class ScheduleQueryTest extends TestCase
 {
     public function testAProviderAndADate(): void
     {
-        $query = ScheduleQuery::fromQuery(new InputBag(['provider' => '7', 'date' => '2026-03-09']));
+        $query = ScheduleQuery::fromQuery((new Request(['provider' => '7', 'date' => '2026-03-09']))->query);
 
         self::assertNotNull($query);
         self::assertSame(7, $query->providerId);
@@ -39,7 +39,7 @@ final class ScheduleQueryTest extends TestCase
     #[DataProvider('refusedProvider')]
     public function testRefused(array $input): void
     {
-        self::assertNull(ScheduleQuery::fromQuery(new InputBag($input)));
+        self::assertNull(ScheduleQuery::fromQuery((new Request($input))->query));
     }
 
     /**
