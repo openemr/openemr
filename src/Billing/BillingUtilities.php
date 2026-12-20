@@ -1736,6 +1736,13 @@ class BillingUtilities
         );
     }
 
+    public static function clearDenialFlagForNewlyClosedLevel(int $patientId, int $encounterId, int $previousLevel, int $newLevel): void
+    {
+        if ($newLevel > $previousLevel) {
+            self::clearDenialFlagForEncounter($patientId, $encounterId);
+        }
+    }
+
     // Determine if the encounter is billed.  It is considered billed if it
     // has at least one chargeable item, and all of them are billed.
     //

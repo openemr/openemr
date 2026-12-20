@@ -402,10 +402,11 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
 
 // Maintain which insurances are marked as finished.
 
-        $form_done = 0 + $_POST['form_done'];
+        $form_done = (int) $_POST['form_done'];
         $form_stmt_count = 0 + (int) $_POST['form_stmt_count'];
         sqlStatement("UPDATE form_encounter SET last_level_closed = ?, stmt_count = ? WHERE pid = ? AND encounter = ?", [$form_done, $form_stmt_count, $patient_id, $encounter_id]);
-        BillingUtilities::clearDenialFlagForEncounter($patient_id, $encounter_id);
+        BillingUtilities::clearDenialFlagForNewlyClosedLevel($patient_id, $encounter_id, (int) $ferow['last_level_closed'], $form_done);
+        $ferow['last_level_closed'] = $form_done;
 
         if (!empty($_POST['form_secondary'])) {
             SLEOB::arSetupSecondary($patient_id, $encounter_id, $debug);
@@ -429,10 +430,10 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
     if (!$debug && ($save_stay || $_POST['isLastClosed'] || $_POST['enc_billing_note'])) {
         if ($_POST['isLastClosed']) {
             // save last closed level
-            $form_done = 0 + $_POST['form_done'];
+            $form_done = (int) $_POST['form_done'];
             $form_stmt_count = 0 + $_POST['form_stmt_count'];
             sqlStatement("UPDATE form_encounter SET last_level_closed = ?, stmt_count = ? WHERE pid = ? AND encounter = ?", [$form_done, $form_stmt_count, $patient_id, $encounter_id]);
-            BillingUtilities::clearDenialFlagForEncounter($patient_id, $encounter_id);
+            BillingUtilities::clearDenialFlagForNewlyClosedLevel($patient_id, $encounter_id, (int) $ferow['last_level_closed'], $form_done);
             // also update billing for aging
             sqlStatement("UPDATE billing SET bill_date = ? WHERE pid = ? AND encounter = ?", [$form_deposit_date, $patient_id, $encounter_id]);
             if (!empty($_POST['form_secondary'])) {

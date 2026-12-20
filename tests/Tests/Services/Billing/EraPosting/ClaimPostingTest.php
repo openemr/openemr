@@ -239,6 +239,22 @@ class ClaimPostingTest extends TestCase
         $this->assertSame('0', $this->billingProcess());
     }
 
+    public function testOnlyClosingANewInsuranceLevelClearsTheDeniedFlag(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE billing SET bill_process = 7 WHERE pid = ? AND encounter = ?',
+            [self::PID, self::ENC]
+        );
+
+        foreach ([[0, 0], [1, 1], [1, 0]] as [$previous, $submitted]) {
+            BillingUtilities::clearDenialFlagForNewlyClosedLevel(self::PID, self::ENC, $previous, $submitted);
+            $this->assertSame('7', $this->billingProcess());
+        }
+
+        BillingUtilities::clearDenialFlagForNewlyClosedLevel(self::PID, self::ENC, 0, 1);
+        $this->assertSame('0', $this->billingProcess());
+    }
+
     public function testAReversalReopensTheLevelItTookBack(): void
     {
         QueryUtils::sqlStatementThrowException(
