@@ -584,7 +584,13 @@ class QuestionnaireAvailabilityService
             // change that was saved is still on record. Reported like any failed write, without
             // claiming either outcome.
             foreach ($this->queuedAudits() as $event) {
-                $this->logUnaudited($event, $e, 'Questionnaire observation recording change may or may not have been saved, and was not audited');
+                try {
+                    $this->logUnaudited($event, $e, 'Questionnaire observation recording change may or may not have been saved, and was not audited');
+                } catch (\RuntimeException) {
+                    // The error log write failed. The commit failure is what the caller needs to
+                    // see, so it is not replaced, and the next event is still logged. A defect (an
+                    // \Error or a \LogicException) is not caught here.
+                }
             }
             if (!$e instanceof SqlQueryException) {
                 throw new SqlQueryException('', 'The transaction failed and its writes may not have been saved', 0, $e);

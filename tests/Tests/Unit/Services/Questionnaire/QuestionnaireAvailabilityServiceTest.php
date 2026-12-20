@@ -1223,6 +1223,50 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
     }
 
     /**
+     * When the commit fails and writing one of its events to the error log fails too, the
+     * caller still gets the commit failure, and the next event is still logged.
+     */
+    public function testAFailedErrorLogWriteAfterAFailedCommitDoesNotHideIt(): void
+    {
+        $first = $this->addQuestionnaire('availability log fails');
+        $second = $this->addQuestionnaire('availability log follows');
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->never())->method('newEvent');
+        $logged = [];
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))->method('error')->willReturnCallback(
+            function (string|\Stringable $message, array $context) use (&$logged): void {
+                $logged[] = is_string($context['comment'] ?? null) ? $context['comment'] : '';
+                if (count($logged) === 1) {
+                    throw new \RuntimeException('the error log is unavailable');
+                }
+            }
+        );
+        $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, $logger);
+
+        $caught = null;
+        try {
+            $service->inTransaction(function () use ($service, $first, $second): int {
+                $changed = (int) $service->setRecordObservations($first, false) + (int) $service->setRecordObservations($second, false);
+                try {
+                    QueryUtils::sqlStatementThrowException('SELECT `no_such_column` FROM `questionnaire_repository`', [], true);
+                } catch (SqlQueryException) {
+                    // The save carries on, but the database has marked the transaction failed.
+                }
+
+                return $changed;
+            });
+        } catch (SqlQueryException $e) {
+            $caught = $e;
+        }
+
+        $this->assertInstanceOf(SqlQueryException::class, $caught);
+        $this->assertSame('The transaction failed and its writes may not have been saved', $caught->getMessage());
+        $this->assertCount(2, $logged);
+        $this->assertStringContainsString('"availability log follows"', $logged[1], 'the next event is still logged');
+    }
+
+    /**
      * After a grid save commits, an audit write that fails neither undoes the save nor stops
      * the events after it: the failure goes to the error log with the event, and the next event
      * is still written. A defect (an \Error or a \LogicException) is rethrown after that, since
