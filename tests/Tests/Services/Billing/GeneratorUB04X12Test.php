@@ -19,6 +19,7 @@ namespace OpenEMR\Tests\Services\Billing;
 use OpenEMR\Billing\BillingProcessor\BillingClaim;
 use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Billing\BillingProcessor\BillingLogger;
+use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUB04Form_PDF;
 use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUB04X12;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -131,6 +132,75 @@ class GeneratorUB04X12Test extends TestCase
             explode('*', $claimSegments[0])
         );
         $this->assertSame([$claim], $batch->getClaims());
+    }
+
+    #[DataProvider('savedClaimProvider')]
+    public function testUb04PdfReportsCurrentPosOnce(bool $saved): void
+    {
+        QueryUtils::sqlStatementThrowException('UPDATE facility SET pos_code = ? WHERE id = ?', ['31', self::FACILITY]);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE form_encounter SET pos_code = ? WHERE pid = ? AND encounter = ?',
+            ['21', self::PID, self::ENC]
+        );
+        $payload = [7 => '831', 13 => '090126', 14 => '090126', 25 => '090126', 99 => '0771', 102 => '20260901'];
+        if ($saved) {
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO claims (patient_id, encounter_id, version, status, submitted_claim) VALUES (?, ?, 1, 1, ?)',
+                [self::PID, self::ENC, json_encode($payload, JSON_THROW_ON_ERROR)]
+            );
+        }
+
+        $claim = new BillingClaim(
+            self::PID . '-' . self::ENC,
+            ['partner' => self::PARTNER, 'payer' => 'P' . self::PAYER],
+            'generate'
+        );
+        $logger = $this->createMock(BillingLogger::class);
+        $log = '';
+        $logger->expects($this->exactly(2))->method('appendToLog')->willReturnCallback(
+            static function (string $message) use (&$log): void {
+                $log .= $message;
+            }
+        );
+        $generator = new GeneratorUB04Form_PDF('generate');
+        $generator->setLogger($logger);
+        (new ReflectionProperty(GeneratorUB04Form_PDF::class, 'batch'))
+            ->setValue($generator, new BillingClaimBatch('.pdf', ['claims' => [$claim]]));
+        $cwd = getcwd();
+        if ($cwd === false) {
+            throw new \RuntimeException('Cannot determine the working directory');
+        }
+        chdir(dirname(__DIR__, 4) . '/interface/billing');
+        try {
+            $generator->generate($claim);
+        } finally {
+            chdir($cwd);
+        }
+        $this->assertSame(1, substr_count($log, 'POS 21 differs from service facility POS 31'));
+        $this->assertStringContainsString($saved ? 'Using saved edited claim.' : 'Generating UB04 Claim.', $log);
+
+        if ($saved) {
+            $row = QueryUtils::querySingleRow(
+                'SELECT submitted_claim FROM claims WHERE patient_id = ? AND encounter_id = ? ORDER BY version DESC LIMIT 1',
+                [self::PID, self::ENC]
+            );
+            $this->assertIsArray($row);
+            $this->assertIsString($row['submitted_claim']);
+            $this->assertSame($payload, json_decode($row['submitted_claim'], true, 512, JSON_THROW_ON_ERROR));
+        }
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function savedClaimProvider(): array
+    {
+        return [
+            'fresh claim' => [false],
+            'saved edited claim' => [true],
+        ];
     }
 
     /**

@@ -1181,8 +1181,8 @@ class Claim
         }
 
         return self::buildPlaceOfServiceValidationMessages(
-            $this->encounter['pos_code'] ?? null,
-            $this->facility['pos_code'] ?? null,
+            is_array($this->encounter) ? ($this->encounter['pos_code'] ?? null) : null,
+            is_array($this->facility) ? ($this->facility['pos_code'] ?? null) : null,
             $encounterId
         );
     }

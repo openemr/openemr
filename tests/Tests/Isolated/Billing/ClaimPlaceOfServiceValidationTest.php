@@ -5,8 +5,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
+ * @author    Micky Tomar <53561753+shwetanktomar@users.noreply.github.com>
+ * @copyright Copyright (c) 2026 Micky Tomar
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -76,6 +76,26 @@ class ClaimPlaceOfServiceValidationTest extends TestCase
         $this->assertSame(
             ['*** Warning: Encounter 123 POS 21 differs from service facility POS not set; check the encounter POS or Admin > Facilities.'],
             Claim::buildPlaceOfServiceValidationMessages('21', null, 123)
+        );
+    }
+
+    public function testMissingRowsAreTreatedAsMissingPlaceOfService(): void
+    {
+        $claim = (new \ReflectionClass(Claim::class))->newInstanceWithoutConstructor();
+        $claim->encounter_id = 123;
+        $claim->encounter = false;
+        $claim->facility = null;
+
+        $this->assertSame(
+            Claim::buildPlaceOfServiceValidationMessages(null, null, 123),
+            $claim->getPlaceOfServiceValidationMessages()
+        );
+
+        $claim->encounter = ['pos_code' => '21'];
+        $claim->facility = ['pos_code' => '31'];
+        $this->assertSame(
+            Claim::buildPlaceOfServiceValidationMessages('21', '31', 123),
+            $claim->getPlaceOfServiceValidationMessages()
         );
     }
 }
