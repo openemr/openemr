@@ -1,10 +1,12 @@
 <?php
 
 /**
+ * Tests that the C-CDA average blood pressure covers only exported vitals.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc. <https://opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -14,8 +16,6 @@ namespace OpenEMR\Tests\Services\Modules\CareCoordination\Model;
 
 use Carecoordination\Model\EncounterccdadispatchTable;
 use DOMDocument;
-use DOMElement;
-use DOMXPath;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Tests\Fixtures\FunctionalStatusFixtureManager;
@@ -110,11 +110,8 @@ final class CcdaVitalsAverageBloodPressureTest extends TestCase
     {
         $dom = new DOMDocument();
         self::assertTrue($dom->loadXML($vitalsXml), 'getVitals() must return well-formed XML');
-        $nodes = (new DOMXPath($dom))->query('/vitals_list/vitals/bp_avg');
-        self::assertNotFalse($nodes);
         $values = [];
-        foreach ($nodes as $node) {
-            self::assertInstanceOf(DOMElement::class, $node);
+        foreach ($dom->getElementsByTagName('bp_avg') as $node) {
             $values[] = $node->textContent;
         }
         return $values;
