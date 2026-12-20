@@ -174,9 +174,6 @@ value in `XPathVariableExpander` must fail
 PHPStan runs at level 10 over the whole codebase and takes around 15 minutes, so
 it is worth reading your own diff for these first:
 
-- `.phpstan/baseline/method.deprecated.php` pins `CdaValidateDocuments` at
-  **three** `getSystemLogger()` calls. Adding or removing one breaks the count.
-  New code should use `ServiceContainer::getLogger()`.
 - Do not add baseline entries.
 - `phpstan-phpunit` narrows types through `assertSame`, so a defensive `??` on a
   literal array offset in a test gets flagged as dead code.

@@ -14,11 +14,13 @@
 
 namespace OpenEMR\Common\Http;
 
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\BC\ServiceContainer;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class HttpRestParsedRoute
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * Whether the route definition is a valid match against the current request
@@ -80,7 +82,7 @@ class HttpRestParsedRoute
             array_shift($matches); // drop request method
             $this->routeParams = $matches;
             $this->parseRouteParams($matches, $this->routeDefinition);
-            $this->getSystemLogger()->debug("HttpRestParsedRoute->__construct() matched", ['routePath' => $this->routeDefinition,
+            $this->logger()->debug("HttpRestParsedRoute->__construct() matched", ['routePath' => $this->routeDefinition,
                 'requestPath' => $this->requestRoute
                 ,'method' => $this->requestMethod, 'routeParams' => $this->routeParams
                 , 'resource' => $this->getResource(), 'operation' => $this->getOperation()]);
@@ -202,5 +204,10 @@ class HttpRestParsedRoute
         }
 
         return $finalArg;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

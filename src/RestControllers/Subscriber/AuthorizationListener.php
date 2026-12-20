@@ -88,7 +88,7 @@ class AuthorizationListener implements EventSubscriberInterface
             // the order of these strategies is important, as they will be checked in the order they are added.
             $this->addAuthorizationStrategy(new LocalApiAuthorizationController($this->getLogger(), $this->getGlobalsBag()));
             $skipAuthorizationStrategy = new SkipAuthorizationStrategy();
-            $skipAuthorizationStrategy->setSystemLogger($this->getLogger());
+            $skipAuthorizationStrategy->setLogger($this->getLogger());
             // The three /fhir/ routes below are discovery/conformance surfaces
             // that FHIR R4 + SMART-on-FHIR + the Bulk Data IG expect clients
             // to reach before holding an access token: CapabilityStatement at

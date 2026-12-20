@@ -21,18 +21,20 @@ namespace OpenEMR\Common\Auth\OpenIDConnect;
 
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use OpenEMR\RestControllers\SMART\SMARTAuthorizationController;
 use OpenEMR\Services\FHIR\UtilsService;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class SMARTSessionTokenContextBuilder
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     public function __construct(private ServerConfig $serverConfig, private SessionInterface $session)
     {
@@ -44,14 +46,14 @@ class SMARTSessionTokenContextBuilder
     public function getEHRLaunchContext(): array
     {
         $launch = $this->session->get('launch');
-        $this->getSystemLogger()->debug("SMARTSessionTokenContextBuilder->getEHRLaunchContext() launch context is", ['launch' => $launch]);
+        $this->logger()->debug("SMARTSessionTokenContextBuilder->getEHRLaunchContext() launch context is", ['launch' => $launch]);
         if (empty($launch)) {
             return [];
         }
         $context = [];
         try {
             $launchToken = SMARTLaunchToken::deserializeToken($launch);
-            $this->getSystemLogger()->debug(
+            $this->logger()->debug(
                 "SMARTSessionTokenContextBuilder->getEHRLaunchContext() decoded launch context is",
                 ['patient' => $launchToken->getPatient(), 'encounter' => $launchToken->getEncounter(), 'intent' => $launchToken->getIntent()]
             );
@@ -87,10 +89,10 @@ class SMARTSessionTokenContextBuilder
             }
             $context['smart_style_url'] = $this->getSmartStyleURL();
         } catch (\JsonException | \InvalidArgumentException $ex) {
-            $this->getSystemLogger()->error("SMARTSessionTokenContextBuilder->getEHRLaunchContext() Failed to decode launch context parameter", ['exception' => $ex]);
+            $this->logger()->error("SMARTSessionTokenContextBuilder->getEHRLaunchContext() Failed to decode launch context parameter", ['exception' => $ex]);
             throw new OAuthServerException("Invalid launch parameter", 0, 'invalid_launch_context');
         }
-        $this->getSystemLogger()->debug("SMARTSessionTokenContextBuilder->getEHRLaunchContext() ehr launch context is ", $context);
+        $this->logger()->debug("SMARTSessionTokenContextBuilder->getEHRLaunchContext() ehr launch context is ", $context);
         return $context;
     }
 
@@ -154,7 +156,7 @@ class SMARTSessionTokenContextBuilder
     public function getContextForScopes(array $scopes): array
     {
         $context = [];
-        $this->getSystemLogger()->debug("SMARTSessionTokenContextBuilder->getContextForScopes()");
+        $this->logger()->debug("SMARTSessionTokenContextBuilder->getContextForScopes()");
         if ($this->isStandaloneLaunchPatientRequest($scopes)) {
             $context = $this->getStandaloneLaunchContext();
         } elseif ($this->isEHRLaunchRequest($scopes)) {
@@ -220,5 +222,10 @@ class SMARTSessionTokenContextBuilder
         }
 
         return $valid;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

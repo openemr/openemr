@@ -2,7 +2,6 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCondition;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
@@ -42,7 +41,6 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
     use MappedServiceCodeTrait;
-    use SystemLoggerAwareTrait;
 
     private ConditionService $conditionService;
 
@@ -73,11 +71,13 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
         return $this->problemListItemService->parseOpenEMRRecord($dataRecord, $encode);
     }
 
-    public function setSystemLogger(LoggerInterface $systemLogger): void
+    public function setLogger(LoggerInterface $logger): void
     {
-        $this->logger = $systemLogger;
+        $this->logger = $logger;
         foreach ($this->getMappedServices() as $service) {
-            $service->setSystemLogger($systemLogger);
+            if ($service instanceof FhirServiceBase) {
+                $service->setLogger($logger);
+            }
         }
     }
 
@@ -130,7 +130,7 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
             }
             $fhirSearchResult = $this->searchServices($services, $fhirSearchParameters, $puuidBind);
         } catch (SearchFieldException $exception) {
-            $systemLogger = $this->getSystemLogger();
+            $systemLogger = $this->getLogger();
             $systemLogger->error("exception thrown", ['exception' => $exception,
                 'field' => $exception->getField()]);
             // put our exception information here

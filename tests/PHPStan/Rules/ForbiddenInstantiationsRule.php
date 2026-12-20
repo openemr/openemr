@@ -103,6 +103,14 @@ class ForbiddenInstantiationsRule implements Rule
             ) {
                 return [];
             }
+            // Under PHPUnit the container hands out a NullLogger, so a test of
+            // SystemLogger itself has to construct one.
+            if (
+                $className === Common\Logging\SystemLogger::class
+                && $currentClass === \OpenEMR\Tests\Isolated\Common\Logging\SystemLoggerTest::class
+            ) {
+                return [];
+            }
             if (in_array($currentClass, self::EXEMPT_CLASSES, true)) {
                 return [];
             }
