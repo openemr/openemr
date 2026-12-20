@@ -48,7 +48,7 @@ class FhirSearchWhereClauseBuilder
         }
         $where = '';
 
-        if (! (empty($whereClauses['or']) && empty($whereClauses['and']) )) {
+        if (!empty($whereClauses['or']) || !empty($whereClauses['and'])) {
             $where = " WHERE ";
             $andClauses = [];
             foreach ($whereClauses['and'] as $clause) {

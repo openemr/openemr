@@ -1284,7 +1284,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     "procedure_order_id = ?", [$in_orderid]);
                 // The order must already exist. Currently we do not handle electronic
                 // results returned for manual orders.
-                if (empty($porow) && !($dryrun && $direction == 'R')) {
+                if (empty($porow) && (!$dryrun || $direction != 'R')) {
                     return rhl7LogMsg(xl('Procedure order not found') . ": $in_orderid", true);
                 }
 

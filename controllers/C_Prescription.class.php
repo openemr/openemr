@@ -255,7 +255,7 @@ class C_Prescription extends Controller
         $vars['rx_use_fax_template'] = OEGlobalsBag::getInstance()->getBoolean('rx_use_fax_template');
         $vars['rx_send_email'] = OEGlobalsBag::getInstance()->getBoolean('rx_send_email');
         $vars['faxSignatureMissing'] = false;
-        if (!($this->pconfig['use_signature'] && $this->current_user_has_signature())) {
+        if (!$this->pconfig['use_signature'] || !$this->current_user_has_signature()) {
             $vars['faxSignatureMissing'] = true;
         }
         // Pass prescription ID to auto-print on page load (used by Save and Print workflow)

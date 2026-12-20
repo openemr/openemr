@@ -210,7 +210,7 @@ if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
     $auth_aco_write = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'write');
     $auth_aco_addonly = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'addonly');
     // echo "\n<!-- '$auth_aco_write' '$auth_aco_addonly' -->\n"; // debugging
-    if (!$auth_aco_write && !($auth_aco_addonly && !$formid)) {
+    if (!$auth_aco_write && (!$auth_aco_addonly || $formid)) {
         AccessDeniedHelper::deny('Unauthorized access to LBF form');
     }
 }

@@ -47,7 +47,7 @@ final readonly class DirectMessageLogRecord
         $status = $row['status'] ?? null;
         $statusChangedAt = $row['status_ts'] ?? null;
         if (
-            !is_int($id) && !(is_string($id) && ctype_digit($id))
+            !is_int($id) && (!is_string($id) || !ctype_digit($id))
             || !is_string($type)
             || !is_string($createdAt)
             || !is_string($sender)
