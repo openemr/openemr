@@ -288,8 +288,7 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): vo
         $args['billing_facility'] = $origEvent['pc_billing_location'];
         // The check-in is public (InsertEvent() shares it), so it takes the comment and
         // follow-up only from a public appointment, not from a private or busy-only one.
-        $sharing = $origEvent['pc_sharing'] ?? null;
-        $sharedText = is_numeric($sharing) && in_array((int) $sharing, [1, 3], true);
+        $sharedText = FollowupInterval::isShared($origEvent['pc_sharing'] ?? null);
         $args['form_comments'] = $sharedText ? $origEvent['pc_hometext'] : '';
         $args['followup_interval'] = $sharedText ? $origEvent['pc_followup_interval'] : null;
         InsertEvent($args, 'payment');

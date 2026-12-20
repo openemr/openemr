@@ -1677,6 +1677,42 @@ describe('After the calendar redraws', () => {
         expect(calls.changes[1].pid).toBe(PATIENT.pid);
     });
 
+    test('a save that lands after a redraw gave the box another patient does not show its value there', async () => {
+        let redraw = null;
+        let answer = null;
+        const { card, calls } = setUpEditing({}, {
+            change: (line) => {
+                calls.changes.push(line);
+                // The provider saves at once; the comment's answer comes after the redraw.
+                return line.field === 'comment' ? new Promise((resolve) => { answer = resolve; }) : Promise.resolve({ saved: true });
+            },
+            changed: () => redraw ? undefined : new Promise((resolve) => { redraw = resolve; }).then(() => {
+                const fresh = document.createElement('div');
+                fresh.className = 'event';
+                fresh.id = 'appt-new';
+                // Someone else gave the appointment to another patient meanwhile.
+                const data = Object.assign({}, PATIENT, { pid: 99 });
+                fresh.setAttribute('data-hover', JSON.stringify(data));
+                document.getElementById('appt').replaceWith(fresh);
+            })
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        line(card, 'comment').click();
+        card.querySelector('.pc-hover-inline-input').value = 'new note';
+        button(card, 'inline-save').click();
+        await settle();
+
+        redraw();
+        await settle();
+        answer({ saved: true });
+        await settle();
+        expect(calls.changes[1].pid).toBe(PATIENT.pid);
+        expect(card.textContent).not.toContain('new note');
+    });
+
     test('keys an input method is composing with stay in the follow-up box', () => {
         const { api, card } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
         const element = document.getElementById('appt');

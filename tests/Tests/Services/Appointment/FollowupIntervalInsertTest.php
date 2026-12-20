@@ -107,6 +107,21 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertSame('6 wks', FollowupInterval::kept($typed->request, $source));
     }
 
+    public function testASaveWithoutTheFieldDoesNotMakeAPrivateFollowUpPublic(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $noField = new HttpRestRequest([], ['form_action' => 'save']);
+        $typed = new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '6 wks']);
+        // The rows the dialog inserts are public, so a stored follow-up that wasn't is not copied.
+        foreach ([0 => '', 1 => '4 wks', 2 => '', 3 => '4 wks'] as $sharing => $kept) {
+            $source = self::insert([]);
+            QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = ? WHERE pc_eid = ?', [$sharing, $source]);
+            $this->assertSame($kept, FollowupInterval::kept($noField->request, $source), "sharing $sharing");
+            // What staff type is theirs to save.
+            $this->assertSame('6 wks', FollowupInterval::kept($typed->request, $source), "sharing $sharing");
+        }
+    }
+
     public function testTheFieldOffersTheActiveFollowUpsInOrder(): void
     {
         // Rows of its own, so options a site has added or turned off don't matter.

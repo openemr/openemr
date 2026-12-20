@@ -1213,7 +1213,11 @@ function pcSetUpHoverCards(root, config) {
                 }
                 if (owner === generation && shown) {
                     var put = isUndo ? record.before : record.after;
-                    patch(shown, record.field, put.value, put.text);
+                    // Not onto another patient's appointment a redraw relinked the box to; the
+                    // redraw after this save shows its own value. A move has no patient.
+                    if (record.pid === undefined || record.pid === (shown.pid || 0)) {
+                        patch(shown, record.field, put.value, put.text);
+                    }
                     if (ours()) {
                         closePanel(focusSelector);
                     }
