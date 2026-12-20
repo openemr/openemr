@@ -2775,8 +2775,18 @@ class EncounterccdadispatchTable
             return "<vitals_list></vitals_list>";
         }
 
-        $vitalIds = QueryUtils::fetchRecords("SELECT `form_id` FROM `forms` WHERE `form_name` = 'Vitals' AND `deleted` = 0 AND `pid` = ?", [$pid]);
-        $form_ids = array_column($vitalIds, 'form_id');
+        $query = "SELECT DATE(fe.date) AS date, fe.encounter, fv.id, fv.*
+                ,u.id AS provenance_updated_by, f.date AS modifydate  FROM forms AS f
+                JOIN form_encounter AS fe ON fe.encounter = f.encounter AND fe.pid = f.pid
+                JOIN form_vitals AS fv ON fv.id = f.form_id
+                LEFT JOIN users as u on u.username = fv.user
+                WHERE f.pid = ? AND f.formdir = 'vitals' AND f.deleted=0 $wherCon
+                ORDER BY fe.date DESC";
+        $res = QueryUtils::fetchRecords($query, [$pid]);
+
+        // Average only the vitals this document exports, so a filtered export
+        // carries no readings from encounters outside the filter.
+        $form_ids = array_column($res, 'id');
         $bpMean = null;
         $avg_systolic = null;
         $avg_diastolic = null;
@@ -2806,15 +2816,6 @@ class EncounterccdadispatchTable
         }
 
         $vitals = '';
-        $query = "SELECT DATE(fe.date) AS date, fe.encounter, fv.id, fv.*
-                ,u.id AS provenance_updated_by, f.date AS modifydate  FROM forms AS f
-                JOIN form_encounter AS fe ON fe.encounter = f.encounter AND fe.pid = f.pid
-                JOIN form_vitals AS fv ON fv.id = f.form_id
-                LEFT JOIN users as u on u.username = fv.user
-                WHERE f.pid = ? AND f.formdir = 'vitals' AND f.deleted=0 $wherCon
-                ORDER BY fe.date DESC";
-        $res = QueryUtils::fetchRecords($query, [$pid]);
-
         $site_id = $this->session->get('site_id');
         $vitals .= "<vitals_list>";
         foreach ($res as $row) {
