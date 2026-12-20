@@ -738,7 +738,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     // 'fid' - unique lab-provided identifier for this report
     //
     $amain = [];
-    $report_count = 0;
     $patient_group_start = 0;
 
     // End-of-line delimiter for text in procedure_result.comments and other multi-line notes.
@@ -832,7 +831,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             }
 
             $amain = [];
-            $report_count = 0;
             $patient_group_start = 0;
 
             if ('MDM' == $msgtype && !$dryrun) {
@@ -870,7 +868,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $in_message_lab_name = rhl7Text($a[3]);
         } elseif ($a[0] == 'PID') {
             $context = $a[0];
-            $patient_group_start = $report_count;
+            $patient_group_start = is_array($amain) ? count($amain) : 0;
 
             if ('MDM' == $msgtype && !$dryrun) {
                 $rc = rhl7FlushMDM(
@@ -1035,31 +1033,40 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $in_parent_obxkey = '';
             $parent_arep = false; // parent report, if any
             $parent_ares = false; // parent result, if any
-            if (!empty($a[29])) {
+            $hasParentReference = !empty($a[29]);
+            if ($hasParentReference) {
                 // This is a child so there should be a parent.
                 $tmp = explode($d2, $a[29]);
-                $in_parent_obrkey = str_replace($d5, $d2, $tmp[1]);
+                $in_parent_obrkey = str_replace($d5, $d2, $tmp[1] ?? '');
                 $tmp = explode($d2, $a[26]);
-                $in_parent_obxkey = str_replace($d5, $d2, $tmp[0]) . $d1 . $tmp[1];
+                $in_parent_obxkey = str_replace($d5, $d2, $tmp[0]) . $d1 . ($tmp[1] ?? '');
                 // Look for the parent report in this patient group.
-                $report_index = 0;
-                foreach ($amain as $arr) {
-                    if ($report_index++ < $patient_group_start) {
-                        continue;
-                    }
-                    if (isset($arr['fid']) && $arr['fid'] == $in_parent_obrkey) {
-                        $parent_arep = $arr['rep'];
-                        // Now look for the parent result within that report.
-                        foreach ($arr['res'] as $tmpres) {
-                            if (isset($tmpres['obxkey']) && $tmpres['obxkey'] == $in_parent_obxkey) {
-                                $parent_ares = $tmpres;
-                                break;
-                            }
+                if ($in_parent_obrkey !== '') {
+                    $report_index = 0;
+                    foreach ($amain as $arr) {
+                        if ($report_index++ < $patient_group_start) {
+                            continue;
                         }
+                        if (isset($arr['fid']) && $arr['fid'] === $in_parent_obrkey) {
+                            $parent_arep = $arr['rep'];
+                            // Now look for the parent result within that report.
+                            foreach ($arr['res'] as $tmpres) {
+                                if (isset($tmpres['obxkey']) && $tmpres['obxkey'] == $in_parent_obxkey) {
+                                    $parent_ares = $tmpres;
+                                    break;
+                                }
+                            }
 
-                        break;
+                            break;
+                        }
                     }
                 }
+            }
+            if ($hasParentReference && !$parent_arep) {
+                return rhl7LogMsg(
+                    xl('Parent report not found in this patient group') . ": $in_parent_obrkey",
+                    true
+                );
             }
 
             if ($parent_arep) {
@@ -1396,7 +1403,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // Create the main array entry for this report and its results.
             $i = count($amain);
             $amain[$i] = [];
-            ++$report_count;
             $amain[$i]['rep'] = $arep;
             $amain[$i]['fid'] = $in_filler_id;
             $amain[$i]['res'] = [];
