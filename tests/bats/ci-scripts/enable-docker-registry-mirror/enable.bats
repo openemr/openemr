@@ -6,7 +6,8 @@
 #   - keeping mirrors that are already configured, and not restarting
 #     (but still checking dockerd answers) when the mirror is already there
 #   - MIRROR_URL override
-#   - invalid daemon.json left untouched
+#   - invalid, multi-document, and non-object daemon.json left untouched;
+#     whitespace-only treated as {}
 #   - waiting for dockerd after the restart, and giving up
 
 load 'helpers'
@@ -86,9 +87,34 @@ teardown() {
     printf '%s\n' '{not json' > "${DAEMON_JSON}"
     run bash "${ENABLE_DOCKER_REGISTRY_MIRROR_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"::error::"*"is not valid JSON"* ]]
+    [[ "${output}" == *"::error::"*"is not a single JSON object"* ]]
     [[ "$(< "${DAEMON_JSON}")" == '{not json' ]]
     [[ ! -e "${CWD}/systemctl.log" ]]
+}
+
+@test "several JSON documents -> exit 1, file untouched, no restart" {
+    printf '%s\n' '{}{}' > "${DAEMON_JSON}"
+    run bash "${ENABLE_DOCKER_REGISTRY_MIRROR_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"is not a single JSON object"* ]]
+    [[ "$(< "${DAEMON_JSON}")" == '{}{}' ]]
+    [[ ! -e "${CWD}/systemctl.log" ]]
+}
+
+@test "JSON that is not an object -> exit 1, file untouched, no restart" {
+    printf '%s\n' '[]' > "${DAEMON_JSON}"
+    run bash "${ENABLE_DOCKER_REGISTRY_MIRROR_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "$(< "${DAEMON_JSON}")" == '[]' ]]
+    [[ ! -e "${CWD}/systemctl.log" ]]
+}
+
+@test "whitespace-only daemon.json -> treated as {}" {
+    printf '  \n\n' > "${DAEMON_JSON}"
+    run bash "${ENABLE_DOCKER_REGISTRY_MIRROR_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ "$(jq -c . "${DAEMON_JSON}")" == '{"registry-mirrors":["https://mirror.gcr.io"]}' ]]
+    [[ "$(< "${CWD}/systemctl.log")" == 'restart docker' ]]
 }
 
 @test "dockerd slow to answer -> waits, then exit 0" {

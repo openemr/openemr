@@ -62,14 +62,23 @@ main() {
     fi
 
     local updated
-    if ! updated=$(jq --arg mirror "${mirror_url}" '
-        if ((.["registry-mirrors"] // []) | index($mirror)) then
+    # --slurp reads the whole file, so a stream such as {}{} is rejected
+    # instead of each document being rewritten; whitespace-only is {}.
+    if ! updated=$(jq --slurp --arg mirror "${mirror_url}" '
+        if length == 0 then
+            {}
+        elif length == 1 and (.[0] | type) == "object" then
+            .[0]
+        else
+            error("expected one JSON object")
+        end
+        | if ((.["registry-mirrors"] // []) | index($mirror)) then
             empty
         else
             .["registry-mirrors"] = [$mirror] + (.["registry-mirrors"] // [])
         end
     ' <<< "${current}"); then
-        echo "::error::${daemon_json} is not valid JSON; not changing it."
+        echo "::error::${daemon_json} is not a single JSON object; not changing it."
         return 1
     fi
 
