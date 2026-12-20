@@ -31,6 +31,7 @@ use OpenEMR\Appointment\Schedule\ScheduleRangePreset;
 use OpenEMR\Appointment\Schedule\ScheduleRangeProblem;
 use OpenEMR\Appointment\Schedule\ScheduleRangeQuery;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Http\InputString;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -67,6 +68,7 @@ final readonly class TotalScheduleController
         private bool $twelveHourTime,
         private int $defaultDays,
         private int $maxDays,
+        private string $csrfToken,
     ) {
     }
 
@@ -85,8 +87,8 @@ final readonly class TotalScheduleController
         $today = $this->clock->now();
         $query = ScheduleRangeQuery::fromQuery($request->query, $today, $defaultDays, $maxDays);
         $form = [
-            'from' => $request->query->getString('from'),
-            'to' => $request->query->getString('to'),
+            'from' => InputString::of($request->query, 'from') ?? '',
+            'to' => InputString::of($request->query, 'to') ?? '',
             'providers' => [],
             'choices' => $choices,
             'presets' => ScheduleRangePreset::choices($today, $maxDays),
@@ -135,9 +137,15 @@ final readonly class TotalScheduleController
                 'problem' => $problem,
                 'maxAppointments' => self::MAX_APPOINTMENTS,
                 'mayEdit' => $this->mayChangeAppointments,
+                // For the change endpoint when the page has no tab shell above it to take it from.
+                'csrfToken' => $this->csrfToken,
             ]),
             $status,
-            ['Content-Type' => 'text/html; charset=utf-8']
+            [
+                'Content-Type' => 'text/html; charset=utf-8',
+                // Names, SSNs and insurance numbers: keep the page out of browser and proxy caches.
+                'Cache-Control' => 'no-store',
+            ]
         );
     }
 }

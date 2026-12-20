@@ -22,6 +22,7 @@ use OpenEMR\Appointment\Schedule\ScheduleFacilityLimit;
 use OpenEMR\Appointment\Schedule\ScheduleLoader;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Controllers\Interface\Calendar\DailyScheduleController;
@@ -29,10 +30,11 @@ use OpenEMR\Controllers\Interface\Calendar\TotalScheduleController;
 use OpenEMR\Core\OEGlobalsBag;
 
 $globals = OEGlobalsBag::getInstance();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 (new TotalScheduleController(
     // Only the providers the calendar would offer: its own facility rule.
     new ScheduleLoader(facilityUserId: ScheduleFacilityLimit::userId(
-        SessionWrapperFactory::getInstance()->getActiveSession(),
+        $session,
         $globals->getBoolean('restrict_user_facility'),
     )),
     ServiceContainer::getTwig(),
@@ -45,4 +47,5 @@ $globals = OEGlobalsBag::getInstance();
     $globals->getInt('time_display_format') === 1,
     $globals->getInt(TotalScheduleController::DEFAULT_DAYS_GLOBAL, TotalScheduleController::DEFAULT_DAYS),
     $globals->getInt(TotalScheduleController::MAX_DAYS_GLOBAL, TotalScheduleController::MAX_DAYS),
+    CsrfUtils::collectCsrfToken($session),
 ))->show(CurrentRequest::get())->send();

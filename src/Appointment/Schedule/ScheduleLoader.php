@@ -25,6 +25,8 @@ use DateInterval;
 use DateTimeImmutable;
 use DomainException;
 use OpenEMR\Appointment\Arrival\ArrivalStatuses;
+use OpenEMR\Appointment\VisitList\VisitList;
+use OpenEMR\Appointment\VisitList\VisitListSchedule;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -197,7 +199,7 @@ final readonly class ScheduleLoader
     /**
      * @param array<int, string> $providers names by ID, as providers() returns them
      * @param bool $withPatientDetails whether to read each patient's date of birth, address and
-     *        phones (the user may read demographics)
+     *        phones, and to show appointment comments (the user may read demographics)
      * @param bool $withNextAppointments whether to find each patient's next appointment after
      *        the range (a range of more than one day leaves it out: an appointment early in the
      *        range would show one after the range, not its own next one)
@@ -219,13 +221,19 @@ final readonly class ScheduleLoader
             return new ScheduleDataset($from, $to, []);
         }
 
-        $events = ($this->fetchEvents)(
-            $fromYmd,
-            $toYmd,
-            ' AND e.pc_eventstatus = 1 AND e.pc_aid IN (' . self::placeholders($providerIds) . ')',
-            array_map(strval(...), $providerIds),
-            0
-        );
+        // A user the calendar limits to their facilities sees only appointments at those, as the
+        // calendar shows only the facility picked from them.
+        $facilityIds = $this->visibleFacilities();
+        if ($facilityIds === []) {
+            return new ScheduleDataset($from, $to, []);
+        }
+        $where = ' AND e.pc_eventstatus = 1 AND e.pc_aid IN (' . self::placeholders($providerIds) . ')';
+        $binds = array_map(strval(...), $providerIds);
+        if ($facilityIds !== null) {
+            $where .= ' AND e.pc_facility IN (' . self::placeholders($facilityIds) . ')';
+            $binds = [...$binds, ...array_map(strval(...), $facilityIds)];
+        }
+        $events = ($this->fetchEvents)($fromYmd, $toYmd, $where, $binds, 0);
         $patientIds = [];
         foreach ($events as $event) {
             $pid = self::positiveInt($event['pid'] ?? null);
@@ -240,11 +248,74 @@ final readonly class ScheduleLoader
             $to,
             $providers,
             $events,
-            $this->visitLists->forDates($from, $to, $providerIds),
+            self::atFacilities($this->visitLists->forDates($from, $to, $providerIds), $facilityIds),
             $this->patients($patientIds, $from, $withPatientDetails),
             $withNextAppointments ? $this->nextAppointments($patientIds, $to) : [],
             $this->statuses(),
             $this->translateCategory,
+            $withPatientDetails,
+        );
+    }
+
+    /**
+     * The facilities whose appointments the user may see, or null when they aren't limited: no
+     * facility user, or one with no facilities of their own in Users (getUserFacilities()'s rule).
+     * Otherwise their default facility and those added in Users.
+     *
+     * @return ?list<int>
+     */
+    private function visibleFacilities(): ?array
+    {
+        if ($this->facilityUserId === null) {
+            return null;
+        }
+        $rows = ($this->fetchRecords)(
+            <<<'SQL'
+            SELECT `mine`.`facility_id`
+            FROM `users_facility` AS `mine`
+            WHERE `mine`.`tablename` = 'users' AND `mine`.`table_id` = ?
+            UNION
+            SELECT `me`.`facility_id`
+            FROM `users` AS `me`
+            WHERE
+                `me`.`id` = ?
+                AND EXISTS (
+                    SELECT 1
+                    FROM `users_facility` AS `own`
+                    WHERE `own`.`tablename` = 'users' AND `own`.`table_id` = `me`.`id`
+                )
+            SQL,
+            [$this->facilityUserId, $this->facilityUserId]
+        );
+        if ($rows === []) {
+            return null;
+        }
+        $ids = [];
+        foreach ($rows as $row) {
+            $id = self::positiveInt($row['facility_id'] ?? null);
+            if ($id !== null) {
+                $ids[$id] = $id;
+            }
+        }
+        return array_values($ids);
+    }
+
+    /**
+     * Only the Visit Lists whose block is at one of the facilities (all of them when null).
+     *
+     * @param ?list<int> $facilityIds
+     */
+    private static function atFacilities(VisitListSchedule $schedule, ?array $facilityIds): VisitListSchedule
+    {
+        if ($facilityIds === null) {
+            return $schedule;
+        }
+        return new VisitListSchedule(
+            array_values(array_filter(
+                $schedule->lists,
+                static fn(VisitList $list): bool => in_array($list->block->facilityId, $facilityIds, true)
+            )),
+            $schedule->unplaced,
         );
     }
 

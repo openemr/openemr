@@ -36,7 +36,7 @@
 {% import "calendar/schedule/_schedule_macros.html.twig" as macros %}
 
 {% block content %}
-<div class="container-fluid daily-schedule" data-oe-schedule data-webroot="{{ webroot|attr }}"
+<div class="container-fluid daily-schedule" data-oe-schedule data-webroot="{{ webroot|attr }}" data-csrf="{{ csrfToken|default('')|attr }}"
     data-text-refused="{{ 'This appointment can\'t be changed here. Open it to change it.'|xla }}"
     data-text-failed="{{ 'The change was not saved. The schedule will now reload.'|xla }}"
     data-text-anyway="{{ 'Save it anyway?'|xla }}"

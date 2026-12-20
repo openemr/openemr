@@ -18,8 +18,8 @@
 
 import { jest } from '@jest/globals';
 import {
-    appointmentUrl, dropPlace, editInPlace, initDailySchedule, openPatient, PATIENT_TAB, patientUrl,
-    setUpVisitListDrag,
+    appointmentUrl, csrfToken, dropPlace, editInPlace, initDailySchedule, openPatient, PATIENT_TAB, patientUrl,
+    readableTextColor, setUpVisitListDrag,
 } from '../../public/js/calendar-schedule/daily-schedule.js';
 
 function page() {
@@ -85,6 +85,7 @@ describe('daily schedule', () => {
         const groups = document.querySelectorAll('[data-oe-appointment]');
         groups[0].querySelectorAll('tr').forEach((row) => {
             expect(row.style.backgroundColor).toBe('rgb(255, 221, 221)');
+            expect(row.style.color).toBe('rgb(0, 0, 0)');
         });
         expect(groups[1].querySelector('tr').style.backgroundColor).toBe('');
 
@@ -104,6 +105,27 @@ describe('daily schedule', () => {
 
         document.querySelector('[data-oe-print]').click();
         expect(win.print).toHaveBeenCalled();
+    });
+
+    test('the CSRF token comes from the tab shell, else from the page itself', () => {
+        document.body.innerHTML = '<div data-oe-schedule data-csrf="page-tok"></div>';
+        expect(csrfToken({ top: { csrf_token_js: 'shell-tok' }, document })).toBe('shell-tok');
+        // A schedule opened in a window of its own is its own top, with no token there.
+        const own = { document };
+        own.top = own;
+        expect(csrfToken(own)).toBe('page-tok');
+        own.location = { href: '' };
+        openPatient('/oe', '10', own);
+        expect(own.location.href).toContain('csrf_token_form=page-tok');
+        expect(csrfToken({ top: {} })).toBe('');
+    });
+
+    test('text on a status color is black or white, whichever reads', () => {
+        expect(readableTextColor('#FEFDCF')).toBe('#000');
+        expect(readableTextColor('rgb(255, 221, 221)')).toBe('#000');
+        expect(readableTextColor('#036')).toBe('#fff');
+        expect(readableTextColor('rgba(20, 20, 60, 1)')).toBe('#fff');
+        expect(readableTextColor('teal-ish')).toBe('');
     });
 
     test('a page without the schedule is left alone', () => {
@@ -203,6 +225,26 @@ describe('daily schedule', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(Object.fromEntries(win.fetch.mock.calls[1][1].body)).toMatchObject({ eid: '9', field: 'followup', expect: '4 wks', value: '6 wks' });
         expect(win.alert).not.toHaveBeenCalled();
+    });
+
+    test('Enter that confirms an IME candidate does not save the comment', async () => {
+        document.body.innerHTML = '<table><tbody><tr><td><button data-oe-edit="comment">old</button></td></tr></tbody></table>';
+        const win = {
+            top: {},
+            fetch: jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ current: 'old', options: [] }) })),
+            location: { reload: jest.fn() },
+            alert: jest.fn(),
+        };
+        editInPlace(document.querySelector('button'), '9', { win, webroot: '', text: { refused: 'r', failed: 'f', anyway: 'a' } });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const input = document.querySelector('input');
+        input.value = 'new';
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229 }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true }));
+        expect(document.querySelector('input')).toBe(input);
+        expect(input.disabled).toBe(false);
+        expect(win.fetch).toHaveBeenCalledTimes(1);
     });
 
     test('an unchanged comment puts the button back when the box is left', async () => {

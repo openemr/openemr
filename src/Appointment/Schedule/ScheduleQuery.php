@@ -15,7 +15,8 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Schedule;
 
 use DateTimeImmutable;
-use Symfony\Component\HttpFoundation\ParameterBag;
+use OpenEMR\Common\Http\InputString;
+use Symfony\Component\HttpFoundation\InputBag;
 
 final readonly class ScheduleQuery
 {
@@ -27,13 +28,23 @@ final readonly class ScheduleQuery
 
     /**
      * The provider and date from a request's query, or null when either is missing or isn't
-     * a positive ID or a real Y-m-d date.
+     * a positive ID or a real Y-m-d date. A value sent as an array (`date[]=...`) is refused
+     * here rather than left to InputBag::getString(), which would throw.
+     *
+     * @param InputBag<string> $query
      */
-    public static function fromQuery(ParameterBag $query): ?self
+    public static function fromQuery(InputBag $query): ?self
     {
-        $provider = $query->getString('provider');
-        $dateText = $query->getString('date');
+        $provider = InputString::of($query, 'provider');
+        $dateText = InputString::of($query, 'date');
+        if ($provider === null || $dateText === null) {
+            return null;
+        }
         if (!ctype_digit($provider) || (int) $provider <= 0) {
+            return null;
+        }
+        // createFromFormat() throws a ValueError on a NUL byte instead of returning false.
+        if (str_contains($dateText, "\0")) {
             return null;
         }
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $dateText);

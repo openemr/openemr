@@ -1132,7 +1132,7 @@ $GLOBALS_METADATA = [
             xl('Schedule Windows'),
             'bool',                           // data type
             '0',                              // default = false
-            xl('Show the schedule windows. A Daily Schedule button above each provider in the calendar\'s day view opens that provider\'s appointments for the day in a tab of its own, in order, with each patient\'s address, phone and next appointment. A Total Schedule button in the calendar\'s header opens the appointments of a range of dates and of the providers chosen, by day and then by provider.')
+            xl('Show the schedule windows. A Daily Schedule button above each provider in the calendar\'s day view opens that provider\'s appointments for the day in a tab of its own, in order, with each patient\'s address and phone. A Total Schedule button in the calendar\'s header opens the appointments of a range of dates and of the providers chosen, by day and then by provider.')
         ],
 
     ],

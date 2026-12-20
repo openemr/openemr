@@ -84,7 +84,8 @@
                     {{ details.insuranceName|text }}: {{ details.insuranceId|text }}
                 {% endif %}
             </td>
-            <td class="daily-schedule-comment">{{ macros.changeable('comment', 'Change comment'|xl, appointment.comment, mayEdit) }}</td>
+            {# The comment is null for a user who may not read demographics: no text, nothing to edit. #}
+            <td class="daily-schedule-comment">{% if appointment.comment is not null %}{{ macros.changeable('comment', 'Change comment'|xl, appointment.comment, mayEdit) }}{% endif %}</td>
             <td></td>
             <td></td>
         </tr>

@@ -90,6 +90,7 @@ final class TotalScheduleControllerTest extends TestCase
             false,
             $defaultDays,
             $maxDays,
+            'token',
         );
     }
 
@@ -200,6 +201,21 @@ final class TotalScheduleControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         self::assertStringStartsWith('notUnderstood|yesterday|', self::page($response));
+    }
+
+    public function testADateSentAsAnArrayShowsAProblemInsteadOfFailing(): void
+    {
+        $response = $this->show(['from' => ['2026-03-09']]);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertStringStartsWith('notUnderstood||', self::page($response));
+    }
+
+    public function testThePageIsNotCached(): void
+    {
+        $response = $this->show([]);
+
+        self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
     }
 
     public function testARangeThatEndsBeforeItStartsShowsAProblem(): void

@@ -110,6 +110,7 @@ final class ScheduleAssemblerTest extends TestCase
         ?array $patients = null,
         array $next = [],
         string $to = self::DATE,
+        bool $withComments = true,
     ): ScheduleDataset {
         if ($patients === null) {
             $patients = [];
@@ -130,6 +131,7 @@ final class ScheduleAssemblerTest extends TestCase
             $next,
             ['-' => ['title' => 'None', 'color' => '#FFFFFF']],
             static fn(string $name): string => 'xl:' . $name,
+            $withComments,
         );
     }
 
@@ -280,5 +282,21 @@ final class ScheduleAssemblerTest extends TestCase
         self::assertInstanceOf(ScheduleAppointment::class, $second);
         self::assertSame(['code' => '@', 'title' => '@', 'color' => ''], $second->status->toArray());
         self::assertNull($second->nextAppointment);
+    }
+
+    public function testCommentsAreWithheldWithoutDemographicsAccess(): void
+    {
+        $dataset = self::assemble(
+            [self::event(50, '09:00:00', 'Home visits'), self::appointment(1, 10, '08:00:00'), self::appointment(2, 20, '09:00:00')],
+            new VisitListSchedule([self::visitList(50, '09:00', '12:00', self::entry(2, 20, '09:00', 1))], []),
+            withComments: false,
+        );
+
+        $timed = $dataset->providerDays[0]->items[0];
+        self::assertInstanceOf(ScheduleAppointment::class, $timed);
+        self::assertNull($timed->comment);
+        $list = $dataset->providerDays[0]->items[1];
+        self::assertInstanceOf(ScheduleVisitList::class, $list);
+        self::assertNull($list->appointments[0]->comment);
     }
 }

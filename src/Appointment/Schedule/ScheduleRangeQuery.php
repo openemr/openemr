@@ -59,8 +59,12 @@ final readonly class ScheduleRangeQuery
         $defaultDays = max(1, min($defaultDays, $maxDays));
 
         $span = new DateInterval('P' . ($defaultDays - 1) . 'D');
-        $fromText = $query->getString('from');
-        $toText = $query->getString('to');
+        // Read raw: ParameterBag::getString() throws on an array (from[]=...), which would be a 500.
+        $fromText = $query->all()['from'] ?? '';
+        $toText = $query->all()['to'] ?? '';
+        if (!is_string($fromText) || !is_string($toText)) {
+            return ScheduleRangeProblem::NotUnderstood;
+        }
         $from = $fromText === '' ? null : self::date($fromText);
         $to = $toText === '' ? null : self::date($toText);
         if (($fromText !== '' && $from === null) || ($toText !== '' && $to === null)) {
@@ -84,6 +88,10 @@ final readonly class ScheduleRangeQuery
 
     private static function date(string $text): ?DateTimeImmutable
     {
+        // createFromFormat() throws a ValueError on a NUL byte instead of returning false.
+        if (str_contains($text, "\0")) {
+            return null;
+        }
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $text);
         return $date === false || $date->format('Y-m-d') !== $text ? null : $date;
     }

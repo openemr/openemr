@@ -73,6 +73,22 @@ export function patientUrl(webroot, pid, csrf) {
 }
 
 /**
+ * The session's CSRF token: the tab shell's, or, when the schedule has a window of its own (no
+ * tab shell above it), the one the page carries on its data-oe-schedule root as data-csrf.
+ *
+ * @param {Window} win the schedule's window
+ * @returns {string}
+ */
+export function csrfToken(win) {
+    const top = win.top;
+    if (top && typeof top.csrf_token_js === 'string' && top.csrf_token_js !== '') {
+        return top.csrf_token_js;
+    }
+    const root = win.document ? win.document.querySelector('[data-oe-schedule]') : null;
+    return (root && root.getAttribute('data-csrf')) || '';
+}
+
+/**
  * Opens a patient in the patient tab, or in this window outside the tabbed layout.
  *
  * @param {string} webroot OpenEMR's web root
@@ -84,7 +100,7 @@ export function openPatient(webroot, pid, win) {
     if (top && typeof top.restoreSession === 'function') {
         top.restoreSession();
     }
-    const url = patientUrl(webroot, pid, (top && top.csrf_token_js) || '');
+    const url = patientUrl(webroot, pid, csrfToken(win));
     if (top && typeof top.navigateTab === 'function') {
         top.navigateTab(url, PATIENT_TAB, () => {
             if (typeof top.activateTabByName === 'function') {
@@ -113,7 +129,7 @@ export function postChange(win, webroot, fields) {
     return win.fetch(webroot + '/interface/main/calendar/index.php', {
         method: 'POST',
         credentials: 'same-origin',
-        body: new URLSearchParams(Object.assign({ csrf_token_form: (top && top.csrf_token_js) || '', pc_change: '1' }, fields)),
+        body: new URLSearchParams(Object.assign({ csrf_token_form: csrfToken(win), pc_change: '1' }, fields)),
     }).then((response) => response.json().catch(() => ({ saved: false, reason: '' })));
 }
 
@@ -215,6 +231,10 @@ export function editInPlace(button, eventId, ctx) {
         };
         if (typed) {
             editor.addEventListener('keydown', (event) => {
+                // Enter or Escape that confirms or cancels an IME candidate belongs to the IME.
+                if (event.isComposing || event.keyCode === 229) {
+                    return;
+                }
                 if (event.key === 'Enter') {
                     event.preventDefault();
                     save();
@@ -329,6 +349,37 @@ export function setUpVisitListDrag(root, ctx) {
 }
 
 /**
+ * Black or white, whichever reads better on a background color given as rgb()/rgba() (as a
+ * browser reports a color it was given) or #rgb/#rrggbb; '' when the color isn't one of those,
+ * so the theme's own text color stays.
+ *
+ * @param {string} color the background color
+ * @returns {string}
+ */
+export function readableTextColor(color) {
+    let channels = null;
+    const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(color);
+    if (rgb) {
+        channels = [rgb[1], rgb[2], rgb[3]].map(Number);
+    } else {
+        const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+        if (hex) {
+            const digits = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
+            channels = [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16));
+        }
+    }
+    if (!channels) {
+        return '';
+    }
+    // Relative luminance (WCAG); black text wins above about 0.179.
+    const [r, g, b] = channels.map((value) => {
+        const c = value / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff';
+}
+
+/**
  * Wires up the schedule.
  *
  * @param {Document} doc the schedule page
@@ -347,6 +398,12 @@ export function initDailySchedule(doc, win) {
         if (group.dataset.oeStatusColor) {
             group.querySelectorAll('tr').forEach((row) => {
                 row.style.backgroundColor = group.dataset.oeStatusColor;
+                // The Dark theme's light text would be lost on a pale status color, and the
+                // Light theme's dark text on a dark one.
+                const textColor = readableTextColor(row.style.backgroundColor || group.dataset.oeStatusColor);
+                if (textColor) {
+                    row.style.color = textColor;
+                }
             });
         }
     });
