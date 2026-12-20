@@ -134,10 +134,7 @@ class PatientSessionUtil
             $encounter = $active !== null && $active->pid === $new_pid_int ? $active->encounter : 0;
         }
 
-        // unset therapy_group session when set session for patient
-        if ($sessionPid !== null && ($sessionPid != 0) && $session->get('therapy_group') !== null) {
-            SessionUtil::setUnsetSession([], ['therapy_group']);
-        }
+        // An open therapy group chart was closed in followMainPid()'s write.
 
         $pid = $new_pid_int;
         EventAuditLogger::getInstance()->newEvent("view", $session->get("authUser"), $session->get("authProvider"), 1, '', $pid);

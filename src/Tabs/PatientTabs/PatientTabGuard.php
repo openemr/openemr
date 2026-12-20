@@ -118,7 +118,7 @@ final readonly class PatientTabGuard
             // in the shown patient's frame. The refusal names the frame's tab, where the page
             // is; the main window has already covered that page (checkPatientPage() in
             // patient-tabs.js), so this only catches what got past the cover.
-            return $this->refusedTab($request, $tab, $otherTabMessage);
+            return $this->refusedTab($request, $tab, $otherTabMessage, true);
         }
         $this->logger->info('Patient tabs: a page built for another patient tab sent a request that names no patient tab (not refused yet)', [
             'script' => $request->getScriptName(),
@@ -142,13 +142,17 @@ final readonly class PatientTabGuard
      * script request, the "Not saved" page for a page load. $tab ('' when the request named
      * none) gets the "not saved" mark.
      */
-    public function refusedTab(Request $request, string $tab, string $otherTabMessage): Response
+    /**
+     * @param bool $stalePage the form's frame is shown, but its page was built for another
+     *        patient: saving it again from that page would be refused again
+     */
+    public function refusedTab(Request $request, string $tab, string $otherTabMessage, bool $stalePage = false): Response
     {
         $headers = [self::REFUSED_TAB_HEADER => $tab];
         if (self::isScriptRequest($request)) {
             return new JsonResponse(['error' => 'patient_tab_inactive', 'message' => $otherTabMessage], Response::HTTP_CONFLICT, $headers);
         }
-        $page = $this->twig->render('patient_tabs/not_saved.html.twig', ['patientTab' => $tab, 'windowNotInUse' => false]);
+        $page = $this->twig->render('patient_tabs/not_saved.html.twig', ['patientTab' => $tab, 'windowNotInUse' => false, 'stalePage' => $stalePage]);
         return new Response($page, Response::HTTP_CONFLICT, $headers + ['Content-Type' => 'text/html; charset=utf-8']);
     }
 

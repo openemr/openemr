@@ -106,7 +106,7 @@ class PatientTabGuardTest extends TestCase
             }
         };
         return new PatientTabGuard(new Environment(new ArrayLoader([
-            'patient_tabs/not_saved.html.twig' => '{{ windowNotInUse ? "window" : "not saved" }} {{ patientTab }}',
+            'patient_tabs/not_saved.html.twig' => '{{ windowNotInUse ? "window" : "not saved" }}{{ stalePage|default(false) ? " stale" : "" }} {{ patientTab }}',
         ])), $logger);
     }
 
@@ -234,6 +234,16 @@ class PatientTabGuardTest extends TestCase
 
         self::assertSame(409, $refusal?->getStatusCode());
         self::assertSame('b', $refusal->headers->get(PatientTabGuard::REFUSED_TAB_HEADER), "The refusal names Wanda's tab, where the page is");
+    }
+
+    public function testAFormBuiltForAnotherPatientIsToldToReopenTheChartNotToGoBack(): void
+    {
+        $stamp = (new PatientPageStamp('a', 10))->sign(self::KEY);
+        $request = Request::create('/x', 'POST', ['oe_patient_tab' => 'b', 'oe_patient_page' => $stamp]);
+
+        $refusal = self::guard()->check($request, self::philAndWanda(), null, self::session(), 'other tab', 'other window');
+
+        self::assertSame('not saved stale b', $refusal?->getContent());
     }
 
     public function testAStampThatDoesNotNameTheTabsPatientIsRefused(): void

@@ -52,6 +52,15 @@ class PatientPageStampTest extends TestCase
         self::assertSame(20, $stamp->pid);
     }
 
+    public function testTheLargestPidsRoundTrip(): void
+    {
+        foreach ([1000000000000000000, PHP_INT_MAX] as $pid) {
+            $raw = (new PatientPageStamp('b2', $pid))->sign('session-key');
+
+            self::assertSame($pid, PatientPageStamp::fromRequestValue($raw, $this->session)?->pid);
+        }
+    }
+
     public function testNoPatientShownOrNoKeyMeansNoStamp(): void
     {
         self::assertNull(PatientPageStamp::forShownPatient($this->session, PatientTabSet::empty()));
@@ -72,6 +81,7 @@ class PatientPageStampTest extends TestCase
             'tab changed' => [str_replace('b2.', 'a1.', $good)],
             'cut short' => [substr($good, 0, -1)],
             'not a stamp' => ['b2.20'],
+            'past the largest pid' => ['b2.9223372036854775808.' . str_repeat('0', 64)],
             'empty' => [''],
         ];
     }

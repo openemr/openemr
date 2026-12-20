@@ -7,6 +7,8 @@
  # Inputs:
  # - patientTab     : the ID of the patient tab the form came from ('' for a window refusal)
  # - windowNotInUse : true when the window was refused rather than the patient tab
+ # - stalePage      : true when the form's page was built for another patient than the one
+ #                    shown in its frame, so going back and saving again would fail the same way
  #
  # @package   OpenEMR
  # @link      https://www.open-emr.org
@@ -26,6 +28,8 @@
         <p class="h5">{{ 'Not saved'|xlt }}</p>
         {% if windowNotInUse %}
         <p>{{ 'OpenEMR is in use in another window, so this was stopped and nothing was saved.'|xlt }}</p>
+        {% elseif stalePage|default(false) %}
+        <p>{{ 'This page was made for another patient than the one shown, so it was stopped and nothing was saved. Open the right patient\'s chart again, check the form, then save it.'|xlt }}</p>
         {% else %}
         <p>{{ 'This was sent while another patient was shown, so it was stopped and nothing was saved. Go back and save it again.'|xlt }}</p>
         {% endif %}

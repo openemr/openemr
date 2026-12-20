@@ -181,8 +181,9 @@ app_view_model.application_data.homeViewShown = ko.pureComputed(function () {
     if (!app_view_model.application_data.multiplePatientTabs()) {
         return null;
     }
-    const shown = app_view_model.application_data.tabs.tabsList().find((tab) => tab.visible());
-    return shown && isHomeViewName(shown.name()) ? shown.name() : null;
+    // A locked tab stays visible beside the one selected, so look for a home view's tab.
+    const shown = app_view_model.application_data.tabs.tabsList().find((tab) => tab.visible() && isHomeViewName(tab.name()));
+    return shown ? shown.name() : null;
 });
 
 // A home view shown some other way than its badge (the Worklists menu, a shortcut, a page):
@@ -197,21 +198,54 @@ app_view_model.application_data.homeViewShown.subscribe(function (name) {
         saveWorklists();
     }
     if (activePatientTab() !== null) {
-        oneAtATime(showNoPatientNow);
+        oneAtATime(async function () {
+            // Work queued before this may have changed what is shown: clear the patient only
+            // while this home view is still the one shown.
+            if (app_view_model.application_data.homeViewShown() !== name || activePatientTab() === null) {
+                return;
+            }
+            if (!(await showNoPatientNow())) {
+                // The server kept the patient: show their chart again rather than leaving the
+                // home view over a patient who is still the active one.
+                showChartOf(activePatientTab());
+            }
+        });
     }
 });
 
+// Show the chart of patientTab, the active patient, in place of a home view.
+function showChartOf(patientTab)
+{
+    if (patientTab === null) {
+        return;
+    }
+    const chart = chartTabsOf(patientTab.id);
+    const name = chart.some((tab) => tab.name() === patientTab.lastShownTabName) ? patientTab.lastShownTabName : chart[0]?.name();
+    if (name) {
+        activateTabByName(name, true);
+    } else {
+        openPatientDashboard(patientTab.pid(), 0);
+    }
+}
+
 // Remember the worklists on this user's row, for the next login (HomeView::PINNED_SETTING).
+// The saves go one after another, each with the row as it is when it is sent, so the last
+// change is the one stored; a failed save doesn't stop the next.
+let worklistSaves = Promise.resolve();
 function saveWorklists()
 {
-    const names = app_view_model.application_data.availableHomeBadges()
-        .filter((badge) => badge.removable && badge.pinned())
-        .map((badge) => badge.name);
-    return $.ajax({
-        type: 'POST',
-        url: webroot_url + '/library/ajax/user_settings.php',
-        data: {csrf_token_form: csrf_token_js, lab: 'patient_tabs_worklists', val: names.join(',')},
+    const send = () => new Promise(function (resolve) {
+        const names = app_view_model.application_data.availableHomeBadges()
+            .filter((badge) => badge.removable && badge.pinned())
+            .map((badge) => badge.name);
+        $.ajax({
+            type: 'POST',
+            url: webroot_url + '/library/ajax/user_settings.php',
+            data: {csrf_token_form: csrf_token_js, lab: 'patient_tabs_worklists', val: names.join(',')},
+        }).always(() => resolve());
     });
+    worklistSaves = worklistSaves.then(send, send);
+    return worklistSaves;
 }
 
 /**
@@ -360,7 +394,9 @@ function notePatientTabOfDialog(name, opener)
     }
     let patientTab = null;
     try {
-        patientTab = patientTabIdForWindow(opener);
+        // A dialog opened from the main window (a Popups menu item) is about the patient
+        // shown, if any: it belongs to that patient's tab.
+        patientTab = opener === window ? (activePatientTab()?.id ?? null) : patientTabIdForWindow(opener);
     } catch (e) {
         patientTab = null;
     }

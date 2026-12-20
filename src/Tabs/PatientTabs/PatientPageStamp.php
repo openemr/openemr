@@ -78,10 +78,15 @@ final readonly class PatientPageStamp
     public static function fromRequestValue(?string $raw, SessionInterface $session): ?self
     {
         $key = self::key($session);
-        if ($raw === null || $key === null || !Preg::isMatch('/^([0-9a-f]{1,64})\.([1-9][0-9]{0,17})\.([0-9a-f]{64})$/', $raw, $parts)) {
+        if ($raw === null || $key === null || !Preg::isMatch('/^([0-9a-f]{1,64})\.([1-9][0-9]{0,18})\.([0-9a-f]{64})$/', $raw, $parts)) {
             return null;
         }
-        $stamp = new self($parts[1], (int) $parts[2]);
+        // Any positive pid (a bigint); a number past PHP_INT_MAX is no patient.
+        $pid = filter_var($parts[2], FILTER_VALIDATE_INT);
+        if ($pid === false) {
+            return null;
+        }
+        $stamp = new self($parts[1], $pid);
         return hash_equals($stamp->signature($key), $parts[3]) ? $stamp : null;
     }
 

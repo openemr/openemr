@@ -31,6 +31,7 @@ use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use OpenEMR\Services\QuestionnaireResponseService;
 use OpenEMR\Services\QuestionnaireService;
+use OpenEMR\Tabs\PatientTabs\PatientTabGuard;
 
 require_once(__DIR__ . '/../../../vendor/autoload.php');
 $isPortal = CoreFormToPortalUtility::isPatientPortalSession($_GET);
@@ -267,6 +268,11 @@ if ($formid === 0) {
     );
     $formUpdateData = filter_input_array(INPUT_POST, FILTER_UNSAFE_RAW);
     unset($formUpdateData['select_item'], $formUpdateData['save_registry'], $formUpdateData['audit_encounter']);
+    // filter_input_array() reads the raw post, which still has the patient tab routing
+    // fields interface/globals.php took out of $_POST; they are no columns.
+    foreach (PatientTabGuard::ROUTING_FIELDS as $routingField) {
+        unset($formUpdateData[$routingField]);
+    }
     $formUpdateData['response_id'] = $qrid;
     $formUpdateData['response_meta'] = $responseMeta;
     formUpdate('form_questionnaire_assessments', $formUpdateData, $formid, $userauthorized, $auditForm?->pid);

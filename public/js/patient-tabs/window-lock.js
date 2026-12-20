@@ -39,14 +39,19 @@ export const ANSWER_WAIT_MS = 400;
  * @param {function(string): void} options.lock show the lock screen: 'already-open', 'taken-over',
  *        'taken-over-not-saved' or 'claim-failed'
  * @param {function(string): void} options.onState called with each new state
+ * @param {string} [options.login] this login's own value (the page's CSRF token, made anew at
+ *        each login): windows of an earlier login of the same browser are no window of this one
  */
-export function createWindowLock({ id, post, claim, lock, onState }) {
+export function createWindowLock({ id, post, claim, lock, onState, login }) {
     let state = 'pending';
     let otherWindowAnswered = false;
+    // A claim sent and not answered yet: a late answer from another window no longer locks.
+    let claiming = false;
     const setState = (next) => {
         state = next;
         onState(next);
     };
+    const send = (message) => post(login === undefined ? message : { ...message, login });
 
     const handshake = {
         get state() {
@@ -55,12 +60,12 @@ export function createWindowLock({ id, post, claim, lock, onState }) {
 
         /** A message from another window. */
         receive(message) {
-            if (!message || message.from === id) {
+            if (!message || message.from === id || message.login !== login) {
                 return;
             }
             if (message.type === 'hello' && state === 'active') {
-                post({ type: 'here', from: id });
-            } else if (message.type === 'here' && state === 'pending') {
+                send({ type: 'here', from: id });
+            } else if (message.type === 'here' && state === 'pending' && !claiming) {
                 otherWindowAnswered = true;
                 setState('locked');
                 lock('already-open');
@@ -72,7 +77,7 @@ export function createWindowLock({ id, post, claim, lock, onState }) {
 
         /** Ask whether another window is in use; take over when none answers in time. */
         start(wait) {
-            post({ type: 'hello', from: id });
+            send({ type: 'hello', from: id });
             wait(() => {
                 if (!otherWindowAnswered && state === 'pending') {
                     handshake.claimHere();
@@ -85,7 +90,9 @@ export function createWindowLock({ id, post, claim, lock, onState }) {
          * locks with a retry rather than carrying on unclaimed. Resolves whether it worked.
          */
         claimHere() {
+            claiming = true;
             return claim().then((claimed) => {
+                claiming = false;
                 if (claimed) {
                     setState('active');
                 } else {
@@ -100,7 +107,7 @@ export function createWindowLock({ id, post, claim, lock, onState }) {
         takeOver() {
             return handshake.claimHere().then((claimed) => {
                 if (claimed) {
-                    post({ type: 'took_over', from: id });
+                    send({ type: 'took_over', from: id });
                 }
                 return claimed;
             });
@@ -182,6 +189,7 @@ function start() {
             });
         }),
         onState,
+        login: window.csrf_token_js,
     });
     // request-tagging.js calls this when the server says another window is the one in use.
     window.oeWindowNotInUse = (notSaved = false) => handshake.notInUse(notSaved === true);

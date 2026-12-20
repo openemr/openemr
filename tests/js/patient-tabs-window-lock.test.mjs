@@ -18,7 +18,7 @@
 import { jest } from '@jest/globals';
 import { createWindowLock, showLockScreen } from '../../public/js/patient-tabs/window-lock.js';
 
-function windowLock(id = 'me', claimed = true) {
+function windowLock(id = 'me', claimed = true, login = undefined) {
     const sent = [];
     const locks = [];
     const states = [];
@@ -30,6 +30,7 @@ function windowLock(id = 'me', claimed = true) {
         claim,
         lock: (reason) => locks.push(reason),
         onState: (state) => states.push(state),
+        login,
     });
     return {
         handshake, sent, locks, states, claim,
@@ -59,6 +60,34 @@ test('a second window that hears the first one locks, and does not claim', () =>
     expect(w.handshake.state).toBe('locked');
     expect(w.locks).toEqual(['already-open']);
     expect(w.claim).not.toHaveBeenCalled();
+});
+
+test('an answer that comes while this window is already claiming does not lock it', async () => {
+    const w = windowLock();
+    let answerClaim;
+    w.claim.mockImplementation(() => new Promise((resolve) => {
+        answerClaim = resolve;
+    }));
+    w.start();
+    w.waitEnds();
+    w.handshake.receive({ type: 'here', from: 'other' });
+    answerClaim(true);
+    await Promise.resolve();
+    expect(w.handshake.state).toBe('active');
+    expect(w.locks).toEqual([]);
+});
+
+test('windows of another login are not heard, and messages name the login', async () => {
+    const w = windowLock('me', true, 'login-2');
+    w.start();
+    expect(w.sent).toEqual([{ type: 'hello', from: 'me', login: 'login-2' }]);
+    w.handshake.receive({ type: 'here', from: 'old', login: 'login-1' });
+    w.waitEnds();
+    await Promise.resolve();
+    expect(w.handshake.state).toBe('active');
+    expect(w.locks).toEqual([]);
+    w.handshake.receive({ type: 'hello', from: 'other', login: 'login-2' });
+    expect(w.sent).toContainEqual({ type: 'here', from: 'me', login: 'login-2' });
 });
 
 test('the window in use answers a new window', async () => {

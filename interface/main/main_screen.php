@@ -424,9 +424,14 @@ if (isset($_POST['new_login_session_management'])) {
 
     // This is a new login, so create a new session id and remove the old session
     $session->migrate(true);
-    // No patients open yet, and no window has claimed this login.
+    // No patients open yet, and no window has claimed this login. The session may be
+    // another login's (the core cookie is httponly, so the login page can't drop it):
+    // its patient and encounter go too. A patient asked for below (patientID) is set
+    // through set_pid, after this.
     $session->remove(PatientTabService::SESSION_KEY);
     $session->remove(PatientTabService::WINDOW_SESSION_KEY);
+    $session->remove('pid');
+    $session->remove('encounter');
     // Set up the csrf private_key
     //  Note this key always remains private and never leaves server session. It is used to create
     //  the csrf tokens.

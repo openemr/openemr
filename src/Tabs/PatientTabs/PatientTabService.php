@@ -115,11 +115,12 @@ final readonly class PatientTabService
     }
 
     /**
-     * Whether opening a patient who is not open yet would pass the max.
+     * Whether opening a patient who is not open yet would pass the max. Never with Multiple
+     * Patient Tabs off: the new patient replaces the one open.
      */
     public function isFull(SessionInterface $session): bool
     {
-        return count($this->current($session)->tabs) >= $this->maxOpen();
+        return $this->multiple && count($this->current($session)->tabs) >= $this->maxOpen();
     }
 
     public function current(SessionInterface $session): PatientTabSet
@@ -168,9 +169,14 @@ final readonly class PatientTabService
         }, true);
     }
 
+    /**
+     * Close a patient tab. Closing the shown patient's clears the session's patient, as
+     * showing no patient does; closing another leaves the session's patient, encounter and
+     * therapy group as they are.
+     */
     public function close(string $id): PatientTabSet
     {
-        return $this->change(static fn(PatientTabSet $set): PatientTabSet => $set->close($id), true);
+        return $this->change(static fn(PatientTabSet $set): PatientTabSet => $set->close($id), true, $id);
     }
 
     /**
@@ -189,7 +195,9 @@ final readonly class PatientTabService
      * in one session write; with a session handler that locks, a tab switch
      * can't land between them. A patient
      * who already has a tab gets back the encounter it kept; a new one gets 0.
-     * The therapy group is left to the caller, as setPid() decides that itself.
+     * An open therapy group chart is closed in the same write when a patient was set
+     * before (as setPid() always did), so a group picked by a request that lands just
+     * after is kept.
      *
      * The same patient again keeps the session's encounter (the tab takes it), as a
      * page may have set the encounter without telling the tabs.
@@ -217,8 +225,10 @@ final readonly class PatientTabService
             if (!$samePatient) {
                 $values['encounter'] = $active->encounter ?? 0;
             }
-            // The therapy group is left to setPid(), which decides that itself.
-            return [$values, []];
+            // A patient chart replaces a therapy group chart, decided from the session as read
+            // under this write.
+            $unset = is_numeric($sessionPid) && (int) $sessionPid !== 0 && $session->get('therapy_group') !== null ? ['therapy_group'] : [];
+            return [$values, $unset];
         });
         return $result;
     }
@@ -280,14 +290,17 @@ final readonly class PatientTabService
      * @param \Closure(PatientTabSet): PatientTabSet $change
      * @param bool $setMain copy the active tab's pid and encounter into the session, and close
      *        an open therapy group chart
+     * @param ?string $closing the tab being closed: the session's patient changes only when
+     *        it is the active one
      */
-    private function change(\Closure $change, bool $setMain): PatientTabSet
+    private function change(\Closure $change, bool $setMain, ?string $closing = null): PatientTabSet
     {
         $result = PatientTabSet::empty();
-        SessionUtil::updateSession(function (SessionInterface $session) use ($change, $setMain, &$result): array {
-            $result = $change($this->current($session));
+        SessionUtil::updateSession(function (SessionInterface $session) use ($change, $setMain, $closing, &$result): array {
+            $before = $this->current($session);
+            $result = $change($before);
             $set = [self::SESSION_KEY => $result->toSession()];
-            if (!$setMain) {
+            if (!$setMain || ($closing !== null && $before->activeId !== $closing)) {
                 return [$set, []];
             }
             $active = $result->active();

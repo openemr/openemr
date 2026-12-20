@@ -1012,6 +1012,29 @@ that router exists.
 - **Re-confirmation before high-risk writes**: not planned; revisit only if
   the later phases show a need.
 
+CodeRabbit findings left for later (2026-12-20; fixed ones are in git history):
+
+- **Patient tab requests have no deadline.** A request that never answers
+  holds the queue of opens, switches and closes. Needs a timeout, then a
+  fresh read of the server's tabs before the next change, as the first may
+  have been applied.
+- **Edits during a pending close or replace.** The unsaved-work check runs
+  before the request; a chart edited while it is in flight can still be
+  closed. Make the chart inert while the request runs, and restore it if the
+  request fails. Pairs with the shared modal.
+- **Direct `set_pid` navigations with Multiple Patient Tabs off** (for
+  example `sl_eob_search.php`, `new_comprehensive.php`) replace the patient on
+  the server before any unsaved-work prompt can run. Needs those pages to go
+  through `openPatientTab()` (as `RTop.location` already does), or the
+  replaced patient's unsaved pages kept.
+- **The page stamp is read when the header is built**, not when the request
+  started; a patient switch that lands in between stamps the page with the
+  new patient. Capture the tab set in `interface/globals.php` and update it
+  only through `setPid()`.
+- **Custom menus without a Worklists menu**: a removed worklist badge comes
+  back only from the Worklists menu (or by opening its page some other way).
+  Sites with their own menu file should add the Worklists entries.
+
 ## Plan: no wrong-patient writes (2026-12-13)
 
 Brady, 2026-12-13: the worst case is OpenEMR mixing patients up; what can

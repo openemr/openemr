@@ -218,6 +218,11 @@ beforeEach(() => {
                     callbacks.fail.push(callback);
                     return this;
                 },
+                always(callback) {
+                    callbacks.done.push(callback);
+                    callbacks.fail.push(callback);
+                    return this;
+                },
             };
         }),
     });
@@ -402,13 +407,19 @@ describe('which patient tab a request comes from', () => {
         expect(pt.patientTabIdForWindow(dialog)).toBe('tab1');
     });
 
-    test('a dialog opened from a dialog names the same patient; one opened from the main window names none', async () => {
+    test('a dialog opened from a dialog names the same patient; one opened from the main window names the patient shown', async () => {
         await pt.openPatientTab(10);
         pt.notePatientTabOfDialog('first', tabs()()[0].window);
         pt.notePatientTabOfDialog('second', frameIn(window, 'first'));
         pt.notePatientTabOfDialog('menu-dialog', window);
 
         expect(pt.patientTabIdForWindow(frameIn(window, 'second'))).toBe('tab1');
+        expect(pt.patientTabIdForWindow(frameIn(window, 'menu-dialog'))).toBe('tab1');
+    });
+
+    test('a dialog opened from the main window while no patient is shown names none', () => {
+        pt.notePatientTabOfDialog('menu-dialog', window);
+
         expect(pt.patientTabIdForWindow(frameIn(window, 'menu-dialog'))).toBeNull();
     });
 });
@@ -910,6 +921,44 @@ describe('the home badges', () => {
         expect(tabs()().map((tab) => [tab.name(), tab.parked()])).toEqual([['pat~tab1', true], ['cal', false]]);
     });
 
+    test('a home view is found as shown beside a locked tab before it', () => {
+        const locked = chartTab('rpt', null);
+        tabs().push(locked);
+        showHomeTab('cal');
+        locked.visible(true);
+
+        expect(window.app_view_model.application_data.homeViewShown()).toBe('cal');
+    });
+
+    test('a home view opened some other way leaves the patient when another patient was shown first', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        server.slow = true;
+        const opening = pt.openPatientTab(20);
+
+        // Calendar's tab opened, then the user went back to a chart before the queue ran.
+        showHomeTab('cal');
+        tabs()().find((tab) => tab.name() === 'cal').visible(false);
+        await opening;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(server.active).toBe('tab2');
+        expect(pt.activePatientTab().pid()).toBe(20);
+    });
+
+    test('a home view opened some other way brings back the chart when the server keeps the patient', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        server.fail = 'show_none';
+
+        showHomeTab('cal');
+        await flush();
+        await flush();
+
+        expect(pt.activePatientTab().pid()).toBe(10);
+        expect(window.activateTabByName).toHaveBeenLastCalledWith('pat', true);
+    });
+
     test('says which home view is shown, and keeps them out of the tab row', () => {
         const data = window.app_view_model.application_data;
         tabs().push(chartTab('rpt', null));
@@ -963,6 +1012,17 @@ describe('the worklist badges', () => {
         expect(homeBadgeNames()).toEqual(['cal', 'fin', 'flb', 'rcb', 'tsk']);
         expect(server.settings.patient_tabs_worklists).toBe('flb,rcb,tsk');
         expect(tabs()().map((tab) => tab.name())).toEqual([]);
+    });
+
+    test('saves go one at a time, so the last removal is the one stored', async () => {
+        server.slow = true;
+
+        pt.removeHomeBadge(homeBadge('msg'));
+        pt.removeHomeBadge(homeBadge('tsk'));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+
+        expect(server.mostInFlight).toBe(1);
+        expect(server.settings.patient_tabs_worklists).toBe('flb,rcb');
     });
 
     test('removing the worklist shown shows the Calendar', () => {

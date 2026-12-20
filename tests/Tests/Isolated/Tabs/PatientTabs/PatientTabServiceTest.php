@@ -102,6 +102,23 @@ class PatientTabServiceTest extends TestCase
         self::assertSame(0, $this->session->get('pid'));
     }
 
+    public function testClosingAHiddenPatientLeavesTheSessionPatientAndTherapyGroup(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        $service->open(20);
+        $service->setMainEncounter(20, '900');
+        $this->session->set('therapy_group', 7);
+
+        $set = $service->close('tab1');
+
+        self::assertSame('tab2', $set->activeId);
+        self::assertSame(20, $this->session->get('pid'));
+        self::assertSame('900', $this->session->get('encounter'));
+        self::assertSame(7, $this->session->get('therapy_group'));
+        self::assertSame($set->toSession(), $this->session->get(PatientTabService::SESSION_KEY));
+    }
+
     public function testShowingNoPatientClearsTheSessionPatientAndKeepsThemOpen(): void
     {
         $service = $this->service();
@@ -123,6 +140,8 @@ class PatientTabServiceTest extends TestCase
     {
         $service = $this->service(1, false);
         $service->open(10);
+
+        self::assertFalse($service->isFull($this->session), 'A new patient replaces the one open, so it is never full');
 
         $set = $service->open(20);
 
@@ -175,8 +194,20 @@ class PatientTabServiceTest extends TestCase
         self::assertSame(10, $this->session->get('pid'));
         self::assertSame(0, $this->session->get('encounter'));
         self::assertSame($set->toSession(), $this->session->get(PatientTabService::SESSION_KEY));
-        // setPid() decides about the therapy group itself.
+        // No patient was set before: a therapy group chart stays, as setPid() always did.
         self::assertSame(7, $this->session->get('therapy_group'));
+    }
+
+    public function testFollowingTheMainPidFromAPatientClosesATherapyGroupInTheSameWrite(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        $this->session->set('therapy_group', 7);
+
+        $service->followMainPid(20);
+
+        self::assertSame(20, $this->session->get('pid'));
+        self::assertFalse($this->session->has('therapy_group'));
     }
 
     public function testFollowingTheMainPidBackToAnOpenPatientRestoresItsEncounter(): void
