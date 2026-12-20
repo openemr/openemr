@@ -311,6 +311,13 @@ function setEventDate($start_date, $recurrence)
     return $new_date;
 }
 
+// A follow-up longer than the field allows is refused before anything is saved
+// (the facility fix-up below included), not cut.
+if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong(CurrentRequest::get()->request)) {
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
+    exit();
+}
+
 // EVENTS TO FACILITIES (lemonsoftware)
 // (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
@@ -352,11 +359,6 @@ if ($eid) {
 
 // EOS E2F
 //=============================================================================================================================
-// A follow-up longer than the field allows is refused before anything is saved, not cut.
-if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong(CurrentRequest::get()->request)) {
-    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
-    exit();
-}
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_POST['form_action'] == "save")) {
     // Compute start and end time strings to be saved.
     if ($_POST['form_allday']) {

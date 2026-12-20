@@ -884,6 +884,10 @@ function pcSetUpHoverCards(root, config) {
             return;
         }
         if (panel && panel.kind === 'inline' && card.contains(e.target)) {
+            // Keys an input method is composing with are its own (Enter, arrows, Escape).
+            if (e.isComposing) {
+                return;
+            }
             // Escape leaves the editor (the box stays); Enter saves (Shift+Enter is ignored:
             // typed text is one line).
             if (e.key === 'Escape') {
@@ -916,8 +920,7 @@ function pcSetUpHoverCards(root, config) {
                     return;
                 }
             }
-            // Not while an input method is composing: its Enter picks a candidate.
-            if (e.key === 'Enter' && !e.isComposing && e.target.classList.contains('pc-hover-inline-input')) {
+            if (e.key === 'Enter' && e.target.classList.contains('pc-hover-inline-input')) {
                 e.preventDefault();
                 saveInline();
                 return;
@@ -988,11 +991,14 @@ function pcSetUpHoverCards(root, config) {
     // redraw while it is open shows the calendar's values behind it, but a save still claims
     // only what the user saw (its expect), so a change made meanwhile by someone else refuses
     // it, and undo puts back that value with that text.
+    // A panel or editor keeps the line it opened on, and the patient it showed then, as its
+    // baseline: a redraw that relinks the box to another patient's appointment can't move its
+    // save to that patient.
     var withBaseline = function (next) {
         if (next.baseline === undefined) {
-            next.baseline = panel && panel.baseline !== undefined && panelField(panel) === panelField(next)
-                ? panel.baseline
-                : currentLine(panelField(next));
+            var same = panel && panel.baseline !== undefined && panelField(panel) === panelField(next);
+            next.baseline = same ? panel.baseline : currentLine(panelField(next));
+            next.basePid = same ? panel.basePid : (shown.pid || 0);
         }
         return next;
     };
@@ -1001,6 +1007,11 @@ function pcSetUpHoverCards(root, config) {
     var seenLine = function (field) {
         var line = panel && panel.baseline !== undefined && panelField(panel) === field ? panel.baseline : currentLine(field);
         return {value: line.value, text: line.text};
+    };
+
+    // The patient a save from the open panel or editor is for: the one it showed when it opened.
+    var seenPid = function (field) {
+        return panel && panel.baseline !== undefined && panelField(panel) === field ? panel.basePid : (shown.pid || 0);
     };
 
     var failureMessage = function (reason, moving) {
@@ -1263,7 +1274,7 @@ function pcSetUpHoverCards(root, config) {
     var saveLine = function (field, option) {
         var record = {
             eid: pcHoverCardEventId(shown),
-            pid: shown.pid || 0,
+            pid: seenPid(field),
             field: field,
             before: seenLine(field),
             after: {value: option.value, text: option.text}
@@ -1303,7 +1314,7 @@ function pcSetUpHoverCards(root, config) {
         }
         var record = {
             eid: pcHoverCardEventId(shown),
-            pid: shown.pid || 0,
+            pid: seenPid(field),
             field: field,
             before: before,
             after: {value: value, text: value}
