@@ -19,6 +19,20 @@ use OpenEMR\Common\Database\QueryUtils;
 
 final class CdaVitalsExportQuery
 {
+    private const ROWS_SQL = <<<'SQL'
+        SELECT
+            DATE(fe.date) AS date,
+            fe.encounter,
+            fv.*,
+            u.id AS provenance_updated_by,
+            f.date AS modifydate
+        FROM forms AS f
+        JOIN form_encounter AS fe ON fe.encounter = f.encounter AND fe.pid = f.pid
+        JOIN form_vitals AS fv ON fv.id = f.form_id
+        LEFT JOIN users AS u ON u.username = fv.user
+        WHERE f.pid = ? AND f.formdir = 'vitals' AND f.deleted = 0
+        SQL;
+
     /**
      * The patient's vitals rows, newest encounter first.
      *
@@ -27,24 +41,12 @@ final class CdaVitalsExportQuery
      */
     public function rows(int $pid, array $encounterIds): array
     {
-        $sql = <<<'SQL'
-            SELECT
-                DATE(fe.date) AS date,
-                fe.encounter,
-                fv.*,
-                u.id AS provenance_updated_by,
-                f.date AS modifydate
-            FROM forms AS f
-            JOIN form_encounter AS fe ON fe.encounter = f.encounter AND fe.pid = f.pid
-            JOIN form_vitals AS fv ON fv.id = f.form_id
-            LEFT JOIN users AS u ON u.username = fv.user
-            WHERE f.pid = ? AND f.formdir = 'vitals' AND f.deleted = 0
-            SQL;
-        $binds = [$pid];
-        if ($encounterIds !== []) {
-            $sql .= ' AND fe.encounter IN (' . implode(', ', array_fill(0, count($encounterIds), '?')) . ')';
-            $binds = [...$binds, ...$encounterIds];
+        if ($encounterIds === []) {
+            return QueryUtils::fetchRecords(self::ROWS_SQL . ' ORDER BY fe.date DESC', [$pid]);
         }
-        return QueryUtils::fetchRecords($sql . ' ORDER BY fe.date DESC', $binds);
+        return QueryUtils::fetchRecords(
+            self::ROWS_SQL . ' AND fe.encounter IN (' . implode(', ', array_fill(0, count($encounterIds), '?')) . ') ORDER BY fe.date DESC',
+            [$pid, ...$encounterIds],
+        );
     }
 }
