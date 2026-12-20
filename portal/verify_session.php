@@ -7,9 +7,8 @@
  * This allows you to do things such as setup the portal's redirect URL parameter for you to redirect the user upon the
  * portal login
  *
- * The other option is the $skipLandingPageError variable.  If this is set to boolean true it will skip the &w parameter
- * in the redirect showing the user that there was an error since you may actually be requiring the user login and there
- * is no error in doing that.
+ * The other option is the $skipLandingPageError variable. If this is set to boolean true it skips the session-expired
+ * redirect marker since the caller may intentionally require the user to log in and this is not an error.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -47,7 +46,7 @@ if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_
     if ($skipLandingPageError === true) {
         header('Location: ' . $landingpage);
     } else {
-        header('Location: ' . $landingpage . '&w');
+        header('Location: ' . $landingpage . '&session=expired');
     }
     exit;
 }
