@@ -194,6 +194,24 @@ class Prescription extends ORDataObject
     }
 
     /**
+     * Spell out a number in capital English words, such as THIRTY for 30.
+     *
+     * Returns an empty string for a value that is not a number.
+     */
+    private static function spellOut(int|string $number): string
+    {
+        $value = is_int($number) ? $number : filter_var($number, FILTER_VALIDATE_FLOAT);
+        if ($value === false) {
+            return '';
+        }
+        $words = (new NumberFormatter('en_US', NumberFormatter::SPELLOUT))->format($value);
+        if ($words === false) {
+            throw new RuntimeException('Failed to spell out a number');
+        }
+        return strtoupper($words);
+    }
+
+    /**
      * Constructor sets all Prescription attributes to their default value
      */
 
@@ -1076,10 +1094,6 @@ class Prescription extends ORDataObject
 
     public function get_prescription_florida_display(): string
     {
-        $ntt = new NumberToText($this->quantity);
-        $ntt2 = new NumberToText($this->per_refill);
-        $ntt3 = new NumberToText($this->refills);
-
         $string = "";
 
         $gnd = self::str($this->provider->get_name_display());
@@ -1137,11 +1151,11 @@ class Prescription extends ORDataObject
         }
 
         if ($this->quantity !== '') {
-            $string .= "Disp: " . $this->quantity . " (" . trim(strtoupper($ntt->convert())) . ")" . "\n";
+            $string .= "Disp: " . $this->quantity . " (" . self::spellOut($this->quantity) . ")" . "\n";
         }
 
         $string .= "\n";
-        $string .= "Refills: " . $this->refills . " (" . trim(strtoupper($ntt3->convert())) . "), Per Refill Disp: " . $this->per_refill . " (" . trim(strtoupper($ntt2->convert())) . ")" . "\n";
+        $string .= "Refills: " . $this->refills . " (" . self::spellOut($this->refills) . "), Per Refill Disp: " . $this->per_refill . " (" . self::spellOut($this->per_refill) . ")" . "\n";
         $string .= $this->substitute_array[$this->substitute] . "\n";
         $string .= "\n";
 
