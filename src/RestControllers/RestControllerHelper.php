@@ -16,6 +16,7 @@ use Http\Message\Encoding\GzipEncodeStream;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\RestApiExtend\RestApiResourceServiceEvent;
 use OpenEMR\FHIR\Config\ServerConfig;
@@ -481,10 +482,12 @@ class RestControllerHelper
             $httpResponseBody["data"] = $dataResult;
         }
         // TODO: Do we want to use JsonResponse here? makes it hard to interoperate with other PSR-7 implementations if we go w/ symfony internally
+        // Encode with JsonResponse's options so this PSR-7 response escapes the same
+        // characters as the Symfony responses the rest of the API returns.
         $psrFactory = new Psr17Factory();
         return $psrFactory->createResponse($statusCode)
             ->withHeader("Content-Type", "application/json")
-            ->withBody($psrFactory->createStream(json_encode($httpResponseBody)));
+            ->withBody($psrFactory->createStream(Json::encode($httpResponseBody, JsonResponse::DEFAULT_ENCODING_OPTIONS)));
     }
 
     /**
