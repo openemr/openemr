@@ -237,7 +237,7 @@ const actpage = {
                         doneButton.disabled = true;
                         actpage.completeActivityReview(
                             activityId,
-                            () => jQuery(this).closest('.dialogModal').modal('hide'),
+                            () => top.jQuery(this).closest('.dialogModal').modal('hide'),
                             (activity, response) => {
                                 doneButton.disabled = false;
                                 window.alert(app.getErrorMessage(response));

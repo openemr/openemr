@@ -21,6 +21,7 @@ describe('portal dashboard document review', () => {
         });
         dialogOptions = null;
         modalHide = jest.fn();
+        global.window.top.jQuery = jest.fn(() => ({closest: () => ({modal: modalHide})}));
         alert = jest.spyOn(global.window, 'alert').mockImplementation(() => {});
 
         const OnsitePortalActivityModel = Backbone.Model.extend({
@@ -58,7 +59,7 @@ describe('portal dashboard document review', () => {
             {},
             {getErrorMessage: () => 'Could not complete review'},
             () => {},
-            () => ({closest: () => ({modal: modalHide})}),
+            jest.fn(),
             (url, name, width, height, forceNewWindow, title, options) => {
                 dialogOptions = options;
             },
@@ -72,6 +73,7 @@ describe('portal dashboard document review', () => {
         Backbone.ajax.mockRestore();
         alert.mockRestore();
         delete global.window.__OE_ONSITE_ACTIVITY_TEST__;
+        delete global.window.top.jQuery;
     });
 
     test('Done marks the activity completed before closing the review dialog', () => {
@@ -109,6 +111,7 @@ describe('portal dashboard document review', () => {
 
         request.success({});
 
+        expect(global.window.top.jQuery).toHaveBeenCalledWith(modalContent);
         expect(modalHide).toHaveBeenCalledWith('hide');
     });
 
