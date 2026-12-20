@@ -601,7 +601,8 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         // Amount Paid is a plain amount (digits with an optional decimal part). Anything else is refused before
         // anything is posted, and an amount of zero posts no payment.
         $postedAmount = trim((string) ($_POST['form_amount'] ?? ''));
-        if ($postedAmount !== '' && preg_match('/^\d+(\.\d+)?$/', $postedAmount) !== 1) {
+        $amountDigits = str_replace('.', '', $postedAmount, $amountDots);
+        if ($postedAmount !== '' && ($amountDigits === '' || !ctype_digit($amountDigits) || $amountDots > 1)) {
             die(xlt('Amount Paid must be a number, for example 25.00. Nothing was saved.'));
         }
 
