@@ -24,6 +24,7 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\SignalWireClient;
@@ -85,7 +86,7 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         $sent = $this->sentRequests();
         $rest = $this->restClient(new Response(201, [], '{"sid":"FX123","status":"queued"}'), $sent);
 
-        $vendor = $this->vendor(Request::create('https://clinic.example.org/'), [
+        $vendor = $this->vendor('https://clinic.example.org/', [
             'file' => $staged,
             'phone' => '5551234567',
             'email' => '',
@@ -105,10 +106,12 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         );
         $this->assertFileDoesNotExist($staged);
         $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
-        // Cleanup must leave the media SignalWire has yet to fetch.
-        $outbound = array_values(array_diff($this->outboundMediaFiles(), $this->outboundBefore));
-        $this->assertCount(1, $outbound);
-        $this->assertStringEqualsFile($outbound[0], self::CONTENT);
+        // Cleanup must leave the media SignalWire has yet to fetch. The
+        // stubbed crypto left the token as JSON that names this send's file.
+        $token = Json::decode(Request::create($mediaUrl)->query->getString('t'));
+        $this->assertIsArray($token);
+        $this->assertIsString($token['f'] ?? null);
+        $this->assertStringEqualsFile($this->outboundDir() . '/' . $token['f'], self::CONTENT);
     }
 
     public function testFailedSendRemovesTheStagedUploadAndItsPlaintext(): void
@@ -118,7 +121,7 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         $sent = $this->sentRequests();
         $rest = $this->restClient(new Response(500, [], '{"message":"unavailable"}'), $sent);
 
-        $vendor = $this->vendor(Request::create('https://clinic.example.org/'), [
+        $vendor = $this->vendor('https://clinic.example.org/', [
             'file' => $staged,
             'phone' => '5551234567',
             'email' => '',
@@ -136,7 +139,7 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         $staged = $this->stage("plain text, not a PDF\n");
         $plaintextBefore = $this->plaintextTempFiles();
 
-        $vendor = $this->vendor(Request::create('https://clinic.example.org/'), [
+        $vendor = $this->vendor('https://clinic.example.org/', [
             'file' => $staged,
             'phone' => '5551234567',
             'email' => '',
@@ -175,7 +178,7 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         $staged = $this->stage(self::CONTENT);
         $plaintextBefore = $this->plaintextTempFiles();
 
-        $vendor = $this->vendor($uri === '' ? new Request() : Request::create($uri), [
+        $vendor = $this->vendor($uri, [
             'file' => $staged,
             'phone' => $phone,
             'email' => '',
@@ -221,9 +224,10 @@ final class SignalWireSendFaxCleanupTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $request
+     * @param string $uri The request's URL, or '' for a request with no host
+     * @param array<string, string> $params The POSTed send parameters
      */
-    private function vendor(Request $httpRequest, array $request, ?SignalWireRestClient $rest = null): SignalWireClient
+    private function vendor(string $uri, array $params, ?SignalWireRestClient $rest = null): SignalWireClient
     {
         // The constructor loads credentials and dispatches the request, so
         // skip it and set only what sendFax() reads before the SDK call.
@@ -236,15 +240,16 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         // Staged files here are plaintext, so decryption passes bytes through.
         $crypto = $this->createStub(CryptoInterface::class);
         $crypto->method('decryptFromFilesystem')->willReturnArgument(0);
-        // The media URL carries an encrypted token; its value doesn't matter here.
-        $crypto->method('encryptStandard')->willReturn('media-token');
+        // Leave the media token unencrypted, so a test can read the file name in it.
+        $crypto->method('encryptStandard')->willReturnArgument(0);
+
+        $request =$uri === '' ? new Request([], $params) : Request::create($uri, 'POST', $params);
 
         $this->set($vendor, SignalWireClient::class, 'client', $rest ?? $this->createStub(SignalWireRestClient::class));
         $this->set($vendor, SignalWireClient::class, 'crypto', $crypto);
         $this->set($vendor, SignalWireClient::class, 'uploadStaging', new FaxUploadStaging($crypto, new NullLogger()));
-        $this->set($vendor, SignalWireClient::class, 'request', $httpRequest);
         $this->set($vendor, SignalWireClient::class, 'logger', new NullLogger());
-        $this->set($vendor, AppDispatch::class, '_request', $request);
+        $this->set($vendor, AppDispatch::class, 'request', $request);
         return $vendor;
     }
 
@@ -274,8 +279,12 @@ final class SignalWireSendFaxCleanupTest extends TestCase
      */
     private function outboundMediaFiles(): array
     {
-        $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-        $files = glob($siteDir . '/documents/logs_and_misc/fax_outbound/fax_out_*.pdf');
+        $files = glob($this->outboundDir() . '/fax_out_*.pdf');
         return $files === false ? [] : $files;
+    }
+
+    private function outboundDir(): string
+    {
+        return OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/logs_and_misc/fax_outbound';
     }
 }

@@ -19,7 +19,7 @@ use OpenEMR\Common\Layouts\LayoutsUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class LayoutsUtilsListItemTitleTest extends TestCase
+final class LayoutsUtilsListItemTitleTest extends TestCase
 {
     // A list ID of its own per test, so cleanup never touches rows this test did not write.
     private string $listId;

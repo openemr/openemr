@@ -193,7 +193,7 @@ final class FaxViewDocIdTest extends TestCase
         $client->method('authenticate')->willReturn(1);
         $client->credentials = ['phone' => '+12024561414'];
         $client->baseDir = $this->store;
-        (new \ReflectionProperty(RCFaxClient::class, 'request'))->setValue($client, Request::create('/', 'POST', $post));
+        (new \ReflectionProperty(AppDispatch::class, 'request'))->setValue($client, Request::create('/', 'POST', $post));
         (new \ReflectionProperty(RCFaxClient::class, 'platform'))->setValue($client, $platform);
         (new \ReflectionProperty(RCFaxClient::class, 'crypto'))->setValue($client, $this->passThroughCrypto());
         return $client;
@@ -211,7 +211,7 @@ final class FaxViewDocIdTest extends TestCase
             ->onlyMethods(['authenticate'])
             ->getMock();
         $actions->method('authenticate')->willReturn(1);
-        (new \ReflectionProperty(AppDispatch::class, '_request'))->setValue($actions, $request);
+        (new \ReflectionProperty(AppDispatch::class, 'request'))->setValue($actions, Request::create('/', 'POST', $request));
         (new \ReflectionProperty(EtherFaxActions::class, 'baseDir'))->setValue($actions, $this->store);
         (new \ReflectionProperty(EtherFaxActions::class, 'crypto'))->setValue($actions, $this->passThroughCrypto());
         return $actions;

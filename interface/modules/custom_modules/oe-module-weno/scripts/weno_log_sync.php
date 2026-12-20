@@ -65,8 +65,6 @@ function downloadWenoPharmacy(): void
 }
 
 /**
- * Download Weno Prescription log.
- *
  * @throws Exception
  */
 function downloadWenoPrescriptionLog(): void
@@ -108,8 +106,6 @@ function downloadWenoPrescriptionLog(): void
 
 /**
  * Handle download errors.
- *
- * @param string $errorMessage
  */
 function handleDownloadError(string $errorMessage): void
 {

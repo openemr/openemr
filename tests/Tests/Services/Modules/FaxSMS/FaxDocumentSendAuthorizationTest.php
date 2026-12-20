@@ -16,7 +16,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -52,7 +54,7 @@ use RingCentral\SDK\Platform\Platform;
 use RingCentral\SDK\SDK as RingCentralSdk;
 use Symfony\Component\HttpFoundation\Request;
 
-class FaxDocumentSendAuthorizationTest extends TestCase
+final class FaxDocumentSendAuthorizationTest extends TestCase
 {
     private const MODULE_DIR = '/interface/modules/custom_modules/oe-module-faxsms';
 
@@ -220,8 +222,6 @@ class FaxDocumentSendAuthorizationTest extends TestCase
                 ->setValue($vendor, $this->createMock(SignalWireRestClient::class));
             // SignalWire also refuses inside its try, whose finally cleans up uploads.
             $this->initialize($vendor, SignalWireClient::class, 'uploadStaging', FaxUploadStaging::create());
-            // SignalWire builds the media URL from the request host.
-            $this->initialize($vendor, SignalWireClient::class, 'request', Request::create('https://clinic.example.org/'));
         }
         $this->setRequest($vendor, [
             'isDocuments' => '1',
@@ -255,8 +255,6 @@ class FaxDocumentSendAuthorizationTest extends TestCase
         (new ReflectionProperty(SignalWireClient::class, 'client'))
             ->setValue($vendor, $this->createMock(SignalWireRestClient::class));
         $this->initialize($vendor, SignalWireClient::class, 'uploadStaging', FaxUploadStaging::create());
-        // SignalWire builds the media URL from the request host.
-        $this->initialize($vendor, SignalWireClient::class, 'request', Request::create('https://clinic.example.org/'));
         $this->setRequest($vendor, [
             'isDocuments' => '1',
             'docid' => '94810',
@@ -289,8 +287,6 @@ class FaxDocumentSendAuthorizationTest extends TestCase
             (new ReflectionProperty(SignalWireClient::class, 'client'))
                 ->setValue($vendor, $this->createMock(SignalWireRestClient::class));
             $this->initialize($vendor, SignalWireClient::class, 'uploadStaging', FaxUploadStaging::create());
-            // SignalWire builds the media URL from the request host.
-            $this->initialize($vendor, SignalWireClient::class, 'request', Request::create('https://clinic.example.org/'));
         }
         if ($vendor instanceof EtherFaxActions) {
             $this->initialize($vendor, EtherFaxActions::class, 'uploadStaging', FaxUploadStaging::create());
@@ -500,13 +496,7 @@ class FaxDocumentSendAuthorizationTest extends TestCase
      */
     private function setRequest(AppDispatch $vendor, array $request): void
     {
-        // RingCentral reads the POST body from its injected Request; the other
-        // vendors still read AppDispatch's $_REQUEST copy.
-        if ($vendor instanceof RCFaxClient) {
-            $this->initialize($vendor, RCFaxClient::class, 'request', Request::create('/', 'POST', $request));
-            return;
-        }
-        (new ReflectionProperty(AppDispatch::class, '_request'))->setValue($vendor, $request);
+        $this->initialize($vendor, AppDispatch::class, 'request', Request::create('/', 'POST', $request));
     }
 
     /**

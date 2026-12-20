@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class GoalFhirApiTest extends TestCase
+final class GoalFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/Goal';
     private const ABSENT_ID = '11111111-1111-1111-1111-111111111111-SK-1';

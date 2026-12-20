@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Lab Requisition Form
+ * Lab Requisition Form
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -156,8 +156,8 @@ table, th, td {
         <div class="text-center mt-3">
                 <?php
                 /**
-                 *  This is to store the requisition bar code number to use again if the form needs to be printed or viewed again
-                 *  But save it the first time through.
+                 * This is to store the requisition bar code number to use again if the form needs to be printed or viewed again
+                 * But save it the first time through.
                  */
                    $lab_id = $order[0];
                    $storeBar = getBarId($lab_id, $pid);

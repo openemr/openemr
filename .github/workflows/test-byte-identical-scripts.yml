@@ -58,6 +58,7 @@ jobs:
         bats tests/bats/ci-scripts/validate-source-run/
         bats tests/bats/ci-scripts/verify-dockerhub-tag-exists/
         bats tests/bats/ci-scripts/dockerhub-delete-tag/
+        bats tests/bats/ci-scripts/mirror-image-to-ghcr/
         bats tests/bats/ci-scripts/detect-acceptance-mode/
         bats tests/bats/ci-scripts/create-release-tag/
         bats tests/bats/ci-scripts/extract-changelog-section/
@@ -73,3 +74,8 @@ jobs:
         bats tests/bats/ci-scripts/parse-artifact-version/
         bats tests/bats/ci-scripts/legacy-new-files/
         bats tests/bats/ci-scripts/admin-approval/
+        bats tests/bats/ci-scripts/welcome-new-contributors/
+        bats tests/bats/ci-scripts/pr-limit/
+        bats tests/bats/ci-scripts/check-docker-tag-freshness/
+        bats tests/bats/ci-scripts/check-release-image-export-ignore/
+        bats tests/bats/ci-scripts/check-release-image-tarball-parity/

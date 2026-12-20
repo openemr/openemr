@@ -20,9 +20,9 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-class InstallerTest extends TestCase
+final class InstallerTest extends TestCase
 {
-    protected Installer $installer;
+    private Installer $installer;
 
     private function createMockInstaller(array $config = [], array $mockMethods = []): MockObject
     {
@@ -504,7 +504,7 @@ class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$callCount, $mockResult) {
+            ->willReturnCallback(function ($sql) use (&$callCount, $mockResult): MockObject|true {
                 $callCount++;
                 if ($callCount === 1 && str_contains($sql, 'SELECT user FROM mysql.user')) {
                     return $mockResult;
@@ -535,7 +535,7 @@ class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$callCount, $mockResult) {
+            ->willReturnCallback(function ($sql) use (&$callCount, $mockResult): MockObject|true {
                 $callCount++;
                 if ($callCount === 1 && str_contains($sql, 'SELECT user FROM mysql.user')) {
                     return $mockResult;
@@ -622,13 +622,13 @@ class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(2))
             ->method('load_file')
-            ->willReturnCallback(function ($filename, $title) use (&$callCount) {
+            ->willReturnCallback(function ($filename, $title) use (&$callCount): string {
                 $callCount++;
                 if ($callCount === 1) {
                     return "Creating Main Database tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
-                } else {
-                    return "Creating Language Translations tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
                 }
+
+                return "Creating Language Translations tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
             });
 
         $result = $mockInstaller->load_dumpfiles();
@@ -894,13 +894,13 @@ class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(2))
             ->method('load_file')
-            ->willReturnCallback(function ($filename, $title) use (&$callCount) {
+            ->willReturnCallback(function ($filename, $title) use (&$callCount): string|false {
                 $callCount++;
                 if ($callCount === 1) {
                     return "Creating Main Database tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
-                } else {
-                    return false;
                 }
+
+                return false;
             });
 
         $result = $mockInstaller->load_dumpfiles();
@@ -933,7 +933,7 @@ class InstallerTest extends TestCase
         $eofCallCount = 0;
         $mockInstaller->expects($this->exactly(3))
             ->method('atEndOfFile')
-            ->willReturnCallback(function ($resource) use (&$eofCallCount) {
+            ->willReturnCallback(function ($resource) use (&$eofCallCount): bool {
                 $eofCallCount++;
                 return $eofCallCount > 2;
             });
@@ -1115,7 +1115,7 @@ class InstallerTest extends TestCase
         // Mock the three SQL executions for groups, users, and users_secure
         $mockInstaller->expects($this->exactly(3))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount) {
+            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount): bool {
                 $this->assertStringContainsString($expectedSqlCalls[$callCount], $sql);
                 $callCount++;
                 return true;
@@ -1191,7 +1191,7 @@ class InstallerTest extends TestCase
         // First SQL call succeeds, second fails
         $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount) {
+            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount): bool {
                 $this->assertStringContainsString($expectedSqlCalls[$callCount], $sql);
                 $callCount++;
                 return $callCount === 1; // First succeeds, second fails
@@ -1240,7 +1240,7 @@ class InstallerTest extends TestCase
         // First two SQL calls succeed, third fails
         $mockInstaller->expects($this->exactly(3))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount) {
+            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount): bool {
                 $this->assertStringContainsString($expectedSqlCalls[$callCount], $sql);
                 $callCount++;
                 return $callCount <= 2; // First two succeed, third fails
@@ -1330,14 +1330,7 @@ class InstallerTest extends TestCase
 
         // Mock execute_sql to succeed for non-2FA calls, fail for 2FA calls
         $mockInstaller->method('execute_sql')
-            ->willReturnCallback(function ($sql) {
-                // Fail specifically on 2FA insert - return exactly false
-                if (stripos($sql, 'login_mfa_registrations') !== false) {
-                    return false;
-                }
-                // Succeed on all other calls
-                return true;
-            });
+            ->willReturnCallback(fn(string $sql): bool => !str_contains(strtolower($sql), 'login_mfa_registrations'));
 
         $mockInstaller->method('mysqliError')
             ->willReturn('Mock 2FA error');
@@ -1380,7 +1373,7 @@ class InstallerTest extends TestCase
         // Only three SQL executions (no 2FA insert)
         $mockInstaller->expects($this->exactly(3))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount) {
+            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount): bool {
                 $this->assertStringContainsString($expectedSqlCalls[$callCount], $sql);
                 $callCount++;
                 return true;
@@ -1421,7 +1414,7 @@ class InstallerTest extends TestCase
         // Only three SQL executions (no 2FA insert due to empty secret)
         $mockInstaller->expects($this->exactly(3))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount) {
+            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount): bool {
                 $this->assertStringContainsString($expectedSqlCalls[$callCount], $sql);
                 $callCount++;
                 return true;
@@ -1472,7 +1465,7 @@ class InstallerTest extends TestCase
         // Only three SQL executions (no 2FA insert due to missing classes)
         $mockInstaller->expects($this->exactly(3))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount) {
+            ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount): bool {
                 $this->assertStringContainsString($expectedSqlCalls[$callCount], $sql);
                 $callCount++;
                 return true;
@@ -1561,7 +1554,7 @@ class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(4))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult, $mockGroupResult) {
+            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult, $mockGroupResult): MockObject|bool {
                 $callCount++;
                 switch ($callCount) {
                     case 1:
@@ -1633,15 +1626,15 @@ class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult) {
+            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult): MockObject {
                 $callCount++;
                 if ($callCount === 1) {
                     $this->assertStringContainsString("SELECT `mod_id` FROM `modules`", $sql);
                     return $mockModuleResult;
-                } else {
-                    $this->assertStringContainsString("SELECT `section_id` FROM `module_acl_sections`", $sql);
-                    return $mockSectionResult;
                 }
+
+                $this->assertStringContainsString("SELECT `section_id` FROM `module_acl_sections`", $sql);
+                return $mockSectionResult;
             });
 
         // First call returns valid mod_id, second call returns empty section_id
@@ -1669,7 +1662,7 @@ class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(3))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult, $mockGroupResult) {
+            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult, $mockGroupResult): MockObject|false {
                 $callCount++;
                 switch ($callCount) {
                     case 1:
@@ -1712,7 +1705,7 @@ class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(4))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult, $mockGroupResult) {
+            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult, $mockGroupResult): MockObject|false {
                 $callCount++;
                 switch ($callCount) {
                     case 1:
@@ -1767,7 +1760,7 @@ class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(4))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult, $mockGroupResult, $expectedQueries) {
+            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult, $mockGroupResult, $expectedQueries): (MockObject&\mysqli_result)|bool {
                 $callCount++;
                 switch ($callCount) {
                     case 1:
@@ -2108,7 +2101,7 @@ class InstallerTest extends TestCase
 
         $mockInstaller->expects($this->exactly(2))
             ->method('unlinkFile')
-            ->willReturnCallback(function ($file) use ($mockFiles) {
+            ->willReturnCallback(function ($file) use ($mockFiles): bool {
                 $this->assertContains($file, $mockFiles);
                 return true;
             });
@@ -2483,7 +2476,7 @@ class InstallerTest extends TestCase
         $writeCallCount = 0;
         $mockInstaller->expects($this->exactly(7))
             ->method('writeToFile')
-            ->willReturnCallback(function ($h, string $d) use (&$writeCallCount) {
+            ->willReturnCallback(function ($h, string $d) use (&$writeCallCount): false|int {
                 $writeCallCount++;
                 // Fail on calls 3 and 5 to simulate partial write failures
                 return ($writeCallCount === 3 || $writeCallCount === 5) ? false : strlen($d);
@@ -2525,7 +2518,7 @@ class InstallerTest extends TestCase
         $writtenContent = [];
         $mockInstaller->expects($this->exactly(7))
             ->method('writeToFile')
-            ->willReturnCallback(function ($handle, $data) use (&$writtenContent) {
+            ->willReturnCallback(function ($handle, $data) use (&$writtenContent): int {
                 $writtenContent[] = $data;
                 return strlen($data);
             });
@@ -2571,7 +2564,7 @@ class InstallerTest extends TestCase
         $writtenContent = [];
         $mockInstaller->expects($this->exactly(7))
             ->method('writeToFile')
-            ->willReturnCallback(function ($handle, $data) use (&$writtenContent) {
+            ->willReturnCallback(function ($handle, $data) use (&$writtenContent): int {
                 $writtenContent[] = $data;
                 return strlen($data);
             });
@@ -2648,7 +2641,7 @@ class InstallerTest extends TestCase
 
         $writtenContent = [];
         $mockInstaller->method('writeToFile')
-            ->willReturnCallback(function ($handle, $data) use (&$writtenContent) {
+            ->willReturnCallback(function ($handle, $data) use (&$writtenContent): int {
                 $writtenContent[] = $data;
                 return strlen($data);
             });
@@ -2687,7 +2680,7 @@ class InstallerTest extends TestCase
         // in write_configuration_file registers them as full writes.
         $writeCallCount = 0;
         $mockInstaller->method('writeToFile')
-            ->willReturnCallback(function ($h, string $d) use (&$writeCallCount) {
+            ->willReturnCallback(function ($h, string $d) use (&$writeCallCount): false|int {
                 $writeCallCount++;
                 // Fail on calls 2, 4, 6
                 return ($writeCallCount % 2 === 0) ? false : strlen($d);
@@ -2754,7 +2747,7 @@ class InstallerTest extends TestCase
         // Mock add_object_section calls - first one fails (which should stop execution)
         $callCount = 0;
         $mockGacl->method('add_object_section')
-            ->willReturnCallback(function ($name, $identifier) use (&$callCount) {
+            ->willReturnCallback(function ($name, $identifier) use (&$callCount): bool {
                 $callCount++;
                 if ($callCount === 1) {
                     // First call (Accounting) should fail
@@ -2792,14 +2785,14 @@ class InstallerTest extends TestCase
         // Mock add_group to return incremental IDs
         $groupIdCounter = 0;
         $mockGacl->method('add_group')
-            ->willReturnCallback(function () use (&$groupIdCounter) {
+            ->willReturnCallback(function () use (&$groupIdCounter): int {
                 return ++$groupIdCounter;
             });
 
         // Mock add_object - verify the user ARO is created correctly
         $addObjectCalls = [];
         $mockGacl->method('add_object')
-            ->willReturnCallback(function ($section, $name, $identifier, $order, $hidden, $type) use (&$addObjectCalls) {
+            ->willReturnCallback(function ($section, $name, $identifier, $order, $hidden, $type) use (&$addObjectCalls): bool {
                 $addObjectCalls[] = [$section, $name, $identifier, $type];
                 return true;
             });
@@ -2807,7 +2800,7 @@ class InstallerTest extends TestCase
         // Mock add_group_object - verify the user is added to admin group
         $addGroupObjectCalls = [];
         $mockGacl->method('add_group_object')
-            ->willReturnCallback(function ($groupId, $section, $identifier, $type) use (&$addGroupObjectCalls) {
+            ->willReturnCallback(function ($groupId, $section, $identifier, $type) use (&$addGroupObjectCalls): bool {
                 $addGroupObjectCalls[] = [$groupId, $section, $identifier, $type];
                 return true;
             });
@@ -2851,7 +2844,7 @@ class InstallerTest extends TestCase
         // Expect all sections to be created
         $mockGacl->expects($this->exactly(count($expectedSections)))
             ->method('add_object_section')
-            ->willReturnCallback(function ($name, $identifier) use ($expectedSections) {
+            ->willReturnCallback(function ($name, $identifier) use ($expectedSections): bool {
                 static $callCount = 0;
                 $expected = $expectedSections[$callCount];
                 $this->assertEquals($expected[0], $name);
@@ -2892,7 +2885,7 @@ class InstallerTest extends TestCase
         $callCount = 0;
         $mockGacl->expects($this->exactly(count($expectedGroups)))
             ->method('add_group')
-            ->willReturnCallback(function ($identifier, $name, $parent) use ($expectedGroups, &$callCount) {
+            ->willReturnCallback(function ($identifier, $name, $parent) use ($expectedGroups, &$callCount): int {
                 $expected = $expectedGroups[$callCount];
                 $this->assertEquals($expected[0], $identifier);
                 $this->assertEquals($expected[1], $name);
@@ -2931,7 +2924,7 @@ class InstallerTest extends TestCase
             'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
             'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
             'lists' => ['default','state','country','language','ethrace'],
-            'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+            'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
             'sensitivities' => ['normal', 'high'],
             'nationnotes' => ['nn_configure'],
             'camos' => ['administer'],
@@ -2943,7 +2936,7 @@ class InstallerTest extends TestCase
         // Expect add_acl to be called multiple times, we'll verify the first one (admin)
         $mockGacl->expects($this->atLeastOnce())
             ->method('add_acl')
-            ->willReturnCallback(function ($acos, $aros1, $aros2, $axos1, $axos2, $enabled, $enabled2, $access, $note) use ($expectedAdminAcos) {
+            ->willReturnCallback(function ($acos, $aros1, $aros2, $axos1, $axos2, $enabled, $enabled2, $access, $note) use ($expectedAdminAcos): bool {
                 static $firstCall = true;
                 if ($firstCall) {
                     // Verify the first ACL call is for administrators
@@ -2973,7 +2966,7 @@ class InstallerTest extends TestCase
         $mockGacl->method('add_object')->willReturn(true);
         $mockGacl->method('add_group_object')->willReturn(true);
         $groupId = 0;
-        $mockGacl->method('add_group')->willReturnCallback(function () use (&$groupId) {
+        $mockGacl->method('add_group')->willReturnCallback(function () use (&$groupId): int {
             return ++$groupId;
         });
 
@@ -2982,7 +2975,7 @@ class InstallerTest extends TestCase
         $grants = [];
         $clinicianWriteAcos = [];
         $mockGacl->method('add_acl')
-            ->willReturnCallback(function (array $acos, ?array $aros, array $aroGroups, ?array $axos, ?array $axoGroups, int $allow, int $enabled, string $returnValue, string $note) use (&$grants, &$clinicianWriteAcos) {
+            ->willReturnCallback(function (array $acos, ?array $aros, array $aroGroups, ?array $axos, ?array $axoGroups, int $allow, int $enabled, string $returnValue, string $note) use (&$grants, &$clinicianWriteAcos): bool {
                 $grants[] = serialize([$aroGroups, $returnValue]);
                 if ($note === 'Things that clinicians can read and modify') {
                     $clinicianWriteAcos = $acos;
@@ -2998,7 +2991,7 @@ class InstallerTest extends TestCase
             'admin' => ['drugs'],
             'camos' => ['administer'],
             'encounters' => ['auth', 'coding', 'notes'],
-            'patients' => ['appt', 'med'],
+            'patients' => ['appt', 'med', 'flags'],
             'groups' => ['gcalendar', 'glog'],
         ], $clinicianWriteAcos);
     }
@@ -3038,7 +3031,7 @@ class InstallerTest extends TestCase
         // Track calls to add_object to ensure all expected objects are created
         $addObjectCalls = [];
         $mockGacl->method('add_object')
-            ->willReturnCallback(function ($section, $name, $identifier, $order, $hidden, $type) use (&$addObjectCalls) {
+            ->willReturnCallback(function ($section, $name, $identifier, $order, $hidden, $type) use (&$addObjectCalls): bool {
                 $addObjectCalls[] = [$section, $identifier, $type];
                 return true;
             });
@@ -3192,7 +3185,7 @@ class InstallerTest extends TestCase
 
         $mockInstaller->expects($this->once())
             ->method('user_database_connection')
-            ->willReturnCallback(function () use ($mockInstaller, $mockMysqli) {
+            ->willReturnCallback(function () use ($mockInstaller, $mockMysqli): bool {
                 $mockInstaller->dbh = $mockMysqli;
                 return true;
             });
@@ -3477,12 +3470,12 @@ class InstallerTest extends TestCase
         // setCurrentTheme calls getCurrentTheme first to get current theme
         $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use ($mockResult) {
+            ->willReturnCallback(function ($sql) use ($mockResult): MockObject|true {
                 if (str_contains($sql, 'SELECT')) {
                     return $mockResult;
-                } else {
-                    return true;
                 }
+
+                return true;
             });
 
         $mockInstaller->expects($this->once())
@@ -3509,12 +3502,12 @@ class InstallerTest extends TestCase
         // Should call getCurrentTheme when new_theme is empty
         $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use ($mockResult) {
+            ->willReturnCallback(function ($sql) use ($mockResult): MockObject|true {
                 if (str_contains($sql, 'SELECT')) {
                     return $mockResult;
-                } else {
-                    return true;
                 }
+
+                return true;
             });
 
         $mockInstaller->expects($this->once())
@@ -3686,7 +3679,7 @@ class InstallerTest extends TestCase
         $eofCallCount = 0;
         $mockInstaller->expects($this->exactly(4))
             ->method('atEndOfFile')
-            ->willReturnCallback(function ($resource) use (&$eofCallCount) {
+            ->willReturnCallback(function ($resource) use (&$eofCallCount): bool {
                 $eofCallCount++;
                 return $eofCallCount > 3;
             });
@@ -3706,7 +3699,7 @@ class InstallerTest extends TestCase
         $executedSql = [];
         $mockInstaller->expects($this->exactly(5))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$executedSql) {
+            ->willReturnCallback(function ($sql) use (&$executedSql): bool {
                 $executedSql[] = $sql;
                 return true;
             });
@@ -3769,7 +3762,7 @@ class InstallerTest extends TestCase
         $eofCallCount = 0;
         $mockInstaller->expects($this->exactly(3))
             ->method('atEndOfFile')
-            ->willReturnCallback(function ($resource) use (&$eofCallCount) {
+            ->willReturnCallback(function ($resource) use (&$eofCallCount): bool {
                 $eofCallCount++;
                 return $eofCallCount > 2;
             });
@@ -3785,7 +3778,7 @@ class InstallerTest extends TestCase
         $executedSql = [];
         $mockInstaller->expects($this->exactly(5))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$executedSql) {
+            ->willReturnCallback(function ($sql) use (&$executedSql): bool {
                 $executedSql[] = $sql;
                 return true;
             });

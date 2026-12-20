@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Controller;
 
 use Composer\Autoload\ClassLoader;
+use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\SignalWireClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -73,7 +74,7 @@ final class SignalWireMediaBaseUrlTest extends TestCase
         // The constructor loads credentials from the database and dispatches
         // the request, so build the client without it and set only the request.
         $client = (new ReflectionClass(SignalWireClient::class))->newInstanceWithoutConstructor();
-        (new ReflectionProperty(SignalWireClient::class, 'request'))->setValue($client, $request);
+        (new ReflectionProperty(AppDispatch::class, 'request'))->setValue($client, $request);
         return $client;
     }
 }

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ProcedureRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -28,6 +26,7 @@ class ProcedureRestController
 
     /**
      * Fetches a single procedure resource by id.
+     *
      * @param $uuid- The procedure uuid identifier in string format.
      */
     #[OA\Get(

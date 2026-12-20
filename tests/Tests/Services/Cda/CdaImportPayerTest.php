@@ -37,7 +37,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class CdaImportPayerTest extends TestCase
+final class CdaImportPayerTest extends TestCase
 {
     // A synthetic patient, and the Source of Payment Typology code 9999 (Unavailable / Unknown),
     // which no insurance company in a test database carries. Every row made here is removed.

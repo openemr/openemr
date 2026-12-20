@@ -40,25 +40,6 @@ class FhirProcedureService extends FhirServiceBase implements IResourceUSCIGProf
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @deprecated use EventStatusEnum::COMPLETED.
-     */
-    const FHIR_PROCEDURE_STATUS_COMPLETED = EventStatusEnum::COMPLETED->value;
-    /**
-     * @deprecated use EventStatusEnum::IN_PROGRESS.
-     */
-    const FHIR_PROCEDURE_STATUS_IN_PROGRESS = EventStatusEnum::IN_PROGRESS->value;
-
-    /**
-     * @deprecated use EventStatusEnum::STOPPED.
-     */
-    const FHIR_PROCEDURE_STATUS_STOPPED = EventStatusEnum::STOPPED->value;
-
-    /**
-     * @deprecated use EventStatusEnum::UNKNOWN.
-     */
-    const FHIR_PROCEDURE_STATUS_UNKNOWN = EventStatusEnum::UNKNOWN->value;
-
     const PROCEDURE_STATUS_COMPLETED = EventStatusEnum::COMPLETED->value;
     const PROCEDURE_STATUS_PENDING = "pending";
     const PROCEDURE_STATUS_CANCELLED = "cancelled";
@@ -124,6 +105,7 @@ class FhirProcedureService extends FhirServiceBase implements IResourceUSCIGProf
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

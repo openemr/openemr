@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class DuplicatePatientColumnTest extends TestCase
+final class DuplicatePatientColumnTest extends TestCase
 {
     private const HIGHLIGHT = 17;
 

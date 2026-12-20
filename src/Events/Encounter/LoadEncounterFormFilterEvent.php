@@ -27,8 +27,6 @@ class LoadEncounterFormFilterEvent extends Event
 
     /**
      * @param mixed $formname
-     * @param string $dir
-     * @param string $pageName
      */
     public function __construct(string $formname, private string $dir, private string $pageName)
     {
@@ -43,25 +41,16 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->formName;
     }
 
-    /**
-     * @return string
-     */
     public function getPageName(): string
     {
         return $this->pageName;
     }
 
-    /**
-     * @return int|null
-     */
     public function getPid(): ?int
     {
         return $this->pid;
     }
 
-    /**
-     * @param int|null $pid
-     */
     public function setPid(?int $pid): void
     {
         $this->pid = $pid;
@@ -72,17 +61,11 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->dir;
     }
 
-    /**
-     * @return int|null
-     */
     public function getEncounter(): ?int
     {
         return $this->encounter;
     }
 
-    /**
-     * @param int|null $encounter
-     */
     public function setEncounter(?int $encounter): void
     {
         $this->encounter = $encounter;
@@ -90,6 +73,7 @@ class LoadEncounterFormFilterEvent extends Event
 
     /**
      * Will die if form name is invalid characters
+     *
      * @param mixed $formName
      */
     public function setFormName(string $formName): void
@@ -121,7 +105,7 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->dir . $this->pageName;
     }
 
-    private function validatePath($path)
+    private function validatePath(string $path): void
     {
         $path = realpath($path);
         if ($path === false) {
@@ -131,7 +115,7 @@ class LoadEncounterFormFilterEvent extends Event
         $projectDir = OEGlobalsBag::getInstance()->getKernel()->getProjectDir();
         $inModules = str_starts_with($path, $projectDir . '/interface/modules/');
         $inForms = str_starts_with($path, $projectDir . '/interface/forms/');
-        if (!($inModules || $inForms)) {
+        if (!$inModules && !$inForms) {
             throw new \InvalidArgumentException('Invalid path');
         }
     }

@@ -238,8 +238,6 @@ trait FhirDocumentReferenceTrait {
     }
 
     /**
-     * @param $dataRecord
-     * @param $encode
      * @return FHIRDocumentReference|string
      * @throws \JsonException
      */
@@ -248,14 +246,12 @@ trait FhirDocumentReferenceTrait {
         $resource = $this->parseOpenEMRRecordIntoFHIRDocumentReference($dataRecord);
         if ($encode) {
             return $this->encodeResource($resource);
-        } else {
-            return $resource;
         }
+
+        return $resource;
     }
 
     /**
-     * @param FHIRDocumentReference $resource
-     * @return string
      * @throws \JsonException
      */
     protected function encodeResource(FHIRDocumentReference $resource): string
@@ -278,8 +274,8 @@ trait FhirDocumentReferenceTrait {
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $author);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 }

@@ -123,12 +123,12 @@ class X125010837I
             "*" . $claim->x12gsisa03() .
             "*" . $claim->x12gsisa04() .
             "*" . $claim->x12gsisa05() .
-            "*" . $claim->x12_sender_id() .
+            "*" . str_pad($claim->x12_sender_id(), 15) .
             "*" . $claim->x12gsisa07() .
-            "*" . $claim->x12gsreceiverid() .
+            "*" . str_pad($claim->x12gsreceiverid(), 15) .
             // date of transmission "*030911" .
             "*" . date('Ymd', $today) .
-            //Time of transmission "*1630" .
+            // Time of transmission "*1630" .
             "*" . date('Hi', $today) .
             "*" . "^" .
             "*" . "00501" .
@@ -166,7 +166,7 @@ class X125010837I
             "~\n";
 
         ++$edicount;
-        //Field length is limited to 35. See nucc dataset page 63 www.nucc.org
+        // Field length is limited to 35. See nucc dataset page 63 www.nucc.org
         $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
         if ($billingFacilityName == '') {
             $log .= "*** billing facility name in 1000A loop is empty\n";
@@ -218,7 +218,7 @@ class X125010837I
         // Situational PRV segment (for provider taxonomy code) omitted here.
         // Situational CUR segment (foreign currency information) omitted here.
         ++$edicount;
-        //Field length is limited to 35. See nucc dataset page 63 www.nucc.org
+        // Field length is limited to 35. See nucc dataset page 63 www.nucc.org
         $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
         $out .= "NM1" .       // Loop 2010AA Billing Provider stays in the 837I
             "*" . "85" .
@@ -294,7 +294,7 @@ class X125010837I
         }
         ++$edicount;
 
-        //SBR01 is either a P or S    SBR02 for care is always 18 "patient"  SBR09 is always MA
+        // SBR01 is either a P or S    SBR02 for care is always 18 "patient"  SBR09 is always MA
         $out .= "SBR" .       // Subscriber Information
             "*" . $claim->payerSequence() .
             "*" . ($claim->isSelfOfInsured() ? '18' : '') .
@@ -846,7 +846,7 @@ class X125010837I
         } else {
             // This loop can only get skipped if we are generating a 5010 claim
             if (!($claim->providerNPIValid())) {
-                //If the loop was skipped because the provider NPI was invalid, generate a warning for the log.
+                // If the loop was skipped because the provider NPI was invalid, generate a warning for the log.
                 $log .= "*** Skipping 2310B because " . $claim->providerLastName() . "," . $claim->providerFirstName() . " has invalid NPI.\n";
             }
             /*
@@ -1091,7 +1091,7 @@ class X125010837I
             ++$edicount;
 
             // Revenue code from form
-            $tmp = $ub04id[$os]; //$revcode[$prockey][revenue_code];
+            $tmp = $ub04id[$os]; // $revcode[$prockey][revenue_code];
             if (empty($tmp)) {
                 $log .= "*** Error: Missing Revenue Code for " . $claim->cptKey($prockey) . "!\n";
             }
@@ -1119,7 +1119,7 @@ class X125010837I
             ++$edicount;
 
             $out .= "DTP" . // Date of Service. Needs to be when service performed.
-                "*" . "472" . "*" . "D8" . "*" . $ub04id[$dosos] . "~\n"; //$claim->serviceDate()
+                "*" . "472" . "*" . "D8" . "*" . $ub04id[$dosos] . "~\n"; // $claim->serviceDate()
 
             // The REF segments of loop 2400 come before its NTE.
             $lineItemControlNumber = $claim->lineItemControlNumber($prockey);

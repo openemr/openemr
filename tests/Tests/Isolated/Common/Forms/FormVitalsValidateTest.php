@@ -21,7 +21,7 @@ use OpenEMR\Common\Forms\VitalsFieldRanges;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FormVitalsValidateTest extends TestCase
+final class FormVitalsValidateTest extends TestCase
 {
     protected function setUp(): void
     {

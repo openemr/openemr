@@ -41,9 +41,9 @@ assets:
   i18next:
     basePath: '%assets_static_relative%/i18next/dist/umd/'
     script: i18next.min.js
-  i18next-xhr-backend:
-    basePath: '%assets_static_relative%/i18next-xhr-backend/dist/umd/'
-    script: i18nextXHRBackend.min.js
+  i18next-http-backend:
+    basePath: '%assets_static_relative%/i18next-http-backend/'
+    script: i18nextHttpBackend.min.js
   i18next-browser-languagedetector:
     basePath: '%assets_static_relative%/i18next-browser-languagedetector/dist/umd/'
     script: i18nextBrowserLanguageDetector.min.js
@@ -143,9 +143,32 @@ assets:
   report-helper:
     basePath: '%webroot%/library/js/'
     script: report_helper.js
+  collections-report:
+    basePath: '%webroot%/public/js/'
+    script:
+    - src: collections_report.js
+      type: module
+  usergroup-admin-dialogs:
+    # async, so it runs while the user list is still loading instead of after it.
+    basePath: '%webroot%/public/js/'
+    script:
+    - src: usergroup_admin_dialogs.js
+      type: module
+      async: async
   opener:
     basePath: '%webroot%/interface/main/tabs/js/'
     script: include_opener.js
+  multi-sorted-list-widget:
+    basePath: '%webroot%/public/js/'
+    script:
+    - src: multi-sorted-list-widget.js
+      type: module
+  tab-scroll:
+    # Keeps each tab's scroll position while another tab is shown (the tabbed shell only).
+    basePath: '%webroot%/public/js/tabs/'
+    script:
+    - src: tab-scroll-init.js
+      type: module
   topdialog:
     basePath: '%webroot%/library/'
     script: topdialog.js

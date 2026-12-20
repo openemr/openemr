@@ -31,13 +31,16 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\PaymentProcessing\Recorder;
 use PHPUnit\Framework\TestCase;
 
-class ClaimPostingTest extends TestCase
+final class ClaimPostingTest extends TestCase
 {
     /** Synthetic ids, clear of the demo data. */
     private const PID = 99990041;
     private const ENC = 99990141;
     private const PRIMARY = '99990341';
     private const SECONDARY = '99990342';
+    /** Another patient, whose charge a payer's line control number can name. */
+    private const OTHER_PID = 99990047;
+    private const OTHER_CHARGE = 999900470;
     private const DOS = '2026-09-15';
     private const CHECK = 'POSTCHK1';
     private const CHECK_DATE = '20261020';
@@ -147,6 +150,85 @@ class ClaimPostingTest extends TestCase
         $refused = $result->lines[2];
         $this->assertInstanceOf(ReportDetail::class, $refused);
         $this->assertSame('ANNE POSTING', $refused->patientName, "The patient's name from the ERA");
+    }
+
+    public function testAClaimIdWithoutASeparatorThatFitsTwoPatientsPostsNothing(): void
+    {
+        // "99990213" is patient 999902 encounter 13 and patient 9999021 encounter 3, both Anne Posting.
+        foreach ([[999902, 13], [9999021, 3]] as [$pid, $encounter]) {
+            QueryUtils::sqlStatementThrowException(
+                "INSERT INTO patient_data (pid, uuid, fname, lname, `date`) VALUES (?, ?, 'Anne', 'Posting', NOW())",
+                [$pid, random_bytes(16)]
+            );
+            QueryUtils::sqlInsert(
+                "INSERT INTO form_encounter (pid, encounter, date) VALUES (?, ?, '2026-09-15 00:00:00')",
+                [$pid, $encounter]
+            );
+        }
+
+        try {
+            $result = $this->post($this->claim([$this->paidLine()], ourClaimId: '99990213'));
+        } finally {
+            foreach ([999902, 9999021] as $pid) {
+                QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [$pid]);
+                QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid = ?', [$pid]);
+            }
+        }
+
+        $this->assertSame([ClaimIssue::ClaimNotFound, ClaimIssue::ClaimIdAmbiguous], $result->issues);
+        $this->assertSame(0, $result->pid);
+        $this->assertSame(0.0, $result->paymentsPosted);
+        $this->assertContains(
+            "Error: The following claim's ID has no separator and fits more than one patient; it was not posted",
+            $this->report($result)
+        );
+        $this->assertNotContains('Error: The following claim is not in our database', $this->report($result));
+    }
+
+    public function testLineControlNumbersOfAnotherPatientsChargePostNothing(): void
+    {
+        // The claim id names this test's claim; the payer's REF*6R is a charge of another patient.
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO billing (id, date, code_type, code, pid, provider_id, user, groupname, authorized, "
+            . "encounter, code_text, billed, activity, fee, units, modifier) "
+            . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, 7, 'test', 1, 1, 100.00, 1, '')",
+            [self::OTHER_CHARGE, self::OTHER_PID]
+        );
+        $line = new ServiceLine('99213', '', 100.00, 70.0, 80.0, null, [new Adjustment('CO', '45', 30.00)], (string) self::OTHER_CHARGE);
+
+        // Paid as primary and as secondary, denied, and reversed: no status writes for the claim.
+        foreach (['1', '2', '4', '22'] as $status) {
+            $result = $this->post($this->claim([$line], status: $status));
+
+            $this->assertContains(ClaimIssue::LineControlMismatch, $result->issues, 'status ' . $status);
+            $this->assertNotContains(ClaimIssue::ClaimNotFound, $result->issues);
+            $this->assertSame(0, $result->pid);
+            $this->assertSame([], $this->activity());
+            $this->assertSame('0', self::text($this->row('SELECT COUNT(*) AS n FROM claims WHERE patient_id = ? AND encounter_id = ?')[0] ?? null));
+            $this->assertSame(0, $this->closedLevel(), 'the insurance level is left as it was');
+            $this->assertContains(
+                "Error: The following claim's line control numbers belong to another patient or visit; it was not posted",
+                $this->report($result)
+            );
+        }
+    }
+
+    public function testLineControlNumbersOfTheClaimsOwnChargesPost(): void
+    {
+        // Above 999, so the number counts (a low one is taken for the claim's line counter).
+        $own = self::OTHER_CHARGE + 1;
+        QueryUtils::sqlStatementThrowException('UPDATE billing SET id = ? WHERE pid = ? AND encounter = ?', [$own, self::PID, self::ENC]);
+        $line = new ServiceLine('99213', '', 100.00, 70.0, 80.0, null, [
+            new Adjustment('PR', '2', 10.00),
+            new Adjustment('CO', '45', 20.00),
+        ], (string) $own);
+
+        // A number that is no charge here (the payer's own) decides nothing.
+        $result = $this->post($this->claim([$line, new ServiceLine('99213', '', 0.0, 0.0, null, null, [], '999999999999')]));
+
+        $this->assertNotContains(ClaimIssue::LineControlMismatch, $result->issues);
+        $this->assertSame(self::PID, $result->pid);
+        $this->assertSame(70.0, $result->paymentsPosted);
     }
 
     public function testADenialIsRecordedOnTheClaimAndNotPosted(): void
@@ -485,6 +567,7 @@ class ClaimPostingTest extends TestCase
         QueryUtils::sqlStatementThrowException("DELETE FROM ar_session WHERE reference = ?", ['ePay - ' . self::CHECK]);
         QueryUtils::sqlStatementThrowException('DELETE FROM claims WHERE patient_id = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid = ?', [self::PID]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid = ?', [self::OTHER_PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM insurance_data WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid = ?', [self::PID]);

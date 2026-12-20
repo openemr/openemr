@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('core')]
-class ServiceManagerControllerLocatorIsolatedTest extends TestCase
+final class ServiceManagerControllerLocatorIsolatedTest extends TestCase
 {
     private const CANARY = \Application\Controller\IndexController::class;
 

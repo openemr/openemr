@@ -1293,19 +1293,21 @@ phpunit() {
 
 ##
 # Run the tests, enabling coverage if set.
-# API and E2E tests use ci/auto_prepend.php for coverage collection.
+# API, E2E, and WebUi tests use ci/auto_prepend.php for coverage collection.
 # Other tests use PHPUnit's native coverage collection.
 build_test() {
     local testsuite=$1
     local -a args=( --testsuite "${testsuite}" )
+    local -A test_dirs=( [api]=tests/Tests/Api [webui]=tests/Tests/WebUi )
     shift
     case "${testsuite}" in
-        api) # API tests collect server-side coverage via auto_prepend.php.
+        api|webui)
+             # These suites collect server-side coverage via auto_prepend.php.
              # Also collect test file coverage to verify tests actually ran.
              if [[ ${ENABLE_COVERAGE:-false} = true ]]; then
                  args+=(
-                     --coverage-clover coverage.api-tests.clover.xml
-                     --coverage-filter tests/Tests/Api
+                     --coverage-clover "coverage.${testsuite}-tests.clover.xml"
+                     --coverage-filter "${test_dirs[${testsuite}]}"
                      --coverage-text
                  )
              fi

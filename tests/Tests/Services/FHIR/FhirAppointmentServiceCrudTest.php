@@ -15,8 +15,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Appointment Service CRUD Tests
- *
  * @package   OpenEMR
  * @link      http://www.open-emr.org
  * @author    Chris Dickman <chrisd@opencoreemr.com>
@@ -25,7 +23,7 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirAppointmentServiceCrudTest extends TestCase
+final class FhirAppointmentServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FacilityFixtureManager $facilityFixtureManager;

@@ -2,6 +2,7 @@
 
 /**
  * MedicationPatientIssueService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -66,7 +67,7 @@ class MedicationPatientIssueService extends BaseService
         QueryUtils::sqlStatementThrowException($sql, $update['bind']);
     }
 
-    private function populateListOptionValues(&$dataRecord)
+    private function populateListOptionValues(&$dataRecord): void
     {
         $listService = new ListService();
         // we save off the title information because administrators can change list option values and we need a historical record.

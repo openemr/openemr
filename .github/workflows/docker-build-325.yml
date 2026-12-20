@@ -1,0 +1,50 @@
+name: Flex 3.25 Dockers Build
+
+# This workflow builds the OpenEMR Flex Docker images with Alpine 3.25 and PHP versions 8.4 and 8.5.
+# And in this configuration will create following dockers (and tags):
+#    PHP 8.4: openemr/openemr:flex-3.25-php-8.4
+#    PHP 8.5: openemr/openemr:flex-3.25-php-8.5, openemr/openemr:flex-3.25, openemr/openemr:flex
+#
+# php_versions is a JSON array of PHP versions to build.
+# php_versions follows the release branches, not master's composer.json: release
+# branches still pin these images, so keep a version here after master drops it
+# (see docs/maintainer-playbook/php-version-support.md). 3.25 is a brand-new
+# Alpine line so no rel-* branch has ever pinned flex-3.25-php-8.3; this
+# workflow therefore builds only the PHP versions master currently supports.
+#
+# The php_default will determine the default PHP version (ie. above tag without a php version).
+#
+# The is_default_flex environment variable is used to determine if this is the default flex image.
+#
+# THIS ALPINE 3.25 VERSION IS TAGGED AS openemr/openemr:flex (THE DEFAULT FLEX IMAGE SINCE is_default_flex IS TRUE)
+# (ENSURE TO MAKE THIS (is_default_flex) FALSE WHEN A NEW ALPINE VERSION TAKES OVER AS THE DEFAULT!)
+
+on:
+  workflow_dispatch:
+  schedule:
+  - cron: '0 2 * * *'   # run at 2 AM UTC
+
+# Run one at a time, so an overlapping scheduled and manual run can't leave
+# GHCR on an older image than Docker Hub: each run pushes and then mirrors
+# the same tags. queue: max keeps every waiting run instead of replacing it.
+concurrency:
+  group: ${{ github.workflow }}
+  queue: max
+
+jobs:
+  build:
+    # packages: write and id-token: write let docker-build-flex-core.yml
+    # mirror the images to GHCR, ECR Public, and Quay.io.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/docker-build-flex-core.yml
+    with:
+      is_default_flex: true
+      alpine_version: "3.25"
+      php_versions: '["8.4", "8.5"]'
+      php_default: "8.5"
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

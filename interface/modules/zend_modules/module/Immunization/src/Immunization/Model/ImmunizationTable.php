@@ -17,9 +17,6 @@ use OpenEMR\Common\Database\QueryUtils;
 class ImmunizationTable
 {
     /**
-     * function codeslist()
-     * Codes List
-     *
      * @return list<array<string, mixed>>
      */
     public function codeslist()
@@ -29,8 +26,6 @@ class ImmunizationTable
     }
 
     /**
-     * function immunized patient details
-     *
      * @param array $form_data
      * @param bool|null $getCount
      * @return int|list<array<string, mixed>>
@@ -180,8 +175,6 @@ class ImmunizationTable
     }
 
     /**
-     * function getImmunizationObservationResultsData function to get immunization observation data
-     *
      * @param int $pid
      * @param int $id
      * @return list<array<string, mixed>>

@@ -2,6 +2,7 @@
 
 /**
  * HttpRestRequestCaseSensitivityTest tests case-sensitive endpoint checking
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    GitHub Copilot AI-generated code
@@ -9,12 +10,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Unit\Common\Http;
 
 use OpenEMR\Common\Http\HttpRestRequest;
 use PHPUnit\Framework\TestCase;
 
-class HttpRestRequestCaseSensitivityTest extends TestCase
+final class HttpRestRequestCaseSensitivityTest extends TestCase
 {
     /**
      * Test that /fhir/ endpoint check is case-sensitive

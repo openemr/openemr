@@ -33,27 +33,22 @@ class ModuleManagerListener extends AbstractModuleActionListener
     }
 
     /**
-     * @param        $methodName
-     * @param        $modId
-     * @param string $currentActionStatus
      * @return string On method success a $currentAction status should be returned or error string.
      */
     public function moduleManagerAction($methodName, $modId, string $currentActionStatus = 'Success'): string
     {
         if (method_exists(self::class, $methodName)) {
             return self::$methodName($modId, $currentActionStatus);
-        } else {
-            // no reason to report action method is missing.
-            return $currentActionStatus;
         }
+
+        // no reason to report action method is missing.
+        return $currentActionStatus;
     }
 
     /**
      * Required method to return namespace
      * If namespace isn't provided return empty
      * and register namespace at top of this script..
-     *
-     * @return string
      */
     public static function getModuleNamespace(): string
     {
@@ -64,19 +59,12 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * Required method to return this class object
      * so it will be instantiated in Laminas Manager.
-     *
-     * @return ModuleManagerListener
      */
     public static function initListenerSelf(): ModuleManagerListener
     {
         return new self();
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function install($modId, $currentActionStatus): mixed
     {
         /* setting the active ui flag here will allow the config button to show
@@ -104,11 +92,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function help_requested($modId, $currentActionStatus): mixed
     {
         // must call a script that implements a dialog to show help.
@@ -119,21 +102,11 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function preenable($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function enable($modId, $currentActionStatus): mixed
     {
         self::setModuleState($modId, '1', '0');
@@ -156,11 +129,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function disable($modId, $currentActionStatus): mixed
     {
         // allow config button to show before enable.
@@ -168,31 +136,16 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function unregister($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function install_sql($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function upgrade_sql($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
@@ -201,9 +154,7 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * Grab all Module setup or columns values.
      *
-     * @param        $modId
      * @param string $col
-     * @return array
      */
     public function getModuleRegistry($modId, $col = '*'): array
     {
@@ -217,13 +168,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $registry;
     }
 
-    /**
-     * @param      $flag
-     * @param      $serviceArray
-     * @param bool $reset
-     * @param bool $removeTask
-     * @return void
-     */
     private static function setTaskState($flag, $serviceArray, bool $reset = false, bool $removeTask = false): void
     {
     }
@@ -232,7 +176,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
      * @param $modId   int|string module id or directory name
      * @param $flag    int|string 1 or 0 to activate or deactivate module.
      * @param $flag_ui int|string custom flag to activate or deactivate Manager UI button states.
-     * @return array|bool|null
      */
     private static function setModuleState(int|string $modId, int|string $flag, int|string $flag_ui): array|bool|null
     {

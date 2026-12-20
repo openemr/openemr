@@ -60,9 +60,14 @@ if [[ ! -f /etc/php-xdebug-configured ]]; then
         echo "; Use DBGp protocol (standard debugging protocol)"
         echo "xdebug.remote_handler=dbgp"
         echo ""
-        echo "; Log file for XDebug messages and errors"
-        echo "xdebug.log=/tmp/xdebug.log"
-        echo ""
+        # Note: deliberately omitting xdebug.log. Alpine 3.25's
+        # php85-pecl-xdebug 3.5.3 SIGILLs on PHP startup whenever
+        # xdebug.log is set to any non-empty value (reproducible with
+        # just `zend_extension=xdebug.so` + `xdebug.log=<path>`). With
+        # xdebug.log unset, xdebug writes its diagnostics to stderr,
+        # which mod_php tees into /var/log/apache2/error.log. The
+        # `openemr-cmd xl` / devtools `xdebug-log` command reads from
+        # there. Revisit when Alpine ships a repack.
         echo "; Automatically discover the client host (useful for Docker)"
         echo "xdebug.discover_client_host=1"
         echo ""
@@ -102,16 +107,5 @@ if [[ ! -f /etc/php-xdebug-configured ]]; then
     touch /etc/php-xdebug-configured
     echo "XDebug installed and configured"
 fi
-
-# ============================================================================
-# ENSURE XDEBUG LOG FILE EXISTS
-# ============================================================================
-# Create XDebug log file if it doesn't exist and set appropriate permissions.
-# This prevents 'Xdebug: [Log Files] File could not be opened' error messages.
-# Note: /tmp may be cleared between container restarts, so this runs every time.
-if [[ ! -f /tmp/xdebug.log ]]; then
-    touch /tmp/xdebug.log
-fi
-chmod 666 /tmp/xdebug.log
 
 echo "XDebug configuration completed"

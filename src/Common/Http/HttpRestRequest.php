@@ -2,6 +2,7 @@
 
 /**
  * HttpRestRequest represents the current OpenEMR api request
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -17,7 +18,6 @@ use Http\Message\Encoding\GzipDecodeStream;
 use InvalidArgumentException;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ResourceScopeEntityList;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
-use OpenEMR\Common\Auth\OpenIDConnect\Validators\ScopeValidatorFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UriInterface;
@@ -30,12 +30,14 @@ class HttpRestRequest extends Request implements Stringable
 {
     /**
      * The Resource that is being requested in this http rest call.
+     *
      * @var string|null
      */
     private ?string $resource = null;
 
     /**
      * The FHIR operation that this request represents.  FHIR operations are prefixed with a $ ie $export
+     *
      * @var string|null
      */
     private ?string $operation = null;
@@ -47,6 +49,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * The binary string of the request user uuid
+     *
      * @var string|null
      */
     private ?string $requestUserUUID = null;
@@ -107,6 +110,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * The kind of REST api request this object represents
+     *
      * @var string|null
      */
     private ?string $apiType = null;
@@ -167,6 +171,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Returns the raw request body if this is a POST or PUT request
+     *
      * @return false|null|string|resource
      */
     public function getRequestBody(): mixed
@@ -214,6 +219,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Return an array of HTTP request headers
+     *
      * @return array|string[][]
      */
     public function getHeaders(): array
@@ -223,6 +229,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Retrieve the value of the passed in request's HTTP header.  Returns an empty array if the header is not found
+     *
      * @param $headerName string the name of the header value to retrieve.
      * @return string[]
      */
@@ -233,6 +240,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Checks if the current HTTP request has the passed in header
+     *
      * @param string $headerName The name of the header to check
      * @return bool true if the header exists, false otherwise.
      */
@@ -241,30 +249,11 @@ class HttpRestRequest extends Request implements Stringable
         return $this->headers->has($headerName);
     }
 
-    /**
-     * Return the Request URI (matches the $_SERVER['REQUEST_URI'])
-     * changing the request uri, resets all of the populated methods that derive from the URI as we can't determine
-     * what they are, these have to be manually reset
-     * @param string $requestURI
-     * @deprecated
-     */
-    public function setRequestURI(string $requestURI): void
-    {
-        $this->resource = null;
-        $this->requestUri = $requestURI;
-    }
-
-    /**
-     * @return string|null
-     */
     public function getResource(): ?string
     {
         return $this->resource;
     }
 
-    /**
-     * @param string|null $resource
-     */
     public function setResource(?string $resource): void
     {
         $this->resource = $resource;
@@ -273,7 +262,6 @@ class HttpRestRequest extends Request implements Stringable
     /**
      * Returns the operation name for this request if this request represents a FHIR operation.
      * Operations are prefixed with a $
-     * @return string|null
      */
     public function getOperation(): ?string
     {
@@ -283,6 +271,7 @@ class HttpRestRequest extends Request implements Stringable
     /**
      * Sets the operation name for this request if this request represents a FHIR operation.
      * Operations are prefixed with a $
+     *
      * @param string|null $operation The operation name
      */
     public function setOperation(?string $operation): void
@@ -290,9 +279,6 @@ class HttpRestRequest extends Request implements Stringable
         $this->operation = $operation;
     }
 
-    /**
-     * @return array
-     */
     public function getRequestUser(): array
     {
         return $this->requestUser;
@@ -300,7 +286,6 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Returns the current user id if we have one
-     * @return int|null
      */
     public function getRequestUserId(): ?int
     {
@@ -308,10 +293,6 @@ class HttpRestRequest extends Request implements Stringable
         return $user['id'] ?? null;
     }
 
-    /**
-     * @param string|null $userUUIDString
-     * @param array $requestUser
-     */
     public function setRequestUser(?string $userUUIDString, array $requestUser): void
     {
         $this->requestUser = $requestUser;
@@ -327,23 +308,8 @@ class HttpRestRequest extends Request implements Stringable
     }
 
     /**
-     * Returns an array of strings that represent the access token scopes for this request.
-     * @deprecated Use getAccessTokenScopeEntityList()
-     * @return string[]
-     */
-    public function getAccessTokenScopes(): array
-    {
-        $scopes = [];
-        foreach ($this->accessTokenScopes as $scopeList) {
-            foreach ($scopeList as $scopeEntity) {
-                $scopes[] = $scopeEntity->getIdentifier();
-            }
-        }
-        return $scopes;
-    }
-
-    /**
      * Returns an array of ScopeEntity objects that represent the access token scopes for this request.
+     *
      * @return ScopeEntity[]
      */
     public function getAccessTokenScopeEntityList(): array
@@ -359,22 +325,7 @@ class HttpRestRequest extends Request implements Stringable
     }
 
     /**
-     * Checks if the request's access token has the given scope identifier.
-     * @param string $scope
-     * @deprecated use requestHasScopeEntity() instead which receives a ScopeEntity object
-     * @return bool true if the request has the scope, false otherwise.
-     */
-    public function requestHasScope(string $scope): bool
-    {
-        // TODO: would prefer to move this into a Permission Decision Point code (PDP)
-        $scopeEntity = ScopeEntity::createFromString($scope);
-        return $this->requestHasScopeEntity($scopeEntity);
-    }
-
-    /**
      * Checks if the request's access token has the given scope contained within the access token scopes.
-     * @param ScopeEntity $scopeEntity
-     * @return bool
      */
     public function requestHasScopeEntity(ScopeEntity $scopeEntity): bool
     {
@@ -412,7 +363,6 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * @param ResourceScopeEntityList[] $scopeValidationArray
-     * @return void
      */
     public function setAccessTokenScopeValidationArray(array $scopeValidationArray): void
     {
@@ -422,7 +372,6 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * @param ResourceScopeEntityList[] $scopeValidationArray
-     * @return void
      */
     private function buildResourceScopeContexts(array $scopeValidationArray): void
     {
@@ -456,38 +405,17 @@ class HttpRestRequest extends Request implements Stringable
         }
     }
 
-    /**
-     * @param array $scopes
-     * @deprecated use setAccessTokenScopeValidationArray() instead which receives a ResourceScopeEntityList[] that is built from the ScopeRepository->buildValidationArray
-     */
-    public function setAccessTokenScopes(array $scopes): void
-    {
-        // when we remove this function we can drop the dependency on the ScopeValidatorFactory
-        $scopeValidatorFactory = new ScopeValidatorFactory();
-        $this->accessTokenScopes = $scopeValidatorFactory->buildScopeValidatorArray($scopes);
-        $this->buildResourceScopeContexts($this->accessTokenScopes);
-    }
-
-    /**
-     * @return string
-     */
     public function getRequestSite(): string
     {
         return $this->requestSite;
     }
 
-    /**
-     * @param string $requestSite
-     */
     public function setRequestSite(string $requestSite): void
     {
         // TODO: @adunsulag should we update the request URI to remove the site from the path?
         $this->requestSite = $requestSite;
     }
 
-    /**
-     * @return string|null
-     */
     public function getClientAddressBookUuid(): ?string
     {
         return $this->clientAddressBookUuid;
@@ -506,49 +434,31 @@ class HttpRestRequest extends Request implements Stringable
         return $this->clientId;
     }
 
-    /**
-     * @param string $clientId
-     */
     public function setClientId(string $clientId): void
     {
         $this->clientId = $clientId;
     }
 
-    /**
-     * @return string
-     */
     public function getAccessTokenId(): string
     {
         return $this->accessTokenId;
     }
 
-    /**
-     * @param string $accessTokenId
-     */
     public function setAccessTokenId(string $accessTokenId): void
     {
         $this->accessTokenId = $accessTokenId;
     }
 
-    /**
-     * @return bool
-     */
     public function isLocalApi(): bool
     {
         return $this->isLocalApi;
     }
 
-    /**
-     * @param bool $isLocalApi
-     */
     public function setIsLocalApi(bool $isLocalApi): void
     {
         $this->isLocalApi = $isLocalApi;
     }
 
-    /**
-     * @return string
-     */
     public function getRequestUserRole(): string
     {
         return $this->requestUserRole;
@@ -597,6 +507,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Returns the scope context (patient,user,system) that is used for the given resource as parsed from the request scopes
+     *
      * @param $resource string|null The resource to check (IE Patient, AllergyIntolerance, etc).
      * @return string|null The context or null if the resource does not exist in the scopes.
      */
@@ -605,17 +516,11 @@ class HttpRestRequest extends Request implements Stringable
         return $this->resourceScopeContexts[$resource] ?? null;
     }
 
-    /**
-     * @return string|null
-     */
     public function getApiType(): ?string
     {
         return $this->apiType;
     }
 
-    /**
-     * @param string $apiType
-     */
     public function setApiType(string $apiType): void
     {
         if (!in_array($apiType, ['fhir', 'oemr', 'port'])) {
@@ -624,19 +529,9 @@ class HttpRestRequest extends Request implements Stringable
         $this->apiType = $apiType;
     }
 
-    /**
-     * @deprecated use getMethod() instead
-     * @return string|null
-     */
-    public function getRequestMethod(): ?string
-    {
-        return $this->getMethod();
-    }
-
-
     public function isPatientRequest(): bool
     {
-        return $this->patientRequest === true;
+        return $this->patientRequest;
     }
 
     public function isFhirRequest(): bool
@@ -665,17 +560,16 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * If this is a patient context request for write/modify of patient context resources
-     * @return bool
      */
     public function isPatientWriteRequest(): bool
     {
-        return $this->isFhir() && $this->isPatientRequest() && $this->getRequestMethod() != 'GET';
+        return $this->isFhir() && $this->isPatientRequest() && $this->getMethod() !== 'GET';
     }
 
     public function isFhirSearchRequest(): bool
     {
-        if ($this->isFhir() && $this->getRequestMethod() == "POST") {
-            return str_ends_with((string) $this->getRequestPath(), '_search') !== false;
+        if ($this->isFhir() && $this->getMethod() === 'POST') {
+            return str_ends_with((string) $this->getRequestPath(), '_search');
         }
         return false;
     }
@@ -700,6 +594,10 @@ class HttpRestRequest extends Request implements Stringable
 
         $endOfPath = strpos($pathInfo, '/', 1);
         if ($endOfPath === false) {
+            // A lone segment equal to the site is the site root, not a path.
+            if ($pathInfo === '/' . $this->requestSite) {
+                return '/';
+            }
             return $pathInfo; // no site prefix found
         }
         return substr($pathInfo, $endOfPath);
@@ -712,7 +610,6 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Returns the full URL to the api server
-     * @return string
      */
     public function getApiBaseFullUrl(): string
     {
@@ -721,7 +618,6 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Set the full URL to the api server that api requests are appended to.
-     * @param string $apiBaseFullUrl
      */
     public function setApiBaseFullUrl(string $apiBaseFullUrl): void
     {
@@ -884,18 +780,12 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * @param ScopeEntity $endpointScope Sets the required endpoint scope necessary for the current request to be authorized
-     * @return void
      */
     public function setRequestRequiredScope(ScopeEntity $endpointScope): void
     {
         $this->requiredEndpointScope = $endpointScope;
     }
 
-    /**
-     * Returns the required endpoint scope necessary for the current request to be authorized.  This can be useful
-     * to do additional access checks based on the scope required for the request.
-     * @return ScopeEntity The required endpoint scope necessary for the current request to be authorized
-     */
     /**
      * Whether the scope check recorded the scope this request needed. It is recorded for every
      * request authorized by an access token; requests the scope check skips (the in-EHR local
@@ -906,6 +796,12 @@ class HttpRestRequest extends Request implements Stringable
         return isset($this->requiredEndpointScope);
     }
 
+    /**
+     * Returns the required endpoint scope necessary for the current request to be authorized.  This can be useful
+     * to do additional access checks based on the scope required for the request.
+     *
+     * @return ScopeEntity The required endpoint scope necessary for the current request to be authorized
+     */
     public function getRequestRequiredScope(): ScopeEntity {
         return $this->requiredEndpointScope;
     }

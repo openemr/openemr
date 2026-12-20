@@ -68,7 +68,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
                         $_POST['message'], $_POST['email_sender'],
                         $_POST['email_subject'], 'Email'];
         $query = "REPLACE INTO `automatic_notification` $sql_text VALUES $sql_value";
-        //echo $query;
+        // echo $query;
         $id = sqlInsert($query, $values);
         $sql_msg = xl("ERROR!... in Update");
         if ($id) {
@@ -91,9 +91,9 @@ if ($result) {
     $sql_msg = xl('Missing email config record');
 }
 
-//my_print_r($result);
+// my_print_r($result);
 
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 <html>
 <head>

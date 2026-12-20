@@ -23,6 +23,7 @@ use OpenEMR\Forms\EyeMag\BaseDrawing;
 use OpenEMR\Forms\EyeMag\CopyForward;
 use OpenEMR\Forms\EyeMag\CopyMode;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
+use OpenEMR\Forms\EyeMag\PmsfhLineCount;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Services\FacilityService;
@@ -33,7 +34,7 @@ require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 $facilityService = new FacilityService();
 
 /**
- *  This function returns HTML old record selector widget when needed (4 input values)
+ * This function returns HTML old record selector widget when needed (4 input values)
  *
  * @param string $zone options ALL,EXT,ANTSEG,RETINA,NEURO, DRAW_PRIORS_$zone
  * @param string $visit_date Future functionality to limit result set. UTC DATE Formatted
@@ -60,7 +61,7 @@ function priors_select($zone, $orig_id, $id_to_show, $pid, $type = 'text')
     $output_return = "<span id='" . attr($zone) . "_prefix_oldies' name='" . attr($zone) . "_prefix_oldies' class='oldies_prefix'>";
     $selected = '';
     $current = '';
-    if (!$priors) { //we have to build it
+    if (!$priors) { // we have to build it
         $query = "select form_encounter.date as encounter_date,form_eye_base.id as form_id, form_eye_base.*
                     from form_eye_base,forms,form_encounter
                     where
@@ -95,7 +96,7 @@ function priors_select($zone, $orig_id, $id_to_show, $pid, $type = 'text')
             $priors[$i]['encounter_date'] = $oeexam_date;
 
             if (($i > 0) && ($prior['PLAN'])) {
-                //this plan is a todo list for next visit, which is $i-1 actually
+                // this plan is a todo list for next visit, which is $i-1 actually
                 $j = $i - 1;
                 $priors[$j]['TODO'] = [];
                 $priors[$j]['TODO'] = $prior['PLAN'];
@@ -118,8 +119,8 @@ function priors_select($zone, $orig_id, $id_to_show, $pid, $type = 'text')
             $i++;
         }
     } else {
-        //priors[] exists, containing the visits data AND the priors[earlier] field at the end, so iterate through all but the last one.
-        //$visit_count = count($priors) - 1;
+        // priors[] exists, containing the visits data AND the priors[earlier] field at the end, so iterate through all but the last one.
+        // $visit_count = count($priors) - 1;
         for ($i = 0; $i < count($priors); $i++) {
             if ($form_id == $priors[$i]['id']) {
                 $selected = 'selected=selected';
@@ -142,7 +143,7 @@ function priors_select($zone, $orig_id, $id_to_show, $pid, $type = 'text')
     $later = $current > '0' ? $current - 1 : "0";
 
 
-    //current visit =[0]
+    // current visit =[0]
     if (!$priors[$current]['PLAN']) {
         $priors[$current]['PLAN'] = [];
         $query = "SELECT * from form_eye_mag_orders where form_id=?";
@@ -203,7 +204,7 @@ function priors_select($zone, $orig_id, $id_to_show, $pid, $type = 'text')
 }
 
 /**
- *  This function returns ZONE specific HTML for a PRIOR record (3 input values)
+ * This function returns ZONE specific HTML for a PRIOR record (3 input values)
  *
  *  This is where the magic of displaying the old records happens.
  *  Each section is a duplicate of the base html except the values are from a prior visit,
@@ -286,7 +287,7 @@ function display_PRIOR_section($zone, $orig_id, $id_to_show, $pid, $report = '0'
     $here ??= null; $i ??= null; $k ??= null; $output ??= null;
     ob_start();
     if ($zone == "REFRACTIONS") {
-        //TODO maybe just sql _refraction+acuity
+        // TODO maybe just sql _refraction+acuity
         display_refractive_data($result);
     } elseif ($zone == "EXT") {
         if ($report == '0') {
@@ -297,7 +298,7 @@ function display_PRIOR_section($zone, $orig_id, $id_to_show, $pid, $report = '0'
         <span class="closeButton float-right fas fa-times" id="Close_PRIORS_<?php echo attr($zone); ?>" name="Close_PRIORS_<?php echo attr($zone); ?>"></span>
             <div name="prior_selector">
                     <?php
-                    echo $output;//prior visit selector - already sanitized
+                    echo $output;// prior visit selector - already sanitized
                     ?>
             </div>
                 <span style="font-weight:bold;">
@@ -1637,8 +1638,8 @@ margin: 2px 0 2px 2px;">
  * Function to prepare for sending the PMSFH_panel and PMSFH_right_panel
  * via display_PMSFH('2') and show_PMSFH_panel($PMSFH) respectively,
  * to javascript to display changes to the user.
+ *
  * @param array $PMSFH associative if it exists
- * @return void
  */
 function send_json_values($PMSFH = ""): void
 {
@@ -1648,15 +1649,15 @@ function send_json_values($PMSFH = ""): void
         build_PMSFH();
     }
 
-    $send['PMSFH'] = $PMSFH[0]; //actual array
-    $send['PMH_panel'] = display_PMSFH('2');//display PMSFH next to the PMSFH Builder
-    $send['right_panel'] = show_PMSFH_panel($PMSFH);//display PMSFH in a slidable right-sided panel
+    $send['PMSFH'] = $PMSFH[0]; // actual array
+    $send['PMH_panel'] = display_PMSFH('2');// display PMSFH next to the PMSFH Builder
+    $send['right_panel'] = show_PMSFH_panel($PMSFH);// display PMSFH in a slidable right-sided panel
     $send['IMPPLAN_items'] = build_IMPPLAN_items($pid, $form_id);
     echo json_encode($send);
 }
 
 /**
- *  This function builds the complete PMSFH array for a given patient, including the ROS for this encounter.
+ * This function builds the complete PMSFH array for a given patient, including the ROS for this encounter.
  *
  *  It returns the PMSFH array to be used to display it anyway you like.
  *  Currently it is used to display the expanded PMSFH 3 ways:
@@ -1670,7 +1671,7 @@ function send_json_values($PMSFH = ""): void
  *  to function at their base level.
  *
  * @param string $pid is the patient identifier
- * @return array{array<string, mixed>} access items as $PMSFH[0]
+ * @return array{array<string, array<array-key, mixed>>} access items as $PMSFH[0]
  */
 function build_PMSFH($pid): array
 {
@@ -1762,7 +1763,7 @@ function build_PMSFH($pid): array
                 'modifydate' => $row['modifydate'],
                 'PMSFH_link' => $panel_type . "_" . $row_counter
             ];
-            //let the end user decide on display elsewhere...  This is all about the array itself.
+            // let the end user decide on display elsewhere...  This is all about the array itself.
             $PMSFH[$panel_type][] = $newdata;
             if ($row['occurrence'] == '4') {
                 $PMSFH['CHRONIC'][] = $newdata;
@@ -1782,8 +1783,8 @@ function build_PMSFH($pid): array
     $PMSFH['FH'] = [];
     $PMSFH['ROS'] = [];
 
-    //Build the SocHx portion of $PMSFH for this patient.
-    //$given ="coffee,tobacco,alcohol,sleep_patterns,exercise_patterns,seatbelt_use,counseling,hazardous_activities,recreational_drugs";
+    // Build the SocHx portion of $PMSFH for this patient.
+    // $given ="coffee,tobacco,alcohol,sleep_patterns,exercise_patterns,seatbelt_use,counseling,hazardous_activities,recreational_drugs";
     $result1 = sqlQuery("select * from history_data where pid=? order by date DESC limit 0,1", [$pid]);
 
     $group_fields_query = sqlStatement("SELECT * FROM layout_options " .
@@ -1799,9 +1800,9 @@ function build_PMSFH($pid): array
         $currvalue  = '';
         if ((preg_match("/^\|?0\|?\|?/", ($result1[$field_id] ?? ''))) || ($result1[$field_id] == '')) {
             continue;
-        } else {
-            $currvalue = $result1[$field_id];
         }
+
+        $currvalue = $result1[$field_id];
         $PMSFH['SOCH'][$field_id] = [];
         if ($data_type == 28 || $data_type == 32) {
             $tmp = explode('|', (string) $currvalue);
@@ -1843,7 +1844,7 @@ function build_PMSFH($pid): array
             $PMSFH['SOCH'][$field_id]['display'] = str_replace($field_id, '', $PMSFH['SOCH'][$field_id]['restype']);
         }
 
-        //coffee,tobacco,alcohol,sleep_patterns,exercise_patterns,seatbelt_use,counseling,hazardous_activities,recreational_drugs
+        // coffee,tobacco,alcohol,sleep_patterns,exercise_patterns,seatbelt_use,counseling,hazardous_activities,recreational_drugs
         if ($field_id == "coffee") {
             $PMSFH['SOCH'][$field_id]['short_title'] = xlt("Caffeine");
         }
@@ -1974,7 +1975,7 @@ function build_PMSFH($pid): array
     // To use this for any other forms, we should consider making this its own separate table with id,pid and ?encounter link,
     // just like we are doing for Impression Plan.  Maybe we can piggyback onto one of the ROS tables already in OpenEMR?
 
-    //define the ROS area to include = $given
+    // define the ROS area to include = $given
     $given = "ROSGENERAL,ROSHEENT,ROSCV,ROSPULM,ROSGI,ROSGU,ROSDERM,ROSNEURO,ROSPSYCH,ROSMUSCULO,ROSIMMUNO,ROSENDOCRINE,ROSCOMMENTS";
     $ROS_table = "form_eye_ros";
     $query = "SELECT $given from " . $ROS_table . " where id = ?";
@@ -2017,23 +2018,22 @@ function build_PMSFH($pid): array
     $PMSFH['ROS']['ROSENDOCRINE']['title'] = xlt("Endocrine");
     $PMSFH['ROS']['ROSCOMMENTS']['title'] = xlt("Comments");
 
-    return [$PMSFH]; //yowsah!
+    return [$PMSFH]; // yowsah!
 }
 /**
- *  This function uses the complete PMSFH array for a given patient, including the ROS for this encounter
- *  and returns the PMSFH display square.
- *  @param int $rows the number of rows you want to display
- *  @param string $view defaults to white on beige, versus right sliding panel (text on beige only).
- *  @param string $min_height to set min height for the row
- *  @return mixed HTML pane when PMSFH is expanded to two panes.
+ * This function uses the complete PMSFH array for a given patient, including the ROS for this encounter
+ * and returns the PMSFH display square.
+ *
+ * @param int $rows the number of rows you want to display
+ * @param string $view defaults to white on beige, versus right sliding panel (text on beige only).
+ * @param string $min_height to set min height for the row
+ * @return mixed HTML pane when PMSFH is expanded to two panes.
  */
 function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px;")
 {
     global $PMSFH;
     global $pid;
     global $PMSFH_titles;
-    $count = [];
-    $total_PMSFH = 0;
     $header1 = '';
     $display_PMSFH = [];
     $PMSFH = build_PMSFH($pid);
@@ -2046,44 +2046,10 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
     // We are building the PMSFH panel.
     // Let's put half in each of the 2 rows... or try to at least.
     // Find out the number of items present now and put half in each column.
-    foreach ($PMSFH[0] as $key => $value) {
-        if (!empty($total_PMSFH)) {
-            $total_PMSFH += count($PMSFH[0][$key]);
-            $total_PMSFH += 2; //add two for the title and a space
-        } else {
-            $total_PMSFH = count($PMSFH[0][$key]);
-            $total_PMSFH = 2; //add two for the title and a space
-        }
-        $count[$key] = count($PMSFH[0][$key]) + 1;
-    }
-
-    //SOCH, FH and ROS are listed in $PMSFH even if negative, only count positives
-    foreach ($PMSFH[0]['ROS'] as $key => $value) {
-        if (empty($value['display'])) {
-            if (!empty($total_PMSFH)) {
-                $total_PMSFH--;
-            }
-            $count['ROS']--;
-        }
-    }
-
-    foreach ($PMSFH[0]['FH'] as $key => $value) {
-        if ($value['display'] == '') {
-            if (!empty($total_PMSFH)) {
-                $total_PMSFH--;
-            } else {
-                $total_PMSFH = 0;
-            }
-            $count['FH']--;
-        }
-    }
-
-    foreach ($PMSFH[0]['SOCH'] as $key => $value) {
-        if (($value['display'] == '') || (($item['display'] ?? '') == 'not_applicable')) {
-            $total_PMSFH--;
-            $count['SOCH']--;
-        }
-    }
+    // The panel prints no CHRONIC section.
+    $lines = PmsfhLineCount::count($PMSFH[0], ['CHRONIC']);
+    $count = $lines->sections;
+    $total_PMSFH = $lines->total;
 
     $counter = "0";
     $column_max = round($total_PMSFH / $rows) + 1;
@@ -2190,14 +2156,18 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
 
     echo $display_PMSFH['POH'];
     $count = $count['POH'] + $count['PMH'] + 4;
-    if ($count >= $column_max) {
+    if (($count >= $column_max) && ($row_count < $rows)) {
         echo $div . $header1;
+        $count = 0;
+        $row_count = 2;
     }
 
     echo $display_PMSFH['POS'];
     $count = $count + ($count['POS'] ?? null) + 4;
-    if ($count >= $column_max) {
+    if (($count >= $column_max) && ($row_count < $rows)) {
         echo $div . $header1;
+        $count = 0;
+        $row_count = 2;
     }
 
     echo $display_PMSFH['Eye Meds'];
@@ -2390,11 +2360,11 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
 }
 
 /**
- *  This function uses the complete PMSFH array for a given patient, including the ROS for this encounter
- *  and returns the PMSFH/ROS sliding Right Panel
+ * This function uses the complete PMSFH array for a given patient, including the ROS for this encounter
+ * and returns the PMSFH/ROS sliding Right Panel
  *
- *  @param array $PMSFH
- *  @return mixed html
+ * @param array $PMSFH
+ * @return mixed html
  */
 function show_PMSFH_panel($PMSFH, $columns = '1')
 {
@@ -2402,7 +2372,7 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
     global $ref_data;
     ob_start();
 
-    //<!-- POH -->
+    // <!-- POH -->
     echo "<br /><span class='panel_title' title='" . xla('Past Ocular History') . "'>" . xlt("POH{{Past Ocular History}}") . ":</span>";
     ?>
     <span class="top-right btn-sm" href="#PMH_anchor"
@@ -2423,7 +2393,7 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
         <?php
     }
 
-    //<!-- POS -->
+    // <!-- POS -->
     echo "<br /><span class='panel_title' title='" . xla('Past Ocular Surgery') . "'>" . xlt("POS{{Past Ocular Surgery}}") . ":</span>";
     ?>
     <span class="top-right btn-sm" href="#PMH_anchor"
@@ -2444,7 +2414,7 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
         <?php
     }
 
-//<!-- Eye Meds -->
+// <!-- Eye Meds -->
     echo "<br /><span class='panel_title' title='" . xla("Eye Meds") . "'>" . xlt("Eye Meds") . ":</span>";
     ?><span class="top-right btn-sm" href="#PMH_anchor"
             onclick="alter_issue2('0','Eye Meds','');" style="text-align:right;font-size:8px;"><?php echo xlt("Add"); ?></span>
@@ -2467,7 +2437,7 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
         <?php
     }
 
-    //<!-- PMH -->
+    // <!-- PMH -->
     echo "<br /> <span class='panel_title' title='" . xla('Past Medical History') . "'>" . xlt("PMH{{Past Medical History}}") . ":</span>";
     ?><span class="top-right btn-sm" href="#PMH_anchor"
     onclick="alter_issue2('0','PMH','');" style="text-align:right;font-size:8px;"><?php echo xlt("Add"); ?></span>
@@ -2488,7 +2458,7 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
         <?php
     }
 
-    //<!-- Surgeries -->
+    // <!-- Surgeries -->
     echo "<br /><span class='panel_title' title='" . xla("Past Surgical History") . "'>" . xlt("Surgery") . ":</span>";
     ?><span class="top-right btn-sm" href="#PMH_anchor"
     onclick="alter_issue2('0','Surgery','');" style="text-align:right;font-size:8px;"><?php echo xlt("Add"); ?></span>
@@ -2507,7 +2477,7 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
         <?php
     }
 
-    //<!-- Meds -->
+    // <!-- Meds -->
     echo "<br /><span class='panel_title' title='" . xla("Medications") . "'>" . xlt("Medication") . ":</span>";
     ?><span class="top-right btn-sm" href="#PMH_anchor"
     onclick="alter_issue2('0','Medication','');" style="text-align:right;font-size:8px;"><?php echo xlt("Add"); ?></span>
@@ -2531,7 +2501,7 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
     }
 
 
-    //<!-- Allergies -->
+    // <!-- Allergies -->
     echo "<br /><span class='panel_title' title='" . xla("Allergies") . "'>" . xlt("Allergy") . ":</span>";
     ?><span class="top-right btn-sm" href="#PMH_anchor"
     onclick="alter_issue2('0','Allergy','');" style="text-align:right;font-size:8px;"><?php echo xlt("Add"); ?></span>
@@ -2552,7 +2522,7 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
         <?php
     }
 
-       //<!-- Social History -->
+       // <!-- Social History -->
     echo "<br /><span class='panel_title' title='" . xla("Social History") . "'>" . xlt('Soc Hx{{Social History}}') . ":</span>";
     ?><span class="top-right btn-sm" href="#PMH_anchor"
     onclick="alter_issue2('0','SOCH','');" style="text-align:right;font-size:8px;"><?php echo xlt("Add"); ?>
@@ -2579,7 +2549,7 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
         <?php
     }
 
-    //<!-- Family History -->
+    // <!-- Family History -->
     echo "<br /><span class='panel_title' title='" . xla("Family History") . "'>" . xlt("FH{{Family History}}") . ":</span>";
     ?><span class="top-right btn-sm" href="#PMH_anchor"
     onclick="alter_issue2('0','FH','');" style="text-align:right;font-size:8px;"><?php echo xlt("Add"); ?></span><br />
@@ -2641,73 +2611,32 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
 }
 
 /**
- *  This function displays via echo the PMSFH/ROS in the report
+ * This function displays via echo the PMSFH/ROS in the report
  *
- *  @param array $PMSFH
- *
+ * @param array $PMSFH
  */
 function show_PMSFH_report($PMSFH): void
 {
     global $pid;
     $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
-    $count = [];
-    $total_PMSFH = 0;
 
-    //4 panels
+    // 4 panels
     $rows = '4';
     $PMSFH = build_PMSFH($pid);
 
     // Find out the number of items present now and put 1/4 in each column.
-    foreach ($PMSFH[0] as $key => $value) {
-        if (!empty($total_PMSFH)) {
-            $total_PMSFH += count($PMSFH[0][$key]);
-            $total_PMSFH += 2; //add two for the title and a space
-        } else {
-            $total_PMSFH = count($PMSFH[0][$key]);
-            $total_PMSFH = 2; //add two for the title and a space
-        }
-        $count[$key] = count($PMSFH[0][$key]) + 1;
-    }
-
-    //SOCH, FH and ROS are listed in $PMSFH even if negative, only count positives
-    foreach ($PMSFH[0]['ROS'] as $value) {
-        if (($value['display'] ?? '') == '') {
-            if (!empty($total_PMSFH)) {
-                $total_PMSFH--;
-            } else {
-                $total_PMSFH = 0;
-            }
-            $count['ROS']--;
-        }
-    }
-
-    foreach ($PMSFH[0]['FH'] as $value) {
-        if ($value['display'] == '') {
-            if (!empty($total_PMSFH)) {
-                $total_PMSFH--;
-            } else {
-                $total_PMSFH = 0;
-            }
-            $count['FH']--;
-        }
-    }
-
-    foreach ($PMSFH[0]['SOCH'] as $value) {
-        if (($value['display'] == '') || ($value['display'] == 'not_applicable')) {
-            if (!empty($total_PMSFH)) {
-                $total_PMSFH--;
-            } else {
-                $total_PMSFH = 0;
-            }
-            $count['SOCH']--;
-        }
-    }
+    // The report prints no CHRONIC or Eye Meds section.
+    $lines = PmsfhLineCount::count($PMSFH[0], ['CHRONIC', PmsfhPanel::EyeMeds->value]);
+    $count = $lines->sections;
+    $total_PMSFH = $lines->total;
 
     $counter = "0";
     $column_max = round($total_PMSFH / $rows) ;
     $panel_size = round($total_PMSFH / $rows) ;
+    // Break into at most $rows columns.
+    $columns = 1;
 
-    //<!-- POH -->
+    // <!-- POH -->
     $counter++;
     $counter++;
     echo "<table style='width:700px;'>
@@ -2718,7 +2647,7 @@ function show_PMSFH_report($PMSFH): void
                                padding-right: 4px;
                                text-align: left;'>
                                <br /><span style='font-weight:bold;'>" . xlt("POH{{Past Ocular History}}") . ":</span>";
-    //note the HTML2PDF does not like <span style="font-weight:bold;"></span> so we are using the deprecated <b></b>
+    // note the HTML2PDF does not like <span style="font-weight:bold;"></span> so we are using the deprecated <b></b>
     ?>
     <br />
     <?php
@@ -2738,11 +2667,12 @@ function show_PMSFH_report($PMSFH): void
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
     $counter++;
-    //<!-- PMH -->
+    // <!-- PMH -->
     echo "<br /><span style='font-weight:bold;'>" . xlt("Eye Surgery") . ":</span>";
     ?>
     <br />
@@ -2763,11 +2693,12 @@ function show_PMSFH_report($PMSFH): void
                                 vertical-align:top;
                                 width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
     $counter++;
-    //<!-- PMH -->
+    // <!-- PMH -->
     echo "<br /><span style='font-weight:bold;'>" . xlt("PMH") . ":</span>";
     ?>
     <br />
@@ -2789,11 +2720,12 @@ function show_PMSFH_report($PMSFH): void
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
     $counter++;
-    //<!-- Meds -->
+    // <!-- Meds -->
     echo "<br /><span style='font-weight:bold;'>" . xlt("Medication") . ":</span>";
     ?>
     <br />
@@ -2807,16 +2739,17 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("None") . "<br />";
     }
 
-    if ($counter + $count['Surgery'] > $panel_size) {
+    if ($columns < $rows && $counter + $count['Surgery'] > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                               padding-right: 4px;
                               text-align: left;
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
-    //<!-- Surgeries -->
+    // <!-- Surgeries -->
     $counter++;
     $counter++;
     echo "<br /><span style='font-weight:bold;'>" . xlt("Surgery") . ":</span>";
@@ -2831,18 +2764,19 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("None") . "<br />";
     }
 
-    if ($counter + $count['Allergy'] > $panel_size) {
+    if ($columns < $rows && $counter + $count['Allergy'] > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                                 padding-right: 4px;
                                 text-align: left;
                                 vertical-align:top;
                                 width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
     $counter++;
-    //<!-- Allergies -->
+    // <!-- Allergies -->
     echo "<br /><span style='font-weight:bold;'>" . xlt("Allergy") . ":</span>";
     ?>
     <br />
@@ -2856,18 +2790,19 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("NKDA{{No known drug allergies}}") . "<br />";
     }
 
-    if ($counter + $count['SOCH'] > $panel_size) {
+    if ($columns < $rows && $counter + $count['SOCH'] > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                               padding-right: 4px;
                               text-align: left;
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
     $counter++;
-    //<!-- SocHx -->
+    // <!-- SocHx -->
     echo "<br /><span style='font-weight:bold;'>" . xlt("Soc Hx{{Social History}}") . ":</span>";
     ?>
     <br />
@@ -2886,18 +2821,19 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("Negative") . "<br />";
     }
 
-    if (($counter + $count['FH']) > $panel_size) {
+    if ($columns < $rows && ($counter + $count['FH']) > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                               padding-right: 4px;
                               text-align: left;
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
     $counter++;
-    //<!-- FH -->
+    // <!-- FH -->
     echo "<br /><span style='font-weight:bold;'>" . xlt("FH{{Family History}}") . ":</span>";
     ?>
     <br />
@@ -2916,18 +2852,19 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("Negative") . "<br />";
     }
 
-    if (($counter !== "0") && (($counter + $count['ROS']) > $panel_size)) {
+    if ($columns < $rows && ($counter !== "0") && (($counter + $count['ROS']) > $panel_size)) {
         echo "</td><td style='padding-left: 14px;
                                 padding-right: 4px;
                                 text-align: left
                                 vertical-align:top;
                                 width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
     $counter++;
-    //<!-- ROS -->
+    // <!-- ROS -->
     echo "<br /><span style='font-weight:bold;'>" . xlt("ROS{{Review of Systems}}") . ":</span>";
     ?><br />
     <?php
@@ -2949,7 +2886,7 @@ function show_PMSFH_report($PMSFH): void
 }
 
 /**
- *  This function returns the Provider-specific Quick Pick selections for a zone (2 input values)
+ * This function returns the Provider-specific Quick Pick selections for a zone (2 input values)
  *
  *  These selections are drawn from an OpenEMR list, Eye_QP_$zone_$provider_id.
  *  This list is created from Eye_QP_$zone_defaults when a new provider opens the form.
@@ -2957,9 +2894,9 @@ function show_PMSFH_report($PMSFH): void
  *  A link to the list "the pencil icon" is provided to allow customization - displayed in RTop frame.
  *  If frames are ever removed, this will need to be reworked.
  *
- *  @param string $zone options EXT,ANTSEG,RETINA,NEURO
- *  @param string $provider_id
- *  @return string|false|null the ZONE QP lists for this provider
+ * @param string $zone options EXT,ANTSEG,RETINA,NEURO
+ * @param string $provider_id
+ * @return string|false|null the ZONE QP lists for this provider
  */
 function display_QP($zone, $provider_id)
 {
@@ -2974,7 +2911,7 @@ function display_QP($zone, $provider_id)
     $query  = "SELECT * FROM list_options where list_id =?  ORDER BY seq";
     $result = sqlStatement($query, ["Eye_QP_" . $zone . "_$provider_id"]);
     if (sqlNumRows($result) < '1') {
-        //this provider's list has not been created yet.
+        // this provider's list has not been created yet.
         $query = "REPLACE INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `option_value`) VALUES ('lists', ?, ?, '0', '1', '0')";
         sqlStatement($query, ['Eye_QP_' . $zone . '_' . $provider_id,'Eye QP List ' . $zone . ' for ' . $prov_data['lname']]);
         $query = "SELECT * FROM list_options where list_id =? ORDER BY seq";
@@ -2989,13 +2926,13 @@ function display_QP($zone, $provider_id)
             sqlStatement($SQL_INSERT, ["Eye_QP_" . $zone . "_" . $provider_id,$QP['option_id'],$QP['title'],$QP['seq'],$QP['mapping'],$QP['notes'],$QP['codes'],$QP['activity'],$QP['subtype']]);
         }
 
-        $here[$QP['title']][$QP['subtype']]['notes']    = $QP['notes'];     //the text to fill into form
-        $here[$QP['title']][$QP['subtype']]['codes']    = $QP['codes'];     //the code if attached.
-        $here[$QP['title']][$QP['subtype']]['mapping']  = $QP['mapping'];   //the fieldname without laterality eg CONJ
-        $here[$QP['title']][$QP['subtype']]['activity'] = $QP['activity'];  //1 to replace, 2 to append
+        $here[$QP['title']][$QP['subtype']]['notes']    = $QP['notes'];     // the text to fill into form
+        $here[$QP['title']][$QP['subtype']]['codes']    = $QP['codes'];     // the code if attached.
+        $here[$QP['title']][$QP['subtype']]['mapping']  = $QP['mapping'];   // the fieldname without laterality eg CONJ
+        $here[$QP['title']][$QP['subtype']]['activity'] = $QP['activity'];  // 1 to replace, 2 to append
     }
 
-    foreach ($here as $title => $values) { //start QP section items
+    foreach ($here as $title => $values) { // start QP section items
         $titleShort = (strlen((string) $title) > 19) ? substr((string) $title, 0, 16) . '...' : (string) $title;
         $title_show = text($titleShort);
         if (preg_match('/clear field/', (string) $title)) {
@@ -3060,7 +2997,7 @@ function display_QP($zone, $provider_id)
         if (($number_rows ?? null) == 38) {
             break;
         }
-    } //end QP section items
+    } // end QP section items
     ?>
       <a href="JavaScript:void(0);"
          onclick="openNewForm('<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/super/edit_list.php?list_id=Eye_QP_<?php echo attr($zone) . "_" . attr($provider_id); ?>','QP Editor');"
@@ -3123,9 +3060,9 @@ function canvas_select($zone, $encounter, $pid): string
     usort($canvi, fn($a, $b): int => $b['encounter_date'] <=> $a['encounter_date']);
     if (!empty($canvi)) {
         if ($canvi[0]['encounter_id'] != $encounter) {
-            //put today on the front as current, item "0"
-            //echo "<pre style='text-align:left;'>".$canvi[0]['id'] ." and ". $encounter['encounter_id'];var_dump($canvi);echo "</pre>";
-            //$today_doc = ["Hi"];
+            // put today on the front as current, item "0"
+            // echo "<pre style='text-align:left;'>".$canvi[0]['id'] ." and ". $encounter['encounter_id'];var_dump($canvi);echo "</pre>";
+            // $today_doc = ["Hi"];
             $today_doc['encounter_date'] = 'New';
             array_unshift($canvi, $today_doc);
         }
@@ -3176,7 +3113,7 @@ function canvas_select($zone, $encounter, $pid): string
     return $select ?? '';
 }
 /**
- *  This function returns display the draw/sketch diagram for a zone (4 input values)
+ * This function returns display the draw/sketch diagram for a zone (4 input values)
  *
  *  If there is already a drawing for this zone in this encounter, it is pulled from
  *  from its stored location:
@@ -3184,11 +3121,11 @@ function canvas_select($zone, $encounter, $pid): string
  *
  *  Otherwise a "BASE" image is pulled from the images directory of the form...  Customizable.
  *
- *  @param string $zone options ALL,EXT,ANTSEG,RETINA,NEURO
- *  @param string $visit_date Future functionality to limit result set. UTC DATE Formatted
- *  @param string $pid value = patient id
- *  @param string $side OU by default.  Future functionality will allow OD and OS values- not implemented yet.
- *  @return void : outputs the ZONE specific HTML5 CANVAS widget
+ * @param string $zone options ALL,EXT,ANTSEG,RETINA,NEURO
+ * @param string $visit_date Future functionality to limit result set. UTC DATE Formatted
+ * @param string $pid value = patient id
+ * @param string $side OU by default.  Future functionality will allow OD and OS values- not implemented yet.
+ * @return void : outputs the ZONE specific HTML5 CANVAS widget
  */
 function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = ''): void
 {
@@ -3197,7 +3134,7 @@ function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = 
     $base_name = $pid . "_" . $encounter . "_" . $side . "_" . $zone . "_VIEW";
 
     $file_history =  $filepath . $base_name;
-    //$file_store = $file_history . ".jpg";
+    // $file_store = $file_history . ".jpg";
 
     ?>
     <div id="Draw_<?php echo attr($zone); ?>" name="Draw_<?php echo attr($zone); ?>" class="Draw_class canvas">
@@ -3238,7 +3175,7 @@ function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = 
                 if ((($doc['id'] ?? null) > '0')) {
                     $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=" . attr($pid) . "&document_id=" . attr($doc['id']);
                 } else {
-                    //base image.
+                    // base image.
                     $filetoshow = $base_filetoshow;
                 }
                 ?>
@@ -3297,9 +3234,9 @@ function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = 
 }
 
 /**
- *  Echoes the JSON payload the browser applies to today's chart when copying a
- *  section (or the whole record) forward from a prior encounter.
- *  It will not replace the drawings with older encounter drawings... Not yet anyway.
+ * Echoes the JSON payload the browser applies to today's chart when copying a
+ * section (or the whole record) forward from a prior encounter.
+ * It will not replace the drawings with older encounter drawings... Not yet anyway.
  *
  * @param Zone|CopyMode $mode what to copy: a single exam zone, or a whole-form operation
  * @param string $copy_from is the form_eye_*.id where the data to carry forward is located
@@ -3330,10 +3267,11 @@ function copy_forward(Zone|CopyMode $mode, string $copy_from, string $pid): void
 }
 
 /**
- *  This builds the IMPPLAN_items variable for a given pid and form_id.
- *  @param string $pid patient_id
- *  @param string $form_id field id in table form_eye_mag
- *  @return object IMPPLAN_items
+ * This builds the IMPPLAN_items variable for a given pid and form_id.
+ *
+ * @param string $pid patient_id
+ * @param string $form_id field id in table form_eye_mag
+ * @return object IMPPLAN_items
  */
 function build_IMPPLAN_items($pid, $form_id)
 {
@@ -3361,10 +3299,11 @@ function build_IMPPLAN_items($pid, $form_id)
 }
 
 /**
- *  This builds the CODING_items variable for a given pid and encounter.
- *  @param string $pid patient_id
- *  @param string $encounter field id in table form_encounters
- *  @return object CODING_items
+ * This builds the CODING_items variable for a given pid and encounter.
+ *
+ * @param string $pid patient_id
+ * @param string $encounter field id in table form_encounters
+ * @return object CODING_items
  */
 function build_CODING_items($pid, $encounter)
 {
@@ -3387,13 +3326,12 @@ function build_CODING_items($pid, $encounter)
 }
 
 /**
- *  This function builds an array of documents for this patient ($pid).
- *  We first list all the categories this practice has created by name and by category_id
- *  for this patient ($pid)
- *  Each document info from documents table is added to these as arrays
+ * This function builds an array of documents for this patient ($pid).
+ * We first list all the categories this practice has created by name and by category_id
+ * for this patient ($pid)
+ * Each document info from documents table is added to these as arrays
  *
- *  @param string $pid patient_id
- *  @return array
+ * @param string $pid patient_id
  */
 function document_engine($pid): array
 {
@@ -3412,7 +3350,7 @@ function document_engine($pid): array
             $parent_name[$row1['name']] = $my_name[$row1['parent']];
         }
         if (($row1['value'] ?? '') > '') {
-            //if there is a value, tells us what segment of exam ($zone) this belongs in...
+            // if there is a value, tells us what segment of exam ($zone) this belongs in...
             $zones[$row1['value']][] = $row1;
             $zone[$row1['name']] = true;
         } else {
@@ -3429,8 +3367,8 @@ function document_engine($pid): array
                 categories_to_documents.category_id=categories.id and documents.deleted = 0 ORDER BY categories.name";
     $sql2 =  sqlStatement($query, [$pid]);
     while ($row2 = sqlFetchArray($sql2)) {
-        //the document may not be created on the same day as the encounter, use encounter date first
-        //get encounter date from encounter id
+        // the document may not be created on the same day as the encounter, use encounter date first
+        // get encounter date from encounter id
         $row2['cat_name'] = preg_replace('/ - Eye/', '', (string) $row2['cat_name']);
         $row2['display_url'] = preg_replace("|file:///.*/sites/|", OEGlobalsBag::getInstance()->getWebRoot() . "/sites/", (string) $row2['url']);
         if ($row2['encounter_id']) {
@@ -3466,14 +3404,13 @@ function document_engine($pid): array
 }
 
 /**
- *  This function returns ICONS with links for a specific clinical subsection of the Document Library.
+ * This function returns ICONS with links for a specific clinical subsection of the Document Library.
  *
- *  @param string $pid value = patient id
- *  @param string $encounter is the encounter_id
- *  @param string $category_value options EXT,ANTSEG,RETINA,NEURO,OTHER
+ * @param string $pid value = patient id
+ * @param string $encounter is the encounter_id
+ * @param string $category_value options EXT,ANTSEG,RETINA,NEURO,OTHER
  *                These values are taken from the "value" field in the Documents' table "categories".
  *                They allow us to regroup the categories how we like them.
- *  @return array
  */
 function display($pid, $encounter, $category_value): array
 {
@@ -3481,25 +3418,25 @@ function display($pid, $encounter, $category_value): array
     global $id;
     global $documents;
     $episode = '';
-       /**
-        *   Each document is stored in a specific category.  Think of a category as a Folder.
-        *   Practices can add/alter/delete category names as they wish.
-        *   In the Eye Form we link to these categories, not by name but by what part of the physical exam they belong to.
-        *   We needed a pointer to tell us if a document category is specific to a clinical section.
-        *   For example, a photo of the retina is stored in the category we named "Fundus".
-        *       A photo of the optic nerve is stored in the "Optic Disc" category.  Someone else might change the
-        *       name to "Optic Nerve", or even a different language.  No matter, these categories include documents
-        *       we would like to directly link to/open from the RETINA section of the link.
-        *   The categories table does have an unused field - "value".
-        *   This is where we link document categories to a clinical zone.  We add the clinical section name
-        *   on install but the end user can change or add others as the devices evolve.
-        *   Currently the base install has EXT,ANTSEG,RETINA,NEURO
-        *   New names new categories.  OCT would not have been a category 5 years ago.
-        *   Who knows what is next?  Gene-lab construction?
-        *   So the name is user assigned as is the location.
-        *   Thus we need to build out the Documents section by adding another layer "zones"
-        *   to the associative array.
-        */
+    /**
+     * Each document is stored in a specific category.  Think of a category as a Folder.
+     * Practices can add/alter/delete category names as they wish.
+     * In the Eye Form we link to these categories, not by name but by what part of the physical exam they belong to.
+     * We needed a pointer to tell us if a document category is specific to a clinical section.
+     * For example, a photo of the retina is stored in the category we named "Fundus".
+     *     A photo of the optic nerve is stored in the "Optic Disc" category.  Someone else might change the
+     *     name to "Optic Nerve", or even a different language.  No matter, these categories include documents
+     *     we would like to directly link to/open from the RETINA section of the link.
+     * The categories table does have an unused field - "value".
+     * This is where we link document categories to a clinical zone.  We add the clinical section name
+     * on install but the end user can change or add others as the devices evolve.
+     * Currently the base install has EXT,ANTSEG,RETINA,NEURO
+     * New names new categories.  OCT would not have been a category 5 years ago.
+     * Who knows what is next?  Gene-lab construction?
+     * So the name is user assigned as is the location.
+     * Thus we need to build out the Documents section by adding another layer "zones"
+     * to the associative array.
+     */
     if (!$documents) {
         [$documents] = document_engine($pid);
     }
@@ -3533,7 +3470,7 @@ function display($pid, $encounter, $category_value): array
             </a>
         </td>
         <td>";
-        //open via OpenEMR Documents with treemenu
+        // open via OpenEMR Documents with treemenu
         if ($count_here > '0') {
             $episode .= '<a onclick="openNewForm(' . attr_js($viewUrl) . ', ' . attr_js(xl('Documents') . ': ' . $categoryName) . ');"><img src="../../forms/' . $form_folder . '/images/jpg.png" class="little_image" /></a>';
         }
@@ -3550,13 +3487,11 @@ function display($pid, $encounter, $category_value): array
 }
 
 /**
- *  This is an application style menu (bootstrap) to start shifting clinical functions into a single page.
+ * This is an application style menu (bootstrap) to start shifting clinical functions into a single page.
  *
- *  @param string $pid is the patient id
- *  @param string $encounter is the encounter_id
- *  @param string $title is the form title
- *
- *  @return void
+ * @param string $pid is the patient id
+ * @param string $encounter is the encounter_id
+ * @param string $title is the form title
  */
 function menu_overhaul_top($pid, $encounter, $title = "Eye Exam"): void
 {
@@ -3698,12 +3633,11 @@ function menu_overhaul_top($pid, $encounter, $title = "Eye Exam"): void
         return;
 }
 /**
- *  This is currently a floating div top with patient demographics and such.
- *  Used in fullscreen mode at the top.
+ * This is currently a floating div top with patient demographics and such.
+ * Used in fullscreen mode at the top.
  *
- *  @param string $pid patient_id
- *  @param string $encounter is the current encounter number
- *  @return void
+ * @param string $pid patient_id
+ * @param string $encounter is the current encounter number
  */
 function menu_overhaul_left($pid, $encounter): void
 {
@@ -3769,7 +3703,7 @@ function menu_overhaul_left($pid, $encounter): void
                 </table>
         </div>
         <div id="left_menu3" name="left_menu3" class="col-sm-3" style="font-size:1.0em;">
-            <?php             //if the patient has a photograph, use it else use generic avitar thing.
+            <?php             // if the patient has a photograph, use it else use generic avitar thing.
 
             if (!empty($documents['docs_in_name']['Patient Photograph'][0])) {
                 ?>
@@ -3829,17 +3763,16 @@ function menu_overhaul_left($pid, $encounter): void
     <?php
 }
 /**
- *  This is currently not used.  It can easily be a footer with the practice info
- *  or whatever you like.  Maybe a placeholder for user groups or link outs to data repositories
- *  such as Medfetch.com/PubMed/UpToDate/DynaMed????
- *  It could provide information as to available data imports from connected machines - yes we have
- *  data from an autorefractor needed to be imported.  The footer can be fixed or floating.
- *  It could have balance info, notes, or an upside down menu mirroring the header menu, maybe allowing
- *  the user to decide which is fixed and which is not?  Messaging? Oh the possibilities.
+ * This is currently not used.  It can easily be a footer with the practice info
+ * or whatever you like.  Maybe a placeholder for user groups or link outs to data repositories
+ * such as Medfetch.com/PubMed/UpToDate/DynaMed????
+ * It could provide information as to available data imports from connected machines - yes we have
+ * data from an autorefractor needed to be imported.  The footer can be fixed or floating.
+ * It could have balance info, notes, or an upside down menu mirroring the header menu, maybe allowing
+ * the user to decide which is fixed and which is not?  Messaging? Oh the possibilities.
  *
- *  @param string $pid patient_id
- *  @param string $encounter is the current encounter number
- *  @return void
+ * @param string $pid patient_id
+ * @param string $encounter is the current encounter number
  */
 
 function menu_overhaul_bottom($pid, $encounter): void
@@ -3866,9 +3799,10 @@ function Menu_myGetRegistered($state = "1", $limit = "unlimited", $offset = "0")
 }
 /**
  * This prints a header for documents.  Keeps the brand uniform...
- *  @param string $pid patient_id
- *  @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
- *  @return string|false the header HTML
+ *
+ * @param string $pid patient_id
+ * @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
+ * @return string|false the header HTML
  */
 function report_header($pid, $direction = 'shell')
 {
@@ -3880,7 +3814,7 @@ function report_header($pid, $direction = 'shell')
     $titleres = getPatientData($pid, "fname,lname,providerID");
     $sql = "SELECT * FROM facility ORDER BY billing_location DESC LIMIT 1";
     *******************************************************************/
-    //$titleres = getPatientData($pid, "fname,lname,providerID,DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS");
+    // $titleres = getPatientData($pid, "fname,lname,providerID,DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS");
     $titleres = getPatientData($pid, "fname,lname,providerID,DOB");
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $pc_facility = $session->get('pc_facility');
@@ -3892,7 +3826,7 @@ function report_header($pid, $direction = 'shell')
     ob_start();
     // Use logo if it exists as 'practice_logo.gif' in the site dir
     // old code used the global custom dir which is no longer a valid
-    //need to fix logo for multi-site
+    // need to fix logo for multi-site
     ?>
     <table style="width:100%;">
         <tr>
@@ -3945,29 +3879,30 @@ function report_header($pid, $direction = 'shell')
 }
 
 /**
- *  This function mines the clinical fields for potential diagnostic codes.
- *  The clinical fields are found in table list_options with list_id = Eye_Coding_Fields
- *  The clinical terms to mine for are in table list_options with list_id = Eye_Coding_Terms
- *  Both can be directly extended by the user the via Administration -> Lists interface.
- *  The Eye_Coding_Terms list includes the following important fields:
- *       Title (the term),
- *       Notes (the form_field to search for the term)
- *       Code(s) (the optional user-defined code).
- *  Terms found in a form_field (Notes) with a predefined Code(s), have that code applied.
- *  Terms found in a form_field (Notes) without a predefined Code(s) are concated with
- *      the text value for the form_field (Notes) (found in the list Coding_Eye_Form_Fields: Notes)
- *      and the codebase is searched for a match.
- *  For example: the term "ptosis" is entered in the RUL clinical field of The Eye Form, and there is no Code value in the
- *      Eye_Coding_Terms list's Code(s) field.  Thus openEMR Eye Form searches the active codebases for a match.
- *      The codebases are determined in Admin->Forms->Lists->Code Types and include those Codesets flagged
- *      as active and as Diagnostic codes.  The terms "ptosis right eyelid" are sent to the
- *      standard openEMR code search engine.
- *  @param string $FIELDS - all the clinical fields we are going to scour for clinical terms to code.
- *  @return mixed the codes found
+ * This function mines the clinical fields for potential diagnostic codes.
+ * The clinical fields are found in table list_options with list_id = Eye_Coding_Fields
+ * The clinical terms to mine for are in table list_options with list_id = Eye_Coding_Terms
+ * Both can be directly extended by the user the via Administration -> Lists interface.
+ * The Eye_Coding_Terms list includes the following important fields:
+ *      Title (the term),
+ *      Notes (the form_field to search for the term)
+ *      Code(s) (the optional user-defined code).
+ * Terms found in a form_field (Notes) with a predefined Code(s), have that code applied.
+ * Terms found in a form_field (Notes) without a predefined Code(s) are concated with
+ *     the text value for the form_field (Notes) (found in the list Coding_Eye_Form_Fields: Notes)
+ *     and the codebase is searched for a match.
+ * For example: the term "ptosis" is entered in the RUL clinical field of The Eye Form, and there is no Code value in the
+ *     Eye_Coding_Terms list's Code(s) field.  Thus openEMR Eye Form searches the active codebases for a match.
+ *     The codebases are determined in Admin->Forms->Lists->Code Types and include those Codesets flagged
+ *     as active and as Diagnostic codes.  The terms "ptosis right eyelid" are sent to the
+ *     standard openEMR code search engine.
+ *
+ * @param string $FIELDS - all the clinical fields we are going to scour for clinical terms to code.
+ * @return mixed the codes found
  */
 function start_your_engines($FIELDS)
 {
-//pass an assoc array of fields with terms in it and search them
+// pass an assoc array of fields with terms in it and search them
     global $pid;
     global $codes_found;
     global $PMSFH;
@@ -3982,19 +3917,19 @@ function start_your_engines($FIELDS)
 
     $query = "select * from list_options where list_id ='Eye_Coding_Fields' Order by seq";
     $result = sqlStatement($query);
-    while ($fielding = sqlFetchArray($result)) {//build the list of clinical fields to search through
+    while ($fielding = sqlFetchArray($result)) {// build the list of clinical fields to search through
         $fields[$fielding['title']] = $fielding['notes'];
     }
 
-    //get the clinical terms to search for (title) and what field/where to look for it (notes)
+    // get the clinical terms to search for (title) and what field/where to look for it (notes)
     $query = "SELECT * FROM list_options WHERE list_id = 'Eye_Coding_Terms' and activity='1' order by seq";
     $result = sqlStatement($query);
     while ($term_sheet = sqlFetchArray($result)) {
         if ($term_sheet['title'] > '') {
             $newdata =   [
-              'term'        => $term_sheet['title'], //the term to search for + possible option_values eg. CSME:DM|IOL|RVO
-              'location'    => $term_sheet['notes'], //the Eye Form field to search for the term
-              'codes'       => $term_sheet['codes']  //the specific code for this term/location, may be blank
+              'term'        => $term_sheet['title'], // the term to search for + possible option_values eg. CSME:DM|IOL|RVO
+              'location'    => $term_sheet['notes'], // the Eye Form field to search for the term
+              'codes'       => $term_sheet['codes']  // the specific code for this term/location, may be blank
               ];
             $clinical_terms[] = $newdata;
         }
@@ -4017,7 +3952,7 @@ function start_your_engines($FIELDS)
         $option_values = "";
         $term = "";
         $code_found = [];
-        if (stripos((string) $amihere['term'], ":") !== false) { //options are stored here code:option_values
+        if (stripos((string) $amihere['term'], ":") !== false) { // options are stored here code:option_values
             [$term, $option_values] = explode(":", (string) $amihere['term']);
         } else {
             $term = $amihere['term'];
@@ -4026,11 +3961,11 @@ function start_your_engines($FIELDS)
         $matches = [];
         preg_match("/\b$term\b/", ($FIELDS[$amihere['location']] ?? ''), $matches);
         if (!empty($matches)) {
-            //the term is in the field
+            // the term is in the field
             $within_array = 'no';
-            if (isset($positives[$amihere['location']]) > '') { //true if anything was already found in this field
-                //do any of the previous hits found in in this location contain this term already?
-                //if so stop; if not, continue onward to add to Builder.
+            if (isset($positives[$amihere['location']]) > '') { // true if anything was already found in this field
+                // do any of the previous hits found in in this location contain this term already?
+                // if so stop; if not, continue onward to add to Builder.
                 foreach ($positives[$amihere['location']] as $v) {
                     if (preg_match("/\b$term\b/", (string) $v)) {
                         $within_array = 'yes';
@@ -4054,13 +3989,13 @@ function start_your_engines($FIELDS)
                 $side2 = "L";
             }
 
-            if (($amihere['codes'] > '') && ($option_values == "")) { //did the user define a code for this term in list Eye_Coding_Terms?
-                //If so process - we are primed and don't need the carburetor for the Builder
-                //eg ICD10:H02.891
+            if (($amihere['codes'] > '') && ($option_values == "")) { // did the user define a code for this term in list Eye_Coding_Terms?
+                // If so process - we are primed and don't need the carburetor for the Builder
+                // eg ICD10:H02.891
                 if (stripos((string) $amihere['codes'], ":") !== false) {
                     [$code_type, $code] = explode(":", (string) $amihere['codes']);
                 } else {
-                    //default to ICD10.  Maybe there is a GLOBALS value for this? Maybe there should be?
+                    // default to ICD10.  Maybe there is a GLOBALS value for this? Maybe there should be?
                     $code_type = "ICD10";
                 }
 
@@ -4069,7 +4004,7 @@ function start_your_engines($FIELDS)
                 [$sub_term, $newdata] = coding_engine($term, $code_found, $amihere['location']);
                 $codes_found[$sub_term][] = $newdata;
                 $positives[$amihere['location']][] = $term;
-            } else { //no code was defined, further processing needed.
+            } else { // no code was defined, further processing needed.
                 if ($option_values) {
                     // This clinical finding (term) can be found in more than one disease process ('option_values')
                     // This special group of terms should be processed last, to identify all
@@ -4085,18 +4020,18 @@ function start_your_engines($FIELDS)
                         // if it has mass, try to execute it.
                         $term_now = "";
                         if ($option == "DM") {
-                            //This option is run for 3 conditions at present:
-                            //CSME/NVD/NVE per eye.  It is the same every time so only do it once, per eye.
-                            //Did we already code this?  If so move on.
+                            // This option is run for 3 conditions at present:
+                            // CSME/NVD/NVE per eye.  It is the same every time so only do it once, per eye.
+                            // Did we already code this?  If so move on.
                             if (!empty($hit_DM) && ($hit_DM[$side1] ?? '') == '1') {
                                 continue;
                             }
 
-                            //Are ICD10 etc codes used in other languages?  Via Snomed?  Via user?
-                            //Assume there is a standard for xlt/xla purposes...
+                            // Are ICD10 etc codes used in other languages?  Via Snomed?  Via user?
+                            // Assume there is a standard for xlt/xla purposes...
 
-                            //is the patient diabetic?
-                            //search medical_problem for DM
+                            // is the patient diabetic?
+                            // search medical_problem for DM
                             $within_array = "";
                             foreach ($PMSFH[0]['PMH'] as $v) {
                                 if (stripos((string) $v['codedesc'], "diabetes")) {
@@ -4116,11 +4051,11 @@ function start_your_engines($FIELDS)
                                     $DM_text = "Other specified diabetes";
                                     $label = "DM";
                                 }
-                            } else { //there is no code that lists diabetes in the PMH
+                            } else { // there is no code that lists diabetes in the PMH
                                 continue;
                             }
 
-                            //is there CSME
+                            // is there CSME
                             if ($side == "right eye") {
                                 $location  = "ODMACULA";
                                 $location1 = "ODDISC";
@@ -4134,7 +4069,7 @@ function start_your_engines($FIELDS)
                             }
 
                             if ((stripos((string) $FIELDS[$location], "flat") === false) && (stripos((string) $FIELDS[$location], "CSME") !== false)) {
-                                //what if they type "no CSME" or "not flat"?
+                                // what if they type "no CSME" or "not flat"?
                                 $MAC_text = "with macular edema";
                                 $hit_CSME = "w/ CSME";
                             } else {
@@ -4142,15 +4077,15 @@ function start_your_engines($FIELDS)
                                 $hit_CSME = "w/o CSME";
                             }
 
-                            //is there (NVD or NVE) or BDR?
-                            //we often document this though as "no NVD/NVE/PDR" which in the current state would mean these would match as hits...
+                            // is there (NVD or NVE) or BDR?
+                            // we often document this though as "no NVD/NVE/PDR" which in the current state would mean these would match as hits...
                             $NVD    = "NVD";
                             $NVE    = "NVE";
                             $PPDR   = "PPDR";
                             $PDR    = "PDR";
                             $BDR    = "BDR";
                             $IRMA   = "IrMA";
-                            //note stripos() is case-insensitive
+                            // note stripos() is case-insensitive
                             if (
                                 ( (stripos((string) $FIELDS[$location1], $NVD) !== false) ||
                                 (stripos((string) $FIELDS[$location2], $NVE) !== false) ||
@@ -4191,16 +4126,16 @@ function start_your_engines($FIELDS)
                             }
 
                             $code_found = coding_carburetor($DM_text, $MAC_text);
-                            if (isset($code_found)) { //there are matches, present them to the engine
+                            if (isset($code_found)) { // there are matches, present them to the engine
                                 foreach ($code_found as $found) {
                                     [$sub_term, $newdata] = coding_engine($label, $found, $amihere['location'], $side1);
                                     // The carburetor is a simple machine - it has no boolean options -
                                     // so "with" and "without" match a search for "with"...
                                     // We need to be specific to whittle down the options.
                                     if ((stripos((string) $newdata['codedesc'], $MAC_text)) && (stripos((string) $newdata['codedesc'], $DX))) {
-                                        //does this code already exist for the other eye (right eye is always first)?
-                                        //if so, change OD to OU and skip adding this code.
-                                        //or is there a code for both eyes?
+                                        // does this code already exist for the other eye (right eye is always first)?
+                                        // if so, change OD to OU and skip adding this code.
+                                        // or is there a code for both eyes?
                                         if ($side1 == "OS") {
                                             $count = '0';
                                             for ($i = 0; $i < count($codes_found[$sub_term] ?? []); $i++) {
@@ -4218,8 +4153,8 @@ function start_your_engines($FIELDS)
                                 }
                             }
                         } elseif ($option == "RVO") {
-                            //is there a CRVO or BRVO associated?
-                            //check Clinical fields for these terms
+                            // is there a CRVO or BRVO associated?
+                            // check Clinical fields for these terms
                             $location = $side == "right eye" ? "ODVESSELS" : "OSVESSELS";
 
                             if ($hit_RVO[$location] == '1') {
@@ -4230,7 +4165,7 @@ function start_your_engines($FIELDS)
                                // this is a CRVO, look up code for location
                                 $terms = "CRVO";
                                 $code_found = coding_carburetor("central retinal vein", $side);
-                                if (isset($code_found)) { //there are matches, present them to the Builder
+                                if (isset($code_found)) { // there are matches, present them to the Builder
                                     foreach ($code_found as $found) {
                                         [$sub_term, $newdata] = coding_engine($terms, $found, $location, $side1);
                                         $codes_found[$sub_term][] = $newdata;
@@ -4242,7 +4177,7 @@ function start_your_engines($FIELDS)
                                // this is a BRVO, look up code for location
                                 $code_found = coding_carburetor("branch retinal vein", $side);
                                 $terms = "BRVO " . $term;
-                                if (isset($code_found)) { //there are matches, present them to the Builder
+                                if (isset($code_found)) { // there are matches, present them to the Builder
                                     foreach ($code_found as $found) {
                                         [$sub_term, $newdata] = coding_engine($terms, $found, $location, $side1);
                                         $codes_found[$sub_term][] = $newdata;
@@ -4253,10 +4188,10 @@ function start_your_engines($FIELDS)
                             }
 
                             if (($term == "CSME") && ($hit_RVO[$location] == '1')) {
-                                //$code = "H35.81";
+                                // $code = "H35.81";
                                 $code_found = coding_carburetor("retinal", "edema");
                                 $terms = "Vein occlusion and macular edema";
-                                if (isset($code_found)) { //there are matches, present them to the Builder
+                                if (isset($code_found)) { // there are matches, present them to the Builder
                                     foreach ($code_found as $found) {
                                         if ($found['code'] == "ICD10:H35.81") {
                                             [$sub_term, $newdata] = coding_engine($terms, $found, $location, $side1);
@@ -4268,22 +4203,22 @@ function start_your_engines($FIELDS)
                                 }
                             }
                         } elseif ($option == "IOL") {
-                            //are they within 3 months of cataract surgery on this eye?  Yag?
-                            //search the same side Lens field for term IOL, ? procedure this eye in last 3 months?
-                            //search surgery_issue_list or even search the billng engine
+                            // are they within 3 months of cataract surgery on this eye?  Yag?
+                            // search the same side Lens field for term IOL, ? procedure this eye in last 3 months?
+                            // search surgery_issue_list or even search the billng engine
                             $query = "select begdate as surg_date from lists where pid=? and type='surgery' and title like '%IOL%' and (title like ?)";
                             $surgDate = QueryUtils::fetchSingleValue($query, 'surg_date', [$pid, "%" . $side1 . "%"]);
                             if ($surgDate > '') {
                                 $date1 = date('Y-m-d');
-                                //$date2 = (DateTime($surgDate));
-                                //echo $term."\n".$date."\n";continue;
+                                // $date2 = (DateTime($surgDate));
+                                // echo $term."\n".$date."\n";continue;
                                 $date_diff = strtotime($date1) - strtotime((string) $surgDate);
                                 $interval = $date_diff / (60 * 60 * 24);
-                                //$interval was 180, now = 90;
+                                // $interval was 180, now = 90;
                                 if (($interval < '90') && ($term == "CSME")) {
-                                    //then this could be post procedure CSME cystoid macular edema  H59.031,2 OD OS
+                                    // then this could be post procedure CSME cystoid macular edema  H59.031,2 OD OS
                                     $code_found = coding_carburetor("cystoid macular edema", $side);
-                                    if (isset($code_found)) { //there are matches, present them to the Builder
+                                    if (isset($code_found)) { // there are matches, present them to the Builder
                                         foreach ($code_found as $found) {
                                             $term = "Post-cataract CME";
                                             [$sub_term, $newdata] = coding_engine($term, $found, $amihere['location'], $side1);
@@ -4302,16 +4237,16 @@ function start_your_engines($FIELDS)
                                             }
                                         }
                                     } else {
-                                        //echo "Not here. $term.  $interval \n";
+                                        // echo "Not here. $term.  $interval \n";
                                     }
                                 }
                             }
                         } else {
-                            //should we have another big Dx often altering what a finding means to a coder; this is a placeholder.
-                            //include $option in our code search for this term
+                            // should we have another big Dx often altering what a finding means to a coder; this is a placeholder.
+                            // include $option in our code search for this term
                             $term_now = $term . " " . $option;
                             $code_found = coding_carburetor($term_now, $FIELDS[$amihere['location']]);
-                            if (isset($code_found)) { //there are matches, present them to the Builder
+                            if (isset($code_found)) { // there are matches, present them to the Builder
                                 foreach ($code_found as $found) {
                                     [$sub_term, $newdata] = coding_engine($term, $found, $amihere['location'], $side1);
                                     $codes_found[$sub_term][] = $newdata;
@@ -4321,10 +4256,10 @@ function start_your_engines($FIELDS)
                         }
                     }
                 } else {
-                    //there are no options and no code identified,
-                    //search via carburetor for possible matches to term and description of the form field
+                    // there are no options and no code identified,
+                    // search via carburetor for possible matches to term and description of the form field
                     $code_found = coding_carburetor($term, $FIELDS[$amihere['location']]);
-                    if ($code_found !== null) { //there are matches, present them to the Builder
+                    if ($code_found !== null) { // there are matches, present them to the Builder
                         foreach ($code_found as $found) {
                             [$sub_term, $newdata] = coding_engine($term, $found, $amihere['location']);
                             $codes_found[$sub_term][] = $newdata;
@@ -4345,12 +4280,12 @@ function start_your_engines($FIELDS)
     return $codes_found;
 }
 /**
- *  This function checks a single field for a term and, if found, codes it.
- *  It is not called directly but via the wrapper function start_your_engines().
+ * This function checks a single field for a term and, if found, codes it.
+ * It is not called directly but via the wrapper function start_your_engines().
  *
- *  @param string $term, text to search for in the coding tables.
- *  @param string $field, location where to search. In fact any text that refines the search can be contained here.
- *  @return array<array<string, mixed>> array of $codes matching the $term & $field
+ * @param string $term, text to search for in the coding tables.
+ * @param string $field, location where to search. In fact any text that refines the search can be contained here.
+ * @return array<array<string, mixed>> array of $codes matching the $term & $field
  */
 function coding_carburetor($term, $field)
 {
@@ -4359,7 +4294,7 @@ function coding_carburetor($term, $field)
     }
 
     $codes = [];
-    $code_type = "ICD10";  //only option is PROD (product or drug search) or NOT PROD...
+    $code_type = "ICD10";  // only option is PROD (product or drug search) or NOT PROD...
     $search_term = $term . " " . $field;
     $res = main_code_set_search($code_type, $search_term);
     while ($row = sqlFetchArray($res)) {
@@ -4375,12 +4310,13 @@ function coding_carburetor($term, $field)
     return $codes;
 }
 /**
- *  This function prepares a code found in a clinical field and returns it in $codes_found format.
- *  @param $code is in the format code_type:code eg. ICD10:H34.811
- *  @param $location is the descriptive name of the clinical field in question
- *  @param $side is optional.  Used as the descriptive text for finding in the Builder
+ * This function prepares a code found in a clinical field and returns it in $codes_found format.
+ *
+ * @param $code is in the format code_type:code eg. ICD10:H34.811
+ * @param $location is the descriptive name of the clinical field in question
+ * @param $side is optional.  Used as the descriptive text for finding in the Builder
  *      and IMP/Plan if selected from the Builder
- *  @return array{0: string, 1: array} First element (subterm) links IMP/PLAN items to origin;
+ * @return array{0: string, 1: array} First element (subterm) links IMP/PLAN items to origin;
  *          second element (newdata) is array of found items to include in Builder.
  *
  *  This function is not called directly but via the wrapper function start_your_engines().
@@ -4391,7 +4327,7 @@ function coding_engine($term, $code_found, $location, $side = ''): array
         [$code_type, $code] = explode(':', (string) $code_found['code']);
     } else {
         $code = $code_found['code'];
-        $code_type = "ICD10";//default to ICD10
+        $code_type = "ICD10";// default to ICD10
         $code_found['code'] = $code_type . ":" . $code_found['code'];
     }
 
@@ -4402,8 +4338,8 @@ function coding_engine($term, $code_found, $location, $side = ''): array
     $code_text = text($code_found['code']) . " (" . text($code_desc) . ")";
     $replace = " ";
     $sub_term =  str_replace($replace, "", $term);
-    //some codes are bilateral, some not, some are per eyelid.  Comment this out for now:
-    //(preg_match("/right/",$code_desc))? $side = xlt('OD{{right eye}}') : $side = xlt('OS{{left eye}}');
+    // some codes are bilateral, some not, some are per eyelid.  Comment this out for now:
+    // (preg_match("/right/",$code_desc))? $side = xlt('OD{{right eye}}') : $side = xlt('OS{{left eye}}');
 
     $newdata =   [
         'title'         => ucfirst((string) $term) . " " . $side,
@@ -4418,8 +4354,8 @@ function coding_engine($term, $code_found, $location, $side = ''): array
     return [$sub_term,$newdata];
 }
 /**
- *  This is a function to sort an array of dates/times etc
- *  Anything strtotime() can recognize at least.
+ * This is a function to sort an array of dates/times etc
+ * Anything strtotime() can recognize at least.
  */
 function cmp($a, $b): int
 {
@@ -4436,7 +4372,6 @@ function cmp($a, $b): int
  *
  * @param int    $pid
  * @param string $bywhat == byday or byhour
- * @return string
  */
 function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
 {
@@ -4485,7 +4420,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
 
     $i = 0;
     [$ODIOPTARGET, $OSIOPTARGET] = getIOPTARGETS($pid, ($id ?? ''), $provider_id);
-    //if there are no priors, this is the first visit, display a generic splash screen.
+    // if there are no priors, this is the first visit, display a generic splash screen.
     if ((array)$priors) {
         if (empty($encounter_data['ODIOPTARGET'])) {
             $encounter_data['ODIOPTARGET'] = $ODIOPTARGET;
@@ -4495,7 +4430,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
             $encounter_data['OSIOPTARGET'] = $OSIOPTARGET;
         }
         foreach ($priors as $visit) {
-            //we need to build the lists - dates_OU,times_OU,gonio_OU,OCT_OU,VF_OU,ODIOP,OSIOP,IOPTARGETS
+            // we need to build the lists - dates_OU,times_OU,gonio_OU,OCT_OU,VF_OU,ODIOP,OSIOP,IOPTARGETS
             if ($visit['date'] == '') {
                 continue;
             }
@@ -4533,15 +4468,15 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
                 $OSIOPMETHOD[$i]['method'] = "TPN";
             } else {
                 $OSIOP[$i]['IOP'] = "null";
-                //we are ignoring finger tension for graphing purposes but include this should another form of IOP measurement arrive...
-                //What about the Triggerfish contact lens continuous IOP device for example...
+                // we are ignoring finger tension for graphing purposes but include this should another form of IOP measurement arrive...
+                // What about the Triggerfish contact lens continuous IOP device for example...
             }
 
-            //build the Target line values for each date.
+            // build the Target line values for each date.
             $j =  $i - 1;
             if ($visit['ODIOPTARGET'] > '') {
                 $ODIOPTARGETS[$i] = $visit['ODIOPTARGET'];
-            } elseif ($i == 0) { //this should be set on in view/page load.  Keep for reports though...
+            } elseif ($i == 0) { // this should be set on in view/page load.  Keep for reports though...
                 $ODIOPTARGETS[$i] = $ODIOPTARGET;
             } elseif (!$ODIOPTARGETS[$j]) {
                 $ODIOPTARGETS[$i] = $ODIOPTARGET;
@@ -4560,7 +4495,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
             }
             $i++;
         }
-    } else { //there are no priors, get info from this visit
+    } else { // there are no priors, get info from this visit
             $VISITS_date[0] = $dated;
         if ($encounter_data['IOPTIME']) {
             $time_here = explode(":", (string) $encounter_data['IOPTIME']);
@@ -4590,8 +4525,8 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
             $OSIOP[$i]['IOP'] = $encounter_data['OSIOPTPN'];
             $OSIOP[$i]['method'] = "TPN";
         } else {
-            //we are ignoring finger tension for graphing purposes but include this should another form of IOP measurement arrive...
-            //What about the Triggerfish contact lens continuous IOP device for example...  iCare device, etc
+            // we are ignoring finger tension for graphing purposes but include this should another form of IOP measurement arrive...
+            // What about the Triggerfish contact lens continuous IOP device for example...  iCare device, etc
         }
         if ($encounter_data['ODIOPTARGET'] > '0') {
             $ODIOPTARGETS[$i] = $encounter_data['ODIOPTARGET'];
@@ -4608,11 +4543,11 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
         }
     }
 
-    //There are visits for testing only, no IOP, or old tests have been imported, like VF or OCTs...
-    //We need to insert these dates into the arrays created above.
-    //recreate them to include the testing only dates, placing null values for those dates if not done.
+    // There are visits for testing only, no IOP, or old tests have been imported, like VF or OCTs...
+    // We need to insert these dates into the arrays created above.
+    // recreate them to include the testing only dates, placing null values for those dates if not done.
 
-    //can't merge empty arrays
+    // can't merge empty arrays
     $list = [];
     $arrs[] = $OCT_date;
     $arrs[] = $VF_date;
@@ -4631,12 +4566,10 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
     usort($times_OU, cmp(...));
 
     for ($a = 0; $a < count($date_OU); $a++) {
-        if (!empty($GONIO_date)) {
-            foreach ($GONIO_date as $GONIO) {
-                if ($date_OU[$a] == $GONIO) {
-                    $GONIO_values[$a] = "4";
-                    break;
-                }
+        foreach ($GONIO_date as $GONIO) {
+            if ($date_OU[$a] == $GONIO) {
+                $GONIO_values[$a] = "4";
+                break;
             }
         }
 
@@ -4733,7 +4666,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
                 </tr>
 
                 <?php
-                    //what active meds have a subtype eye?
+                    // what active meds have a subtype eye?
                     $i = 0;
                     $count_Meds = count($PMSFH[0]['Medication']);
                 if ($count_Meds > '0') {
@@ -4743,7 +4676,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
                             $current_drugs .= "<tr><td colspan='2' class='GFS_td_1'><span name='QP_PMH_" . attr($drug['rowid']) . "' href='#PMH_anchor' id='QP_PMH_" . attr($drug['rowid']) . "'
                                       onclick=\"alter_issue2(" . attr_js($drug['rowid']) . ",'Medication','" . $i . "');\">" . text($drug['title']) . "</span></td>
                                       <td class='GFS_td'>" . text(oeFormatShortDate($drug['begdate'])) . "</td></tr>";
-                        } elseif (($drug['row_subtype'] == "eye") && (!empty($drug['enddate']))) {//what meds have a subtype eye that are discontinued?
+                        } elseif (($drug['row_subtype'] == "eye") && (!empty($drug['enddate']))) {// what meds have a subtype eye that are discontinued?
                             $hideme = "hideme_drugs nodisplay";
                             $FAILED_drugs .= "<tr class='" . $hideme . "'><td colspan='1' class='GFS_td_1'><span name='QP_PMH_" . attr($drug['rowid']) . "' href='#PMH_anchor' id='QP_PMH_" . attr($drug['rowid']) . "'
                                       onclick=\"alter_issue2(" . attr_js($drug['rowid']) . ",'Medication','" . $i . "');\">" . text($drug['title']) . "</span></td>
@@ -4782,8 +4715,8 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
 
                 echo $FAILED_drugs;
 
-                //start VF section
-                if ($count_VF > '0') { //need to decide how many to show on open, and hide the rest?  For now the first only.
+                // start VF section
+                if ($count_VF > '0') { // need to decide how many to show on open, and hide the rest?  For now the first only.
                     $count = 0;
                     foreach ($documents['docs_in_name']['VF'] as $VF) {
                         if ($count < 1) {
@@ -4815,9 +4748,9 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
                     ?>
                 </tr>
                 <?php echo $current_VF . $old_VFs;
-                //end VF section
+                // end VF section
 
-                //start Optic Nerve section
+                // start Optic Nerve section
                 ?>
                 <tr>
                     <td colspan="3" class="GFS_title"><?php echo xlt('Optic Nerve Analysis'); ?>:&nbsp;
@@ -4826,10 +4759,10 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
 
                   // var_dump($documents); ?></pre>
                         <?php
-                        if ($count_OCT > '0') { //need to decide how many to show on open, and hide the rest?  For now show first, hide rest.
+                        if ($count_OCT > '0') { // need to decide how many to show on open, and hide the rest?  For now show first, hide rest.
                             $count = 0;
                             foreach ($documents['docs_in_name']['OCT'] as $OCT) {
-                                //get encounter date from encounter id
+                                // get encounter date from encounter id
                                 if ($count < 1) {
                                     $current_OCT = '<tr>
                                             <td class="GFS_td_1">
@@ -4963,7 +4896,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
         <div class="right" style="position:relative;float:right; margin: 0px 5px 10px;text-align:center;width:60%;">
             <?php
             if ($priors) {
-                if ($bywhat == 'byday') { //$bywhat='byday'
+                if ($bywhat == 'byday') { // $bywhat='byday'
                     $class_1 = "nodisplay";
                     $class_2 = "";
                 } else {
@@ -5270,7 +5203,6 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
  * and 3rd row on: the leftmost/first column containing Date of visit, then the actual measurements obtained
  *
  * @param int $pid
- * @return string
  */
 function display_VisualAcuities($pid = 0): string
 {
@@ -5283,12 +5215,12 @@ function display_VisualAcuities($pid = 0): string
         // We have to get this data if it exists for each prior visit.
         // if it is a resource hog, then maybe show just the last 10
         //  Have to test that but for now show it all.
-        usort($priors, function ($a, $b) {
+        usort($priors, function ($a, $b): int {
             $dateA = strtotime((string) $a['visit_date']);
             $dateB = strtotime((string) $b['visit_date']);
 
             return $dateB - $dateA; // Sort in descending order
-            //return $b['visit_date'] <=> $a['visit_date'];
+            // return $b['visit_date'] <=> $a['visit_date'];
         });
         $flip_priors = new ArrayIterator(array_reverse($priors));
         $array_va_dates = [];
@@ -5306,6 +5238,7 @@ function display_VisualAcuities($pid = 0): string
         $array_va_CROSVA = [];
         $array_va_CTLODVA = [];
         $array_va_CTLOSVA = [];
+        $flip_priors_CC = [];
         foreach ($flip_priors as $prior) {
             if ($prior['visit_date'] > $visit_date) {
                 continue;
@@ -5443,9 +5376,8 @@ function display_VisualAcuities($pid = 0): string
                         ?>
                     </tr>
                     <?php
-                    if (!empty($flip_priors_CC)) {
-                        foreach ($flip_priors_CC as $prior) {
-                            ?>
+                    foreach ($flip_priors_CC as $prior) {
+                        ?>
                                 <tr>
                                     <td><?php echo text($prior['visit_date']); ?></td>
                                 <?php
@@ -5479,7 +5411,6 @@ function display_VisualAcuities($pid = 0): string
                                 </tr>
 
                                 <?php
-                        }
                     }
                     ?>
                 </table>
@@ -5742,7 +5673,7 @@ function findProvider($pid, $encounter)
         "ORDER BY id DESC LIMIT 1", [$pid,$encounter]);
     $providerid = $find_provider['provider_id'] ?? '';
     if ($providerid < '1') {
-       //find the default providerID from the calendar
+       // find the default providerID from the calendar
         $visit_date = date('Y-m-d', strtotime($find_provider['date'] ?? ''));
         $query = "select * from openemr_postcalendar_events where pc_pid=? and pc_eventDate=?";
         $find_provider3 = sqlQuery($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid), $visit_date]);
@@ -5793,8 +5724,9 @@ function generate_lens_treatments($W, $LTs_present)
 }
 
 /**
- *  Function to display the fields for a currently worn glasses/spectacle Rx.
- *  @param $W - the Rx number, in order of documentation
+ * Function to display the fields for a currently worn glasses/spectacle Rx.
+ *
+ * @param $W - the Rx number, in order of documentation
  */
 function generate_specRx($W)
 {
@@ -5968,6 +5900,7 @@ function generate_specRx($W)
 
 /**
  * Function to display Refractive Data for an encounter
+ *
  * @param array $encounter_data, visit data for a given encounter
  */
 function display_refractive_data($encounter_data): void
@@ -6038,7 +5971,7 @@ function display_refractive_data($encounter_data): void
                 <td ><?php echo xlt('Acuity'); ?></td>
             </tr>
             <?php
-               //$count_rx++;
+               // $count_rx++;
             for ($i = 1; $i <= $count_rx; $i++) {
                 if (${"RX_TYPE_$i"} == "0") {
                     $RX_TYPE = '';
@@ -6339,10 +6272,8 @@ function display_refractive_data($encounter_data): void
  * Function to search recursively through a multi-dimensional array for an item
  * Would be nice if it returned the location in the array too but it it doesn't.
  * Only returns true or false.
- * @param $needle
- * @param $haystack
+ *
  * @param bool $strict
- * @return bool
  */
 function in_array_r($needle, $haystack, $strict = false): bool
 {
@@ -6357,23 +6288,23 @@ function in_array_r($needle, $haystack, $strict = false): bool
     return false;
 }
 
-            /**
-             * Function to recursively search through prior eye appointments
-             * to discover the target IOPS for this patient.
-             *
-             * @param $pid = patient id
-             * @param $id = form_id values are needed for
-             * @param $provider_id = who is the patient's provider is only needed if there is no value anywhere else.
-             * @return array (ODIOPTARGET AND OSIOPTARGET to be saved in this encounter
-             */
+/**
+ * Function to recursively search through prior eye appointments
+ * to discover the target IOPS for this patient.
+ *
+ * @param $pid = patient id
+ * @param $id = form_id values are needed for
+ * @param $provider_id = who is the patient's provider is only needed if there is no value anywhere else.
+ * @return array (ODIOPTARGET AND OSIOPTARGET to be saved in this encounter
+ */
 function getIOPTARGETS($pid, $id, $provider_id): array
 {
     $ODIOPTARGET = '';
     $OSIOPTARGET = '';
-    //iterate through this patient's encounters to find IOPTARGETS.
-    //if none use provider's default value, or 21.
-    //If a practice is loading old visits into OpenEMR, the visit date and id will not correlate linearly.
-    //We cannot rely on visit id to represent visit order.  We need to use visit dates to make this work.
+    // iterate through this patient's encounters to find IOPTARGETS.
+    // if none use provider's default value, or 21.
+    // If a practice is loading old visits into OpenEMR, the visit date and id will not correlate linearly.
+    // We cannot rely on visit id to represent visit order.  We need to use visit dates to make this work.
 
     $query = "SELECT ODIOPTARGET, OSIOPTARGET from form_eye_vitals join form_encounter on form_encounter.id=form_eye_vitals.id
                 where form_eye_vitals.pid=? and form_encounter.date <= (

@@ -58,7 +58,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * @throws Exception
      */
     public function __construct(
-        private readonly Request $request,
+        Request $request,
         private readonly LoggerInterface $logger,
     )
     {
@@ -89,13 +89,11 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         }
 
         // Call parent constructor last - it handles routing/dispatch and may exit
-        parent::__construct();
+        parent::__construct($request);
     }
 
     /**
      * Get and decrypt credentials
-     *
-     * @return mixed
      */
     public function getCredentials(): mixed
     {
@@ -106,7 +104,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // Ensure 'from' fax number is always in E.164 format
         $this->faxNumber = $this->formatPhone($credentials['fax_number'] ?? '');
 
-        //if ($this::debugLogging) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
+        // if ($this::debugLogging) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
 
         return $credentials;
     }
@@ -115,7 +113,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * Authenticate and verify ACL
      *
      * @param array $acl
-     * @return int|bool
      */
     public function authenticate($acl = ['patients', 'docs']): int|bool
     {
@@ -133,7 +130,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     /**
      * Send a fax via SignalWire
      *
-     * @return string
      * @throws \PHPMailer\PHPMailer\Exception
      */
     public function sendFax(): string
@@ -196,10 +192,10 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // need not resolve locally (CouchDB storage); it is read by document
         // id below, so the value isn't used.
         if (!$isDocuments && !empty($file)) {
-            if (str_starts_with((string)$file, 'file://')) {
-                $file = substr((string)$file, 7);
+            if (str_starts_with($file, 'file://')) {
+                $file = substr($file, 7);
             }
-            if (is_string($file) && is_file($file)) {
+            if (is_file($file)) {
                 $realPath = realpath($file);
                 if ($realPath === false) {
                     return xlt('Error: Invalid file location');
@@ -217,7 +213,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // below and are exempt.
         if (
             !$isDocuments
-            && is_string($file)
             && is_file($file)
             && !$this->uploadStaging->isStagedUploadPath($file)
         ) {
@@ -234,7 +229,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         if (
             empty($isContent)
             && !$isDocuments
-            && is_string($file)
             && is_file($file)
             && $this->uploadStaging->isStagedUploadPath($file)
         ) {
@@ -310,7 +304,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                     error_log("SignalWireClient.sendFax(): DEBUG - SignalWire accepted fax sid=" . ($fax->sid ?? '') . " status=" . ($fax->status ?? ''));
                 }
 
-                return xlt('Fax Successfully Sent') . ($error === true ? ("<br />" . xlt("Email Failed")) : '');
+                return xlt('Fax Successfully Sent') . ($error ? ("<br />" . xlt("Email Failed")) : '');
             } catch (\Throwable $e) {
                 error_log('SignalWire Fax Error: ' . $e->getMessage());
                 return 'Error: ' . text(js_escape($e->getMessage()));
@@ -350,7 +344,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      *
      * @param string $file Plaintext file path, or raw content when $isDocuments
      * @param string $base Scheme, host and web root, from mediaBaseUrl()
-     * @param bool   $isDocuments
      * @return string|null Public token URL, or null on failure
      */
     private function uploadFileForFax(string $file, string $base, bool $isDocuments = false): ?string
@@ -433,8 +426,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * Live count of inbound faxes awaiting handling, read straight from
      * SignalWire (mirrors the RingCentral approach - no queue table). Handled
      * faxes are deleted upstream, so the live count is the unhandled count.
-     *
-     * @return string
      */
     public function fetchReminderCount(): string
     {
@@ -460,9 +451,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
     /**
      * Validate phone number format
-     *
-     * @param string $n
-     * @return bool
      */
     public function validatePhone(string $n): bool
     {
@@ -565,8 +553,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * File a received fax to a patient chart: download it from the provider,
      * store it as the patient's document, then delete it from SignalWire so the
      * upstream copy is freed. The fax_id request value is the SignalWire SID.
-     *
-     * @return string
      */
     public function assignFax(): string
     {
@@ -615,8 +601,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * (view / download / delete) plus file-to-chart, exactly like the other
      * vendors. Failed faxes are not shown; in-progress ('receiving') faxes show
      * as such with no actions.
-     *
-     * @return string
      */
     public function getPending(): string
     {
@@ -731,8 +715,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
     /**
      * Fetch a single fax resource from SignalWire by SID.
-     *
-     * @return FaxInstance|null
      */
     private function fetchUpstreamFax(string $sid): ?FaxInstance
     {
@@ -836,9 +818,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     }
 
     /**
-     * Forward a fax
-     *
-     * @return string
      * @throws \PHPMailer\PHPMailer\Exception
      */
     public function forwardFax(): string
@@ -848,8 +827,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
     /**
      * Process uploaded fax files
-     *
-     * @return string
      */
     public function faxProcessUploads(): string
     {
@@ -859,9 +836,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             : '';
     }
 
-    /**
-     * @return string
-     */
     public function getCallLogs(): string
     {
         return xlt('Not Supported');

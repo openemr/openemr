@@ -2,7 +2,7 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
@@ -20,11 +20,10 @@ use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Organization Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786@gmail.com>
@@ -38,7 +37,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     use BulkExportSupportAllOperationsTrait;
     use FhirBulkExportDomainResourceTrait;
     use MappedServiceTrait;
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
     use VersionedProfileTrait;
 
     const ORGANIZATION_TYPE_INSURANCE = "Ins";
@@ -46,15 +45,9 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     const ORGANIZATION_TYPE_PROVIDER = "Prov";
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-organization';
 
-    /**
-     * @var FhirOrganizationFacilityService
-     */
-    private $facilityService;
+    private FhirOrganizationFacilityService $facilityService;
 
-    /**
-     * @var FhirOrganizationInsuranceService
-     */
-    private $insuranceService;
+    private FhirOrganizationInsuranceService $insuranceService;
 
     public function __construct()
     {
@@ -70,15 +63,15 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         $this->addMappedService(new FhirOrganizationAddressBookService());
     }
 
-    public function setSystemLogger(LoggerInterface $systemLogger): void
+    public function setLogger(LoggerInterface $logger): void
     {
         $mappedServices = $this->getMappedServices();
         foreach ($mappedServices as $service) {
             if ($service instanceof FhirServiceBase) {
-                $service->setSystemLogger($systemLogger);
+                $service->setLogger($logger);
             }
         }
-        $this->logger = $systemLogger;
+        $this->logger = $logger;
     }
 
     /**
@@ -118,7 +111,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         try {
             $fhirSearchResult = $this->searchAllServicesWithSupportedFields($fhirSearchParameters, $puuidBind);
         } catch (SearchFieldException $exception) {
-            $this->getSystemLogger()->error("FhirServiceBase->getAll() exception thrown", ['message' => $exception->getMessage(),
+            $this->getLogger()->error("FhirServiceBase->getAll() exception thrown", ['message' => $exception->getMessage(),
                 'field' => $exception->getField()]);
             // put our exception information here
             $fhirSearchResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
@@ -173,7 +166,6 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     /**
      * @param $fhirResourceId string
      * @param $fhirResource FHIROrganization
-     * @return ProcessingResult
      */
     public function update($fhirResourceId, $fhirResource): ProcessingResult
     {
@@ -187,7 +179,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
                 return $service->update($fhirResourceId, $fhirResource);
             }
         } catch (SearchFieldException $exception) {
-            $this->getSystemLogger()->error($exception->getMessage(), ['fhirResourceId' => $fhirResourceId, 'trace' => $exception->getTraceAsString()]);
+            $this->getLogger()->error($exception->getMessage(), ['fhirResourceId' => $fhirResourceId, 'trace' => $exception->getTraceAsString()]);
         }
         $processingResult = new ProcessingResult();
         $processingResult->setValidationMessages(['_id' => 'Invalid fhir resource id']);
@@ -196,12 +188,12 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
 
     public function getPrimaryBusinessEntityReference()
     {
-        $ref = $this->facilityService->getPrimaryBusinessEntityReference();
-        return $ref;
+        return $this->facilityService->getPrimaryBusinessEntityReference();
     }
 
     /**
      * Returns the organization that we can find connected to the user.
+     *
      * @param FHIRReference $user Practitioner that we want to return the corresponding organization
      * @return FHIRReference|null
      */
@@ -210,14 +202,15 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         $referenceUuid = UtilsService::getUuidFromReference($user);
         if ($user->getType() == (new FHIRPractitioner())->get_fhirElementName()) {
             return $this->facilityService->getOrganizationReferenceForUser($referenceUuid);
-        } else {
-            // TODO: if we need to support person, patient, or another mapping put that here
-            return null;
         }
+
+        // TODO: if we need to support person, patient, or another mapping put that here
+        return null;
     }
 
     /**
      * Given the uuid of a user assigned to an organization, return a FHIR Reference to the organization record.
+     *
      * @param $userUuid The unique user id of the user we are retrieving the reference for.
      * @return FHIRReference|null The reference to the organization the user belongs to
      */
@@ -230,11 +223,17 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
     public function getProfileURIs(): array
     {
         return $this->getProfileForVersions(self::USCGI_PROFILE_URI, $this->getSupportedVersions());
+    }
+
+    private function getLogger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

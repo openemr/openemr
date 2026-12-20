@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * portal/get_lab_results.php
  *
  * @package   OpenEMR

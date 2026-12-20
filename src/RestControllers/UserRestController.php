@@ -21,10 +21,7 @@ use OpenEMR\Validators\ProcessingResult;
 
 class UserRestController
 {
-    /**
-     * @var UserService $userService
-     */
-    private $userService;
+    private readonly UserService $userService;
 
     /**
      * White list of practitioner search fields
@@ -69,6 +66,7 @@ class UserRestController
 
     /**
      * Fetches a single user resource by id.
+     *
      * @param $uuid- The user uuid identifier in string format.
      */
     #[OA\Get(

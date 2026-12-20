@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class UploadErrorsTest extends TestCase
+final class UploadErrorsTest extends TestCase
 {
     private function errors(): UploadErrors
     {

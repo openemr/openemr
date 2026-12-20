@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Installation script.
  *
  *   To make this script a bit more simpler to figure out, here is a listing of the "state"(s)
@@ -117,10 +116,10 @@ function recursive_writable_directory_test($dir): int
         }
         echo "(configure directory permissions; see below for further instructions)</p>\r\n";
         return 1;
-    } else {
-        echo "<code class='ml-5'>" . text(realpath($dir)) . "</code> directory and its subdirectories are <span class='text-success font-weight-bold'>ready</span>.<br /><br />\r\n";
-        return 0;
     }
+
+    echo "<code class='ml-5'>" . text(realpath($dir)) . "</code> directory and its subdirectories are <span class='text-success font-weight-bold'>ready</span>.<br /><br />\r\n";
+    return 0;
 }
 
 $state = $_POST["state"] ?? '';
@@ -258,7 +257,7 @@ global $OE_SITE_DIR; // The Installer sets this
 
 $docsDirectory = "$OE_SITE_DIR/documents";
 
-//These are files and dir checked before install for
+// These are files and dir checked before install for
 // correct permissions.
 if (is_dir($OE_SITE_DIR)) {
     $writableFileList = [$installer->conffile];
@@ -952,7 +951,7 @@ SOURCESITEBOT;
                     // App Based TOTP secret
                     // Shared key (per rfc6238 and rfc4226) should be 20 bytes (160 bits) and encoded in base32, which should
                     //   be 32 characters in base32
-                    // Would be nice to use the OpenEMR\Common\Utils\RandomGenUtils\produceRandomBytes() function and then encode to base32,
+                    // Would be nice to use random_bytes() and then encode to base32,
                     //   but does not appear to be a standard way to encode binary to base32 in php.
                     $randomsecret = RandomGenUtils::produceRandomString(32, "234567ABCDEFGHIJKLMNOPQRSTUVWXYZ");
                     if (empty($randomsecret) || empty($randomusernamepre) || empty($randomusernamepost)) {
@@ -1209,10 +1208,10 @@ STP2TBLBOT;
                                 <button type='submit' class='btn btn-primary'><i class='fas fa-chevron-left'></i> " . text("Back") . "</button>
                             </form>";
                             break;
-                        } else {
-                            echo "$ok.<br />\n";
-                            flush();
                         }
+
+                        echo "$ok.<br />\n";
+                        flush();
                     }
 
                     // Only pertinent if cloning another installation database
@@ -1222,10 +1221,10 @@ STP2TBLBOT;
                         if (! $installer->create_dumpfiles()) {
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            echo "$ok.<br />\n";
-                            flush();
                         }
+
+                        echo "$ok.<br />\n";
+                        flush();
                     }
 
                     // Only pertinent if mirroring another installation directory
@@ -1234,10 +1233,10 @@ STP2TBLBOT;
                         if (! $installer->create_site_directory()) {
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            echo "$ok.<br />";
-                            flush();
                         }
+
+                        echo "$ok.<br />";
+                        flush();
                     }
 
                     // Skip below if database shell has already been created.
@@ -1248,10 +1247,10 @@ STP2TBLBOT;
                             echo "$error.  Check your login credentials.\n";
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            echo "$ok.<br />\n";
-                            flush();
                         }
+
+                        echo "$ok.<br />\n";
+                        flush();
 
                         echo "Creating user with permissions for database...\n";
                         flush();
@@ -1260,16 +1259,16 @@ STP2TBLBOT;
                             echo "$error when creating specified user.\n";
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            $user_mysql_error = false;
                         }
+
+                        $user_mysql_error = false;
                         if (! $installer->grant_privileges()) {
                             echo "$error when granting privileges to the specified user.\n";
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            $user_mysql_error = false;
                         }
+
+                        $user_mysql_error = false;
                         if (!$user_mysql_error) {
                             echo "$ok.<br />\n";
                             flush();
@@ -1287,10 +1286,10 @@ STP2TBLBOT;
                         echo text($installer->error_message);
                         echo "<br />You will need to remove the database, correct the problem, and then restart the setup.php script.<br /><br />";
                         break;
-                    } else {
-                        echo "$ok.<br />\n";
-                        flush();
                     }
+
+                    echo "$ok.<br />\n";
+                    flush();
 
                     // Load the database files
                     $dump_results = $installer->load_dumpfiles();
@@ -1299,10 +1298,10 @@ STP2TBLBOT;
                         $errorMsg = $installer->error_message;
                         echo text($errorMsg);
                         break;
-                    } else {
-                        echo $dump_results;
-                        flush();
                     }
+
+                    echo $dump_results;
+                    flush();
 
                     echo "Writing SQL configuration...\n";
                     flush();
@@ -1310,10 +1309,10 @@ STP2TBLBOT;
                         echo "$error.\n";
                         echo text($installer->error_message);
                         break;
-                    } else {
-                        echo "$ok.<br />\n";
-                        flush();
                     }
+
+                    echo "$ok.<br />\n";
+                    flush();
 
                     // Only pertinent if not cloning another installation database
                     if (empty($installer->clone_database)) {
@@ -1324,10 +1323,10 @@ STP2TBLBOT;
                             echo text($installer->error_message);
                             ;
                             break;
-                        } else {
-                            echo "$ok<br />\n";
-                            flush();
                         }
+
+                        echo "$ok<br />\n";
+                        flush();
 
                         echo "Writing global configuration defaults...\n";
                         flush();
@@ -1336,10 +1335,10 @@ STP2TBLBOT;
                             echo text($installer->error_message);
                             ;
                             break;
-                        } else {
-                            echo "$ok<br />\n";
-                            flush();
                         }
+
+                        echo "$ok<br />\n";
+                        flush();
 
                         echo "Setting up Access Controls...\n";
                         require("$OE_SITE_DIR/sqlconf.php");
@@ -1347,10 +1346,10 @@ STP2TBLBOT;
                             echo "$error -.\n";
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            echo "$ok<br />\n";
-                            flush();
                         }
+
+                        echo "$ok<br />\n";
+                        flush();
 
 
                         echo "Adding Initial User...\n";
@@ -1858,7 +1857,7 @@ CHKDIR;
                             break;
                         }
 
-                        //RP_CHECK_LOGIC
+                        // RP_CHECK_LOGIC
                         $session->set('bootstrapStateInSetup', 1);
                         $site_id_esc = attr($site_id);
                         $csrf_id = CsrfUtils::collectCsrfToken($session, 'state1');

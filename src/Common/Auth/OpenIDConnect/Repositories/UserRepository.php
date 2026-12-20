@@ -16,18 +16,20 @@ use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\UserEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\UserRepositoryInterface;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\UserEntity;
 use OpenEMR\Common\Auth\UuidUserAccount;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class UserRepository implements UserRepositoryInterface, IdentityProviderInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     public function __construct(private readonly string $fhirBaseUrl)
     {
@@ -39,19 +41,13 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
     }
 
     /**
-     * @param $userrole
-     * @param $username
-     * @param $password
-     * @param $email
-     * @param $grantType
-     * @param ClientEntityInterface $clientEntity
      * @return false|UserEntity
      * @throws OAuthServerException
      */
     public function getCustomUserEntityByUserCredentials(
         $userrole,
         $username,
-        $password,
+        #[\SensitiveParameter] $password,
         $email,
         $grantType,
         ClientEntityInterface $clientEntity
@@ -69,7 +65,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
 
     public function getUserEntityByUserCredentials(
         $username,
-        $password,
+        #[\SensitiveParameter] $password,
         $grantType,
         ClientEntityInterface $clientEntity
     ) {
@@ -79,15 +75,10 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
 
     /**
      * Gets the user account by password.
-     * @param UserEntity $user
-     * @param $userrole
-     * @param $username
-     * @param $password
-     * @param $email
-     * @return bool
+     *
      * @throws OAuthServerException
      */
-    protected function getAccountByPassword(UserEntity $user, $userrole, $username, $password, $email = ''): bool
+    protected function getAccountByPassword(UserEntity $user, $userrole, $username, #[\SensitiveParameter] $password, $email = ''): bool
     {
         if (($userrole == UuidUserAccount::USER_ROLE_USERS) && ((OEGlobalsBag::getInstance()->get('oauth_password_grant') == 1) || (OEGlobalsBag::getInstance()->get('oauth_password_grant') == 3))) {
             $auth = new AuthUtils('api');
@@ -100,7 +91,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
                 UuidRegistry::createMissingUuidForRow('users', 'id', $id);
                 $uuid = sqlQueryNoLog("SELECT `uuid` FROM `users` WHERE `id` = ?", [$id])['uuid'];
                 if (empty($uuid)) {
-                    $this->getSystemLogger()->error("Unable to map uuid for user when creating oauth password grant token");
+                    $this->logger()->error("Unable to map uuid for user when creating oauth password grant token");
                     return false;
                 }
                 $user->setIdentifier(UuidRegistry::uuidToString($uuid));
@@ -196,7 +187,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
                 UuidRegistry::createMissingUuidForRow('patient_data', 'pid', $id);
                 $uuid = sqlQueryNoLog("SELECT `uuid` FROM `patient_data` WHERE `pid` = ?", [$id])['uuid'];
                 if (empty($uuid)) {
-                    $this->getSystemLogger()->error("Unable to map uuid for patient when creating oauth password grant token");
+                    $this->logger()->error("Unable to map uuid for patient when creating oauth password grant token");
                     return false;
                 }
                 $user->setIdentifier(UuidRegistry::uuidToString($uuid));
@@ -208,8 +199,6 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
     }
 
     /**
-     * @param string|null $identifier
-     * @return UserEntity
      * @throws OAuthServerException if the fhir base URL is not a proper URL, see site_addr_oath if this is thrown
      */
     private function createUserEntity(?string $identifier = null): UserEntity
@@ -220,5 +209,10 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
         }
         $user->setFhirBaseUrl($this->fhirBaseUrl);
         return $user;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * DrugRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -27,6 +25,7 @@ class DrugRestController
 
     /**
      * Fetches a single drug resource by id.
+     *
      * @param $uuid- The drug uuid identifier in string format.
      */
     #[OA\Get(

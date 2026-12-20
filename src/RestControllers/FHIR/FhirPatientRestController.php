@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirPatientRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -13,7 +11,6 @@
 namespace OpenEMR\RestControllers\FHIR;
 
 use OpenApi\Attributes as OA;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\RestControllers\RestControllerHelper;
@@ -21,6 +18,7 @@ use OpenEMR\Services\FHIR\FhirPatientService;
 use OpenEMR\Services\FHIR\FhirResourcesService;
 use OpenEMR\Services\FHIR\FhirValidationService;
 use OpenEMR\Services\FHIR\Serialization\FhirPatientSerializer;
+use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -29,11 +27,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FhirPatientRestController
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private ?FhirPatientService $fhirPatientService = null;
-    private $fhirService;
-    private $fhirValidate;
+    private FhirResourcesService $fhirService;
+    private FhirValidationService $fhirValidate;
 
     private ?OEGlobalsBag $oeGlobalsBag = null;
 
@@ -59,7 +57,7 @@ class FhirPatientRestController
             $this->fhirPatientService = new FhirPatientService();
             $this->fhirPatientService->setGlobalsBag($this->getOEGlobals());
             if ($this->logger !== null) {
-                $this->fhirPatientService->setSystemLogger($this->logger);
+                $this->fhirPatientService->setLogger($this->logger);
             }
         }
         return $this->fhirPatientService;
@@ -70,15 +68,16 @@ class FhirPatientRestController
         $this->fhirPatientService = $fhirPatientService;
     }
 
-    public function setSystemLogger(LoggerInterface $systemLogger): void
+    public function setLogger(LoggerInterface $logger): void
     {
-        $this->getFhirPatientService()->setSystemLogger($systemLogger);
-        $this->logger = $systemLogger;
+        $this->getFhirPatientService()->setLogger($logger);
+        $this->logger = $logger;
     }
 
     /**
      * Creates a new FHIR patient resource
-     * @param $fhirJson array The FHIR patient resource
+     *
+     * @param array<mixed> $fhirJson The FHIR patient resource
      * @returns 201 if the resource is created, 400 if the resource is invalid
      */
     #[OA\Post(
@@ -282,6 +281,7 @@ class FhirPatientRestController
 
     /**
      * Updates an existing FHIR patient resource
+     *
      * @param string $fhirId The FHIR patient resource id (uuid)
      * @param array $fhirJson The updated FHIR patient resource (complete resource)
      * @returns 200 if the resource is created, 400 if the resource is invalid
@@ -417,6 +417,7 @@ class FhirPatientRestController
 
     /**
      * Queries for a single FHIR patient resource by FHIR id
+     *
      * @param string $fhirId The FHIR patient resource id (uuid)
      * @returns Response 200 if the operation completes successfully
      */
@@ -574,6 +575,7 @@ class FhirPatientRestController
      * - name (title, first name, middle name, last name)
      * - phone (home, business, cell)
      * - telecom (email, phone)
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return Response FHIR bundle with query results, if found
      */
@@ -739,7 +741,7 @@ class FhirPatientRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Patient', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

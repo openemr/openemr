@@ -37,7 +37,7 @@ class IndexController extends AbstractActionController
          return new JsonModel([]);
     }
 
-     /**
+    /**
      * Function ajaxZXL
      * All JS Messages to xl Translation
      */
@@ -46,8 +46,7 @@ class IndexController extends AbstractActionController
         $request  = $this->getRequest();
         $message  = $request->getPost()->msg;
         $array    = ['msg' => $this->listenerObject->z_xlt($message)];
-        $return   = new JsonModel($array);
-        return $return;
+        return new JsonModel($array);
     }
 
     /**
@@ -59,10 +58,9 @@ class IndexController extends AbstractActionController
     public function searchAction()
     {
         $request      = $this->getRequest();
-        $result       = $this->forward()->dispatch(IndexController::class, [
+        return $this->forward()->dispatch(IndexController::class, [
                                                       'action' => 'auto-suggest'
                                                  ]);
-        return $result;
     }
 
     public function autoSuggestAction(): ViewModel
@@ -76,7 +74,7 @@ class IndexController extends AbstractActionController
         $searchMode   = $request->getPost()->searchMode;
         $limit        = 20;
         $result       = $this->listAutoSuggest($post, $limit);
-      /** disable layout **/
+        /** disable layout **/
         $index        = new ViewModel();
         $index->setTerminal(true);
         $index->setVariables([
@@ -96,9 +94,9 @@ class IndexController extends AbstractActionController
     /**
      * @return array<string, mixed>
      */
-    private function listAutoSuggest($post, $limit): array
+    private function listAutoSuggest($post, int $limit): array
     {
-        $limitEnd = is_numeric($limit) ? (int) $limit : 0;
+        $limitEnd = $limit;
 
         if (OEGlobalsBag::getInstance()->has('set_autosuggest_options')) {
             $leading = OEGlobalsBag::getInstance()->get('set_autosuggest_options') == 1 ? '%' : $post->leading;

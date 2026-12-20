@@ -24,7 +24,7 @@ use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputOption;
 
 #[Group('isolated')]
-class ConsoleSiteArgumentTest extends TestCase
+final class ConsoleSiteArgumentTest extends TestCase
 {
     /**
      * @param list<string> $argv

@@ -31,6 +31,7 @@ use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 require_once(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/statement.inc.php');
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
@@ -56,9 +57,6 @@ $where = '';
 $eraname = '';
 $eracount = 0;
 $Processed = 0;
-/**
- * @param array $out
- */
 function era_payments_callback(array &$out): void
 {
     global $where, $eracount, $eraname;
@@ -173,28 +171,6 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
     <?php Header::setupHeader(['datetime-picker', 'common']);?>
     <?php require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/ajax/payment_ajax_jav.inc.php"); ?>
     <script>
-    function Validate()
-    {
-     if(document.getElementById('uploadedfile').value=='')
-      {
-       alert(<?php echo xlj('Please Choose a file');?>);
-       return false;
-      }
-     if(document.getElementById('hidden_type_code').value=='')
-      {
-       alert(<?php echo xlj('Select Insurance, by typing'); ?>);
-       document.getElementById('type_code').focus();
-       return false;
-      }
-     if(document.getElementById('hidden_type_code').value!=document.getElementById('div_insurance_or_patient').innerHTML)
-      {
-       alert(<?php echo xlj('Take Insurance, from Drop Down'); ?>);
-       document.getElementById('type_code').focus();
-       return false;
-      }
-       top.restoreSession();
-       document.forms[0].submit();
-    }
     function OnloadAction()
     {//Displays message after upload action,and popups the details.
      after_value=document.getElementById('after_value').value;
@@ -294,12 +270,12 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
     }
     </style>
     <?php
-    //to determine and set the form to open in the desired state - expanded or centered, any selection the user makes will
-    //become the user-specific default for that page. collectAndOrganizeExpandSetting() contains a single array as an
-    //argument, containing one or more elements, the name of the current file is the first element, if there are linked
+    // to determine and set the form to open in the desired state - expanded or centered, any selection the user makes will
+    // become the user-specific default for that page. collectAndOrganizeExpandSetting() contains a single array as an
+    // argument, containing one or more elements, the name of the current file is the first element, if there are linked
     // files they should be listed thereafter, please add _xpd suffix to the file name
     $arr_files_php = ["era_payments_xpd", "search_payments_xpd", "new_payment_xpd"];
-    $current_state = collectAndOrganizeExpandSetting($arr_files_php);
+    $current_state = UserSettingsService::collectAndOrganizeExpandSetting($arr_files_php);
     require_once(OEGlobalsBag::getInstance()->getSrcDir() . '/expand_contract_inc.php');
     ?>
     <title><?php echo xlt('ERA Posting'); ?></title>
@@ -308,10 +284,10 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         'heading_title' => xl('Payments'),
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => true,
-        'expandable_files' => ["era_payments_xpd", "search_payments_xpd", "new_payment_xpd"],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["era_payments_xpd", "search_payments_xpd", "new_payment_xpd"],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -343,7 +319,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         </nav>
         <div class="row">
             <div class="col-sm-12">
-                <form action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline">
+                <form id="era_payments_form" action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline" data-validation-messages="<?php echo attr(json_encode(['chooseFile' => xl('Please Choose a file'), 'selectInsurance' => xl('Select Insurance, by typing'), 'takeInsurance' => xl('Take Insurance, from Drop Down')], JSON_THROW_ON_ERROR)); ?>">
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <fieldset>
                         <div class="jumbotron py-4">
@@ -398,9 +374,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
                                 </div>
                                 <div class="form-group col-6">
                                     <label class="control-label" for="div_insurance_or_patient"><?php echo xlt('Insurance ID'); ?>:</label>
-                                    <div class="form-control" id="div_insurance_or_patient" >
-                                        <?php echo text($hidden_type_code); ?>
-                                    </div>
+                                    <div class="form-control" id="div_insurance_or_patient"><?php echo text($hidden_type_code); ?></div>
                                     <input id="description" name="description" type="hidden" />
                                 </div>
                             </div>
@@ -408,7 +382,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
                             <div class="form-group mt-3">
                                 <div class="col-sm-12 text-left position-override">
                                     <div class="btn-group" role="group">
-                                        <a class="btn btn-primary btn-save" href="#" onclick="javascript:return Validate();"><?php echo xlt('Process ERA File');?></a>
+                                        <button type="submit" class="btn btn-primary btn-save"><?php echo xlt('Process ERA File');?></button>
                                     </div>
                                 </div>
                             </div>
@@ -426,6 +400,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
     </div><!-- End of Container Div-->
     <?php $oemr_ui->oeBelowContainerDiv();?>
     <script src = '<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/js/oeUI/oeFileUploads.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>'></script>
+    <script type="module" src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/public/js/era_payments_validation.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
     <!-- Overwrite Confirmation Modal -->
     <div class="modal fade" id="overwriteConfirmModal" tabindex="-1" role="dialog" aria-labelledby="overwriteConfirmModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">
