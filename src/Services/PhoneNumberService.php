@@ -241,26 +241,4 @@ class PhoneNumberService extends BaseService
         }
         return $formatted;
     }
-
-    /**
-     * Format a phone number for HL7 messaging.
-     *
-     * @param string $phone The phone number to format
-     * @param string $defaultRegion Default region code (default: 'US')
-     * @return string HL7 formatted phone number (XXX^XXXXXXX)
-     * @deprecated Use PhoneNumber::tryParse()->toHL7() instead
-     */
-    public static function toHL7Phone(string $phone, string $defaultRegion = 'US'): string
-    {
-        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
-        if ($parsed?->isPossible()) {
-            return $parsed->toHL7();
-        }
-        // Fallback for 7-digit numbers
-        $stripped = (string) preg_replace('/\D/', '', $phone);
-        if (strlen($stripped) === 7) {
-            return '000^' . $stripped;
-        }
-        return '000^0000000';
-    }
 }
