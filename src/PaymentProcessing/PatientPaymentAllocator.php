@@ -5,8 +5,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
+ * @author    Shwetank Tomar <53561753+shwetanktomar@users.noreply.github.com>
+ * @copyright Copyright (c) 2026 Shwetank Tomar <53561753+shwetanktomar@users.noreply.github.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -37,7 +37,7 @@ final class PatientPaymentAllocator
         $remainder = $fee - $moneyGot - $moneyAdjusted;
         if ($copay < 0) {
             $remainder -= $copay;
-            $copay = 0;
+            $copay = 0.0;
         } elseif ($copay > 0 && $remainder > 0) {
             $copayApplied = min($copay, $remainder);
             $remainder -= $copayApplied;
