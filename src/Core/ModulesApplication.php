@@ -254,12 +254,8 @@ class ModulesApplication
     {
         $realpath = realpath($file);
         $moduleRootLocation = self::getModuleRootRealpath();
-
         // make sure we haven't left our root path ie interface folder
-        if (str_starts_with($realpath, $moduleRootLocation) && file_exists($realpath) && str_contains($realpath, ".php")) {
-            return true;
-        }
-        return false;
+        return str_starts_with($realpath, $moduleRootLocation) && file_exists($realpath) && str_contains($realpath, ".php");
     }
 
     /**

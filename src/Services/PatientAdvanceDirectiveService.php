@@ -13,7 +13,6 @@
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
@@ -23,8 +22,6 @@ use OpenEMR\Validators\ProcessingResult;
 
 class PatientAdvanceDirectiveService extends BaseService
 {
-    use SystemLoggerAwareTrait;
-
     public function __construct()
     {
         parent::__construct('documents');
@@ -97,8 +94,7 @@ class PatientAdvanceDirectiveService extends BaseService
     }
 
     public function getAdvancedDirectiveCodes() : array {
-        $codes = array_map(static fn($codeMap): string => FhirCodeSystemConstants::LOINC . "|" . $codeMap['code'], self::LOINC_CODES);
-        return $codes;
+        return array_map(static fn($codeMap): string => FhirCodeSystemConstants::LOINC . "|" . $codeMap['code'], self::LOINC_CODES);
 
     }
 
@@ -251,13 +247,13 @@ class PatientAdvanceDirectiveService extends BaseService
         $listService = new ListService();
         $optionId = $listService->getListOption('yes_no_unknown', 'yes');
         if ( !$optionId ) {
-            $this->getSystemLogger()->error('List option "yes" not found in "yes_no_unknown" list.');
+            $this->getLogger()->error('List option "yes" not found in "yes_no_unknown" list.');
             return $observations;
         }
         $codeTypesService = new CodeTypesService();
         $parsedCode = $codeTypesService->parseCode($optionId['codes']);
         if (empty($parsedCode['code'])) {
-            $this->getSystemLogger()->error('List option "yes" did not have a valid code to populate observations.');
+            $this->getLogger()->error('List option "yes" did not have a valid code to populate observations.');
             return $observations;
         }
 

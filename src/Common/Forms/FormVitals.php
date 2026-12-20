@@ -5,6 +5,7 @@
  * For backwards compatibility it extends ORDataObject (which implements the a form of the Active record data pattern),
  * but the preferred mechanism is to use this as a POPO (Plain old PHP object) and save / retrieve data using
  * the VitalsService class.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -415,6 +416,7 @@ class FormVitals extends ORDataObject
 
     /**
      * Returns the binary uuid string
+     *
      * @return string
      */
     public function get_uuid()
@@ -424,6 +426,7 @@ class FormVitals extends ORDataObject
 
     /**
      * Set the binary uuid string.
+     *
      * @param $uuid string
      */
     public function set_uuid($uuid)

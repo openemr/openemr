@@ -91,6 +91,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
     /**
      * Returns an array mapping FHIR Patient Resource search parameters to OpenEMR Patient search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -552,6 +553,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -742,7 +744,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
             $orgService = $this->getFhirOrganizationService();
             $primaryBusinessEntity = $orgService->getPrimaryBusinessEntityReference();
             if (empty($primaryBusinessEntity)) {
-                $this->getSystemLogger()->error("No primary organization found for reported field population in MedicationRequest FHIR resource");
+                $this->getLogger()->error("No primary organization found for reported field population in MedicationRequest FHIR resource");
                 // as a fallback we will set reported to true
                 $medRequestResource->setReportedBoolean('0' === ($dataRecord['is_primary_record'] ?? '1'));
             } else {

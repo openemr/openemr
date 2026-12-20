@@ -32,6 +32,7 @@ class FhirEncounterRestController
 
     /**
      * Queries for a single FHIR encounter resource by FHIR id
+     *
      * @param $fhirId The FHIR encounter resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -144,6 +145,7 @@ class FhirEncounterRestController
      * - _id (euuid)
      * - patient (puuid)
      * - date {gt|lt|ge|le}
+     *
      * @param array<string, mixed> $searchParams
      * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
@@ -235,10 +237,10 @@ class FhirEncounterRestController
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Encounter', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Encounter resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -246,7 +248,6 @@ class FhirEncounterRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Encounter',
         description: 'Creates a new Encounter resource.',

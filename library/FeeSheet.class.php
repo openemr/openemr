@@ -6,18 +6,6 @@
  * Base class for implementations of the Fee Sheet.
  * This should not include UI but may be extended by a class that does.
  *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see
- * http://www.gnu.org/licenses/licenses.html#GPL .
- *
  * @package OpenEMR
  * @license https://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
  * @author  Rod Roark <rod@sunsetsystems.com>
@@ -42,6 +30,8 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Services\DrugSalesService;
+use OpenEMR\Services\FormService;
 
 // For logging checksums set this to true.
 define('CHECKSUM_LOGGING', true);
@@ -397,7 +387,7 @@ class FeeSheet
 
         return $form_id;
     }
-    ******************************************************************/
+     ******************************************************************/
 
     // Insert a row into the shared_attributes table.
     // This is only needed for auto-creating Contraception forms.
@@ -867,7 +857,7 @@ class FeeSheet
                             // Changing warehouse so check inventory in the new warehouse.
                             // Nothing is updated by this call.
                             if (
-                                !sellDrug(
+                                !(new DrugSalesService())->sellDrug(
                                     $drug_id,
                                     $inv_units,
                                     0,
@@ -892,7 +882,7 @@ class FeeSheet
                 } else { // Otherwise it's a new item...
                     // This only checks for sufficient inventory, nothing is updated.
                     if (
-                        !sellDrug(
+                        !(new DrugSalesService())->sellDrug(
                             $drug_id,
                             $inv_units,
                             0,
@@ -1320,7 +1310,7 @@ class FeeSheet
                                     [$inv_units, $tmprow['inventory_id']]
                                 );
                                 $tmpnull = null;
-                                $sale_id = sellDrug(
+                                $sale_id = (new DrugSalesService())->sellDrug(
                                     $drug_id,
                                     $inv_units,
                                     $fee,
@@ -1352,7 +1342,7 @@ class FeeSheet
                     $logarr = ['PROD', $drug_id, $selector, $pricelevel, $fee, $units, '', $warehouse_id];
                     $this->logFSMessage(xl('Item added'), '', $logarr);
                     $tmpnull = null;
-                    $sale_id = sellDrug(
+                    $sale_id = (new DrugSalesService())->sellDrug(
                         $drug_id,
                         $inv_units,
                         $fee,
@@ -1515,7 +1505,7 @@ class FeeSheet
                         "DELETE FROM lbf_data WHERE form_id = ? AND field_id = ''",
                         [$newid]
                     );
-                    addForm($this->encounter, 'Contraception Summary', $newid, 'LBFcontra', $this->pid, OEGlobalsBag::getInstance()->get('userauthorized'));
+                    (new FormService())->addForm($this->encounter, 'Contraception Summary', $newid, 'LBFcontra', $this->pid, OEGlobalsBag::getInstance()->get('userauthorized'));
                     // Now add the needed visit fields.
                     $this->insert_lbf_item('cgen_newmauser', $newmauser);
                     $this->insert_lbf_item('cgen_MethAdopt', "IPPFCM:$ippfconmeth");
@@ -1583,9 +1573,7 @@ class FeeSheet
             $this->code_is_in_fee_sheet = !empty($crow['id']);
             $cbarray = [$codetype, $code];
         }
-
-        $cbval = json_encode($cbarray);
-        return $cbval;
+        return json_encode($cbarray);
     }
 
     // Get price for a charge item and its price level.

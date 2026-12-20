@@ -336,7 +336,7 @@ final class QdmPatient
     /** JavaScript truthiness of a JSON value. */
     private static function truthy(mixed $value): bool
     {
-        return !(in_array($value, [null, false, 0, 0.0, ''], true) || (is_float($value) && is_nan($value)));
+        return !in_array($value, [null, false, 0, 0.0, ''], true) && (!is_float($value) || !is_nan($value));
     }
 
     private static function text(mixed $value): string

@@ -93,9 +93,8 @@ class QrdaReportService
         $request = $pid ? new QdmRequestOne($pid) : new QdmRequestAll();
 
         $exportService = new ExportCat1Service($this->builder, $request);
-        $xml = $exportService->export($measures, $options);
 
-        return $xml;
+        return $exportService->export($measures, $options);
     }
 
     public function qualifyPatientMeasure($pid, $measures): bool

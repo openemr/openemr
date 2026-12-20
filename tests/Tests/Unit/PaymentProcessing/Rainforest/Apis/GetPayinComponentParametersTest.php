@@ -96,7 +96,6 @@ final class GetPayinComponentParametersTest extends TestCase
     {
         $request = $this->factory->createServerRequest('POST', '/payment');
         $request = $request->withHeader('Content-Type', 'application/json');
-        $request = $request->withBody($this->factory->createStream($body));
-        return $request;
+        return $request->withBody($this->factory->createStream($body));
     }
 }

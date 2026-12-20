@@ -54,6 +54,7 @@ use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
+use SensitiveParameter;
 use SodiumException;
 
 class AuthUtils
@@ -95,15 +96,15 @@ class AuthUtils
         //  a dummy hash at $this->dummyHash, which is used by preventTimingAttack() function to
         //  simulate a passwordVerify() run using the same hashing algorithm.
         $dummyPassword = "dummy";
-        $timing = privQuery("SELECT * FROM `globals` WHERE `gl_name` = 'hidden_auth_dummy_hash'");
+        $timing = QueryUtils::querySingleRow("SELECT * FROM `globals` WHERE `gl_name` = 'hidden_auth_dummy_hash'", log: false);
         if (empty($timing)) {
             // Create and store a new dummy hash globals entry
             $this->dummyHash = $this->authHashAuth->passwordHash($dummyPassword);
-            privStatement("INSERT INTO `globals` (`gl_name`, `gl_value`) VALUES ('hidden_auth_dummy_hash', ?)", [$this->dummyHash]);
+            QueryUtils::sqlStatementThrowException("INSERT INTO `globals` (`gl_name`, `gl_value`) VALUES ('hidden_auth_dummy_hash', ?)", [$this->dummyHash], noLog: true);
         } elseif (empty($timing['gl_value'])) {
             // Create and store a dummy rehash in existing globals entry
             $this->dummyHash = $this->authHashAuth->passwordHash($dummyPassword);
-            privStatement("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'hidden_auth_dummy_hash'", [$this->dummyHash]);
+            QueryUtils::sqlStatementThrowException("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'hidden_auth_dummy_hash'", [$this->dummyHash], noLog: true);
         } else {
             // The below line is usually all that will happen in this big block of code
             $this->dummyHash = $timing['gl_value'];
@@ -111,14 +112,14 @@ class AuthUtils
             if ($this->authHashAuth->passwordNeedsRehash($timing['gl_value'])) {
                 // Create and store a dummy rehash in existing globals entry
                 $this->dummyHash = $this->authHashAuth->passwordHash($dummyPassword);
-                privStatement("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'hidden_auth_dummy_hash'", [$this->dummyHash]);
+                QueryUtils::sqlStatementThrowException("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'hidden_auth_dummy_hash'", [$this->dummyHash], noLog: true);
             }
         }
 
-        $password_expiration_days = (privQuery("SELECT * FROM `globals` WHERE `gl_name` = 'password_expiration_days' AND `gl_index` = 0")['gl_value'] ?? null);
+        $password_expiration_days = (QueryUtils::querySingleRow("SELECT * FROM `globals` WHERE `gl_name` = 'password_expiration_days' AND `gl_index` = 0", log: false)['gl_value'] ?? null);
         if ($password_expiration_days === '') {
             OEGlobalsBag::getInstance()->set('password_expiration_days', 0);
-            privStatement("UPDATE `globals` SET `gl_value` = ? WHERE `globals`.`gl_name` = 'password_expiration_days' AND `globals`.`gl_index` = '0'", ['0']);
+            QueryUtils::sqlStatementThrowException("UPDATE `globals` SET `gl_value` = ? WHERE `globals`.`gl_name` = 'password_expiration_days' AND `globals`.`gl_index` = '0'", ['0'], noLog: true);
             error_log("Blank global password_expiration_days updated to 0");
         }
     }
@@ -128,7 +129,7 @@ class AuthUtils
      * @param $email    - used in case of portal auth when a email address is required
      * @return bool returns true if the password for the given user is correct, false otherwise.
      */
-    public function confirmPassword($username, &$password, $email = '')
+    public function confirmPassword($username, #[SensitiveParameter] &$password, $email = '')
     {
         if ($this->portalApiAuth) {
             return $this->confirmPatientPassword($username, $password, $email);
@@ -143,7 +144,7 @@ class AuthUtils
      * @param $email    - used when a email address is required
      * @return bool returns true if the password for the given user is correct, false otherwise.
      */
-    private function confirmPatientPassword($username, &$password, $email = ''): bool
+    private function confirmPatientPassword($username, #[SensitiveParameter] &$password, $email = ''): bool
     {
         // Set variables for log
         $event = 'portalapi';
@@ -221,7 +222,7 @@ class AuthUtils
 
         // Perform checks from patient_access_onsite
         $getPatientSQL = "select `id`, `pid`, `portal_username`, `portal_login_username`, `portal_pwd`, `portal_pwd_status`, `portal_onetime`  from `patient_access_onsite` where BINARY `portal_login_username` = ?";
-        $patientInfo = privQuery($getPatientSQL, [$username]);
+        $patientInfo = QueryUtils::querySingleRow($getPatientSQL, [$username], log: false);
         if (empty($patientInfo) || empty($patientInfo['id']) || empty($patientInfo['pid'])) {
             return $rejectPortalAttempt('patient portal information not found');
         } elseif (empty($patientInfo['portal_username']) || empty($patientInfo['portal_login_username']) || empty($patientInfo['portal_pwd'])) {
@@ -234,7 +235,7 @@ class AuthUtils
 
         // Perform checks from patient_data
         $getPatientDataSQL = "select `pid`, `email`, `allow_patient_portal` FROM `patient_data` WHERE `pid` = ?";
-        $patientDataInfo = privQuery($getPatientDataSQL, [$patientInfo['pid']]);
+        $patientDataInfo = QueryUtils::querySingleRow($getPatientDataSQL, [$patientInfo['pid']], log: false);
         if (empty($patientDataInfo) || empty($patientDataInfo['pid'])) {
             return $rejectPortalAttempt('patient not found');
         } elseif ($patientDataInfo['allow_patient_portal'] != "YES") {
@@ -269,7 +270,7 @@ class AuthUtils
             // Hash needs updating, so create a new hash, and replace the old one
             $newHash = $this->rehashPassword($username, $password);
             // store the rehash
-            privStatement("UPDATE `patient_access_onsite` SET `portal_pwd` = ? WHERE `id` = ?", [$newHash, $patientInfo['id']]);
+            QueryUtils::sqlStatementThrowException("UPDATE `patient_access_onsite` SET `portal_pwd` = ? WHERE `id` = ?", [$newHash, $patientInfo['id']], noLog: true);
         }
 
         // PASSED auth for the portal api
@@ -293,7 +294,7 @@ class AuthUtils
      * @return bool returns true if the password for the given user is correct, false otherwise.
      * @throws SodiumException
      */
-    private function confirmUserPassword($username, &$password): bool
+    private function confirmUserPassword($username, #[SensitiveParameter] &$password): bool
     {
         // Set variables for log
         if ($this->loginAuth) {
@@ -348,7 +349,7 @@ class AuthUtils
 
         // Check to ensure user exists and is active
         $getUserSQL = "select `id`, `authorized`, `see_auth`, `active` from `users` where BINARY `username` = ?";
-        $userInfo = privQuery($getUserSQL, [$username]);
+        $userInfo = QueryUtils::querySingleRow($getUserSQL, [$username], log: false);
         if (empty($userInfo) || empty($userInfo['id'])) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
@@ -399,7 +400,7 @@ class AuthUtils
         $getUserSecureSQL = " SELECT `id`, `password`" .
             " FROM `users_secure`" .
             " WHERE BINARY `username` = ?";
-        $userSecure = privQuery($getUserSecureSQL, [$username]);
+        $userSecure = QueryUtils::querySingleRow($getUserSecureSQL, [$username], log: false);
         if (empty($userSecure) || empty($userSecure['id']) || empty($userSecure['password'])) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
@@ -474,7 +475,7 @@ class AuthUtils
                 // Hash needs updating, so create a new hash, and replace the old one
                 $newHash = $this->rehashPassword($username, $password);
                 // store the rehash
-                privStatement("UPDATE `users_secure` SET `password` = ? WHERE `id` = ?", [$newHash, $userSecure['id']]);
+                QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `password` = ? WHERE `id` = ?", [$newHash, $userSecure['id']], noLog: true);
             }
         }
 
@@ -539,7 +540,7 @@ class AuthUtils
      * @param $new_username    The username for a new user
      * @return bool Was the password successfully updated/created? If false, then $this->errorMessage will tell you why it failed.
      */
-    public function updatePassword($activeUser, $targetUser, &$currentPwd, &$newPwd, $create = false, array $userData = [], $new_username = null): bool
+    public function updatePassword($activeUser, $targetUser, #[SensitiveParameter] &$currentPwd, #[SensitiveParameter] &$newPwd, $create = false, array $userData = [], $new_username = null): bool
     {
         // Collect ip address for log
         $ip = collectIpAddresses();
@@ -556,7 +557,7 @@ class AuthUtils
         $userSQL = "SELECT `password`, `password_history1`, `password_history2`, `password_history3`, `password_history4`" .
             " FROM `users_secure`" .
             " WHERE `id` = ?";
-        $userInfo = privQuery($userSQL, [$targetUser]);
+        $userInfo = QueryUtils::querySingleRow($userSQL, [$targetUser], log: false);
 
         // Verify the active user's password
         $changingOwnPassword = $activeUser == $targetUser;
@@ -632,7 +633,7 @@ class AuthUtils
                 $adminSQL = "SELECT `password`" .
                     " FROM `users_secure`" .
                     " WHERE `id` = ?";
-                $adminInfo = privQuery($adminSQL, [$activeUser]);
+                $adminInfo = QueryUtils::querySingleRow($adminSQL, [$activeUser], log: false);
                 if (empty($adminInfo) || empty($adminInfo['password'])) {
                     $this->errorMessage = xl("Password update error!");
                     $this->clearFromMemory($currentPwd);
@@ -728,7 +729,8 @@ class AuthUtils
                 $passwordSQL = "INSERT INTO `users_secure`" .
                     " (`id`,`username`,`password`,`last_update_password`)" .
                     " VALUES (?,?,?,NOW()) ";
-                QueryUtils::sqlInsert($passwordSQL, [$newUserId, $new_username, $hash]);
+                // The id is already known, so run it unlogged like the other password writes.
+                QueryUtils::sqlStatementThrowException($passwordSQL, [$newUserId, $new_username, $hash], noLog: true);
             } else {
                 $this->errorMessage = xl("Missing user credentials") . ":" . $targetUser;
                 $this->clearFromMemory($newPwd);
@@ -844,10 +846,10 @@ class AuthUtils
                 UuidRegistry::createMissingUuidForRow('users', 'id', $targetUserId);
                 QueryUtils::inTransaction(function () use ($updateSQL, $updateParams, $targetUserId): void {
                     // Use the throwing helper so a SQL failure engages
-                    // the transaction's rollback path — privStatement()
-                    // calls exit(1) on failure and never returns, which
+                    // the transaction's rollback path — a helper that
+                    // calls exit(1) on failure never returns, which
                     // would leave the transaction dangling.
-                    QueryUtils::sqlStatementThrowException($updateSQL, $updateParams);
+                    QueryUtils::sqlStatementThrowException($updateSQL, $updateParams, noLog: true);
                     $userUuidRow = QueryUtils::querySingleRow(
                         "SELECT `uuid` FROM `users` WHERE `id` = ?",
                         [$targetUserId]
@@ -957,23 +959,19 @@ class AuthUtils
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if ((!empty($session->get('authUserID'))) && (!empty($session->get('authUser'))) && (!empty($session->get('authPass')))) {
-            $authDB = privQuery("SELECT `users`.`username`, `users_secure`.`password`" .
-                " FROM `users`, `users_secure`" .
-                " WHERE `users`.`id` = ? " .
-                " AND `users`.`id` = `users_secure`.`id` " .
-                " AND BINARY `users`.`username` = `users_secure`.`username`" .
-                " AND `users`.`active` = 1", [$session->get('authUserID')]);
-            if (
-                (!empty($authDB)) &&
-                (!empty($authDB['username'])) &&
-                (!empty($authDB['password'])) &&
-                ($session->get('authUser') == $authDB['username']) &&
-                (hash_equals($session->get('authPass'), $authDB['password']))
-            ) {
-                return true;
-            }
-
-            return false;
+            $authDB = QueryUtils::querySingleRow('SELECT `users`.`username`, `users_secure`.`password`' .
+                ' FROM `users`, `users_secure`' .
+                ' WHERE `users`.`id` = ? ' .
+                ' AND `users`.`id` = `users_secure`.`id` ' .
+                ' AND BINARY `users`.`username` = `users_secure`.`username`' .
+                ' AND `users`.`active` = 1', [$session->get('authUserID')], log: false);
+            $authPass = $session->get('authPass');
+            return is_array($authDB)
+                && is_string($authDB['username']) && $authDB['username'] !== '' && $authDB['username'] !== '0'
+                && is_string($authDB['password']) && $authDB['password'] !== '' && $authDB['password'] !== '0'
+                && is_string($authPass)
+                && $session->get('authUser') === $authDB['username']
+                && hash_equals($authDB['password'], $authPass);
         }
 
         return false;
@@ -1007,7 +1005,7 @@ class AuthUtils
      *
      * $pass passed by reference to prevent storage of pass in memory
      */
-    private function activeDirectoryValidation($user, &$pass): bool
+    private function activeDirectoryValidation($user, #[SensitiveParameter] &$pass): bool
     {
         // Make sure the connection is not anonymous.
         if ($pass === '' || preg_match('/^\0/', (string) $pass) || !preg_match('/^[\w.-]+$/', (string) $user)) {
@@ -1095,7 +1093,7 @@ class AuthUtils
      *
      * @return string
      */
-    private function rehashPassword($username, &$password): string
+    private function rehashPassword($username, #[SensitiveParameter] &$password): string
     {
         if (self::useActiveDirectory($username)) {
             // rehash for LDAP
@@ -1124,7 +1122,7 @@ class AuthUtils
      * @param $pwd     the password to test - passed by reference to prevent storage of pass in memory
      * @return bool is the password long enough?
      */
-    private function testMinimumPasswordLength(&$pwd): bool
+    private function testMinimumPasswordLength(#[\SensitiveParameter] &$pwd): bool
     {
         if ((OEGlobalsBag::getInstance()->get('gbl_minimum_password_length') != 0) && (check_integer(OEGlobalsBag::getInstance()->get('gbl_minimum_password_length')))) {
             if (strlen((string) $pwd) < OEGlobalsBag::getInstance()->get('gbl_minimum_password_length')) {
@@ -1151,7 +1149,7 @@ class AuthUtils
      * @param $pwd     the password to test - passed by reference to prevent storage of pass in memory
      * @return bool is the password short enough?
      */
-    private function testMaximumPasswordLength(&$pwd): bool
+    private function testMaximumPasswordLength(#[\SensitiveParameter] &$pwd): bool
     {
         if ((!empty(OEGlobalsBag::getInstance()->get('gbl_maximum_password_length'))) && (check_integer(OEGlobalsBag::getInstance()->get('gbl_maximum_password_length')))) {
             if (strlen((string) $pwd) > OEGlobalsBag::getInstance()->get('gbl_maximum_password_length')) {
@@ -1169,7 +1167,7 @@ class AuthUtils
      * @param $pwd     the password to test - passed by reference to prevent storage of pass in memory
      * @return bool is the password strong enough?
      */
-    private function testPasswordStrength(&$pwd): bool
+    private function testPasswordStrength(#[\SensitiveParameter] &$pwd): bool
     {
         if (OEGlobalsBag::getInstance()->getBoolean('secure_password')) {
             $features = 0;
@@ -1195,7 +1193,7 @@ class AuthUtils
             // skip the check if turned off or using active directory for login
             return true;
         }
-        $query = privQuery("SELECT `last_update_password` FROM `users_secure` WHERE BINARY `username` = ?", [$user]);
+        $query = QueryUtils::querySingleRow("SELECT `last_update_password` FROM `users_secure` WHERE BINARY `username` = ?", [$user], log: false);
         if ((!empty($query)) && (!empty($query['last_update_password'])) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days'))) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_grace_time')))) {
             $current_date = date("Y-m-d");
             $expiredPlusGraceTime = date("Y-m-d", strtotime($query['last_update_password'] . "+" . (OEGlobalsBag::getInstance()->getInt('password_expiration_days') + OEGlobalsBag::getInstance()->getInt('password_grace_time')) . " days"));
@@ -1364,7 +1362,10 @@ class AuthUtils
             return ['pass' => true, 'email_notification' => null];
         }
 
-        $query = privQuery("SELECT `auto_block_emailed`, `login_fail_counter`, TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$user]);
+        $query = QueryUtils::querySingleRow("SELECT `auto_block_emailed`, `login_fail_counter`, TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$user], log: false);
+        if (!is_array($query)) {
+            throw new \RuntimeException('No users_secure row for the login counter check.');
+        }
         if ($query['login_fail_counter'] >= OEGlobalsBag::getInstance()->getInt('password_max_failed_logins')) {
             if (
                 !empty(OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins')) &&
@@ -1428,7 +1429,7 @@ class AuthUtils
      */
     public static function resetLoginFailedCounter($user)
     {
-        privStatement("UPDATE `users_secure` SET `login_fail_counter` = 0, `last_login_fail` = null, `auto_block_emailed` = 0 WHERE BINARY `username` = ?", [$user]);
+        QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `login_fail_counter` = 0, `last_login_fail` = null, `auto_block_emailed` = 0 WHERE BINARY `username` = ?", [$user], noLog: true);
     }
 
     private function resetIpLoginFailedCounter(string $ipString): void
@@ -1841,18 +1842,18 @@ class AuthUtils
             !empty(OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins')) &&
             OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') > 0
         ) {
-            $query = privQuery("SELECT TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$user]);
+            $query = QueryUtils::querySingleRow("SELECT TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$user], log: false);
             if (
                 !empty($query['seconds_last_login_fail']) &&
                 $query['seconds_last_login_fail'] > OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins')
             ) {
                 // the last login fail was longer than the timeout required to reset the failed logins, so will set the login_fail_counter to 1 (ie. reset the counter to 0 and add the 1 for the most recent fail)
-                privStatement("UPDATE `users_secure` SET `total_login_fail_counter` = total_login_fail_counter+1, `login_fail_counter` = 1, `last_login_fail` = NOW(), `auto_block_emailed` = 0 WHERE BINARY `username` = ?", [$user]);
+                QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `total_login_fail_counter` = total_login_fail_counter+1, `login_fail_counter` = 1, `last_login_fail` = NOW(), `auto_block_emailed` = 0 WHERE BINARY `username` = ?", [$user], noLog: true);
                 return;
             }
         }
 
-        privStatement("UPDATE `users_secure` SET `total_login_fail_counter` = total_login_fail_counter+1, `login_fail_counter` = login_fail_counter+1, `last_login_fail` = NOW() WHERE BINARY `username` = ?", [$user]);
+        QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `total_login_fail_counter` = total_login_fail_counter+1, `login_fail_counter` = login_fail_counter+1, `last_login_fail` = NOW() WHERE BINARY `username` = ?", [$user], noLog: true);
     }
 
     private function incrementIpLoginFailedCounter(string $ipString): void
@@ -1934,7 +1935,7 @@ class AuthUtils
 
     private function notifyUserBlock(string $username): bool
     {
-        privStatement("UPDATE `users_secure` SET `auto_block_emailed` = 1 WHERE BINARY `username` = ?", [$username]);
+        QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `auto_block_emailed` = 1 WHERE BINARY `username` = ?", [$username], noLog: true);
 
         if (!empty(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email')) && !empty(OEGlobalsBag::getInstance()->getString('practice_return_email_path'))) {
             if (empty(OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins'))) {
@@ -1977,7 +1978,7 @@ class AuthUtils
      * @return void
      * @throws SodiumException
      */
-    private function clearFromMemory(&$password): void
+    private function clearFromMemory(#[SensitiveParameter] &$password): void
     {
         if (function_exists('sodium_memzero')) {
             sodium_memzero($password);
@@ -1990,7 +1991,7 @@ class AuthUtils
      * Validates a google ID token and returns true on success. If validation
      * fails, return false.
      */
-    public static function verifyGoogleSignIn($token): bool
+    public static function verifyGoogleSignIn(#[\SensitiveParameter] $token): bool
     {
         $event = 'login';
         $beginLog = 'Google Failure';
@@ -2023,7 +2024,7 @@ class AuthUtils
         }
 
         // collect user info
-        $user = privQuery("select `id`, `username`, `authorized`, `see_auth`, `active` from `users` where `google_signin_email` = ?", [$payload['email']]);
+        $user = QueryUtils::querySingleRow("select `id`, `username`, `authorized`, `see_auth`, `active` from `users` where `google_signin_email` = ?", [$payload['email']], log: false);
 
         // ensure user exists
         if (empty($user['id']) || empty($user['username'])) {
@@ -2052,7 +2053,7 @@ class AuthUtils
         }
 
         // collect secure user info
-        $userSecure = privQuery("SELECT `password` FROM `users_secure` WHERE BINARY `username` = ?", [$user['username']]);
+        $userSecure = QueryUtils::querySingleRow("SELECT `password` FROM `users_secure` WHERE BINARY `username` = ?", [$user['username']], log: false);
 
         // ensure user is configured for login
         if (empty($userSecure['password'])) {
@@ -2068,6 +2069,7 @@ class AuthUtils
 
     /**
      * Given an associative array representing the user, set the session variables
+     *
      * @param array $userInfo
      */
     public static function setUserSessionVariables($username, $hash, $userInfo, $authGroup)

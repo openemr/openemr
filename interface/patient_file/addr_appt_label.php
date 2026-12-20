@@ -10,7 +10,6 @@
  * The program example supplied with the Avery Label Print
  * Class was used to produce this program
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Terry Hill <terry@lillysystems.com>

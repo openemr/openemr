@@ -11,16 +11,12 @@
  * a recipient (such as an HIE) requested the summary of care record, the provider must have documentation of the enquiry
  * which can be used to satisfy the confirmation request.
  *
- * Copyright (C) 2015 Ensoftek, Inc
- * Copyright (C) 2022 Discover and Change, Inc.
-
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @copyright 2022 Discover and Change, Inc.
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
@@ -94,20 +90,18 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
                 ['type' => self::ACTION_DETAILS_KEY_RECEIPT_CONFIRMED, 'date' => $amcElementConfirmed['date_completed']]
             );
         }
-        if (!empty($amcElementElecSent) && !(empty($amcElementConfirmed))) {
-            // we check the problems, allergies, and medications pieces at the time we generate the send_sum_elec_amc
-            // when OpenEMR is used to generate the CCDA
-            // If a provider is marking these items off on their Referral Form (in transactions) and using some OTHER
-            // 2015 CEHRT product for generating / transmitting the CCDA (such as a smart app), or downloading the CCDA
-            // and emailing it or some other mechanism, then they are responsible for checking that the CCDA had the
-            // required elements.
-            return true;
-        }
-        return false;
+        // we check the problems, allergies, and medications pieces at the time we generate the send_sum_elec_amc
+        // when OpenEMR is used to generate the CCDA
+        // If a provider is marking these items off on their Referral Form (in transactions) and using some OTHER
+        // 2015 CEHRT product for generating / transmitting the CCDA (such as a smart app), or downloading the CCDA
+        // and emailing it or some other mechanism, then they are responsible for checking that the CCDA had the
+        // required elements.
+        return is_array($amcElementElecSent) && is_array($amcElementConfirmed);
     }
 
     /**
      * Returns the itemized data results as a hashmap of action_id => 0|1 where 0 is failed and 1 is passed
+     *
      * @return array
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData

@@ -231,6 +231,7 @@ class ImmunizationService extends BaseService
 
     /**
      * Returns a single immunization record by id.
+     *
      * @param $uuid - The immunization uuid identifier in string format.
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data

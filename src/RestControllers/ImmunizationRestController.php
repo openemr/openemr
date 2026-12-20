@@ -30,6 +30,7 @@ class ImmunizationRestController
 
     /**
      * Fetches a single immunization resource by id.
+     *
      * @param $uuid- The immunization uuid identifier in string format.
      */
     #[OA\Get(

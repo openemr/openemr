@@ -112,9 +112,7 @@ class PatientTransactionService extends BaseService
         $sql = $this->getSelectStatement(self::_formPredicate);
         $sqlBindArray[] = $tid;
 
-        $records = QueryUtils::fetchRecords($sql, $sqlBindArray);
-
-        return $records;
+        return QueryUtils::fetchRecords($sql, $sqlBindArray);
     }
 
     public function getAll($pid): ProcessingResult

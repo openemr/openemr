@@ -63,10 +63,7 @@ class BirthdayReminder
                 $today == $dobStr
             )
         ) {
-            if ($this->isbirthdayAlertOff()) {
-                return false;
-            }
-            return true;
+            return !$this->isbirthdayAlertOff();
         }
         return false;
     }

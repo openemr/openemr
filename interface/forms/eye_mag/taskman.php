@@ -52,9 +52,9 @@ require_once("report.php");
 
 
 /**
- *  Script to fax something to someone somewhere.
- *  This is currently set up for an in house secure email-fax gateway.
- *  This will need to be modified to use a HylaFax server if that is what you use.
+ * Script to fax something to someone somewhere.
+ * This is currently set up for an in house secure email-fax gateway.
+ * This will need to be modified to use a HylaFax server if that is what you use.
  *
  *  We will need these as variables then:
  *      From, To, Object(s) to send

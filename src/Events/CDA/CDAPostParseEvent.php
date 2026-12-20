@@ -91,9 +91,6 @@ final class CDAPostParseEvent extends Event
         $this->templateData = $templateData;
     }
 
-    /**
-     * Set the OID
-     */
     public function setOid(string $oid): void
     {
         $this->oid = $oid;

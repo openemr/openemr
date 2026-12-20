@@ -767,8 +767,6 @@ final class SessionUtilReadAndCloseTest extends TestCase
     }
 
     /**
-     * Test that direct $session->remove() on a read_and_close session persists.
-     *
      * login.php does $session->remove("relogin") on a read_and_close session.
      * The removal should survive the request.
      */

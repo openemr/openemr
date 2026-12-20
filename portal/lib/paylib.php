@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Patient Portal
+ * Patient Portal
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

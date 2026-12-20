@@ -33,7 +33,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <?php
-if (!(filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_html')) && (filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
+if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit_html') && (filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
     ?>
 <html>
 <head>
@@ -54,7 +54,7 @@ if (!(filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit
     exit;
 }
 
-if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit_html') && !(filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
+if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit_html') && (!filter_input(INPUT_GET, 'pid') || !filter_input(INPUT_GET, 'encounter'))) {
     ?>
 <html>
 <head>

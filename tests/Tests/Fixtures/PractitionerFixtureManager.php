@@ -79,8 +79,7 @@ class PractitionerFixtureManager
     {
         $idQuery = "SELECT IFNULL(MAX(id), 0) + 1 FROM users";
         $idResult = sqlQueryNoLog($idQuery);
-        $idValue = intval(array_values($idResult)[0]);
-        return $idValue;
+        return intval(array_values($idResult)[0]);
     }
 
     /**
@@ -170,6 +169,7 @@ class PractitionerFixtureManager
 
     /**
      * Installs a single Practitioner Fixtures into the OpenEMR DB.
+     *
      * @param $practitionerFixture - The fixture to install.
      * @return int the number of records inserted.
      */
@@ -199,6 +199,7 @@ class PractitionerFixtureManager
 
     /**
      * Returns an unregistered/unlogged UUID for use in testing fixtures
+     *
      * @return string a uuid4 string value
      */
     public function getUnregisteredUuid(): string
