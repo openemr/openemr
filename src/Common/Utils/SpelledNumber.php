@@ -35,7 +35,7 @@ final class SpelledNumber
         if (is_int($quantity)) {
             return self::spellWhole($formatter, $quantity);
         }
-        if (!Preg::isMatchStrictGroups('/^(\d{1,3}(?:,\d{3})+|\d+)((?:\.\d+)?)$/', trim($quantity), $parts)) {
+        if (!Preg::isMatchStrictGroups('/^(\d{1,3}(?:,\d{3})+|\d+)((?:\.\d*)?)$/', trim($quantity), $parts)) {
             return '';
         }
         $whole = ltrim(str_replace(',', '', $parts[1]), '0');
@@ -44,7 +44,7 @@ final class SpelledNumber
             return '';
         }
         $words = self::spellWhole($formatter, $integer);
-        if ($words === '' || $parts[2] === '') {
+        if ($words === '' || $parts[2] === '' || $parts[2] === '.') {
             return $words;
         }
         $digits = [];
