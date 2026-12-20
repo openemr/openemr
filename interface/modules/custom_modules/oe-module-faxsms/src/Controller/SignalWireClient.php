@@ -255,8 +255,19 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                 }
             }
 
-            // Send email if requested. $file is raw bytes when either the
-            // patient-document branch above set it from Document::get_data
+            // Upload file to accessible URL
+            $mediaUrl = $this->uploadFileForFax($file, $mediaBase, $isDocuments !== 0);
+            if ($mediaUrl === null) {
+                // Nothing reached SignalWire or the email recipient, and the
+                // dialog resubmits the same upload, so keep the encrypted
+                // upload for a retry.
+                $keepStagedUpload = true;
+                return xlt('Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.');
+            }
+
+            // Send email if requested, only once the media is ready, so a
+            // retried send doesn't email twice. $file is raw bytes when either
+            // the patient-document branch above set it from Document::get_data
             // ($isDocuments) or the caller indicated the payload is already
             // content ($isContent). The staged-upload branch left $file
             // pointing at a plaintext path, so the else branch in
@@ -275,15 +286,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                 } catch (\PHPMailer\PHPMailer\Exception) {
                     $error = true;
                 }
-            }
-
-            // Upload file to accessible URL
-            $mediaUrl = $this->uploadFileForFax($file, $mediaBase, $isDocuments !== 0);
-            if ($mediaUrl === null) {
-                // Nothing reached SignalWire, and the dialog resubmits the same
-                // upload, so keep the encrypted upload for a retry.
-                $keepStagedUpload = true;
-                return xlt('Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.');
             }
 
             try {
