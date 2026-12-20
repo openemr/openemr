@@ -20,6 +20,7 @@ interface ISearchField
 {
     /**
      * The name of the field in OpenEMR that will be searched on.
+     *
      * @return string
      */
     public function getField();
@@ -27,6 +28,7 @@ interface ISearchField
     /**
      * Represents the unique documented name of this search field.  When there is a 1:1 relationship between a FHIR
      * search field and an OpenEMR field it is often the same as the field name.
+     *
      * @return mixed
      */
     public function getName();
@@ -34,6 +36,7 @@ interface ISearchField
     /**
      * Array of search values.  Can be objects or primitive values based upon whatever the implementing class decides to
      * hold.
+     *
      * @return mixed[]
      */
     public function getValues();

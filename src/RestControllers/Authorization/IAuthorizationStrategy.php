@@ -22,7 +22,6 @@ interface IAuthorizationStrategy
     /**
      * Determines if the request should be processed by this authorization strategy.
      *
-     * @param HttpRestRequest $request
      * @return bool
      */
     public function shouldProcessRequest(HttpRestRequest $request): bool;
@@ -30,7 +29,6 @@ interface IAuthorizationStrategy
     /**
      * Authorizes the request based on the strategy's rules.
      *
-     * @param HttpRestRequest $request
      * @return bool
      */
     public function authorizeRequest(HttpRestRequest $request): bool;

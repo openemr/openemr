@@ -63,6 +63,7 @@ class PractitionerRestController
 
     /**
      * Fetches a single practitioner resource by id.
+     *
      * @param $uuid- The practitioner uuid identifier in string format.
      * @param HttpRestRequest $request - The HTTP request object.
      */
@@ -99,6 +100,7 @@ class PractitionerRestController
 
     /**
      * Returns practitioner resources which match an optional search criteria.
+     *
      * @param HttpRestRequest $request - The HTTP request object.
      * @param array $search - An array of search fields to filter the results.
      */
@@ -327,6 +329,7 @@ class PractitionerRestController
 
     /**
      * Process a HTTP POST request used to create a practitioner record.
+     *
      * @param $data - array of practitioner fields.
      * @param HttpRestRequest $request - The HTTP request object.
      */
@@ -460,6 +463,7 @@ class PractitionerRestController
 
     /**
      * Processes a HTTP PATCH request used to update an existing practitioner record.
+     *
      * @param $uuid - The practitioner uuid identifier in string format.
      * @param $data - array of practitioner fields (full resource).
      * @param HttpRestRequest $request - The HTTP request object.

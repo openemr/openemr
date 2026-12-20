@@ -529,6 +529,7 @@ class ApiTestClient
 
     /**
      * Submits a HTTP DELETE request.
+     *
      * @param string $url The target URL (relative)
      * @param string|int $id The resource id
      */

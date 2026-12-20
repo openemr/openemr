@@ -72,6 +72,7 @@ class DrugService extends BaseService
 
     /**
      * Returns a single drug record by id.
+     *
      * @param $uuid - The drug uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.

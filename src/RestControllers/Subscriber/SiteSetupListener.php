@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Subscriber;
 
 use OpenEMR\BC\ServiceContainer;
@@ -153,7 +159,6 @@ class SiteSetupListener implements EventSubscriberInterface
     /**
      * Start the API or OAuth session for non-local-API requests.
      * Override in tests to avoid starting real PHP sessions.
-     *
      */
     protected function setupApiSession(
         HttpRestRequest $request,
@@ -182,7 +187,6 @@ class SiteSetupListener implements EventSubscriberInterface
      * globals.php reads several variables from the caller's local scope via
      * PHP include semantics. Set them here so they remain visible to the
      * included file.
-     *
      */
     protected function loadApplicationGlobals(RequestEvent $event, bool $ignoreAuth): mixed
     {
@@ -209,7 +213,6 @@ class SiteSetupListener implements EventSubscriberInterface
     /**
      * Create a core session bridge for local API requests (APICSRFTOKEN).
      * Override in tests to avoid starting real PHP sessions.
-     *
      */
     protected function setupCoreSessionBridge(HttpRestRequest $request, string $webroot): void
     {
@@ -226,7 +229,6 @@ class SiteSetupListener implements EventSubscriberInterface
     /**
      * Ensure OAuth2 key pairs exist and set the API base URL.
      * Override in tests to avoid filesystem/config dependencies.
-     *
      */
     protected function setupOAuthKeys(mixed $globalsBag, HttpRestRequest $request): void
     {

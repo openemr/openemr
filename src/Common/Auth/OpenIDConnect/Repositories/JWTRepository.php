@@ -36,6 +36,7 @@ class JWTRepository
     /**
      * Retrieves the jwt grant history for a given jti and expiration.  If the expiration is null it returns all records
      * for that jti.  If an expiration is provided it will return only jti records that are have not expired within the given time frame.
+     *
      * @param $jti string
      * @param int|null $expiration timestamp in milliseconds of when the jti should expire
      */

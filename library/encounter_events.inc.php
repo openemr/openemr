@@ -2,6 +2,7 @@
 
 /**
  * Holds library functions used by events
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Z&H Consultancy Services Private Limited <sam@zhservices.com>
@@ -10,7 +11,7 @@
  * @author    Ian Jardine ( github.com/epsdky ) ( Modified calendar_arrived )
  * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 require_once(__DIR__ . '/patient_tracker.inc.php');
 
@@ -21,6 +22,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Encounter\ArrivalEncounterCreator;
+use OpenEMR\Services\FormService;
 
 //===============================================================================
 // This section handles the events of payment screen.
@@ -123,7 +125,7 @@ function todaysTherapyGroupEncounterCheck($group_id, $enc_date = '', $reason = '
     $billing_facility = $billing_fac ? (int)$billing_fac : $tmprow['facility_id'];
     $visit_cat = $cat ?: '(NULL)';
     $encounter = QueryUtils::generateId();
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "New Therapy Group Encounter",
         sqlInsert(
@@ -204,7 +206,7 @@ function todaysEncounter($patient_id, $reason = '')
     $facility_id = $tmprow['facility_id'];
     $encounter = QueryUtils::generateId();
     $provider_id = $userauthorized ? $authUserID : 0;
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "New Patient Encounter",
         sqlInsert(
@@ -369,11 +371,12 @@ function InsertEvent($args, $from = 'general')
 }
 //================================================================================================================
 /**
- *  __increment()
- *  returns the next valid date for an event based on the
- *  current day,month,year,freq and type
- *  @private
- *  @returns string YYYY-MM-DD
+ * __increment()
+ * returns the next valid date for an event based on the
+ * current day,month,year,freq and type
+ *
+ * @private
+ * @returns string YYYY-MM-DD
  */
 function &__increment($d, $m, $y, $f, $t)
 {

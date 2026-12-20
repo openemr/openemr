@@ -30,7 +30,7 @@ function send_patient_data_to_remote_system($patientData): void
 }
 
 /**
-* This function is called when a patient is created, so we can do
+ * This function is called when a patient is created, so we can do
  * any additional processing that a 3rd party may require. For example,
  * sending data to another system like Quickbooks
  *

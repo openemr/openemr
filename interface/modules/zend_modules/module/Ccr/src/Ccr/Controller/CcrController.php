@@ -470,10 +470,10 @@ class CcrController extends AbstractActionController
     }
 
     /**
-    * Table Gateway
-    *
-    * @return CcrTable
-    */
+     * Table Gateway
+     *
+     * @return CcrTable
+     */
     public function getCcrTable()
     {
         return $this->ccrTable;

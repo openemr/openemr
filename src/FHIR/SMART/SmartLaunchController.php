@@ -29,6 +29,7 @@ use OpenEMR\Events\PatientDemographics\RenderEvent;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\Services\AppointmentService;
 use OpenEMR\Services\EncounterService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\AvailabilityContext;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
@@ -40,6 +41,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Class SmartLaunchController handles the display and launching of SMART apps from the user interface.
+ *
  * @package OpenEMR\FHIR\SMART
  */
 class SmartLaunchController
@@ -94,7 +96,7 @@ class SmartLaunchController
                         'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
                         'id' => 'smart',
                         'forceAlwaysOpen' => false,
-                        'initiallyCollapsed' => getUserSetting('smart') == 0,
+                        'initiallyCollapsed' => UserSettingsService::getUserSetting('smart') == 0,
                         'linkMethod' => "javascript",
                         'auth' => false,
                         'issuer' => $issuer,
@@ -203,6 +205,7 @@ class SmartLaunchController
     }
     /**
      * Retrieves the registered ClientEntities that are SMART only clients.
+     *
      * @return \OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity[]
      */
     private function getSMARTClients(): array

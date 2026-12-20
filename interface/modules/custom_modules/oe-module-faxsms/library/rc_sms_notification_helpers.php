@@ -183,8 +183,6 @@ if (!function_exists('faxsms_getAlertPatientData')) {
 
 if (!function_exists('cron_GetNotificationData')) {
     /**
-     * Cron Get Notification Data
-     *
      * @param string $type
      * @return array|false
      */

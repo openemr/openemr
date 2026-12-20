@@ -26,6 +26,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 // Flow-board output is scheduling data (appointment check-in/out timings +
 // provider); gate on patients/appt to match the sibling appointments report.
@@ -478,7 +479,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <td class="detail"><?php echo text(oeFormatShortDate($appointment['pc_eventDate'])) ?>
         </td>
 
-        <td class="detail"><?php echo text(oeFormatTime($appointment['pc_startTime'])) ?>
+        <td class="detail"><?php echo text(DateFormatterUtils::oeFormatTime($appointment['pc_startTime'])) ?>
         </td>
 
         <td class="detail">&nbsp;<?php echo text($appointment['fname'] . " " . $appointment['lname']) ?>
@@ -605,7 +606,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <td class="detail"><?php echo text(oeFormatShortDate($appointment['pc_eventDate'])) ?>
         </td>
 
-        <td class="detail"><?php echo text(oeFormatTime($appointment['pc_startTime'])) ?>
+        <td class="detail"><?php echo text(DateFormatterUtils::oeFormatTime($appointment['pc_startTime'])) ?>
         </td>
 
         <td class="detail">&nbsp;<?php echo text($appointment['fname'] . " " . $appointment['lname']) ?>
