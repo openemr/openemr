@@ -39,8 +39,7 @@ class EhiExportJobService extends BaseService
             ,$job->include_patient_documents ? 1 : 0
             ,$job->getDocumentLimitSize()
         ];
-        QueryUtils::startTransaction();
-        try {
+        return QueryUtils::inTransaction(function () use ($job, $sql, $bind): EhiExportJob {
             $insertId = QueryUtils::sqlInsert($sql, $bind);
             $job->setId($insertId);
 
@@ -51,14 +50,9 @@ class EhiExportJobService extends BaseService
                     . str_repeat("?, ", count($patientIds) - 1) . "? ) ) pids WHERE ehi_export_job_id = ? ";
                 $joinBind = array_merge($patientIds, [$insertId]);
                 QueryUtils::sqlInsert($patientJoinSql, $joinBind);
-                QueryUtils::commitTransaction();
             }
-        } catch (\Throwable $exception) {
-            QueryUtils::rollbackTransaction();
-            // roll it up
-            throw $exception;
-        }
-        return $job;
+            return $job;
+        });
     }
 
     public function update(EhiExportJob $job)
@@ -69,15 +63,7 @@ class EhiExportJobService extends BaseService
             $job->getStatus()
             ,$job->getId()
         ];
-        QueryUtils::startTransaction();
-        try {
-            QueryUtils::sqlStatementThrowException($sql, $bind);
-            QueryUtils::commitTransaction();
-        } catch (\Throwable $exception) {
-            QueryUtils::rollbackTransaction();
-            // roll it up
-            throw $exception;
-        }
+        QueryUtils::inTransaction(fn() => QueryUtils::sqlStatementThrowException($sql, $bind));
         return $job;
     }
 
