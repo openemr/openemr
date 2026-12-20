@@ -26,13 +26,14 @@ final class SpelledNumber
      * A string quantity such as "1,000" or "2.50" is spelled from its own
      * digits, never through a float, so the words always match the digits
      * printed beside them. Returns an empty string for anything else,
-     * including negative numbers and whole parts too large for an int.
+     * including negative numbers and whole parts too large to spell, which
+     * is anything from 10^18 up, where ICU falls back to digits.
      */
     public static function spellOut(int|string $quantity): string
     {
         $formatter = new NumberFormatter('en_US', NumberFormatter::SPELLOUT);
         if (is_int($quantity)) {
-            return self::formatWords($formatter, $quantity);
+            return self::spellWhole($formatter, $quantity);
         }
         if (!Preg::isMatchStrictGroups('/^(\d{1,3}(?:,\d{3})+|\d+)((?:\.\d+)?)$/', trim($quantity), $parts)) {
             return '';
@@ -42,8 +43,8 @@ final class SpelledNumber
         if ($integer === false) {
             return '';
         }
-        $words = self::formatWords($formatter, $integer);
-        if ($parts[2] === '') {
+        $words = self::spellWhole($formatter, $integer);
+        if ($words === '' || $parts[2] === '') {
             return $words;
         }
         $digits = [];
@@ -55,6 +56,19 @@ final class SpelledNumber
             $digits[] = self::formatWords($formatter, $value);
         }
         return $words . ' POINT ' . implode(' ', $digits);
+    }
+
+    /**
+     * Spell a whole number, or return an empty string for a negative number
+     * or one so large that ICU falls back to digits.
+     */
+    private static function spellWhole(NumberFormatter $formatter, int $number): string
+    {
+        if ($number < 0) {
+            return '';
+        }
+        $words = self::formatWords($formatter, $number);
+        return Preg::isMatch('/\d/', $words) ? '' : $words;
     }
 
     private static function formatWords(NumberFormatter $formatter, int $number): string
