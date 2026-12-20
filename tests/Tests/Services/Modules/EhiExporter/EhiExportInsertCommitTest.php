@@ -25,9 +25,11 @@ use Composer\Autoload\ClassLoader;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use OpenEMR\BC\DatabaseConnectionOptions;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Modules\EhiExporter\Bootstrap;
 use OpenEMR\Modules\EhiExporter\Models\EhiExportJob;
 use OpenEMR\Modules\EhiExporter\Models\EhiExportJobTask;
 use OpenEMR\Modules\EhiExporter\Services\EhiExporter;
@@ -37,6 +39,7 @@ use OpenEMR\Services\Utils\SQLUpgradeService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
@@ -144,6 +147,40 @@ final class EhiExportInsertCommitTest extends TestCase
             'failed',
             $this->other->fetchOne('SELECT `status` FROM `ehi_export_job` WHERE `ehi_export_job_id` = ?', [$jobId]),
         );
+    }
+
+    public function testTasksPageShowsTheFailureForAJobWithNoTasks(): void
+    {
+        $failed = $this->asUser(static fn(): EhiExportJob => new EhiExportJob());
+        $failed->setStatus('failed');
+        $processing = $this->asUser(static fn(): EhiExportJob => new EhiExportJob());
+
+        $this->assertStringContainsString('no patients were found to export', $this->renderTasksPage($failed));
+        $this->assertStringNotContainsString('no patients were found to export', $this->renderTasksPage($processing));
+    }
+
+    private function renderTasksPage(EhiExportJob $job): string
+    {
+        $twig = (new Bootstrap(new EventDispatcher()))->getTwig();
+
+        // The page embeds a CSRF token, so the session needs a key; restore it after.
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $hadKey = $session->has('csrf_private_key');
+        $priorKey = $session->get('csrf_private_key');
+        CsrfUtils::setupCsrfKey($session);
+        try {
+            return $twig->render('oe-module-ehi-exporter/ehi-exporter-tasks.html.twig', [
+                'job' => $job,
+                'assetPath' => '/assets/',
+                'postUrl' => '/index.php',
+            ]);
+        } finally {
+            if ($hadKey) {
+                $session->set('csrf_private_key', $priorKey);
+            } else {
+                $session->remove('csrf_private_key');
+            }
+        }
     }
 
     /**
