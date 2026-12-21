@@ -67,7 +67,11 @@ final class OidcTokenValidatorIsolatedTest extends TestCase
         self::assertSame($this->now->getTimestamp() + 3600, $token->expiresAt->getTimestamp());
         self::assertSame($this->now->getTimestamp(), $token->claims['iat']);
         self::assertSame(
-            [[$token->revocationKey, OidcTokenValidator::REPLAY_CLIENT_ID, $this->now->getTimestamp() + 3600]],
+            [[
+                $token->revocationKey,
+                OidcTokenValidator::REPLAY_CLIENT_ID,
+                $this->now->getTimestamp() + 3600 + OidcValidationParameters::DEFAULT_CLOCK_SKEW_SECONDS,
+            ]],
             $this->recorded,
         );
     }
@@ -267,6 +271,20 @@ final class OidcTokenValidatorIsolatedTest extends TestCase
         );
 
         self::assertSame(OidcTestProvider::SUBJECT, $validated->identity->externalId);
+    }
+
+    #[Test]
+    public function keepsTheReplayRecordUntilTheClockSkewRunsOut(): void
+    {
+        $skew = JWTRepository::PURGE_GRACE_SECONDS * 2;
+
+        $this->validator()->validate(
+            OidcTestProvider::idToken($this->now, ['jti' => 'abc']),
+            OidcTestProvider::JWKS_URI,
+            new OidcValidationParameters(OidcTestProvider::ISSUER, OidcTestProvider::AUDIENCE, clockSkewSeconds: $skew),
+        );
+
+        self::assertSame($this->now->getTimestamp() + 3600 + $skew, $this->recorded[0][2]);
     }
 
     private function validate(

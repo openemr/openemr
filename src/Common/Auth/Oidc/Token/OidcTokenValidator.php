@@ -119,7 +119,10 @@ final readonly class OidcTokenValidator
         if ($this->revocationChecker->isRevoked($replayKey)) {
             throw new OidcTokenValidationException('ID token has been revoked');
         }
-        if (!$this->jwtRepository->saveJwtHistory($replayKey, self::REPLAY_CLIENT_ID, $exp->getTimestamp())) {
+        // Keep the record until the token stops passing the time checks, so the
+        // purge can't forget a use while the clock skew still accepts the token.
+        $acceptedUntil = $exp->getTimestamp() + $parameters->clockSkewSeconds;
+        if (!$this->jwtRepository->saveJwtHistory($replayKey, self::REPLAY_CLIENT_ID, $acceptedUntil)) {
             throw new OidcTokenValidationException('ID token has already been used');
         }
 

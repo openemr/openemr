@@ -143,8 +143,10 @@ final readonly class OidcSessionRefreshHandler
             return OidcSessionRefreshResult::error(401, 'refresh_rejected');
         }
 
-        $oidcSession->updateTokenExpiry($token);
+        // Audit first: if the audit write fails, the session stays as it was
+        // rather than extending with no record of the refresh.
         $this->auditLogger->refreshSucceeded($username);
+        $oidcSession->updateTokenExpiry($token);
 
         return OidcSessionRefreshResult::ok($token->expiresAt);
     }

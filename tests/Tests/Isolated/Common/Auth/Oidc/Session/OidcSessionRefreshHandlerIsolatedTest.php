@@ -62,6 +62,8 @@ final class OidcSessionRefreshHandlerIsolatedTest extends TestCase
 
     private ?string $denyReason = null;
 
+    private bool $auditFails = false;
+
     /** @var list<ExternalIdentityMapping> */
     private array $policyChecks = [];
 
@@ -315,11 +317,32 @@ final class OidcSessionRefreshHandlerIsolatedTest extends TestCase
         );
     }
 
+    #[Test]
+    public function leavesTheSessionAloneWhenTheAuditWriteFails(): void
+    {
+        $expiryBefore = $this->helper()->getTokenExpiry();
+        $keyBefore = $this->helper()->getRevocationKey();
+        $this->auditFails = true;
+
+        try {
+            $this->refresh(OidcTestProvider::idToken($this->now, ['jti' => 'new-jti']));
+            self::fail('The audit failure should reach the caller');
+        } catch (\RuntimeException $e) {
+            self::assertSame('audit write failed', $e->getMessage());
+        }
+
+        self::assertSame($expiryBefore, $this->helper()->getTokenExpiry());
+        self::assertSame($keyBefore, $this->helper()->getRevocationKey());
+    }
+
     private function auditLogger(): OidcRefreshAuditLoggerInterface
     {
         $logger = $this->createMock(OidcRefreshAuditLoggerInterface::class);
         foreach (['csrfFailed', 'discoveryFailed', 'tokenValidationFailed', 'identityMismatch', 'refreshSucceeded'] as $method) {
             $logger->method($method)->willReturnCallback(function (string $username) use ($method): void {
+                if ($this->auditFails) {
+                    throw new \RuntimeException('audit write failed');
+                }
                 $this->audit[] = $method . ':' . $username;
             });
         }
