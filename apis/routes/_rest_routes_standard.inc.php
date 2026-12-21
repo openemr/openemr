@@ -188,42 +188,42 @@ return [
         $data = (array) (json_decode(file_get_contents("php://input")));
         return (new PractitionerRestController())->patch($pruuid, $data, $request);
     },
-    "GET /api/medical_problem" => function (HttpRestRequest $request) {
+    "GET /api/medical_problem" => function (HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");
 
-        return (new ConditionRestController())->getAll();
+        return (new ConditionRestController())->getAll($request);
     },
-    "GET /api/medical_problem/:muuid" => function ($muuid, HttpRestRequest $request) {
+    "GET /api/medical_problem/:muuid" => function (string $muuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");
 
-        return (new ConditionRestController())->getOne($muuid);
+        return (new ConditionRestController())->getOne($muuid, $request);
     },
-    "GET /api/patient/:puuid/medical_problem" => function ($puuid, HttpRestRequest $request) {
+    "GET /api/patient/:puuid/medical_problem" => function (string $puuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes");
-        return (new ConditionRestController())->getAll(['puuid' => $puuid]);
+        return (new ConditionRestController())->getAll($request, ['puuid' => $puuid]);
     },
-    "GET /api/patient/:puuid/medical_problem/:muuid" => function ($puuid, $muuid, HttpRestRequest $request) {
+    "GET /api/patient/:puuid/medical_problem/:muuid" => function (string $puuid, string $muuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
 
-        return (new ConditionRestController())->getAll(['puuid' => $puuid, 'condition_uuid' => $muuid]);
+        return (new ConditionRestController())->getAll($request, ['puuid' => $puuid, 'condition_uuid' => $muuid]);
     },
 
-    "POST /api/patient/:puuid/medical_problem" => function ($puuid, HttpRestRequest $request) {
+    "POST /api/patient/:puuid/medical_problem" => function (string $puuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
 
-        return (new ConditionRestController())->post($puuid, $data);
+        return (new ConditionRestController())->post($puuid, $data, $request);
     },
-    "PUT /api/patient/:puuid/medical_problem/:muuid" => function ($puuid, $muuid, HttpRestRequest $request) {
+    "PUT /api/patient/:puuid/medical_problem/:muuid" => function (string $puuid, string $muuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
 
-        return (new ConditionRestController())->put($puuid, $muuid, $data);
+        return (new ConditionRestController())->put($puuid, $muuid, $data, $request);
     },
-    "DELETE /api/patient/:puuid/medical_problem/:muuid" => function ($puuid, $muuid, HttpRestRequest $request) {
+    "DELETE /api/patient/:puuid/medical_problem/:muuid" => function (string $puuid, string $muuid, HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
 
-        return (new ConditionRestController())->delete($puuid, $muuid);
+        return (new ConditionRestController())->delete($puuid, $muuid, $request);
     },
     "GET /api/allergy" => function (HttpRestRequest $request): ResponseInterface {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
