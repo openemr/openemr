@@ -48,7 +48,10 @@ use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\TryCatch;
+use PHPStan\Analyser\Scope;
 use PHPStan\Type\Constant\ConstantBooleanType;
+use PHPUnit\Framework\Assert;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
@@ -292,6 +295,9 @@ CODE_SAMPLE
         if (!$this->isNames($call->name, self::ASSERTIONS) || $call->isFirstClassCallable()) {
             return false;
         }
+        if (!$this->isPhpUnitAssertion($call)) {
+            return false;
+        }
         $args = $call->getArgs();
         $first = array_shift($args);
         foreach ($args as $extra) {
@@ -301,6 +307,22 @@ CODE_SAMPLE
         }
 
         return $first instanceof Arg && self::isVariableNamed($first->value, $variable);
+    }
+
+    /**
+     * Whether the called method is PHPUnit's own assertion, not an
+     * application method of the same name that could have side effects.
+     */
+    private function isPhpUnitAssertion(StaticCall|MethodCall $call): bool
+    {
+        $scope = $call->getAttribute(AttributeKey::SCOPE);
+        $class = $scope instanceof Scope ? $scope->getClassReflection() : null;
+        $name = $this->getName($call->name);
+        if ($class === null || $name === null || !$class->hasNativeMethod($name)) {
+            return false;
+        }
+
+        return $class->getNativeMethod($name)->getDeclaringClass()->getName() === Assert::class;
     }
 
     /**

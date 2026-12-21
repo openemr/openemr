@@ -75,10 +75,8 @@ readonly class PasswordBasedCrypto
     ): string {
         $version = KeyVersion::fromPrefix($ciphertextWithVersion);
 
-        // Uploaded files can arrive wrapped or with a trailing newline. Strip the
-        // whitespace that base64_decode() skipped in strict mode, which
-        // Base64::decode() rejects.
-        $ciphertext = str_replace([chr(9), chr(10), chr(13), ' '], '', substr($ciphertextWithVersion, KeyVersion::PREFIX_LENGTH));
+        // Uploaded files can arrive wrapped or with a trailing newline.
+        $ciphertext = \OpenEMR\Common\Utils\Base64Whitespace::strip(substr($ciphertextWithVersion, KeyVersion::PREFIX_LENGTH));
 
         try {
             $payload = \ParagonIE\ConstantTime\Base64::decode($ciphertext, true);

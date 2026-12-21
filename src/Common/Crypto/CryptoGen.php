@@ -452,11 +452,10 @@ class CryptoGen implements CryptoInterface
         if ($fileContents === false) {
             throw new CryptoGenException("OpenEMR Error: Key in drive could not be read - Exiting.");
         }
-        // A key file edited by hand can pick up line breaks, which base64_decode()
-        // skipped in strict mode and Base64::decode() rejects.
+        // A key file edited by hand can pick up line breaks.
         $key = $keyVersion->usesLegacyStorage()
             ? \OpenEMR\Common\Utils\LenientBase64::decode(rtrim($fileContents))
-            : $this->decryptStandard(str_replace([chr(9), chr(10), chr(13), ' '], '', $fileContents), keySource: KeySource::Database); // @phpstan-ignore method.deprecated (permitted for internal use)
+            : $this->decryptStandard(\OpenEMR\Common\Utils\Base64Whitespace::strip($fileContents), keySource: KeySource::Database); // @phpstan-ignore method.deprecated (permitted for internal use)
         if (!empty($key)) {
             return $key;
         }

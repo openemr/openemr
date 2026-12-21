@@ -43,6 +43,8 @@ readonly class PlaintextKeyInDbKeysTableQueryUtils implements KeyStorageInterfac
             throw new UnexpectedValueException('Key found, invalid data format');
         }
 
+        // A key row edited by hand can pick up whitespace.
+        $result = \OpenEMR\Common\Utils\Base64Whitespace::strip($result);
         try {
             $key = \ParagonIE\ConstantTime\Base64::decode($result, true);
         } catch (\RangeException) {

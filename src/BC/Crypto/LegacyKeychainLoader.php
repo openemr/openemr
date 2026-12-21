@@ -186,9 +186,8 @@ final class LegacyKeychainLoader
             return null;
         }
 
-        // A key file edited by hand can pick up line breaks, which base64_decode()
-        // skipped in strict mode and Base64::decode() rejects.
-        $data = str_replace([chr(9), chr(10), chr(13), ' '], '', $data);
+        // A key file edited by hand can pick up line breaks.
+        $data = \OpenEMR\Common\Utils\Base64Whitespace::strip($data);
         try {
             return Message::parse($data);
         } catch (Throwable) {
