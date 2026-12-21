@@ -1013,8 +1013,13 @@ final class EventAuditLoggerTest extends TestCase
 
     public function testAJoinInsideACommentIsNotAPrescription(): void
     {
+        $captured = [];
         $sink = $this->createMock(SinkInterface::class);
-        $sink->expects($this->never())->method('record');
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
         $this->session->method('get')
             ->willReturnCallback(fn (string $key): ?string => match ($key) {
                 'authUser' => 'drwho',
@@ -1027,10 +1032,13 @@ final class EventAuditLoggerTest extends TestCase
             $sink,
             AuditQueryDetail::Request,
             false,
-            [EventCategory::PatientRecord, EventCategory::Order],
+            [EventCategory::PatientRecord, EventCategory::Order, EventCategory::SecurityAdministration],
         );
         $logger->auditSQLEvent('SELECT id FROM users /* JOIN prescriptions */', true);
         $logger->flushPendingQuerySummary();
+
+        self::assertSame('security-administration-select', $captured[0]->event);
+        self::assertStringNotContainsString('prescriptions', $captured[0]->comments);
     }
 
     /**
@@ -1098,8 +1106,13 @@ final class EventAuditLoggerTest extends TestCase
      */
     public function testAUsersReadJoinedToSecurityStaysSecurity(): void
     {
+        $captured = [];
         $sink = $this->createMock(SinkInterface::class);
-        $sink->expects($this->never())->method('record');
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
         $this->session->method('get')
             ->willReturnCallback(fn (string $key): ?string => match ($key) {
                 'authUser' => 'drwho',
@@ -1108,12 +1121,19 @@ final class EventAuditLoggerTest extends TestCase
                 default => null,
             });
 
-        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger = $this->loggerWith(
+            $sink,
+            AuditQueryDetail::Request,
+            false,
+            [EventCategory::SecurityAdministration],
+        );
         $logger->auditSQLEvent(
             'SELECT id FROM users JOIN gacl_aro ON gacl_aro.value = users.username',
             true,
         );
         $logger->flushPendingQuerySummary();
+
+        self::assertSame('security-administration-select', $captured[0]->event);
     }
 
     public function testAPrescriptionReadDoesNotUseTheOpenChart(): void

@@ -365,8 +365,14 @@ class OneTimeAuth
         }
 
         $lookupPid = $auth['pid'] ?? null;
-        if (is_int($lookupPid) || (is_string($lookupPid) && ctype_digit($lookupPid))) {
-            EventAuditLogger::getInstance()->setRequestPatientId((int) $lookupPid);
+        $patientId = null;
+        if (is_int($lookupPid)) {
+            $patientId = $lookupPid;
+        } elseif (is_string($lookupPid) && ctype_digit($lookupPid)) {
+            $patientId = (int) $lookupPid;
+        }
+        if ($patientId !== null && $patientId > 0) {
+            EventAuditLogger::getInstance()->setRequestPatientId($patientId);
         }
         $patientService = new PatientService();
         $patient = $patientService->findByPid($auth['pid']);

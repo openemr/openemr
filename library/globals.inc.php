@@ -2945,7 +2945,7 @@ $GLOBALS_METADATA = [
             ],
             'request',                        // one summary unless an administrator asks for every statement
             xl('Applies when SELECT logging is on.')
-                . ' ' . xl('One summary per user action records who, when, the patient, the page, and the tables read.')
+                . ' ' . xl('One summary per user action records who, when, the page, and the tables read. A patient-record read also records the open chart.')
                 . ' ' . xl('Every SELECT statement also keeps the query text. Use that to find a page that runs too many queries. It is not required for certification.')
         ],
 
