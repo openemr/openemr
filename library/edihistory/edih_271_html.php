@@ -246,13 +246,11 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $sar = explode($de, (string) $seg);
                 $dmg02 = (isset($sar[2]) && $sar[2]) ? edih_format_date($sar[2]) : "";
                 if (isset($sar[3]) && $sar[3]) {
-                    if ($sar[3] == 'M') {
-                        $dmg03 = "Male";
-                    } elseif ($sar[3] == 'F') {
-                        $dmg03 = "Female";
-                    } else {
-                        $dmg03 = "Unknown";
-                    }
+                    $dmg03 = match ($sar[3]) {
+                        'M' => "Male",
+                        'F' => "Female",
+                        default => "Unknown",
+                    };
                 }
 
                 if ($loopid == '2100C') {
