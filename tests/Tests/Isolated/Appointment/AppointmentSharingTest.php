@@ -45,4 +45,29 @@ final class AppointmentSharingTest extends TestCase
             'not a number' => ['x', 1, false],
         ];
     }
+
+    #[DataProvider('viewers')]
+    public function testSeesTheDetailsOfASharedOrTheirOwnAppointment(mixed $sharing, mixed $informant, string $user, bool $seen): void
+    {
+        $this->assertSame($seen, AppointmentSharing::seenBy($sharing, $informant, $user));
+    }
+
+    /**
+     * @return array<string, array{mixed, mixed, string, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function viewers(): array
+    {
+        return [
+            'public, someone else\'s' => ['1', '7', '8', true],
+            'global, someone else\'s' => [3, '7', '8', true],
+            'private, their own' => ['0', '7', '7', true],
+            'private, as stored as a number' => [0, 7, '7', true],
+            'private, someone else\'s' => ['0', '7', '8', false],
+            'busy-only, someone else\'s' => [2, '7', '8', false],
+            'private, no author' => ['0', null, '7', false],
+            'private, unknown user' => ['0', '', '', false],
+        ];
+    }
 }

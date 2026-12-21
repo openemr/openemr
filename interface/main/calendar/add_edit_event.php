@@ -1646,7 +1646,9 @@ if (empty($_GET['prov'])) { ?>
 <?php
 echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
     'comments' => $hometext,
-    'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+    // Left off (so a save keeps it) for a private or busy-only appointment the user can't see the details of.
+    'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval')
+        && (!$eid || AppointmentSharing::seenBy($row['pc_sharing'] ?? null, $row['pc_informant'] ?? null, is_scalar($session->get('authUserID')) ? (string) $session->get('authUserID') : '')),
     'followupInterval' => $row['pc_followup_interval'] ?? null,
     'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
     'followupChoices' => FollowupInterval::choices(),

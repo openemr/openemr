@@ -43,6 +43,24 @@ final class AppointmentSharing
     }
 
     /**
+     * Whether the user may see a stored appointment's details, as the calendar decides it:
+     * it is shared, or it is private or busy-only and the user is its author (pc_informant,
+     * which the dialog records as the user's id).
+     *
+     * @param mixed $sharing   its pc_sharing
+     * @param mixed $informant its pc_informant
+     * @param string $userId   the user, as pc_informant records them ('' when unknown)
+     */
+    public static function seenBy(mixed $sharing, mixed $informant, string $userId): bool
+    {
+        if (self::isShared($sharing)) {
+            return true;
+        }
+        $author = is_int($informant) ? (string) $informant : $informant;
+        return $userId !== '' && $author === $userId;
+    }
+
+    /**
      * Who may see a copy of a stored appointment (Create Duplicate): its source's sharing, and
      * when that is private or busy-only, its source's author too, so the copy is inserted for
      * the same people rather than for whoever made it (informant null: the user making it).
