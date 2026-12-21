@@ -45,6 +45,8 @@ final class SmartyXlPluginsTest extends TestCase
     /**
      * @return array<string, array{string, string, string}>
      *     [$functionName, $file, $expectedOutput]
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function functionPluginOutputProvider(): array
     {
@@ -58,6 +60,8 @@ final class SmartyXlPluginsTest extends TestCase
     /**
      * @return array<string, array{string, string, string}>
      *     [$functionName, $file, $label]
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function functionPluginProvider(): array
     {
