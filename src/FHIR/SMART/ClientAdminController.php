@@ -35,6 +35,7 @@ use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
@@ -351,7 +352,7 @@ class ClientAdminController
             try {
                 /** @var string $scope */
                 $scope = $token['scope'] ?? '';
-                $token['scope'] = json_decode($scope, true, 512, JSON_THROW_ON_ERROR);
+                $token['scope'] = Json::decode($scope);
                 $result[] = $token;
             } catch (JsonException $exception) {
                 $this->logger?->error("Failed to json_decode api_token scope column. "
@@ -432,7 +433,7 @@ class ClientAdminController
                     $this->session->get('authUser', ''),
                     $this->session->get('authProvider', ''),
                     1,
-                    json_encode([
+                    Json::encode([
                         'action' => $isEnabled ? 'enable_fhir_write_client' : 'disable_fhir_write_client',
                         'client_id' => $client->getIdentifier(),
                         'client_name' => $client->getName(),
@@ -440,7 +441,7 @@ class ClientAdminController
                         'previously_enabled' => $wasEnabled,
                         'enabled' => $isEnabled,
                         'fhir_write_scopes' => $writeScopes,
-                    ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+                    ], JSON_INVALID_UTF8_SUBSTITUTE)
                 );
             }
             $url = $this->getActionUrl(['edit', $client->getIdentifier()], ["queryParams" => ['message' => $successMessage]]);
@@ -1011,14 +1012,14 @@ class ClientAdminController
                 $this->session->get('authUser', ''),
                 $this->session->get('authProvider', ''),
                 1,
-                json_encode([
+                Json::encode([
                     'action' => 'limit_client_to_address_book_entry',
                     'client_id' => $client->getIdentifier(),
                     'client_name' => $client->getName(),
                     'admin_user_id' => $this->session->get('authUserID', 0),
                     'previous_address_book_uuid' => $before,
                     'address_book_uuid' => $uuid,
-                ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+                ], JSON_INVALID_UTF8_SUBSTITUTE)
             );
             $message = ($uuid === null ? xl('Removed the address book limit from') : xl('Limited to an address book entry:')) . ' ' . $client->getName();
         }
@@ -1064,7 +1065,7 @@ class ClientAdminController
             $this->session->get('authUser', ''),
             $this->session->get('authProvider', ''),
             1,
-            json_encode([
+            Json::encode([
                 'action' => 'update_client_scopes',
                 'client_id' => $client->getIdentifier(),
                 'client_name' => $client->getName(),
@@ -1074,7 +1075,7 @@ class ClientAdminController
                 'added_scopes' => $change->added,
                 'removed_scopes' => $change->removed,
                 'tokens_revoked' => $change->requiresTokenRevocation(),
-            ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+            ], JSON_INVALID_UTF8_SUBSTITUTE)
         );
         $message = $change->requiresTokenRevocation()
             ? xl('Saved the scopes and revoked the tokens of') . ' ' . $client->getName() . '. ' . xl('Its users must authorize it again.')

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OpenEMR\Controllers\Portal\Patient;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Utils\Json;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PortalJson
@@ -28,7 +29,7 @@ final class PortalJson
     public static function ok(mixed $data): Response
     {
         return new Response(
-            json_encode($data, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+            Json::encode($data, JSON_INVALID_UTF8_SUBSTITUTE),
             Response::HTTP_OK,
             ['Content-Type' => 'application/json'],
         );
@@ -41,7 +42,7 @@ final class PortalJson
     public static function error(string $message, array $errors = [], int $status = Response::HTTP_UNAUTHORIZED): Response
     {
         return new Response(
-            json_encode(['success' => false, 'message' => $message, 'errors' => $errors], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+            Json::encode(['success' => false, 'message' => $message, 'errors' => $errors], JSON_INVALID_UTF8_SUBSTITUTE),
             $status,
             ['Content-Type' => 'application/json'],
         );

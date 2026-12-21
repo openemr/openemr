@@ -13,6 +13,7 @@ namespace OpenEMR\Services\FHIR\Observation\Trait;
 
 use BadMethodCallException;
 use InvalidArgumentException;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -158,7 +159,7 @@ trait FhirObservationTrait
      */
     protected function encodeObservation(FHIRObservation $observation): string
     {
-        return json_encode($observation, JSON_THROW_ON_ERROR);
+        return Json::encode($observation);
     }
 
     protected function setObservationMeta(FHIRObservation $observation, array $dataRecord): void

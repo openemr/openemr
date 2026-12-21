@@ -1029,7 +1029,7 @@ class AuthorizationController implements LoggerAwareInterface
             'codeChallengeMethod' => $authRequest->getCodeChallengeMethod(),
         ];
         $result = ['outer' => $outer, 'scopes' => $scoped, 'client' => $client];
-        $this->authRequestSerial = json_encode($result, JSON_THROW_ON_ERROR);
+        $this->authRequestSerial = Json::encode($result);
         $session->set('authRequestSerial', $this->authRequestSerial);
     }
 
@@ -1605,7 +1605,7 @@ class AuthorizationController implements LoggerAwareInterface
             $this->session->remove('claims');
             $csrf_private_key = $this->session->get('csrf_private_key'); // switcheroo so this does not end up in the session cache
             $this->session->remove('csrf_private_key');
-            $session_cache = json_encode($this->session->all(), JSON_THROW_ON_ERROR);
+            $session_cache = Json::encode($this->session->all());
             $this->session->set('csrf_private_key', $csrf_private_key);
             unset($csrf_private_key);
             $code = [];
@@ -2219,9 +2219,9 @@ class AuthorizationController implements LoggerAwareInterface
         $body = $result->getBody();
         $body->rewind();
         // yep, even password grant gets one. could be useful.
-        $code = json_decode($body->getContents(), true, 512, JSON_THROW_ON_ERROR)['id_token'];
+        $code = Json::decode($body->getContents())['id_token'];
         $this->session->remove("csrf_private_key");
-        $session_cache = json_encode($this->session->all(), JSON_THROW_ON_ERROR);
+        $session_cache = Json::encode($this->session->all());
         $requestBody = $request->getParsedBody();
         $this->saveTrustedUser(
             $requestBody['client_id'] ?? '',
@@ -2310,7 +2310,7 @@ class AuthorizationController implements LoggerAwareInterface
         $apiSession['scopes'] = implode(" ", $scopes);
         $apiSession['persist_login'] = 0;
         unset($apiSession['csrf_private_key']);
-        $session_cache = json_encode($apiSession, JSON_THROW_ON_ERROR);
+        $session_cache = Json::encode($apiSession);
         // now we need to get our session user_id
         $this->saveTrustedUser($apiSession['client_id'], $apiSession['user_id'], $apiSession['scopes'], $apiSession['persist_login'], $code, $session_cache);
 

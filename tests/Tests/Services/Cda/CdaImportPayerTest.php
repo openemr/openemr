@@ -20,6 +20,7 @@ namespace OpenEMR\Tests\Services\Cda;
 
 use Carecoordination\Model\CarecoordinationTable;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverage;
 use OpenEMR\Services\Cda\CdaTemplateImportDispose;
@@ -511,7 +512,7 @@ final class CdaImportPayerTest extends TestCase
         $this->assertIsArray($data);
         $resource = $data[0] ?? null;
         $this->assertInstanceOf(FHIRCoverage::class, $resource);
-        $coverage = json_decode((string) json_encode($resource), true, 512, JSON_THROW_ON_ERROR);
+        $coverage = Json::decode((string) json_encode($resource));
         $this->assertIsArray($coverage);
         return $coverage;
     }

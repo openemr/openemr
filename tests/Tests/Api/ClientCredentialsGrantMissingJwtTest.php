@@ -34,6 +34,7 @@ namespace OpenEMR\Tests\Api;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -79,12 +80,7 @@ final class ClientCredentialsGrantMissingJwtTest extends TestCase
         // required at DCR time for any system scope. The test then
         // omits client_assertion at /token, which is the specific
         // rejection path CustomClientCredentialsGrant enforces.
-        $jwks = json_decode(
-            (string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'),
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
+        $jwks = Json::decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'));
         $reg = $http->post($this->baseUrl . '/oauth2/default/registration', [
             'headers' => ['Content-Type' => 'application/json'],
             'json' => [
@@ -143,12 +139,7 @@ final class ClientCredentialsGrantMissingJwtTest extends TestCase
         // JWT-only.
         $http = $this->buildClient();
 
-        $jwks = json_decode(
-            (string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'),
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
+        $jwks = Json::decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'));
         $reg = $http->post($this->baseUrl . '/oauth2/default/registration', [
             'headers' => ['Content-Type' => 'application/json'],
             'json' => [

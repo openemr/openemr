@@ -11,6 +11,7 @@
 
 namespace OpenEMR\Services\FHIR\DocumentReference\Trait;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
@@ -256,7 +257,7 @@ trait FhirDocumentReferenceTrait {
      */
     protected function encodeResource(FHIRDocumentReference $resource): string
     {
-        return json_encode($resource, JSON_THROW_ON_ERROR);
+        return Json::encode($resource);
     }
 
     public function createProvenanceResource($dataRecord, $encode = false)

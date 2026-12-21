@@ -16,6 +16,7 @@
 namespace OpenEMR\FHIR\SMART;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Utils\Json;
 
 class SMARTLaunchToken
 {
@@ -288,7 +289,7 @@ class SMARTLaunchToken
         }
 
         // invalid json let it throw here
-        $context = json_decode($jsonEncoded, true, 512, JSON_THROW_ON_ERROR);
+        $context = Json::decode($jsonEncoded);
         if (!is_array($context)) {
             throw new \InvalidArgumentException("serialized token context must be a JSON object");
         }

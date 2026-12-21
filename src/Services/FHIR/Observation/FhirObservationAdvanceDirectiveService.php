@@ -16,6 +16,7 @@
 
 namespace OpenEMR\Services\FHIR\Observation;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
@@ -175,7 +176,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
         $resource = $this->parseObservationOpenEMRRecord($dataRecord, false);
         $this->populateIssued($resource, $dataRecord);
         $this->populateSupportingInformation($resource, $dataRecord);
-        return $encode ? json_encode($resource, JSON_THROW_ON_ERROR) : $resource;
+        return $encode ? Json::encode($resource) : $resource;
     }
 
     public function populateIssued(FHIRObservation $observation, array $dataRecord): void
