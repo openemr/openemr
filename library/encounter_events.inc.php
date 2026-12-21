@@ -229,14 +229,16 @@ function todaysEncounter($patient_id, $reason = '')
 //===============================================================================
 // get the original event's repeat specs; $day is the day calendar_arrived() chose the appointment for,
 // $patientId the patient checking in (the split is skipped if the series is no longer theirs),
-// $attempt how many times the series was found saved meanwhile
-function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null, int $attempt = 0): void
+// $attempt how many times the series was found saved meanwhile, $firstRead the series as first read
+/** @param array<mixed>|null $firstRead */
+function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null, int $attempt = 0, ?array $firstRead = null): void
 {
     $origEventRes = sqlStatement("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
     $origEvent = sqlFetchArray($origEventRes);
     // Not split for the patient checking in when the series is now another patient's.
     // Nor when the day is no longer one of the series' (checked in, or the series changed, since it was chosen).
-    if ($origEvent === false || ($patientId !== null && (!is_numeric($origEvent['pc_pid']) || (int) $origEvent['pc_pid'] !== $patientId)) || !RecurringCheckIn::hasDay($origEvent, $day)) {
+    // Nor, when tried again, if its schedule changed: the day may no longer be one of its days.
+    if ($origEvent === false || ($patientId !== null && (!is_numeric($origEvent['pc_pid']) || (int) $origEvent['pc_pid'] !== $patientId)) || !RecurringCheckIn::hasDay($origEvent, $day) || ($firstRead !== null && !RecurringCheckIn::sameSchedule($firstRead, $origEvent))) {
         return;
     }
     $oldRecurrspec = unserialize($origEvent['pc_recurrspec'], ['allowed_classes' => false]);
@@ -301,7 +303,7 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null, int
         });
     // Saved meanwhile (its comment, say): check the day in from the series as it is now.
     if (!$split && $attempt < 2) {
-        update_event($eid, $day, $patientId, $attempt + 1);
+        update_event($eid, $day, $patientId, $attempt + 1, $firstRead ?? $origEvent);
     }
 }
 //===============================================================================

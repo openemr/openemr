@@ -113,6 +113,25 @@ final class RecurringCheckIn
     }
 
     /**
+     * Whether the series still has the schedule it was first read with: the same patient,
+     * dates, times and repeat settings. The day Front Payment chose is one of that schedule's,
+     * so a check-in tried again after another save (its comment, say) keeps it only while
+     * they're unchanged; hasDay() alone doesn't follow the repeat pattern.
+     *
+     * @param array<mixed> $first the series row as first read
+     * @param array<mixed> $now   the series row as read again
+     */
+    public static function sameSchedule(array $first, array $now): bool
+    {
+        foreach (['pc_pid', 'pc_recurrtype', 'pc_recurrspec', 'pc_eventDate', 'pc_endDate', 'pc_startTime', 'pc_endTime', 'pc_duration', 'pc_alldayevent'] as $column) {
+            if (self::seen($first, $column) !== self::seen($now, $column)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * A column of the row as read: the text the database gave, or null for NULL.
      *
      * @param array<mixed> $row
