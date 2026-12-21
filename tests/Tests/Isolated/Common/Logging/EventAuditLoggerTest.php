@@ -1479,6 +1479,32 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('patient-record-alter', $captured[0]->event);
     }
 
+    public function testACommonTableJoinedToTheChartIsNotDropped(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'WITH recent AS (SELECT t.id, p.pid FROM temp_queue t JOIN patient_data p ON p.pid = t.pid) SELECT * FROM recent',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
     public function testAnAlterOfAFormTableStaysOnThePatient(): void
     {
         $captured = [];

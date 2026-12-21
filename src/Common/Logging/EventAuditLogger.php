@@ -629,7 +629,7 @@ class EventAuditLogger implements AuditLoggerInterface
             : self::outerFromTable($classified);
         $resolvedPrimary = self::cteTables($primaryTable, $cteSources);
         if ($resolvedPrimary !== [] && $resolvedPrimary !== [strtolower($primaryTable)]) {
-            $primaryTable = $resolvedPrimary[0];
+            $primaryTable = self::clinicalResolvedTable($resolvedPrimary);
         }
         // The table after FROM is the read. A joined users row must not
         // replace an unknown form table, and a known table named there
@@ -1224,6 +1224,26 @@ class EventAuditLogger implements AuditLoggerInterface
      * @param array<string, true> $seen
      * @return list<string>
      */
+    /**
+     * A queue or scratch table must not hide the chart table it was joined to.
+     *
+     * @param non-empty-list<string> $tables
+     */
+    private static function clinicalResolvedTable(array $tables): string
+    {
+        foreach ($tables as $table) {
+            if (str_starts_with($table, 'form_')) {
+                return $table;
+            }
+            $category = self::LOG_TABLES[$table] ?? null;
+            if ($category !== null && $category !== EventCategory::SecurityAdministration) {
+                return $table;
+            }
+        }
+
+        return $tables[0];
+    }
+
     private static function cteTables(string $name, array $sources, array $seen = []): array
     {
         $key = strtolower($name);
