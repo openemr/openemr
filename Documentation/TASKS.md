@@ -127,14 +127,16 @@ including answers given before the kind was turned on, and those that lapsed in 
 | What patients send for review | One task per request from the portal or a patient app, linking to where it's reviewed | The chosen queue | The request is approved or denied (or cancelled, if it's withdrawn) |
 | Portal messages from patients | One task per secure message a patient sends to a staff member, named after its subject | The staff member it was sent to, or the chosen queue when that person isn't a user here | The message is read, answered or marked done (or cancelled, if it's deleted) |
 | Patient flags | One task when a patient is given a flag answer ticked on the card, saying what to do (the answer's action text) | The chosen queue | The flag is given another answer or cleared (cancelled) |
-| Patient flags, about to lapse | One **Renew** task per answer that lapses within the card's days ahead, or lapsed in the last 30 days | The chosen queue | The flag is answered again with a later date (or cancelled, if it's cleared) |
+| Patient flags, about to lapse | One **Renew** task per answer that lapses within the card's days ahead, or lapsed in the last 30 days | The chosen queue | The flag is answered again, which gives it a new lapse date (or cancelled, if it's cleared) |
 
 A result that arrives routine and later gets an abnormal value has its task raised to urgent.
 
 For patient flags, the card lists every answer of the active flags and you tick the ones that call
 for a task. Giving a patient the same answer again while its task is open doesn't open a second.
 A flag limited to some users (one with an ACO) is never listed and never opens a task, since the
-task would show its name to everyone who sees the queue. A flag task opens as soon as the flag is
+task would show its name to everyone who sees the queue. Limiting a flag later stops new tasks for
+it, but tasks already made keep the flag's name in their text, as its history does; cancel or reword
+them if their readers shouldn't see it. A flag task opens as soon as the flag is
 saved; renew tasks open with the sweep. Leave **Days ahead** empty or 0 for no renew tasks.
 
 ### Task templates
