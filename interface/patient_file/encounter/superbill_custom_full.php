@@ -36,7 +36,7 @@ use OpenEMR\Services\Icd10\Icd10DxCodeForms;
 $thisauthview = AclMain::aclCheckCore('admin', 'superbill', false, 'view');
 $thisauthwrite = AclMain::aclCheckCore('admin', 'superbill', false, 'write');
 
-if (!($thisauthwrite || $thisauthview)) {
+if (!$thisauthwrite && !$thisauthview) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/superbill: Codes", xl("Codes"));
 }
 // For revenue codes

@@ -18,12 +18,16 @@
 use League\Flysystem\FilesystemException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Hl7\Hl7Charset;
+use OpenEMR\Common\Hl7\UnsupportedCharsetException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EmployerService;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\Procedure\ResultsFileArchive;
+use OpenEMR\Services\Procedure\ResultsPollLog;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
 use OpenEMR\Services\ProcedureOrder\LabOrderMessageIdentifiers;
@@ -550,7 +554,7 @@ function create_encounter($pid, $provider_id, $order_date, $lab_name)
 {
     global $orphanLog;
     $encounter = QueryUtils::generateId();
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "Auto Generated Lab Encounter",
         sqlInsert(
@@ -807,8 +811,10 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     }
 
     $segs = explode($d0, $hl7);
+    // The mbstring encoding to read the current message in. Batch headers before the first MSH declare none.
+    $in_charset = Hl7Charset::forMessage($segs, 0, null);
 
-    foreach ($segs as $seg) {
+    foreach ($segs as $segIndex => $seg) {
         if (empty($seg)) {
             continue;
         }
@@ -819,6 +825,19 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
         ++$rhl7_segnum;
         $a = explode($d1, $seg);
+        if ($a[0] == 'MSH') {
+            try {
+                $declared = Hl7Charset::fromMsh18($a[17] ?? '', $d3);
+            } catch (UnsupportedCharsetException) {
+                // Leave the file for someone to look at: its fields may already be mis-split.
+                rhl7LogMsg(xl('Character set in MSH-18 is not supported') .
+                    ': ' . Hl7Charset::toUtf8($a[17] ?? '', 'UTF-8'), true);
+                return $rhl7_return;
+            }
+            $in_charset = Hl7Charset::forMessage($segs, $segIndex, $declared);
+        }
+        // The database and json_encode() take only UTF-8, so read each field in the message's charset.
+        $a = Hl7Charset::fieldsToUtf8($a, $in_charset);
 
         if ($a[0] == 'MSH') {
             // A batch can hold several messages and patients. Start each one
@@ -1263,7 +1282,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                         // If an encounter was identified then link the order to it.
                         $form_name = ($lab_npi > '' ? $lab_npi : "Auto Result") . "-" . $in_orderid;
                         if ($encounter_id && $in_orderid) {
-                            addForm($encounter_id, $form_name, $in_orderid, "procedure_order", $patient_id);
+                            (new FormService())->addForm($encounter_id, $form_name, $in_orderid, "procedure_order", $patient_id);
                         }
                         // create a note to provider about these actions
                         $txdate = rhl7DateTime($a[7]);
@@ -1283,7 +1302,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     "procedure_order_id = ?", [$in_orderid]);
                 // The order must already exist. Currently we do not handle electronic
                 // results returned for manual orders.
-                if (empty($porow) && !($dryrun && $direction == 'R')) {
+                if (empty($porow) && (!$dryrun || $direction != 'R')) {
                     return rhl7LogMsg(xl('Procedure order not found') . ": $in_orderid", true);
                 }
 
@@ -1834,7 +1853,7 @@ function poll_hl7_results(&$info, $labs = 0): string
             $logfile = "batchrun_" . date("m-d-y_His") . ".log";
             $fh = fopen("$logpath/$logfile", 'w');
             if ($fh) {
-                $logadd = print_r($info, true);
+                $logadd = ResultsPollLog::summarize($info);
                 $log .= "Done Batch Run. Debug shows:\n" . $logadd . "\n";
                 fwrite($fh, $log);
                 fclose($fh);
@@ -1949,7 +1968,7 @@ function poll_hl7_results(&$info, $labs = 0): string
             $logfile = "batchrun_" . date("m-d-y_His") . ".log";
             $fh = fopen("$logpath/$logfile", 'w');
             if ($fh) {
-                $logadd = print_r($info, true);
+                $logadd = ResultsPollLog::summarize($info);
                 $log .= "End of Run Debug Log is:\n" . $logadd . "\n";
                 fwrite($fh, $log);
                 fclose($fh);

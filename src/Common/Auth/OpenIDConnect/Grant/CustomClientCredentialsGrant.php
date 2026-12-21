@@ -16,17 +16,19 @@ use DateInterval;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\ClientCredentialsGrant;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class CustomClientCredentialsGrant extends ClientCredentialsGrant
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
     use ClientGrantTypeGuardTrait;
 
     /**
@@ -86,7 +88,7 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
             // we want to grab our system user
             $systemUser = $this->userService->getSystemUser();
             if (empty($systemUser['uuid'])) {
-                $this->getSystemLogger()->error("SystemUser was missing.  System is not setup properly");
+                $this->logger()->error("SystemUser was missing.  System is not setup properly");
                 throw OAuthServerException::serverError("Server was not properly setup");
             }
             $userIdentifier = $systemUser['uuid'] ?? null;
@@ -125,7 +127,7 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
      */
     protected function getClientCredentials(ServerRequestInterface $request): array
     {
-        $logger = $this->getSystemLogger();
+        $logger = $this->logger();
         // Check if JWT authentication service is available and request has JWT assertion
         if (!isset($this->jwtAuthService)) {
             $logger->error('CustomClientCredentialsGrant::getClientCredentials: JWT authentication service is not set up');
@@ -173,21 +175,16 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         // grant... but knowledge of the client entity is inside the ClientRepository, either way I don't like the
         // class cohesion problems this creates.
         if (!($client instanceof ClientEntity)) {
-            $this->getSystemLogger()->error("CustomClientCredentialsGrant->validateClient() client returned was not a valid ClientEntity ", ['client' => $clientId]);
+            $this->logger()->error("CustomClientCredentialsGrant->validateClient() client returned was not a valid ClientEntity ", ['client' => $clientId]);
             throw OAuthServerException::invalidClient($request);
         }
 
         // Mirror the enabled-flag check performed by the other three custom
         // grants (CustomAuthCodeGrant, CustomPasswordGrant, CustomRefreshTokenGrant).
         if (!$client->isEnabled()) {
-            // SystemLoggerAwareTrait::getSystemLogger() is deprecated with a
-            // "read from the ->logger property" notice, so the modernized
-            // path is $this->logger?->error, not the sibling grants'
-            // getSystemLogger() calls. The nullsafe is intentional: the
-            // trait's own getSystemLogger() lazily materializes a
-            // SystemLogger when ->logger is null, but once this class
-            // migrates to constructor-injected logging the trait will go
-            // away entirely.
+            // The nullsafe is intentional: unlike the logger() calls
+            // elsewhere in this class, this line does not fall back to a
+            // default logger when none was set.
             $this->logger?->error(
                 "CustomClientCredentialsGrant->validateClient() client was not enabled",
                 ['client' => $client->getIdentifier()]
@@ -198,16 +195,16 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         // validate everything to do with the JWT...
         // Check if JWT authentication service is available and request has JWT assertion
         if (!isset($this->jwtAuthService)) {
-            $this->getSystemLogger()->error('CustomClientCredentialsGrant::getClientCredentials: JWT authentication service is not set up');
+            $this->logger()->error('CustomClientCredentialsGrant::getClientCredentials: JWT authentication service is not set up');
             throw OAuthServerException::invalidRequest("client_assertion_type", "JWT authentication service is not configured");
         }
         if ($this->jwtAuthService->hasJWTClientAssertion($request)) {
             // Validate JWT assertion
             try {
                 $this->jwtAuthService->validateJWTClientAssertion($request, $client);
-                $this->getSystemLogger()->debug("CustomClientCredentialsGrant->validateClient() JWT assertion validated successfully");
+                $this->logger()->debug("CustomClientCredentialsGrant->validateClient() JWT assertion validated successfully");
             } catch (OAuthServerException $e) {
-                $this->getSystemLogger()->error(
+                $this->logger()->error(
                     "CustomClientCredentialsGrant->validateClient() JWT validation failed",
                     ['error' => $e->getMessage(), 'hint' => $e->getHint()]
                 );
@@ -215,7 +212,7 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
             }
         } else {
             // we only support JWT client assertions for this grant type
-            $this->getSystemLogger()->error("CustomClientCredentialsGrant->validateClient() missing or invalid JWT client assertion", ['client' => $clientId]);
+            $this->logger()->error("CustomClientCredentialsGrant->validateClient() missing or invalid JWT client assertion", ['client' => $clientId]);
             throw OAuthServerException::invalidClient($request);
         }
 
@@ -228,5 +225,10 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         $this->assertClientMayUseGrant($client, $this->getIdentifier(), $this->logger);
 
         return $client;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

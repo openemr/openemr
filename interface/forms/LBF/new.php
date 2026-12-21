@@ -25,7 +25,9 @@ use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\EmployerService;
+use OpenEMR\Services\FormService;
 
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -209,7 +211,7 @@ if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
     $auth_aco_write = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'write');
     $auth_aco_addonly = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'addonly');
     // echo "\n<!-- '$auth_aco_write' '$auth_aco_addonly' -->\n"; // debugging
-    if (!$auth_aco_write && !($auth_aco_addonly && !$formid)) {
+    if (!$auth_aco_write && (!$auth_aco_addonly || $formid)) {
         AccessDeniedHelper::deny('Unauthorized access to LBF form');
     }
 }
@@ -266,7 +268,7 @@ if (
             "( field_id, field_value ) VALUES ( '', '' )");
         sqlStatement("DELETE FROM lbf_data WHERE form_id = ? AND " .
             "field_id = ''", [$newid]);
-        addForm($visitid, $formtitle, $newid, $formname, $pid, $userauthorized);
+        (new FormService())->addForm($visitid, $formtitle, $newid, $formname, $pid, $userauthorized);
     }
 
     $my_form_id = $formid ?: $newid;
@@ -1692,7 +1694,7 @@ if (
                     }
 
                     // A row for Search.
-                    $ctype = collect_codetypes('diagnosis', 'csv');
+                    $ctype = (new CodeTypesService())->collectCodeTypes('diagnosis', 'csv');
                     echo "<p class='font-weight-bold'>";
                     echo "<input type='button' class='btn btn-primary' value='" . xla('Search Diagnoses') . "' onclick='sel_related(null," . attr_js($ctype) . ")' />";
                     echo "</p>\n";

@@ -119,7 +119,7 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
             ServiceContainer::getClock(),
         );
 
-        $this->contextBuilder->setSystemLogger($this->logger);
+        $this->contextBuilder->setLogger($this->logger);
 
         // A real CryptKey loads the key contents, which is what the response signs with.
         $this->idTokenResponse->setPrivateKey(new CryptKey(self::KEY_PATH_PRIVATE, null, false));

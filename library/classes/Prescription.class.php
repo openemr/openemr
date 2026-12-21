@@ -89,6 +89,7 @@ use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\ORDataObject\Person;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\SpelledNumber;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FHIR\Enum\FHIRMedicationIntentEnum;
 use OpenEMR\Services\ListService;
@@ -1076,10 +1077,6 @@ class Prescription extends ORDataObject
 
     public function get_prescription_florida_display(): string
     {
-        $ntt = new NumberToText($this->quantity);
-        $ntt2 = new NumberToText($this->per_refill);
-        $ntt3 = new NumberToText($this->refills);
-
         $string = "";
 
         $gnd = self::str($this->provider->get_name_display());
@@ -1137,11 +1134,11 @@ class Prescription extends ORDataObject
         }
 
         if ($this->quantity !== '') {
-            $string .= "Disp: " . $this->quantity . " (" . trim(strtoupper($ntt->convert())) . ")" . "\n";
+            $string .= "Disp: " . $this->quantity . " (" . SpelledNumber::spellOut($this->quantity) . ")" . "\n";
         }
 
         $string .= "\n";
-        $string .= "Refills: " . $this->refills . " (" . trim(strtoupper($ntt3->convert())) . "), Per Refill Disp: " . $this->per_refill . " (" . trim(strtoupper($ntt2->convert())) . ")" . "\n";
+        $string .= "Refills: " . $this->refills . " (" . SpelledNumber::spellOut($this->refills) . "), Per Refill Disp: " . $this->per_refill . " (" . SpelledNumber::spellOut($this->per_refill) . ")" . "\n";
         $string .= $this->substitute_array[$this->substitute] . "\n";
         $string .= "\n";
 

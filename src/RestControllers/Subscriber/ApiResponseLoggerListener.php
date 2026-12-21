@@ -19,9 +19,9 @@ namespace OpenEMR\RestControllers\Subscriber;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Logging\Audit\ApiLogRedactor;
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
+use Psr\Log\LoggerAwareTrait;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,7 +30,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 class ApiResponseLoggerListener implements EventSubscriberInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private EventAuditLogger $eventAuditLogger;
 

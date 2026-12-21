@@ -33,7 +33,6 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\Services\JWTClientAuthenticationService;
@@ -42,13 +41,15 @@ use OpenEMR\Services\TrustedUserService;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class TokenIntrospectionRestController {
 
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
     use GlobalInterfaceTrait;
 
     protected ?ServerConfig $serverConfig = null;
@@ -197,7 +198,7 @@ class TokenIntrospectionRestController {
             $this->getClientRepository(),
             $this->getJWTRepository(),
             $this->clock,
-            $this->getSystemLogger(),
+            $this->logger(),
             jwksCache: ServiceContainer::getCache(),
             jwksRefreshClaims: ServiceContainer::getClaimStore(),
         );
@@ -228,7 +229,7 @@ class TokenIntrospectionRestController {
     {
         if (!isset($this->clientRepository)) {
             $clientRepository = new ClientRepository();
-            $clientRepository->setSystemLogger($this->getSystemLogger());
+            $clientRepository->setLogger($this->logger());
             $this->clientRepository = $clientRepository;
         }
         return $this->clientRepository;
@@ -279,7 +280,7 @@ class TokenIntrospectionRestController {
         $clientAssertion = $request->request->get('client_assertion');
         $clientAssertionType = $request->request->get('client_assertion_type');
 
-        $this->getSystemLogger()->debug(
+        $this->logger()->debug(
             self::class . "->tokenIntrospection() start",
             ['token_type_hint' => $token_hint, 'client_id' => $clientId, 'has_assertion' => !empty($clientAssertion)]
         );
@@ -329,7 +330,7 @@ class TokenIntrospectionRestController {
                 // Validate JWT assertion
                 $jwtAuthService->validateJWTClientAssertion($psrRequest, $clientEntity);
 
-                $this->getSystemLogger()->debug('tokenIntrospection() JWT client authentication successful');
+                $this->logger()->debug('tokenIntrospection() JWT client authentication successful');
             } else {
                 // so regardless of client type(private/public) we need client for client app type and secret.
                 $client = is_string($clientId) ? $this->getClientRepository()->getRawClientRow($clientId) : null;
@@ -430,7 +431,7 @@ class TokenIntrospectionRestController {
             }
         } catch (\Throwable $exception) {
             // something else went wrong
-            $this->getSystemLogger()->error($exception->getMessage(), ['exception' => $exception, 'client_id' => $clientId]);
+            $this->logger()->error($exception->getMessage(), ['exception' => $exception, 'client_id' => $clientId]);
             // something else went wrong
             // NOTE : per RFC7662 we must return active:false on error for invalid tokens
             return $this->returnInactiveResponse($request);
@@ -439,5 +440,10 @@ class TokenIntrospectionRestController {
         $body = $response->getBody();
         $body->write(json_encode($result));
         return $response->withStatus(Response::HTTP_OK)->withBody($body);
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

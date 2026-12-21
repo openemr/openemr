@@ -471,8 +471,8 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
  * @param string $term
  * @param string $given
  * @param string $orderby
- * @param string $limit
- * @param string $start
+ * @param int|string $limit row count, or "all" for no limit
+ * @param int|string $start row offset
  */
 function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, providerID, DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0"): array
 {

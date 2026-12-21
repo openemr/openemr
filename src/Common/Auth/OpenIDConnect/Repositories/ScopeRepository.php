@@ -16,26 +16,28 @@ use InvalidArgumentException;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ResourceScopeEntityList;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Validators\ScopeValidatorFactory;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\RestApiExtend\RestApiScopeEvent;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWritableType;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteClientType;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWritePolicy;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 use function in_array;
 
 class ScopeRepository implements ScopeRepositoryInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * @var ResourceScopeEntityList[] mapped by strings of the ScopeEntity.getScopeLookupKey()
@@ -131,9 +133,9 @@ class ScopeRepository implements ScopeRepositoryInterface
     public function getScopeEntityByIdentifier($identifier): ?ScopeEntity
     {
         if (empty($this->validationScopes)) {
-            $this->getSystemLogger()->debug("ScopeRepository->getScopeEntityByIdentifier() attempting to build validation scopes");
+            $this->logger()->debug("ScopeRepository->getScopeEntityByIdentifier() attempting to build validation scopes");
             $currentSmartScopes = $this->getCurrentSmartScopes();
-            $this->getSystemLogger()->debug("ScopeRepository->getScopeEntityByIdentifier() ", ['supportedServerScopes' => $currentSmartScopes]);
+            $this->logger()->debug("ScopeRepository->getScopeEntityByIdentifier() ", ['supportedServerScopes' => $currentSmartScopes]);
             $this->validationScopes = $this->buildScopeValidatorArray($currentSmartScopes);
         }
         $scopeIdentifier = null;
@@ -141,24 +143,21 @@ class ScopeRepository implements ScopeRepositoryInterface
             $scopeIdentifier = ScopeEntity::createFromString($identifier);
             $scopeLookupKey = $scopeIdentifier->getScopeLookupKey();
             if (
-                !(
-                    isset($this->validationScopes[$scopeLookupKey])
-                    && $this->validationScopes[$scopeLookupKey]->grantsScope($scopeIdentifier)
-                )
+                !isset($this->validationScopes[$scopeLookupKey]) || !$this->validationScopes[$scopeLookupKey]->grantsScope($scopeIdentifier)
             ) {
-                $this->getSystemLogger()->debug("ScopeRepository->getScopeEntityByIdentifier() scope requested does not exist in system", [
+                $this->logger()->debug("ScopeRepository->getScopeEntityByIdentifier() scope requested does not exist in system", [
                     "identifier" => $identifier
                 ]);
                 $scopeIdentifier = null;
             }
         } catch (InvalidArgumentException $exception) {
-            $this->getSystemLogger()->error("ScopeRepository->getScopeEntityByIdentifier() invalid scope format for identifier", [
+            $this->logger()->error("ScopeRepository->getScopeEntityByIdentifier() invalid scope format for identifier", [
                 "scope" => $identifier,
                 "exception" => $exception->getMessage()
             ]);
         }
         if ($scopeIdentifier == null) {
-            $this->getSystemLogger()->error("ScopeRepository->getScopeEntityByIdentifier() request access to invalid scope", [
+            $this->logger()->error("ScopeRepository->getScopeEntityByIdentifier() request access to invalid scope", [
                 "scope" => $identifier
             ]);
         }
@@ -175,7 +174,7 @@ class ScopeRepository implements ScopeRepositoryInterface
         ClientEntityInterface $clientEntity,
         $userIdentifier = null
     ): array {
-        $this->getSystemLogger()->debug("Attempting to finalize scopes", [
+        $this->logger()->debug("Attempting to finalize scopes", [
             'scopeCount' => count($scopes),
             'grantType' => $grantType,
             'clientEntity' => $clientEntity,
@@ -207,7 +206,7 @@ class ScopeRepository implements ScopeRepositoryInterface
                 }
             }
         } else {
-            $this->getSystemLogger()->error("client entity was not an instance of ClientEntity and scopes could not be retrieved");
+            $this->logger()->error("client entity was not an instance of ClientEntity and scopes could not be retrieved");
         }
 
         // If a nonce is passed in, add a nonce scope for id token nonce claim
@@ -218,7 +217,7 @@ class ScopeRepository implements ScopeRepositoryInterface
             $finalizedScopeNames[] = "nonce";
         }
 
-        $this->getSystemLogger()->debug(
+        $this->logger()->debug(
             "ScopeRepository->finalizeScopes() scopes finalized ",
             ['finalizedScopes' => $finalizedScopeNames, 'clientScopes' => $clientScopes
             ,
@@ -250,7 +249,7 @@ class ScopeRepository implements ScopeRepositoryInterface
      */
     public function getCurrentSmartScopes(): array
     {
-        $this->getSystemLogger()->debug("ScopeRepository->getCurrentSmartScopes() setting up smart scopes");
+        $this->logger()->debug("ScopeRepository->getCurrentSmartScopes() setting up smart scopes");
         $scopesSupportedList = $this->getServerScopeList()->getAllSupportedScopesList();
 
         // for backwards compatibility we are going to fire for all three scope types, FHIR being first
@@ -430,5 +429,10 @@ class ScopeRepository implements ScopeRepositoryInterface
     private function hasSystemScopes(array $scopes): bool
     {
         return ScopeEntity::arrayHasContext($scopes, 'system');
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

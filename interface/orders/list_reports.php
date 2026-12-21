@@ -36,6 +36,7 @@ use OpenEMR\Common\Orders\Hl7OrderGenerationException;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Procedure\PatientMatchFormKey;
 
 // Check authorization.
 $thisauth = AclMain::aclCheckCore('patients', 'med');
@@ -237,7 +238,10 @@ function doWait(e){
         // Get patient matching selections from this form if there are any.
         if (!empty($_POST['select']) && is_array($_POST['select'])) {
             foreach ($_POST['select'] as $selkey => $selval) {
-                $info['select'][urldecode((string) $selkey)] = $selval;
+                $matchkey = PatientMatchFormKey::decode((string) $selkey);
+                if ($matchkey !== null) {
+                    $info['select'][$matchkey] = $selval;
+                }
             }
         }
         // Get file delete requests from this form if there are any.
@@ -285,7 +289,7 @@ function doWait(e){
             $s .= "</a>";
             $s .= "</td>\n";
             $s .= "  <td style='width:1%'><input type='text' name='select[" .
-                attr($matchkey) . "]' size='3' value=0 " .
+                attr(PatientMatchFormKey::encode($matchkey)) . "]' size='3' value=0 " .
                 "style='background-color:transparent' readonly /></td>\n";
             $s .= " </tr>\n";
         }

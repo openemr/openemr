@@ -17,7 +17,6 @@ use OpenEMR\Rector\Rules\ConsolidateImportsRector;
 use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
-use Rector\CodeQuality\Rector\Ternary\UnnecessaryTernaryExpressionRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
@@ -141,9 +140,6 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
             __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
         ],
-        AddParamTypeBasedOnPHPUnitDataProviderRector::class => [
-            __DIR__ . '/tests/Tests/Unit/NumberToTextTest.php',
-        ],
         // The container compiler inlines these closures, see above.
         ClosureReturnTypeRector::class => [
             __DIR__ . '/config/database.php',
@@ -215,7 +211,6 @@ return RectorConfig::configure()
         RemoveUselessDocblockSummaryRector::class,
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
-        UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
     ->withPreparedSets(
@@ -224,7 +219,7 @@ return RectorConfig::configure()
         symfonyCodeQuality: true,
     )
     ->withDeadCodeLevel(30)
-    ->withCodeQualityLevel(15)
+    ->withCodeQualityLevel(24)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels

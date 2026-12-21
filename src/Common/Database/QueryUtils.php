@@ -478,9 +478,31 @@ class QueryUtils
         self::getADODB()->BeginTrans();
     }
 
+    /**
+     * Commits the transaction that startTransaction() began.
+     *
+     * The connection is out of the transaction afterwards even when this
+     * throws. A failed COMMIT means the server did not commit the writes,
+     * except when the connection drops while the COMMIT is in flight: then
+     * nobody knows whether it did.
+     *
+     * The exception's code is the driver's error number, so a caller can
+     * tell a deadlock, after which the server rolled back and a retry is
+     * safe, from a lost connection, where a retry may write twice.
+     *
+     * @throws SqlQueryException if the COMMIT statement failed, for example
+     *     because the connection was lost
+     */
     public static function commitTransaction(): void
     {
-        self::getADODB()->CommitTrans();
+        if (self::getADODB()->CommitTrans() !== true) {
+            throw new SqlQueryException(
+                'COMMIT',
+                'The transaction could not be committed',
+                OEGlobalsBag::getInstance()->getInt('last_mysql_error_no'),
+                sqlError: self::getLastError(),
+            );
+        }
     }
 
     public static function rollbackTransaction(): void
@@ -490,7 +512,9 @@ class QueryUtils
 
     /**
      * Runs the $action within a database transaction, automatically committing
-     * it on success and rolling back if there's an exception.
+     * it on success and rolling back if there's an exception. When $action
+     * returns but the commit fails, it throws commitTransaction()'s
+     * SqlQueryException.
      *
      * @phpstan-template T
      * @param callable(): T $action
@@ -526,6 +550,9 @@ class QueryUtils
      * catches its own failure and carries on has its writes committed with
      * the rest.
      *
+     * A failed COMMIT at the end throws, like a database error inside the
+     * block does.
+     *
      * @phpstan-template T
      * @param callable(): T $action
      * @return T
@@ -542,7 +569,7 @@ class QueryUtils
             throw $e;
         }
         if ($database->CompleteTrans() !== true) {
-            throw new \RuntimeException('The transaction was rolled back after a database error');
+            throw new \RuntimeException('The transaction failed and its writes may not have been saved');
         }
         return $return;
     }
