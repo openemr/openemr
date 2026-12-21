@@ -610,10 +610,14 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(['patient-record-select', 'patient-record-update'], $events);
     }
 
+    /**
+     * @param list<EventCategory> $eventTypes
+     */
     private function loggerWith(
         SinkInterface&MockObject $sink,
         AuditQueryDetail $detail,
         bool $forceBreakglass,
+        array $eventTypes = [EventCategory::PatientRecord],
     ): EventAuditLogger {
         return new EventAuditLogger(
             sink: $sink,
@@ -623,7 +627,7 @@ final class EventAuditLoggerTest extends TestCase
                 forceBreakglass: $forceBreakglass,
                 queryEvents: true,
                 httpRequestEvents: false,
-                enabledEventTypes: [EventCategory::PatientRecord],
+                enabledEventTypes: $eventTypes,
                 queryDetail: $detail,
             ),
             breakglassChecker: $this->breakglassChecker,
@@ -767,8 +771,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('patient-record-select', $captured[0]->event);
         $comments = base64_decode($captured[0]->comments, true);
         self::assertIsString($comments);
-        self::assertStringContainsString('tables=form_echo', $comments);
-        self::assertStringNotContainsString('tables=users', $comments);
+        self::assertStringContainsString('tables=form_echo,users', $comments);
     }
 
     /**
@@ -803,8 +806,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
         $comments = base64_decode($captured[0]->comments, true);
         self::assertIsString($comments);
-        self::assertStringContainsString('tables=patient_data', $comments);
-        self::assertStringNotContainsString('tables=users', $comments);
+        self::assertStringContainsString('tables=patient_data,users', $comments);
     }
 
     /**
@@ -839,8 +841,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
         $comments = base64_decode($captured[0]->comments, true);
         self::assertIsString($comments);
-        self::assertStringContainsString('tables=patient_data', $comments);
-        self::assertStringNotContainsString('tables=users', $comments);
+        self::assertStringContainsString('tables=patient_data,users', $comments);
     }
 
     /**
@@ -874,8 +875,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('patient-record-select', $captured[0]->event);
         $comments = base64_decode($captured[0]->comments, true);
         self::assertIsString($comments);
-        self::assertStringContainsString('tables=patient_data', $comments);
-        self::assertStringNotContainsString('tables=users', $comments);
+        self::assertStringContainsString('tables=patient_data,users', $comments);
     }
 
     public function testAUnionReadOfTheChartIsNotDropped(): void
@@ -1011,6 +1011,7 @@ final class EventAuditLoggerTest extends TestCase
 
     public function testAJoinInsideACommentIsNotAPrescription(): void
     {
+        $types = [EventCategory::PatientRecord, EventCategory::Order];
         $sink = $this->createMock(SinkInterface::class);
         $sink->expects($this->never())->method('record');
         $this->session->method('get')
@@ -1021,9 +1022,23 @@ final class EventAuditLoggerTest extends TestCase
                 default => null,
             });
 
-        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, $types);
         $logger->auditSQLEvent('SELECT id FROM users /* JOIN prescriptions */', true);
         $logger->flushPendingQuerySummary();
+
+        $captured = [];
+        $real = $this->createMock(SinkInterface::class);
+        $real->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $joined = $this->loggerWith($real, AuditQueryDetail::Request, false, $types);
+        $joined->auditSQLEvent('SELECT id FROM prescriptions WHERE patient_id = 4', true);
+        $joined->flushPendingQuerySummary();
+
+        self::assertCount(1, $captured);
+        self::assertSame('order-select', $captured[0]->event);
     }
 
     public function testAChainColumnNameDoesNotSkipAPatientRead(): void

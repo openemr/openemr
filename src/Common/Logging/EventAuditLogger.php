@@ -49,6 +49,7 @@ class EventAuditLogger implements AuditLoggerInterface
         // A database that is refusing connections must not replace the page.
         try {
             $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
+            $auditConn->getNativeConnection();
         } catch (\Doctrine\DBAL\Exception $failure) {
             ServiceContainer::getLogger()->error('The audit database connection could not be opened', [
                 'exception' => $failure,
