@@ -238,6 +238,23 @@ final class FailOpenEventDispatchTest extends TestCase
         self::assertFalse(FailOpenEventDispatch::dispatch($dispatcher, new NullLogger(), new GenericEvent(), 'test.event'));
     }
 
+    /**
+     * A lazy listener whose factory fails while the listeners are listed is one failure, logged and
+     * returned, not an exception that would make the saved work look failed.
+     */
+    public function testALazyListenerFactoryThatFailsIsReturnedAsAFailure(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener('test.event', [static function (): never {
+            throw new \RuntimeException('the listener service is down');
+        }, 'onEvent']);
+
+        $failures = FailOpenEventDispatch::dispatchEach($dispatcher, new NullLogger(), new GenericEvent(), 'test.event');
+
+        self::assertCount(1, $failures);
+        self::assertSame('the listener service is down', $failures[0]->exception->getMessage());
+    }
+
     /** A listener that stops the event keeps the later ones from running, as the dispatcher does. */
     public function testAStoppedEventStopsLaterListeners(): void
     {

@@ -79,8 +79,16 @@ final class FailOpenEventDispatch
                 return [self::failed($logger, $eventName, self::resolveListenerClass($e), $e, $context)];
             }
         }
+        try {
+            $listeners = $dispatcher->getListeners($eventName);
+        } catch (\RuntimeException | CryptoGenException $e) {
+            // A lazy listener ([factory, method]) is built while the listeners are listed. When its
+            // factory fails, none of them can be called: one failure, as for a dispatcher that can't
+            // list its listeners, so the saved work is still reported as saved.
+            return [self::failed($logger, $eventName, self::resolveListenerClass($e), $e, $context)];
+        }
         $failures = [];
-        foreach ($dispatcher->getListeners($eventName) as $listener) {
+        foreach ($listeners as $listener) {
             // With an event name, each entry is one listener; only without one does it nest by event.
             if (!is_callable($listener)) {
                 continue;
