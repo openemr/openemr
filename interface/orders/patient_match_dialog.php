@@ -25,6 +25,7 @@ use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
+use OpenEMR\Services\Procedure\PatientMatchFormKey;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -86,7 +87,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     function openPatient(ptid) {
         var f = opener.document.forms[0];
-        var ename = <?php echo js_escape("select[$form_key]"); ?>;
+        var ename = <?php echo js_escape('select[' . PatientMatchFormKey::encode($form_key) . ']'); ?>;
         if (f[ename]) {
             f[ename].value = ptid;
             window.close();
