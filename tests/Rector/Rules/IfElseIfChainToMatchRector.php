@@ -276,7 +276,10 @@ CODE_SAMPLE
             if (!$item instanceof ArrayItem || $item->key !== null || $item->byRef || $item->unpack) {
                 return null;
             }
-            if (!$this->isLiteral($item->value)) {
+            // in_array() evaluates every entry, but a match arm stops at the
+            // first hit, so allow only entries whose evaluation can't fail or
+            // trigger autoloading.
+            if (!$item->value instanceof String_ && !$item->value instanceof Int_) {
                 return null;
             }
             if (!$strict && !$this->looseMatchesStrict($subject, $item->value)) {
