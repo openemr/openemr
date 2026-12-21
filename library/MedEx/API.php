@@ -2545,7 +2545,7 @@ class Display extends Base
                     continue;   // but something has happened since it was scheduled.
                 }
 
-                ($event['E_timing'] < '3') ? ($interval = '-') : ($interval = '+');// this is only scheduled, 3 and 4 are for past appointments...
+                $interval = ($event['E_timing'] < '3') ? ('-') : ('+');// this is only scheduled, 3 and 4 are for past appointments...
                 $show['campaign'][$event['C_UID']] = $event;
                 $show['campaign'][$event['C_UID']]['icon'] = $this->get_icon($event['M_type'], "SCHEDULED");
 

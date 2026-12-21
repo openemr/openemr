@@ -1725,7 +1725,7 @@ function build_PMSFH($pid): array
                    $statusCompute = xlt("Inactive");
             }
 
-            ($row['comments'] != null) ? ($comments = $row['comments']) : ($comments = "");
+            $comments = ($row['comments'] != null) ? ($row['comments']) : ("");
             $counter_here = count($PMSFH[$panel_type]);
             $newdata =   [
                 'title' => $disptitle,
@@ -4700,7 +4700,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
                 ?>
                 <tr class="GFS_tr">
                     <td colspan="2" class="GFS_title"><?php echo xlt('Current Eye Meds'); ?>:</td>
-                        <?php  ($no_drugs ?? null) ? ($meds_here = '') : $meds_here = xlt('Start'); ?>
+                        <?php  $meds_here = ($no_drugs ?? null) ? ('') : xlt('Start'); ?>
                     <td class="GFS_title" style="text-align:center;"><?php echo $meds_here; ?></td>
                     <?php
                     if ($FAILED_drugs !== '') {

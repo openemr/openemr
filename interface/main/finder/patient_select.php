@@ -18,6 +18,7 @@ use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\PaginationUtils;
 use OpenEMR\Core\Header;
@@ -33,10 +34,9 @@ $pass_id = "all";
 $numerator_label = '';
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!empty($_REQUEST)) {
-    if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+$request = CurrentRequest::get();
+if (!CsrfUtils::verifyFormRequest($request, $session)) {
+    CsrfUtils::csrfNotVerified();
 }
 
 if (!AclMain::aclCheckCore('patients', 'demo')) {

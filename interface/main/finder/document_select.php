@@ -27,6 +27,7 @@ require_once("../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -37,10 +38,9 @@ use OpenEMR\Services\Search\StringSearchField;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-if (!empty($_REQUEST)) {
-    if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+$request = CurrentRequest::get();
+if (!CsrfUtils::verifyFormRequest($request, $session)) {
+    CsrfUtils::csrfNotVerified();
 }
 // Resolve the patient this finder is scoped to. A request `pid` is honored
 // only when it matches the current session patient context, or when the

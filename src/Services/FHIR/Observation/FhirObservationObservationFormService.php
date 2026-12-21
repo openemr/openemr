@@ -40,7 +40,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
     {
         parent::__construct($fhirApiURL);
         $this->observationService = new ObservationService();
-        $this->observationService->setSystemLogger($this->getSystemLogger());
+        $this->observationService->setLogger($this->getLogger());
     }
 
     public function supportsCategory($category): bool

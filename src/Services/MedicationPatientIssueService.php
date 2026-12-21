@@ -92,6 +92,9 @@ class MedicationPatientIssueService extends BaseService
 
     public function getRecordByIssueListId($list_id)
     {
+        if (is_int($list_id)) {
+            $list_id = (string) $list_id;
+        }
         $records = $this->search(['list_id' => new TokenSearchField('list_id', [$list_id])])->getData();
         if (!empty($records)) {
             return array_pop($records);

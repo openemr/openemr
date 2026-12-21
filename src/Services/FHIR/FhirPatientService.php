@@ -681,7 +681,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
             // for now we just handle a single tribal affiliation
             $record = $this->getCachedListOption('tribal_affiliations', $dataRecord['tribal_affiliations']);
             if (empty($record)) {
-                $this->getSystemLogger()->error("Tribal affiliations not found for option_id", ['option_id' => $dataRecord['tribal_affiliations']]);
+                $this->getLogger()->error("Tribal affiliations not found for option_id", ['option_id' => $dataRecord['tribal_affiliations']]);
                 return;
             }
             $tribalAffiliations[$record['option_id']] = $record['title'] ?? $dataRecord['tribal_affiliations'];
@@ -871,7 +871,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
             foreach ($fhirResource->getAddress() as $address) {
                 if ($address->getPeriod() === null) {
                     // if we have no period, we can't determine if it is more recent than our current one
-                    $this->getSystemLogger()->warning("FHIR Address has no period, skipping for active address determination", ['puuid' => $data['uuid']]);
+                    $this->getLogger()->warning("FHIR Address has no period, skipping for active address determination", ['puuid' => $data['uuid']]);
                     continue;
                 }
                 $addressPeriod = UtilsService::getPeriodTimestamps($address->getPeriod());
@@ -1192,7 +1192,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         if (!empty($value)) {
             $record = $this->getCachedListOption('tribal_affiliations', $value);
             if (empty($record)) {
-                $this->getSystemLogger()->error("Tribal affiliations not found for codes", ['codes' => $value]);
+                $this->getLogger()->error("Tribal affiliations not found for codes", ['codes' => $value]);
                 $value = null;
             }
         }
@@ -1211,7 +1211,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         if (!empty($value)) {
             $record = $this->getCachedListOptionByCode('yes_no_unknown', $value);
             if (empty($record)) {
-                $this->getSystemLogger()->error("Interpreter needed value not found for codes", ['codes' => $value]);
+                $this->getLogger()->error("Interpreter needed value not found for codes", ['codes' => $value]);
                 $value = null;
             } else {
                 $value = $record['option_id'];
@@ -1246,7 +1246,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         if (!empty($value)) {
             $record = $this->getCachedListOptionByCode('administrative_sex', $value);
             if (empty($record)) {
-                $this->getSystemLogger()->error("Administrative Sex not found for codes", ['code' => $value]);
+                $this->getLogger()->error("Administrative Sex not found for codes", ['code' => $value]);
                 $value = null;
             } else {
                 $value = $record['option_id'];

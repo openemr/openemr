@@ -30,6 +30,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
@@ -42,10 +43,9 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
 use Symfony\Component\HttpFoundation\Request;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!empty($_REQUEST)) {
-    if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+$request = CurrentRequest::get();
+if (!CsrfUtils::verifyFormRequest($request, $session)) {
+    CsrfUtils::csrfNotVerified();
 }
 
 if (!AclMain::aclCheckCore('admin', 'users')) {
@@ -616,7 +616,7 @@ if (isset($_GET["mode"])) {
 }
 // AJAX form submits from usergroup_admin_add and user_admin.php
 // return the alert message (empty on success) and stop rendering the page
-if (isset($_REQUEST["mode"])) {
+if ($request->query->has('mode') || $request->request->has('mode')) {
     echo text(trim($alertmsg . ' ' . $taxonomyAlert));
     return;
 }

@@ -32,7 +32,7 @@ final class FhirPractitionerServiceCrudTest extends TestCase
         $fixture = (array) $this->fixtureManager->getSingleFhirPractitionerFixture();
         $this->fhirPractitionerFixture = FhirPractitionerSerializer::deserialize($fixture);
         $this->fhirPractitionerService = new FhirPractitionerService();
-        $this->fhirPractitionerService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirPractitionerService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void

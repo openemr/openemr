@@ -140,9 +140,6 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
             __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
         ],
-        AddParamTypeBasedOnPHPUnitDataProviderRector::class => [
-            __DIR__ . '/tests/Tests/Unit/NumberToTextTest.php',
-        ],
         // The container compiler inlines these closures, see above.
         ClosureReturnTypeRector::class => [
             __DIR__ . '/config/database.php',
@@ -222,7 +219,7 @@ return RectorConfig::configure()
         symfonyCodeQuality: true,
     )
     ->withDeadCodeLevel(30)
-    ->withCodeQualityLevel(19)
+    ->withCodeQualityLevel(21)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels

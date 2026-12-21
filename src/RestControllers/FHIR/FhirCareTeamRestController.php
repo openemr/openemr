@@ -58,7 +58,7 @@ class FhirCareTeamRestController
             $globals = $this->getOEGlobals();
             $defaultVersion = $globals->getString(GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value, FhirCareTeamService::PROFILE_VERSION_8_0_0);
             $this->fhirCareTeamService->setHighestCompatibleUSCoreProfileVersion($defaultVersion);
-            $this->fhirCareTeamService->setSystemLogger($this->logger);
+            $this->fhirCareTeamService->setLogger($this->logger);
         }
         return $this->fhirCareTeamService;
     }
