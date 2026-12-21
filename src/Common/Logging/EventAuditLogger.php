@@ -778,7 +778,7 @@ class EventAuditLogger implements AuditLoggerInterface
             }
         }
         if (Preg::match(
-            '/^(?:update|insert|replace|delete)(?:\s+(?:low_priority|delayed|ignore|quick))*\s+(?:into\s+|from\s+)?(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            '/^(?:update|insert|replace|delete|alter)(?:\s+(?:low_priority|delayed|ignore|quick))*\s+(?:into\s+|from\s+|table\s+)?(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
             ltrim($sql),
             $match,
         ) !== 1) {
