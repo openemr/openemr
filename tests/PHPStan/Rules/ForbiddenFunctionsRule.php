@@ -64,6 +64,19 @@ class ForbiddenFunctionsRule implements Rule
         'filter_has_var' => 'Call has() on the Symfony Request input bag instead of filter_has_var(), which reads the raw input.',
     ];
 
+    /**
+     * @return key-of<self::FORBIDDEN_FUNCTIONS>|null
+     */
+    private static function forbiddenName(string $calledName): ?string
+    {
+        foreach (array_keys(self::FORBIDDEN_FUNCTIONS) as $name) {
+            if (strcasecmp($name, $calledName) === 0) {
+                return $name;
+            }
+        }
+        return null;
+    }
+
     public function getNodeType(): string
     {
         return FuncCall::class;
@@ -79,10 +92,9 @@ class ForbiddenFunctionsRule implements Rule
             return [];
         }
 
-        $functionName = $node->name->toString();
-
-        // Only check if it's a forbidden function
-        if (!isset(self::FORBIDDEN_FUNCTIONS[$functionName])) {
+        // PHP function names are case-insensitive, so `SqlQuery()` is `sqlQuery()`.
+        $functionName = self::forbiddenName($node->name->toString());
+        if ($functionName === null) {
             return [];
         }
 

@@ -27,5 +27,6 @@ function legacyFilterInputCalls(): bool
 {
     $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
     $all = \filter_input_array(INPUT_POST);
-    return $id !== false && $all !== null && filter_has_var(INPUT_POST, 'csrf_token_form');
+    $name = FILTER_INPUT(INPUT_GET, 'name');
+    return $id !== false && $all !== null && $name !== null && filter_has_var(INPUT_POST, 'csrf_token_form');
 }

@@ -83,8 +83,13 @@ final class ForbiddenFunctionsRuleTest extends RuleTestCase
                     $tip,
                 ],
                 [
-                    'Call has() on the Symfony Request input bag instead of filter_has_var(), which reads the raw input.',
+                    'Read the Symfony Request input bags instead of filter_input(), which signals errors by returning false or null.',
                     30,
+                    $tip,
+                ],
+                [
+                    'Call has() on the Symfony Request input bag instead of filter_has_var(), which reads the raw input.',
+                    31,
                     $tip,
                 ],
             ],
