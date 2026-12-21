@@ -1534,6 +1534,23 @@ class EventAuditLogger implements AuditLoggerInterface
      *
      * @return list<string>
      */
+    /**
+     * A parenthesis hides its tables unless every open one is a join list.
+     * A join list is part of the outer statement. A subquery is not.
+     *
+     * @param array<int, bool> $joinListAt
+     */
+    private static function insideHiddenParen(int $depth, array $joinListAt): bool
+    {
+        for ($level = 1; $level <= $depth; $level++) {
+            if (!($joinListAt[$level] ?? false)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function outerReadTables(string $sql, bool $anyDepth = false): array
     {
         $length = strlen($sql);
@@ -1544,6 +1561,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $tables = [];
         // FROM inside a function call is not a table. FROM inside a nested SELECT is.
         $inQuery = [true];
+        $joinListAt = [];
         while ($i < $length) {
             $ch = $sql[$i];
             if ($ch === "'" || $ch === '"') {
@@ -1598,6 +1616,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $opensQuery = in_array($innerVerb, ['select', 'with'], true);
                 $joinList = $expectTable && !$opensQuery;
                 $depth++;
+                $joinListAt[$depth] = $joinList;
                 // JOIN (table JOIN table) is still the join. A leading
                 // SELECT or WITH is a subquery, and its FROM is the table.
                 $inQuery[$depth] = $opensQuery || ($joinList && ($inQuery[$depth - 1] ?? false));
@@ -1607,13 +1626,13 @@ class EventAuditLogger implements AuditLoggerInterface
             }
             if ($ch === ')') {
                 if ($depth > 0) {
-                    unset($inQuery[$depth]);
+                    unset($inQuery[$depth], $joinListAt[$depth]);
                     $depth--;
                 }
                 $i++;
                 continue;
             }
-            if ($depth !== 0 && !$anyDepth) {
+            if (!$anyDepth && self::insideHiddenParen($depth, $joinListAt)) {
                 $i++;
                 continue;
             }
