@@ -28,14 +28,30 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
     private const ENCOUNTER = 990771;
     private const USERNAME_PREFIX = 'clinical-placeholder-test-';
 
+    /** @var list<int> */
+    private array $userIds = [];
+    private bool $ownsPid = false;
+
     protected function setUp(): void
     {
-        $this->cleanUp();
+        $existing = QueryUtils::fetchRecords('SELECT pid FROM patient_data WHERE pid = ? LIMIT 1', [self::PID]);
+        if ($existing !== []) {
+            $this->markTestSkipped('PID ' . self::PID . ' belongs to an existing patient in this database.');
+        }
+        $this->ownsPid = true;
     }
 
     protected function tearDown(): void
     {
-        $this->cleanUp();
+        if ($this->ownsPid) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid = ?', [self::PID]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM form_vitals WHERE pid = ?', [self::PID]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [self::PID]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid = ?', [self::PID]);
+        }
+        foreach ($this->userIds as $userId) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$userId]);
+        }
     }
 
     public function testUsesPrimaryProviderAndLatestNonzeroVitals(): void
@@ -74,6 +90,8 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $this->assertSame('Tess Treating', $values->value(ClinicalPlaceholder::ProviderName));
         $this->assertSame('Cardiology', $values->value(ClinicalPlaceholder::ProviderSpecialty));
         $this->assertSame('', $values->value(ClinicalPlaceholder::PatientWeight));
+        // DOB 1980-06-15 at the 2026-02-05 encounter, not today.
+        $this->assertSame('45', $values->value(ClinicalPlaceholder::PatientAge));
     }
 
     public function testRendererSubstitutesPlaceholders(): void
@@ -106,10 +124,12 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
 
     private function user(string $title, string $fname, string $mname, string $lname, string $specialty): int
     {
-        return QueryUtils::sqlInsert(
+        $userId = QueryUtils::sqlInsert(
             'INSERT INTO users (username, title, fname, mname, lname, specialty) VALUES (?, ?, ?, ?, ?, ?)',
             [self::USERNAME_PREFIX . $lname, $title, $fname, $mname, $lname, $specialty],
         );
+        $this->userIds[] = $userId;
+        return $userId;
     }
 
     private function patient(int $providerId): void
@@ -129,18 +149,6 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO forms (date, encounter, form_name, form_id, pid, formdir, deleted) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [$date, self::ENCOUNTER, 'Vitals', $vitalsId, self::PID, 'vitals', $deleted ? 1 : 0],
-        );
-    }
-
-    private function cleanUp(): void
-    {
-        QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid = ?', [self::PID]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM form_vitals WHERE pid = ?', [self::PID]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [self::PID]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid = ?', [self::PID]);
-        QueryUtils::sqlStatementThrowException(
-            'DELETE FROM users WHERE username LIKE ?',
-            [self::USERNAME_PREFIX . '%'],
         );
     }
 }

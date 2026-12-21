@@ -34,6 +34,7 @@ final readonly class ClinicalPlaceholderLoader
 
     /**
      * The provider is the encounter's when $encounter names one, otherwise the patient's primary provider.
+     * The age is as of the encounter's date when $encounter names one, otherwise as of today.
      * Each vital is the most recent nonzero value on a vitals form that has not been deleted.
      */
     public function load(int $pid, int $encounter): ClinicalPlaceholders
@@ -42,6 +43,7 @@ final readonly class ClinicalPlaceholderLoader
             <<<'SQL'
             SELECT
                 pd.DOB,
+                DATE_FORMAT(fe.date, '%Y%m%d') AS encounter_ymd,
                 u.title,
                 u.fname,
                 u.mname,
@@ -89,7 +91,10 @@ final readonly class ClinicalPlaceholderLoader
         )[0] ?? [];
 
         $dob = $patient['DOB'] ?? null;
-        $age = is_string($dob) && $dob !== '' && $dob !== '0000-00-00' ? $this->patientService->getPatientAgeDisplay($dob) : '';
+        $asOf = $patient['encounter_ymd'] ?? null;
+        $age = is_string($dob) && $dob !== '' && $dob !== '0000-00-00'
+            ? $this->patientService->getPatientAgeDisplay($dob, is_string($asOf) ? $asOf : null)
+            : '';
 
         return ClinicalPlaceholders::fromRecords(
             $age,
