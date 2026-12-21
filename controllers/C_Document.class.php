@@ -391,7 +391,7 @@ class C_Document extends Controller
                 // place it in a temporary file and will remove the file below after emailed
                 $temp_couchdb_url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp/couch_' . date("YmdHis") . $d->get_url_file();
                 $fh = fopen($temp_couchdb_url, "w");
-                fwrite($fh, base64_decode((string) $content));
+                fwrite($fh, \OpenEMR\Common\Utils\LenientBase64::decode((string) $content));
                 fclose($fh);
                 $temp_url = $temp_couchdb_url; // doing this ensure hard drive file never deleted in case something weird happens
             } else {
@@ -708,7 +708,7 @@ class C_Document extends Controller
             if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
                 $this->failCouchDbFetch($d);
             }
-            $filetext = $d->is_encrypted() ? $this->cryptoGen->decryptFromFilesystem($content) : base64_decode((string) $content);
+            $filetext = $d->is_encrypted() ? $this->cryptoGen->decryptFromFilesystem($content) : \OpenEMR\Common\Utils\LenientBase64::decode((string) $content);
             if ($disable_exit == true) {
                 return $filetext;
             }
@@ -746,7 +746,7 @@ class C_Document extends Controller
                 if ($d->is_encrypted()) {
                     $contentM = $this->cryptoGen->decryptFromFilesystem($respM->data);
                 } else {
-                    $contentM = base64_decode((string) $respM->data);
+                    $contentM = \OpenEMR\Common\Utils\LenientBase64::decode((string) $respM->data);
                 }
                 if ($contentM == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
                     $this->failCouchDbFetch($d);
@@ -782,14 +782,14 @@ class C_Document extends Controller
                 if ($d->is_encrypted()) {
                     $content = $this->cryptoGen->decryptFromFilesystem($respF->data);
                 } else {
-                    $content = base64_decode((string) $respF->data);
+                    $content = \OpenEMR\Common\Utils\LenientBase64::decode((string) $respF->data);
                 }
             } else {
                 // decrypt/decode when converted jpg already exists
                 if ($d->is_encrypted()) {
                     $content = $this->cryptoGen->decryptFromFilesystem($resp->data);
                 } else {
-                    $content = base64_decode((string) $resp->data);
+                    $content = \OpenEMR\Common\Utils\LenientBase64::decode((string) $resp->data);
                 }
             }
             $filetext = $content;
@@ -1140,7 +1140,7 @@ class C_Document extends Controller
             if ($d->is_encrypted()) {
                 $content = $this->cryptoGen->decryptFromFilesystem($resp->data);
             } else {
-                $content = base64_decode((string) $resp->data);
+                $content = \OpenEMR\Common\Utils\LenientBase64::decode((string) $resp->data);
             }
         } else {
                 $url =  $d->get_url();

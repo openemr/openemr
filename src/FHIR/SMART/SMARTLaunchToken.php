@@ -277,7 +277,7 @@ class SMARTLaunchToken
     public function deserialize($serialized)
     {
         $cryptoGen = ServiceContainer::getCrypto();
-        $jsonEncrypted = base64_decode((string) $serialized);
+        $jsonEncrypted = \OpenEMR\Common\Utils\LenientBase64::decode((string) $serialized);
         if ($jsonEncrypted === false) {
             throw new \InvalidArgumentException("serialized token is not valid base64");
         }

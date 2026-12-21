@@ -1227,7 +1227,7 @@ class Document extends ORDataObject
                 $data = $this->decrypt_content($data);
             }
             if ($base64Decode) {
-                $data = base64_decode((string) $data);
+                $data = \OpenEMR\Common\Utils\LenientBase64::decode((string) $data);
             }
         }
         return $data;

@@ -320,7 +320,7 @@ final class VerifierTest extends TestCase
     private function computeSignature(string $msgId, string $timestamp, string $body): string
     {
         [, $data] = explode('_', self::SECRET, 2);
-        $secretBytes = base64_decode($data);
+        $secretBytes = \OpenEMR\Common\Utils\LenientBase64::decode($data);
         $signedContent = sprintf('%s.%s.%s', $msgId, $timestamp, $body);
         $signature = hash_hmac('sha256', $signedContent, $secretBytes, true);
         return base64_encode($signature);

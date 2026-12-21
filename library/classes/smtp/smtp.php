@@ -265,7 +265,7 @@ class smtp_class
                     $authenticated=1;
                     break;
                 case "334":
-                    $response=base64_decode((string) $responses[0]);
+                    $response=\OpenEMR\Common\Utils\LenientBase64::decode((string) $responses[0]);
                     break;
                 default:
                     $this->error="Authentication error: ".$responses[0];
@@ -289,7 +289,7 @@ class smtp_class
                                 $authenticated=1;
                                 break;
                             case "334":
-                                $response=base64_decode((string) $responses[0]);
+                                $response=\OpenEMR\Common\Utils\LenientBase64::decode((string) $responses[0]);
                                 break;
                             default:
                                 $this->error="Authentication error: ".$responses[0];
