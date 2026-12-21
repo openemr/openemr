@@ -28,11 +28,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../index.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 12,
     'path' => __DIR__ . '/../../interface/billing/edih_main.php',
 ];
@@ -43,7 +38,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 7,
+    'count' => 5,
     'path' => __DIR__ . '/../../interface/billing/new_payment.php',
 ];
 $ignoreErrors[] = [

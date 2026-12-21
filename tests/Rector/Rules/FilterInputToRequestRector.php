@@ -35,8 +35,8 @@ use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 
 /**
- * Only the fallback forms are rewritten, because there the result keeps its
- * meaning. `filter_input()` with no filter returns the string, `null` when the
+ * The rule rewrites only the fallback forms, because there the result keeps
+ * its meaning. `filter_input()` with no filter returns the string, `null` when the
  * key is absent, or `false` when the client sent an array; `InputString::of()`
  * returns the string or `null`. Under `?:` the two read the same. Under `??`
  * an array used to leak through as `false` and now takes the fallback.

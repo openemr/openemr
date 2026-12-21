@@ -40,8 +40,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // Initialize from request input so PHPStan sees them as `string` / `int` rather
 // than narrowing to literal '' / 0, which would mark downstream comparisons as
 // dead code.
-$PaymentType = InputString::of(CurrentRequest::get()->request, 'type_name') ?: filter_input(INPUT_GET, 'type_name') ?: '';
-$TypeCode = InputString::of(CurrentRequest::get()->request, 'hidden_type_code') ?: filter_input(INPUT_GET, 'hidden_type_code') ?: '';
+$PaymentType = InputString::of(CurrentRequest::get()->request, 'type_name') ?: InputString::of(CurrentRequest::get()->query, 'type_name') ?: '';
+$TypeCode = InputString::of(CurrentRequest::get()->request, 'hidden_type_code') ?: InputString::of(CurrentRequest::get()->query, 'hidden_type_code') ?: '';
 $CountIndexBelow = filter_input(INPUT_POST, '_init_count_index_below', FILTER_VALIDATE_INT) ?: 0;
 $CountIndex = 0; // charge-row counter; payment_pat_sel.inc.php continues from the caller's value
 

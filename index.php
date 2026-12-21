@@ -33,7 +33,7 @@ require_once __DIR__ . '/vendor/autoload.php';
             $site_id = $valid_site_ids[0];
             break;
         default:
-            $site_id = InputString::of(CurrentRequest::get()->query, 'site') ?: (filter_input(INPUT_SERVER, 'HTTP_HOST') ?: 'default');
+            $site_id = InputString::of(CurrentRequest::get()->query, 'site') ?: (CurrentRequest::get()->headers->get('Host') ?: 'default');
             if (!in_array($site_id, $valid_site_ids, true)) {
                 throw new RuntimeException('Invalid site id');
             };
