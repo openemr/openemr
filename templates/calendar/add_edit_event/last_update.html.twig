@@ -1,17 +1,20 @@
 {# The appointment editor's last-update line. A private or busy-only appointment keeps its owner
    (pc_informant) through others' saves, so its time is not shown as the owner's update.
 
-   Input: informant (string, the owner's or last editor's name), time (pc_time), owned (bool:
-   the appointment is private or busy-only)
+   Input: informant (string, the owner's or last editor's name, blank when none), time (pc_time,
+   '' for a new appointment), owned (bool: the appointment is private or busy-only)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
    @author    David Eschelbacher <psoas@tampabay.rr.com>
    @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
-{% if informant|trim is not empty %}
+{# Shown whenever the appointment has an update time; a row saved by no user (a holiday import) has no name. #}
+{% if time|trim is not empty %}
 <label><p class='text'>
-{%- if owned -%}
+{%- if informant|trim is empty -%}
+{{ 'Last update on'|xlt }} {{ time|text }}
+{%- elseif owned -%}
 {{ 'Last update on'|xlt }} {{ time|text }}; {{ 'Owner'|xlt }}: {{ informant|text }}
 {%- else -%}
 {{ 'Last update by'|xlt }} {{ informant|text }} {{ 'on'|xlt }} {{ time|text }}
