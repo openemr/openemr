@@ -630,8 +630,8 @@ if (!empty($_POST['form_refresh'])) {
             $query .= " ORDER BY s.payment_method, s.deposit_date, a.post_time, a.pid, a.encounter, fe.id";
         }
 
-        // Names the payer for payments posted without one; one service for the report.
-        $insuranceService = new InsuranceService();
+        // Names the payer for payments posted without one; built on the first such payment, once per report.
+        $insuranceService = null;
         //
         $res = sqlStatement($query, $sqlBindArray);
         while ($row = sqlFetchArray($res)) {
@@ -656,6 +656,7 @@ if (!empty($_POST['form_refresh'])) {
                     } elseif ($payerLevel === null) {
                         $rowmethod = xl('Unnamed insurance company');
                     } else {
+                        $insuranceService ??= new InsuranceService();
                         $companyName = trim(PoliciesOnDay::read($insuranceService, $row['pid'], $row['date'])->companyName($payerLevel));
                         // The same label as a payment with no company, so an empty name isn't bucketed as
                         // "Patient" or "Unknown" downstream.
