@@ -713,7 +713,7 @@
             <column name="pc_sendalertsms" comments="Send SMS alerts for the event"/>
             <column name="pc_sendalertemail" comments="Send email alerts for the event"/>
             <column name="uuid" comments="UUID of the record"/>
-            <column name="pc_followup_interval" comments="Follow-up interval of this appointment as staff typed it (such as 4 wks), often picked from list_options.list_id='appt_followup_intervals'. Free text, not a key into that list. Shown only to staff who can see the appointment's text (pc_sharing)"/>
+            <column name="pc_followup_interval" comments="Follow-up interval of this appointment as staff typed it (such as 4 wks), often picked from list_options.list_id='appt_followup_intervals'. Free text, not a key into that list"/>
         </table>
         <table name="openemr_postcalendar_categories" comments="Contains the types / categories a patient scheduled appointment can be">
             <column name="pc_catid" comments="Auto-incremented identifier for the appointment category"/>

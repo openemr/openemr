@@ -358,7 +358,7 @@ function InsertEvent($args, $from = 'general')
             $args['form_title'],$args['form_comments'],$session->get('authUserID'),$args['event_date'],
             fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
             $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'],
-            $args['locationspec'],AppointmentSharing::of($args['sharing'] ?? null),(int)$args['facility'],(int)$args['billing_facility'],$form_room,$args['followup_interval'] ?? FollowupInterval::posted(CurrentRequest::get()->request)]
+            $args['locationspec'],AppointmentSharing::of($args['sharing'] ?? null),(int)$args['facility'],(int)$args['billing_facility'],$form_room,array_key_exists('followup_interval', $args) ? $args['followup_interval'] : FollowupInterval::posted(CurrentRequest::get()->request)]
         );
 
             // Manage tracker status.

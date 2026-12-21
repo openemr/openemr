@@ -6278,7 +6278,7 @@
             <parent catalog="openemr" column="option_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="list_options"/>
          </column>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="38" name="uuid" nullable="true" remarks="UUID of the record" size="16" type="BINARY" typeCode="-2"/>
-         <column autoUpdated="false" defaultValue="NULL" digits="0" id="39" name="pc_followup_interval" nullable="true" remarks="Follow-up interval of this appointment as staff typed it (such as 4 wks), often picked from list_options.list_id='appt_followup_intervals'. Free text, not a key into that list. Shown only to staff who can see the appointment's text (pc_sharing)" size="64" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="39" name="pc_followup_interval" nullable="true" remarks="Follow-up interval of this appointment as staff typed it (such as 4 wks), often picked from list_options.list_id='appt_followup_intervals'. Free text, not a key into that list" size="64" type="VARCHAR" typeCode="12"/>
          <primaryKey column="pc_eid" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="pc_eid"/>

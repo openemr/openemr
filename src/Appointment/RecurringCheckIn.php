@@ -24,9 +24,16 @@ use OpenEMR\Common\Database\QueryUtils;
 final class RecurringCheckIn
 {
     /**
-     * Writes the series' new repeat settings (with the day excluded) if its patient and repeat
-     * settings are still the ones read. False when the series changed or is gone, and the
-     * caller adds no checked-in appointment.
+     * The columns the checked-in appointment copies from the series (or that decide whether it
+     * may), which a save made after the series was read may have changed.
+     */
+    private const COMPARED = ['pc_pid', 'pc_recurrspec', 'pc_sharing', 'pc_informant', 'pc_hometext', 'pc_followup_interval'];
+
+    /**
+     * Writes the series' new repeat settings (with the day excluded) if the series is still as
+     * read: the same patient and repeat settings, and the same sharing, author, comment and
+     * follow-up that the checked-in appointment copies. False when the series changed or is gone,
+     * and the caller adds no checked-in appointment.
      *
      * @param int          $eventId       the series (pc_eid)
      * @param array<mixed> $seen          the series row as read
@@ -34,9 +41,10 @@ final class RecurringCheckIn
      */
     public static function excludeDay(int $eventId, array $seen, string $newRecurrspec): bool
     {
+        $where = implode(' AND ', array_map(static fn(string $column): string => "`$column` <=> ?", self::COMPARED));
         QueryUtils::sqlStatementThrowException(
-            'UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ? AND pc_pid <=> ? AND pc_recurrspec <=> ?',
-            [$newRecurrspec, $eventId, self::seen($seen, 'pc_pid'), self::seen($seen, 'pc_recurrspec')]
+            "UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ? AND $where",
+            [$newRecurrspec, $eventId, ...array_map(static fn(string $column): ?string => self::seen($seen, $column), self::COMPARED)]
         );
         return QueryUtils::affectedRows() === 1;
     }
