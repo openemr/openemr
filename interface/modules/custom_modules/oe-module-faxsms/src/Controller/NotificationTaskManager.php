@@ -88,24 +88,22 @@ class NotificationTaskManager
             return false;
         }
 
-        $existing = $this->registry->get($name);
-        $minutes = $existing->executeInterval ?? 0;
-        $hoursInt = is_numeric($hours) ? (int) $hours : 0;
-        if ($hoursInt > 0) {
-            $minutes = $hoursInt * 60;
-        }
+        $isNew = $this->registry->get($name) === null;
+        $minutes = is_numeric($hours) ? round((float) $hours * 60) : 0;
+        // execute_interval is a signed INT. Invalid overrides keep the stored schedule.
+        $hasOverride = $minutes > 0 && $minutes <= 2_147_483_647;
 
         $this->registry->register(new BackgroundServiceDefinition(
             name: $name,
             title: 'Scheduled Automated Notifications',
             function: $fn,
             requireOnce: '/interface/modules/custom_modules/oe-module-faxsms/library/run_notifications.php',
-            executeInterval: $minutes > 0 ? $minutes : 24 * 60,
+            executeInterval: $hasOverride ? (int) $minutes : 24 * 60,
             sortOrder: 100,
             active: false,
-        ));
+        ), preservePositiveInterval: !$hasOverride);
 
-        return $existing === null;
+        return $isNew;
     }
 
     /**

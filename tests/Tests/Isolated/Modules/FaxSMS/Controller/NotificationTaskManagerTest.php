@@ -20,6 +20,7 @@ use OpenEMR\Modules\FaxSMS\Controller\NotificationTaskManager;
 use OpenEMR\Services\Background\BackgroundServiceDefinition;
 use OpenEMR\Services\Background\BackgroundServiceRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../../../interface/modules/custom_modules/oe-module-faxsms/src/Controller/NotificationTaskManager.php';
@@ -66,17 +67,40 @@ class NotificationTaskManagerTest extends TestCase
         self::assertSame(24, (new NotificationTaskManager($registry))->getTaskHours('unknown'));
     }
 
-    public function testRegistrationPreservesTheStoredMinutesWithoutAnOverride(): void
+    #[TestWith(['0.5', 30])]
+    #[TestWith(['1.5', 90])]
+    #[TestWith(['0.33', 20])]
+    #[TestWith(['3', 180])]
+    public function testExplicitHoursAreRoundedToMinutes(string $hours, int $minutes): void
+    {
+        $registry = $this->createMock(BackgroundServiceRegistry::class);
+        $registry->method('get')->willReturn(null);
+        $registry->expects(self::once())->method('register')->with(
+            self::callback(static fn (BackgroundServiceDefinition $service): bool => $service->executeInterval === $minutes),
+            false,
+        );
+
+        self::assertTrue((new NotificationTaskManager($registry))->manageService('sms', $hours));
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['invalid'])]
+    #[TestWith(['0'])]
+    #[TestWith(['-1'])]
+    #[TestWith(['0.001'])]
+    #[TestWith(['1e99'])]
+    public function testBlankOrInvalidOverridePreservesIntervalAtWriteTime(string $hours): void
     {
         $registry = $this->createMock(BackgroundServiceRegistry::class);
         $registry->expects(self::once())->method('get')->with('Notification_Email_Task')->willReturn(
             new BackgroundServiceDefinition('Notification_Email_Task', 'Test service', 'doEmailNotificationTask', executeInterval: 90)
         );
-        $registry->expects(self::once())->method('register')->with(self::callback(
-            static fn (BackgroundServiceDefinition $service): bool => $service->executeInterval === 90
-        ));
+        $registry->expects(self::once())->method('register')->with(
+            self::callback(static fn (BackgroundServiceDefinition $service): bool => $service->executeInterval === 1440),
+            true,
+        );
 
-        self::assertFalse((new NotificationTaskManager($registry))->manageService('email'));
+        self::assertFalse((new NotificationTaskManager($registry))->manageService('email', $hours));
     }
 
     /**
