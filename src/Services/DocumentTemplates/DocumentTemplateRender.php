@@ -422,7 +422,12 @@ class DocumentTemplateRender
                     $this->pidInt,
                     is_numeric($this->encounter) ? (int) $this->encounter : 0,
                 );
-                $s = $this->keyReplace($s, $this->dataFixup($this->clinical->value($placeholder), $placeholder->label()));
+                // Encode quotes too: the HTML output can place a directive inside an attribute.
+                $s = $this->keyReplace($s, str_replace(
+                    ['"', "'"],
+                    ['&quot;', '&#039;'],
+                    $this->dataFixup($this->clinical->value($placeholder), $placeholder->label()),
+                ));
             } elseif ($this->keySearch($s, '{GRP}')) {     // This tag indicates the fields from here until {/GRP} are a group of fields
                 // separated by semicolons. Fields with no data are omitted, and fields with
                 // data are prepended with their field label from the form layout.

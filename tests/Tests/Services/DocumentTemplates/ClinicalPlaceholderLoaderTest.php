@@ -120,6 +120,20 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $this->assertStringContainsString('Test Placeholder|Dr. Pat Primary|Family Medicine|21.5|BMI: 21.5', $html);
     }
 
+    public function testRendererEncodesQuotesInClinicalValues(): void
+    {
+        $primary = $this->user('', 'Pat', '', 'O\'Neil', 'Say "Ah"');
+        $this->patient($primary);
+
+        $html = (new DocumentTemplateRender(self::PID, $primary))->doRender(
+            null,
+            '<p title="{ProviderSpecialty}">{ProviderName}</p>',
+        );
+
+        $this->assertStringContainsString('title="Say &quot;Ah&quot;"', $html);
+        $this->assertStringContainsString('Pat O&#039;Neil', $html);
+    }
+
     public function testUnknownPatientYieldsEmptyValues(): void
     {
         $values = $this->load(0, VitalsService::MEASUREMENT_PERSIST_IN_USA);
