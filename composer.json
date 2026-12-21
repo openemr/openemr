@@ -136,6 +136,7 @@
         "symfony/psr-http-message-bridge": "^7.3",
         "symfony/routing": "^7.3",
         "symfony/yaml": "^7.3",
+        "tecnickcom/tc-lib-barcode": "^2.17.11",
         "twig/twig": "^3.22.2",
         "vlucas/phpdotenv": "^5.6.3",
         "webmozart/assert": "^1.12",
