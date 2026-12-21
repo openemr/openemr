@@ -770,10 +770,15 @@ class EventAuditLogger implements AuditLoggerInterface
         $sql = ltrim($sql);
         if (Preg::match('/^delete\b/i', $sql) === 1) {
             $fromAt = self::keywordIndex($sql, 'from');
-            $header = $fromAt === null ? $sql : substr($sql, 0, $fromAt);
+            $usingAt = self::keywordIndex($sql, 'using');
+            if ($fromAt !== null && $usingAt !== null && $usingAt > $fromAt) {
+                $header = substr($sql, $fromAt, $usingAt - $fromAt);
+            } else {
+                $header = $fromAt === null ? $sql : substr($sql, 0, $fromAt);
+            }
             $security = '';
             foreach (self::wordsAtDepthZero($header) as $word) {
-                if ($word === 'delete' || $word === ',' || $word === '.') {
+                if ($word === 'delete' || $word === 'from' || $word === 'using' || $word === ',' || $word === '.') {
                     continue;
                 }
                 $category = self::LOG_TABLES[$word] ?? null;
