@@ -41,7 +41,7 @@ if (!empty($_POST['add'])) {
     }
 
     $sql = "SELECT * FROM lang_languages WHERE lang_code LIKE ? or lang_description LIKE ? limit 1" ;
-    $res = QueryUtils::querySingleRow($sql, ["%" . $_POST['lang_code'] . "%","%" . $_POST['lang_name']]);
+    $res = QueryUtils::querySingleRow($sql, ['%' . $_POST['lang_code'] . '%', '%' . $_POST['lang_name']]);
     if ($res) {
         echo xlt("Data Alike is already in database, please change code and/or description") . '<br />';
         $err = 'y';

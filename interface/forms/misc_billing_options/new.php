@@ -36,6 +36,7 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
@@ -86,13 +87,11 @@ if (!$encounter) { // comes from globals.php
 // only one misc billing form per encounter so grab if exists
 $formid = $request->query->getInt('id');
 if (empty($formid)) {
-    $mboId = QueryUtils::fetchSingleValue(
-        "SELECT `id` FROM `form_misc_billing_options` WHERE `encounter` = ?",
-        "id",
-        [$encounter]
+    $mboId = ValidationUtils::parsePositiveInt(
+        QueryUtils::fetchSingleValue('SELECT `id` FROM `form_misc_billing_options` WHERE `encounter` = ?', 'id', [$encounter])
     );
-    if (is_numeric($mboId)) {
-        $formid = (int) $mboId;
+    if ($mboId !== null) {
+        $formid = $mboId;
     }
 }
 $fetched = $formid ? formFetch("form_misc_billing_options", $formid) : [];

@@ -745,11 +745,11 @@ $twig = ServiceContainer::getTwig();
     $app1 = $session->get('app1');
     if (!empty($app1)) {
         $appUrl = QueryUtils::fetchSingleValue(
-            "SELECT title app_url FROM list_options WHERE activity=1 AND list_id=? AND option_id=?",
-            "app_url",
-            ["apps", $app1]
+            'SELECT title app_url FROM list_options WHERE activity=1 AND list_id=? AND option_id=?',
+            'app_url',
+            ['apps', $app1]
         );
-        if ($appUrl != "main/main_screen.php") {
+        if (is_string($appUrl) && $appUrl !== 'main/main_screen.php') {
             echo '<iframe name="app1" src="../../' . attr($appUrl) . '"
             style="position: absolute; left: 0; top: 0; height: 100%; width: 100%; border: none;" />';
             $disp_mainBox = 'style="display: none;"';
