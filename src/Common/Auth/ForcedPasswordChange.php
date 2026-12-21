@@ -3,7 +3,8 @@
 /**
  * Reads and sets users_secure.force_new_password, the flag with which an
  * administrator requires a user to choose a new password at next sign-in.
- * AuthUtils::updatePassword() clears it on every successful change.
+ * AuthUtils::updatePassword() clears it when the user changes their own
+ * password, and writes it with an administrator's reset when asked to.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -37,43 +38,24 @@ final class ForcedPasswordChange
     }
 
     /**
-     * Save the Edit User checkbox. $shown is the value the form loaded with
-     * ('' when the form had no checkbox) and $posted the checkbox as
-     * submitted. Only a change the administrator made is written, so saving
-     * an older form for another edit leaves a newer setting alone. A ticked
-     * box saved with a password reset is always written, because the reset
-     * password must carry the requirement even if the user met an earlier
-     * one after the form loaded.
-     *
-     * @return ?bool the value written, or null when nothing was written
+     * The value an Edit User save should write, or null to write nothing.
+     * $shown is the value the form loaded with ('' when the form had no
+     * checkbox) and $posted the checkbox as submitted. Only a change the
+     * administrator made is written, so saving an older form for another
+     * edit leaves a newer setting alone. A ticked box saved with a password
+     * reset is always written, so the reset password carries the
+     * requirement even if the user met an earlier one after the form loaded.
      */
-    public static function saveFromEditUser(int $userId, string $shown, string $posted, bool $withReset): ?bool
+    public static function editUserChoice(string $shown, string $posted, bool $withReset): ?bool
     {
         if ($shown === '') {
             return null;
         }
         $required = $posted === '1';
         if (($withReset && $required) || $required !== ($shown === '1')) {
-            self::setRequired($userId, $required);
             return $required;
         }
         return null;
-    }
-
-    /**
-     * Undo a saveFromEditUser() write after the password reset saved with it
-     * was refused. The value goes back only while it is still the one this
-     * save wrote, so a newer setting from another save is kept.
-     */
-    public static function undoAfterRefusedReset(int $userId, ?bool $written, bool $before): void
-    {
-        if ($written === null || $written === $before) {
-            return;
-        }
-        QueryUtils::sqlStatementThrowException(
-            'UPDATE `users_secure` SET `force_new_password` = ? WHERE `id` = ? AND `force_new_password` = ?',
-            [$before ? 1 : 0, $userId, $written ? 1 : 0]
-        );
     }
 
     public static function setRequired(int $userId, bool $required): void

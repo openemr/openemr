@@ -160,7 +160,7 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
         $this->createUser($this->admin, $username);
         $this->username = $username;
 
-        // The save sets the requirement before the reset, and an administrator's reset leaves it alone.
+        // The reset writes the requirement in the same statement as the new password.
         $this->saveUser($this->admin, $this->username, [
             'force_new_password' => true,
             'adminPass' => 'pass',

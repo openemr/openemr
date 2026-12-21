@@ -68,6 +68,9 @@ class AuthUtils
 
     private $errorMessage; // Error messages (in updatePassword() function)
 
+    /** The force_new_password value an administrator's reset writes, or null to leave it as it is. */
+    private ?bool $requiredAfterReset = null;
+
     private $userId;       // Stores user id for api to retrieve (in confirmPassword() function)
     private $userGroup;    // Stores user group for api to retrieve (in confirmPassword() function)
     private $patientId;    // Stores patient pid for api to retrieve (in confirmPassword() function)
@@ -535,6 +538,16 @@ class AuthUtils
     }
 
     /**
+     * Have the next updatePassword() call, when it is an administrator's reset
+     * of another user's password, also set users_secure.force_new_password to
+     * $required in the same write. A refused reset then changes neither.
+     */
+    public function requireNewPasswordAfterReset(bool $required): void
+    {
+        $this->requiredAfterReset = $required;
+    }
+
+    /**
      * Setup or change a user's password
      *
      * @param $activeUser      ID of who is trying to make the change (either the user himself, or an administrator) - CAN NOT BE EMPTY
@@ -813,10 +826,14 @@ class AuthUtils
             $updateSQL .= ", `last_login_fail` = null";
             $updateSQL .= ", `auto_block_emailed` = 0";
             // The user's own new password meets a change an administrator
-            // required. An administrator's reset leaves the requirement as
-            // Edit User sets it.
+            // required. An administrator's reset writes the requirement set
+            // with requireNewPasswordAfterReset() in this same statement, so
+            // the password and the requirement are never seen apart.
             if ($changingOwnPassword) {
                 $updateSQL .= ", `force_new_password` = 0";
+            } elseif ($this->requiredAfterReset !== null) {
+                $updateSQL .= ", `force_new_password` = ?";
+                $updateParams[] = $this->requiredAfterReset ? 1 : 0;
             }
             $updateSQL .= ", `password` = ?";
             $updateParams[] = $newHash;
