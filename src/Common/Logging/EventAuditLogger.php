@@ -892,6 +892,22 @@ class EventAuditLogger implements AuditLoggerInterface
                 }
                 $i = $column[1];
                 $key = strtolower($name);
+                $after = $i;
+                while ($after < $length && ctype_space($body[$after])) {
+                    $after++;
+                }
+                // schema.table.column: the middle name is the table.
+                if ($after < $length && $body[$after] === '.') {
+                    $after++;
+                    while ($after < $length && ctype_space($body[$after])) {
+                        $after++;
+                    }
+                    $field = self::readIdent($body, $after);
+                    if ($field !== null) {
+                        $i = $field[1];
+                        $key = strtolower($column[0]);
+                    }
+                }
                 $tables[] = $aliases[$key] ?? $key;
             } else {
                 $tables[] = $first;
