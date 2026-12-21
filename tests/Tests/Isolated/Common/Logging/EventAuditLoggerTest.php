@@ -1497,6 +1497,31 @@ final class EventAuditLoggerTest extends TestCase
         self::assertStringContainsString('insurance_data', $comments);
     }
 
+    public function testACommonTableInsideAJoinListStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'WITH cte_p AS (SELECT pid FROM patient_data) SELECT t.id FROM temp_queue t JOIN (helper h JOIN cte_p c ON c.pid = h.pid) ON h.tid = t.id',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+        self::assertSame('patient-record-select', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
     public function testACommaUpdateStaysOnThePatient(): void
     {
         $captured = [];
