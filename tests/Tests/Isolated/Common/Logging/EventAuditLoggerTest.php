@@ -1349,6 +1349,30 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
     }
 
+    public function testADeleteUsingStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'DELETE FROM users, patient_data USING users JOIN patient_data ON patient_data.providerID = users.id WHERE users.id = 1',
+            true,
+        );
+        self::assertSame('patient-record-delete', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
     public function testACommaUpdateStaysOnThePatient(): void
     {
         $captured = [];
