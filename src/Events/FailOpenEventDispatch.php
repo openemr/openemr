@@ -29,6 +29,7 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface as ListenerRegistry;
 use Symfony\Contracts\EventDispatcher\Event;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -85,6 +86,7 @@ final class FailOpenEventDispatch
             // A lazy listener ([factory, method]) is built while the listeners are listed. When its
             // factory fails, none of them can be called: one failure, as for a dispatcher that can't
             // list its listeners, so the saved work is still reported as saved.
+            self::forgetListenerList($dispatcher, $eventName);
             return [self::failed($logger, $eventName, self::resolveListenerClass($e), $e, $context)];
         }
         $failures = [];
@@ -105,6 +107,24 @@ final class FailOpenEventDispatch
             }
         }
         return $failures;
+    }
+
+    /**
+     * Symfony's dispatcher caches an event's listener list as empty before it builds the lazy
+     * listeners, and keeps that empty list when a factory throws, so every later dispatch of the
+     * event would find no listeners even once the factory works. This clears the cache, so the next
+     * dispatch builds them again. Symfony has no public call that clears it without building the
+     * lazy listeners, hence the bound closure; it touches only Symfony's own dispatcher.
+     */
+    private static function forgetListenerList(ListenerRegistry $dispatcher, string $eventName): void
+    {
+        if (!$dispatcher instanceof EventDispatcher) {
+            return;
+        }
+        $forget = \Closure::bind(static function (EventDispatcher $dispatcher, string $eventName): void {
+            unset($dispatcher->sorted[$eventName], $dispatcher->optimized[$eventName]);
+        }, null, EventDispatcher::class);
+        $forget($dispatcher, $eventName);
     }
 
     /**

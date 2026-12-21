@@ -240,19 +240,46 @@ final class FailOpenEventDispatchTest extends TestCase
 
     /**
      * A lazy listener whose factory fails while the listeners are listed is one failure, logged and
-     * returned, not an exception that would make the saved work look failed.
+     * returned, not an exception that would make the saved work look failed; the next dispatch, once
+     * the factory works, calls every listener again.
      */
     public function testALazyListenerFactoryThatFailsIsReturnedAsAFailure(): void
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', [static function (): never {
-            throw new \RuntimeException('the listener service is down');
+        // What the listeners did, and whether the lazy listener's service is down.
+        $state = new class {
+            public bool $down = true;
+
+            /** @var list<string> */
+            public array $ran = [];
+
+            /** Records that the lazy listener ran. */
+            public function onEvent(): void
+            {
+                $this->ran[] = 'lazy';
+            }
+        };
+        $dispatcher->addListener('test.event', static function () use ($state): void {
+            $state->ran[] = 'first';
+        }, 10);
+        $dispatcher->addListener('test.event', [static function () use ($state): object {
+            if ($state->down) {
+                throw new \RuntimeException('the listener service is down');
+            }
+            return $state;
         }, 'onEvent']);
 
         $failures = FailOpenEventDispatch::dispatchEach($dispatcher, new NullLogger(), new GenericEvent(), 'test.event');
 
         self::assertCount(1, $failures);
         self::assertSame('the listener service is down', $failures[0]->exception->getMessage());
+        self::assertSame([], $state->ran, 'no listener can be called when they can\'t be listed');
+
+        // Once the factory works, the next dispatch builds the listeners again and calls them all,
+        // rather than finding the empty list Symfony cached when the factory failed.
+        $state->down = false;
+        self::assertSame([], FailOpenEventDispatch::dispatchEach($dispatcher, new NullLogger(), new GenericEvent(), 'test.event'));
+        self::assertSame(['first', 'lazy'], $state->ran);
     }
 
     /** A listener that stops the event keeps the later ones from running, as the dispatcher does. */
