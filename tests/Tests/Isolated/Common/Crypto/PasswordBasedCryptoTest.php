@@ -176,6 +176,15 @@ final class PasswordBasedCryptoTest extends TestCase
         self::assertSame($plaintext, $decrypted);
     }
 
+    public function testDecryptAcceptsWrappedCiphertext(): void
+    {
+        $crypto = new PasswordBasedCrypto($this->version);
+        $encrypted = $crypto->encrypt('This is a test message', 'mypassword');
+        $wrapped = substr($encrypted, 0, 3) . chunk_split(substr($encrypted, 3), 16, "\r\n") . " \t\n";
+
+        self::assertSame('This is a test message', $crypto->decrypt($wrapped, 'mypassword'));
+    }
+
     public function testEncryptDecryptRoundtripEmptyString(): void
     {
         $crypto = new PasswordBasedCrypto($this->version);

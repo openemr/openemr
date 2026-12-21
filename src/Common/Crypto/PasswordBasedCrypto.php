@@ -75,7 +75,10 @@ readonly class PasswordBasedCrypto
     ): string {
         $version = KeyVersion::fromPrefix($ciphertextWithVersion);
 
-        $ciphertext = substr($ciphertextWithVersion, KeyVersion::PREFIX_LENGTH);
+        // Uploaded files can arrive wrapped or with a trailing newline. Strip the
+        // whitespace that base64_decode() skipped in strict mode, which
+        // Base64::decode() rejects.
+        $ciphertext = str_replace(["\t", "\n", "\r", " "], "", substr($ciphertextWithVersion, KeyVersion::PREFIX_LENGTH));
 
         try {
             $payload = \ParagonIE\ConstantTime\Base64::decode($ciphertext, true);

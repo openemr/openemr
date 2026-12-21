@@ -58,4 +58,41 @@ final class CryptoGenMalformedBase64Test extends TestCase
         $this->expectException(CryptoGenException::class);
         $cryptoGen->decryptFromDatabase($version->toPaddedString() . 'not base64!');
     }
+
+    public function testLoadsEncryptedDriveKeyFileWithLineBreaks(): void
+    {
+        $cryptoGen = new class ($this->createStub(LoggerInterface::class)) extends CryptoGen {
+            public string $driveKeyFile = '';
+
+            public function __construct(LoggerInterface $logger)
+            {
+                parent::__construct($logger, sys_get_temp_dir(), false, true);
+            }
+
+            public function driveKey(): string
+            {
+                return $this->collectCryptoKey(KeyVersion::CURRENT, 'a', KeySource::Drive);
+            }
+
+            protected function collectDatabaseKey(string $label, KeyVersion $keyVersion): string
+            {
+                return str_repeat('d', 32);
+            }
+
+            protected function fileExists(string $filename): bool
+            {
+                return true;
+            }
+
+            protected function fileGetContents(string $filename, bool $use_include_path = false, $context = null, int $offset = 0, ?int $length = null): string
+            {
+                return $this->driveKeyFile;
+            }
+        };
+        $driveKey = str_repeat('k', 32);
+        $encrypted = $cryptoGen->encryptForFilesystem($driveKey);
+        $cryptoGen->driveKeyFile = substr($encrypted, 0, 3) . chunk_split(substr($encrypted, 3), 16, "\r\n");
+
+        self::assertSame($driveKey, $cryptoGen->driveKey());
+    }
 }

@@ -21,9 +21,12 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast\String_ as StringCast;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
@@ -39,6 +42,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\TryCatch;
+use PHPStan\Type\Constant\ConstantBooleanType;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
@@ -60,6 +64,12 @@ class StrictBase64DecodeToConstantTimeRector extends AbstractRector
     private const BASE64_CLASS = Base64::class;
 
     private const ASSERTIONS = ['assertIsString', 'assertNotFalse'];
+
+    /**
+     * String functions that may appear inside the new try block. None of them
+     * throws RangeException, so the catch still sees only the decoder's.
+     */
+    private const PURE_FUNCTIONS = ['ltrim', 'rtrim', 'str_replace', 'strrev', 'strtr', 'substr', 'trim'];
 
     public function __construct(
         private readonly BetterNodeFinder $betterNodeFinder,
@@ -124,7 +134,7 @@ CODE_SAMPLE
             [$variable, $replace, $wholeRhs] = $assign;
 
             $catchBody = $this->falseGuardBody($next, $variable);
-            if ($catchBody !== null) {
+            if ($catchBody !== null && !$this->mayThrowBesidesDecoder($stmt)) {
                 $replace();
                 $try = new TryCatch(
                     [$stmt],
@@ -286,14 +296,35 @@ CODE_SAMPLE
             && $this->isName($first->value, $variable);
     }
 
+    /**
+     * Whether the expression's type admits false. Unknown types do.
+     */
     private function mayBeFalse(Expr $expr): bool
     {
+        return !$this->getType($expr)->isSuperTypeOf(new ConstantBooleanType(false))->no();
+    }
+
+    /**
+     * Whether anything in the assignment other than base64_decode() itself
+     * could throw: a call outside PURE_FUNCTIONS, `new`, `throw`, include or
+     * eval. The try block wraps the whole statement, so such a throw would
+     * land in the catch meant for the decoder.
+     */
+    private function mayThrowBesidesDecoder(Stmt $stmt): bool
+    {
         $found = $this->betterNodeFinder->findFirst(
-            $expr,
-            fn(Node $node): bool => $node instanceof ConstFetch && $this->isName($node, 'false')
+            $stmt,
+            fn(Node $node): bool => match (true) {
+                $node instanceof FuncCall => !$this->isName($node, 'base64_decode')
+                    && !$this->isNames($node, self::PURE_FUNCTIONS),
+                default => $node instanceof CallLike
+                    || $node instanceof Throw_
+                    || $node instanceof Include_
+                    || $node instanceof Eval_,
+            }
         );
 
-        return $found !== null || $expr instanceof FuncCall || $expr instanceof MethodCall || $expr instanceof StaticCall;
+        return $found !== null;
     }
 
     private function convertCall(FuncCall $call): ?StaticCall
