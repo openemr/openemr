@@ -29,9 +29,8 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
     private const ENCOUNTER = 990771;
     private const USERNAME_PREFIX = 'clinical-placeholder-test-';
 
-    /** @var list<int> */
-    private array $userIds = [];
-    private bool $ownsPid = false;
+    /** @var list<array{string, int}> table and id of each row this test inserted, in insertion order */
+    private array $created = [];
     private ?string $savedAgeDisplayFormat = null;
 
     protected function setUp(): void
@@ -45,7 +44,6 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         if ($existing !== []) {
             $this->markTestSkipped('PID ' . self::PID . ' belongs to an existing patient in this database.');
         }
-        $this->ownsPid = true;
     }
 
     protected function tearDown(): void
@@ -56,14 +54,8 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         } else {
             $globals->set('age_display_format', $this->savedAgeDisplayFormat);
         }
-        if ($this->ownsPid) {
-            QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid = ?', [self::PID]);
-            QueryUtils::sqlStatementThrowException('DELETE FROM form_vitals WHERE pid = ?', [self::PID]);
-            QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [self::PID]);
-            QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid = ?', [self::PID]);
-        }
-        foreach ($this->userIds as $userId) {
-            QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$userId]);
+        foreach (array_reverse($this->created) as [$table, $id]) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName($table) . ' WHERE id = ?', [$id]);
         }
     }
 
@@ -93,7 +85,8 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $primary = $this->user('', 'Pat', '', 'Primary', 'Family Medicine');
         $treating = $this->user('', 'Tess', '', 'Treating', 'Cardiology');
         $this->patient($primary);
-        QueryUtils::sqlStatementThrowException(
+        $this->insert(
+            'form_encounter',
             'INSERT INTO form_encounter (pid, encounter, provider_id, date) VALUES (?, ?, ?, ?)',
             [self::PID, self::ENCOUNTER, $treating, '2026-02-05 09:00:00'],
         );
@@ -137,17 +130,17 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
 
     private function user(string $title, string $fname, string $mname, string $lname, string $specialty): int
     {
-        $userId = QueryUtils::sqlInsert(
+        return $this->insert(
+            'users',
             'INSERT INTO users (username, title, fname, mname, lname, specialty) VALUES (?, ?, ?, ?, ?, ?)',
             [self::USERNAME_PREFIX . $lname, $title, $fname, $mname, $lname, $specialty],
         );
-        $this->userIds[] = $userId;
-        return $userId;
     }
 
     private function patient(int $providerId): void
     {
-        QueryUtils::sqlStatementThrowException(
+        $this->insert(
+            'patient_data',
             'INSERT INTO patient_data (pid, pubpid, fname, lname, DOB, providerID) VALUES (?, ?, ?, ?, ?, ?)',
             [self::PID, 'CPT-' . self::PID, 'Test', 'Placeholder', '1980-06-15', $providerId],
         );
@@ -155,13 +148,25 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
 
     private function vitals(string $date, string $weight, string $height, string $bmi, bool $deleted = false): void
     {
-        $vitalsId = QueryUtils::sqlInsert(
+        $vitalsId = $this->insert(
+            'form_vitals',
             'INSERT INTO form_vitals (pid, date, weight, height, BMI) VALUES (?, ?, ?, ?, ?)',
             [self::PID, $date, $weight, $height, $bmi],
         );
-        QueryUtils::sqlStatementThrowException(
+        $this->insert(
+            'forms',
             'INSERT INTO forms (date, encounter, form_name, form_id, pid, formdir, deleted) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [$date, self::ENCOUNTER, 'Vitals', $vitalsId, self::PID, 'vitals', $deleted ? 1 : 0],
         );
+    }
+
+    /**
+     * @param list<mixed> $binds
+     */
+    private function insert(string $table, string $sql, array $binds): int
+    {
+        $id = QueryUtils::sqlInsert($sql, $binds);
+        $this->created[] = [$table, $id];
+        return $id;
     }
 }
