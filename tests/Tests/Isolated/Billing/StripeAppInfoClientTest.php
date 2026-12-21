@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Isolated\Billing;
 
 use Omnipay\Common\Http\ClientInterface;
 use OpenEMR\Billing\StripeAppInfoClient;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -38,7 +39,7 @@ final class StripeAppInfoClientTest extends TestCase
         $this->assertSame('2020-08-27', $this->captured['Stripe-Version']);
         $clientUa = $this->captured['X-Stripe-Client-User-Agent'];
         $this->assertIsString($clientUa);
-        $decoded = json_decode($clientUa, true, 512, JSON_THROW_ON_ERROR);
+        $decoded = Json::decode($clientUa);
         $this->assertIsArray($decoded);
         $this->assertSame([
             'name' => 'OpenEMR',

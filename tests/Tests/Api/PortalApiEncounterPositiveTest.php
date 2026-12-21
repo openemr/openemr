@@ -24,6 +24,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Tests\Fixtures\PortalPatientFixtureManager;
@@ -254,7 +255,7 @@ final class PortalApiEncounterPositiveTest extends TestCase
         // links, etc).
         $this->assertArrayHasKey('data', $body);
         $this->assertIsArray($body['data']);
-        $dataJson = json_encode($body['data'], JSON_THROW_ON_ERROR);
+        $dataJson = Json::encode($body['data']);
         $this->assertStringContainsString(
             self::ENCOUNTER_REASON_PREFIX,
             $dataJson,

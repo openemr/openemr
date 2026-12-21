@@ -15,6 +15,7 @@ declare(strict_types=1);
 use OpenEMR\Rector\Rules\CatchExceptionToThrowableRector;
 use OpenEMR\Rector\Rules\ConsolidateImportsRector;
 use OpenEMR\Rector\Rules\IfElseIfChainToMatchRector;
+use OpenEMR\Rector\Rules\JsonThrowOnErrorToJsonWrapperRector;
 use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
@@ -96,6 +97,10 @@ return RectorConfig::configure()
         // under config/.
         ArrowFunctionDelegatingCallToFirstClassCallableRector::class => [
             __DIR__ . '/config',
+        ],
+        // The wrapper itself must keep calling the built-in functions.
+        JsonThrowOnErrorToJsonWrapperRector::class => [
+            __DIR__ . '/src/Common/Utils/Json.php',
         ],
         // Rector infers `: int` return types on the two arrow functions in
         // ObservationController::saveObservation that walk untyped `mixed`
@@ -207,6 +212,7 @@ return RectorConfig::configure()
         ClosureReturnTypeRector::class,
         ConsolidateImportsRector::class,
         IfElseIfChainToMatchRector::class,
+        JsonThrowOnErrorToJsonWrapperRector::class,
         KnownMagicClassMethodTypeRector::class,
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,

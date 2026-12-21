@@ -10,6 +10,7 @@
 
 namespace OpenEMR\Services\Qdm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\PhpCqmCalculation;
 use OpenEMR\Cqm\Qdm\BaseTypes\Code;
 use OpenEMR\Cqm\Qdm\MedicationOrder;
@@ -98,9 +99,9 @@ class CqmCalculator
             }
         }
 
-        $patientsJson = json_encode($patients, JSON_THROW_ON_ERROR);
+        $patientsJson = Json::encode($patients);
         // The measure as the JSON object the calculator reads
-        $measureData = json_decode(json_encode($measure, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        $measureData = Json::decode(Json::encode($measure));
         if (!is_array($measureData)) {
             throw new \UnexpectedValueException('The measure is not a JSON object');
         }

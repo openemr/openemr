@@ -33,6 +33,7 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\Services\JWTClientAuthenticationService;
@@ -392,7 +393,7 @@ class TokenIntrospectionRestController {
                     // if we could parse the token, we're going to get the context for the the token
                     $dbTokenWithContext = $this->getAccessTokenRepository($request->getSession())->getTokenByToken($result['jti']);
                     $context = $dbTokenWithContext['context'] ?? '{}';
-                    $decodedContext = \json_decode((string)$context, true, 512, JSON_THROW_ON_ERROR);
+                    $decodedContext = Json::decode((string)$context);
                     foreach ($decodedContext as $key => $value) {
                         // don't allow overwriting of standard claims
                         if (!in_array($key, ['active', 'status', 'scope', 'exp', 'sub', 'jti', 'aud', 'client_id'], true)) {

@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Api;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -208,7 +209,7 @@ final class MedicationFhirApiTest extends TestCase
             $response->getStatusCode(),
             'Seeding the medication should return 201. Body: ' . $responseBody
         );
-        $created = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+        $created = Json::decode($responseBody);
         $this->assertIsArray($created);
         $uuid = $created['uuid'] ?? null;
         $this->assertIsString($uuid);
@@ -291,7 +292,7 @@ final class MedicationFhirApiTest extends TestCase
      */
     private function decodeJson(ResponseInterface $response): array
     {
-        $body = json_decode($response->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR);
+        $body = Json::decode($response->getBody()->getContents());
         $this->assertIsArray($body);
         return $body;
     }

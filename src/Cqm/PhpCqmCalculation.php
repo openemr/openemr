@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Cqm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\Cql\Engine\MeasureCalculator;
 
 final class PhpCqmCalculation
@@ -29,8 +30,8 @@ final class PhpCqmCalculation
      */
     public function calculate(string $patientsJson, array $measure, string $valueSetsJson, string $effectiveDate): array
     {
-        $patients = json_decode($patientsJson, true, 512, JSON_THROW_ON_ERROR);
-        $valueSets = json_decode($valueSetsJson, true, 512, JSON_THROW_ON_ERROR);
+        $patients = Json::decode($patientsJson);
+        $valueSets = Json::decode($valueSetsJson);
         if (!is_array($patients) || !is_array($valueSets)) {
             throw new \UnexpectedValueException('Patients and value sets must be JSON lists');
         }

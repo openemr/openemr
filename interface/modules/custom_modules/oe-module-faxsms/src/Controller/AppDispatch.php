@@ -28,6 +28,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
@@ -562,7 +563,7 @@ abstract class AppDispatch
             : null;
 
         try {
-            return json_encode($result ?: new \stdClass(), JSON_THROW_ON_ERROR);
+            return Json::encode($result ?: new \stdClass());
         } catch (\Throwable $e) {
             ServiceContainer::getLogger()->error(
                 'apiFetchPatientDetails: failed to encode response',

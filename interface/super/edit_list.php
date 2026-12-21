@@ -29,6 +29,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
@@ -944,7 +945,7 @@ function writeITLine($it_array): void
 
         // The active inventory drugs related to each HCPCS code, so a Fee Sheet
         // entry can say which product its line takes the NDC and units from.
-        var hcpcsDrugChoices = <?php echo json_encode($list_id == 'feesheet' ? HcpcsDrugDefaults::choicesByCode() : [], JSON_THROW_ON_ERROR); ?>;
+        var hcpcsDrugChoices = <?php echo Json::encode($list_id == 'feesheet' ? HcpcsDrugDefaults::choicesByCode() : []); ?>;
 
         // Given a line number, redisplay its descriptive list of codes.
         // This is for Fee Sheet administration. The descriptions are plain

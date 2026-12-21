@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Utils;
 
+use OpenEMR\Common\Utils\Json;
+
 final class JsonUtils
 {
     /**
@@ -24,7 +26,7 @@ final class JsonUtils
      */
     public static function decodeArray(string $json): ?array
     {
-        $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $decoded = Json::decode($json);
         return is_array($decoded) ? $decoded : null;
     }
 }
