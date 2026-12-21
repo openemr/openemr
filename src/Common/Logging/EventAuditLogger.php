@@ -1012,7 +1012,8 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
-     * Move past a quoted string, a backtick name, or a comment.
+     * Move past a quoted string or a comment.
+     * A backtick name stays put so it can be read as an identifier.
      * The index is unchanged when none of those starts here.
      */
     private static function skipSqlNoise(string $sql, int $i): int
@@ -1036,10 +1037,6 @@ class EventAuditLogger implements AuditLoggerInterface
                 }
             }
             return $i;
-        }
-        if ($ch === '`') {
-            $end = strpos($sql, '`', $i + 1);
-            return $end === false ? $length : $end + 1;
         }
         if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
             $end = strpos($sql, '*/', $i + 2);
@@ -1296,6 +1293,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $i = 0;
         $depth = 0;
         $afterWith = false;
+        $wrapped = true;
         while ($i < $length) {
             $ch = $sql[$i];
             if (ctype_space($ch)) {
@@ -1344,7 +1342,8 @@ class EventAuditLogger implements AuditLoggerInterface
                 $i++;
                 continue;
             }
-            if ($depth !== 0 || !(ctype_alpha($ch) || $ch === '_')) {
+            $identStart = ctype_alpha($ch) || $ch === '_';
+            if (!$identStart || $depth > 1 || ($depth === 1 && !$wrapped)) {
                 $i++;
                 continue;
             }
@@ -1354,6 +1353,9 @@ class EventAuditLogger implements AuditLoggerInterface
                 $i++;
             }
             $word = strtolower(substr($sql, $start, $i - $start));
+            if ($depth === 0) {
+                $wrapped = false;
+            }
             if (!$afterWith && $word === 'with') {
                 $afterWith = true;
                 continue;
@@ -1452,11 +1454,17 @@ class EventAuditLogger implements AuditLoggerInterface
                 continue;
             }
             if ($ch === '(') {
+                $inner = self::skipSpace($sql, $i + 1);
+                $peek = self::readIdent($sql, $inner);
+                $innerVerb = $peek === null ? '' : strtolower($peek[0]);
+                if (!in_array($innerVerb, ['select', 'with'], true)) {
+                    $i = self::balancedEnd($sql, $i);
+                    $expectTable = false;
+                    continue;
+                }
                 $depth++;
                 $i++;
-                if ($expectTable) {
-                    $expectTable = false;
-                }
+                $expectTable = false;
                 continue;
             }
             if ($ch === ')') {
@@ -1489,7 +1497,7 @@ class EventAuditLogger implements AuditLoggerInterface
                     $expectTable = true;
                     continue;
                 }
-                if ($word === 'join') {
+                if ($word === 'join' || $word === 'straight_join') {
                     $expectTable = true;
                     continue;
                 }
