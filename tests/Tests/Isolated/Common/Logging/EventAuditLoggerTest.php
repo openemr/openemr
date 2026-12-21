@@ -1876,4 +1876,28 @@ final class EventAuditLoggerTest extends TestCase
         self::assertStringContainsString('OPTIMIZE TABLE form_vitals', $comments);
         self::assertStringNotContainsString('user action', $comments);
     }
+
+    public function testACreateAsSelectIsNotASelectSummary(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $statement = 'CREATE TEMPORARY TABLE tmp AS SELECT * FROM patient_data WHERE pid = 4';
+        $logger->auditSQLEvent($statement, true);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString($statement, $comments);
+        self::assertStringNotContainsString('user action', $comments);
+    }
 }
