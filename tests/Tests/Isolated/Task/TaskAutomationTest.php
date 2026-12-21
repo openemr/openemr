@@ -396,12 +396,12 @@ final class TaskAutomationTest extends TestCase
         $this->sources->method('newSourceRecords')->willReturn([]);
         $this->sources->method('resolvedSourceTasks')->willReturn([]);
         $this->sources->expects(self::once())->method('flagRenewals')->with(14)->willReturn([
-            new TaskSourceRecord(3, 'flag-renew:3:20261215120000', 7, null, 'Renew the flag: Consent on file: Yes'),
-            new TaskSourceRecord(4, 'flag-renew:4:20261216120000', 7, null, 'Renew the flag: Interpreter needed: Yes'),
+            new TaskSourceRecord(3, 'core/flag-renew:3:20261215120000', 7, null, 'Renew a patient flag'),
+            new TaskSourceRecord(4, 'core/flag-renew:4:20261216120000', 7, null, 'Renew a patient flag'),
         ]);
         $inserted = [];
         $this->tasks->method('insert')->willReturnCallback(static function (array $fields) use (&$inserted): string {
-            if ($fields['source'] === 'flag-renew:4:20261216120000') {
+            if ($fields['source'] === 'core/flag-renew:4:20261216120000') {
                 throw new SqlQueryException('', 'Deadlock found');
             }
             $inserted[] = [$fields['source'], $fields['queue'], $fields['owner_uuid']];
@@ -409,7 +409,7 @@ final class TaskAutomationTest extends TestCase
         });
 
         self::assertSame(['opened' => 1, 'closed' => 0, 'raised' => 0], $this->automation->run());
-        self::assertSame([['flag-renew:3:20261215120000', 'records', null]], $inserted);
+        self::assertSame([['core/flag-renew:3:20261215120000', 'records', null]], $inserted);
     }
 
     /** With no days ahead, patient flags look for no answers about to lapse. */
@@ -436,13 +436,14 @@ final class TaskAutomationTest extends TestCase
         $this->sources->method('sourceSetups')->willReturnCallback(static function () use (&$enabled): array {
             return [new TaskSourceSetup(TaskSourceKind::PatientFlag, $enabled, 'records', 14)];
         });
-        $this->sources->method('flagAnswerRecord')->with(7, 2)->willReturn(new TaskSourceRecord(31, 'flag:31', 7, null, 'Interpreter needed: Yes. Book an interpreter'));
+        $this->sources->method('flagAnswerRecord')->with(7, 2)->willReturn(new TaskSourceRecord(31, 'core/flag:31', 7, null, 'Follow up on a patient flag'));
         $this->sources->method('resolvedSourceTasks')->with(TaskSourceKind::PatientFlag)->willReturn([
             ['uuid' => self::TASK, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged],
         ]);
+        $this->sources->method('isStillResolved')->with(TaskSourceKind::PatientFlag, self::TASK)->willReturn(true);
         $this->list->method('task')->willReturn(self::open());
         $this->tasks->expects(self::once())->method('insert')
-            ->with(self::callback(static fn(array $fields): bool => $fields['source'] === 'flag:31' && $fields['queue'] === 'records' && $fields['owner_uuid'] === null), 7, null)
+            ->with(self::callback(static fn(array $fields): bool => $fields['source'] === 'core/flag:31' && $fields['queue'] === 'records' && $fields['owner_uuid'] === null), 7, null)
             ->willReturn(self::TASK);
         $this->tasks->expects(self::exactly(2))->method('update')
             ->with(self::TASK, ['status' => 'cancelled', 'status_reason' => null], null, 2, null, null, 'openemr:flag-changed')
@@ -451,6 +452,29 @@ final class TaskAutomationTest extends TestCase
         $this->automation->flagChanged(7, 2);
         $enabled = false;
         $this->automation->flagChanged(7, 2);
+    }
+
+    /**
+     * A flag task found ended, but whose flag was answered back again before it was closed, stays
+     * open: it is read again just before the close, by the listener and by the sweep.
+     */
+    #[Test]
+    public function aFlagTaskWhoseAnswerCameBackStaysOpen(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'records', 0)]);
+        $this->sources->method('activeQueue')->willReturn('records');
+        $this->sources->method('flagAnswerRecord')->willReturn(null);
+        $this->sources->method('newSourceRecords')->willReturn([]);
+        $this->sources->method('flagRenewals')->willReturn([]);
+        $this->sources->method('abnormalRoutineResultTasks')->willReturn([]);
+        $this->sources->method('resolvedSourceTasks')->willReturn([
+            ['uuid' => self::TASK, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged],
+        ]);
+        $this->sources->expects(self::exactly(2))->method('isStillResolved')->with(TaskSourceKind::PatientFlag, self::TASK)->willReturn(false);
+        $this->tasks->expects(self::never())->method('update');
+
+        $this->automation->flagChanged(7, 2);
+        $this->automation->run();
     }
 
     /** The subscriber passes a saved flag change on while tasks are on, and ignores it while they're off. */

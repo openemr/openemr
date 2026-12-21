@@ -88,7 +88,7 @@
                         {% if source.kind.value == 'result' %}
                             {{ 'Queue when the ordering provider is not a user here'|xlt }}
                         {% elseif source.kind.value == 'portal-message' %}
-                            {{ 'Queue when the staff member written to is not a user here'|xlt }}
+                            {{ 'Queue when the staff member written to has left'|xlt }}
                         {% else %}
                             {{ 'Queue'|xlt }}
                         {% endif %}

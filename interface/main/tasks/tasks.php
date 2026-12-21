@@ -22,6 +22,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Controllers\Interface\Task\TaskListController;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PatientFlags\AclFlagAccess;
 use OpenEMR\Services\TaskService;
 use OpenEMR\Task\NamedTaskSettingsLock;
 use OpenEMR\Task\TaskAccess;
@@ -44,6 +45,7 @@ $controller = new TaskListController(
     ServiceContainer::getLogger(),
     new NamedTaskSettingsLock(),
     TaskFeature::isOn(OEGlobalsBag::getInstance()),
+    new AclFlagAccess(),
 );
 
 $controller->dispatchAction(CurrentRequest::get())->send();

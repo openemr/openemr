@@ -180,8 +180,8 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
 
     /**
      * Portal messages patients sent to staff after the cursor that staff haven't opened: the staff
-     * member's own copy (owner and recipient both them), with that person when they are an active user.
-     * One row per message. patient_access_onsite.portal_username has no unique key, so a username two
+     * member's own copy (owner and recipient both them, and a user, active or not), with that person
+     * when they are an active user; a message to anyone else isn't staff work. One row per message. patient_access_onsite.portal_username has no unique key, so a username two
      * patients share names no one patient: the task is opened without one rather than for a guess.
      */
     private const NEW_PORTAL_MESSAGES = <<<'SQL'
@@ -192,8 +192,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                 FROM patient_access_onsite AS pao
                 WHERE pao.portal_username = m.sender_id
             ) AS pid,
-            u.id AS user_id,
-            m.title
+            u.id AS user_id
         FROM onsite_mail AS m
         LEFT JOIN
             users AS u
@@ -210,9 +209,13 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                 SELECT 1 FROM patient_access_onsite AS sender
                 WHERE sender.portal_username = m.sender_id
             )
+            AND EXISTS (
+                SELECT 1 FROM users AS staff
+                WHERE staff.username = m.recipient_id AND staff.username <> ''
+            )
             AND NOT EXISTS (
                 SELECT 1 FROM task AS t
-                WHERE t.source = CONCAT('portal-message:', m.id)
+                WHERE t.source = CONCAT('core/portal-message:', m.id)
             )
         ORDER BY m.id
         SQL;
@@ -225,9 +228,9 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         FROM task AS t
         LEFT JOIN
             onsite_mail AS m
-            ON CAST(SUBSTRING(t.source, 16) AS UNSIGNED) = m.id
+            ON CAST(SUBSTRING(t.source, 21) AS UNSIGNED) = m.id
         WHERE
-            t.source LIKE 'portal-message:%'
+            t.source LIKE 'core/portal-message:%'
             AND t.status IN (
                 'requested', 'received', 'accepted', 'ready', 'in-progress', 'on-hold'
             )
@@ -254,10 +257,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     private const NEW_FLAG_ANSWERS = <<<'SQL'
         SELECT
             h.id,
-            h.pid,
-            d.title AS flag_title,
-            o.title AS answer_title,
-            o.action_text
+            h.pid
         FROM patient_flag_history AS h
         INNER JOIN task_flag_answer AS a ON h.new_option_id = a.option_id
         INNER JOIN
@@ -282,16 +282,16 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             )
             AND NOT EXISTS (
                 SELECT 1 FROM task AS t
-                WHERE t.source = CONCAT('flag:', h.id)
+                WHERE t.source = CONCAT('core/flag:', h.id)
             )
             AND NOT EXISTS (
                 SELECT 1
                 FROM task AS t2
                 INNER JOIN
                     patient_flag_history AS h3
-                    ON CAST(SUBSTRING(t2.source, 6) AS UNSIGNED) = h3.id
+                    ON CAST(SUBSTRING(t2.source, 11) AS UNSIGNED) = h3.id
                 WHERE
-                    t2.source LIKE 'flag:%'
+                    t2.source LIKE 'core/flag:%'
                     AND t2.status IN (
                         'requested', 'received', 'accepted',
                         'ready', 'in-progress', 'on-hold'
@@ -310,14 +310,14 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         FROM task AS t
         INNER JOIN
             patient_flag_history AS h
-            ON CAST(SUBSTRING(t.source, 6) AS UNSIGNED) = h.id
+            ON CAST(SUBSTRING(t.source, 11) AS UNSIGNED) = h.id
         LEFT JOIN
             patient_flag AS pf
             ON
                 h.pid = pf.pid
                 AND h.flag_definition_id = pf.flag_definition_id
         WHERE
-            t.source LIKE 'flag:%'
+            t.source LIKE 'core/flag:%'
             AND t.status IN (
                 'requested', 'received', 'accepted', 'ready', 'in-progress', 'on-hold'
             )
@@ -343,9 +343,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         SELECT
             pf.id,
             pf.pid,
-            pf.expires_at,
-            d.title AS flag_title,
-            o.title AS answer_title
+            pf.expires_at
         FROM patient_flag AS pf
         INNER JOIN
             patient_flag_definition AS d
@@ -362,7 +360,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                 SELECT 1 FROM task AS t
                 WHERE
                     t.source = CONCAT(
-                        'flag-renew:', pf.id, ':',
+                        'core/flag-renew:', pf.id, ':',
                         DATE_FORMAT(pf.expires_at, '%Y%m%d%H%i%s')
                     )
             )
@@ -370,22 +368,22 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         SQL;
 
     /**
-     * Open renew tasks whose answer was set again (its lapse date moved: renewed) or cleared
-     * (the flag row is gone: changed).
+     * Open renew tasks whose answer was set again (its lapse date moved: renewed), or cleared or
+     * answered with no lapse date (the flag row is gone, or it no longer lapses: changed).
      */
     private const RENEWED_FLAGS = <<<'SQL'
         SELECT
             t.uuid,
-            IF(pf.id IS NULL, 'changed', 'renewed') AS outcome
+            IF(pf.id IS NULL OR pf.expires_at IS NULL, 'changed', 'renewed') AS outcome
         FROM task AS t
         LEFT JOIN
             patient_flag AS pf
             ON
                 CAST(
-                    SUBSTRING_INDEX(SUBSTRING(t.source, 12), ':', 1) AS UNSIGNED
+                    SUBSTRING_INDEX(SUBSTRING(t.source, 17), ':', 1) AS UNSIGNED
                 ) = pf.id
         WHERE
-            t.source LIKE 'flag-renew:%'
+            t.source LIKE 'core/flag-renew:%'
             AND t.status IN (
                 'requested', 'received', 'accepted', 'ready', 'in-progress', 'on-hold'
             )
@@ -424,6 +422,37 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             AND d.aco_spec = ''
             AND o.active = 1
         ORDER BY d.seq, d.title, o.seq, o.title
+        SQL;
+
+    /**
+     * The flag answer a flag-answer task (core/flag:{patient_flag_history.id}) was opened for, with
+     * the flag's ACO, so it is shown only to those who may see the flag now.
+     */
+    private const FLAG_OF_ANSWER_TASK = <<<'SQL'
+        SELECT
+            d.title AS flag_title,
+            d.aco_spec,
+            o.title AS answer_title,
+            o.action_text,
+            NULL AS expires_at
+        FROM patient_flag_history AS h
+        INNER JOIN patient_flag_definition AS d ON h.flag_definition_id = d.id
+        INNER JOIN patient_flag_option AS o ON h.new_option_id = o.id
+        WHERE h.id = ?
+        SQL;
+
+    /** The flag answer a renew task (core/flag-renew:{patient_flag.id}:{lapse}) is for, as it stands now. */
+    private const FLAG_OF_RENEW_TASK = <<<'SQL'
+        SELECT
+            d.title AS flag_title,
+            d.aco_spec,
+            o.title AS answer_title,
+            o.action_text,
+            pf.expires_at
+        FROM patient_flag AS pf
+        INNER JOIN patient_flag_definition AS d ON pf.flag_definition_id = d.id
+        INNER JOIN patient_flag_option AS o ON pf.flag_option_id = o.id
+        WHERE pf.id = ?
         SQL;
 
     public function __construct(private TaskList $list)
@@ -648,6 +677,65 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     }
 
     /**
+     * The patient flag a flag task is about, read now rather than copied into the task: null for a
+     * task that isn't a flag's, or whose flag answer is gone.
+     */
+    public function flagForTask(string $source): ?TaskFlagDetails
+    {
+        if (str_starts_with($source, TaskSourceKind::FLAG_RENEW_PREFIX)) {
+            $id = strstr(substr($source, strlen(TaskSourceKind::FLAG_RENEW_PREFIX)), ':', true);
+            $sql = self::FLAG_OF_RENEW_TASK;
+        } elseif (str_starts_with($source, TaskSourceKind::FLAG_PREFIX)) {
+            $id = substr($source, strlen(TaskSourceKind::FLAG_PREFIX));
+            $sql = self::FLAG_OF_ANSWER_TASK;
+        } else {
+            return null;
+        }
+        if ($id === false || !ctype_digit($id)) {
+            return null;
+        }
+        $record = QueryUtils::querySingleRow($sql, [(int)$id]);
+        if (!is_array($record)) {
+            return null;
+        }
+        $expires = is_string($record['expires_at'] ?? null) && $record['expires_at'] !== ''
+            ? new \DateTimeImmutable($record['expires_at'])
+            : null;
+        return new TaskFlagDetails(
+            is_string($record['flag_title'] ?? null) ? trim($record['flag_title']) : '',
+            is_string($record['answer_title'] ?? null) ? trim($record['answer_title']) : '',
+            is_string($record['action_text'] ?? null) ? trim($record['action_text']) : '',
+            is_string($record['aco_spec'] ?? null) ? $record['aco_spec'] : '',
+            $expires,
+        );
+    }
+
+    /**
+     * Whether a task the source's queries found dealt with still is, read again just before it is
+     * closed: a flag answered away and back again meanwhile leaves its task open.
+     */
+    public function isStillResolved(TaskSourceKind $kind, string $uuid): bool
+    {
+        $queries = match ($kind) {
+            TaskSourceKind::Result => [self::REVIEWED_RESULTS],
+            TaskSourceKind::PatientRequest => [self::DECIDED_REQUESTS],
+            TaskSourceKind::PortalMessage => [self::HANDLED_MESSAGES],
+            TaskSourceKind::PatientFlag => [self::CHANGED_FLAGS, self::RENEWED_FLAGS],
+        };
+        foreach ($queries as $sql) {
+            $found = QueryUtils::fetchSingleValue(
+                'SELECT COUNT(*) AS n FROM (' . $sql . ') AS resolved WHERE resolved.uuid = ?',
+                'n',
+                [UuidRegistry::uuidToBytes($uuid)]
+            );
+            if (is_numeric($found) && (int)$found > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * How a task whose source was dealt with ends, from the outcome its query gives.
      *
      * @return array{TaskStatus, TaskAutoReason}
@@ -739,15 +827,15 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             return null;
         }
         $id = (int)$id;
-        $title = is_string($record['title'] ?? null) ? trim($record['title']) : '';
         $patientId = $record['pid'] ?? null;
         $userId = $record['user_id'] ?? null;
         return new TaskSourceRecord(
             $id,
-            'portal-message:' . $id,
+            TaskSourceKind::PORTAL_MESSAGE_PREFIX . $id,
             is_numeric($patientId) && (int)$patientId > 0 ? (int)$patientId : null,
             is_numeric($userId) && (int)$userId > 0 ? (int)$userId : null,
-            xl('Answer the portal message') . ($title !== '' ? ': ' . $title : ''),
+            // Not the subject: the task's readers aren't the mailbox's, so the message stays in the mailbox.
+            xl('Answer the portal message'),
         );
     }
 
@@ -764,13 +852,12 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         if (!is_numeric($id) || !is_numeric($patientId)) {
             return null;
         }
-        $action = is_string($record['action_text'] ?? null) ? trim($record['action_text']) : '';
         return new TaskSourceRecord(
             (int)$id,
-            'flag:' . (int)$id,
+            TaskSourceKind::FLAG_PREFIX . (int)$id,
             (int)$patientId > 0 ? (int)$patientId : null,
             null,
-            self::flagName($record) . ($action !== '' ? '. ' . $action : ''),
+            xl('Follow up on a patient flag'),
         );
     }
 
@@ -790,22 +877,10 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         }
         return new TaskSourceRecord(
             (int)$id,
-            'flag-renew:' . (int)$id . ':' . Preg::replace('/\D/', '', $expires),
+            TaskSourceKind::FLAG_RENEW_PREFIX . (int)$id . ':' . Preg::replace('/\D/', '', $expires),
             (int)$patientId > 0 ? (int)$patientId : null,
             null,
-            xl('Renew the flag') . ': ' . self::flagName($record),
+            xl('Renew a patient flag'),
         );
-    }
-
-    /**
-     * A flag and its answer as staff see them, such as Interpreter needed: Yes.
-     *
-     * @param array<mixed> $record
-     */
-    private static function flagName(array $record): string
-    {
-        $flag = is_string($record['flag_title'] ?? null) ? trim($record['flag_title']) : '';
-        $answer = is_string($record['answer_title'] ?? null) ? trim($record['answer_title']) : '';
-        return $flag . ($answer !== '' ? ': ' . $answer : '');
     }
 }

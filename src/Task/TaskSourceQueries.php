@@ -94,4 +94,13 @@ interface TaskSourceQueries
      * @return list<TaskFlagAnswerChoice>
      */
     public function flagAnswerChoices(): array;
+
+    /**
+     * The patient flag a flag task is about, as it stands now, with the flag's ACO for the caller
+     * to check: null for a task that isn't a flag's, or whose flag answer is gone.
+     */
+    public function flagForTask(string $source): ?TaskFlagDetails;
+
+    /** Whether a task resolvedSourceTasks() found dealt with still is, read again just before it is closed. */
+    public function isStillResolved(TaskSourceKind $kind, string $uuid): bool;
 }

@@ -22,6 +22,7 @@ namespace OpenEMR\Controllers\Interface\Task;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Services\PatientFlags\FlagAccess;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAction;
@@ -87,6 +88,8 @@ final readonly class TaskListController
         private TaskSettingsLock $settingsLock,
         // Administration > Config > Features > Disable Tasks (TaskFeature): off, every view says so.
         private bool $enabled = true,
+        // Who may see a patient flag (its ACO), for a flag task's panel; none when not given.
+        private ?FlagAccess $flagAccess = null,
     ) {
     }
 
@@ -386,8 +389,14 @@ final readonly class TaskListController
             return new Response('', Response::HTTP_NOT_FOUND);
         }
         $now = $this->clock->now();
+        // A flag task's flag is read now, not copied into the task: a flag limited to some users
+        // since is shown only to them.
+        $flag = $task->source === null ? null : $this->sources->flagForTask($task->source);
+        $flagHidden = $flag !== null && ($this->flagAccess === null || !$this->flagAccess->canSee($flag->acoSpec));
         $html = $this->twig->render(self::DETAIL_TEMPLATE, [
             'row' => $task,
+            'flag' => $flagHidden ? null : $flag,
+            'flagHidden' => $flagHidden,
             'entries' => $this->list->history($uuid),
             'selfQuery' => http_build_query(TaskFilter::fromQuery($request->query)->toQuery()),
             'owners' => $this->list->owners(),

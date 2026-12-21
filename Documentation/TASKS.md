@@ -125,18 +125,19 @@ including answers given before the kind was turned on, and those that lapsed in 
 |---|---|---|---|
 | Results waiting for review | One task per result, urgent when any value is abnormal, linking to the result | The ordering provider, or the chosen queue when that provider isn't a user here | The result is marked reviewed |
 | What patients send for review | One task per request from the portal or a patient app, linking to where it's reviewed | The chosen queue | The request is approved or denied (or cancelled, if it's withdrawn) |
-| Portal messages from patients | One task per secure message a patient sends to a staff member, named after its subject | The staff member it was sent to, or the chosen queue when that person isn't a user here | The message is read, answered or marked done (or cancelled, if it's deleted) |
-| Patient flags | One task when a patient is given a flag answer ticked on the card, saying what to do (the answer's action text) | The chosen queue | The flag is given another answer or cleared (cancelled) |
-| Patient flags, about to lapse | One **Renew** task per answer that lapses within the card's days ahead, or lapsed in the last 30 days | The chosen queue | The flag is answered again, which gives it a new lapse date (or cancelled, if it's cleared) |
+| Portal messages from patients | One task per secure message a patient sends to a staff member. It says only to answer the message: the subject and text stay in the mailbox | The staff member it was sent to, or the chosen queue when that person has left. A message to anyone who was never a user opens no task | The message is read, answered or marked done (or cancelled, if it's deleted) |
+| Patient flags | One task when a patient is given a flag answer ticked on the card. Opening the task shows the flag, the answer and what to do (the answer's action text) | The chosen queue | The flag is given another answer or cleared (cancelled) |
+| Patient flags, about to lapse | One **Renew** task per answer that lapses within the card's days ahead, or lapsed in the last 30 days | The chosen queue | The flag is answered again with a new lapse date (or cancelled, if it's cleared or answered with no lapse date) |
 
 A result that arrives routine and later gets an abnormal value has its task raised to urgent.
 
 For patient flags, the card lists every answer of the active flags and you tick the ones that call
 for a task. Giving a patient the same answer again while its task is open doesn't open a second.
-A flag limited to some users (one with an ACO) is never listed and never opens a task, since the
-task would show its name to everyone who sees the queue. Limiting a flag later stops new tasks for
-it, but tasks already made keep the flag's name in their text, as its history does; cancel or reword
-them if their readers shouldn't see it. A flag task opens as soon as the flag is
+A flag limited to some users (one with an ACO) is never listed and never opens a task. A flag
+task's text doesn't name the flag: its panel reads the flag when it is opened, and shows it only to
+those who may see the flag. So limiting a flag later hides it in its tasks too, and stops new
+ones. If the flag is answered away and back again before its task closes, the task stays open. A
+flag task opens as soon as the flag is
 saved; renew tasks open with the sweep. Leave **Days ahead** empty or 0 for no renew tasks.
 
 ### Task templates
@@ -309,8 +310,9 @@ $taskUuid = $event->taskUuid; // null, with $event->refusal set, if it couldn't 
 - **The key** is the module's name, a colon, and its own id for the work. Core opens one task per
   key. Dispatching again with the same key finds that task instead of opening a second, so a retry
   is safe.
-- **Core's own keys** (`result:`, `app-request:`, `portal-request:`, `portal-message:`, `flag:`,
-  `flag-renew:`) aren't available to modules.
+- **Core's own keys** (`result:`, `app-request:`, `portal-request:`, and the `core/` keys for
+  portal messages and patient flags) aren't available to modules. A module's own key can't start
+  with `core/`, so the newer sources never take over a module's existing tasks.
 
 When the work is dealt with in the module, dispatch `TaskResolvedEvent` to close the task:
 

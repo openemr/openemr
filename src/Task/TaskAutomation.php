@@ -69,6 +69,9 @@ final readonly class TaskAutomation
             }
             // Tasks opened before a source was turned off still close when their work is done.
             foreach ($this->sources->resolvedSourceTasks($setup->kind, self::BATCH) as $resolved) {
+                if (!$this->stillResolved($setup->kind, $resolved['uuid'])) {
+                    continue;
+                }
                 try {
                     $closed += $this->manager->closeFor($resolved['uuid'], $resolved['status'], $resolved['reason']) ? 1 : 0;
                 } catch (SqlQueryException $e) {
@@ -105,7 +108,9 @@ final readonly class TaskAutomation
                 $this->manager->createFor($this->newTask($record, null, new TaskSourceSetup(TaskSourceKind::PatientFlag, true, $queue)), $record->key);
             }
             foreach ($this->sources->resolvedSourceTasks(TaskSourceKind::PatientFlag, self::BATCH) as $resolved) {
-                $this->manager->closeFor($resolved['uuid'], $resolved['status'], $resolved['reason']);
+                if ($this->stillResolved(TaskSourceKind::PatientFlag, $resolved['uuid'])) {
+                    $this->manager->closeFor($resolved['uuid'], $resolved['status'], $resolved['reason']);
+                }
             }
         } catch (\DomainException | SqlQueryException $e) {
             $this->logger->warning('Tasks: a patient flag change could not be acted on now; the next sweep looks again', ['pid' => $patientId, 'exception' => $e]);
@@ -256,6 +261,16 @@ final readonly class TaskAutomation
             $record->focusType,
             $record->focusUuid,
         );
+    }
+
+    /**
+     * Whether a task found dealt with still is, just before it is closed. A patient's flag can be
+     * answered away and back again after the tasks to close were read; read again, the task for the
+     * answer the patient has once more stays open. Other sources only move on, so they aren't read again.
+     */
+    private function stillResolved(TaskSourceKind $kind, string $uuid): bool
+    {
+        return $kind !== TaskSourceKind::PatientFlag || $this->sources->isStillResolved($kind, $uuid);
     }
 
     /** @throws \DomainException for a key that isn't a module's */

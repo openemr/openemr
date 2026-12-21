@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Isolated\Controllers\Interface\Task;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Controllers\Interface\Task\TaskListController;
+use OpenEMR\Services\PatientFlags\FlagAccess;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAccessLevel;
@@ -28,6 +29,7 @@ use OpenEMR\Task\TaskCoverage;
 use OpenEMR\Task\TaskCreated;
 use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskFilter;
+use OpenEMR\Task\TaskFlagDetails;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskNoteEntry;
 use OpenEMR\Task\TaskPage;
@@ -108,7 +110,7 @@ final class TaskListControllerTest extends TestCase
         $this->session->set('authUserID', '7');
     }
 
-    private function controller(?TaskAccess $access = null, bool $enabled = true): TaskListController
+    private function controller(?TaskAccess $access = null, bool $enabled = true, ?FlagAccess $flagAccess = null): TaskListController
     {
         $access ??= TaskAccess::everything();
         $twig = new Environment(new ArrayLoader([
@@ -117,7 +119,8 @@ final class TaskListControllerTest extends TestCase
             TaskListController::OFF_TEMPLATE => 'off',
             TaskListController::HISTORY_TEMPLATE => '{{ task.uuid }}:{% for e in entries %}{{ e.kind }}{% endfor %}',
             TaskListController::REPORT_TEMPLATE => '{% for f in figures %}{{ f.title }}:{{ f.open }}/{{ f.done }},{% endfor %}{{ days }}',
-            TaskListController::DETAIL_TEMPLATE => '{{ row.uuid }}|{{ selfQuery|raw }}|{% for e in entries %}{{ e.kind }}{% endfor %}|{{ tomorrow }}',
+            TaskListController::DETAIL_TEMPLATE => '{{ row.uuid }}|{{ selfQuery|raw }}|{% for e in entries %}{{ e.kind }}{% endfor %}|{{ tomorrow }}'
+                . '|{{ flag is null ? "" : flag.flagTitle ~ ":" ~ flag.answerTitle }}|{{ flagHidden ? "hidden" : "" }}',
             TaskListController::QUEUES_TEMPLATE => '{% for s in sources %}{{ s.kind.value }}={{ s.enabled ? "on" : "off" }},{% endfor %}'
                 . '{% for s in setups %}{{ s.queue }}:{{ s.members|join(",") }}:{{ s.escalateAfterHours }}:{{ s.escalateTo }}{% endfor %}|{{ notice }}',
         ]));
@@ -127,7 +130,7 @@ final class TaskListControllerTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, new NullLogger(), $this->settingsLock, $enabled);
+        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, new NullLogger(), $this->settingsLock, $enabled, $flagAccess);
     }
 
     private static function task(?int $patientId = 3, int $version = 1): TaskSummary
@@ -395,6 +398,39 @@ final class TaskListControllerTest extends TestCase
         self::assertSame('invalid', $this->controller()->change(new InputBag(['action' => 'schedule', 'uuid' => self::TASK, 'version' => '2', 'priority' => 'routine', 'due' => '0999-12-31']), $this->me));
     }
 
+    /**
+     * A flag task's panel reads its flag now: shown to one who may see the flag, and to one who may
+     * not (the flag limited to some users since), only that it is limited.
+     */
+    #[Test]
+    public function aFlagTasksPanelShowsTheFlagOnlyToWhoMaySeeIt(): void
+    {
+        $task = new TaskSummary(
+            self::TASK, 'Follow up on a patient flag', null, TaskStatus::Requested, TaskPriority::Routine, null, 3, null, null,
+            null, null, null, null, null, null, null, null, null, null, 1, source: 'core/flag:31',
+        );
+        $this->list->method('task')->willReturn($task);
+        $this->sources->method('flagForTask')->with('core/flag:31')
+            ->willReturn(new TaskFlagDetails('Interpreter needed', 'Yes', 'Book an interpreter', 'patients|sensitive'));
+        $allowed = new class implements FlagAccess {
+            public function canSee(string $acoSpec): bool
+            {
+                return true;
+            }
+        };
+        $refused = new class implements FlagAccess {
+            public function canSee(string $acoSpec): bool
+            {
+                return $acoSpec === '';
+            }
+        };
+        $request = Request::create('/interface/main/tasks/tasks.php?view=detail&peek=1&uuid=' . self::TASK);
+
+        self::assertStringEndsWith('|Interpreter needed:Yes|', (string)$this->controller(flagAccess: $allowed)->dispatchAction($request)->getContent());
+        self::assertStringEndsWith('||hidden', (string)$this->controller(flagAccess: $refused)->dispatchAction($request)->getContent());
+        self::assertStringEndsWith('||hidden', (string)$this->controller()->dispatchAction($request)->getContent(), 'no flag access given: hidden');
+    }
+
     /** A panel the list reloads on its own (peek) is shown without marking the task seen. */
     #[Test]
     public function aPanelTheListReloadsOnItsOwnIsNotSeen(): void
@@ -489,7 +525,7 @@ final class TaskListControllerTest extends TestCase
         $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1, 2)->willReturn(true);
 
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?scope=all&q=mri&view=detail&uuid=' . self::TASK));
-        self::assertSame(self::TASK . '|scope=all&q=mri|created|2026-12-07', $shown->getContent());
+        self::assertSame(self::TASK . '|scope=all&q=mri|created|2026-12-07||', $shown->getContent());
 
         $hidden = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))
             ->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=detail&uuid=' . self::TASK));

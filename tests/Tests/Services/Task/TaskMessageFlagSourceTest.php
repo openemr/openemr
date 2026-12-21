@@ -22,6 +22,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\TaskService;
 use OpenEMR\Task\TaskAutoReason;
 use OpenEMR\Task\TaskFlagAnswerChoice;
+use OpenEMR\Task\TaskFlagDetails;
 use OpenEMR\Task\TaskRepository;
 use OpenEMR\Task\TaskSourceKind;
 use OpenEMR\Task\TaskSourceRecord;
@@ -35,6 +36,9 @@ use PHPUnit\Framework\TestCase;
 final class TaskMessageFlagSourceTest extends TestCase
 {
     private const PORTAL_USER = 'task-source-test-portal';
+
+    /** A staff member who has left: an inactive user. */
+    private const LEFT_USER = 'task-test-left';
 
     private FixtureManager $fixtures;
 
@@ -85,6 +89,8 @@ final class TaskMessageFlagSourceTest extends TestCase
             'INSERT INTO patient_access_onsite (pid, portal_username, portal_login_username) VALUES (?, ?, ?)',
             [$this->pid, self::PORTAL_USER, self::PORTAL_USER]
         );
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE username = ?', [self::LEFT_USER]);
+        QueryUtils::sqlStatementThrowException('INSERT INTO users (username, active, authorized) VALUES (?, 0, 0)', [self::LEFT_USER]);
         $this->sources = new TaskSourceRepository(new TaskRepository());
     }
 
@@ -110,6 +116,7 @@ final class TaskMessageFlagSourceTest extends TestCase
             QueryUtils::sqlStatementThrowException('DELETE FROM patient_flag_definition WHERE id = ?', [$definition]);
         }
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_access_onsite WHERE portal_username = ?', [self::PORTAL_USER]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE username = ?', [self::LEFT_USER]);
         foreach ($this->savedAnswers as $optionId) {
             QueryUtils::sqlStatementThrowException('INSERT IGNORE INTO task_flag_answer (option_id) VALUES (?)', [$optionId]);
         }
@@ -206,9 +213,10 @@ final class TaskMessageFlagSourceTest extends TestCase
     }
 
     /**
-     * A message a patient sends is found for the staff member's own copy only, for that person;
-     * the patient's copy and a staff member's message to the patient are not. Read, its task
-     * closes as handled; deleted, as deleted.
+     * A message a patient sends is found for the staff member's own copy only, for that person, or
+     * for the queue when they have left; the patient's copy, a staff member's message to the patient
+     * and a message to someone who was never a user are not. Its task doesn't copy the subject.
+     * Read, its task closes as handled; deleted, as deleted.
      */
     #[Test]
     public function aPatientsPortalMessageIsFoundForTheStaffMemberAndClosesOnceReadOrDeleted(): void
@@ -217,22 +225,24 @@ final class TaskMessageFlagSourceTest extends TestCase
         $this->mail(self::PORTAL_USER, self::PORTAL_USER, 'admin');
         $toStaff = $this->mail('admin', self::PORTAL_USER, 'admin');
         $this->mail('admin', 'admin', self::PORTAL_USER, 'Your results');
-        $toNoOne = $this->mail('nobody-here', self::PORTAL_USER, 'nobody-here', '');
+        $toLeft = $this->mail(self::LEFT_USER, self::PORTAL_USER, self::LEFT_USER, '');
+        $this->mail('nobody-here', self::PORTAL_USER, 'nobody-here');
+        $key = static fn(int $id): string => TaskSourceKind::PORTAL_MESSAGE_PREFIX . $id;
 
         $found = $this->found(TaskSourceKind::PortalMessage);
-        self::assertSame(['portal-message:' . $toStaff, 'portal-message:' . $toNoOne], array_keys($found));
-        $record = $found['portal-message:' . $toStaff];
+        self::assertSame([$key($toStaff), $key($toLeft)], array_keys($found), 'not to someone who was never a user');
+        $record = $found[$key($toStaff)];
         self::assertSame([$this->pid, $this->adminId, $toStaff], [$record->patientId, $record->ownerUserId, $record->id]);
-        self::assertStringEndsWith(': Refill question', $record->description);
-        self::assertNull($found['portal-message:' . $toNoOne]->ownerUserId, 'to someone who is not a user: the queue');
+        self::assertSame('Answer the portal message', $record->description, 'the subject stays in the mailbox');
+        self::assertNull($found[$key($toLeft)]->ownerUserId, 'to a staff member who left: the queue');
 
-        $read = $this->taskFor('portal-message:' . $toStaff);
-        $deleted = $this->taskFor('portal-message:' . $toNoOne);
+        $read = $this->taskFor($key($toStaff));
+        $deleted = $this->taskFor($key($toLeft));
         self::assertSame([], $this->found(TaskSourceKind::PortalMessage), 'found once');
         self::assertSame([], $this->ended(TaskSourceKind::PortalMessage), 'still New');
 
         QueryUtils::sqlStatementThrowException("UPDATE onsite_mail SET message_status = 'Read' WHERE id = ?", [$toStaff]);
-        QueryUtils::sqlStatementThrowException('UPDATE onsite_mail SET deleted = 1 WHERE id = ?', [$toNoOne]);
+        QueryUtils::sqlStatementThrowException('UPDATE onsite_mail SET deleted = 1 WHERE id = ?', [$toLeft]);
         self::assertEquals([
             $read => [TaskStatus::Completed, TaskAutoReason::MessageHandled],
             $deleted => [TaskStatus::Cancelled, TaskAutoReason::MessageDeleted],
@@ -260,13 +270,14 @@ final class TaskMessageFlagSourceTest extends TestCase
 
         $found = $this->found(TaskSourceKind::PortalMessage);
 
-        self::assertSame(['portal-message:' . $toStaff], array_keys($found));
-        self::assertNull($found['portal-message:' . $toStaff]->patientId);
+        self::assertSame([TaskSourceKind::PORTAL_MESSAGE_PREFIX . $toStaff], array_keys($found));
+        self::assertNull($found[TaskSourceKind::PORTAL_MESSAGE_PREFIX . $toStaff]->patientId);
     }
 
     /**
-     * An answer ticked to open a task is found once, with what to do; set again while its task is
-     * open, it isn't found again; changed to another answer, its task closes. A flag limited to
+     * An answer ticked to open a task is found once; the task names no flag, which is read when the
+     * task is opened, with its ACO. Set again while its task is open, it isn't found again; changed
+     * to another answer, its task closes, unless answered back before the close. A flag limited to
      * some users is never offered or found.
      */
     #[Test]
@@ -286,11 +297,21 @@ final class TaskMessageFlagSourceTest extends TestCase
         $this->answer($restricted, $restrictedYes);
         $first = $this->answer($definition, $yes);
         $found = $this->found(TaskSourceKind::PatientFlag);
-        self::assertSame(['flag:' . $first], array_keys($found), 'the restricted flag opens nothing');
-        self::assertSame('Interpreter needed (test): Yes. Book an interpreter for each visit', $found['flag:' . $first]->description);
-        self::assertSame($found['flag:' . $first]->key, $this->sources->flagAnswerRecord($this->pid, $definition)?->key, 'the same task when told of the change');
+        $key = TaskSourceKind::FLAG_PREFIX . $first;
+        self::assertSame([$key], array_keys($found), 'the restricted flag opens nothing');
+        self::assertSame('Follow up on a patient flag', $found[$key]->description, 'the flag is not copied into the task');
+        self::assertSame($key, $this->sources->flagAnswerRecord($this->pid, $definition)?->key, 'the same task when told of the change');
+        self::assertEquals(
+            new TaskFlagDetails('Interpreter needed (test)', 'Yes', 'Book an interpreter for each visit', ''),
+            $this->sources->flagForTask($key)
+        );
+        QueryUtils::sqlStatementThrowException('UPDATE patient_flag_definition SET aco_spec = ? WHERE id = ?', ['patients|sensitivities', $definition]);
+        self::assertSame('patients|sensitivities', $this->sources->flagForTask($key)?->acoSpec, 'limited since: its ACO now, for the panel to check');
+        QueryUtils::sqlStatementThrowException("UPDATE patient_flag_definition SET aco_spec = '' WHERE id = ?", [$definition]);
+        self::assertNull($this->sources->flagForTask('core/flag:0'));
+        self::assertNull($this->sources->flagForTask('lab:12'), 'not a flag task');
 
-        $task = $this->taskFor('flag:' . $first);
+        $task = $this->taskFor($key);
         $this->answer($definition, $yes);
         self::assertSame([], $this->found(TaskSourceKind::PatientFlag), 'set again while its task is open');
         self::assertNull($this->sources->flagAnswerRecord($this->pid, $definition));
@@ -299,11 +320,16 @@ final class TaskMessageFlagSourceTest extends TestCase
         $this->answer($definition, $no);
         self::assertSame([], $this->found(TaskSourceKind::PatientFlag), 'No is not ticked');
         self::assertEquals([$task => [TaskStatus::Cancelled, TaskAutoReason::FlagChanged]], $this->ended(TaskSourceKind::PatientFlag));
+        self::assertTrue($this->sources->isStillResolved(TaskSourceKind::PatientFlag, $task));
+
+        $this->answer($definition, $yes);
+        self::assertFalse($this->sources->isStillResolved(TaskSourceKind::PatientFlag, $task), 'answered back before the close: it stays open');
     }
 
     /**
      * An answer lapsing within the days ahead is found to renew, keyed by its lapse date; set again
-     * to a later date, its task closes as renewed, and once cleared, as changed.
+     * to a later date, its task closes as renewed, and answered with no lapse date or cleared, as
+     * changed.
      */
     #[Test]
     public function anAnswerAboutToLapseIsFoundForRenewalAndClosesOnceSetAgain(): void
@@ -312,15 +338,16 @@ final class TaskMessageFlagSourceTest extends TestCase
         $this->answer($definition, $yes, date('Y-m-d 12:00:00', strtotime('+5 days')));
         $flagId = QueryUtils::fetchSingleValue('SELECT id FROM patient_flag WHERE pid = ? AND flag_definition_id = ?', 'id', [$this->pid, $definition]);
         self::assertIsNumeric($flagId);
-        $key = 'flag-renew:' . $flagId . ':' . date('Ymd120000', strtotime('+5 days'));
+        $key = TaskSourceKind::FLAG_RENEW_PREFIX . $flagId . ':' . date('Ymd120000', strtotime('+5 days'));
 
         $renewals = static fn(int $days, TaskSourceRepository $sources): array => array_map(
             static fn(TaskSourceRecord $r): string => $r->key,
-            array_values(array_filter($sources->flagRenewals($days, 1000), static fn(TaskSourceRecord $r): bool => str_starts_with($r->key, 'flag-renew:' . $flagId . ':')))
+            array_values(array_filter($sources->flagRenewals($days, 1000), static fn(TaskSourceRecord $r): bool => str_starts_with($r->key, TaskSourceKind::FLAG_RENEW_PREFIX . $flagId . ':')))
         );
         self::assertSame([], $renewals(3, $this->sources), 'not within 3 days');
         self::assertSame([$key], $renewals(14, $this->sources));
-        self::assertSame('Consent on file (test): Yes', substr($this->sources->flagRenewals(14, 1000)[0]->description, -strlen('Consent on file (test): Yes')));
+        self::assertSame('Renew a patient flag', $this->sources->flagRenewals(14, 1000)[0]->description);
+        self::assertSame(date('Y-m-d 12:00:00', strtotime('+5 days')), $this->sources->flagForTask($key)?->expiresAt?->format('Y-m-d H:i:s'));
 
         $renew = $this->taskFor($key);
         self::assertSame([], $renewals(14, $this->sources), 'found once');
@@ -331,6 +358,8 @@ final class TaskMessageFlagSourceTest extends TestCase
 
         QueryUtils::sqlStatementThrowException('UPDATE patient_flag SET expires_at = ? WHERE id = ?', [date('Y-m-d 12:00:00', strtotime('+5 days')), $flagId]);
         self::assertSame([], $this->ended(TaskSourceKind::PatientFlag), 'back on its date');
+        QueryUtils::sqlStatementThrowException('UPDATE patient_flag SET expires_at = NULL WHERE id = ?', [$flagId]);
+        self::assertEquals([$renew => [TaskStatus::Cancelled, TaskAutoReason::FlagChanged]], $this->ended(TaskSourceKind::PatientFlag), 'no lapse date: not renewed');
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_flag WHERE id = ?', [$flagId]);
         self::assertEquals([$renew => [TaskStatus::Cancelled, TaskAutoReason::FlagChanged]], $this->ended(TaskSourceKind::PatientFlag));
     }

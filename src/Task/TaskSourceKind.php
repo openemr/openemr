@@ -32,6 +32,15 @@ enum TaskSourceKind: string
     case PatientFlag = 'patient-flag';
 
     /**
+     * Keys of the sources added with portal messages and patient flags start with core/, which a
+     * module's key (TaskAutomation::MODULE_KEY: letters, digits, _ . - before the colon) can't, so no
+     * task a module opened before the upgrade falls under them.
+     */
+    public const PORTAL_MESSAGE_PREFIX = 'core/portal-message:';
+    public const FLAG_PREFIX = 'core/flag:';
+    public const FLAG_RENEW_PREFIX = 'core/flag-renew:';
+
+    /**
      * The task.source prefixes its tasks use. A patient's request is keyed by where staff review
      * it: an app's write on the Patient App Submissions page, anything else on the portal dashboard.
      *
@@ -42,8 +51,8 @@ enum TaskSourceKind: string
         return match ($this) {
             self::Result => ['result:'],
             self::PatientRequest => ['app-request:', 'portal-request:'],
-            self::PortalMessage => ['portal-message:'],
-            self::PatientFlag => ['flag:', 'flag-renew:'],
+            self::PortalMessage => [self::PORTAL_MESSAGE_PREFIX],
+            self::PatientFlag => [self::FLAG_PREFIX, self::FLAG_RENEW_PREFIX],
         };
     }
 

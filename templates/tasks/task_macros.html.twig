@@ -160,8 +160,19 @@
  # The panel under a task: its history, a note, and for the tasks staff work, a hold or cancellation
  # with its reason, reassignment and rescheduling. access (TaskAccess) says which the user may do.
  #}
-{% macro detail(row, selfQuery, csrfToken, owners, queues, today, access, tomorrow, entries) %}
+{% macro detail(row, selfQuery, csrfToken, owners, queues, today, access, tomorrow, entries, flag, flagHidden) %}
 <div class="row">
+    {# A flag task's flag, read now rather than copied into the task, and only for those who may see the flag. #}
+    {% if flag is not null %}
+    <div class="col-12 mb-2" data-task-flag>
+        <h6>{{ 'Patient flag'|xlt }}</h6>
+        <p class="mb-0"><strong>{{ flag.flagTitle|text }}</strong>{% if flag.answerTitle != '' %}: {{ flag.answerTitle|text }}{% endif %}</p>
+        {% if flag.actionText != '' %}<p class="mb-0">{{ flag.actionText|nl2br }}</p>{% endif %}
+        {% if flag.expiresAt is not null %}<p class="mb-0 small text-muted">{{ 'Lapses'|xlt }} {{ flag.expiresAt|date('Y-m-d')|shortDate|text }}</p>{% endif %}
+    </div>
+    {% elseif flagHidden %}
+    <div class="col-12 mb-2 small text-muted" data-task-flag>{{ 'The patient flag this task is about is limited to some users.'|xlt }}</div>
+    {% endif %}
     <div class="col-lg-6 mb-2">
         <h6>{{ 'History'|xlt }}</h6>
         <div data-task-history-body="{{ row.uuid|attr }}">{{ include('tasks/task_history.html.twig', {'entries': entries}) }}</div>
