@@ -1,6 +1,7 @@
 <?php
 
-/* sql_upgrade.php
+/**
+ * sql_upgrade.php
  *
  * This may be run after an upgraded OpenEMR has been installed.
  * It's purpose is to upgrade the MySQL OpenEMR database as needed
@@ -9,8 +10,10 @@
  * @package OpenEMR
  * @author Rod Roark <rod@sunsetsystems.com>
  * @author Brady Miller <brady.g.miller@gmail.com>
+ * @author Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2008-2010 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2011-2021 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @link https://github.com/openemr/openemr/tree/master
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -28,17 +31,25 @@ if ($isCli) {
     // need this for output to be readable when running as command line
     $GLOBALS['force_simple_sql_upgrade'] = true;
 
-    // Set HTTP_HOST for CLI mode so globals.php can determine the site
-    // @phpstan-ignore openemr.forbiddenRequestGlobals (Required for write)
-    $_SERVER['HTTP_HOST'] = 'default';
-
-    // Parse --from=VERSION argument for CLI upgrades
+    // Parse --from=VERSION and --site=NAME arguments for CLI upgrades
+    $cliSite = 'default';
     foreach ($argv ?? [] as $arg) {
         if (str_starts_with($arg, '--from=')) {
-            $cliFromVersion = substr($arg, 7);
-            break;
+            $cliFromVersion ??= substr($arg, 7);
+        } elseif (str_starts_with($arg, '--site=')) {
+            $cliSite = substr($arg, 7);
         }
     }
+    // globals.php falls back to the default site for a name it can't find,
+    // so stop here rather than upgrade another site's database.
+    if ($cliSite !== basename($cliSite) || str_starts_with($cliSite, '.') || !is_file(__DIR__ . '/sites/' . $cliSite . '/sqlconf.php')) {
+        fwrite(STDERR, 'No site named ' . $cliSite . PHP_EOL);
+        exit(1);
+    }
+
+    // Set HTTP_HOST for CLI mode so globals.php can determine the site
+    // @phpstan-ignore openemr.forbiddenRequestGlobals (Required for write)
+    $_SERVER['HTTP_HOST'] = $cliSite;
 }
 
 // Checks if the server's PHP version is compatible with OpenEMR:
@@ -74,15 +85,25 @@ $skipAuditLog = true; // disable audit logging during upgrades
 
 require_once('interface/globals.php');
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\DuplicateAclMerger;
+use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Gacl\GaclApi;
+use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
+use OpenEMR\Services\Utils\SqlUpgradeStartVersion;
+use OpenEMR\Services\Utils\UpgradeLock;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\Console\Output\ConsoleOutput;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -145,7 +166,7 @@ if (count($result2 ?? []) == 1) {
     $defaultLangName = $result2[0]["lang_description"];
     $direction = (int)$result2[0]["lang_is_rtl"] === 1 ? 'rtl' : 'ltr';
 } else {
-    //default to english if any problems
+    // default to english if any problems
     $defaultLangID = 1;
     $defaultLangName = "English";
 }
@@ -154,7 +175,74 @@ SessionUtil::setSession([
     'language_choice' => $defaultLangID,
     'language_direction' => $direction ?? '',
 ]);
+
+$versionService = new VersionService();
+try {
+    $installedVersion = $versionService->fetch();
+} catch (\RuntimeException) {
+    // Databases older than 4.1.2 lack the v_acl and v_realpatch columns.
+    $installedVersion = null;
+}
+$pendingUpgrades = $installedVersion === null
+    ? new PendingUpgrades(database: true, acl: true, patch: true)
+    : PendingUpgrades::compare($versionService->getSoftwareVersion(), $installedVersion);
+// 8.4.x records the current access-control version without merging its
+// duplicate Clinicians 'write' ACLs, so those duplicates are pending work too.
+$aclMerger = new DuplicateAclMerger(new GaclApi());
+$aclRepairPending = $aclMerger->pending('Clinicians', 'write') !== [];
+if (!$isCli && !$pendingUpgrades->any() && !$aclRepairPending) {
+    (new Response(ServiceContainer::getTwig()->render(
+        'core/upgrade-not-needed.html.twig',
+        ['siteId' => $session->get('site_id')],
+    )))->send();
+    return;
+}
+
+// The command line takes --from=VERSION. A browser upgrade starts at one of
+// the versions chosen from the database's record, so a form post can't replay
+// or skip files.
+$webStartVersions = SqlUpgradeStartVersion::choices(array_keys($versions), $initialDbHumanVersion);
+$upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion());
+$signInResponse = $upgradePage->respond(CurrentRequest::get(), $session, 'sql_upgrade.php', $webStartVersions[0] ?? $initialDbHumanVersion);
+if ($signInResponse instanceof Response) {
+    $signInResponse->send();
+    return;
+}
+$postedForm = CurrentRequest::get()->request;
+$postedStartVersion = $postedForm->getString('form_old_version');
+$offeredPostedVersion = in_array($postedStartVersion, $webStartVersions, true) ? $postedStartVersion : null;
+// Check the form's token before setupCsrfKey replaces the key that signed it.
+$csrfKey = $session->get('csrf_private_key');
+$formSubmitted = $postedForm->getString('form_submit') !== '';
+$formAccepted = $formSubmitted
+    && is_string($csrfKey) && $csrfKey !== ''
+    && CsrfUtils::verifyCsrfToken($postedForm->getString('csrf_token_form'), $session, 'sqlupgrade');
+$requestedStartVersion = $formAccepted ? $offeredPostedVersion : null;
+// A retry, or a form returned for a stale token, keeps the start version the
+// operator chose.
+$selectedStartVersion = $offeredPostedVersion ?? $webStartVersions[0] ?? null;
+
 CsrfUtils::setupCsrfKey($session);
+$csrfToken = CsrfUtils::collectCsrfToken($session, 'sqlupgrade');
+
+$form_old_version = $cliFromVersion ?? $requestedStartVersion;
+// Run one upgrade at a time for the site, so a second tab, a retry, or the
+// command line can't replay files the first run is still applying. While
+// another run holds the lock, the signed-in administrator sees that instead
+// of the form.
+$upgradeLock = UpgradeLock::forSiteDatabase();
+$upgradeBusy = $form_old_version !== null
+    ? !$upgradeLock->acquire($isCli ? 'sql_upgrade.php command line' : 'sql_upgrade.php')
+    : !$isCli && $upgradeLock->heldByAnotherRun();
+if ($upgradeBusy) {
+    if ($isCli) {
+        (new ConsoleOutput())->getErrorOutput()->writeln(UpgradeSignInPage::BUSY_ON_COMMAND_LINE);
+        exit(1);
+    }
+    $upgradePage->busy()->send();
+    return;
+}
+register_shutdown_function($upgradeLock->release(...));
 
 $sqlUpgradeService = new SQLUpgradeService();
 
@@ -194,6 +282,7 @@ header('Content-type: text/html; charset=utf-8');
         const VERSION_CHECK_INTERVAL_MS = 15000;
         const INITIAL_VERSION = <?php echo json_encode($initialDbHumanVersion); ?>;
         const TARGET_VERSION = <?php echo json_encode($targetHumanVersion); ?>;
+        <?php echo 'const CSRF_TOKEN = ' . js_escape($csrfToken) . ';' . PHP_EOL; ?>
         // recursive long polling where ending is based
         // on global doPoll true or false.
         // added a forcePollOff parameter to avoid polling from staying on indefinitely when updating from patch.sql
@@ -210,7 +299,7 @@ header('Content-type: text/html; charset=utf-8');
             // start polling
             let url = "library/ajax/sql_server_status.php?poll=" + encodeURIComponent(currentVersion);
             let data = new FormData;
-            data.append("csrf_token_form", <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'sqlupgrade')); ?>);
+            data.append("csrf_token_form", CSRF_TOKEN);
             data.append("poll", currentVersion);
 
             let response = await fetch(url, {
@@ -289,7 +378,7 @@ header('Content-type: text/html; charset=utf-8');
                 }
                 try {
                     let data = new FormData;
-                    data.append("csrf_token_form", <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'sqlupgrade')); ?>);
+                    data.append("csrf_token_form", CSRF_TOKEN);
                     let resp = await fetch('library/ajax/sql_upgrade_version_check.php', {
                         method: 'post',
                         body: data
@@ -430,27 +519,14 @@ header('Content-type: text/html; charset=utf-8');
         </div>
         <div class="col-md-10 mx-auto">
             <form class="form-inline col-sm-6 mx-auto" method='post' action='sql_upgrade.php'>
+                <?php echo '<input type="hidden" name="csrf_token_form" value="' . attr($csrfToken) . '" />' . PHP_EOL; ?>
                 <div class="form-group mb-1">
                     <label><?php echo xlt("Please select the prior release you are converting from"); ?>:</label>
                     <select class='mx-3 form-control' name='form_old_version' onchange="setWarnings(this)">
                         <?php
-                        // Selection priority (highest first):
-                        //   1. POSTed value (page re-render after form submit)
-                        //   2. Current DB version (best guess for where the user is)
-                        //   3. Most recent version in the list (historical fallback)
-                        $defaultSelection = $_POST['form_old_version'] ?? '';
-                        if ($defaultSelection === '' && isset($versions[$initialDbHumanVersion])) {
-                            $defaultSelection = $initialDbHumanVersion;
-                        }
-                        if ($defaultSelection === '') {
-                            $defaultSelection = array_key_last($versions);
-                        }
-                        foreach ($versions as $version => $filename) {
-                            echo " <option value='$version'";
-                            if ($version === $defaultSelection) {
-                                echo " selected";
-                            }
-                            echo ">$version</option>\n";
+                        // Offer only the versions the upgrade may start from.
+                        foreach ($webStartVersions as $startVersion) {
+                            echo '<option value="' . attr($startVersion) . '"' . ($startVersion === $selectedStartVersion ? ' selected' : '') . '>' . text($startVersion) . '</option>' . PHP_EOL;
                         }
                         ?>
                     </select>
@@ -490,11 +566,10 @@ header('Content-type: text/html; charset=utf-8');
         </div>
         <div id='processDetails' class='card card-body pb-2 h-50 overflow-auto collapse show'>
             <div class='col-md bg-light text-dark'>
-                <?php if (!empty($_POST['form_submit']) || $cliFromVersion !== null) {
-                    $form_old_version = $cliFromVersion ?? ($_POST['form_old_version'] ?? '');
-
+                <?php
+                if ($form_old_version !== null) {
                     foreach ($versions as $version => $filename) {
-                        if (strcmp($version, (string) $form_old_version) < 0) {
+                        if (strcmp($version, $form_old_version) < 0) {
                             continue;
                         }
                         // set polling version and start
@@ -529,7 +604,7 @@ header('Content-type: text/html; charset=utf-8');
                     $sqlUpgradeService->flush_echo("<script>processProgress = 100;doPoll = 0;</script>");
 
                     echo "<p class='text-success'>" . xlt("Updating global configuration defaults") . "..." . "</p><br />\n";
-                    $skipGlobalEvent = true; //use in globals.inc.php script to skip event stuff
+                    $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
                     require_once("library/globals.inc.php");
                     foreach ($GLOBALS_METADATA as $grpname => $grparr) {
                         foreach ($grparr as $fldid => $fldarr) {
@@ -544,33 +619,44 @@ header('Content-type: text/html; charset=utf-8');
                         }
                     }
 
-                    echo "<p class='text-success'>" . xlt("Updating Access Controls") . "..." . "</p><br />\n";
-                    require("acl_upgrade.php");
-                    echo "<br />\n";
-
-                    $versionService = new VersionService();
-                    $currentVersion = $versionService->fetch();
-                    $desiredVersion = $currentVersion;
-                    $desiredVersion['v_database'] = $v_database;
-                    $desiredVersion['v_tag'] = $v_tag;
-                    $desiredVersion['v_realpatch'] = $v_realpatch;
-                    $desiredVersion['v_patch'] = $v_patch;
-                    $desiredVersion['v_minor'] = $v_minor;
-                    $desiredVersion['v_major'] = $v_major;
-
-                    $canRealPatchBeApplied = $versionService->canRealPatchBeApplied($desiredVersion);
-                    $line = "Updating version indicators";
-
-                    if ($canRealPatchBeApplied) {
-                        $line = $line . ". " . xlt("Patch was also installed, updating version patch indicator");
+                    if ($pendingUpgrades->acl || $aclRepairPending) {
+                        echo '<p class="text-success">' . xlt('Updating Access Controls') . '...</p><br />' . PHP_EOL;
+                        require('acl_upgrade.php');
+                        echo '<br />' . PHP_EOL;
                     }
 
-                    echo "<p class='text-success'>" . $line . "...</p><br />\n";
-                    $versionService->update($desiredVersion);
+                    $failureCount = $sqlUpgradeService->getFailureCount();
+                    $recordedVersion = $versionService->fetch();
+                    // acl_upgrade.php leaves the access-control version behind when
+                    // its work is unfinished, but it can't when 8.4.x already
+                    // recorded the current version, so check the duplicates too.
+                    $aclStillBehind = PendingUpgrades::compare($versionService->getSoftwareVersion(), $recordedVersion)->acl
+                        || $aclMerger->pending('Clinicians', 'write') !== [];
+                    if ($failureCount > 0) {
+                        // Leave the version behind so the upgrade can run again
+                        // once the failed statements are fixed.
+                        $outcome = '<p class="text-danger">' . xlt('Statements that failed') . ': ' . text((string) $failureCount) . '. '
+                            . xlt('The database version was not updated. Fix the errors shown above, then run the upgrade again.') . '</p>';
+                    } else {
+                        $desiredVersion = $versionService->getSoftwareVersion()->upgradedRow($recordedVersion['v_acl']);
+                        $line = $versionService->canRealPatchBeApplied($desiredVersion)
+                            ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
+                            : 'Updating version indicators';
 
-                    echo "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>\n";
-                    echo "</div></body></html>\n";
-                    exit();
+                        echo "<p class='text-success'>" . $line . "...</p><br />\n";
+                        $versionService->update($desiredVersion);
+
+                        $outcome = $aclStillBehind
+                            ? '<p class="text-danger">' . xlt('The database upgrade finished, but the access controls are still behind. Fix the errors shown above, then run the upgrade again.') . '</p>'
+                            : "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>";
+                    }
+
+                    echo $outcome . PHP_EOL . '</div></body></html>' . PHP_EOL;
+                    $upgradeLock->release();
+                    exit($isCli && ($failureCount > 0 || $aclStillBehind) ? 1 : 0);
+                }
+                if ($formSubmitted && !$formAccepted) {
+                    echo '<p class="text-danger">' . xlt('The upgrade did not start because the form had expired. Submit it again.') . '</p>' . PHP_EOL;
                 }
                 ?>
             </div>

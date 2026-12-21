@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\Common\Database;
 use OpenEMR\Common\Database\QueryPagination;
 use PHPUnit\Framework\TestCase;
 
-class QueryPaginationTest extends TestCase
+final class QueryPaginationTest extends TestCase
 {
     public function testDefaultConstructorValues(): void
     {

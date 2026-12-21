@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests for ForbiddenFunctionsRule (the `mail` entry).
+ * Tests for ForbiddenFunctionsRule (the `mail` and `preg_*` entries).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\ForbiddenFunctionsRule;
-use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -23,7 +22,7 @@ use PHPStan\Testing\RuleTestCase;
  */
 final class ForbiddenFunctionsRuleTest extends RuleTestCase
 {
-    protected function getRule(): Rule
+    protected function getRule(): ForbiddenFunctionsRule
     {
         return new ForbiddenFunctionsRule();
     }
@@ -37,6 +36,31 @@ final class ForbiddenFunctionsRuleTest extends RuleTestCase
                     'Use MyMailer instead of mail(), so sends respect the configured EMAIL_METHOD/SMTP settings.',
                     25,
                     'See library/classes/postmaster.php; $mail = new MyMailer(); $mail->addAddress(...); $mail->send();',
+                ],
+            ],
+        );
+    }
+
+    public function testFlagsPregFunctionsAndLeavesPregClassAlone(): void
+    {
+        $tip = 'Preg methods throw Composer\Pcre\PcreException on error. Preg::isMatch() returns a bool, and Preg::match() always sets PREG_UNMATCHED_AS_NULL.';
+        $this->analyse(
+            [__DIR__ . '/data/forbidden_functions_preg_usage.php'],
+            [
+                [
+                    'Use Composer\Pcre\Preg::split() instead of preg_split(), which signals errors by returning false or null.',
+                    30,
+                    $tip,
+                ],
+                [
+                    'Use Composer\Pcre\Preg::replace() instead of preg_replace(), which signals errors by returning false or null.',
+                    31,
+                    $tip,
+                ],
+                [
+                    'Use Composer\Pcre\Preg::match() instead of preg_match(), which signals errors by returning false or null.',
+                    32,
+                    $tip,
                 ],
             ],
         );

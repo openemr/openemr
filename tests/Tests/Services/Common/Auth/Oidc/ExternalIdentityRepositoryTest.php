@@ -88,7 +88,7 @@ final class ExternalIdentityRepositoryTest extends TestCase
         $repository = new JWTRepository();
 
         self::assertTrue($repository->saveJwtHistory('oidc-identity-test-jti', $issuer, time() + 3600));
-        self::assertCount(1, $repository->getClientJwtGrantHistory($issuer, 'oidc-identity-test-jti'));
+        self::assertTrue($repository->hasClientUsedJti($issuer, 'oidc-identity-test-jti'));
     }
 
     private static function link(int $userId, string $issuer, string $externalId, ?string $email = null): void

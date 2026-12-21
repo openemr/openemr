@@ -27,9 +27,6 @@ use OpenEMR\Services\PatientReview\ReviewQueueFactory;
  *
  * */
 
-/**
- * @return array
- */
 function GetServiceOtherCounts(): array
 {
     $counts['faxCnt'] = $counts['smsCnt'] = 0;
@@ -90,8 +87,6 @@ function GetPortalAlertCounts(): array
 }
 
 /**
- * RemindersArray function
- *
  * @param int      $today  Unix timestamp for the start of today.
  * @param int|null $userID Defaults to the authenticated user when null.
  * @return array<int, array<string, mixed>> reminders for specified user
@@ -199,7 +194,6 @@ function GetDueReminderCount(int $days_to_show, int $today, ?int $userID = null)
 // @ returns int with number of unprocessed reminders for specified user, defaults to current user if none specified
 // ------------------------------------------------
 /**
- * @param $userID
  * @return mixed
  */
 function GetAllReminderCount($userID = false)
@@ -232,11 +226,6 @@ function GetAllReminderCount($userID = false)
 // @ getRemindersHTML(array $reminders)
 // @ returns HTML as a string, for printing
 // ------------------------------------------------
-/**
- * @param $today
- * @param $reminders
- * @return string
- */
 function getRemindersHTML($today, $reminders = []): string
 {
     global $hasAlerts;
@@ -252,7 +241,7 @@ function getRemindersHTML($today, $reminders = []): string
 // --------- check if reminder is  overdue
         if (strtotime((string) $r['dueDate']) < $today) {
             $warning = '<i class=\'fa fa-exclamation-triangle fa-lg text-danger\' aria-hidden=\'true\'></i> ' . xlt('OVERDUE');
-            //$class = 'bold alert dr';
+            // $class = 'bold alert dr';
             $class = '';
         } elseif (strtotime((string) $r['dueDate']) == $today) {
             // --------- check if reminder is due
@@ -292,11 +281,6 @@ function getRemindersHTML($today, $reminders = []): string
 // @ setReminderAsProccessed(int $rID)
 // @ marks reminder as processed
 // ------------------------------------------------
-/**
- * @param $rID
- * @param $userID
- * @return void
- */
 function setReminderAsProcessed($rID, $userID = false): void
 {
     if (!$userID) {
@@ -327,11 +311,6 @@ function setReminderAsProcessed($rID, $userID = false): void
 // @ getReminderById(int $mID)
 // @ returns an array with message details for forwarding
 // ------------------------------------------------
-/**
- * @param $mID
- * @param $userID
- * @return bool|array
- */
 function getReminderById($mID, $userID = false): bool|array
 {
     if (!$userID) {
@@ -366,15 +345,6 @@ function getReminderById($mID, $userID = false): bool|array
 //                   )
 // @ returns an array with message details for forwarding
 // ------------------------------------------------
-/**
- * @param $sendTo
- * @param $fromID
- * @param $message
- * @param $dueDate
- * @param $patID
- * @param $priority
- * @return bool
- */
 function sendReminder($sendTo, $fromID, $message, $dueDate, $patID, $priority): bool
 {
     if (
@@ -432,16 +402,12 @@ function sendReminder($sendTo, $fromID, $message, $dueDate, $patID, $priority): 
             );
         };
         return true;
-    } //---- end of if block
+    } // ---- end of if block
     return false;
 }
 
 // ------- get current patient name
 // ---- returns string, blank if no current patient
-/**
- * @param $patientID
- * @return string
- */
 function getPatName($patientID): string
 {
     $patientID = intval($patientID);
@@ -451,9 +417,6 @@ function getPatName($patientID): string
 }
 
 // -- log reminders array function uses $_GET to filter
-/**
- * @return array
- */
 function logRemindersArray(): array
 {
 
@@ -513,7 +476,7 @@ function logRemindersArray(): array
 //------------------------------------------
 
 
-//-------- add the "WHERE" the string if string is not blank, avoid sql errors for blannk WHERE statements
+// -------- add the "WHERE" the string if string is not blank, avoid sql errors for blannk WHERE statements
     $where = ($where == '' ? '' : 'WHERE ' . $where);
 
 // ----- define a blank reminders array

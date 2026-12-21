@@ -31,27 +31,22 @@ class ModuleManagerListener extends AbstractModuleActionListener
     }
 
     /**
-     * @param        $methodName
-     * @param        $modId
-     * @param string $currentActionStatus
      * @return string On method success a $currentAction status should be returned or error string.
      */
     public function moduleManagerAction($methodName, $modId, string $currentActionStatus = 'Success'): string
     {
         if (method_exists(self::class, $methodName)) {
             return self::$methodName($modId, $currentActionStatus);
-        } else {
-            // no reason to report, action method is missing.
-            return $currentActionStatus;
         }
+
+        // no reason to report, action method is missing.
+        return $currentActionStatus;
     }
 
     /**
      * Required method to return namespace
      * If namespace isn't provided return empty string
      * and register namespace at top of this script..
-     *
-     * @return string
      */
     public static function getModuleNamespace(): string
     {
@@ -62,18 +57,12 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * Required method to return this class object
      * so it will be instantiated in Laminas Manager.
-     *
-     * @return ModuleManagerListener
      */
     public static function initListenerSelf(): ModuleManagerListener
     {
         return new self();
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     */
     private function help_requested($modId, $currentActionStatus): mixed
     {
         // must call a script that implements a dialog to show help.
@@ -84,28 +73,18 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     */
     private function enable($modId, $currentActionStatus): mixed
     {
         // Return the current action status from Module Manager in case of error from its action.
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     */
     private function disable($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
     /**
-     * @param $modId
-     * @param $currentActionStatus
      * @return mixed
      */
     private function unregister($modId, $currentActionStatus)

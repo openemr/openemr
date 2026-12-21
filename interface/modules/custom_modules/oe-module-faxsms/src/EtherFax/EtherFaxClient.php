@@ -59,8 +59,6 @@ class EtherFaxClient
 
     /**
      * Holds the default request timeout.
-     *
-     * @return void
      */
     public function setTimeout($timeout): void
     {
@@ -97,10 +95,8 @@ class EtherFaxClient
 
     /**
      * Our HTTP GET
-     *
-     * @return string
      */
-    private function clientHttpGet($url, ?array $get = null): string
+    private function clientHttpGet(string $url, ?array $get = null): string
     {
         // create full uri request
         $uri = EtherFaxClient::EFAX_API_URL . $url;
@@ -116,7 +112,7 @@ class EtherFaxClient
                     "exceptions" => false
                 ],
                 'verify' => $httpVerifySsl,
-                //'proxy' => "localhost:8888", // use a proxy for debugging.
+                // 'proxy' => "localhost:8888", // use a proxy for debugging.
             ]);
             // request it
             $response = $client->request('GET', $uri, [
@@ -137,9 +133,6 @@ class EtherFaxClient
         return $response->getBody();
     }
 
-    /**
-     * @return bool
-     */
     public function isOK(): bool
     {
         return ($this->httpCode >= 200 && $this->httpCode < 300);
@@ -151,7 +144,6 @@ class EtherFaxClient
      * @param null $tag
      * @param ?bool $isDocument
      * @param null $fileName
-     * @return FaxStatus
      * @throws \Exception
      */
     public function etherFaxSend($number, $file, $pages, $localId = null, $callerId = null, $tag = null, $isDocument = null, $fileName = null): FaxStatus
@@ -171,7 +163,7 @@ class EtherFaxClient
         }
         $faxImage = base64_encode((string)$data);
 
-        //use server timezone
+        // use server timezone
         if (empty($tz)) {
             $now = new DateTime();
             $tz = (string)($now->getOffset() / 3600);
@@ -218,10 +210,9 @@ class EtherFaxClient
      * Handles the http request "post" method and returns the response.
      * The vars contain an array of items that will be url encoded.
      *
-     * @return bool|string
      * @throws \Exception
      */
-    private function clientHttpPost($url, ?array $post = null): bool|string
+    private function clientHttpPost(string $url, ?array $post = null): bool|string
     {
         // create full uri
         $uri = EtherFaxClient::EFAX_API_URL . $url;
@@ -249,8 +240,6 @@ class EtherFaxClient
 
     /**
      * Returns the status of the specified fax id.
-     *
-     * @return FaxStatus|null
      */
     public function getFaxStatus($id): ?FaxStatus
     {
@@ -268,8 +257,6 @@ class EtherFaxClient
 
     /**
      * Gets the number of pending faxes waiting for delivery.
-     *
-     * @return int
      */
     public function getPendingFaxCount(): int
     {
@@ -304,8 +291,6 @@ class EtherFaxClient
 
     /**
      * Gets a list of unread faxes.
-     *
-     * @return mixed|null
      */
     public function getUnreadFaxList(): mixed
     {
@@ -320,8 +305,6 @@ class EtherFaxClient
 
     /**
      * Retrieves (downloads) the specified fax id including the image.
-     *
-     * @return FaxReceive|null
      */
     public function getFax($id): ?FaxReceive
     {
@@ -342,8 +325,6 @@ class EtherFaxClient
      * the received fax so other peers may not download it. This flag will be released
      * if the fax is not received within 5 minutes (by default). The FaxImage will only be
      * downloaded if $download = true.
-     *
-     * @return FaxReceive|null
      */
     public function getNextUnreadFax($download = false, $sid = null): ?FaxReceive
     {
@@ -370,8 +351,6 @@ class EtherFaxClient
     /**
      * Sets the specified fax id as "received". Once called, this fax will no longer
      * appear in the unread fax items.
-     *
-     * @return bool
      */
     public function setFaxReceived($id): bool
     {
@@ -380,10 +359,7 @@ class EtherFaxClient
     }
 
     /**
-     * @param $id
      * Retrieves the accepted formats for the route (number) specified.
-     *
-     * @return mixed|null
      */
     public function getRouteInfo($id): mixed
     {

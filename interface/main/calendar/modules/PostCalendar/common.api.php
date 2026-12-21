@@ -271,8 +271,7 @@ function postcalendar_userapi_jsPopup()
                        . 'resizable=no,'
                        . 'width=600,'
                        . 'height=300';
-
-    $output = <<<EOF
+    return <<<EOF
 
 <script>
 <!--
@@ -293,7 +292,6 @@ function opencal(eid,date) {
 </script>
 
 EOF;
-    return $output;
 }
 
 /**
@@ -320,8 +318,7 @@ function postcalendar_userapi_loadPopups()
     $capicon = '';
     $close = _PC_OL_CLOSE;
     $assetVersion = attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes'));
-
-    $output = <<<EOF
+    return <<<EOF
 
 <script>
 <!-- overLIB configuration -->
@@ -363,7 +360,6 @@ ol_vauto = 1;
 </script>
 
 EOF;
-    return $output;
 }
 
 /**

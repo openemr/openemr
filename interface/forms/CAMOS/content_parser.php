@@ -33,7 +33,7 @@ function addAppt(string $days, string $time): int
 }
 function addVitals(string $weight, string $height, string $systolic, string $diastolic, string $pulse, string $temp): void
 {
-//This is based on code from /openemr/interface/forms/vitals/C_FormVitals.class.phpif it doesn't work, look there for changes.
+// This is based on code from /openemr/interface/forms/vitals/C_FormVitals.class.phpif it doesn't work, look there for changes.
     $_POST['process'] = 'true';
     $_POST['weight'] = $weight;
     $_POST['height'] = $height;
@@ -48,7 +48,7 @@ function addVitals(string $weight, string $height, string $systolic, string $dia
     }
 }
 
-//This function was copied from BillingUtilities class and altered to support 'justify'
+// This function was copied from BillingUtilities class and altered to support 'justify'
 /**
  * @param list<string> $justify
  */
@@ -59,13 +59,13 @@ function addBilling2(int $encounter, string $code_type, string $code, string $co
     }
     $justify_string = '';
     if ($justify !== []) {
-        //trim each entry
+        // trim each entry
         $justify_trimmed = [];
         foreach ($justify as $temp_justify) {
             $justify_trimmed[] = trim($temp_justify);
         }
 
-        //format it
+        // format it
         $justify_string = implode(":", $justify_trimmed) . ":";
     }
 
@@ -88,13 +88,12 @@ function content_parser(string $input): string
 //   comments should really be removed in save.php
 //   $content = remove_comments($content);
 
-   //reduce more than two empty lines to no more than two.
+   // reduce more than two empty lines to no more than two.
     $content = preg_replace("/([^\n]\r[^\n]){2,}/", "\r\r", $content) ?? $content;
     $content = preg_replace("/([^\r]\n[^\r]){2,}/", "\n\n", $content) ?? $content;
-    $content = preg_replace("/(\r\n){2,}/", "\r\n\r\n", $content) ?? $content;
 
 
-    return $content;
+    return preg_replace("/(\r\n){2,}/", "\r\n\r\n", $content) ?? $content;
 }
 
 // implement C style comments ie remove anything between /* and */
@@ -103,8 +102,8 @@ function remove_comments(string $string_to_process): string
     return preg_replace("/\/\*.*?\*\//s", "", $string_to_process) ?? '';
 }
 
-//process commands embedded in C style comments where function name is first
-//followed by args separated by :: delimiter and nothing else
+// process commands embedded in C style comments where function name is first
+// followed by args separated by :: delimiter and nothing else
 
 /**
  * @param list<array{category: string, subcategory: string, item: string, content: string}> $camos_return_data
@@ -113,15 +112,15 @@ function process_commands(string &$string_to_process, array &$camos_return_data)
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $tbl_camos_item = escape_table_name("form_CAMOS_item");
-  //First, handle replace function as special case.  full depth of inserts should be evaluated prior
-  //to evaluating other functions in final string assembly.
+  // First, handle replace function as special case.  full depth of inserts should be evaluated prior
+  // to evaluating other functions in final string assembly.
     $replace_finished = false;
     while (!$replace_finished) {
         if (preg_match_all("/\/\*\s*replace\s*::.*?\*\//", $string_to_process, $matches)) {
             foreach ($matches[0] as $val) {
                 $comm = preg_replace("/(\/\*)|(\*\/)/", "", $val) ?? '';
-                $comm_array = explode('::', $comm); //array where first element is command and rest are args
-                $replacement_item = trim($comm_array[1]); //this is the item name to search for in the database.  easy.
+                $comm_array = explode('::', $comm); // array where first element is command and rest are args
+                $replacement_item = trim($comm_array[1]); // this is the item name to search for in the database.  easy.
                 $replacement_text = '';
                 $query = "SELECT content FROM {$tbl_camos_item} WHERE item like ?";
                 $statement = QueryUtils::sqlStatementThrowException($query, [$replacement_item]);
@@ -136,11 +135,11 @@ function process_commands(string &$string_to_process, array &$camos_return_data)
         }
     }
 
-  //date_add is a function to add a given number of days to the date of the current encounter
-  //this will be useful for saving templates of prescriptions with 'do not fill until' dates
-  //I am going to implement with mysql date functions.
-  //I am putting this before other functions just like replace function because it is replacing text
-  //needs to be here.
+  // date_add is a function to add a given number of days to the date of the current encounter
+  // this will be useful for saving templates of prescriptions with 'do not fill until' dates
+  // I am going to implement with mysql date functions.
+  // I am putting this before other functions just like replace function because it is replacing text
+  // needs to be here.
     if (preg_match("/\/\*\s*date_add\s*::\s*(.*?)\s*\*\//", $string_to_process, $matches)) {
         $to_replace = $matches[0];
         $intervalDays = filter_var($matches[1], FILTER_VALIDATE_INT);
@@ -168,11 +167,11 @@ function process_commands(string &$string_to_process, array &$camos_return_data)
     }
 
 
-  //end of special case of replace function
+  // end of special case of replace function
     $return_value = 0;
     $camos_return_data = []; // to be filled with additional camos form submissions if any embedded
-    $command_array = [];  //to be filled with potential commands
-    $matches = [];  //to be filled with potential commands
+    $command_array = [];  // to be filled with potential commands
+    $matches = [];  // to be filled with potential commands
     if (!preg_match_all("/\/\*.*?\*\//s", $string_to_process, $matches)) {
         return $return_value;
     }
@@ -181,26 +180,26 @@ function process_commands(string &$string_to_process, array &$camos_return_data)
     $rawEncounter = $session->get('encounter');
     $encounter = is_numeric($rawEncounter) ? (int) $rawEncounter : 0;
     foreach ($command_array as $val) {
-        //process each command
+        // process each command
         $comm = preg_replace("/(\/\*)|(\*\/)/", "", $val) ?? '';
-        $comm_array = explode('::', $comm); //array where first element is command and rest are args
-        //Here is where we process particular commands
+        $comm_array = explode('::', $comm); // array where first element is command and rest are args
+        // Here is where we process particular commands
         if (trim($comm_array[0]) == 'billing') {
-            array_shift($comm_array); //couldn't do it in 'if' or would lose element 0 for next if
-            //insert data into the billing table, see, easy!
+            array_shift($comm_array); // couldn't do it in 'if' or would lose element 0 for next if
+            // insert data into the billing table, see, easy!
             $type = trim(array_shift($comm_array) ?? '');
             $code = trim(array_shift($comm_array) ?? '');
             $text = trim(array_shift($comm_array) ?? '');
             $modifier = trim(array_shift($comm_array) ?? '');
             $units = trim(array_shift($comm_array) ?? '');
-            //make default units 1 if left blank - bm
+            // make default units 1 if left blank - bm
             if ($units === '') {
                 $units = '1';
             }
 
             $fee = sprintf("%01.2f", trim(array_shift($comm_array) ?? ''));
 
-            //in function call 'addBilling' note last param is the remainder of the array.  we will look for justifications here...
+            // in function call 'addBilling' note last param is the remainder of the array.  we will look for justifications here...
             addBilling2($encounter, $type, $code, $text, $modifier, $units, $fee, $comm_array);
         }
 
@@ -223,10 +222,10 @@ function process_commands(string &$string_to_process, array &$camos_return_data)
         }
 
         if (trim($comm_array[0]) == 'camos') {
-            //data to be submitted as separate camos forms
-            //this is for embedded prescriptions, test orders etc... usually within a soap note or something
-            //data collected here will be returned so that save.php can give it special treatment and insert
-            //into the database after the main form data is submitted so it will be in a sensible order
+            // data to be submitted as separate camos forms
+            // this is for embedded prescriptions, test orders etc... usually within a soap note or something
+            // data collected here will be returned so that save.php can give it special treatment and insert
+            // into the database after the main form data is submitted so it will be in a sensible order
             $camos_return_data[] = [
                 "category" => trim($comm_array[1] ?? ''),
                 "subcategory" => trim($comm_array[2] ?? ''),
@@ -240,11 +239,11 @@ function process_commands(string &$string_to_process, array &$camos_return_data)
     return $return_value;
 }
 // I was using this for debugging.  touch logging, chmod 777 logging, then can use.
-  //file_put_contents('./logging',$string_to_process."\n\n*************\n\n",FILE_APPEND);//DEBUG
+  // file_put_contents('./logging',$string_to_process."\n\n*************\n\n",FILE_APPEND);//DEBUG
 
 function replace(int $pid, int $enc, string $content): string
 {
- //replace placeholders with values
+ // replace placeholders with values
     $name = '';
     $fname = '';
     $mname = '';
@@ -290,12 +289,12 @@ function replace(int $pid, int $enc, string $content): string
         [$name,$age,strtolower($gender),$doctorname],
         $content
     );
-    //Below will fix blocks that were inadvertently double escaped in openemr versions 5.0.1.0 - 5.0.1.5
+    // Below will fix blocks that were inadvertently double escaped in openemr versions 5.0.1.0 - 5.0.1.5
     return str_replace("\\n", "\n", $ret ?? '');
 }
 function patient_age(string $birthday, string $date): int
 {
- //calculate age from birthdate and a given later date
+ // calculate age from birthdate and a given later date
     [$birth_year, $birth_month, $birth_day] = explode("-", $birthday);
     [$date_year, $date_month, $date_day] = explode("-", $date);
     $year_diff  = (int) $date_year - (int) $birth_year;

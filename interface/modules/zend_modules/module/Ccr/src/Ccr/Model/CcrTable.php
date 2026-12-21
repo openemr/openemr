@@ -273,7 +273,7 @@ class CcrTable
   */
     public function getImmunizations($data)
     {
-        $query = "SELECT * FROM immunizations WHERE patient_id = ?";//removed the field 'added_erroneously' from where condition
+        $query = "SELECT * FROM immunizations WHERE patient_id = ?";// removed the field 'added_erroneously' from where condition
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
@@ -358,7 +358,7 @@ class CcrTable
                                 continue;
                             }
                             $patient_data_fields .= "$escaped=?,";
-                            array_push($patient_data_values, $data[$var_name]);
+                            $patient_data_values[] = $data[$var_name];
                         }
                     }
                 }
@@ -366,7 +366,7 @@ class CcrTable
         }
 
         if (count($patient_data_values) > 0) {
-            array_push($patient_data_values, $data['pid']);
+            $patient_data_values[] = $data['pid'];
             $patient_data_fields = substr($patient_data_fields, 0, -1);
             $query = "UPDATE patient_data SET $patient_data_fields WHERE pid=?";
             QueryUtils::sqlStatementThrowException($query, $patient_data_values);
@@ -465,8 +465,7 @@ class CcrTable
   */
     public function getDocument($document_id)
     {
-        $content = \Documents\Plugin\Documents::getDocument($document_id);
-        return $content;
+        return \Documents\Plugin\Documents::getDocument($document_id);
     }
 
   /*

@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * This program sets the global variables.
  *
  * @package   OpenEMR
@@ -351,14 +351,14 @@ $GLOBALS_METADATA = [
             xl('Allow Opening Patients in a New Window'),
             'bool',                           // data type
             '1',                              // default = true
-            xl('Show the patient bar\'s menu to open the patient in a new window or tab, and the Patient Finder\'s Open in New Browser Tab checkbox. Turn off to hide both.')
+            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
         ],
 
         'gbl_pt_list_new_window' => [
             xl('Patient List New Window'),
             'bool',                           // data type
             '0',                              // default = false
-            xl('Default state of New Window checkbox in the patient list.')
+            xl('Default state of New Window checkbox in the patient list. Has no effect when Allow Opening Patients in a New Window is off.')
         ],
 
         'gbl_pt_list_recent_same_columns' => [
@@ -881,6 +881,13 @@ $GLOBALS_METADATA = [
             ],
             '0',                              // default
             xl('Option to support inventory and sales of products')
+        ],
+
+        'disable_tasks' => [
+            xl('Disable Tasks'),
+            'bool',                           // data type
+            '0',                              // default = false: tasks are on
+            xl('Removes the Tasks page, its menu items, tab bar count and dashboard card, stops the background task sweep, and refuses modules\' task requests. The FHIR Task API stays, for referrals and questionnaires.')
         ],
 
         'disable_chart_tracker' => [
@@ -1643,7 +1650,7 @@ $GLOBALS_METADATA = [
             xl('This will hide any e-sign logs on the patient report')
         ],
     ],
-    //Documents Tab
+    // Documents Tab
     'Documents' => [
 
         'document_storage_method' => [
@@ -2263,6 +2270,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '1',                              // default ON — preserves pre-8.5.0 behaviour
             xl('When enabled (default), a successful login (staff, portal, or MFA) zeros the per-IP failed-login counter for that IP. This matches the pre-8.5.0 behaviour and is convenient in shared-NAT environments where legitimate users would otherwise accumulate strikes across a day. When disabled, the per-IP counter decays only via its own time-based reset window, so a valid login on one account cannot clear an in-progress lockout being accumulated against another account from the same IP — recommended for higher-security deployments. If disabled AND the reset window is also 0 (never auto-reset), an administrator can clear both per-IP counters via the IP Tracker report (Reports → Administrative → IP Tracker).')
+        ],
+
+        'force_mfa' => [
+            xl('Require Multi-Factor Authentication for All Users'),
+            'bool',                           // data type
+            '0',                              // default OFF
+            xl('When enabled, any user who signs in to the main application without a registered second factor (MFA) can only reach the TOTP enrollment page until they register an authenticator app, and is then signed out to sign in again with it. Users who already have MFA are challenged as usual. This does not add MFA to the patient portal. Leave off unless every user is able to enroll an authenticator app.')
         ],
 
         'portal_onetime_max_pin_attempts' => [
@@ -4023,7 +4037,7 @@ $GLOBALS_METADATA = [
                 'P' => xl('Portrait'),
                 'L' => xl('Landscape')
             ],
-            'P', //default
+            'P', // default
             xl("Choose Layout Direction"),
         ],
         'pdf_language' => [
@@ -4310,7 +4324,7 @@ $GLOBALS_METADATA = [
                 'D' => xl('Download'),
                 'I' => xl('Inline')
             ],
-            'D', //default
+            'D', // default
             xl("Choose Download or Display Inline"),
         ],
 

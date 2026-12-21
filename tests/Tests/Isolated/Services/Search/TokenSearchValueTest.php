@@ -22,7 +22,7 @@ use OpenEMR\Services\Search\TokenSearchValue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class TokenSearchValueTest extends TestCase
+final class TokenSearchValueTest extends TestCase
 {
     // =========================================================================
     // Constructor

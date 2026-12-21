@@ -64,7 +64,7 @@ if (is_string($layoutAcoSpec) && $layoutAcoSpec !== '' && !AclMain::aclCheckAcoS
         [$pid, $lbf_form_id]
     );
 
-    if (!$result) { //If there are none
+    if (!$result) { // If there are none
         ?>
         <span class='text'> <?php echo xlt("None have been documented"); ?>
   </span>

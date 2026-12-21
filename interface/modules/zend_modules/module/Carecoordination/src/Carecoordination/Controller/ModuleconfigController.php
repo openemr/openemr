@@ -26,11 +26,9 @@ class ModuleconfigController extends AbstractActionController
     {
         $form = new ModuleconfigForm();
         $form->get('hie_author_id')->setAttribute('options', ['user 1','user 2']);
-
-        $view =  new ViewModel([
+        return new ViewModel([
             'form' => $form,
         ]);
-        return $view;
     }
 
     public function exchangeArray($data)
@@ -57,8 +55,8 @@ class ModuleconfigController extends AbstractActionController
 
     public function getHookConfig(): array
     {
-    //SOECIFY HOOKS DETAILS OF A MODULE IN AN ARRAY, WITH MODULE NAME AS KEY
-    //SHOULD SPECIFY THE CONTROLLER AND ITS ACTION IN THE PATH, INCLUDING INDEX ACTION
+    // SOECIFY HOOKS DETAILS OF A MODULE IN AN ARRAY, WITH MODULE NAME AS KEY
+    // SHOULD SPECIFY THE CONTROLLER AND ITS ACTION IN THE PATH, INCLUDING INDEX ACTION
         $hooks  =  [
                 '0' => [
                         'name'  => "send_to_hie",
@@ -84,13 +82,12 @@ class ModuleconfigController extends AbstractActionController
 
     public function getAclConfig(): array
     {
-        $acl = [
+        return [
         [
         'section_id' => 'send_to_hie',
         'section_name' => 'Send To HIE',
         'parent_section' => 'carecoordination',
         ],
         ];
-        return $acl;
     }
 }

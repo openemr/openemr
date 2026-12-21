@@ -28,7 +28,7 @@ CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 // form parameter docid can be passed to restrict the display to a document.
 $docid = empty($_REQUEST['docid']) ? 0 : 0 + $_REQUEST['docid'];
 
-//ajax for type 2 notes widget
+// ajax for type 2 notes widget
 if (isset($_GET['docUpdateId'])) {
     return disappearPnote($_GET['docUpdateId'], $pid);
 }
@@ -37,7 +37,7 @@ if (isset($_GET['docUpdateId'])) {
 <div class='tabContainer'>
   <div class='tab current'>
     <?php
-    //display all of the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
+    // display all of the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
     $N = OEGlobalsBag::getInstance()->getInt('num_of_messages_displayed');
     $has_note = 0;
     $thisauth = AclMain::aclCheckCore('patients', 'notes');
@@ -49,7 +49,7 @@ if (isset($_GET['docUpdateId'])) {
         <?php
         $pres = getPatientData($pid, "lname, fname");
         $patientname = $pres['lname'] . ", " . $pres['fname'];
-        //retrieve all active notes
+        // retrieve all active notes
         $result = getPnotesByDate(
             "",
             1,
@@ -62,7 +62,7 @@ if (isset($_GET['docUpdateId'])) {
         );
 
         if ($result != null) {
-            $notes_count = 0;//number of notes so far displayed
+            $notes_count = 0;// number of notes so far displayed
             echo "<thead>\n<tr>";
             echo "<th class='text' >" . xlt('From') . "</th>\n";
             echo "<th class='text' >" . xlt('To{{Destination}}') . "</th>\n";

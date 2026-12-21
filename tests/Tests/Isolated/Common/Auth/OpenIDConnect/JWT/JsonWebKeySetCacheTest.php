@@ -19,6 +19,8 @@ use GuzzleHttp\Psr7\Response;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Services\Cache\CacheClaimStore;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -405,7 +407,7 @@ final class JsonWebKeySetCacheTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('warning')
             ->with('JWKS refresh cooldown unavailable; not refetching', $this->anything());
-        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache, refreshClaims: new CacheClaimStore($cache));
 
         $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
 
@@ -419,14 +421,245 @@ final class JsonWebKeySetCacheTest extends TestCase
         $cache = $this->delegatingCache();
         $cache->method('has')->willReturn(false);
         $cache->method('set')->willReturn(false);
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('warning')
-            ->with('JWKS refresh cooldown could not be recorded; not refetching', $this->anything());
-        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache, refreshClaims: new CacheClaimStore($cache));
 
         $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
 
         self::assertSame(1, $this->requestCount);
+    }
+
+    public function testAnUnknownKidNeverRefetchesWithoutAClaimStore(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $this->cache);
+
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    public function testWorkersThatArriveTogetherRefetchOnce(): void
+    {
+        // A cache that never reports the cooldown is what two workers see when both check it
+        // before either records it. The claim store, not the cache, must pick one of them.
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $this->respond(200, $this->jwksJson(self::KID));
+        $cache = $this->delegatingCache();
+        $cache->method('has')->willReturn(false);
+        $cache->method('set')->willReturn(true);
+        $claims = $this->atomicClaimStore();
+        $first = $this->claimingSet($cache, $claims);
+        $second = $this->claimingSet($cache, $claims);
+
+        $this->captureRejection(fn (): object => $first->getSigningKeyAsPem('attacker-kid-1', 'RS384'));
+        $this->captureRejection(fn (): object => $second->getSigningKeyAsPem('attacker-kid-2', 'RS384'));
+
+        self::assertSame(2, $this->requestCount, 'One fetch to fill the cache and one refetch');
+    }
+
+    public function testClaimsTheRefetchPerJwksUriForTheCooldown(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $claims = $this->createMock(ClaimStoreInterface::class);
+        $claims->expects($this->once())->method('claim')
+            ->with($this->callback(static fn (string $key): bool => strlen($key) === 64), JsonWebKeySet::REFRESH_COOLDOWN_SECONDS)
+            ->willReturn(false);
+        $set = $this->claimingSet($this->cache, $claims);
+
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    public function testNoRefetchWhenTheClaimStoreFails(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $claims = $this->createStub(ClaimStoreInterface::class);
+        $claims->method('claim')->willThrowException(new \RuntimeException('APCu segment full'));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')
+            ->with('JWKS refresh cooldown unavailable; not refetching', $this->anything());
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $this->cache, refreshClaims: $claims);
+
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function cacheLifetimeProvider(): array
+    {
+        $date = 'Tue, 01 Dec 2026 12:00:00 GMT';
+        return [
+            'no caching headers' => [[], JsonWebKeySet::DEFAULT_CACHE_TTL_SECONDS],
+            'shorter max-age' => [['Cache-Control' => 'public, max-age=60'], 60],
+            'longer max-age is capped' => [['Cache-Control' => 'max-age=86400'], JsonWebKeySet::DEFAULT_CACHE_TTL_SECONDS],
+            'quoted max-age' => [['Cache-Control' => 'max-age="120"'], 120],
+            'max-age wins over Expires' => [
+                ['Cache-Control' => 'max-age=30', 'Date' => $date, 'Expires' => 'Tue, 01 Dec 2026 12:02:00 GMT'],
+                30,
+            ],
+            'Expires less Date' => [['Date' => $date, 'Expires' => 'Tue, 01 Dec 2026 12:01:30 GMT'], 90],
+            'Expires without Date' => [['Expires' => 'Tue, 01 Dec 2026 12:01:30 GMT'], JsonWebKeySet::DEFAULT_CACHE_TTL_SECONDS],
+            'unparseable Date' => [['Date' => 'yesterday-ish', 'Expires' => 'Tue, 01 Dec 2026 12:01:30 GMT'], JsonWebKeySet::DEFAULT_CACHE_TTL_SECONDS],
+            'no-store' => [['Cache-Control' => 'no-store'], 0],
+            'no-cache' => [['Cache-Control' => 'No-Cache'], 0],
+            'max-age of zero' => [['Cache-Control' => 'max-age=0'], 0],
+            'malformed max-age' => [['Cache-Control' => 'max-age=soon'], 0],
+            'max-age without an argument' => [['Cache-Control' => 'max-age'], 0],
+            'max-age with an empty argument' => [['Cache-Control' => 'max-age='], 0],
+            'max-age with an unmatched quote' => [['Cache-Control' => 'max-age="60'], 0],
+            'max-age with a trailing quote only' => [['Cache-Control' => 'max-age=60"'], 0],
+            'max-age with spaces around the equals sign' => [['Cache-Control' => 'max-age = 60'], 0],
+            'directive that only starts with max-age' => [['Cache-Control' => 'max-agent=5'], JsonWebKeySet::DEFAULT_CACHE_TTL_SECONDS],
+            'Expires in the past' => [['Date' => $date, 'Expires' => 'Tue, 01 Dec 2026 11:00:00 GMT'], 0],
+            'unparseable Expires' => [['Date' => $date, 'Expires' => 'never-ish'], 0],
+            'repeated max-age' => [['Cache-Control' => 'max-age=60, max-age=120'], 0],
+            'malformed max-age before a valid one' => [['Cache-Control' => 'max-age=soon, max-age=120'], 0],
+            'zero max-age before a valid one' => [['Cache-Control' => 'max-age=0, max-age=120'], 0],
+            'Age counts against max-age' => [['Cache-Control' => 'max-age=60', 'Age' => '20'], 40],
+            'Age past max-age' => [['Cache-Control' => 'max-age=60', 'Age' => '90'], 0],
+            'Age counts against Expires' => [
+                ['Date' => $date, 'Expires' => 'Tue, 01 Dec 2026 12:01:30 GMT', 'Age' => '30'],
+                60,
+            ],
+            'Age without freshness information' => [['Age' => '1000'], JsonWebKeySet::DEFAULT_CACHE_TTL_SECONDS],
+            'malformed Age is ignored' => [['Cache-Control' => 'max-age=60', 'Age' => 'old'], 60],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
+    #[DataProvider('cacheLifetimeProvider')]
+    public function testCachesForTheLifetimeTheResponseAllows(array $headers, int $ttl): void
+    {
+        $body = $this->jwksJson(self::KID);
+        $this->responses[] = new Response(200, $headers, $body);
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->method('get')->willReturn(null);
+        if ($ttl > 0) {
+            $cache->expects($this->once())->method('set')->with($this->isString(), $body, $ttl)->willReturn(true);
+            $cache->expects($this->never())->method('delete');
+        } else {
+            // A response that may not be cached also drops any older copy.
+            $cache->expects($this->never())->method('set');
+            $cache->expects($this->once())->method('delete')->willReturn(true);
+        }
+
+        $this->uriSet($cache);
+    }
+
+    public function testRefetchThatMayNotBeCachedDropsTheCachedSet(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $this->responses[] = new Response(200, ['Cache-Control' => 'no-store'], $this->jwksJson(self::KID, self::ROTATED_KID));
+
+        $pem = $this->uriSet($this->cache)->getSigningKeyAsPem(self::ROTATED_KID, 'RS384');
+
+        self::assertSame(self::$rotatedKeyPair->publicKeyPem, $pem->contents());
+        self::assertNotContains($this->jwksJson(self::KID), $this->cachedValues());
+    }
+
+    /**
+     * @return array<string, array{int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function nonPositiveTtlProvider(): array
+    {
+        return ['zero' => [0], 'negative' => [-5]];
+    }
+
+    #[DataProvider('nonPositiveTtlProvider')]
+    public function testRejectsANonPositiveTtl(int $ttl): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('JWKS cache TTL must be at least one second');
+
+        new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $this->cache, $ttl);
+    }
+
+    public function testForgettingTheCachedSetMakesTheNextLookupFetch(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID), $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+
+        JsonWebKeySet::forgetCachedSet($this->cache, self::JWKS_URI);
+        $this->uriSet($this->cache);
+
+        self::assertSame(2, $this->requestCount);
+    }
+
+    public function testForgettingReportsACacheThatThrows(): void
+    {
+        $failure = new CacheException('cache offline');
+        $cache = $this->createStub(CacheInterface::class);
+        $cache->method('delete')->willThrowException($failure);
+
+        $exception = $this->captureRejection(static function () use ($cache): void {
+            JsonWebKeySet::forgetCachedSet($cache, self::JWKS_URI);
+        });
+
+        self::assertSame($failure, $exception->getPrevious());
+    }
+
+    public function testForgettingReportsACacheThatRefusesTheDelete(): void
+    {
+        $cache = $this->createStub(CacheInterface::class);
+        $cache->method('delete')->willReturn(false);
+
+        $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage('Failed to clear the cached JWKS');
+
+        JsonWebKeySet::forgetCachedSet($cache, self::JWKS_URI);
+    }
+
+    public function testAStoreTheCacheRefusesIsLogged(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $cache = $this->createStub(CacheInterface::class);
+        $cache->method('get')->willReturn(null);
+        $cache->method('set')->willReturn(false);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')->with('JWKS cache write failed', $this->anything());
+
+        new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
+    }
+
+    public function testTheClientFactoryRunsOnlyWhenTheSetMustBeFetched(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $calls = 0;
+        $factory = function () use (&$calls): ClientInterface {
+            $calls++;
+            return $this->httpClient();
+        };
+
+        new JsonWebKeySet($factory, self::JWKS_URI, null, new NullLogger(), $this->cache);
+        $cached = new JsonWebKeySet($factory, self::JWKS_URI, null, new NullLogger(), $this->cache);
+
+        self::assertSame(1, $calls);
+        self::assertSame(self::$keyPair->publicKeyPem, $cached->getSigningKeyAsPem(self::KID, 'RS384')->contents());
+    }
+
+    public function testAClientFactoryFailureReachesTheCallerUnwrapped(): void
+    {
+        $refusal = new \DomainException('jwks_uri refused');
+
+        // A wrapped refusal would arrive as a JWKValidatorException and fail this expectation.
+        $this->expectExceptionObject($refusal);
+
+        new JsonWebKeySet(static fn (): ClientInterface => throw $refusal, self::JWKS_URI, null, new NullLogger());
     }
 
     /**
@@ -442,7 +675,7 @@ final class JsonWebKeySetCacheTest extends TestCase
     }
 
     /**
-     * @param callable(): object $action
+     * @param callable(): mixed $action
      */
     private function captureRejection(callable $action): JWKValidatorException
     {
@@ -486,9 +719,35 @@ final class JsonWebKeySetCacheTest extends TestCase
         return $client;
     }
 
+    private function claimingSet(CacheInterface $cache, ClaimStoreInterface $claims): JsonWebKeySet
+    {
+        return new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache, refreshClaims: $claims);
+    }
+
+    /**
+     * Stands in for ApcuClaimStore, which needs APCu enabled for the CLI.
+     */
+    private function atomicClaimStore(): ClaimStoreInterface
+    {
+        return new class implements ClaimStoreInterface {
+            /** @var array<string, true> */
+            private array $claimed = [];
+
+            public function claim(string $key, int $ttlSeconds): bool
+            {
+                if (isset($this->claimed[$key])) {
+                    return false;
+                }
+                $this->claimed[$key] = true;
+                return true;
+            }
+        };
+    }
+
     private function uriSet(?CacheInterface $cache): JsonWebKeySet
     {
-        return new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache);
+        $claims = $cache instanceof CacheInterface ? new CacheClaimStore($cache) : null;
+        return new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache, refreshClaims: $claims);
     }
 
     /**

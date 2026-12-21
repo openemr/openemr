@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('core')]
-class KernelPathsTest extends TestCase
+final class KernelPathsTest extends TestCase
 {
     private Kernel $kernel;
 

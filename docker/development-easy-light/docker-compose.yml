@@ -1,10 +1,13 @@
+# Ports publish on 127.0.0.1 only, so other machines on your network can't
+# reach this stack and its admin / pass login. To reach it from another
+# machine, start it with HOST_BIND_ADDRESS=0.0.0.0.
 services:
   mysql:
     restart: always
-    image: mariadb:12.3.4@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
+    image: mariadb:12.3.4@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021
     command: ['mariadbd', '--character-set-server=utf8mb4', '--ssl-ca=/etc/ssl/ca.pem', '--ssl_cert=/etc/ssl/server-cert.pem', '--ssl_key=/etc/ssl/server-key.pem']
     ports:
-    - "${WT_MYSQL_PORT:-8320}:3306"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_MYSQL_PORT:-8320}:3306"
     volumes:
     - ../library/sql-ssl-certs-keys/easy/ca.pem:/etc/ssl/ca.pem:ro
     - ../library/sql-ssl-certs-keys/easy/server-cert.pem:/etc/ssl/server-cert.pem:ro
@@ -26,10 +29,10 @@ services:
       retries: 3
   openemr:
     restart: always
-    image: openemr/openemr:flex@sha256:3802cb1e98c496e0c6b7ef7354256232a6c2c57da4f414ba3341644477c57f7f
+    image: openemr/openemr:flex@sha256:cddcf1f25ba827af7c6ea36482e2569549d2ff5fe6ed861d43230566d667fd23
     ports:
-    - "${WT_HTTP_PORT:-8300}:80"
-    - "${WT_HTTPS_PORT:-9300}:443"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTP_PORT:-8300}:80"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTPS_PORT:-9300}:443"
     volumes:
     - ${OPENEMR_DIR:-../..}:/openemr:ro
     - ${OPENEMR_DIR:-../..}:/var/www/localhost/htdocs/openemr:rw
@@ -105,9 +108,9 @@ services:
       retries: 3
   phpmyadmin:
     restart: always
-    image: phpmyadmin:5.2.3@sha256:fdc649bd0f1aeef696807e6fe26fb727ccb82aea8505cf2740719b0132ab4fcd
+    image: phpmyadmin:5.2.3@sha256:d83e1d3f616cee67a335bcf51010e3c2f62ada3d0afc9a9f6b765873c75e126a
     ports:
-    - "${WT_PMA_PORT:-8310}:80"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_PMA_PORT:-8310}:80"
     environment:
       PMA_HOSTS: mysql
     depends_on:

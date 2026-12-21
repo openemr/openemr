@@ -28,7 +28,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PasswordGrantRateLimitHttpTest extends TestCase
+final class PasswordGrantRateLimitHttpTest extends TestCase
 {
     private const TARGET_USERNAME = 'admin';
     private const CORRECT_PASSWORD = 'pass';
@@ -341,7 +341,7 @@ class PasswordGrantRateLimitHttpTest extends TestCase
             // SqlQueryException so unrelated errors (TypeError,
             // ErrorException, parse errors) still propagate.
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

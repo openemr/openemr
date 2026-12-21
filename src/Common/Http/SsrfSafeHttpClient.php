@@ -11,8 +11,14 @@
  * the host itself. The Host header and TLS SNI keep the hostname, so
  * certificate checks still apply.
  *
+ * The client refuses a hostname the validator returned no addresses for,
+ * since curl would resolve it unchecked; only a strict IP literal goes unpinned.
+ *
  * It also refuses to follow redirects, which would reach a host nobody
- * validated, and bounds every request in time and response size.
+ * validated, and bounds every request in time and response size. Each request
+ * forces certificate verification against the system trust store and sets its
+ * own `curl` options, which replace the inner client's default `curl` array
+ * outright, because Guzzle merges request options only one level deep.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -29,6 +35,7 @@ use GuzzleHttp\ClientInterface as GuzzleClientInterface;
 use GuzzleHttp\Psr7\DroppingStream;
 use GuzzleHttp\Psr7\Utils;
 use GuzzleHttp\RequestOptions;
+use OpenEMR\Common\Utils\ValidationUtils;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -36,8 +43,6 @@ use Psr\Http\Message\UriInterface;
 
 final readonly class SsrfSafeHttpClient implements ClientInterface
 {
-    public const REASON_TARGET_MISMATCH = 'url host or port differs from the request target';
-
     private const DEFAULT_PORTS = ['http' => 80, 'https' => 443];
 
     /**
@@ -64,24 +69,33 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
         $uri = $request->getUri();
         $pin = $this->validator->validateAndPin((string) $uri);
         if ($pin['reason'] !== null) {
-            throw new SsrfBlockedException($pin['reason'], $request);
+            throw new SsrfBlockedException(SsrfBlockReason::from($pin['reason']), $request);
         }
 
         // The validator parses with parse_url() and Guzzle with its own Uri
         // class. If they disagree about the host or port, the pin would not
         // apply to the connection curl makes, so refuse instead.
         if (!self::matchesTarget($uri, $pin['host'], $pin['port'])) {
-            throw new SsrfBlockedException(self::REASON_TARGET_MISMATCH, $request);
+            throw new SsrfBlockedException(SsrfBlockReason::TargetMismatch, $request);
         }
 
         $curl = [CURLOPT_MAXFILESIZE_LARGE => $this->maxResponseBytes];
         if ($pin['ips'] !== []) {
             $curl[CURLOPT_RESOLVE] = [self::resolveEntry($pin['host'], $pin['port'], $pin['ips'])];
+        } elseif (!ValidationUtils::isValidIpAddress($pin['host'])) {
+            // A validator built without DNS resolution accepts hosts such as
+            // 127.1 or 0x7f000001 that it does not read as IP literals, and
+            // curl would resolve them to loopback. Pin or refuse.
+            throw new SsrfBlockedException(SsrfBlockReason::UnpinnedHost, $request);
         }
 
         return $this->inner->send($request, [
             RequestOptions::ALLOW_REDIRECTS => false,
             RequestOptions::HTTP_ERRORS => false,
+            // The Host header and SNI keep the hostname, so the pin relies on
+            // the certificate check; an inner client's `verify => false` must
+            // not switch it off.
+            RequestOptions::VERIFY => true,
             // A proxy resolves the host itself and ignores the pin, so connect
             // directly even when the client or the environment names a proxy.
             RequestOptions::PROXY => '',

@@ -25,7 +25,7 @@ use OpenEMR\Cqm\Cql\Types\Precision;
 use OpenEMR\Cqm\Cql\Types\Uncertainty;
 use PHPUnit\Framework\TestCase;
 
-class TemporalGoldenTest extends TestCase
+final class TemporalGoldenTest extends TestCase
 {
     /** @var list<array{string, list<mixed>, mixed}>|null */
     private static ?array $cases = null;

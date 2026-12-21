@@ -15,10 +15,11 @@ namespace OpenEMR\Tests\Isolated\Common\Http;
 use OpenEMR\Common\Http\oeHttpResponse;
 use PHPUnit\Framework\TestCase;
 
-class oeHttpResponseTest extends TestCase
+final class oeHttpResponseTest extends TestCase
 {
     /**
      * Build a mock PSR-7-like response object for testing
+     *
      * @param array<string, list<string>> $headers
      */
     private function makeMockResponse(

@@ -72,9 +72,9 @@ function hl7Workman($s): string
     // $tmp = strtolower($s);
     if ($s == 15) {
         return 'Y';
-    } else {
-        return 'N';
     }
+
+    return 'N';
 }
 
 /**
@@ -267,7 +267,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
         $d1 .
         $d1 . 'ORM' . $d2 . 'O01' .     // Message Type
         $d1 . $orderid .                // Unique Message Number
-        $d1 . 'P' . //$porow['DorP'] .          // D=Debugging, P=Production
+        $d1 . 'P' . // $porow['DorP'] .          // D=Debugging, P=Production
         $d1 . '2.3' .                   // HL7 Version ID
         $d0;
     $H[1] = $porow['send_app_id'];
@@ -278,7 +278,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
     $out .= "PID" .
         $d1 . "1" .                      // Set ID (always just 1 of these)
         $d1 . $porow['pid'] .            // Patient ID (not required)
-        //$d1 . $porow['pid'] .          // Patient ID (required)
+        // $d1 . $porow['pid'] .          // Patient ID (required)
         $d1 .
         $d1 .                            // Alternate Patient ID (not required)
         $d1 . hl7Text($porow['lname']) .
@@ -290,7 +290,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
         $d1 . hl7Date($porow['DOB']) .  // DOB
         $d1 . hl7Sex($porow['sex']) .   // Sex: M, F or U
         $d1 .
-        $d1 . hl7Race($porow['race']) . //PID 10
+        $d1 . hl7Race($porow['race']) . // PID 10
         $d1 . hl7Text($porow['street']) .
         $d2 .
         $d2 . hl7Text($porow['city']) .
@@ -375,7 +375,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
                 $d1 . hl7Text($payer['data']['subscriber_lname']) .   // Insured last name
                 $d2 . hl7Text($payer['data']['subscriber_fname']) . // Insured first name
                 $d2 . hl7Text($payer['data']['subscriber_mname']) . // Insured middle name
-                $d1 . hl7RelationCode((string) $payer['data']['subscriber_relationship'], childAsOther: false) .        //JC this may need to be edited JP this is okay!
+                $d1 . hl7RelationCode((string) $payer['data']['subscriber_relationship'], childAsOther: false) .        // JC this may need to be edited JP this is okay!
                 $d1 . hl7Date($payer['data']['subscriber_DOB']) .     // Insured DOB
                 $d1 . hl7Text($payer['data']['subscriber_street']) .  // Insured Street Address
                 $d2 .
@@ -391,7 +391,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
                 $d1 . hl7Text($payer['data']['policy_number']) . // Policy Number
                 str_repeat($d1, 12) .                           // IN1-37 to 48 all empty
                 $d0;
-            if ($payer_object->get_ins_type_code() === '2') { //medicare
+            if ($payer_object->get_ins_type_code() === '2') { // medicare
                 $P[19] = hl7Text($payer['data']['policy_number']);
             } elseif ($payer_object->get_ins_type_code() === '3') { // medicaid
                 $P[53] = hl7Text($payer['data']['policy_number']);
@@ -449,7 +449,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
                     $d1 . hl7Date($guarantor['data']['subscriber_DOB']) .     // Insured DOB
                     $d1 . hl7Sex($guarantor['data']['subscriber_sex']) .   // Sex: M, F or U
                     $d1 .
-                    $d1 . hl7RelationCode((string) $guarantor['data']['subscriber_relationship'], childAsOther: false) .        //JC this may need to be edited JP this is okay!
+                    $d1 . hl7RelationCode((string) $guarantor['data']['subscriber_relationship'], childAsOther: false) .        // JC this may need to be edited JP this is okay!
 
                     $d1 . hl7Date($guarantor['data']['subscriber_ss']) .     // Insured ssn
                     $d0;
@@ -548,7 +548,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
             str_repeat($d1, 3) .                          // OBR 8-15 not used
             $d1 . 'N' .
             str_repeat($d1, 1) .
-            $d1 . hl7Text($porow['clinical_hx']) . //clinical info
+            $d1 . hl7Text($porow['clinical_hx']) . // clinical info
             $d1 .
             $d1 . $specprocedure['specimen'] .          // was 4
             $d1 . hl7Text($porow['docnpi']) .           // Physician ID
@@ -557,7 +557,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
             str_repeat($d2, 4) .
             $d2 . 'N' .
             $d1 .
-            $d1 . //(count($payers) ? 'I' : 'P') .          // I=Insurance, C=Client, P=Self Pay
+            $d1 . // (count($payers) ? 'I' : 'P') .          // I=Insurance, C=Client, P=Self Pay
             str_repeat($d1, 8) .                          // OBR 19-26 not used
             $d1 . '0' .                                   // ?
             $d0;

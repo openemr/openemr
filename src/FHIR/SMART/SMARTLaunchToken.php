@@ -3,6 +3,7 @@
 /**
  * SmartLaunchToken represents the opaque SMART 'launch' context values that are used to send the EHR session context
  * to the app which the app then hands back to the oauth2 authorization server.
+ *
  * @package OpenEMR\FHIR\SMART
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -258,8 +259,6 @@ class SMARTLaunchToken
     }
 
     /**
-     * @param $serialized
-     * @return self
      * @throws \JsonException
      * @throws \InvalidArgumentException
      */
@@ -271,7 +270,6 @@ class SMARTLaunchToken
     }
 
     /**
-     * @param $serialized
      * @return void
      * @throws \JsonException
      * @throws \InvalidArgumentException
@@ -330,7 +328,7 @@ class SMARTLaunchToken
 
     public function isValidIntent($intent): bool
     {
-        return array_search($intent, self::VALID_INTENTS) !== false;
+        return in_array($intent, self::VALID_INTENTS);
     }
     public function setAppointmentUuid(string $appointmentUuid)
     {

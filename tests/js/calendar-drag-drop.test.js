@@ -319,7 +319,8 @@ describe('pcDragRequests', () => {
         const requests = dragDrop.pcDragRequests(source, { type: 'list', date: '2026-12-11', time: '08:00', provider: '11', position: 2 });
         expect(requests.request.move).not.toHaveProperty('duration');
         expect(requests.undo.move).toEqual({
-            eid: 60, from: '2026-12-11', fromTime: '', fromProvider: '11',
+            // The list saved no length, so an Undo after someone gives it one is refused.
+            eid: 60, from: '2026-12-11', fromTime: '', fromProvider: '11', fromDuration: '0',
             to: '2026-12-11', time: '08:30', provider: '10', position: '', duration: '3600'
         });
     });
@@ -330,6 +331,7 @@ describe('pcDragRequests', () => {
         const source = dragDrop.pcDragSource($('appt'), 'day');
         const requests = dragDrop.pcDragRequests(source, { type: 'list', date: '2026-12-11', time: '08:00', provider: '11', position: 2 });
         expect(requests.undo.move).not.toHaveProperty('duration');
+        expect(requests.undo.move).toMatchObject({ fromDuration: '0' });
     });
 
     test('a Visit List patient to another place, and back to its own', () => {
@@ -338,6 +340,8 @@ describe('pcDragRequests', () => {
         const requests = dragDrop.pcDragRequests(source, { type: 'list', date: '2026-12-11', time: '08:00', provider: '11', position: 1 });
         expect(requests.request.move).toMatchObject({ eid: 83, fromTime: '', time: '08:00', position: '1' });
         expect(requests.undo.move).toMatchObject({ eid: 83, fromTime: '', time: '08:00', provider: '11', position: '3' });
+        // The card's length isn't checked for a patient that was on a list already.
+        expect(requests.undo.move).not.toHaveProperty('fromDuration');
     });
 
     test('a Visit List patient to the grid comes back to its list', () => {

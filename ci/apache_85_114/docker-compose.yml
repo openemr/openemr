@@ -9,4 +9,4 @@ services:
   mysql:
     image: mariadb:11.4.13@sha256:611a2fcc5fa7c6ceb8644c6f74b25ede004ff6c3a6b38c8f8c23d3bbf6c26430
   openemr:
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:71f93832be5cf1d0c0d27a66bba6c6c92b9d732a64c31a908372f3845c8746bb
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:d8d0ef2792f88e8e7fb0f31317032272e74c4e872dd71f9c2988eb589d4bdc5e

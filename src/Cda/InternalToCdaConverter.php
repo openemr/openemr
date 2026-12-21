@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Converts internal clinical data to a C-CDA document.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
@@ -1385,8 +1387,7 @@ class InternalToCdaConverter
         if ($input === '' || $input === '0000-00-00') {
             return '';
         }
-        $input = str_replace(['-', ' ', ':'], '', $input);
-        return $input;
+        return str_replace(['-', ' ', ':'], '', $input);
     }
 
     private function renderAllergiesSection(DOMElement $structuredBody): void
@@ -1531,7 +1532,7 @@ class InternalToCdaConverter
         $shaExt = $this->xpathValue('sha_extension', $allergy);
         $id = $this->xpathValue('id', $allergy);
         $obsId = $this->createElement('id');
-        $obsId->setAttribute('root', $shaExt !== '' ? $shaExt : '2a620155-9d11-439e-92b3-5d9815ff4ee8');
+        $obsId->setAttribute('root', $shaExt !== '' ? $shaExt : $this->generateUuid());
         $obsId->setAttribute('extension', $id !== '' ? $id . '1' : '');
         $obs->appendChild($obsId);
 
@@ -2135,9 +2136,7 @@ class InternalToCdaConverter
     private function isBlankDate(string $date): bool
     {
         $trimmed = trim($date);
-        return $trimmed === ''
-            || $trimmed === '0000-00-00'
-            || $trimmed === '0000-00-00 00:00:00'
+        return in_array($trimmed, ['', '0000-00-00', '0000-00-00 00:00:00'], true)
             || (int) $trimmed === 0;
     }
 

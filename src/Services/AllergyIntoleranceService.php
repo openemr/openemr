@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AllergyIntoleranceService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -30,11 +28,8 @@ class AllergyIntoleranceService extends BaseService
     private const PATIENT_TABLE = "patient_data";
     private const PRACTITIONER_TABLE = "users";
     private const FACILITY_TABLE = "facility";
-    private $allergyIntoleranceValidator;
+    private readonly AllergyIntoleranceValidator $allergyIntoleranceValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::ALLERGY_TABLE);
@@ -133,7 +128,7 @@ class AllergyIntoleranceService extends BaseService
             // only add to processing result if unique
             if (!in_array($row['uuid'], $temp_uuid_array)) {
                 $processingResult->addData($row);
-                array_push($temp_uuid_array, $row['uuid']);
+                $temp_uuid_array[] = $row['uuid'];
             }
         }
         return $processingResult;
@@ -232,6 +227,7 @@ class AllergyIntoleranceService extends BaseService
 
     /**
      * Returns a single allergyIntolerance record by uuid.
+     *
      * @param $uuid - The allergyIntolerance uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
@@ -357,7 +353,7 @@ class AllergyIntoleranceService extends BaseService
         $sqlResult = sqlStatement($sql, $query['bind']);
 
         if (!$sqlResult) {
-            $processingResult->addErrorMessage("error processing SQL Update");
+            $processingResult->addInternalError("error processing SQL Update");
         } else {
             $processingResult = $this->getOne($uuid);
         }

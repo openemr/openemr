@@ -135,7 +135,7 @@ if (!empty($_POST['form_save'])) {
         $patdata = getPatientData($form_pid, 'fname,mname,lname,pubpid');
         $NameNew = $patdata['fname'] . " " . $patdata['lname'] . " " . $patdata['mname'];
 
-        //Update the invoice_refno
+        // Update the invoice_refno
         sqlStatement(
             "update form_encounter set invoice_refno=? where encounter=? and pid=? ",
             [$invoice_refno, $encounter, $form_pid]
@@ -160,7 +160,7 @@ if (!empty($_POST['form_save'])) {
                 [0, $form_pid, $session->get('authUserID'), 0, $form_source, $_REQUEST['form_prepayment'], $NameNew, $form_method]
             );
 
-         frontPayment($form_pid, 0, $form_method, $form_source, $_REQUEST['form_prepayment'], 0, $timestamp);//insertion to 'payments' table.
+         frontPayment($form_pid, 0, $form_method, $form_source, $_REQUEST['form_prepayment'], 0, $timestamp);// insertion to 'payments' table.
     }
 
     if ($alertmsg === '' && $_POST['form_upay'] && $_REQUEST['radio_type_of_payment'] != 'pre_payment') {
@@ -168,18 +168,12 @@ if (!empty($_POST['form_save'])) {
             $payment = floatval($payment);
             if ($amount = $payment) {
                  $zero_enc = $enc;
-                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance') {
-                    if (!$enc) {
-                        $enc = calendar_arrived($form_pid);
-                    }
-                } else {
-                    if (!$enc) {
-                           $enc = calendar_arrived($form_pid);
-                    }
+                if (!$enc) {
+                    $enc = calendar_arrived($form_pid);
                 }
 
                 //----------------------------------------------------------------------------------------------------
-                  //Fetching the existing code and modifier
+                  // Fetching the existing code and modifier
                   $ResultSearchNew = sqlStatement(
                       "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key " .
                       "WHERE code_types.ct_fee=1 AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
@@ -196,7 +190,7 @@ if (!empty($_POST['form_save'])) {
                 }
 
                 //----------------------------------------------------------------------------------------------------
-                if ($_REQUEST['radio_type_of_payment'] == 'copay') {//copay saving to ar_session and ar_activity tables
+                if ($_REQUEST['radio_type_of_payment'] == 'copay') {// copay saving to ar_session and ar_activity tables
                     $session_id = sqlInsert(
                         "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
                         " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
@@ -218,10 +212,10 @@ if (!empty($_POST['form_save'])) {
                         'accountCode' => 'PCP',
                     ]);
 
-                    frontPayment($form_pid, $enc, $form_method, $form_source, $amount, 0, $timestamp);//insertion to 'payments' table.
+                    frontPayment($form_pid, $enc, $form_method, $form_source, $amount, 0, $timestamp);// insertion to 'payments' table.
                 }
 
-                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance' || $_REQUEST['radio_type_of_payment'] == 'cash') {                //Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
+                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance' || $_REQUEST['radio_type_of_payment'] == 'cash') {                // Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
                     if ($_REQUEST['radio_type_of_payment'] == 'cash') {
                         sqlStatement(
                             "update form_encounter set last_level_closed=? where encounter=? and pid=? ",
@@ -253,7 +247,7 @@ if (!empty($_POST['form_save'])) {
 
                     //--------------------------------------------------------------------------------------------------------------------
 
-                            frontPayment($form_pid, $enc, $form_method, $form_source, 0, $amount, $timestamp);//insertion to 'payments' table.
+                            frontPayment($form_pid, $enc, $form_method, $form_source, 0, $amount, $timestamp);// insertion to 'payments' table.
 
                     //--------------------------------------------------------------------------------------------------------------------
 
@@ -261,13 +255,13 @@ if (!empty($_POST['form_save'])) {
                                 "SELECT sum(pay_amount) as PatientPay FROM ar_activity where pid =? and " .
                                 "encounter = ? and payer_type = 0 and account_code = 'PCP' AND deleted IS NULL",
                                 [$form_pid, $enc]
-                            );//new fees screen copay gives account_code='PCP'
+                            );// new fees screen copay gives account_code='PCP'
                             $rowMoneyGot = sqlFetchArray($resMoneyGot);
                             $Copay = $rowMoneyGot['PatientPay'];
 
                     //--------------------------------------------------------------------------------------------------------------------
 
-                            //Looping the existing code and modifier
+                            // Looping the existing code and modifier
                             $ResultSearchNew = sqlStatement(
                                 "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key WHERE code_types.ct_fee=1 " .
                                 "AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
@@ -284,7 +278,7 @@ if (!empty($_POST['form_save'])) {
                             "and code_type=? and code=? and modifier=? and encounter =? and !(payer_type=0 and account_code='PCP')",
                             [$form_pid, $Codetype, $Code, $Modifier, $enc]
                         );
-                        //new fees screen copay gives account_code='PCP'
+                        // new fees screen copay gives account_code='PCP'
                         $rowMoneyGot = sqlFetchArray($resMoneyGot);
                         $MoneyGot = $rowMoneyGot['MoneyGot'];
 
@@ -320,9 +314,9 @@ if (!empty($_POST['form_save'])) {
                                 'adjustmentAmount' => '0.0',
                                 'accountCode' => 'PP',
                             ]);
-                        }//if
-                    }//while
-                    if ($amount != 0) {//if any excess is there.
+                        }// if
+                    }// while
+                    if ($amount != 0) {// if any excess is there.
                         $recorder->recordActivity([
                             'patientId' => $form_pid,
                             'encounterId' => $enc,
@@ -339,11 +333,11 @@ if (!empty($_POST['form_save'])) {
                     }
 
                     //--------------------------------------------------------------------------------------------------------------------
-                }//invoice_balance
-            }//if ($amount = 0 + $payment)
-        }//foreach
-    }//if ($_POST['form_upay'])
-}//if ($_POST['form_save'])
+                }// invoice_balance
+            }// if ($amount = 0 + $payment)
+        }// foreach
+    }// if ($_POST['form_upay'])
+}// if ($_POST['form_save'])
 
 if ($alertmsg === '' && (!empty($_POST['form_save']) || !empty($_REQUEST['receipt']))) {
     if (!empty($_REQUEST['receipt'])) {
@@ -732,7 +726,7 @@ function toencounter(enc, datestr, topframe) {
 
 <script>
     var chargeMsg = <?php echo xlj('Payment was successfully authorized and charged. Thank You.'); ?>;
-    var publicKey = <?php echo json_encode($cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_public_key'))); ?>;
+    var [publicKey, stripeAppVersion] = <?php echo json_encode([$cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_public_key')), \OpenEMR\Billing\StripeAppInfoClient::openemrVersion()]); ?>;
 $(function() {
     $('#openPayModal').on('show.bs.modal', function () {
         // The amount charged is the amount the save records: the prepayment when Pre Pay is
@@ -1181,10 +1175,10 @@ function make_insurance() {
     'heading_title' => xl('Accept Payment'),
     'include_patient_name' => true,// use only in appropriate pages
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => false,
     'help_file_name' => ""
     ];
@@ -1310,7 +1304,7 @@ function make_insurance() {
                                 $query = "SELECT fe.encounter, b.code_type, b.code, b.modifier, b.fee, " .
                                 "LEFT(fe.date, 10) AS encdate ,fe.last_level_closed " .
                                 "FROM  form_encounter AS fe left join billing AS b  on " .
-                                "b.pid = ? AND b.activity = 1  AND " . //AND b.billed = 0
+                                "b.pid = ? AND b.activity = 1  AND " . // AND b.billed = 0
                                 "b.code_type != 'TAX' AND b.fee != 0 " .
                                 "AND fe.pid = b.pid AND fe.encounter = b.encounter " .
                                 "where fe.pid = ? " .
@@ -1331,7 +1325,7 @@ function make_insurance() {
                                     }
 
                                     if ($brow['code_type'] === 'COPAY') {
-                                        //$encs[$key]['payments'] -= $brow['fee'];
+                                        // $encs[$key]['payments'] -= $brow['fee'];
                                     } else {
                                         $encs[$key]['charges'] += $brow['fee'];
                                         // Add taxes.
@@ -1342,7 +1336,7 @@ function make_insurance() {
                                         array_push($sql_array, ($code_types[$brow['code_type']]['id'] ?? null), $brow['code']);
                                         if ($brow['modifier']) {
                                             $query .= "modifier = ?";
-                                            array_push($sql_array, $brow['modifier']);
+                                            $sql_array[] = $brow['modifier'];
                                         } else {
                                             $query .= "(modifier IS NULL OR modifier = '')";
                                         }
@@ -1358,7 +1352,7 @@ function make_insurance() {
                                 $query = "SELECT fe.encounter, s.drug_id, s.fee, " .
                                 "LEFT(fe.date, 10) AS encdate,fe.last_level_closed " .
                                 "FROM form_encounter AS fe left join drug_sales AS s " .
-                                "on s.pid = ? AND s.fee != 0 " . //AND s.billed = 0
+                                "on s.pid = ? AND s.fee != 0 " . // AND s.billed = 0
                                 "AND fe.pid = s.pid AND fe.encounter = s.encounter " .
                                 "where fe.pid = ? " .
                                 "ORDER BY s.encounter";
@@ -1385,7 +1379,7 @@ function make_insurance() {
 
                                 ksort($encs, SORT_NUMERIC);
                                 $gottoday = false;
-                                //Bringing on top the Today always
+                                // Bringing on top the Today always
                                 foreach ($encs as $value) {
                                     $dispdate = $value['date'];
                                     if ($dispdate === $today && !$gottoday) {
@@ -1438,7 +1432,7 @@ function make_insurance() {
                                     //------------------------------------------------------------------------------------
                                     $inscopay = BillingUtilities::getCopay($pid, $dispdate);
                                     $patcopay = BillingUtilities::getPatientCopay($pid, $enc);
-                                    //Insurance Payment
+                                    // Insurance Payment
                                     //-----------------
                                     $drow = sqlQuery(
                                         "SELECT  SUM(pay_amount) AS payments, " .
@@ -1449,7 +1443,7 @@ function make_insurance() {
                                     );
                                     $dpayment = $drow['payments'];
                                     $dadjustment = $drow['adjustments'];
-                                    //Patient Payment
+                                    // Patient Payment
                                     //---------------
                                     $drow = sqlQuery(
                                         "SELECT  SUM(pay_amount) AS payments, " .
@@ -1461,14 +1455,14 @@ function make_insurance() {
                                     $dpayment_pat = $drow['payments'];
 
                                     //------------------------------------------------------------------------------------
-                                    //NumberOfInsurance
+                                    // NumberOfInsurance
                                     $ResultNumberOfInsurance = sqlStatement("SELECT COUNT( DISTINCT TYPE ) NumberOfInsurance FROM `insurance_data`
                                     where pid = ? and provider>0 ", [$pid]);
                                     $RowNumberOfInsurance = sqlFetchArray($ResultNumberOfInsurance);
                                     $NumberOfInsurance = $RowNumberOfInsurance['NumberOfInsurance'] * 1;
                                     //------------------------------------------------------------------------------------
                                     $duept = 0;
-                                    if ((($NumberOfInsurance == 0 || $value['last_level_closed'] == 4 || $NumberOfInsurance == $value['last_level_closed']))) {//Patient balance
+                                    if ((($NumberOfInsurance == 0 || $value['last_level_closed'] == 4 || $NumberOfInsurance == $value['last_level_closed']))) {// Patient balance
                                         $brow = sqlQuery("SELECT SUM(fee) AS amount FROM `billing` WHERE " .
                                             "pid = ? and encounter = ? AND activity = 1", [$pid, $enc]);
                                         $srow = sqlQuery("SELECT SUM(fee) AS amount FROM `drug_sales` WHERE " .
@@ -1842,7 +1836,7 @@ function make_insurance() {
                 const waitValidate = async (state = false) => {
                     return await validate(state);
                 }
-                const stripe = Stripe(publicKey);
+                const stripe = Stripe(publicKey); stripe.registerAppInfo({name: 'OpenEMR', version: stripeAppVersion, url: 'https://www.open-emr.org'});
                 const elements = stripe.elements();
                 const style = {
                     base: {

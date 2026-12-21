@@ -1,7 +1,12 @@
 <?php
 
-//these are the functions used to access the forms registry database
-//
+/**
+ * Functions that read and write the forms registry.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\InfoTxt;
@@ -110,11 +115,7 @@ function isRegistered($directory, $state = 1): bool
 {
     $sql = "select id from registry where directory=? and state=?";
     $result = sqlQuery($sql, [$directory, $state]);
-    if (!empty($result['id'])) {
-        return true;
-    }
-
-    return false;
+    return is_array($result);
 }
 
 function getTherapyGroupCategories(): array

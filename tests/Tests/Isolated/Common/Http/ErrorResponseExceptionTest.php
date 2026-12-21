@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 
-class ErrorResponseExceptionTest extends TestCase
+final class ErrorResponseExceptionTest extends TestCase
 {
     private function makeResponse(int $statusCode): ResponseInterface
     {

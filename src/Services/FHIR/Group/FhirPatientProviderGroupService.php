@@ -2,6 +2,7 @@
 
 /**
  * FhirPatientProviderGroupService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -32,7 +33,7 @@ class FhirPatientProviderGroupService extends FhirServiceBase implements IPatien
     use FhirServiceBaseEmptyTrait;
     use PatientSearchTrait;
 
-    private $service;
+    private GroupService $service;
 
     public function __construct($fhirApiURL = null)
     {

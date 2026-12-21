@@ -23,7 +23,6 @@
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com> (AI-assisted)
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 namespace OpenEMR\Tests\Common\Auth\OpenIDConnect;
@@ -54,7 +53,7 @@ use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class SMARTSessionTokenContextIntegrationTest extends TestCase
+final class SMARTSessionTokenContextIntegrationTest extends TestCase
 {
     private Session $session;
     private SMARTSessionTokenContextBuilder $contextBuilder;
@@ -120,7 +119,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
             ServiceContainer::getClock(),
         );
 
-        $this->contextBuilder->setSystemLogger($this->logger);
+        $this->contextBuilder->setLogger($this->logger);
 
         // A real CryptKey loads the key contents, which is what the response signs with.
         $this->idTokenResponse->setPrivateKey(new CryptKey(self::KEY_PATH_PRIVATE, null, false));

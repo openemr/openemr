@@ -27,27 +27,27 @@ jobs:
       matrix:
         database:
         - name: MySQL 8.4 (LTS)
-          image: mysql:8.4
+          image: mirror.gcr.io/library/mysql:8.4
           flag: mysql-8.4
           health-cmd: "mysql -uroot -proot -e 'SELECT 1'"
         - name: MySQL 9.7 (LTS)
-          image: mysql:9.7
+          image: mirror.gcr.io/library/mysql:9.7
           flag: mysql-9.7
           health-cmd: "mysql -uroot -proot -e 'SELECT 1'"
         - name: MariaDB 10.11 (LTS)
-          image: mariadb:10.11
+          image: mirror.gcr.io/library/mariadb:10.11
           flag: mariadb-10.11
           health-cmd: "healthcheck.sh --connect --innodb_initialized"
         - name: MariaDB 11.4 (LTS)
-          image: mariadb:11.4
+          image: mirror.gcr.io/library/mariadb:11.4
           flag: mariadb-11.4
           health-cmd: "healthcheck.sh --connect --innodb_initialized"
         - name: MariaDB 11.8 (LTS)
-          image: mariadb:11.8
+          image: mirror.gcr.io/library/mariadb:11.8
           flag: mariadb-11.8
           health-cmd: "healthcheck.sh --connect --innodb_initialized"
         - name: MariaDB 12.3 (LTS)
-          image: mariadb:12.3
+          image: mirror.gcr.io/library/mariadb:12.3
           flag: mariadb-12.3
           health-cmd: "healthcheck.sh --connect --innodb_initialized"
           coverage: true
@@ -61,6 +61,11 @@ jobs:
       COLLECT_COVERAGE: ${{ matrix.php.coverage && matrix.database.coverage }}
     services:
       mysql:
+        # The runner pulls service images before any step runs, so the
+        # Docker Hub fallback in ci/ciLibrary.source cannot reach them.
+        # The matrix names them on mirror.gcr.io, Google's cache of Docker
+        # Hub, which fork PRs can pull from anonymously when Docker Hub
+        # locks out the runner's IP.
         image: ${{ matrix.database.image }}
         env:
           MYSQL_ROOT_PASSWORD: root

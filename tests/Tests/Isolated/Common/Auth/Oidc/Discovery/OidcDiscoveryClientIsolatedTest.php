@@ -193,6 +193,71 @@ final class OidcDiscoveryClientIsolatedTest extends TestCase
         }
     }
 
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function issuerWithExtraPartsProvider(): array
+    {
+        return [
+            'query' => ['https://accounts.example.com?tenant=a'],
+            'fragment' => ['https://accounts.example.com#x'],
+            'userinfo' => ['https://user@accounts.example.com'],
+            'empty query' => ['https://accounts.example.com?'],
+            'empty fragment' => ['https://accounts.example.com/tenant#'],
+            'empty userinfo' => ['https://@accounts.example.com'],
+        ];
+    }
+
+    #[DataProvider('issuerWithExtraPartsProvider')]
+    public function testIssuerWithAQueryFragmentOrUserinfoIsRejectedBeforeAnyRequest(string $issuer): void
+    {
+        $client = $this->client();
+        foreach ([$client->getMetadata(...), $client->refreshMetadata(...)] as $call) {
+            $failure = null;
+            try {
+                $call($issuer);
+            } catch (OidcDiscoveryException $e) {
+                $failure = $e;
+            }
+            $this->assertInstanceOf(OidcDiscoveryException::class, $failure);
+            $this->assertSame('OIDC issuer URL must not have a query, fragment or userinfo', $failure->getMessage());
+        }
+        $this->assertCount(0, $this->recorder->sent);
+    }
+
+    public function testIssuerWithAPathIsAccepted(): void
+    {
+        // An @ in the path is not userinfo.
+        $issuer = self::ISSUER . '/realms/team@example';
+        $this->queueDocument($issuer);
+
+        $metadata = $this->client()->getMetadata($issuer);
+
+        $this->assertSame($issuer, $metadata->issuer);
+        $this->assertSame($issuer . '/.well-known/openid-configuration', $this->requestedUrl(0));
+    }
+
+    /**
+     * @return array<string, array{int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function nonPositiveTtlProvider(): array
+    {
+        return ['zero' => [0], 'negative' => [-1]];
+    }
+
+    #[DataProvider('nonPositiveTtlProvider')]
+    public function testNonPositiveTtlIsRejected(int $ttl): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('OIDC discovery cache TTL must be at least one second');
+
+        new OidcDiscoveryClient($this->httpClient, $this->cache, [], $ttl);
+    }
+
     public function testNon200ResponseIsRejected(): void
     {
         $this->responses->append(new Response(404));

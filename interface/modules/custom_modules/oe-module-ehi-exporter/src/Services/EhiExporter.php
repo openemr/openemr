@@ -351,7 +351,7 @@ class EhiExporter
         return $updatedJobTask;
     }
 
-    private function getXmlNode(string $path)
+    private function getXmlNode(string $path): \SimpleXMLElement
     {
         $contents = file_get_contents($path);
         if ($contents === false) {
@@ -430,6 +430,9 @@ class EhiExporter
             }
 
             $keyDefinitions = $exportState->getKeyDataForTable($tableDefinition);
+            if ($tableDefinition->table === null) {
+                throw new \RuntimeException('Export table definition has no table name');
+            }
             // write out the csv file
             $this->writeCsvFile($jobTask, $records, $tableDefinition->table, $exportState->getTempSysDir(), $tableDefinition->getColumnNames());
             $exportState->addExportResultTable($tableDefinition->table, count($records));
@@ -528,7 +531,7 @@ class EhiExporter
         return $document;
     }
 
-    private function clearResultFilesForJob(EhiExportJobTask $jobTask, ExportState $state)
+    private function clearResultFilesForJob(EhiExportJobTask $jobTask, ExportState $state): void
     {
         $tempDir = $state->getTempSysDir();
         // grab list of files in the directory
@@ -593,7 +596,7 @@ class EhiExporter
         return $document;
     }
 
-    private function exportCustomTables(EhiExportJobTask $jobTask, Models\ExportState $state)
+    private function exportCustomTables(EhiExportJobTask $jobTask, Models\ExportState $state): void
     {
         // if we have to do anything custom that is different than our custom table definition
     }
@@ -637,7 +640,7 @@ class EhiExporter
         $additionalAssets = ['form_painmap'];
         return in_array($tableName, $additionalAssets);
     }
-    private function exportAdditionalAssets(\ZipArchive $zip, $tableName)
+    private function exportAdditionalAssets(\ZipArchive $zip, $tableName): void
     {
         $additionalAssets = [
             'form_painmap' => [
@@ -656,7 +659,11 @@ class EhiExporter
         }
     }
 
-    private function writeCsvFile($jobTask, &$records, $tableName, $outputLocation, array $overrideHeaderColumns = []): int
+    /**
+     * @param array<mixed> $records
+     * @param array<string> $overrideHeaderColumns
+     */
+    private function writeCsvFile(EhiExportJobTask $jobTask, array $records, string $tableName, string $outputLocation, array $overrideHeaderColumns = []): int
     {
         $uuidDefinition = UuidRegistry::getUuidTableDefinitionForTable($tableName);
         $convertUuid = !empty($uuidDefinition);
@@ -671,10 +678,9 @@ class EhiExporter
         $csvFile = fopen("php://memory", 'r+');
         fputcsv($csvFile, $columns);
         $recordCount = 0;
-        $csvTable = is_string($tableName) ? $tableName : '';
         foreach ($records as $record) {
             if (is_array($record)) {
-                $record = self::csvRecord($csvTable, $record, $convertUuid);
+                $record = self::csvRecord($tableName, $record, $convertUuid);
             }
             fputcsv($csvFile, $record);
             $recordCount++;
@@ -717,7 +723,7 @@ class EhiExporter
         return $record;
     }
 
-    private function addPatientDocuments(ExportState $exportState, ExportResult $exportedResult, \ZipArchive $zip, array $patientPids)
+    private function addPatientDocuments(ExportState $exportState, ExportResult $exportedResult, \ZipArchive $zip, array $patientPids): void
     {
         $tableDef = $exportState->getTableDefinitionForTable('documents');
         $documentRecords = $tableDef->getRecords();
@@ -773,7 +779,7 @@ class EhiExporter
         ];
     }
 
-    private function addDocumentationReadme(\ZipArchive $zip)
+    private function addDocumentationReadme(\ZipArchive $zip): void
     {
         $readmeContents = $this->twig->render(Bootstrap::MODULE_NAME . '/README.text.twig', [
             'webBaseUrl' => OEGlobalsBag::getInstance()->get('site_addr_oath') . OEGlobalsBag::getInstance()->getWebRoot()

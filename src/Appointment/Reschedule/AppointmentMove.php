@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentMove
- *
  * Moves an appointment dragged on the calendar's day or week grid: to another time, day or
  * provider, onto a Visit List or to another place on one, or off a list onto the grid. The
  * date, time and provider change together, as one save.
@@ -84,6 +82,10 @@ final readonly class AppointmentMove
             // The length it is given (an Undo giving back what it had), or its category's.
             $duration = $to->duration ?? $this->store->defaultDuration($appointment->categoryId);
             $duration = $duration > 0 ? $duration : self::FALLBACK_DURATION;
+        }
+        // An end that can't be stored would be saved wrong. A patient on a list has no length.
+        if (!$toList && !$to->endFits($duration)) {
+            return RescheduleResult::NotChangeable;
         }
         if ($toList && $this->store->listStart($to->providerId, $to->start()) !== $to->time) {
             return RescheduleResult::NoList;

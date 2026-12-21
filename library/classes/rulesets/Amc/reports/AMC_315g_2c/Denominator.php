@@ -10,7 +10,6 @@
  * @copyright 2022 Discover and Change, Inc.
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
@@ -19,7 +18,7 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_SEEN = 'seen';
     const ACTION_DETAILS_KEY_NOT_SEEN = 'not_seen';
 
-    private $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct(private $billingFacilityId, private $providerId)
     {
@@ -58,19 +57,18 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
                 ['type' => self::ACTION_DETAILS_KEY_SEEN, 'enc' => $result['total_cnt']]
             );
             return true;
-        } else {
-            $this->lastTestActionData->addDenominatorActionData(
-                self::ACTION_LABEL,
-                false,
-                ['type' => self::ACTION_DETAILS_KEY_NOT_SEEN, 'enc' => 0]
-            );
-            return false;
         }
+
+        $this->lastTestActionData->addDenominatorActionData(
+            self::ACTION_LABEL,
+            false,
+            ['type' => self::ACTION_DETAILS_KEY_NOT_SEEN, 'enc' => 0]
+        );
+        return false;
     }
 
     /**
      * Returns our action data that we wish to store in the database
-     * @return AmcItemizedActionData
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData
     {
@@ -79,7 +77,6 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

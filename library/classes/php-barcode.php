@@ -445,7 +445,7 @@ class BarcodeEAN
             $odd = ! $odd;
         }
 
-        return($code . ( (string) ((10 - $sum % 10) % 10)));
+        return($code . ( ((10 - $sum % 10) % 10)));
     }
 }
 

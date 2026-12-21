@@ -4,7 +4,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -36,8 +38,9 @@ use Symfony\Component\Panther\Client;
  * the workflow's `wizard-upgrade` matrix scenario passes that flag.
  *
  * Walks the wizard:
- *   1. Load /sql_upgrade.php — assert the version-selector form
- *      renders (has form_old_version select + form_submit button)
+ *   1. Load /sql_upgrade.php, sign in as the administrator, and
+ *      assert the version-selector form renders (has
+ *      form_old_version select + form_submit button)
  *   2. Verify the from-version is available in the dropdown options
  *   3. Select the from-version and submit
  *   4. Assert the response includes "success" indicators or does
@@ -90,6 +93,16 @@ final class UpgradeWizardUiTest extends TestCase
         // completed the migration OR the artifact isn't in the
         // expected pre-migration state.
         $client->request('GET', '/sql_upgrade.php');
+        try {
+            $client->waitFor('input[name="upgrade_sign_in"]', 20);
+        } catch (TimeoutException) {
+            self::fail(
+                "sql_upgrade.php did not ask for an administrator sign-in within 20s. "
+                . "Current URL: {$client->getCurrentURL()}. "
+                . "Page source snippet:\n" . substr($client->getWebDriver()->getPageSource(), 0, 1200),
+            );
+        }
+        $client->submitForm('sign_in', ['username' => 'admin', 'password' => 'pass']);
         try {
             $client->waitFor('select[name="form_old_version"]', 20);
         } catch (TimeoutException) {

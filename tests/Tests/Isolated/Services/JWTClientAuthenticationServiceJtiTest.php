@@ -54,9 +54,9 @@ final class JWTClientAuthenticationServiceJtiTest extends TestCase
         $now = (new DateTimeImmutable(self::NOW))->getTimestamp();
         $jwtRepository = $this->createMock(JWTRepository::class);
         $jwtRepository->expects($this->once())
-            ->method('getClientJwtGrantHistory')
+            ->method('hasClientUsedJti')
             ->with(self::CLIENT_ID, self::JTI, $now)
-            ->willReturn([]);
+            ->willReturn(false);
         $jwtRepository->expects($this->once())
             ->method('saveJwtHistory')
             ->with(self::JTI, self::CLIENT_ID, $now + self::LIFETIME_SECONDS)
@@ -71,7 +71,7 @@ final class JWTClientAuthenticationServiceJtiTest extends TestCase
     public function testRejectsAJtiTheClientHasAlreadyUsedWithStatus400(): void
     {
         $jwtRepository = $this->createMock(JWTRepository::class);
-        $jwtRepository->method('getClientJwtGrantHistory')->willReturn([['jti' => self::JTI]]);
+        $jwtRepository->method('hasClientUsedJti')->willReturn(true);
         $jwtRepository->expects($this->never())->method('saveJwtHistory');
 
         $exception = $this->captureRejection($this->service($jwtRepository, $this->loggerExpectingConstraintError()));
@@ -85,7 +85,7 @@ final class JWTClientAuthenticationServiceJtiTest extends TestCase
         // The lookup found nothing, but the insert found the row another
         // request with the same assertion wrote in between.
         $jwtRepository = $this->createMock(JWTRepository::class);
-        $jwtRepository->method('getClientJwtGrantHistory')->willReturn([]);
+        $jwtRepository->method('hasClientUsedJti')->willReturn(false);
         $jwtRepository->expects($this->once())->method('saveJwtHistory')->willReturn(false);
 
         $exception = $this->captureRejection($this->service($jwtRepository, $this->loggerExpectingConstraintError()));

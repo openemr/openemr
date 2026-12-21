@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Common\ORDataObject;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use PHPUnit\Framework\TestCase;
 
-class ORDataObjectLoadEnumTest extends TestCase
+final class ORDataObjectLoadEnumTest extends TestCase
 {
     protected function setUp(): void
     {
@@ -179,7 +179,7 @@ class ORDataObjectLoadEnumTest extends TestCase
     /**
      * @param list<string> $enums
      */
-    private function createColumnObject(string $name, string $type, array $enums): object
+    private function createColumnObject(string $name, string $type, array $enums): \stdClass
     {
         $col = new \stdClass();
         $col->name = $name;

@@ -27,8 +27,7 @@ function edih_segments_text($segments, $delimiter): string
     if (!is_array($segments) || !count($segments) || strlen($delimiter) != 1) {
         // debug
         csv_edihist_log('edih_generic_text: invalid argument');
-        $str_html = "Invalid arguments for view of x12 file text<br />";
-        return $str_html;
+        return "Invalid arguments for view of x12 file text<br />";
     }
 
     //
@@ -126,7 +125,7 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
                 $loopid = '2000C';                      // dependent
                 $has_eb = false;
             } else {
-                //debug
+                // debug
                 csv_edihist_log('edih_837_text: HL has no level ' . $seg);
             }
 
@@ -405,7 +404,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
                 $loopid = '2000D';                      // dependent
                 $has_eb = false;
             } else {
-                //debug
+                // debug
                 csv_edihist_log('edih_271_text: HL has no level ' . $seg);
             }
 
@@ -512,7 +511,7 @@ function edih_835_text($segments, $delimiter, $err_seg = ''): string
     //
     $str_html = '';
     if (!is_array($segments) || !count($segments) || strlen((string) $delimiter) != 1) {
-        //debug
+        // debug
         csv_edihist_log('edih_835_text: invalid segments');
         $str_html .= "Invalid arguments for view of x12 file text<br />";
         return $str_html;
@@ -526,7 +525,7 @@ function edih_835_text($segments, $delimiter, $err_seg = ''): string
     $idx = 0;
     //
     foreach ($segments as $key => $seg) {
-        //$idx++;
+        // $idx++;
         //
         if (strncmp('ST' . $de, (string) $seg, 3) === 0) {
             $loopid = 'Header';
@@ -626,7 +625,7 @@ function edih_277_text($segments, $delimiter, $stpos = ''): string
     //
     $str_html = '';
     if (!is_array($segments) || !count($segments) || strlen($delimiter) != 1) {
-        //debug
+        // debug
         csv_edihist_log('edih_277_text: invalid segments');
         $str_html .= "Invalid arguments for view of x12 file text<br />";
         return $str_html;
@@ -634,30 +633,30 @@ function edih_277_text($segments, $delimiter, $stpos = ''): string
 
     //
     // to highlight identified errors listed in 999/997 ack (for 276)
-    //if ($err_seg) {
-        //$er = edih_errseg_parse($err_seg);
-        //$erstn = (isset($er['trace'])) ? substr($er['trace'], -4) : '';
-        //$erseg = (isset($er['err'])) ? $er['err'] : array();
-    //} else {
-        //$erstn = '';
-        //$erseg = array();
-    //}
+    // if ($err_seg) {
+        // $er = edih_errseg_parse($err_seg);
+        // $erstn = (isset($er['trace'])) ? substr($er['trace'], -4) : '';
+        // $erseg = (isset($er['err'])) ? $er['err'] : array();
+    // } else {
+        // $erstn = '';
+        // $erseg = array();
+    // }
     //
     $de = $delimiter;
     $prevseg = '';
     $loopid = "0";
     $lx_ct = 0;
     $stsegct = 0;
-    //$idx = 0;
+    // $idx = 0;
     //
     foreach ($segments as $idx => $seg) {
-        //$idx++;
+        // $idx++;
         $stsegct++;
         $key = ($stpos) ? $idx - $stpos : $idx;
         // if 276 transactions are parsed, 999 errors may be present
-        //if ($erstn && ($erstn == $stn)) {
-            //$bterr = (in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
-        //}
+        // if ($erstn && ($erstn == $stn)) {
+            // $bterr = (in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
+        // }
         //
         if (strncmp('ST' . $de, (string) $seg, 3) === 0) {
             $loopid = 'Header';
@@ -687,7 +686,7 @@ function edih_277_text($segments, $delimiter, $stpos = ''): string
             } elseif ($sar[3] == '23') {
                 $loopid = '2000E';                      // dependent
             } else {
-                //debug
+                // debug
                 csv_edihist_log('edih_277_text: HL has no level ' . $seg);
             }
 
@@ -896,7 +895,7 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
                 $loopid = '2000F';                      // service
                 $title = 'Service';
             } else {
-                //debug
+                // debug
                 csv_edihist_log('edih_278_text: HL has no level ' . $seg);
             }
 
@@ -911,7 +910,7 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
             $sar = explode($de, (string) $seg);
             $nm101 = $sar[1];
             if ($loopid == '2000A') {
-                $loopid == '2010A';  // Source
+                $loopid = '2010A';  // Source
             } elseif ($loopid == '2000B') {
                 $loopid = '2010B';   // Receiver
             } elseif ($loopid == '2000C') {
@@ -963,7 +962,7 @@ function edih_997_text($segments, $delimiter): string
     //
     $str_html = '';
     if (!is_array($segments) || !count($segments) || strlen($delimiter) != 1) {
-        //debug
+        // debug
         csv_edihist_log('edih_997_text(): invalid segments');
         return $str_html;
     }
@@ -974,11 +973,11 @@ function edih_997_text($segments, $delimiter): string
     $rspicn = '';
     $rspfile = '';
     //
-    //echo 'edih_997_text() foreach segment count: '.count($segments).PHP_EOL;
+    // echo 'edih_997_text() foreach segment count: '.count($segments).PHP_EOL;
     //
     foreach ($segments as $key => $seg) {
         //
-        //echo var_dump($seg).PHP_EOL;
+        // echo var_dump($seg).PHP_EOL;
         //
         if (strncmp('TA1' . $de, (string) $seg, 4) === 0) {
             $sar = explode($de, (string) $seg);
@@ -1096,10 +1095,9 @@ function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = fa
             return $str_html;
         }
     } else {
-        //debug
+        // debug
         csv_edihist_log('edih_transaction_text(): invalid path ' . $filepath);
-        $str_html = 'edih_display_text(): error accessing file<br />' . PHP_EOL;
-        return $str_html;
+        return 'edih_display_text(): error accessing file<br />' . PHP_EOL;
     }
 
     //
@@ -1151,12 +1149,12 @@ function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = fa
             $str_html = "<p>error: transaction " . text($claimid) . " not found in " . text($fn) . "</p>" . PHP_EOL;
             $str_html .= $x12obj->edih_message() . PHP_EOL;
             return $str_html;
-        } else {
-            // unknown error
-            $str_html = "<p>unknown error retrieving segments for " . text($fn) . "</p>" . PHP_EOL;
-            $str_html .= $x12obj->edih_message() . PHP_EOL;
-            return $str_html;
         }
+
+        // unknown error
+        $str_html = "<p>unknown error retrieving segments for " . text($fn) . "</p>" . PHP_EOL;
+        $str_html .= $x12obj->edih_message() . PHP_EOL;
+        return $str_html;
     }
 
     // if the segments are from a slice or transaction
@@ -1181,42 +1179,42 @@ function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = fa
     $capstr = '';
     $tbl_id = $claimid ?: $fn;
     //
-    //'HB'=>'271', 'HS'=>'270', 'HR'=>'276', 'HI'=>'278','HN'=>'277', 'HP'=>'835', 'FA'=>'999', 'HC'=>'837');
+    // 'HB'=>'271', 'HS'=>'270', 'HR'=>'276', 'HI'=>'278','HN'=>'277', 'HP'=>'835', 'FA'=>'999', 'HC'=>'837');
     switch ((string)$ftype) {
         case 'HC':
-            $capstr = "Claim "; //$cls = "txt837";
+            $capstr = "Claim "; // $cls = "txt837";
             $trn_html = edih_837_text($segments, $de, $errs);
             break;
         case 'HP':
-            $capstr = "Payment "; //$cls = "txt835";
+            $capstr = "Payment "; // $cls = "txt835";
             $trn_html = edih_835_text($segments, $de);
             break;
         case 'HR':
-            $capstr = "Status Query ";  //$cls = "txt276";
+            $capstr = "Status Query ";  // $cls = "txt276";
             $trn_html = edih_277_text($segments, $de, $errs);
             break;
         case 'HN':
-            $capstr = "Claim Status "; //$cls = "txt277";
+            $capstr = "Claim Status "; // $cls = "txt277";
             $trn_html = edih_277_text($segments, $de, $stsegkey);
             break;
         case 'HS':
-            $capstr = "Eligibility Query "; //$cls = "txt270";
+            $capstr = "Eligibility Query "; // $cls = "txt270";
             $trn_html = edih_271_text($segments, $de, $errs);
             break;
         case 'HB':
-            $capstr = "Eligibility Report "; //$cls = "txt271";
+            $capstr = "Eligibility Report "; // $cls = "txt271";
             $trn_html = edih_271_text($segments, $de);
             break;
         case 'HI':
-            $capstr = "Authorization "; //$cls = "txt278";
+            $capstr = "Authorization "; // $cls = "txt278";
             $trn_html = edih_278_text($segments, $de, $errs);
             break;
         case 'FA':
-            $capstr = "Batch Acknowledgment "; //$cls = "txt997";
+            $capstr = "Batch Acknowledgment "; // $cls = "txt997";
             $trn_html = edih_997_text($segments, $de);
             break;
         default:
-            $capstr = "x12 $ftype "; //$cls = "txt_x12";
+            $capstr = "x12 $ftype "; // $cls = "txt_x12";
             $trn_html = edih_segments_text($segments, $de);
             break;
     }

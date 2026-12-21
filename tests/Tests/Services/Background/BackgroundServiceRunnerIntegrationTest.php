@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
  * @phpstan-import-type BackgroundServicesRow from TableTypes
  */
 #[Group('background-services')]
-class BackgroundServiceRunnerIntegrationTest extends TestCase
+final class BackgroundServiceRunnerIntegrationTest extends TestCase
 {
     private const TEST_SERVICE = '_e2e_runner_lease';
 

@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
  * 2. Retrieving and converting them via FhirObservationHistorySdohService
  * 3. Validating against US Core profiles for pregnancy intent, pregnancy status, and screening assessments
  */
-class FhirObservationHistorySdohServiceTest extends TestCase
+final class FhirObservationHistorySdohServiceTest extends TestCase
 {
     private FhirObservationHistorySdohService $fhirService;
     private PatientService $patientService;
@@ -159,6 +159,7 @@ class FhirObservationHistorySdohServiceTest extends TestCase
     /**
      * AI GENERATED CODE - START
      * Insert a test SDOH record with specified column values
+     *
      * @param array $columnValues - Column values to insert
      * @return int Record ID of inserted record
      * AI GENERATED CODE - END

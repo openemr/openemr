@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
  * registers missing uuids, BaseService reads the table's columns); parsing itself reads and
  * writes nothing. The one insert test's rows are rolled back; tearDown removes any left behind.
  */
-class FhirOrganizationInsuranceServiceTest extends TestCase
+final class FhirOrganizationInsuranceServiceTest extends TestCase
 {
     private const NAME = 'test-fixture-Parsed Insurer';
 

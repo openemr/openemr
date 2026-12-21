@@ -29,7 +29,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Group('isolated')]
 #[Group('core')]
-class ZendModuleControllerResolverIsolatedTest extends TestCase
+final class ZendModuleControllerResolverIsolatedTest extends TestCase
 {
     private function locator(AbstractActionController $controller, string $name = 'Fixture'): ZendControllerLocatorInterface
     {

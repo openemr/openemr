@@ -28,7 +28,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 #[Group('isolated')]
 #[Group('background-services')]
-class BackgroundServicesCommandTest extends TestCase
+final class BackgroundServicesCommandTest extends TestCase
 {
     private function createTester(BackgroundServicesCommandStub $command): CommandTester
     {

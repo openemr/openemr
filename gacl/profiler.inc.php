@@ -112,8 +112,7 @@ class Profiler {
     *
     */
     public function elapsedOverall(){
-        $oaTime = $this->getMicroTime() - $this->initTime;
-        return($oaTime);
+        return($this->getMicroTime() - $this->initTime);
     }//end start_time
 
     /**
@@ -179,8 +178,7 @@ class Profiler {
     */
     public function getMicroTime(){
         $tmp=explode(" ",microtime());
-        $rt=$tmp[0]+$tmp[1];
-        return $rt;
+        return $tmp[0]+$tmp[1];
     }
 
     /**

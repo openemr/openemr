@@ -2,6 +2,7 @@
 
 /**
  * TokenSearchValue represents a searchable token value containing the code and system
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -36,6 +37,7 @@ class TokenSearchValue implements \Stringable
     /**
      * Given a FHIR code system string, return the FHIR class value.
      * A backslash is a plain character here. Values from a FHIR request go through buildFromEscapedFHIRString().
+     *
      * @param bool $isUuid Whether the code system value represents a unique uuid in the system and should be converted to binary
      */
     public static function buildFromFHIRString(string $codeSystemValue, bool $isUuid = false): TokenSearchValue
@@ -53,6 +55,7 @@ class TokenSearchValue implements \Stringable
 
     /**
      * Reads a system|code value as a FHIR request sends it: an escaped separator (\|) is part of the system or code.
+     *
      * @see https://hl7.org/fhir/R4/search.html#escaping
      * @param bool $isUuid Whether the code represents a unique uuid in the system and should be converted to binary
      */
@@ -102,9 +105,6 @@ class TokenSearchValue implements \Stringable
         return $this->system;
     }
 
-    /**
-     * @param string $system
-     */
     public function setSystem(string $system): void
     {
         $this->system = $system;
@@ -115,9 +115,9 @@ class TokenSearchValue implements \Stringable
         $code = $this->getCode();
         if ($this->isUuid && is_string($code) && $code !== '') {
             return UuidRegistry::uuidToString($code);
-        } else {
-            return $code;
         }
+
+        return $code;
     }
 
     public function __toString(): string

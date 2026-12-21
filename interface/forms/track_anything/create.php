@@ -265,7 +265,7 @@ if ($the_item) {
         $updatespell .= "WHERE track_anything_type_id = ? ";
         sqlStatement($updatespell, [$the_item]);
     }
-} //end user clicked button
+} // end user clicked button
 
 
 

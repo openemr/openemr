@@ -82,27 +82,27 @@ if (!empty($erow['form_id']) && ($erow['form_id'] > '0')) {
     formJump('./view_form.php?formname=' . $form_folder . '&id=' . attr($erow['form_id']) . '&pid=' . attr($pid) . '&encounter=' . $encounterAttr);
     formFooter();
     exit;
-} else {
-    $id = (!empty($erow2['count'])) ? $erow2['count']++ : null; //erow2['count'] is not defined and formSubmit doesn't use it since we are inserting...
-    $providerid = findProvider(attr($pid), $encounter);
-    $newid = formSubmit($table_name, $_POST, $id, $providerid);
-    $tables = ['form_eye_hpi','form_eye_ros','form_eye_vitals',
-        'form_eye_acuity','form_eye_refraction','form_eye_biometrics',
-        'form_eye_external', 'form_eye_antseg','form_eye_postseg',
-        'form_eye_neuro','form_eye_locking'];
-    foreach ($tables as $table) {
-        $sql = "INSERT INTO " . $table . " set id=?, pid=?";
-        sqlStatement($sql, [$newid, $pid]);
-    }
-    $sql = "insert into forms (date, encounter, form_name, form_id, pid, " .
-            "user, groupname, authorized, formdir) values (NOW(),?,?,?,?,?,?,?,?)";
-    $answer = sqlInsert($sql, [$encounter,$form_name,$newid,$pid,$user,$group,$providerid,$form_folder]);
-    // Keep the session encounter in sync with the value just written to the
-    // forms table.  view.php reads $encounter from the session (via
-    // globals.php) and compares it to the stored encounter; a mismatch
-    // returns 404 "Form not found".
-    SessionUtil::setSession('encounter', $encounter);
 }
+
+$id = (!empty($erow2['count'])) ? $erow2['count']++ : null; // erow2['count'] is not defined and formSubmit doesn't use it since we are inserting...
+$providerid = findProvider(attr($pid), $encounter);
+$newid = formSubmit($table_name, $_POST, $id, $providerid);
+$tables = ['form_eye_hpi','form_eye_ros','form_eye_vitals',
+    'form_eye_acuity','form_eye_refraction','form_eye_biometrics',
+    'form_eye_external', 'form_eye_antseg','form_eye_postseg',
+    'form_eye_neuro','form_eye_locking'];
+foreach ($tables as $table) {
+    $sql = "INSERT INTO " . $table . " set id=?, pid=?";
+    sqlStatement($sql, [$newid, $pid]);
+}
+$sql = "insert into forms (date, encounter, form_name, form_id, pid, " .
+        "user, groupname, authorized, formdir) values (NOW(),?,?,?,?,?,?,?,?)";
+$answer = sqlInsert($sql, [$encounter,$form_name,$newid,$pid,$user,$group,$providerid,$form_folder]);
+// Keep the session encounter in sync with the value just written to the
+// forms table.  view.php reads $encounter from the session (via
+// globals.php) and compares it to the stored encounter; a mismatch
+// returns 404 "Form not found".
+SessionUtil::setSession('encounter', $encounter);
 
     formHeader("Redirecting....");
     formJump('./view_form.php?formname=' . $form_folder . '&id=' . attr($newid) . '&pid=' . attr($pid) . '&encounter=' . $encounterAttr);
