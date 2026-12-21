@@ -118,7 +118,7 @@ final class SelectRequestSummary
     /**
      * The summary of what was collected, then the collector is empty again.
      */
-    public function consume(string $label): SelectAuditSummary
+    public function snapshot(string $label): SelectAuditSummary
     {
         $category = 'other';
         foreach (self::PRIORITY as $candidate) {
@@ -142,7 +142,7 @@ final class SelectRequestSummary
             $comments .= '; data=' . implode(',', array_keys($this->details));
         }
 
-        $summary = new SelectAuditSummary(
+        return new SelectAuditSummary(
             event: $category . '-select',
             category: $category,
             comments: $comments,
@@ -151,7 +151,10 @@ final class SelectRequestSummary
             user: $this->user,
             group: $this->group,
         );
+    }
 
+    public function discard(): void
+    {
         $this->count = 0;
         $this->failures = 0;
         $this->tables = [];
@@ -161,6 +164,12 @@ final class SelectRequestSummary
         $this->patientId = null;
         $this->user = '';
         $this->group = '';
+    }
+
+    public function consume(string $label): SelectAuditSummary
+    {
+        $summary = $this->snapshot($label);
+        $this->discard();
 
         return $summary;
     }

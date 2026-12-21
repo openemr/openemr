@@ -23,6 +23,7 @@ use Firehed\DbalLogger\{
     Middleware as LoggingMiddleware,
 };
 use OpenEMR\Common\Database\Middleware\QueryAuditor;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use Doctrine\Migrations\Configuration\{
     Connection\ConnectionLoader,
     Connection\ExistingConnection,
@@ -77,7 +78,17 @@ return [
     Connection::class => fn (TC $c) =>
         $c->get(ConnectionManager::class)->get(ConnectionType::Main),
 
-    QueryAuditor::class,
+    QueryAuditor::class => function (TC $c): QueryAuditor {
+        $conn = $c->get(ConnectionManager::class)->get(ConnectionType::NonAudited);
+        $sinks = [new \OpenEMR\Common\Logging\Audit\LogTablesSink($conn)];
+        if ($c->getBool('ATNA_ENABLED')) {
+            $sinks[] = $c->get(\OpenEMR\Common\Logging\Audit\AtnaSink::class);
+        }
+        $sink = count($sinks) === 1
+            ? $sinks[0]
+            : new \OpenEMR\Common\Logging\Audit\MultiSink($sinks);
+        return new QueryAuditor(EventAuditLogger::getInstance()->withSink($sink));
+    },
 
     // DB connection config
     DatabaseConnectionOptions::class => function (TC $c) {
