@@ -1698,10 +1698,11 @@ echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_field
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' id='cancel' onclick="dlgclose()" value='<?php echo xla('Cancel'); ?>' />
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' name='form_duplicate' id='form_duplicate' value='<?php echo xla('Create Duplicate'); ?>' />
 </div>
-<?php if ($informant) {
-    echo "<label><p class='text'>" . xlt('Last update by') . " " .
-    text($informant) . " " . xlt('on') . " " . text($row['pc_time']) . "</p></label>\n";
-} ?>
+<?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/last_update.html.twig', [
+    'informant' => $informant,
+    'time' => $row['pc_time'] ?? '',
+    'owned' => !AppointmentSharing::isShared($row['pc_sharing'] ?? null),
+]); ?>
 
 </form><!-- This ends our form. The rest is action items-->
 
