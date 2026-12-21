@@ -1605,7 +1605,9 @@ margin: 2px 0 2px 2px;">
             foreach ($PRIOR_IMPPLAN_items as $item) {
                 echo "<div class='IMPPLAN_class' style='clear:both;margin:10px;'>";
                 $code = is_string($item['code'] ?? null) ? $item['code'] : '';
-                echo "  <span>$k. " . text($item['title']) . "</span><span class='float-right'>" . text($code) . "</span><br />";
+                // build_IMPPLAN saves its "<icon>&nbsp;Code" placeholder as the code of an uncoded item
+                $codeHtml = str_contains($code, 'Code') ? "<i class='fa fa-search-plus'></i>&nbsp;Code" : text($code);
+                echo "  <span>$k. " . text($item['title']) . "</span><span class='float-right'>" . $codeHtml . "</span><br />";
                 echo '  <div class="fake-textarea-disabled-4">' . nl2br(text($item['plan'])) . '</div>';
                 echo '</div>';
                 $i++;
