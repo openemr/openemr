@@ -422,10 +422,7 @@ class DocumentTemplateRender
                     $this->pidInt,
                     is_numeric($this->encounter) ? (int) $this->encounter : 0,
                 );
-                // Encode quotes too: the HTML output can place a directive inside an attribute.
-                $s = $this->keyReplace($s, str_replace(
-                    ['"', "'"],
-                    ['&quot;', '&#039;'],
+                $s = $this->keyReplace($s, ClinicalPlaceholders::encodeQuotesForHtml(
                     $this->dataFixup($this->clinical->value($placeholder), $placeholder->label()),
                 ));
             } elseif ($this->keySearch($s, '{GRP}')) {     // This tag indicates the fields from here until {/GRP} are a group of fields

@@ -129,4 +129,9 @@ final class ClinicalPlaceholdersTest extends TestCase
 
         $this->assertSame('Ann Lee', ClinicalPlaceholders::joinNonEmpty($row, 'fname', 'mname', 'lname', 'suffix', 'absent'));
     }
+
+    public function testEncodeQuotesForHtmlEncodesOnlyQuotes(): void
+    {
+        $this->assertSame('O&#039;Neil &quot;Pat&quot; [and]', ClinicalPlaceholders::encodeQuotesForHtml('O\'Neil "Pat" [and]'));
+    }
 }
