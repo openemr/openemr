@@ -506,7 +506,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
     if ($eid) {
         // what is multiple key around this $eid?
         // and pc_sharing: the rows that replace part of it (Current, Future, an added provider) keep it
-        $row = sqlQuery("SELECT pc_multiple, pc_sharing FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
+        $row = sqlQuery("SELECT pc_multiple, pc_sharing, pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
+        // and its author when private or busy-only, who alone sees its details: a save by someone
+        // else doesn't hand those (the follow-up included) to them, as a hover move doesn't
+        $keptAuthor = is_array($row) ? AppointmentSharing::copyFrom($row)['informant'] : null;
 
         // ====================================
         // multiple providers
@@ -570,7 +573,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['locationspec'] = $locationspec;
                     $args['followup_interval'] = $keptFollowup;
                     $args['sharing'] = $row['pc_sharing'];
-                    InsertEvent($args);
+                    InsertEvent($args, 'general', $keptAuthor);
                 }
             } elseif ($_POST['recurr_affect'] == 'future') { // ===== Future Recurring events of a repeating series =====
                 // update all existing event records to
@@ -612,7 +615,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['locationspec'] = $locationspec;
                     $args['followup_interval'] = $keptFollowup;
                     $args['sharing'] = $row['pc_sharing'];
-                    InsertEvent($args);
+                    InsertEvent($args, 'general', $keptAuthor);
                 }
             } else {
                 /* =================================================================== */
@@ -659,7 +662,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         $args['locationspec'] = $locationspec;
                         $args['followup_interval'] = $keptFollowup;
                         $args['sharing'] = $row['pc_sharing'];
-                        $new_eid = InsertEvent($args);
+                        $new_eid = InsertEvent($args, 'general', $keptAuthor);
                     }
                 }
 
@@ -681,7 +684,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         pc_time = NOW(),
                         pc_hometext = ?,
                         pc_room = ?,
-                        pc_informant = ?,
+                        pc_informant = IF(pc_sharing IN (1, 3), ?, pc_informant),
                         pc_eventDate = ?,
                         pc_endDate = ?,
                         pc_duration = ?,
@@ -770,7 +773,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['locationspec'] = $locationspec;
                 $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'), true);
                 $args['sharing'] = $row['pc_sharing'];
-                InsertEvent($args);
+                InsertEvent($args, 'general', $keptAuthor);
             } elseif ($_POST['recurr_affect'] == 'future') {
                 // mod original event to stop recurring on this date-1
                 $selected_date = date("Ymd", (strtotime((string) $_POST['selected_date']) - 24 * 60 * 60));
@@ -790,7 +793,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['locationspec'] = $locationspec;
                 $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'), true);
                 $args['sharing'] = $row['pc_sharing'];
-                InsertEvent($args);
+                InsertEvent($args, 'general', $keptAuthor);
             } else {
         // perform a check to see if user changed event date
         // this is important when editing an existing recurring event
@@ -814,7 +817,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     pc_time = NOW(),
                     pc_hometext = ?,
                     pc_room = ?,
-                    pc_informant = ?,
+                    pc_informant = IF(pc_sharing IN (1, 3), ?, pc_informant),
                     pc_eventDate = ?,
                     pc_endDate = ?,
                     pc_duration = ?,
