@@ -332,7 +332,7 @@ function check_event_exist($eid)
 /**
  * @param array<mixed> $args
  */
-function InsertEvent($args, $from = 'general')
+function InsertEvent($args, $from = 'general'): int
 {
     $pc_recurrtype = '0';
     if (!empty($args['form_repeat']) || !empty($args['days_every_week'])) {
@@ -372,7 +372,7 @@ function InsertEvent($args, $from = 'general')
 
             return $pc_eid;
     } elseif ($from == 'payment') {
-        QueryUtils::sqlStatementThrowException(
+        return QueryUtils::sqlInsert(
             "INSERT INTO openemr_postcalendar_events ( " .
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, " .
             "pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
@@ -391,6 +391,7 @@ function InsertEvent($args, $from = 'general')
             $args['informant'] ?? null]
         );
     }
+    throw new \InvalidArgumentException('InsertEvent() inserts a general or a payment appointment');
 }
 //================================================================================================================
 /**

@@ -240,12 +240,16 @@ final class LegacyRescheduleStoreTest extends TestCase
     public function testAMoveLeavesAPrivateOrBusyOnlyAppointmentWithItsAuthor(): void
     {
         QueryUtils::sqlStatementThrowException(
-            "UPDATE openemr_postcalendar_events SET pc_sharing = 2, pc_informant = 'other' WHERE pc_eid = ?",
+            "UPDATE openemr_postcalendar_events SET pc_sharing = 2, pc_informant = 'other', pc_time = '2030-01-02 03:04:05' WHERE pc_eid = ?",
             [$this->eids['timed']]
         );
 
         $this->assertTrue($this->store->moveTimed($this->found('timed'), $this->slot('19:15')));
-        $this->assertSame('other', QueryUtils::fetchSingleValue('SELECT pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_informant', [$this->eids['timed']]));
+        // Its last update stays the author's, so "Last update by" doesn't name them with the mover's time.
+        $this->assertEquals(
+            ['pc_informant' => 'other', 'pc_time' => '2030-01-02 03:04:05'],
+            QueryUtils::querySingleRow('SELECT pc_informant, pc_time FROM openemr_postcalendar_events WHERE pc_eid = ?', [$this->eids['timed']])
+        );
 
         // A public one is the mover's, as a dialog save makes it.
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = 1 WHERE pc_eid = ?', [$this->eids['timed']]);

@@ -62,11 +62,13 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     private const SAME_PATIENT = "CAST(COALESCE(NULLIF(`e`.`pc_pid`, ''), '0') AS SIGNED) = ?";
 
     /**
-     * The appointment `e` takes the user as its author (pc_informant), as the dialog records a
-     * save, unless it is private or busy-only: its author is who may see its details, so a move
-     * or a line changed from the box doesn't hand them to the user. Bound with the user.
+     * The appointment `e` was last updated now, by the user (pc_time, pc_informant), as the
+     * dialog records a save, unless it is private or busy-only: its author is who may see its
+     * details, so a move or a line changed from the box neither hands them to the user nor
+     * shows the author as having made the change ("Last update by"). Bound with the user.
      */
-    private const AUTHOR = '`e`.`pc_informant` = IF(`e`.`pc_sharing` IN (1, 3), ?, `e`.`pc_informant`)';
+    private const AUTHOR = '`e`.`pc_time` = IF(`e`.`pc_sharing` IN (1, 3), NOW(), `e`.`pc_time`),'
+        . ' `e`.`pc_informant` = IF(`e`.`pc_sharing` IN (1, 3), ?, `e`.`pc_informant`)';
 
     /**
      * The user may still see the appointment `e`'s details (see find()'s detailsHidden): it is
@@ -327,7 +329,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                 // Another place on the same list: only the Order # changes. An UPDATE that
                 // writes the row as it is would change no rows, so record the change alone.
                 QueryUtils::sqlStatementThrowException(
-                    'UPDATE `openemr_postcalendar_events` `e` SET `e`.`pc_time` = NOW(), ' . self::AUTHOR . ' WHERE `e`.`pc_eid` = ?',
+                    'UPDATE `openemr_postcalendar_events` `e` SET ' . self::AUTHOR . ' WHERE `e`.`pc_eid` = ?',
                     [$this->informant, $eventId]
                 );
             } elseif (!$this->writeSlot($appointment, $to, $appointment->duration)) {
@@ -410,7 +412,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             . ' `e`.`pc_startTime` = ?, `e`.`pc_endTime` = ADDTIME(?, SEC_TO_TIME(?)), `e`.`pc_duration` = ?, `e`.`pc_aid` = ?,'
             . ' `e`.`pc_apptstatus` = COALESCE(?, `e`.`pc_apptstatus`),'
             . ' `e`.`pc_visit_list` = ?, `e`.`pc_visit_seq` = IF(?, NULL, `e`.`pc_visit_seq`), `e`.`pc_visit_stop` = IF(?, NULL, `e`.`pc_visit_stop`),'
-            . ' `e`.`pc_time` = NOW(), ' . self::AUTHOR
+            . ' ' . self::AUTHOR
             . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_alldayevent` = 0 AND `e`.`pc_visit_list` = ?'
             . self::NO_COPIES . self::CHECKED . ($newDate ? ' AND NOT (' . self::SEEN . ')' : ''),
             [
@@ -639,7 +641,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         };
         QueryUtils::sqlStatementThrowException(
             'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES
-            . ' SET ' . $set . ', `e`.`pc_time` = NOW(), ' . self::AUTHOR
+            . ' SET ' . $set . ', ' . self::AUTHOR
             . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?' . self::NO_COPIES
             . self::CHECKED . ' AND ' . self::SAME_PATIENT . self::DETAILS_SEEN . ' AND ' . $where,
             [
@@ -665,7 +667,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES . ' SET `e`.`pc_eventDate` = ?,'
             . ' `e`.`pc_endDate` = CASE WHEN `e`.`pc_endDate` = ? THEN ? ELSE `e`.`pc_endDate` END,'
             . ' `e`.`pc_startTime` = COALESCE(?, `e`.`pc_startTime`), `e`.`pc_endTime` = COALESCE(?, `e`.`pc_endTime`),'
-            . ' `e`.`pc_apptstatus` = ?, `e`.`pc_time` = NOW(), ' . self::AUTHOR
+            . ' `e`.`pc_apptstatus` = ?, ' . self::AUTHOR
             . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?'
             . self::NO_COPIES . self::CHECKED . ' AND NOT (' . self::SEEN . ')',
             [$toDate, $fromDate, $toDate, $startTime, $startTime, self::NO_STATUS, $this->informant, $appointment->eventId, $onVisitList ? 1 : 0, ...self::checked($appointment)]
