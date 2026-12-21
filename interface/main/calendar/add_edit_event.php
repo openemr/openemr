@@ -177,7 +177,8 @@ function InsertEventFull()
 {
     global $new_multiple_value,$provider,$event_date,$duration,$recurrspec,$starttime,$endtime,$locationspec;
     // Set after the posted keys, so none of them can stand in for it; a Duplicate without the field keeps its source's.
-    $followup = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
+    $followupForm = FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'));
+    $followup = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
     // =======================================
     // multi providers case
     // =======================================
@@ -316,7 +317,9 @@ function setEventDate($start_date, $recurrence)
 
 // A follow-up longer than the field allows is refused before anything is saved
 // (the facility fix-up below included), not cut.
-if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong(CurrentRequest::get()->request)) {
+// While Show Appointment Follow-up is off the form has no follow-up, so saves keep the stored one.
+$followupForm = FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'));
+if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong($followupForm)) {
     (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
     exit();
 }
@@ -509,7 +512,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
             // get the new list of providers from the submitted form
             $providers_new = $_POST['form_provider'];
             // read before the series rows change; the Provider tab has no interval field
-            $keptFollowup = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'), true);
+            $keptFollowup = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'), true);
 
             // ===== Only current event of repeating series =====
             if ($_POST['recurr_affect'] == 'current') {
@@ -686,8 +689,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         [
                             // Before pc_pid changes: assignments run in order. Without the field,
                             // the row's own follow-up stays while the patient does.
-                            FollowupInterval::posted(CurrentRequest::get()->request),
-                            FollowupInterval::postedPatientId(CurrentRequest::get()->request),
+                            FollowupInterval::posted($followupForm),
+                            FollowupInterval::postedPatientId($followupForm),
                             $_POST['form_category'],
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
@@ -754,7 +757,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
-                $args['followup_interval'] = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'), true);
+                $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'), true);
                 $args['sharing'] = $row['pc_sharing'];
                 InsertEvent($args);
             } elseif ($_POST['recurr_affect'] == 'future') {
@@ -774,7 +777,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
-                $args['followup_interval'] = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'), true);
+                $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'), true);
                 $args['sharing'] = $row['pc_sharing'];
                 InsertEvent($args);
             } else {
@@ -817,8 +820,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     [
                         // Before pc_pid changes: assignments run in order. Without the field, the
                         // row's own follow-up stays while the patient does.
-                        FollowupInterval::posted(CurrentRequest::get()->request),
-                        FollowupInterval::postedPatientId(CurrentRequest::get()->request),
+                        FollowupInterval::posted($followupForm),
+                        FollowupInterval::postedPatientId($followupForm),
                         $_POST['form_category'],
                         $prov,
                         \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),

@@ -183,21 +183,30 @@ class FollowupIntervalInsertTest extends TestCase
         );
     }
 
-    public function testAPaymentCheckInOfAPrivateAppointmentDoesNotMakeItsTextPublic(): void
+    public function testAPaymentCheckInOfARestrictedAppointmentKeepsItsTextRestricted(): void
     {
         CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
-        $series = self::insert(['form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = 0 WHERE pc_eid = ?', [$series]);
+        foreach ([0, 2] as $sharing) {
+            $series = self::insert(['form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = '7' WHERE pc_eid = ?",
+                [$sharing, $series]
+            );
 
-        update_event($series, new \DateTimeImmutable('2026-12-21'));
+            update_event($series, new \DateTimeImmutable('2026-12-21'));
 
-        $this->assertSame(
-            [['pc_hometext' => '', 'pc_followup_interval' => null]],
-            QueryUtils::fetchRecords(
-                'SELECT pc_hometext, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?',
-                [self::TITLE, $series]
-            )
-        );
+            // The checked-in day is shared as the series is, for the same author, so it keeps
+            // its text without showing it to anyone the series hides it from.
+            $this->assertSame(
+                [['pc_hometext' => 'Bring the list', 'pc_followup_interval' => '4 wks', 'pc_sharing' => $sharing, 'pc_informant' => '7']],
+                QueryUtils::fetchRecords(
+                    'SELECT pc_hometext, pc_followup_interval, pc_sharing, pc_informant FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ? AND pc_apptstatus = ?',
+                    [self::TITLE, $series, '@']
+                ),
+                "sharing $sharing"
+            );
+            QueryUtils::sqlStatementThrowException('DELETE FROM openemr_postcalendar_events WHERE pc_title = ?', [self::TITLE]);
+        }
     }
 
     public function testAPaymentCheckInForAnotherPatientDoesNotSplitTheSeries(): void

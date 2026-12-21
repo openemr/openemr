@@ -27,6 +27,24 @@ final class FollowupInterval
     public const MAX_LENGTH = 64;
 
     /**
+     * The editor's posted form as the follow-up reads it: without form_followup_interval when
+     * Show Appointment Follow-up (gbl_appt_followup_interval) is off, so a save then keeps the
+     * stored follow-up as it does when the form has no such field, whatever was posted.
+     *
+     * @param ParameterBag $post  the editor's posted form
+     * @param bool         $shown whether the dialog shows the field (the setting is on)
+     */
+    public static function form(ParameterBag $post, bool $shown): ParameterBag
+    {
+        if ($shown || !$post->has('form_followup_interval')) {
+            return $post;
+        }
+        $form = $post->all();
+        unset($form['form_followup_interval']);
+        return new ParameterBag($form);
+    }
+
+    /**
      * Whether the posted interval is longer than the column holds. The field's maxlength stops
      * that in the browser, so only a request made some other way gets here; the editor refuses
      * it before saving anything rather than cut it.
