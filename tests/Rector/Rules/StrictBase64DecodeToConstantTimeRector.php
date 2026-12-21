@@ -18,8 +18,10 @@ namespace OpenEMR\Rector\Rules;
 use ParagonIE\ConstantTime\Base64;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ClosureUse;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast\String_ as StringCast;
@@ -34,13 +36,17 @@ use PhpParser\Node\Expr\Throw_;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Param;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\StaticVar;
 use PhpParser\Node\Stmt;
-use PhpParser\Node\Stmt\Break_;
 use PhpParser\Node\Stmt\Catch_;
-use PhpParser\Node\Stmt\Continue_;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Finally_;
+use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\TryCatch;
 use PHPStan\Type\Constant\ConstantBooleanType;
 use Rector\PhpParser\Enum\NodeGroup;
@@ -232,10 +238,10 @@ CODE_SAMPLE
         }
         $reads = $this->betterNodeFinder->findFirst(
             $body,
-            fn(Node $found): bool => $found instanceof Variable && $this->isName($found, $variable)
+            fn(Node $found): bool => self::isVariableNamed($found, $variable)
         );
 
-        return $reads === null ? $body : null;
+        return $reads === null && !$this->isObservableAfterExit($variable) ? $body : null;
     }
 
     private function isFalseCheck(Expr $cond, string $variable): bool
@@ -245,8 +251,7 @@ CODE_SAMPLE
         }
         foreach ([[$cond->left, $cond->right], [$cond->right, $cond->left]] as [$side, $other]) {
             if (
-                $side instanceof Variable
-                && $this->isName($side, $variable)
+                self::isVariableNamed($side, $variable)
                 && $other instanceof ConstFetch
                 && $this->isName($other, 'false')
             ) {
@@ -260,8 +265,6 @@ CODE_SAMPLE
     private function terminates(?Stmt $stmt): bool
     {
         return $stmt instanceof Return_
-            || $stmt instanceof Continue_
-            || $stmt instanceof Break_
             || ($stmt instanceof Expression && $stmt->expr instanceof Throw_);
     }
 
@@ -289,11 +292,47 @@ CODE_SAMPLE
         if (!$this->isNames($call->name, self::ASSERTIONS) || $call->isFirstClassCallable()) {
             return false;
         }
-        $first = $call->getArgs()[0] ?? null;
+        $args = $call->getArgs();
+        $first = array_shift($args);
+        foreach ($args as $extra) {
+            if (!$extra->value instanceof String_) {
+                return false;
+            }
+        }
 
-        return $first instanceof Arg
-            && $first->value instanceof Variable
-            && $this->isName($first->value, $variable);
+        return $first instanceof Arg && self::isVariableNamed($first->value, $variable);
+    }
+
+    /**
+     * PHP variable names are case-sensitive; Rector's isName() is not.
+     */
+    private static function isVariableNamed(Node $node, string $variable): bool
+    {
+        return $node instanceof Variable && $node->name === $variable;
+    }
+
+    /**
+     * Whether code can see the variable after the guard returns or throws: a
+     * by-reference parameter, reference assignment or closure use, a global
+     * or static declaration, or a read in a finally block. The catch leaves
+     * the variable unassigned where the original left it false, so such
+     * files keep the original call.
+     */
+    private function isObservableAfterExit(string $variable): bool
+    {
+        $found = $this->betterNodeFinder->findFirst(
+            $this->getFile()->getNewStmts(),
+            fn(Node $node): bool => match (true) {
+                $node instanceof Param, $node instanceof ClosureUse => $node->byRef && self::isVariableNamed($node->var, $variable),
+                $node instanceof AssignRef => self::isVariableNamed($node->var, $variable) || self::isVariableNamed($node->expr, $variable),
+                $node instanceof Global_ => array_any($node->vars, static fn(Expr $var): bool => self::isVariableNamed($var, $variable)),
+                $node instanceof Static_ => array_any($node->vars, static fn(StaticVar $var): bool => self::isVariableNamed($var->var, $variable)),
+                $node instanceof Finally_ => $this->betterNodeFinder->findFirst($node->stmts, static fn(Node $read): bool => self::isVariableNamed($read, $variable)) !== null,
+                default => false,
+            }
+        );
+
+        return $found !== null;
     }
 
     /**
