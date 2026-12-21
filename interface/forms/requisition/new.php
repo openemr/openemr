@@ -14,6 +14,8 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\Common\Barcode\BarcodeType;
+use OpenEMR\Common\Barcode\SvgBarcodeRenderer;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -168,9 +170,13 @@ table, th, td {
                     $bar = random_int(1000, 999999);
                     saveBarCode($bar, $pid, $order[0]);
                 }
-
+                if (!is_string($bar) && !is_int($bar)) {
+                    throw new \UnexpectedValueException('Requisition number is not a string or integer');
+                }
+                $bar = (string) $bar;
+                $barcodeSrc = (new SvgBarcodeRenderer())->renderDataUri(BarcodeType::Code128B->encode($bar));
                 ?>
-                <img  src="../../forms/requisition/barcode.php?text=<?php echo attr_url($bar); ?>" alt="barcode" /><br />
+                <img src="<?php echo attr($barcodeSrc); ?>" alt="barcode" /><br />
              <h3><?php echo text($bar); ?></h3>
         </div>
         <div class="reqHeader" id="printableArea">
