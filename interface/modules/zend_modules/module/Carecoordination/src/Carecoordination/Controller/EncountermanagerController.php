@@ -135,7 +135,7 @@ class EncountermanagerController extends AbstractActionController
             }
 
             for ($i = 0, $iMax = count($combination ?? []); $i < $iMax; $i++) {
-                if ($i == ((count($combination ?? [])) - 1)) {
+                if ($i === count($combination ?? []) - 1) {
                     if ($combination == $pid) {
                         $pids = $pid;
                     } else {
@@ -223,8 +223,7 @@ class EncountermanagerController extends AbstractActionController
 
         $facilityService = new FacilityService();
         $billingLocations = $facilityService->getAllBillingLocations();
-
-        $index = new ViewModel([
+        return new ViewModel([
             'details' => $details,
             'form_data' => $params,
             'current_measures' => $measures,
@@ -235,7 +234,6 @@ class EncountermanagerController extends AbstractActionController
             'providers' => $practitioners,
             'billing_facilities' => $billingLocations
         ]);
-        return $index;
     }
 
     /**
@@ -478,12 +476,12 @@ class EncountermanagerController extends AbstractActionController
             $view = new ViewModel();
             $view->setTerminal(true);
             return $view;
-        } else {
-            // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
-            $view = new JsonModel();
-            $view->setTerminal(true);
-            return $view;
         }
+
+        // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
+        $view = new JsonModel();
+        $view->setTerminal(true);
+        return $view;
     }
 
     // note this gets called from the frontend javascript (see public/js/application/sendTo.js::send()

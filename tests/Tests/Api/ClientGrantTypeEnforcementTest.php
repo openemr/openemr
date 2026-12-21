@@ -100,7 +100,7 @@ final class ClientGrantTypeEnforcementTest extends TestCase
                 'password' => 'pass',
             ],
         ]);
-        $this->assertSame(400, $response->getStatusCode(), 'Body: ' . (string) $response->getBody());
+        $this->assertSame(400, $response->getStatusCode(), 'Body: ' . $response->getBody());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
         $this->assertSame('unauthorized_client', $body['error'] ?? null);
@@ -128,7 +128,7 @@ final class ClientGrantTypeEnforcementTest extends TestCase
         ]);
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
-        $this->assertSame('invalid_client', $body['error'] ?? null, 'Body: ' . (string) $response->getBody());
+        $this->assertSame('invalid_client', $body['error'] ?? null, 'Body: ' . $response->getBody());
     }
 
     #[Test]
@@ -154,7 +154,7 @@ final class ClientGrantTypeEnforcementTest extends TestCase
         ]);
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
-        $this->assertSame('unauthorized_client', $body['error'] ?? null, 'Body: ' . (string) $response->getBody());
+        $this->assertSame('unauthorized_client', $body['error'] ?? null, 'Body: ' . $response->getBody());
     }
 
     #[Test]
@@ -213,7 +213,7 @@ final class ClientGrantTypeEnforcementTest extends TestCase
                 'scope' => 'system/Patient.read user/Patient.read patient/Patient.read',
             ],
         ]);
-        $this->assertSame(200, $response->getStatusCode(), 'Body: ' . (string) $response->getBody());
+        $this->assertSame(200, $response->getStatusCode(), 'Body: ' . $response->getBody());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
         $accessToken = $body['access_token'] ?? null;
@@ -247,7 +247,7 @@ final class ClientGrantTypeEnforcementTest extends TestCase
             ], $extra),
         ]);
         $body = json_decode((string) $response->getBody(), true);
-        $this->assertIsArray($body, 'Body: ' . (string) $response->getBody());
+        $this->assertIsArray($body, 'Body: ' . $response->getBody());
         $clientId = $body['client_id'] ?? '';
         $clientSecret = $body['client_secret'] ?? '';
         $this->assertIsString($clientId);

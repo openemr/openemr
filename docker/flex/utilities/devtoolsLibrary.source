@@ -254,6 +254,13 @@ setGlobalSettings() {
 # Note: This is a destructive operation. Use with caution!
 # Must call prepareVariables() before calling this function.
 resetOpenemr() {
+    # Check for the clean copy of sites before destroying anything: the copy
+    # step below needs it, and devtools runs without errexit, so without this
+    # a missing copy leaves no sites/default and the reinstall fails later.
+    if [[ ! -f /openemr/sites/default/sqlconf.php ]]; then
+        echo "ERROR: cannot reset the site files: /openemr/sites, the clean copy they are restored from, is missing" >&2
+        exit 1
+    fi
     echo "Remove database"
     mariadb --skip-ssl -f -u "${CUSTOM_ROOT_USER}" --password="${MYSQL_ROOT_PASS}" -h "${MYSQL_HOST}" -P "${CUSTOM_PORT}" -e "DROP DATABASE ${CUSTOM_DATABASE}"
     echo "Remove database user"

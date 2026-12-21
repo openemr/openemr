@@ -24,7 +24,7 @@ $bgcolor ??= '';
 
 //-----------------------------------------------------------------------+
 //===============================================================================
-//Patient ajax section and listing of charges..Used in New Payment and Edit Payment screen.
+// Patient ajax section and listing of charges..Used in New Payment and Edit Payment screen.
 //===============================================================================
 if (isset($_POST["mode"])) {
     if (
@@ -93,7 +93,7 @@ if (isset($_POST["mode"])) {
                             </div>
                         </div>
                     </fieldset>
-                <?php //New distribution section
+                <?php // New distribution section
                 /** @var int|null $CountIndex Running distribution-row counter. edit_payment.php
                  * sets and increments this through the existing-rows section before including
                  * this file, so newly rendered rows continue its numbering (field-name
@@ -162,7 +162,7 @@ if (isset($_POST["mode"])) {
                             $Fee = $RowSearch['fee'];
                             $Encounter = $RowSearch['encounter'];
 
-                            //Always associating the copay to a particular charge.
+                            // Always associating the copay to a particular charge.
                             $BillingId = $RowSearch['id'];
                             $resId = sqlStatement("SELECT b.id FROM billing AS b, code_types AS ct
                                                    WHERE b.code_type=ct.ct_key AND ct.ct_diag=0 AND
@@ -171,7 +171,7 @@ if (isset($_POST["mode"])) {
                             $rowId = sqlFetchArray($resId);
                             $Id = $rowId['id'];
 
-                            if ($BillingId != $Id) {//multiple cpt in single encounter
+                            if ($BillingId != $Id) {// multiple cpt in single encounter
                                 $Copay = 0.00;
                             } else {
                                 $resCopay = sqlStatement("SELECT sum(fee) as copay FROM billing where code_type='COPAY' and
@@ -184,23 +184,23 @@ if (isset($_POST["mode"])) {
                                     "deleted IS NULL AND pid = ? and encounter = ? and payer_type = 0 and " .
                                     "account_code = 'PCP'",
                                     [$hidden_patient_code, $Encounter]
-                                );//new fees screen copay gives account_code='PCP'
+                                );// new fees screen copay gives account_code='PCP'
                                 $rowMoneyGot = sqlFetchArray($resMoneyGot);
                                 $PatientPay = $rowMoneyGot['PatientPay'];
 
                                 $Copay += $PatientPay;
                             }
-                            //payer_type!=0, supports both mapped and unmapped code_type in ar_activity
+                            // payer_type!=0, supports both mapped and unmapped code_type in ar_activity
                             $resMoneyGot = sqlStatement(
                                 "SELECT sum(pay_amount) as MoneyGot FROM ar_activity where " .
                                 "deleted IS NULL AND pid = ? and (code_type = ? or code_type = '') and " .
                                 "code = ? and modifier = ? and encounter = ? and ! (payer_type = 0 and " .
                                 "account_code = 'PCP')",
                                 [$hidden_patient_code, $Codetype, $Code, $Modifier, $Encounter]
-                            );//new fees screen copay gives account_code='PCP'
+                            );// new fees screen copay gives account_code='PCP'
                             $rowMoneyGot = sqlFetchArray($resMoneyGot);
                             $MoneyGot = $rowMoneyGot['MoneyGot'];
-                            //supports both mapped and unmapped code_type in ar_activity
+                            // supports both mapped and unmapped code_type in ar_activity
                             $resMoneyAdjusted = sqlStatement(
                                 "SELECT sum(adj_amount) as MoneyAdjusted FROM ar_activity where " .
                                 "deleted IS NULL AND pid = ? and (code_type = ? or code_type = '') and " .
@@ -296,5 +296,5 @@ if (isset($_POST["mode"])) {
                     </table>
                         </div>
                     </div>
-                    <?php } //if($RowSearch = sqlFetchArray($ResultSearchNew))
-                } //if(!empty($ResultSearchNew)) ?>
+                    <?php } // if($RowSearch = sqlFetchArray($ResultSearchNew))
+                } // if(!empty($ResultSearchNew)) ?>

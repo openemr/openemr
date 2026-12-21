@@ -273,7 +273,7 @@ class CcrTable
   */
     public function getImmunizations($data)
     {
-        $query = "SELECT * FROM immunizations WHERE patient_id = ?";//removed the field 'added_erroneously' from where condition
+        $query = "SELECT * FROM immunizations WHERE patient_id = ?";// removed the field 'added_erroneously' from where condition
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
@@ -306,7 +306,7 @@ class CcrTable
                 if (is_array($val)) {
                     for ($i = 0; $i < count($val); $i++) {
                         if ($val[$i] == 'insert') {
-                            if (substr((string) $key, 0, -4) == 'lists1') {
+                            if (substr((string) $key, 0, -4) === 'lists1') {
                                 $activity = null;
                                 if ($data['lists1-activity'][$i] == 'Active') {
                                     $activity = 1;
@@ -316,10 +316,10 @@ class CcrTable
 
                                 $query = "INSERT INTO lists (pid, diagnosis, activity, title, date, type) VALUES (?,?,?,?,?,?)";
                                 QueryUtils::sqlStatementThrowException($query, [$data['pid'], $data['lists1-diagnosis'][$i], $activity, $data['lists1-title'][$i], ApplicationTable::fixDate($data['lists1-date'][$i], 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')), 'medical_problem']);
-                            } elseif (substr((string) $key, 0, -4) == 'lists2') {
+                            } elseif (substr((string) $key, 0, -4) === 'lists2') {
                                 $query = "INSERT INTO lists (pid, date, type, title, diagnosis, reaction) VALUES (?,?,?,?,?,?)";
                                 QueryUtils::sqlStatementThrowException($query, [$data['pid'], ApplicationTable::fixDate($data['lists2-date'][$i], 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')), $data['lists2-type'][$i], $data['lists2-title'][$i], $data['lists2-diagnosis'][$i], $data['lists2-reaction'][$i]]);
-                            } elseif (substr((string) $key, 0, -4) == 'prescriptions') {
+                            } elseif (substr((string) $key, 0, -4) === 'prescriptions') {
                                 $active = null;
                                 if ($data['prescriptions-active'][$i] == 'Active') {
                                     $active = 1;
@@ -329,12 +329,12 @@ class CcrTable
 
                                 $query = "INSERT INTO prescriptions (patient_id, date_added, active, drug, size, form, quantity) VALUES (?,?,?,?,?,?,?)";
                                 QueryUtils::sqlStatementThrowException($query, [$data['pid'], ApplicationTable::fixDate($data['prescriptions-date_added'][$i], 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')), $active, $data['prescriptions-drug'][$i], $data['prescriptions-size'][$i], $data['prescriptions-form'][$i], $data['prescriptions-quantity'][$i]]);
-                            } elseif (substr((string) $key, 0, -4) == 'immunizations') {
+                            } elseif (substr((string) $key, 0, -4) === 'immunizations') {
                                 $query = "INSERT INTO immunizations (patient_id, administered_date, note) VALUES (?,?,?)";
                                 QueryUtils::sqlStatementThrowException($query, [$data['pid'], ApplicationTable::fixDate($data['immunizations-administered_date'][$i], 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')), $data['immunizations-note'][$i]]);
                             }
                         } elseif ($val[$i] == 'update') {
-                            if (substr((string) $key, 0, -4) == 'lists1') {
+                            if (substr((string) $key, 0, -4) === 'lists1') {
                                 $activity = null;
                                 if ($data['lists1-activity'][$i] == 'Active') {
                                     $activity = 1;
@@ -465,8 +465,7 @@ class CcrTable
   */
     public function getDocument($document_id)
     {
-        $content = \Documents\Plugin\Documents::getDocument($document_id);
-        return $content;
+        return \Documents\Plugin\Documents::getDocument($document_id);
     }
 
   /*

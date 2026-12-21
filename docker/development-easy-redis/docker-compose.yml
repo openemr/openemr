@@ -3,7 +3,7 @@
 # machine, start it with HOST_BIND_ADDRESS=0.0.0.0.
 services:
   redis-master:
-    image: redis:8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
+    image: redis:8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a
     container_name: redis-master
     command:
     - redis-server
@@ -27,7 +27,7 @@ services:
       timeout: 3s
       retries: 5
   redis-replica-1:
-    image: redis:8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
+    image: redis:8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a
     container_name: redis-replica-1
     command:
     - redis-server
@@ -47,7 +47,7 @@ services:
     - --replica-announce-ip
     - redis-replica-1
   redis-replica-2:
-    image: redis:8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
+    image: redis:8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a
     container_name: redis-replica-2
     command:
     - redis-server
@@ -67,7 +67,7 @@ services:
     - --replica-announce-ip
     - redis-replica-2
   sentinel-1:
-    image: redis:8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
+    image: redis:8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a
     container_name: sentinel-1
     entrypoint: ["/bin/sh", "-c"]
     command:
@@ -87,7 +87,7 @@ services:
       redis-master:
         condition: service_healthy
   sentinel-2:
-    image: redis:8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
+    image: redis:8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a
     container_name: sentinel-2
     entrypoint: ["/bin/sh", "-c"]
     command:
@@ -108,7 +108,7 @@ services:
         condition: service_healthy
   mysql:
     restart: always
-    image: mariadb:12.3.4@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
+    image: mariadb:12.3.4@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021
     command: ['mariadbd', '--character-set-server=utf8mb4', '--ssl-ca=/etc/ssl/ca.pem', '--ssl_cert=/etc/ssl/server-cert.pem', '--ssl_key=/etc/ssl/server-key.pem']
     ports:
     - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_MYSQL_PORT:-8320}:3306"
@@ -133,7 +133,7 @@ services:
       retries: 3
   openemr:
     restart: always
-    image: openemr/openemr:flex@sha256:9fd9bd7764a0feddf828e22e5be23f66572b4059bac32f47ab5507cf9a400504
+    image: openemr/openemr:flex@sha256:63fd268f76fe9b47e63ee2d8935b03ef3ec568a0740ac89137bd0285ec501eac
     ports:
     - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTP_PORT:-8300}:80"
     - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTPS_PORT:-9300}:443"
@@ -260,7 +260,7 @@ services:
       retries: 3
   phpmyadmin:
     restart: always
-    image: phpmyadmin:5.2.3@sha256:fdc649bd0f1aeef696807e6fe26fb727ccb82aea8505cf2740719b0132ab4fcd
+    image: phpmyadmin:5.2.3@sha256:71ef851deb993e6afa458affe78990e7326cd5fdd5fae2d283121a0d5d26fc65
     ports:
     - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_PMA_PORT:-8310}:80"
     environment:
@@ -270,7 +270,7 @@ services:
         condition: service_healthy
   couchdb:
     restart: always
-    image: couchdb:3.5.4@sha256:7a230ebf27b5889f263108ea3d3bb37ae3337302c4a40520ded6571690425214
+    image: couchdb:3.5.4@sha256:5f8a06dd9abc87a90bebd86aee882d402314d68ebc3149b916f82677d63ade8e
     ports:
     - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_COUCHDB_PORT:-5984}:5984"
     - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_COUCHDB_SSL_PORT:-6984}:6984"

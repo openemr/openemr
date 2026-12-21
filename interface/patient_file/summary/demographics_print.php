@@ -38,6 +38,7 @@ use Mpdf\Mpdf;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\EmployerService;
 
 
 $patientid = empty($_REQUEST['patientid']) ? 0 : 0 + $_REQUEST['patientid'];
@@ -67,7 +68,7 @@ $irow = [];
 
 if ($patientid) {
     $prow = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
-    $erow = getEmployerData($pid);
+    $erow = (new EmployerService())->getMostRecentEmployerData($pid);
   // Check authorization.
     $thisauth = AclMain::aclCheckCore('patients', 'demo');
     if (!$thisauth) {
@@ -257,7 +258,7 @@ while ($frow = sqlFetchArray($fres)) {
     }
 
   // Handle a data category (group) change.
-    if (strcmp((string) $this_group, (string) $last_group) != 0) {
+    if (strcmp((string) $this_group, (string) $last_group) !== 0) {
         demographics_end_group();
 
         // if (strlen($last_group) > 0) echo "<br />\n";
@@ -289,7 +290,7 @@ while ($frow = sqlFetchArray($fres)) {
         echo "  <tr>";
     }
 
-    if ($item_count == 0 && $titlecols == 0) {
+    if ($item_count === 0 && $titlecols == 0) {
         $titlecols = 1;
     }
 

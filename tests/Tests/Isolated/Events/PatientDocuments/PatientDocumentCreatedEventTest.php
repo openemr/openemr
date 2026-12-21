@@ -108,7 +108,7 @@ final class PatientDocumentCreatedEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentCreatedEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \RuntimeException('listener boom');
             },
         );
@@ -182,7 +182,7 @@ final class PatientDocumentCreatedEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentCreatedEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \TypeError('forced type error');
             },
         );
@@ -204,7 +204,7 @@ final class PatientDocumentCreatedEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentCreatedEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \Error('hard');
             },
         );

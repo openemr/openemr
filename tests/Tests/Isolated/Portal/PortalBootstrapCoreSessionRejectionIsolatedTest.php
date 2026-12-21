@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PortalBootstrapCoreSessionRejectionIsolatedTest
- *
  * Coverage for the portal-bootstrap core-mode-fallback ACL check.
  *
  * The portal patient bootstrap at `portal/patient/_machine_config.php` has

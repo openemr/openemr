@@ -2,6 +2,7 @@
 
 /**
  * FhirOrganizationInsuranceService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -205,9 +206,9 @@ class FhirOrganizationInsuranceService extends FhirServiceBase implements INonPa
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 
     /**

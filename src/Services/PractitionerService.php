@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PractitionerService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -30,9 +28,6 @@ class PractitionerService extends BaseService
     private const PRACTITIONER_TABLE = "users";
     private readonly PractitionerValidator $practitionerValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('users');
@@ -155,6 +150,7 @@ class PractitionerService extends BaseService
 
     /**
      * Returns a single practitioner record by id.
+     *
      * @param $uuid - The practitioner uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.

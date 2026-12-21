@@ -1,8 +1,6 @@
 <?php
 
 /**
- * SmartyXlPluginsTest
- *
  * Tests the Smarty xlt/xla/xlj function and modifier plugins that forward
  * dynamic template strings to the xlt()/xla()/xlj() helpers.
  *

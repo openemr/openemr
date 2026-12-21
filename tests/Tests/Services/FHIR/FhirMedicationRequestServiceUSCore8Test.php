@@ -47,7 +47,7 @@ final class FhirMedicationRequestServiceUSCore8Test extends TestCase
     protected function setUp(): void
     {
         $this->fhirMedicationRequestService = new FhirMedicationRequestService();
-        $this->fhirMedicationRequestService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirMedicationRequestService->setLogger($this->createMock(LoggerInterface::class));
 
         // US Core compliant medication request data with all required and must support elements
         $this->compliantMedicationRequestData = [

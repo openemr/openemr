@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PractitionerRoleService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -29,9 +27,6 @@ class PractitionerRoleService extends BaseService
     private const PRACTITIONER_TABLE = "users";
     private const FACILITY_TABLE = "facility";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('facility_user_ids');
@@ -507,6 +502,7 @@ class PractitionerRoleService extends BaseService
     /**
      * Grabs all of the roles and groups them by practitioner.  The data result set will be a hashmap with the keys
      * being the practitioner id and the value being an array of practitioner role records.
+     *
      * @return ProcessingResult
      */
     public function getAllByPractitioners($practitionerIds)
@@ -599,6 +595,7 @@ class PractitionerRoleService extends BaseService
 
     /**
      * Returns a single practitioner-role record by id.
+     *
      * @param $uuid - The practitioner-role uuid identifier in string format.
      */
     public function getOne($uuid): ProcessingResult

@@ -71,6 +71,7 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array
@@ -236,7 +237,7 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
                 continue;
             }
             if (!isset($uuidMappings[$code])) {
-                $this->getSystemLogger()->error("No UUID mapping for patient_data record {uuid} for code {code}", ['uuid' => $record['uuid'], 'code' => $code]);
+                $this->getLogger()->error("No UUID mapping for patient_data record {uuid} for code {code}", ['uuid' => $record['uuid'], 'code' => $code]);
                 continue;
             }
 

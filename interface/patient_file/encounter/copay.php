@@ -37,7 +37,7 @@ function getInsuranceCompanies($pid): array
     $prevtype = '';
     $all = [];
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
-        if (strcmp((string) $row['type'], (string) $prevtype) == 0) {
+        if (strcmp((string) $row['type'], (string) $prevtype) === 0) {
             continue;
         }
 
@@ -48,7 +48,7 @@ function getInsuranceCompanies($pid): array
     return $all;
 }
 
-//the number of rows to display before resetting and starting a new column:
+// the number of rows to display before resetting and starting a new column:
 $N = 10
 ?>
 <html>
@@ -98,7 +98,7 @@ if ($ret = getInsuranceCompanies($pid)) {
     echo "<select name='insurance_company'>\n";
     foreach ($ret as $iter) {
         $plan_name = trim((string) $iter['plan_name']);
-        if ($plan_name != '') {
+        if ($plan_name !== '') {
             echo "<option value='"
             . attr($plan_name)
             . "'>" . text($plan_name) . "\n";

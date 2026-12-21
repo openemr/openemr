@@ -52,9 +52,12 @@ class BackgroundServiceRegistry
      * explicitly from a migration step, so the decision is reviewable at
      * the call site rather than buried in package defaults.
      *
+     * With no explicit schedule override, callers can keep a positive interval
+     * from the row at write time, including an edit made after registration began.
+     *
      * @see BackgroundServiceRegistry::setActive()
      */
-    public function register(BackgroundServiceDefinition $definition): void
+    public function register(BackgroundServiceDefinition $definition, bool $preservePositiveInterval = false): void
     {
         $sql = <<<'SQL'
             INSERT INTO `background_services`
@@ -72,7 +75,11 @@ class BackgroundServiceRegistry
             `title` = VALUES (`title`),
             `function` = VALUES (`function`),
             `require_once` = VALUES (`require_once`),
-            `execute_interval` = VALUES (`execute_interval`),
+            `execute_interval` = IF(
+                ? = 1 AND `execute_interval` > 0,
+                `execute_interval`,
+                VALUES (`execute_interval`)
+            ),
             `sort_order` = VALUES (`sort_order`)
             SQL;
 
@@ -84,6 +91,7 @@ class BackgroundServiceRegistry
             $definition->executeInterval,
             $definition->sortOrder,
             $definition->active ? 1 : 0,
+            $preservePositiveInterval ? 1 : 0,
         ], true);
     }
 

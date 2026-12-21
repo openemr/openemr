@@ -73,6 +73,7 @@ class DateSearchField extends BasicSearchField
     /**
      * DateSearchField constructor.  Constructs the object and parses all values into valid SearchFieldComparableValue objects
      * that can be used by OpenEMR services to perform searches.
+     *
      * @param bool $isAnd
      */
     public function __construct($field, $values, $dateType = self::DATE_TYPE_DATETIME, $isAnd = false)

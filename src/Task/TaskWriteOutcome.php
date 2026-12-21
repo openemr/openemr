@@ -17,10 +17,24 @@ namespace OpenEMR\Task;
 enum TaskWriteOutcome
 {
     case Done;
+    /**
+     * Saved, but something told about it afterwards (an event listener, such as a module's) failed.
+     * The change stands; the person is told, so they don't make it again.
+     */
+    case DoneListenerFailed;
     /** There is no such task, or the user may not see it. */
     case NotFound;
     /** The change isn't one this task can take: its status, its owner, or a missing reason. */
     case NotAllowed;
     /** Someone changed the task since the page showed it; the page shows it again as it is now. */
     case Conflict;
+
+    /** Whether the change was saved, whatever came after it. */
+    public function isSaved(): bool
+    {
+        return match ($this) {
+            self::Done, self::DoneListenerFailed => true,
+            self::NotFound, self::NotAllowed, self::Conflict => false,
+        };
+    }
 }

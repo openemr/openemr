@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ConditionServiceSearchFieldTest
- *
  * Validates that ConditionService::getAll() correctly converts UUID string
  * search parameters to TokenSearchField objects and unsets them before the
  * foreach loop to prevent overwrite.

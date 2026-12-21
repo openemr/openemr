@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirEncounterService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -83,6 +81,7 @@ class FhirEncounterService extends FhirServiceBase implements
 
     /**
      * Returns an array mapping FHIR Encounter Resource search parameters to OpenEMR Encounter search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -286,9 +285,9 @@ class FhirEncounterService extends FhirServiceBase implements
 
         if ($encode) {
             return json_encode($encounterResource);
-        } else {
-            return $encounterResource;
         }
+
+        return $encounterResource;
     }
 
     /**
@@ -612,8 +611,7 @@ class FhirEncounterService extends FhirServiceBase implements
             $participant = reset($dataRecord->getParticipant());
             $author = $participant->getIndividual() ?? null;
         }
-        $provenance = $provenanceService->createProvenanceForDomainResource($dataRecord, $author);
-        return $provenance;
+        return $provenanceService->createProvenanceForDomainResource($dataRecord, $author);
     }
 
     /**
@@ -630,6 +628,7 @@ class FhirEncounterService extends FhirServiceBase implements
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

@@ -26,26 +26,22 @@ class CoreFormToPortalUtility
             if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
                 // patient portal session is authenticated
                 return true;
-            } else {
-                // user has claimed that is using patient portal, however patient portal session is not
-                // authenticated, so destroy the session/cookie and kill the script
-                SessionWrapperFactory::getInstance()->destroyPortalSession();
-                exit;
             }
-        } else {
-            // not using patient portal (ie. using core OpenEMR)
-            return false;
+
+            // user has claimed that is using patient portal, however patient portal session is not
+            // authenticated, so destroy the session/cookie and kill the script
+            SessionWrapperFactory::getInstance()->destroyPortalSession();
+            exit;
         }
+
+        // not using patient portal (ie. using core OpenEMR)
+        return false;
     }
 
     public static function isPatientPortalOther(?array $get): bool
     {
         // $_GET['formOrigin']; not set is from core, 0 is from portal, 1 is from portal module, 2 is from portal dashboard
-        if (($get['formOrigin'] ?? 0) > 0) {
-            return true;
-        } else {
-            return false;
-        }
+        return ($get['formOrigin'] ?? 0) > 0;
     }
 
     /**

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ScopeDelimiterRejectionIsolatedTest
- *
  * Locks the parse-time defense in ScopeEntity::createFromString: colon-form
  * scope delimiter is rejected for permission-bearing contexts (system, user,
  * patient, and anything outside the COLON_LEGACY_CONTEXTS allow-list), so

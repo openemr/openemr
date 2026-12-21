@@ -53,19 +53,16 @@ class Configuration extends Form implements InputFilterAwareInterface
 
     public function getHookConfig(): array
     {
-        $hooks    =  [];
-        return $hooks;
+        return [];
     }
     public function getAclConfig(): array
     {
-        $acl = [];
-        return $acl;
+        return [];
     }
 
     public function configSettings(): array
     {
-        $settings = [];
-        return $settings;
+        return [];
     }
 
     public function getDependedModulesConfig(): array

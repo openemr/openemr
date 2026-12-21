@@ -124,7 +124,6 @@ class BillingClaimBatch
      * This will usually only ever have one element, but just in case
      * There are more than one x-12 partner configured and input through
      * billing manager, we handle the array case.
-     *
      */
     public function write_batch_file()
     {
@@ -144,7 +143,7 @@ class BillingClaimBatch
         // If we are automatically uploading claims to X12 partners, do that here right after we
         // write the 'official' batch file
         if (
-            true === $success &&
+            $success &&
             OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')
         ) {
             $unique_x12_partners = $this->extractUniqueX12PartnersFromClaims($this->claims);

@@ -47,7 +47,7 @@ final readonly class PractitionerAttributionPolicy
 
         $this->authUserId = is_scalar($authUserIdRaw) ? (string) $authUserIdRaw : '';
         $this->canAttributeToAnyone = $authUser !== ''
-            && AclMain::aclCheckCore('admin', 'users', $authUser) !== false;
+            && AclMain::aclCheckCore('admin', 'users', $authUser);
     }
 
     /**

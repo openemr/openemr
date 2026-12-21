@@ -31,7 +31,6 @@ class PortalRouteFinder implements IRouteFinder
         // For example, you might want to add custom routes or modify existing ones.
         $restApiCreateEvent = new RestApiCreateEvent([], [], $routes, $request);
         $restApiCreateEvent = $this->kernel->getEventDispatcher()->dispatch($restApiCreateEvent, RestApiCreateEvent::EVENT_HANDLE);
-        $routes = $restApiCreateEvent->getPortalRouteMap();
-        return $routes;
+        return $restApiCreateEvent->getPortalRouteMap();
     }
 }

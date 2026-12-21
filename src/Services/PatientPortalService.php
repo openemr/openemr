@@ -168,11 +168,7 @@ class PatientPortalService
     {
         if (empty(self::isPortalUser())) {
             // default is admin forms
-            if (!self::verifyAcl($sect, $v)) {
-                return false;
-            } else {
-                return true;
-            }
+            return self::verifyAcl($sect, $v);
         }
         return true;
     }

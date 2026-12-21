@@ -190,7 +190,7 @@ function loadColumnData(string $key, array $row): void
     }
 
   // Increment the correct sex category.
-    if (strcasecmp((string) $row['sex'], 'Male') == 0) {
+    if (strcasecmp((string) $row['sex'], 'Male') === 0) {
         ++$areport[$key]['.men'];
     } else {
         ++$areport[$key]['.wom'];
@@ -246,7 +246,7 @@ function process_result_code($row): void
             }
         }
     }
-} // end function process_result_code()
+}
 
   // If we are doing the CSV export then generate the needed HTTP headers.
   // Otherwise generate HTML.

@@ -82,6 +82,7 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array

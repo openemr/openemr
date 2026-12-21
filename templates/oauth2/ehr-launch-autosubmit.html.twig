@@ -1,9 +1,20 @@
+{#
+Submits the SMART EHR launch authorization request on page load.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <snielson@discoverandchange.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2023 Discover and Change, Inc. <snielson@discoverandchange.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 <html>
 <head>
     <title>{{ "Launching Application"|xlt }}</title>
 </head>
 <body>
-<form method="POST" action="{{ endpoint|attr }}">
+<form method="POST" action="{{ endpoint|safe_href }}">
     {# Do we want to show any kind of message...? For satellite or slow latency connections... we'd want to show something here. #}
 </form>
 <script>

@@ -251,8 +251,8 @@ function issue_diagnoses($pid, $encounter): array
             $code_type = $diagnosis[0];
             $new_info = new CodeInfo($code, $code_type, $title, $res['selected'] != 0);
 
-            //ensure that a diagnostic element is allowed to be created from a problem element
-            if ($new_info->allowed_to_create_diagnosis_from_problem != "TRUE") {
+            // ensure that a diagnostic element is allowed to be created from a problem element
+            if ($new_info->allowed_to_create_diagnosis_from_problem !== "TRUE") {
                 continue;
             }
 
@@ -295,12 +295,10 @@ function common_diagnoses($limit = 10): array
 /**
  * retrieve the entries for the specified encounter's fee sheet
  *
- *
  * @param int   $pid             the ID of the patient
  * @param int   $encounter       the encounter ID
  * @param array &$diagnoses      return by reference of all the diagnoses
  * @param array &$procedures     return by reference of all the procedures
- *
  */
 function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
 {
@@ -345,7 +343,7 @@ function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
             $mod_size = $res['ct_mod'];
             /** ai generated code by google-labs-jules starts */
             $procedures[] = new Procedure($code, $code_type, $code_text, $fee, $justify, $modifiers, $units, $mod_size, $ndc_info, $selected);
-            /** ai generated code by google-labs-jules end */
+        /** ai generated code by google-labs-jules end */
         }
     }
 }
@@ -377,8 +375,6 @@ function select_encounters($pid, $encounter): array
 
 /**
  * Update the justify field for the given billing entry
- *
- *
  *
  * @param int   $pid                the ID of the patient
  * @param int   $enc                the encounter ID

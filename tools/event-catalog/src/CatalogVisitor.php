@@ -675,7 +675,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
         if ($type instanceof Node\UnionType) {
             $names = array_values(array_filter(
                 $type->types,
-                static fn(Node $member): bool => !($member instanceof Node\Identifier && $member->toLowerString() === 'null'),
+                static fn(Node $member): bool => !$member instanceof Node\Identifier || $member->toLowerString() !== 'null',
             ));
             $type = count($names) === 1 ? $names[0] : null;
         }

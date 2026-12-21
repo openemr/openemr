@@ -74,11 +74,6 @@ final class CheckUserHasAccessToPatientIsolatedTest extends TestCase
                 EventAuditLogger $auditLogger,
                 private readonly ?array $patientRecord,
                 private readonly bool $aclVerdict,
-                /**
-                 * By-ref writes here surface in the enclosing test scope; PHPStan's
-                 * "never read" check does not model the reference back-channel.
-                 * @phpstan-ignore property.onlyWritten
-                 */
                 private ?array &$aclCallCaptureRef,
             ) {
                 parent::__construct($auditLogger);

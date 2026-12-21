@@ -39,6 +39,8 @@ use OpenEMR\Controllers\Interface\Reports\DirectMessageLogController;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\PostOutcome;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailabilityController;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Menu\BaseMenuItem;
+use OpenEMR\Patient\Cards\PrescriptionCardRow;
 use OpenEMR\PostCalendar\PostCalendarTwigExtension;
 use OpenEMR\Services\Globals\CollapsedSections;
 use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
@@ -203,6 +205,16 @@ final class TwigTemplateRenderTest extends TestCase
         );
     }
 
+    #[Test]
+    public function serviceIntervalRetainsOnlyTheEnteredHoursAsAnEscapedAttribute(): void
+    {
+        $twig = self::twigEnvironment();
+        $template = 'interface/faxsms/service_interval.html.twig';
+        self::assertStringContainsString('value="2"', $twig->render($template, ['period' => '2']));
+        self::assertStringContainsString('value=""', $twig->render($template, ['period' => '']));
+        self::assertStringContainsString('value="2&quot; data-extra=&quot;x"', $twig->render($template, ['period' => '2" data-extra="x']));
+    }
+
     /**
      * Provide [templateName, parameters, fixturePath] for each render test case.
      *
@@ -223,6 +235,27 @@ final class TwigTemplateRenderTest extends TestCase
         self::applyRenderingGlobals();
 
         $fixtureDir = __DIR__ . '/fixtures/render';
+
+        $officeNote = [
+            'timestamp' => '12/14/2026 9:15 am',
+            'user' => 'Smith & Jones',
+            'body' => "First <line>\nSecond & last",
+        ];
+        yield 'office note compact card' => [
+            'office_notes/card.html.twig',
+            $officeNote,
+            $fixtureDir . '/office-note-card.html',
+        ];
+        yield 'office note table cells' => [
+            'office_notes/cells.html.twig',
+            $officeNote,
+            $fixtureDir . '/office-note-cells.html',
+        ];
+        yield 'office note edit field' => [
+            'office_notes/edit_body.html.twig',
+            ['body' => "First </textarea>\nLast"],
+            $fixtureDir . '/office-note-edit-body.html',
+        ];
 
         yield 'portal/partial/_nav_icon local link (defaults)' => [
             'portal/partial/_nav_icon.html.twig',
@@ -245,6 +278,27 @@ final class TwigTemplateRenderTest extends TestCase
                 'localLink' => false,
             ],
             $fixtureDir . '/nav-icon-external-link.html',
+        ];
+
+        // Menu item attribute values are quoted, so a space or quote in one cannot add another attribute.
+        yield 'oemr_ui tab_row_controls primary menu with attributes' => [
+            'oemr_ui/page_heading/partials/tab_row_controls.html.twig',
+            [
+                'primaryMenu' => [
+                    new BaseMenuItem([
+                        'id' => '#summary',
+                        'displayText' => 'Summary',
+                        'attributes' => [
+                            'data-section' => 'a b onmouseover=alert(1)',
+                            'title' => 'Say "hi"',
+                            'href' => 'javascript:alert(1)',
+                        ],
+                    ]),
+                ],
+                'buttonList' => [],
+                'titleNavContent' => '',
+            ],
+            $fixtureDir . '/tab-row-controls-primary-menu.html',
         ];
 
         // Task text is what staff and API clients typed: it is shown as text, markup and all.
@@ -340,6 +394,12 @@ final class TwigTemplateRenderTest extends TestCase
         // Appointments card test cases - verify display flag behavior
         // When user lacks permission, demographics.php doesn't render the card at all.
         // These tests verify the template correctly handles the display flags.
+
+        yield 'message sender cell' => [
+            'patient/partials/message_sender.html.twig',
+            ['sender' => 'Smith <Admin> & Co'],
+            $fixtureDir . '/message-sender.html',
+        ];
 
         yield 'patient/card/appointments all sections hidden' => [
             'patient/card/appointments.html.twig',
@@ -1020,6 +1080,40 @@ final class TwigTemplateRenderTest extends TestCase
             'negated' => ['code' => 'negated', 'description' => 'Negated'],
         ];
 
+        yield 'forms/newpatient report with billing facility' => [
+            '/forms/newpatient/templates/newpatient/report.html.twig',
+            [
+                'encounters' => [[
+                    'category' => 'Office Visit',
+                    'reason' => 'Follow up',
+                    'provider' => 'Ann Smith, MD',
+                    'referringProvider' => false,
+                    'taxonomy' => false,
+                    'posCode' => '11',
+                    'facility' => 'Main Street Clinic',
+                    'billingFacility' => 'Main Street Group',
+                ]],
+            ],
+            $fixtureDir . '/newpatient-report-billing-facility.html',
+        ];
+
+        yield 'forms/newpatient report with no facility' => [
+            '/forms/newpatient/templates/newpatient/report.html.twig',
+            [
+                'encounters' => [[
+                    'category' => 'Office Visit',
+                    'reason' => '',
+                    'provider' => 'Ann Smith, MD',
+                    'referringProvider' => false,
+                    'taxonomy' => false,
+                    'posCode' => false,
+                    'facility' => null,
+                    'billingFacility' => false,
+                ]],
+            ],
+            $fixtureDir . '/newpatient-report-no-facility.html',
+        ];
+
         yield 'forms/care_plan reason row (empty)' => [
             '/forms/care_plan/templates/partials/_reason_row.html.twig',
             [
@@ -1367,6 +1461,35 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/care-plan-card-populated.html',
         ];
 
+        // Prescriptions card on the patient dashboard: no active prescriptions, and a row
+        // whose fields carry HTML characters, to show they are escaped.
+        $rxCard = [
+            'title' => 'Prescriptions',
+            'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
+            'id' => 'prescriptions_ps_expand',
+            'forceAlwaysOpen' => false,
+            'initiallyCollapsed' => false,
+            'btnLabel' => 'Edit',
+            'btnLink' => "editScripts('/controller.php?prescription&list&id=1')",
+            'linkMethod' => 'javascript',
+            'btnClass' => 'iframe',
+            'auth' => true,
+        ];
+
+        yield 'patient/card rx empty' => [
+            'patient/card/rx.html.twig',
+            $rxCard + ['prescriptions' => []],
+            $fixtureDir . '/rx-card-empty.html',
+        ];
+
+        yield 'patient/card rx escapes HTML in a row' => [
+            'patient/card/rx.html.twig',
+            $rxCard + ['prescriptions' => [
+                new PrescriptionCardRow('<b>Amoxicillin</b> & "clavulanate"', "500mg <i>1 tab</i> 'bid'", '30', 2, '2026-12-01 09:30:00'),
+            ]],
+            $fixtureDir . '/rx-card-escaped-row.html',
+        ];
+
         // Questionnaire availability manager. The view comes from the controller itself,
         // fed by in-memory fakes, so the fixtures cover the real view model as well as the
         // markup: the grid alone, the limits panel open, a limit being edited, and an empty
@@ -1674,6 +1797,24 @@ final class TwigTemplateRenderTest extends TestCase
             ['hasCharges' => false, 'canCheckout' => true],
             $fixtureDir . '/ippf-save-close-button-no-charges.html',
         ];
+
+        yield 'forms/fee_sheet/section_toggle open' => [
+            'forms/fee_sheet/section_toggle.html.twig',
+            ['section' => 'fee_sheet_select_code_expand', 'title' => 'Select Code', 'collapsed' => false],
+            $fixtureDir . '/fee-sheet-section-toggle-open.html',
+        ];
+
+        yield 'forms/fee_sheet/section_toggle collapsed, with the save script' => [
+            'forms/fee_sheet/section_toggle.html.twig',
+            [
+                'section' => 'fee_sheet_price_level_expand',
+                'title' => 'Set <Price> Level',
+                'collapsed' => true,
+                'csrfToken' => 'test-token',
+                'webroot' => '',
+            ],
+            $fixtureDir . '/fee-sheet-section-toggle-collapsed.html',
+        ];
     }
 
     /**
@@ -1779,7 +1920,6 @@ final class TwigTemplateRenderTest extends TestCase
      * Stubs setupHeader() because the real implementation needs the kernel and
      * event dispatcher, which aren't available in isolated tests. Render tests
      * verify template structure, not header generation.
-     *
      */
     private static function twigEnvironment(): Environment
     {

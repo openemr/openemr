@@ -450,9 +450,6 @@ class DashboardContextAdminService
         return $defaults;
     }
 
-    /**
-     * Set default context for a facility
-     */
     public function setFacilityDefaultContext(int $facilityId, string $contextKey, int $setBy): bool
     {
         $existing = QueryUtils::querySingleRow(

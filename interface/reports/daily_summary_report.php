@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Daily Summary Report. (/interface/reports/daily_summary_report.php)
+ * Daily Summary Report. (/interface/reports/daily_summary_report.php)
  *
  *  This report shows date wise numbers of the Appointments Scheduled,
  *  New Patients, Visited patients, Total Charges, Total Co-pay and Balance amount for the selected facility & providers wise.
@@ -187,7 +187,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         // Dates are compared as ranges on the bare columns, so an index on the column can serve a short period:
         // DATE(column) makes the database read every row (MySQL, and MariaDB before 11.1). payments.dtime has no
         // index, so its range still reads every payment. pc_eventDate is already a date.
-        if ($dateSet != 1 && $facilitySet != 1) {
+        if ($dateSet !== 1 && $facilitySet !== 1) {
             $whereNewPatientConditions .= ' AND `OPE`.`pc_eventDate` = ? ';
             $sqlBindArrayNewPatient[] = date("Y-m-d");
             $whereTotalVisitConditions .= ' AND `fc`.`date` >= ? AND `fc`.`date` < DATE_ADD(?, INTERVAL 1 DAY) ';
@@ -255,7 +255,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
             $totalAppointment[$eventDate][$facility][$providerName]['appointments']++;
         }
 
-        //Count Total New Patient
+        // Count Total New Patient
         $newPatientSql = sqlStatement("SELECT `OPE`.`pc_eventDate` , `f`.`name` AS facility_Name , count( * ) AS totalNewPatient, `PD`.`providerID`, CONCAT( `u`.`fname`, ' ', `u`.`lname` ) AS provider_name
                                         FROM `patient_data` AS PD
                                         LEFT JOIN `openemr_postcalendar_events` AS OPE ON ( `OPE`.`pc_pid` = `PD`.`pid` )
@@ -272,7 +272,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
             $totalNewPatient[$totalNewPatientRecord['pc_eventDate']][$totalNewPatientRecord['facility_Name']][$totalNewPatientRecord['provider_name']]['newPatient'] = $totalNewPatientRecord['totalNewPatient'];
         }
 
-        //Count Total Visit
+        // Count Total Visit
         $totalVisitSql = sqlStatement("SELECT DATE( `fc`.`date` ) AS Date,`f`.`name` AS facility_Name, count( * ) AS totalVisit, `fc`.`provider_id`, CONCAT( `u`.`fname`, ' ', `u`.`lname` ) AS provider_name
                                                                     FROM `form_encounter` AS fc
                                                                     LEFT JOIN `facility` AS f ON ( `fc`.`facility_id` = `f`.`id` )
@@ -284,7 +284,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
             $totalVisit[$totalVisitRecord['Date']][$totalVisitRecord['facility_Name']][$totalVisitRecord['provider_name']]['visits'] = $totalVisitRecord['totalVisit'];
         }
 
-        //Count Total Payments for only active records i.e. activity = 1
+        // Count Total Payments for only active records i.e. activity = 1
         $totalPaymetsSql = sqlStatement("SELECT DATE( `b`.`date` ) AS Date, `f`.`name` AS facilityName, SUM( `b`.`fee` ) AS totalpayment, `fe`.`provider_id`, CONCAT( `u`.`fname`, ' ', `u`.`lname` ) AS provider_name
                                                                     FROM `facility` AS f
                                                                     LEFT JOIN `form_encounter` AS fe ON ( `fe`.`facility_id` = `f`.`id` )

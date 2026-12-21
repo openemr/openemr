@@ -34,9 +34,6 @@ class ContactRelationService extends BaseService
 
     private readonly ContactService $contactService;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::TABLE_NAME);
@@ -676,6 +673,7 @@ class ContactRelationService extends BaseService
 
     /**
      * TODO: @adunsulag should this be moved to its own class? Need to balance cohesion vs single responsibility principles
+     *
      * @param array<string, ISearchField> $searchParameters
      */
     public function searchPatientRelationships(array $searchParameters, bool $isAndCondition = true): ProcessingResult {
@@ -1227,7 +1225,7 @@ class ContactRelationService extends BaseService
         int $ownerId,
         array $relatedPersonData
     ): array {
-        return QueryUtils::inTransaction(function () use ($ownerTable, $ownerId, $relatedPersonData) {
+        return QueryUtils::inTransaction(function () use ($ownerTable, $ownerId, $relatedPersonData): array {
             $this->getLogger()->debug("Batch saving relationships", [
                 'owner_table' => $ownerTable,
                 'owner_id' => $ownerId,
@@ -1348,10 +1346,11 @@ class ContactRelationService extends BaseService
                                 'index' => $index
                             ]);
                             continue;
-                        } else {  // UPDATE
-                            $personService = new PersonService();
-                            $personService->update($targetId, $person_metadata);
                         }
+
+                        // UPDATE
+                        $personService = new PersonService();
+                        $personService->update($targetId, $person_metadata);
                     }
 
                     $contact_relation_metadata = [

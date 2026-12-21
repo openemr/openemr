@@ -21,7 +21,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('patients', 'amendment')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/amendment: Amendment Print", xl("Amendment Print"));
 }
@@ -99,7 +99,7 @@ function printAmendment($amendmentID, $lastAmendment): void
 
     <?php
     for ($i = 0; $i < count($amendmentsList); $i++) {
-        $lastAmendment = $i == count($amendmentsList) - 1;
+        $lastAmendment = $i === count($amendmentsList) - 1;
         printAmendment($amendmentsList[$i], $lastAmendment);
     }
     ?>

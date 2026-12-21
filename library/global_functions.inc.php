@@ -21,6 +21,7 @@ use OpenEMR\Billing\Statement\StatementPortal;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\NameCase;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 
@@ -550,15 +551,14 @@ function hl7SSN($s, bool $withDashes): string
  * @return string The escaped string
  * @see http://www.interfaceware.com/hl7_escape_protocol.html
  */
-function hl7Text($s)
+function hl7Text($s): string
 {
     $s = str_replace('\\', '\\E\\', $s);
     $s = str_replace('^', '\\S\\', $s);
     $s = str_replace('|', '\\F\\', $s);
     $s = str_replace('~', '\\R\\', $s);
     $s = str_replace('&', '\\T\\', $s);
-    $s = str_replace("\r", '\\X0d\\', $s);
-    return $s;
+    return str_replace("\r", '\\X0d\\', $s);
 }
 
 /**
@@ -583,7 +583,7 @@ function hl7Time($s, bool $withSeconds): string
  * @param string $s The input ZIP code
  * @return string The formatted ZIP code
  */
-function hl7Zip($s)
+function hl7Zip($s): string
 {
     return hl7Text(preg_replace('/[-\s]*/', '', (string) $s));
 }
@@ -754,9 +754,9 @@ function strterm(string $string, int $length): string
 {
     if (strlen($string) >= ($length - 3)) {
         return substr($string, 0, $length - 3) . "...";
-    } else {
-        return $string;
     }
+
+    return $string;
 }
 
 /**
@@ -768,20 +768,14 @@ function trimPost(string $key): string
 }
 
 /**
- * Properly capitalize a name handling hyphens and apostrophes.
+ * Properly capitalize a UTF-8 name; see NameCase::capitalize().
  *
  * @param string $string The name to capitalize
  * @return string The properly capitalized name
  */
 function ucname($string): string
 {
-    $string = ucwords(strtolower((string) $string));
-    foreach (['-', '\''] as $delimiter) {
-        if (str_contains($string, $delimiter)) {
-            $string = implode($delimiter, array_map(ucfirst(...), explode($delimiter, $string)));
-        }
-    }
-    return $string;
+    return NameCase::capitalize((string) $string);
 }
 
 // Helper function to generate an image URL that defeats browser/proxy caching when needed.
@@ -794,9 +788,9 @@ function UrlIfImageExists(string $filename, bool $append = true): string
     if ($stat = @stat("$webserver_root/$path")) {
         if ($append) {
             return "$web_root/$path?v=" . $stat['mtime'];
-        } else {
-            return "$web_root/$path";
         }
+
+        return "$web_root/$path";
     }
     return '';
 }
@@ -849,7 +843,7 @@ function zip_content($source, $destination, $content = '', $create = true): bool
         }
     }
 
-    if (is_file($source) === true) {
+    if (is_file($source)) {
         $zip->addFromString(basename((string) $source), file_get_contents($source));
     } elseif (!empty($content)) {
         $zip->addFromString(basename((string) $source), $content);

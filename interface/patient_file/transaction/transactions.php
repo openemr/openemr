@@ -50,10 +50,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Patient Transactions'),
     'include_patient_name' => true,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "transactions_dashboard_help.php"
 ];
@@ -104,7 +104,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 foreach ($result as $item) {
                                     $id = $item['id'];
                                     $edit = xl('View/Edit');
-                                    $view = xl('Print'); //actually prints or displays ready to print
+                                    $view = xl('Print'); // actually prints or displays ready to print
                                     $delete = xl('Delete');
                                     $title = xl($item['title']);
                                     ?>

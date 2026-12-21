@@ -92,8 +92,6 @@ class JWTClientAuthenticationService
     private const ALG_RS384 = 'RS384';
 
     /**
-     * JWTClientAuthenticationService constructor
-     *
      * @param non-empty-string $authTokenUrl The OAuth2 token endpoint URL to be used as audience
      * @param ClientRepositoryInterface $clientRepository Repository for client operations
      * @param JWTRepository $jwtRepository Repository for JWT tracking (replay prevention)

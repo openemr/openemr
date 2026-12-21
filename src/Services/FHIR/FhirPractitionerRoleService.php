@@ -24,8 +24,6 @@ use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR PractitionerRole Service
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -51,6 +49,7 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
 
     /**
      * Returns an array mapping FHIR PractitionerRole Resource search parameters to OpenEMR PractitionerRole search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -142,9 +141,9 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
 
         if ($encode) {
             return json_encode($practitionerRoleResource);
-        } else {
-            return $practitionerRoleResource;
         }
+
+        return $practitionerRoleResource;
     }
 
     /**
@@ -325,6 +324,7 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

@@ -24,10 +24,10 @@ use OpenEMR\Core\OEGlobalsBag;
 /** @var array<string, array<string, mixed>> $code_types */
 $code_types = OEGlobalsBag::getInstance()->get('code_types');
 
-//the maximum number of records to pull out with the search:
+// the maximum number of records to pull out with the search:
 $M = 30;
 
-//the number of records to display before starting a second column:
+// the number of records to display before starting a second column:
 $N = 15;
 
 $code_type = $_GET['type'];
@@ -102,7 +102,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "search" && $_POST["text"] != "")
     echo "<div id='resultsummary bg-success'>";
     if (count($result) > $M) {
         echo "Showing the first " . text((string) $M) . " results";
-    } elseif (count($result) == 0) {
+    } elseif (count($result) === 0) {
         echo "No results found";
     } else {
         echo "Showing all " . text((string) count($result)) . " results";
@@ -119,7 +119,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "search" && $_POST["text"] != "")
     $total = 0;
 
     foreach ($result as $iter) {
-        if ($count == $N) {
+        if ($count === $N) {
             echo "</td><td class='align-top'>\n";
             $count = 0;
         }
@@ -150,7 +150,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "search" && $_POST["text"] != "")
         $count++;
         $total++;
 
-        if ($total == $M) {
+        if ($total === $M) {
             echo "</span><span class='alert-custom'>" . xlt('Some codes were not displayed.') . "</span>\n";
             break;
         }

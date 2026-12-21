@@ -94,10 +94,10 @@ class PaymentGateway
             } elseif ($response->isRedirect()) {
                 // Redirect to offsite payment gateway
                 return $response->getMessage();
-            } else {
-                // Payment failed
-                return $response->getMessage();
             }
+
+            // Payment failed
+            return $response->getMessage();
         } catch (\Throwable $ex) {
             return $ex->getMessage();
         }
@@ -117,10 +117,10 @@ class PaymentGateway
             } elseif ($response->isRedirect()) {
                 // Redirect to offsite payment gateway
                 return $response->getMessage();
-            } else {
-                // Payment failed
-                return $response->getMessage();
             }
+
+            // Payment failed
+            return $response->getMessage();
         } catch (\Throwable $ex) {
             return $ex->getMessage();
         }

@@ -7,6 +7,7 @@ use OpenEMR\RestControllers\PractitionerRestController;
 use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ServerBag;
 
@@ -25,8 +26,8 @@ final class PractitionerRestControllerTest extends TestCase
     /**
      * @var PractitionerRestController
      */
-    private $practitionerController;
-    private $fixtureManager;
+    private PractitionerRestController $practitionerController;
+    private PractitionerFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {
@@ -173,6 +174,7 @@ final class PractitionerRestControllerTest extends TestCase
         $restRequest->server = $this->createMock(ServerBag::class);
         $restRequest->server->method('get')->with('REDIRECT_URL')->willReturn('http://localhost/');
         $restRequest->query = new InputBag();
+        $restRequest->attributes = new ParameterBag();
         $response = $this->practitionerController->getAll($restRequest, ["npi" => "0123456789"]);
 
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());

@@ -79,9 +79,8 @@ class PharmacyService
         $sql .= "wp.city, wp.address_line_1, wp.ncpdp_safe, wp.state FROM weno_assigned_pharmacy wap ";
         $sql .= "INNER JOIN weno_pharmacy wp ON wap.primary_ncpdp = wp.ncpdp_safe ";
         $sql .= "WHERE wap.pid = ?";
-        $result = sqlQuery($sql, [$pid]);
 
-        return $result;
+        return sqlQuery($sql, [$pid]);
     }
 
     public function getWenoAlternatePharm($pid): false|array|null
@@ -91,9 +90,7 @@ class PharmacyService
         $sql .= "INNER JOIN weno_pharmacy wp ON wap.alternate_ncpdp = wp.ncpdp_safe ";
         $sql .= "WHERE wap.pid = ?";
 
-        $result = sqlQuery($sql, [$pid]);
-
-        return $result;
+        return sqlQuery($sql, [$pid]);
     }
 
     public function removeWenoPharmacies(): void
@@ -117,8 +114,8 @@ class PharmacyService
 
         if (sqlNumRows($result) <= 0) {
             return false;
-        } else {
-            return $result;
         }
+
+        return $result;
     }
 }

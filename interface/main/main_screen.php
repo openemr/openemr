@@ -22,6 +22,8 @@
 $sessionAllowWrite = true;
 // This page checks the second factor, so auth.inc.php may start a login here or resume one held for it
 $resumesPendingMfaLogin = true;
+// It decides whether a user is held at MFA enrollment (force_mfa), so it must run while one is
+$allowedDuringMfaEnrollment = true;
 require_once('../globals.php');
 
 use OpenEMR\BC\ServiceContainer;
@@ -30,10 +32,12 @@ use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\LoginFacility;
 use OpenEMR\Common\Auth\MfaChallengeUser;
+use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -214,9 +218,10 @@ if (isset($_POST['new_login_session_management'])) {
 
                 if ($form_response) {
                     // Keep track of when challenges were last answered correctly.
-                    privStatement(
+                    QueryUtils::sqlStatementThrowException(
                         "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
-                        [$mfaUser->id]
+                        [$mfaUser->id],
+                        noLog: true
                     );
                     // Full auth (password + MFA) succeeded — zero the
                     // MFA-specific counters so the next login session
@@ -315,7 +320,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '        <h2>' . xlt('TOTP Verification') . '</h2>';
                 echo '    </div>';
                 echo '</div>';
-                if ($errormsg && $errortype == "TOTP") {
+                if ($errormsg && $errortype === "TOTP") {
                     echo '<div class="row"><div class="col-sm-12"><div class="alert alert-danger alert-msg">' . text($errormsg) . '</div></div></div>';
                 }
 
@@ -357,7 +362,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '        <h2>' . xlt('U2F Key Verification') . '</h2>';
                 echo '    </div>';
                 echo '</div>';
-                if ($errormsg && $errortype == "U2F") {
+                if ($errormsg && $errortype === "U2F") {
                     echo '<div class="row"><div class="col-sm-12"><div class="alert alert-danger  alert-msg">' . text($errormsg) . '</div></div></div>';
                 }
                 echo '<div class="row">';
@@ -453,8 +458,8 @@ $session->set("encounter", '');
 
 // Fetch the password expiration date (note LDAP skips this)
 $is_expired = false;
-if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('password_expiration_days') != 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days')))) {
-    $result = privQuery("select `last_update_password` from `users_secure` where `id` = ?", [$session->get('authUserID')]);
+if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('password_expiration_days') !== 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days')))) {
+    $result = QueryUtils::querySingleRow("select `last_update_password` from `users_secure` where `id` = ?", [$session->get('authUserID')], log: false);
     $current_date = date('Y-m-d');
     if (!empty($result['last_update_password'])) {
         $pwd_last_update = $result['last_update_password'];
@@ -473,13 +478,34 @@ if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('
     }
 }
 
+// When the site requires MFA (force_mfa global), a user with no registered
+// second factor is held at TOTP enrollment: auth.inc.php sends every other page
+// there until a factor is registered. A user who already has a second factor
+// was challenged for it above.
+$forceMfa = OEGlobalsBag::getInstance()->getBoolean('force_mfa');
+$mfaUtils = new MfaUtils($session->get('authUserID'));
+// A held session never answered a second factor. If the user has one by now
+// (registered from another session), sign the held session out to sign in
+// with it; only a session that was never held is released below.
+if (MfaEnrollmentGate::isHeld($session, $forceMfa) && $mfaUtils->isMfaRequired()) {
+    MfaEnrollmentGate::release($session);
+    authCloseSession();
+    authLoginScreen();
+}
+if ($forceMfa && $mfaUtils->mustEnrollMfa(true)) {
+    MfaEnrollmentGate::hold($session);
+    header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
+    exit();
+}
+MfaEnrollmentGate::release($session);
+
 $listSvc = new ListService();
 $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);
 // Set below when a patient opens in a new window; main.php shows it once.
 $session->remove('open_patient_tab');
 
 if ($is_expired) {
-    //display the php file containing the password expiration message.
+    // display the php file containing the password expiration message.
     array_unshift($_tabs, [
         'notes' => "interface/main/pwd_expires_alert.php?csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session),
         'id' => "adm",

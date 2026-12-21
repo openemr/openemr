@@ -29,6 +29,8 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
@@ -41,10 +43,9 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
 use Symfony\Component\HttpFoundation\Request;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!empty($_REQUEST)) {
-    if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+$request = CurrentRequest::get();
+if (!CsrfUtils::verifyFormRequest($request, $session)) {
+    CsrfUtils::csrfNotVerified();
 }
 
 if (!AclMain::aclCheckCore('admin', 'users')) {
@@ -52,7 +53,7 @@ if (!AclMain::aclCheckCore('admin', 'users')) {
 }
 
 if (!AclMain::aclCheckCore('admin', 'super')) {
-    //block non-administrator user from create administrator
+    // block non-administrator user from create administrator
     if (!empty($_POST['access_group'])) {
         foreach ($_POST['access_group'] as $aro_group) {
             if (AclExtended::isGroupIncludeSuperuser($aro_group)) {
@@ -61,7 +62,7 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
         }
     }
     if (($_POST['mode'] ?? '') === 'update') {
-        //block non-administrator user from update administrator
+        // block non-administrator user from update administrator
         $user_service = new UserService();
         $user = $user_service->getUser($_POST['id']);
         $targetUsername = is_array($user) ? ($user['username'] ?? null) : null;
@@ -188,16 +189,16 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
 
         if ($_POST["facility_id"]) {
             sqlStatement("update users set facility_id = ? where id = ? ", [$_POST["facility_id"], $_POST["id"]]);
-            //(CHEMED) Update facility name when changing the id
+            // (CHEMED) Update facility name when changing the id
             sqlStatement("UPDATE users, facility SET users.facility = facility.name WHERE facility.id = ? AND users.id = ?", [$_POST["facility_id"], $_POST["id"]]);
-            //END (CHEMED)
+            // END (CHEMED)
         }
 
         if ($_POST["billing_facility_id"]) {
             sqlStatement("update users set billing_facility_id = ? where id = ? ", [$_POST["billing_facility_id"], $_POST["id"]]);
-            //(CHEMED) Update facility name when changing the id
+            // (CHEMED) Update facility name when changing the id
             sqlStatement("UPDATE users, facility SET users.billing_facility = facility.name WHERE facility.id = ? AND users.id = ?", [$_POST["billing_facility_id"], $_POST["id"]]);
-            //END (CHEMED)
+            // END (CHEMED)
         }
 
         if (OEGlobalsBag::getInstance()->getBoolean('gbl_fac_warehouse_restrictions') || OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility')) {
@@ -313,11 +314,11 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 \OpenEMR\Common\Http\CurrentRequest::get()->request->getInt('id')
             );
         }
-        //Display message when Emergency Login user was activated
+        // Display message when Emergency Login user was activated
         if (is_countable($_POST['access_group'])) {
             $bg_count = count($_POST['access_group']);
             for ($i = 0; $i < $bg_count; $i++) {
-                if (($_POST['access_group'][$i] == "Emergency Login") && ($_POST['pre_active'] == 0) && ($actvar == 1)) {
+                if (($_POST['access_group'][$i] == "Emergency Login") && ($_POST['pre_active'] == 0) && ($actvar === 1)) {
                     $show_message = 1;
                 }
             }
@@ -386,7 +387,7 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
     }
 }
 
-/* To refresh and save variables in mail frame  - Arb*/
+/* To refresh and save variables in mail frame  - Arb */
 if (isset($_POST["mode"])) {
     if ($_POST["mode"] == "new_user") {
         if (empty($_POST["authorized"]) || $_POST["authorized"] != "1") {
@@ -476,7 +477,7 @@ if (isset($_POST["mode"])) {
             if ($success) {
                 // generate our uuid
                 $uuid = UuidRegistry::getRegistryForTable('users')->createUuid();
-                //set the facility name from the selected facility_id
+                // set the facility name from the selected facility_id
                 sqlStatement(
                     "UPDATE users, facility SET users.facility = facility.name, users.uuid =? WHERE facility.id = ? AND users.username = ?",
                     [
@@ -486,7 +487,7 @@ if (isset($_POST["mode"])) {
                     ]
                 );
 
-                //set the billing facility name from the selected billing_facility_id
+                // set the billing facility name from the selected billing_facility_id
                 sqlStatement(
                     "UPDATE users, facility SET users.billing_facility = facility.name, users.uuid =? WHERE facility.id = ? AND users.username = ?",
                     [
@@ -547,12 +548,12 @@ if (isset($_POST["mode"])) {
 
         $doit = 1;
         foreach ($result as $iter) {
-            if ($doit == 1 && $iter["name"] == (trim(($_POST['groupname'] ?? ''))) && $iter["user"] == (trim(($_POST['rumple'] ?? '')))) {
+            if ($doit === 1 && $iter["name"] == (trim(($_POST['groupname'] ?? ''))) && $iter["user"] == (trim(($_POST['rumple'] ?? '')))) {
                 $doit--;
             }
         }
 
-        if ($doit == 1) {
+        if ($doit === 1) {
             sqlStatement(
                 "insert into `groups` set name = ?, user = ?",
                 [
@@ -615,7 +616,7 @@ if (isset($_GET["mode"])) {
 }
 // AJAX form submits from usergroup_admin_add and user_admin.php
 // return the alert message (empty on success) and stop rendering the page
-if (isset($_REQUEST["mode"])) {
+if ($request->query->has('mode') || $request->request->has('mode')) {
     echo text(trim($alertmsg . ' ' . $taxonomyAlert));
     return;
 }
@@ -718,11 +719,11 @@ function resetMfaCounter(username) {
     <div class="row">
         <div class="col-12">
             <?php
-            if ($set_active_msg == 1) {
+            if ($set_active_msg === 1) {
                 echo "<div class='alert alert-danger'>" . xlt('Emergency Login ACL is chosen. The user is still in active state, please de-activate the user and activate the same when required during emergency situations. Visit Administration->Users for activation or de-activation.') . "</div><br />";
             }
 
-            if ($show_message == 1) {
+            if ($show_message === 1) {
                 echo "<div class='alert alert-danger'>" . xlt('The following Emergency Login User is activated:') . " " . "<b>" . text($_GET['fname']) . "</b>" . "</div><br />";
                 echo "<div class='alert alert-danger'>" . xlt('Emergency Login activation email will be circulated only if following settings in the interface/globals.php file are configured:') . " \$GLOBALS['Emergency_Login_email'], \$GLOBALS['Emergency_Login_email_id']</div>";
             }
@@ -740,7 +741,7 @@ function resetMfaCounter(username) {
                             <th><?php echo xlt('MFA'); ?></th>
                             <?php
                             $checkPassExp = false;
-                            if ((OEGlobalsBag::getInstance()->getInt('password_expiration_days') != 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days'))) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_grace_time')))) {
+                            if ((OEGlobalsBag::getInstance()->getInt('password_expiration_days') !== 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days'))) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_grace_time')))) {
                                 $checkPassExp = true;
                                 echo '<th>' . xlt('Password Expiration') . '</th>';
                             }
@@ -781,11 +782,15 @@ function resetMfaCounter(username) {
                             );
                             $isMfa = !empty($mfa['method']) ? xl('yes') : xl('no');
 
+                            $hasSecureRow = false;
                             if ($checkPassExp && !empty($iter["active"])) {
                                 $current_date = date("Y-m-d");
-                                $userSecure = privQuery("SELECT `last_update_password` FROM `users_secure` WHERE `id` = ?", [$iter['id']]);
-                                $pwd_expires = date("Y-m-d", strtotime($userSecure['last_update_password'] . "+" . OEGlobalsBag::getInstance()->getInt('password_expiration_days') . " days"));
-                                $grace_time = date("Y-m-d", strtotime($pwd_expires . "+" . OEGlobalsBag::getInstance()->getInt('password_grace_time') . " days"));
+                                $userSecure = QueryUtils::querySingleRow("SELECT `last_update_password` FROM `users_secure` WHERE `id` = ?", [$iter['id']], log: false);
+                                if (is_array($userSecure)) {
+                                    $hasSecureRow = true;
+                                    $pwd_expires = date("Y-m-d", strtotime($userSecure['last_update_password'] . "+" . OEGlobalsBag::getInstance()->getInt('password_expiration_days') . " days"));
+                                    $grace_time = date("Y-m-d", strtotime($pwd_expires . "+" . OEGlobalsBag::getInstance()->getInt('password_grace_time') . " days"));
+                                }
                             }
 
                             print "<tr>
@@ -797,8 +802,8 @@ function resetMfaCounter(username) {
                                 <td align='left'><span>" . text($iter["authorized"]) . "</td>
                                 <td align='left'><span>" . text($isMfa) . "</td>";
                             if ($checkPassExp) {
-                                if (AuthUtils::useActiveDirectory($iter["username"]) || empty($iter["active"])) {
-                                    // LDAP bypasses expired password mechanism
+                                if (AuthUtils::useActiveDirectory($iter["username"]) || empty($iter["active"]) || !$hasSecureRow) {
+                                    // LDAP and credential-free users bypass the expired password mechanism
                                     echo '<td>';
                                     echo xlt('Not Applicable');
                                 } elseif (strtotime($current_date) > strtotime($grace_time)) {
@@ -822,7 +827,7 @@ function resetMfaCounter(username) {
                                 echo '</td>';
                             } else {
                                 echo '<td id="login-counter-' . attr($iter["username"]) .  '">';
-                                $queryCounter = privQuery("SELECT `login_fail_counter`, `last_login_fail`, `mfa_fail_counter`, `mfa_last_fail`, TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail`, TIMESTAMPDIFF(SECOND, `mfa_last_fail`, NOW()) as `seconds_mfa_last_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$iter["username"]]);
+                                $queryCounter = QueryUtils::querySingleRow("SELECT `login_fail_counter`, `last_login_fail`, `mfa_fail_counter`, `mfa_last_fail`, TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail`, TIMESTAMPDIFF(SECOND, `mfa_last_fail`, NOW()) as `seconds_mfa_last_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$iter["username"]], log: false);
                                 if (!empty($queryCounter['login_fail_counter'])) {
                                     echo text($queryCounter['login_fail_counter']);
                                     if (!empty($queryCounter['last_login_fail'])) {
@@ -831,8 +836,8 @@ function resetMfaCounter(username) {
                                     echo ' ' . '<button type="button" class="btn btn-sm btn-danger ml-1" onclick="resetCounter(' . attr_js($iter["username"]) . ')">' . xlt("Reset Counter") . '</button>';
                                     $autoBlocked = false;
                                     $autoBlockEnd = null;
-                                    if (OEGlobalsBag::getInstance()->getInt('password_max_failed_logins') != 0 && ($queryCounter['login_fail_counter'] > OEGlobalsBag::getInstance()->getInt('password_max_failed_logins'))) {
-                                        if (OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') != 0) {
+                                    if (OEGlobalsBag::getInstance()->getInt('password_max_failed_logins') !== 0 && ($queryCounter['login_fail_counter'] > OEGlobalsBag::getInstance()->getInt('password_max_failed_logins'))) {
+                                        if (OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') !== 0) {
                                             if ($queryCounter['seconds_last_login_fail'] < OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins')) {
                                                 $autoBlocked = true;
                                                 $autoBlockEnd = date('Y-m-d H:i:s', (time() + (OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') - $queryCounter['seconds_last_login_fail'])));
@@ -851,7 +856,7 @@ function resetMfaCounter(username) {
                                     echo '0';
                                 }
                                 echo '</td>';
-                                // Narrow the mixed row values coming out of privQuery into typed locals
+                                // Narrow the mixed row values coming out of the query into typed locals
                                 // so the new MFA column doesn't grow the phpstan baseline for this
                                 // legacy renderer.
                                 $mfaCounter = is_numeric($queryCounter['mfa_fail_counter'] ?? null)

@@ -20,6 +20,7 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -41,7 +42,7 @@ $code_date = $_POST["code_date"];
 $code_des = $_POST["description"];
 $code_activity = $_POST["activity1"];
 
-if ($id && $id != 0) {
+if ($id && $id !== 0) {
     sqlStatement("DELETE FROM `form_functional_cognitive_status` WHERE id=? AND pid = ? AND encounter = ?", [$id, $session->get('pid'), $session->get('encounter')]);
     $newid = $id;
 } else {
@@ -49,7 +50,7 @@ if ($id && $id != 0) {
     $getMaxid = sqlFetchArray($res2);
     $newid = $getMaxid['largestId'] ? $getMaxid['largestId'] + 1 : 1;
 
-    addForm($encounter, "Functional and Cognitive Status Form", $newid, "functional_cognitive_status", $session->get('pid'), $userauthorized);
+    (new FormService())->addForm($encounter, "Functional and Cognitive Status Form", $newid, "functional_cognitive_status", $session->get('pid'), $userauthorized);
 }
 
 $code_text = array_filter($code_text);

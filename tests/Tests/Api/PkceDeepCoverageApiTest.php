@@ -297,13 +297,13 @@ final class PkceDeepCoverageApiTest extends TestCase
             400,
             $tokenResp->getStatusCode(),
             'Receiver presenting the originator\'s code must be rejected '
-                . '(code is client-bound). Body: ' . (string) $tokenResp->getBody()
+                . '(code is client-bound). Body: ' . $tokenResp->getBody()
         );
         $this->assertLessThan(
             500,
             $tokenResp->getStatusCode(),
             'Rejection must be a 4xx client-error, not a 5xx server fault. '
-                . 'Body: ' . (string) $tokenResp->getBody()
+                . 'Body: ' . $tokenResp->getBody()
         );
         // Lock the OAuth error code — League surfaces client-binding
         // failures as invalid_request. Description text intentionally
@@ -315,7 +315,7 @@ final class PkceDeepCoverageApiTest extends TestCase
             $actualError,
             'Cross-client code reuse must surface as invalid_request. '
                 . 'Got: ' . var_export($actualError, true)
-                . ', Body: ' . (string) $tokenResp->getBody()
+                . ', Body: ' . $tokenResp->getBody()
         );
     }
 
