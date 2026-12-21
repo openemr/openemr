@@ -1561,11 +1561,12 @@ class EventAuditLogger implements AuditLoggerInterface
      * A join list is part of the outer statement. A subquery is not.
      *
      * @param array<int, bool> $joinListAt
+     * @param array<int, bool> $branchAt
      */
-    private static function insideHiddenParen(int $depth, array $joinListAt): bool
+    private static function insideHiddenParen(int $depth, array $joinListAt, array $branchAt): bool
     {
         for ($level = 1; $level <= $depth; $level++) {
-            if (!($joinListAt[$level] ?? false)) {
+            if (!($joinListAt[$level] ?? false) && !($branchAt[$level] ?? false)) {
                 return true;
             }
         }
@@ -1584,6 +1585,8 @@ class EventAuditLogger implements AuditLoggerInterface
         // FROM inside a function call is not a table. FROM inside a nested SELECT is.
         $inQuery = [true];
         $joinListAt = [];
+        $branchAt = [];
+        $beforeWord = '';
         while ($i < $length) {
             $ch = $sql[$i];
             if ($ch === "'" || $ch === '"') {
@@ -1606,7 +1609,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $end = strpos($sql, '`', $i + 1);
                 $ident = $end === false ? substr($sql, $i + 1) : substr($sql, $i + 1, $end - $i - 1);
                 $i = $end === false ? $length : $end + 1;
-                if (($anyDepth || !self::insideHiddenParen($depth, $joinListAt)) && $expectTable && $ident !== '') {
+                if (($anyDepth || !self::insideHiddenParen($depth, $joinListAt, $branchAt)) && $expectTable && $ident !== '') {
                     $afterDot = self::indexAfterQualifierDot($sql, $i, $length);
                     if ($afterDot !== null) {
                         $i = $afterDot;
@@ -1637,8 +1640,10 @@ class EventAuditLogger implements AuditLoggerInterface
                 $innerVerb = $peek === null ? '' : strtolower($peek[0]);
                 $opensQuery = in_array($innerVerb, ['select', 'with'], true);
                 $joinList = $expectTable && !$opensQuery;
+                $unionArm = $opensQuery && in_array($beforeWord, ['union', 'except', 'intersect', 'all'], true);
                 $depth++;
                 $joinListAt[$depth] = $joinList;
+                $branchAt[$depth] = $unionArm;
                 // JOIN (table JOIN table) is still the join. A leading
                 // SELECT or WITH is a subquery, and its FROM is the table.
                 $inQuery[$depth] = $opensQuery || ($joinList && ($inQuery[$depth - 1] ?? false));
@@ -1648,13 +1653,13 @@ class EventAuditLogger implements AuditLoggerInterface
             }
             if ($ch === ')') {
                 if ($depth > 0) {
-                    unset($inQuery[$depth], $joinListAt[$depth]);
+                    unset($inQuery[$depth], $joinListAt[$depth], $branchAt[$depth]);
                     $depth--;
                 }
                 $i++;
                 continue;
             }
-            if (!$anyDepth && self::insideHiddenParen($depth, $joinListAt)) {
+            if (!$anyDepth && self::insideHiddenParen($depth, $joinListAt, $branchAt)) {
                 $i++;
                 continue;
             }
@@ -1672,6 +1677,7 @@ class EventAuditLogger implements AuditLoggerInterface
                     $i++;
                 }
                 $word = strtolower(substr($sql, $start, $i - $start));
+                $beforeWord = $word;
                 if ($word === 'from' && ($inQuery[$depth] ?? false)) {
                     $inFrom = true;
                     $expectTable = true;
