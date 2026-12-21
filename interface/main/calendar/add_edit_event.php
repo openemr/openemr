@@ -38,6 +38,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/encounte
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_tracker.inc.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
+use Composer\Pcre\Preg;
 use OpenEMR\Appointment\AppointmentProviders;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
@@ -47,13 +48,16 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\DayOfWeek;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
+use OpenEMR\PostCalendar\LegacyInputNarrowing;
 use OpenEMR\Services\HolidayService;
+use Symfony\Component\HttpFoundation\Response;
 
  // Check access control
 if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
@@ -101,6 +105,21 @@ if (isset($_GET['starttimeh'])) {
 $startampm = '';
 $info_msg = "";
 $duration = 0;
+$post = CurrentRequest::get()->request;
+if (in_array($post->getString('form_action'), ['save', 'duplicate'], true)) {
+    // Enforce the editor's clock bounds before saving either time to SQL TIME.
+    if (
+        !$post->getBoolean('form_allday')
+        && (!Preg::isMatch('/^(?:[01]?[0-9]|2[0-3])$/D', $post->getString('form_hour'))
+            || !Preg::isMatch('/^[0-5]?[0-9]$/D', $post->getString('form_minute')))
+    ) {
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Enter a valid start time.'));
+    }
+    $duration = LegacyInputNarrowing::durationMinutes($post);
+    if ($duration === null) {
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Enter a positive whole number of minutes.'));
+    }
+}
 $endtime = '';
 $starttime = '';
 $event_date = '';
@@ -338,26 +357,27 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
     if ($_POST['form_allday']) {
         $tmph = 0;
         $tmpm = 0;
-        $duration = 24 * 60;
     } else {
         $tmph = (int) $_POST['form_hour'];
         $tmpm = (int) $_POST['form_minute'];
         if (!empty($_POST['form_ampm']) && ($_POST['form_ampm'] == '2' && $tmph < 12)) {
             $tmph += 12;
         }
-
-        $duration = abs($_POST['form_duration']); // fixes #395
     }
 
-        $starttime = "$tmph:$tmpm:00";
-        //
-        $tmpm += $duration;
-    while ($tmpm >= 60) {
-        $tmpm -= 60;
-        ++$tmph;
-    }
+    $starttime = "$tmph:$tmpm:00";
+    // Carry minutes in constant time, including for long API appointments.
+    $tmph += intdiv($duration, 60);
+    $tmpm += $duration % 60;
+    $tmph += intdiv($tmpm, 60);
+    $tmpm %= 60;
 
-        $endtime = "$tmph:$tmpm:00";
+    // Preserve existing extended hours while they fit SQL TIME. Beyond that,
+    // use the API's clock time and retain the full duration in pc_duration.
+    if ($tmph > 838) {
+        $tmph %= 24;
+    }
+    $endtime = "$tmph:$tmpm:00";
 
         // Set up working variables related to repeated events.
         $my_recurrtype = 0;
@@ -1092,6 +1112,22 @@ var mypcc = <?php echo OEGlobalsBag::getInstance()->getInt('phone_country_code')
 <?php
 $addEditEventConfig = [
     'durations' => $durationsJson,
+    'durationRules' => [
+        'format' => [
+            'pattern' => '^[0-9]+(?:[.]0+)?$',
+            'message' => xl('Enter a positive whole number of minutes.'),
+        ],
+        'numericality' => [
+            'onlyInteger' => true,
+            'greaterThan' => 0,
+            'lessThanOrEqualTo' => intdiv(PHP_INT_MAX, 60),
+            'message' => xl('Enter a positive whole number of minutes.'),
+        ],
+        'presence' => [
+            'allowEmpty' => false,
+            'message' => xl('Duration is required'),
+        ],
+    ],
     'timeDisplayFormat' => OEGlobalsBag::getInstance()->getInt('time_display_format'),
     'dateDisplayFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'),
     'webRoot' => OEGlobalsBag::getInstance()->getWebRoot(),
@@ -1744,19 +1780,9 @@ function validateform(event,value){
     };
 
     if (allDay == true || isInOffice == true || isOutOfOffice == true || addEditEventConfig.visitList) {
-        collectvalidation.form_duration ={};
+        collectvalidation.form_duration = {};
     } else {
-    collectvalidation.form_duration = {
-        numericality: {
-            onlyInteger: true,
-            greaterThan: 0,
-            message: "Must be a positive number"
-        },
-        presence: {
-            allowEmpty: false,
-            message: "Duration is required"
-        }
-    };
+        collectvalidation.form_duration = addEditEventConfig.durationRules;
     }
 
     $('#form_save').attr('disabled', true);

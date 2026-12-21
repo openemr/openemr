@@ -16,6 +16,7 @@ use OpenEMR\PostCalendar\LegacyInputNarrowing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\InputBag;
 
 #[Group('isolated')]
 #[Group('postcalendar')]
@@ -269,6 +270,59 @@ final class LegacyInputNarrowingTest extends TestCase
     public function testStringListReturnsEmptyForEmptyArray(): void
     {
         self::assertSame([], LegacyInputNarrowing::stringList([]));
+    }
+
+    public function testTimedAppointmentRequiresAPositiveDuration(): void
+    {
+        $appointment = ['form_category' => '5', 'form_allday' => '0'];
+        self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag($appointment)));
+        foreach (['', '  ', 'unknown', '0', '0.0', '1e999', '-15', '2.5', '-2.5'] as $value) {
+            self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag($appointment + ['form_duration' => $value])));
+        }
+    }
+
+    public function testLongAppointmentsFitTheStoredDurationInSeconds(): void
+    {
+        $max = intdiv(PHP_INT_MAX, 60);
+        foreach ([10080, 10081, 11520, $max] as $minutes) {
+            self::assertSame($minutes, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => (string) $minutes])));
+        }
+        foreach ([(string) ($max + 1), (string) PHP_INT_MAX, '1e20'] as $value) {
+            self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => $value])));
+        }
+        self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag([
+            'form_category' => '2',
+            'form_duration' => (string) PHP_INT_MAX,
+        ])));
+    }
+
+    public function testFractionalMinutesAreRejectedBeforeNumericConversion(): void
+    {
+        foreach (['2.0000000000000001', '15.00000000000000001'] as $value) {
+            self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => $value])));
+        }
+    }
+
+    public function testVisitListPatientAndOfficeMarkersMayHaveNoDuration(): void
+    {
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes(new InputBag([
+            'form_visit_list' => '1',
+            'form_category' => '5',
+            'form_duration' => '0',
+        ])));
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes(new InputBag(['form_category' => '2'])));
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes(new InputBag(['form_category' => '3', 'form_duration' => ''])));
+    }
+
+    public function testAllDayEventDoesNotNeedTheDisabledDurationField(): void
+    {
+        self::assertSame(1440, LegacyInputNarrowing::durationMinutes(new InputBag(['form_allday' => '1'])));
+    }
+
+    public function testEventDurationKeepsWholeMinutesFromTheForm(): void
+    {
+        self::assertSame(30, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '30'])));
+        self::assertSame(5, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '05'])));
     }
 
     public function testIntValuePassesThroughInt(): void
