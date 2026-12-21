@@ -26,14 +26,16 @@ final class OfficeNoteTimestampTest extends TestCase
         $body = 'Office note ' . self::letters();
         $url = $this->baseUrl . '/interface/main/onotes/office_comments_full.php';
         $fields = ['csrf_token_form' => $token, 'offset' => '0', 'active' => '1'];
-        $response = $admin->post($url, ['form_params' => $fields + ['mode' => 'new', 'note' => $body]]);
-        self::assertSame(200, $response->getStatusCode());
-        $full = new Crawler((string)$response->getBody());
-        $row = $full->filterXPath("//tr[td[normalize-space(.)='$body']]");
-        self::assertCount(1, $row);
-        $id = $row->filterXPath('//form')->attr('id');
-        self::assertMatchesRegularExpression('/^toggleForm[0-9]+$/', $id ?? '');
+        $noteId = null;
         try {
+            $response = $admin->post($url, ['form_params' => $fields + ['mode' => 'new', 'note' => $body]]);
+            self::assertSame(200, $response->getStatusCode());
+            $full = new Crawler((string)$response->getBody());
+            $row = $full->filterXPath("//tr[td[normalize-space(.)='$body']]");
+            self::assertCount(1, $row);
+            $id = $row->filterXPath('//form')->attr('id');
+            self::assertMatchesRegularExpression('/^toggleForm[0-9]+$/', $id ?? '');
+            $noteId = substr((string)$id, strlen('toggleForm'));
             $timestamp = $row->filterXPath('//td')->eq(1)->text();
             self::assertMatchesRegularExpression('/\d{1,2}:\d{2}.*\(admin\)$/', $timestamp);
 
@@ -42,9 +44,17 @@ final class OfficeNoteTimestampTest extends TestCase
             $card = (new Crawler((string)$compact->getBody()))->filterXPath("//div[div[normalize-space(.)='$body']]");
             self::assertSame($timestamp, $card->filterXPath('//h6')->text());
         } finally {
-            $admin->post($url, ['form_params' => $fields + [
-                'mode' => 'delete', 'note_id' => substr((string)$id, strlen('toggleForm')),
-            ]]);
+            if ($noteId === null) {
+                // The note may have been saved even if the redirect or row assertion failed.
+                $page = new Crawler((string)$admin->get($url)->getBody());
+                $ids = $page->filterXPath("//div[.//textarea[@name='note' and .='$body']]/input[@name='note_id']");
+                if ($ids->count() === 1) {
+                    $noteId = $ids->attr('value');
+                }
+            }
+            if ($noteId !== null && ctype_digit($noteId)) {
+                $admin->post($url, ['form_params' => $fields + ['mode' => 'delete', 'note_id' => $noteId]]);
+            }
         }
     }
 }
