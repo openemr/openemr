@@ -331,6 +331,17 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertCount(1, QueryUtils::fetchRecords($checkedIns, [self::TITLE, $series]));
     }
 
+    public function testAPaymentCheckInOfASeriesSavedAsASingleAppointmentAddsNoAppointment(): void
+    {
+        // An All save turned its repeat off after the day was chosen.
+        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY]);
+        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_recurrtype = 0, pc_eventDate = '2026-12-21' WHERE pc_eid = ?", [$series]);
+
+        update_event($series, new \DateTimeImmutable('2026-12-21'));
+        $this->assertCount(0, QueryUtils::fetchRecords('SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?', [self::TITLE, $series]));
+        $this->assertEquals(0, QueryUtils::fetchSingleValue('SELECT pc_recurrtype FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_recurrtype', [$series]));
+    }
+
     public function testAPaymentCheckInLeavesASeriesSavedMeanwhileAlone(): void
     {
         $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY]);

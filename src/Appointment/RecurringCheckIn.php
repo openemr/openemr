@@ -95,14 +95,20 @@ final class RecurringCheckIn
     }
 
     /**
-     * Whether $day is still one of the series' days: from its first date to its end date (none
-     * is 0000-00-00 or NULL), and not already excluded (exdate), as a check-in, a Current save
-     * or a Future save that ended the series may have done after the day was chosen.
+     * Whether $day is still one of the series' days: it still repeats, from its first date to
+     * its end date (none is 0000-00-00 or NULL), and not already excluded (exdate), as a
+     * check-in, a Current save or a Future save that ended the series may have done after the
+     * day was chosen.
      *
      * @param array<mixed> $seen the series row as read
      */
     public static function hasDay(array $seen, DateTimeImmutable $day): bool
     {
+        // A series saved as a single appointment has no days to take one out of.
+        $repeats = self::seen($seen, 'pc_recurrtype');
+        if ($repeats === null || !ctype_digit($repeats) || (int) $repeats === 0) {
+            return false;
+        }
         $date = $day->format('Y-m-d');
         $first = self::seen($seen, 'pc_eventDate');
         $last = self::seen($seen, 'pc_endDate');
