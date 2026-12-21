@@ -318,13 +318,17 @@ class UuidRegistry
                     $counter += $count;
                 } while ($count > 0);
             } else {
+                $sinceCommit = 0;
                 do {
                     $count = $this->createMissingUuidsForTableWithId();
                     $counter += $count;
-                    if ($counter % self::UUID_TRANSACTION_MAX_RECORDS == 0 && $counter > 0) {
-                        // commit every 10k to not have a massive transaction
+                    $sinceCommit += $count;
+                    // Commit every 10k rows written to not have a massive transaction. A pass can write
+                    // fewer than a full batch, so the total needn't land on a multiple of 10k.
+                    if ($sinceCommit >= self::UUID_TRANSACTION_MAX_RECORDS) {
                         QueryUtils::commitTransaction();
                         QueryUtils::startTransaction();
+                        $sinceCommit = 0;
                     }
                 } while ($count > 0);
             }
