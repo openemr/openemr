@@ -1335,7 +1335,7 @@ if ($_REQUEST['canvas'] ?? '') {
     $type = "image/jpeg"; // all our canvases are this type
     $data = $_POST["imgBase64"];
     $data = substr((string) $data, strpos((string) $data, ",") + 1);
-    $data = base64_decode($data);
+    $data = \OpenEMR\Common\Utils\LenientBase64::decode($data);
     $size = strlen($data);
 
     $return = addNewDocument($filename, $type, $_POST["imgBase64"], 0, $size, $session->get('authUserID'), $pid, $category_id);

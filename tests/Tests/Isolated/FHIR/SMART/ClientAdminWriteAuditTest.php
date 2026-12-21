@@ -78,7 +78,7 @@ final class ClientAdminWriteAuditTest extends TestCase
                         'previously_enabled' => $previous,
                         'enabled' => $enabled,
                         'fhir_write_scopes' => $client->getFhirWriteScopes(),
-                    ], json_decode(base64_decode($event->comments), true, 512, JSON_THROW_ON_ERROR));
+                    ], json_decode(\OpenEMR\Common\Utils\LenientBase64::decode($event->comments), true, 512, JSON_THROW_ON_ERROR));
                     return true;
                 }
             ));

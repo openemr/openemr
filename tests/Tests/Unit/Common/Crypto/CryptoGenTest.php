@@ -462,7 +462,7 @@ final class CryptoGenTest extends TestCase
         // Remove version prefix and decode
         $this->assertIsString($encrypted);
         $withoutVersion = substr($encrypted, 3);
-        $raw = base64_decode($withoutVersion);
+        $raw = \OpenEMR\Common\Utils\LenientBase64::decode($withoutVersion);
 
         // Tamper with the HMAC (first 48 bytes) by flipping bits in the first byte
         // Use XOR to guarantee the tampered byte is different from the original
@@ -604,7 +604,7 @@ final class CryptoGenTest extends TestCase
         file_put_contents("{$keyDir}/{$keyVersion->toString()}a", $testKey);
 
         $key = $reflection->invoke($this->cryptoGen, $keyVersion, 'a', KeySource::Drive);
-        $this->assertEquals(base64_decode($testKey), $key);
+        $this->assertEquals(\OpenEMR\Common\Utils\LenientBase64::decode($testKey), $key);
     }
 
     public function testReadExistingNewerVersionKeys(): void
