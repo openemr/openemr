@@ -32,6 +32,7 @@ use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationCheckerInterface;
 use OpenEMR\Common\Auth\Oidc\Token\ValidatedToken;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Services\Cache\CacheClaimStore;
 use OpenEMR\Tests\Isolated\Common\Auth\Oidc\OidcTestProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -97,7 +98,10 @@ final class OidcSessionRefreshHandlerIsolatedTest extends TestCase
         self::assertSame(200, $result->httpStatus);
         self::assertSame(['success' => true, 'expires_at' => $expiresAt], $result->body);
         self::assertSame($expiresAt, $this->helper()->getTokenExpiry());
-        self::assertSame('new-jti', $this->helper()->getRevocationKey());
+        self::assertSame(
+            'oidc-jti:' . hash('sha256', hash('sha256', OidcTestProvider::ISSUER, true) . 'new-jti'),
+            $this->helper()->getRevocationKey(),
+        );
         self::assertSame(['refreshSucceeded:' . self::USERNAME], $this->audit);
         self::assertEquals(
             [new ExternalIdentityMapping(self::USER_ID, OidcTestProvider::ISSUER, OidcTestProvider::SUBJECT)],
@@ -184,6 +188,10 @@ final class OidcSessionRefreshHandlerIsolatedTest extends TestCase
         $this->session->remove('oidc_audience');
 
         $this->assertRefused(400, 'not_oidc_session', $this->refresh(OidcTestProvider::idToken($this->now)));
+        self::assertSame(
+            ['refreshRejected:' . self::USERNAME . ':session lacks issuer, audience or subject'],
+            $this->audit,
+        );
     }
 
     #[Test]
@@ -292,7 +300,7 @@ final class OidcSessionRefreshHandlerIsolatedTest extends TestCase
 
         return new OidcSessionRefreshHandler(
             new OidcTokenValidator(
-                new JwksSigningKeyProvider($this->provider, $cache, new NullLogger()),
+                new JwksSigningKeyProvider($this->provider, $cache, new NullLogger(), new CacheClaimStore($cache)),
                 new MinimalClaimMapper(),
                 $clock,
                 $repository,

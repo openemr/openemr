@@ -14716,7 +14716,7 @@ CREATE TABLE `jwt_grant_history` (
   `id` int NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the grant history row',
   `jti` varchar(512) NOT NULL COMMENT 'JWT id, unique per client',
   `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the whole value',
-  `client_id` varchar(255) NOT NULL COMMENT 'oauth_clients.client_id, or the issuer URL for an OIDC ID token',
+  `client_id` varchar(80) NOT NULL COMMENT 'FK oauth2_clients.client_id',
   `jti_exp` timestamp NULL DEFAULT NULL COMMENT 'jwt exp claim when the jwt expires',
   `creation_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'datetime the grant authorization was requested',
   PRIMARY KEY (`id`),

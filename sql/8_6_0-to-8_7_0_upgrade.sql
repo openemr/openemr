@@ -533,10 +533,3 @@ CREATE TABLE `oidc_token_revocation` (
   UNIQUE KEY `uq_jti_hash` (`jti_sha256`)
 ) ENGINE=InnoDB COMMENT='OIDC tokens revoked before they expire';
 #EndIf
-
--- jwt_grant_history also records OIDC ID tokens, under the issuer URL, so
--- an OAuth client cannot record a key first and block a user's sign-in.
-#IfNotColumnType jwt_grant_history client_id varchar(255)
-ALTER TABLE `jwt_grant_history`
-    MODIFY `client_id` varchar(255) NOT NULL COMMENT 'oauth_clients.client_id, or the issuer URL for an OIDC ID token';
-#EndIf

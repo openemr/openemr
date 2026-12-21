@@ -16,8 +16,6 @@ namespace OpenEMR\Tests\Services\Common\Auth\Oidc;
 
 use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
 use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityRepository;
-use OpenEMR\Common\Auth\Oidc\Token\OidcTokenValidator;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use PHPUnit\Framework\TestCase;
@@ -82,15 +80,6 @@ final class ExternalIdentityRepositoryTest extends TestCase
         self::link(self::USER_ID, self::ISSUER, 'second-subject');
     }
 
-    public function testReplayRecordsHoldTheLongestIssuer(): void
-    {
-        $issuer = self::ISSUER . '/' . str_repeat('i', OidcTokenValidator::MAX_ISSUER_LENGTH - strlen(self::ISSUER) - 1);
-        $repository = new JWTRepository();
-
-        self::assertTrue($repository->saveJwtHistory('oidc-identity-test-jti', $issuer, time() + 3600));
-        self::assertTrue($repository->hasClientUsedJti($issuer, 'oidc-identity-test-jti'));
-    }
-
     private static function link(int $userId, string $issuer, string $externalId, ?string $email = null): void
     {
         QueryUtils::sqlStatementThrowException(
@@ -105,10 +94,6 @@ final class ExternalIdentityRepositoryTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             'DELETE FROM `oidc_external_identity` WHERE `user_id` IN (?, ?)',
             [self::USER_ID, self::OTHER_USER_ID],
-        );
-        QueryUtils::sqlStatementThrowException(
-            'DELETE FROM `jwt_grant_history` WHERE `client_id` LIKE ?',
-            [self::ISSUER . '%'],
         );
     }
 }

@@ -37,6 +37,7 @@ use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
@@ -68,6 +69,7 @@ final readonly class OidcSessionRefreshEndpoint
         ?LoggerInterface $logger = null,
         ?EventAuditLogger $auditLogger = null,
         ?\Closure $isSessionExpired = null,
+        ?ClaimStoreInterface $claimStore = null,
     ) {
         $cache ??= ServiceContainer::getCache();
         $clock ??= ServiceContainer::getClock();
@@ -81,7 +83,12 @@ final readonly class OidcSessionRefreshEndpoint
 
         $this->handler = new OidcSessionRefreshHandler(
             new OidcTokenValidator(
-                new JwksSigningKeyProvider($ssrfSafeClient, $cache, $logger ?? ServiceContainer::getLogger()),
+                new JwksSigningKeyProvider(
+                    $ssrfSafeClient,
+                    $cache,
+                    $logger ?? ServiceContainer::getLogger(),
+                    $claimStore ?? ServiceContainer::getClaimStore(),
+                ),
                 new MinimalClaimMapper(),
                 $clock,
                 new JWTRepository(),

@@ -887,7 +887,7 @@
             <column name="id" comments="Surrogate id of the grant history row"/>
             <column name="jti" comments="JWT id, unique per client"/>
             <column name="jti_sha256" comments="SHA-256 of jti, so the unique key covers the whole value"/>
-            <column name="client_id" comments="oauth_clients.client_id, or the issuer URL for an OIDC ID token">
+            <column name="client_id" comments="FK oauth2_clients.client_id">
                 <foreignKey table="oauth_clients" column="client_id" />
             </column>
             <column name="jti_exp" comments="jwt exp claim when the jwt expires"/>

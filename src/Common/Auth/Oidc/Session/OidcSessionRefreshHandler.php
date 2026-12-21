@@ -90,6 +90,7 @@ final readonly class OidcSessionRefreshHandler
         $audience = $oidcSession->getAudience();
         $subject = $oidcSession->getSubject();
         if ($issuer === null || $audience === null || $subject === null) {
+            $this->auditLogger->refreshRejected($username, 'session lacks issuer, audience or subject');
             return OidcSessionRefreshResult::error(400, 'not_oidc_session');
         }
 
