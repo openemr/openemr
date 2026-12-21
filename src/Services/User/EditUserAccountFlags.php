@@ -34,17 +34,31 @@ final class EditUserAccountFlags
             return ['portalUser' => false, 'active' => false, 'showForcePasswordChange' => false, 'forcePasswordChange' => false];
         }
         $username = $row['username'] ?? null;
-        // LDAP users keep their password in the directory, so an administrator cannot require a new one here.
-        // An administrator editing their own account doesn't get the checkbox either: a reset there is their
-        // own password change, which meets the requirement as it is saved.
-        $showForcePasswordChange = $userId !== $editorUserId
-            && is_string($username) && !AuthUtils::useActiveDirectory($username);
+        $showForcePasswordChange = is_string($username) && self::eligible($userId, $username, $editorUserId);
         return [
             'portalUser' => self::isSet($row['portal_user'] ?? null),
             'active' => self::isSet($row['active'] ?? null),
             'showForcePasswordChange' => $showForcePasswordChange,
             'forcePasswordChange' => $showForcePasswordChange && ForcedPasswordChange::isRequired($userId),
         ];
+    }
+
+    /**
+     * Whether an administrator may require this user to choose a new password. The Edit User save checks
+     * this again, so a stale or altered form can't set the requirement where the checkbox is hidden.
+     */
+    public static function canRequireNewPassword(int $userId, int $editorUserId): bool
+    {
+        $username = QueryUtils::fetchSingleValue('SELECT `username` FROM `users` WHERE `id` = ?', 'username', [$userId]);
+        return is_string($username) && self::eligible($userId, $username, $editorUserId);
+    }
+
+    private static function eligible(int $userId, string $username, int $editorUserId): bool
+    {
+        // LDAP users keep their password in the directory, so an administrator cannot require a new one here.
+        // An administrator editing their own account doesn't get the checkbox either: a reset there is their
+        // own password change, which meets the requirement as it is saved.
+        return $userId !== $editorUserId && !AuthUtils::useActiveDirectory($username);
     }
 
     private static function isSet(mixed $value): bool

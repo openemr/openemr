@@ -38,6 +38,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\User\UserCreatedEvent;
 use OpenEMR\Events\User\UserUpdatedEvent;
+use OpenEMR\Services\User\EditUserAccountFlags;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\UserTaxonomyService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
@@ -279,11 +280,13 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         // A new password counts as a reset even without the administrator's password, so updatePassword() refuses
         // it and the checkbox isn't saved on its own.
         $withReset = $userAdminPost->getString('clearPass') !== '';
-        $requiredChoice = ForcedPasswordChange::editUserChoice(
-            $userAdminPost->getString('force_new_password_shown'),
-            $userAdminPost->getString('force_new_password'),
-            $withReset
-        );
+        $editorUserId = $session->get('authUserID');
+        $requiredChoice = EditUserAccountFlags::canRequireNewPassword($userAdminPost->getInt('id'), is_numeric($editorUserId) ? (int) $editorUserId : 0)
+            ? ForcedPasswordChange::editUserChoice(
+                $userAdminPost->getString('force_new_password_shown'),
+                $userAdminPost->getString('force_new_password'),
+                $withReset
+            ) : null;
         if ($requiredChoice !== null && !$withReset) {
             ForcedPasswordChange::setRequired($userAdminPost->getInt('id'), $requiredChoice);
         }

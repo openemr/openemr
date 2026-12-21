@@ -214,6 +214,34 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
         );
     }
 
+    #[Test]
+    public function testAnAdministratorCannotRequireTheirOwnPasswordChange(): void
+    {
+        $this->admin = $this->buildHttp();
+        $this->signIn($this->admin, 'admin', 'pass');
+        $username = 'fpc' . bin2hex(random_bytes(4));
+        $this->createUser($this->admin, $username, 'Administrators');
+        $this->username = $username;
+
+        // The checkbox is hidden on an administrator's own account, so post the fields it would have sent.
+        $self = $this->buildHttp();
+        $this->signIn($self, $username, self::FIRST_PASSWORD);
+        $form = $this->editForm($self, $username);
+        $this->assertFalse($form->has('force_new_password'), 'The checkbox should be hidden on your own account');
+        $values = $form->getPhpValues();
+        $values['force_new_password_shown'] = '0';
+        $values['force_new_password'] = '1';
+        $resp = $self->post($form->getUri(), ['form_params' => $values]);
+        $this->assertSame(200, $resp->getStatusCode(), 'Saving Edit User should succeed');
+
+        $login = $this->signIn($this->buildHttp(allowRedirects: false), $username, self::FIRST_PASSWORD);
+        $this->assertStringContainsString(
+            '/interface/main/tabs/main.php',
+            $login->getHeaderLine('Location'),
+            'A save on your own account should not set the requirement'
+        );
+    }
+
     private function signIn(Client $http, string $username, string $password): ResponseInterface
     {
         return $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
@@ -226,7 +254,7 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
         ]);
     }
 
-    private function createUser(Client $admin, string $username): void
+    private function createUser(Client $admin, string $username, string $group = 'Clinicians'): void
     {
         $url = $this->baseUrl . '/interface/usergroup/usergroup_admin_add.php';
         $page = new Crawler((string) $admin->get($url)->getBody(), $url);
@@ -237,7 +265,7 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
         $values['adminPass'] = 'pass';
         $values['fname'] = 'Forced';
         $values['lname'] = 'Change';
-        $values['access_group'] = ['Clinicians'];
+        $values['access_group'] = [$group];
         $resp = $admin->post($this->baseUrl . '/interface/usergroup/usergroup_admin.php', ['form_params' => $values]);
         $this->assertSame(200, $resp->getStatusCode(), 'Adding the user should succeed');
         $this->assertNotNull($this->editLink($admin, $username), 'The new user should appear on the Users page');
