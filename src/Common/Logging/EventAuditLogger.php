@@ -1708,7 +1708,8 @@ class EventAuditLogger implements AuditLoggerInterface
                 continue;
             }
             if ($ch === ',') {
-                if ($inFrom) {
+                // A comma inside a function is not another table.
+                if ($inFrom && ($inQuery[$depth] ?? false)) {
                     $expectTable = true;
                 }
                 $i++;
