@@ -123,4 +123,39 @@ final class UuidRegistryBackfillTest extends TestCase
         self::assertTrue($this->registered($ours));
         self::assertSame($before + 1, $this->registryRows(), 'one registry row, for the one uuid written');
     }
+
+    /**
+     * Inside the backfill's transaction its select reads a snapshot, so rows another request
+     * filled keep coming back while the guarded update skips them. A pass that writes nothing
+     * must end the loop.
+     */
+    #[Test]
+    public function theBackfillStopsWhenAPassWritesNothing(): void
+    {
+        $this->addCompany(self::MISSING, null);
+        $registry = new class (UuidRegistry::getUuidTableDefinitionForTable('insurance_companies')) extends UuidRegistry {
+            public int $passes = 0;
+
+            /**
+             * Every row was given a uuid by another request after it was selected.
+             *
+             * @param list<mixed> $ids
+             */
+            protected function assignUuidsWhereMissing(array $ids): int
+            {
+                if (++$this->passes > 3) {
+                    throw new \LogicException('the backfill did not stop');
+                }
+                return 0;
+            }
+
+            public function run(): int
+            {
+                return $this->createMissingUuids();
+            }
+        };
+
+        self::assertSame(0, $registry->run());
+        self::assertSame(1, $registry->passes);
+    }
 }

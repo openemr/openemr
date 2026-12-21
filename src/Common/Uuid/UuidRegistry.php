@@ -301,7 +301,7 @@ class UuidRegistry
         }
     }
 
-    private function createMissingUuids(): int
+    protected function createMissingUuids(): int
     {
         try {
             QueryUtils::startTransaction();
@@ -455,18 +455,23 @@ class UuidRegistry
     /**
      * Gives up to UUID_MAX_BATCH_COUNT rows that have no uuid one each.
      *
-     * @return int the rows selected; 0 when none is missing a uuid
+     * Counts the rows written, not the rows selected: the caller loops until a
+     * pass writes none. Inside its transaction this select reads a snapshot, so
+     * a row another request filled meanwhile keeps coming back here while the
+     * guarded update skips it; counting it would keep the loop going for good.
+     *
+     * @return int the rows given a uuid
      */
     private function createMissingUuidsForTableWithId(): int
     {
         $ids = QueryUtils::fetchTableColumn(
-            "SELECT `" . $this->table_id . "` FROM `" . $this->table_name . "`"
+            "SELECT " . QueryUtils::escapeColumnName($this->table_id, [$this->table_name])
+            . " FROM " . QueryUtils::escapeTableName($this->table_name)
             . " WHERE `uuid` IS NULL OR `uuid` = '' OR `uuid` = ? LIMIT " . self::UUID_MAX_BATCH_COUNT,
             $this->table_id,
             [str_repeat("\0", 16)]
         );
-        $this->assignUuidsWhereMissing($ids);
-        return count($ids);
+        return $this->assignUuidsWhereMissing($ids);
     }
 
     /**
@@ -483,11 +488,13 @@ class UuidRegistry
         if ($ids === []) {
             return 0;
         }
+        $table = QueryUtils::escapeTableName($this->table_name);
+        $idColumn = QueryUtils::escapeColumnName($this->table_id, [$this->table_name]);
         $nilUuid = str_repeat("\0", 16);
         $written = [];
         foreach ($this->getUnusedUuidBatch(count($ids)) as $i => $uuid) {
             QueryUtils::sqlStatementThrowException(
-                "UPDATE `" . $this->table_name . "` SET `uuid` = ? WHERE `" . $this->table_id . "` = ?"
+                "UPDATE " . $table . " SET `uuid` = ? WHERE " . $idColumn . " = ?"
                 . " AND (`uuid` IS NULL OR `uuid` = '' OR `uuid` = ?)",
                 [$uuid, $ids[$i], $nilUuid],
                 true
