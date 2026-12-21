@@ -65,6 +65,11 @@ final class SelectRequestSummary
         return $this->user;
     }
 
+    public function patientId(): ?int
+    {
+        return $this->patientId;
+    }
+
     public function add(
         string $table,
         string $category,
