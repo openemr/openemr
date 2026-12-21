@@ -43,6 +43,20 @@ final class EyeMagProviderAddressTest extends TestCase
             self::assertIsArray($docs['ref'] ?? null);
             self::assertSame('Primary Care<br />1 Main St<br />Example, OR  00001<br />', $docs['pcp']['address']);
             self::assertSame('River & Hill<br />2 Oak St<br />Example, OR  00001<br />', $docs['ref']['address']);
+
+            // Changing only the referring provider must drop the prior organization.
+            $providers['replacement'] = $this->addProvider($admin, $token, '', '3 Cedar St');
+            $refresh = $admin->post($url, ['form_params' => $data + [
+                'pcp' => $providers['pcp'],
+                'rDOC' => $providers['replacement'],
+            ]]);
+            self::assertSame(200, $refresh->getStatusCode());
+            $updated = Json::decode((string) $refresh->getBody());
+            self::assertIsArray($updated);
+            self::assertIsArray($updated['pcp'] ?? null);
+            self::assertIsArray($updated['ref'] ?? null);
+            self::assertSame($docs['pcp']['address'], $updated['pcp']['address']);
+            self::assertSame('3 Cedar St<br />Example, OR  00001<br />', $updated['ref']['address']);
         } finally {
             $admin->post($url, ['form_params' => $data + ['pcp' => '', 'rDOC' => '']]);
             foreach ($providers as $id) {
