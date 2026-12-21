@@ -96,14 +96,17 @@ final class NamedTaskSettingsLockTest extends TestCase
             'another list' => ['task_queues', false],
             'the list of lists' => ['lists', false],
             'a leading space' => [' task_queue', false],
+            // list_options.list_id holds 100 characters; outside strict mode a longer id is cut to them.
+            'stored cut to task_queue' => ['task_queue' . str_repeat(' ', 90) . 'x', true],
+            'longer, and another list when cut' => [str_repeat('x', 101), false],
         ];
     }
 
     /** The connection holding the lock, or null when it is free. */
     private function holder(): ?string
     {
-        // Named as NamedTaskSettingsLock names it, cut to 64 characters for a long database name.
-        $holder = QueryUtils::fetchSingleValue("SELECT IS_USED_LOCK(LEFT(CONCAT(DATABASE(), ':openemr-task-settings'), 64)) AS holder", 'holder');
+        // Named as NamedTaskSettingsLock names it: a hash of the database's name.
+        $holder = QueryUtils::fetchSingleValue("SELECT IS_USED_LOCK(CONCAT('openemr-task-settings:', SHA1(DATABASE()))) AS holder", 'holder');
         return is_scalar($holder) ? (string)$holder : null;
     }
 

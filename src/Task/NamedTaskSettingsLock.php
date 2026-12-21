@@ -21,8 +21,13 @@ use OpenEMR\Common\Database\SqlQueryException;
 
 final class NamedTaskSettingsLock implements TaskSettingsLock
 {
-    /** The lock's name: the database's, so it is per site, cut to the 64 characters a name may have. */
-    private const NAME = "LEFT(CONCAT(DATABASE(), ':openemr-task-settings'), 64)";
+    /**
+     * The lock's name, per site: a hash of the database's name, which keeps it within the 64
+     * characters a lock name may have however long the database's name is, and keeps apart two
+     * databases whose names differ only in case, which MariaDB's lock names (compared without case)
+     * wouldn't.
+     */
+    private const NAME = "CONCAT('openemr-task-settings:', SHA1(DATABASE()))";
 
     /**
      * Whether a list id is the Task Queues list (task_queue), whose changes take the lock, as the
@@ -33,19 +38,23 @@ final class NamedTaskSettingsLock implements TaskSettingsLock
     public static function isTaskQueueList(string $listId): bool
     {
         $column = QueryUtils::querySingleRow(
-            'SELECT CHARACTER_SET_NAME AS charset, COLLATION_NAME AS collation FROM information_schema.COLUMNS'
-                . " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'list_options' AND COLUMN_NAME = 'list_id'",
+            'SELECT CHARACTER_SET_NAME AS charset, COLLATION_NAME AS collation, CHARACTER_MAXIMUM_LENGTH AS length'
+                . " FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'list_options' AND COLUMN_NAME = 'list_id'",
             []
         );
         $charset = is_array($column) && is_string($column['charset'] ?? null) ? $column['charset'] : '';
         $collation = is_array($column) && is_string($column['collation'] ?? null) ? $column['collation'] : '';
-        if (!Preg::isMatch('/^\w+$/', $charset) || !Preg::isMatch('/^\w+$/', $collation)) {
+        $length = is_array($column) && is_numeric($column['length'] ?? null) ? (int)$column['length'] : 0;
+        if (!Preg::isMatch('/^\w+$/', $charset) || !Preg::isMatch('/^\w+$/', $collation) || $length < 1) {
             // No collation to match by: the plain comparison, never a lock skipped for an exact id.
             return $listId === 'task_queue';
         }
-        // Names read from the schema and checked as bare words above, so safe to place in the SQL.
+        // Compared as the column would store it: cut to its length, as a save outside strict mode
+        // cuts a longer id, so an id that becomes task_queue when stored takes the lock too. The
+        // names are read from the schema and checked as bare words above, and the length is an
+        // int, so they are safe to place in the SQL.
         $matched = QueryUtils::fetchSingleValue(
-            "SELECT CONVERT(? USING $charset) COLLATE $collation = CONVERT('task_queue' USING $charset) COLLATE $collation AS matched",
+            "SELECT LEFT(CONVERT(? USING $charset), $length) COLLATE $collation = CONVERT('task_queue' USING $charset) COLLATE $collation AS matched",
             'matched',
             [$listId]
         );
