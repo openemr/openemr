@@ -49,6 +49,12 @@ final class PatientMergeInsuranceTest extends TestCase
     protected function tearDown(): void
     {
         foreach ($this->createdPids as $pid) {
+            // InsuranceService gives these policies uuids when it reads them; drop their registry rows with them.
+            QueryUtils::sqlStatementThrowException(
+                "DELETE r FROM uuid_registry AS r JOIN insurance_data AS d ON d.uuid = r.uuid"
+                . " WHERE r.table_name = 'insurance_data' AND d.pid = ?",
+                [$pid]
+            );
             QueryUtils::sqlStatementThrowException("DELETE FROM insurance_data WHERE pid = ?", [$pid]);
             QueryUtils::sqlStatementThrowException("DELETE FROM claims WHERE patient_id = ?", [$pid]);
             QueryUtils::sqlStatementThrowException("DELETE FROM form_encounter WHERE pid = ?", [$pid]);
