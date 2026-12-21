@@ -28,6 +28,9 @@ use Symfony\Component\HttpFoundation\ParameterBag;
 
 final class LegacyInputNarrowing
 {
+    // Bound the appointment editor's minute-carry loop to one week.
+    public const int MAX_DURATION_MINUTES = 7 * 24 * 60;
+
     /**
      * Narrow a mixed value to a list of associative-array rows. Drops
      * non-array entries; re-keys preserved keys to strings.
@@ -132,7 +135,7 @@ final class LegacyInputNarrowing
 
     /**
      * Mirror the appointment editor's duration exceptions. Return null for a
-     * timed appointment that would otherwise be saved with no duration.
+     * timed appointment with a missing or out-of-range duration.
      */
     public static function durationMinutes(ParameterBag $post): int|float|null
     {
@@ -142,7 +145,7 @@ final class LegacyInputNarrowing
 
         $value = $post->all()['form_duration'] ?? null;
         $minutes = is_numeric($value) ? abs($value + 0) : 0;
-        if (!is_finite($minutes)) {
+        if (!is_finite($minutes) || $minutes > self::MAX_DURATION_MINUTES) {
             return null;
         }
 

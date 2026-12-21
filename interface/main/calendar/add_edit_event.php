@@ -121,7 +121,7 @@ $post = CurrentRequest::get()->request;
 if (in_array($post->getString('form_action'), ['save', 'duplicate'], true)) {
     $duration = LegacyInputNarrowing::durationMinutes($post);
     if ($duration === null) {
-        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Duration must be a positive number.'));
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Duration must be positive and no longer than seven days.'));
     }
 }
 $endtime = '';
@@ -1113,6 +1113,18 @@ var mypcc = <?php echo OEGlobalsBag::getInstance()->getInt('phone_country_code')
 <?php
 $addEditEventConfig = [
     'durations' => $durationsJson,
+    'durationRules' => [
+        'numericality' => [
+            'onlyInteger' => true,
+            'greaterThan' => 0,
+            'lessThanOrEqualTo' => LegacyInputNarrowing::MAX_DURATION_MINUTES,
+            'message' => xl('Duration must be positive and no longer than seven days.'),
+        ],
+        'presence' => [
+            'allowEmpty' => false,
+            'message' => xl('Duration is required'),
+        ],
+    ],
     'timeDisplayFormat' => OEGlobalsBag::getInstance()->getInt('time_display_format'),
     'dateDisplayFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'),
     'webRoot' => OEGlobalsBag::getInstance()->getWebRoot(),
@@ -1773,19 +1785,9 @@ function validateform(event,value){
     };
 
     if (allDay == true || isInOffice == true || isOutOfOffice == true || addEditEventConfig.visitList) {
-        collectvalidation.form_duration ={};
+        collectvalidation.form_duration = {};
     } else {
-    collectvalidation.form_duration = {
-        numericality: {
-            onlyInteger: true,
-            greaterThan: 0,
-            message: "Must be a positive number"
-        },
-        presence: {
-            allowEmpty: false,
-            message: "Duration is required"
-        }
-    };
+        collectvalidation.form_duration = addEditEventConfig.durationRules;
     }
 
     $('#form_save').attr('disabled', true);

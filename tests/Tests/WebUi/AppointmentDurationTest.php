@@ -5,8 +5,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -14,6 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\WebUi;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -21,7 +20,9 @@ final class AppointmentDurationTest extends TestCase
 {
     use SensitiveEncounterFixtureTrait;
 
-    public function testBlankTimedDurationIsRejectedBeforeTheDialogCloses(): void
+    #[TestWith([''])]
+    #[TestWith(['10081'])]
+    public function testInvalidTimedDurationIsRejectedBeforeTheDialogCloses(string $duration): void
     {
         $this->requireWebserver();
         [$admin, $token] = $this->signIn('admin', 'pass');
@@ -34,7 +35,7 @@ final class AppointmentDurationTest extends TestCase
         $fields['form_pid'] = $pid;
         $fields['form_category'] = '5'; // Office Visit
         $fields['form_allday'] = '0';
-        $fields['form_duration'] = '';
+        $fields['form_duration'] = $duration;
 
         foreach (['save', 'duplicate'] as $action) {
             $fields['form_action'] = $action;
