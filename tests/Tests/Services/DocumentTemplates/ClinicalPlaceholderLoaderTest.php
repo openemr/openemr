@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\DocumentTemplates;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholder;
 use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholderLoader;
 use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholders;
@@ -31,9 +32,15 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
     /** @var list<int> */
     private array $userIds = [];
     private bool $ownsPid = false;
+    private ?string $savedAgeDisplayFormat = null;
 
     protected function setUp(): void
     {
+        // Show whole-year ages, whatever the site's age display preference.
+        $globals = OEGlobalsBag::getInstance();
+        $this->savedAgeDisplayFormat = $globals->has('age_display_format') ? $globals->getString('age_display_format') : null;
+        $globals->set('age_display_format', '0');
+
         $existing = QueryUtils::fetchRecords('SELECT pid FROM patient_data WHERE pid = ? LIMIT 1', [self::PID]);
         if ($existing !== []) {
             $this->markTestSkipped('PID ' . self::PID . ' belongs to an existing patient in this database.');
@@ -43,6 +50,12 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
 
     protected function tearDown(): void
     {
+        $globals = OEGlobalsBag::getInstance();
+        if ($this->savedAgeDisplayFormat === null) {
+            $globals->remove('age_display_format');
+        } else {
+            $globals->set('age_display_format', $this->savedAgeDisplayFormat);
+        }
         if ($this->ownsPid) {
             QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid = ?', [self::PID]);
             QueryUtils::sqlStatementThrowException('DELETE FROM form_vitals WHERE pid = ?', [self::PID]);
