@@ -1688,6 +1688,9 @@ class EventAuditLogger implements AuditLoggerInterface
                 $depth++;
                 $joinListAt[$depth] = $joinList;
                 $branchAt[$depth] = $unionArm;
+                if ($joinList) {
+                    $fromOpen[$depth] = true;
+                }
                 // JOIN (table JOIN table) is still the join. A leading
                 // SELECT or WITH is a subquery, and its FROM is the table.
                 $inQuery[$depth] = $opensQuery || ($joinList && ($inQuery[$depth - 1] ?? false));
@@ -1697,7 +1700,7 @@ class EventAuditLogger implements AuditLoggerInterface
             }
             if ($ch === ')') {
                 if ($depth > 0) {
-                    unset($inQuery[$depth], $joinListAt[$depth], $branchAt[$depth]);
+                    unset($inQuery[$depth], $joinListAt[$depth], $branchAt[$depth], $fromOpen[$depth]);
                     $depth--;
                 }
                 $i++;
