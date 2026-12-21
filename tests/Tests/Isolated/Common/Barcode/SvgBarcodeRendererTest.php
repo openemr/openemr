@@ -113,7 +113,7 @@ final class SvgBarcodeRendererTest extends TestCase
     }
 
     #[DataProvider('code128BTextProvider')]
-    public function testCode128BCanEncodeOnlyPrintableAsciiWithoutCharacterReferences(string $text, bool $expected): void
+    public function testCode128BCanEncodeOnlyPrintableAscii(string $text, bool $expected): void
     {
         $this->assertSame($expected, BarcodeType::Code128B->canEncode($text));
     }
@@ -128,11 +128,35 @@ final class SvgBarcodeRendererTest extends TestCase
         return [
             'digits' => ['482913', true],
             'mixed printable ascii' => ['A1b2 ~&;', true],
+            'character reference' => ['12&#65;', true],
             'empty' => ['', true],
             'accented letter' => ['café', false],
             'trailing newline' => ['482913' . PHP_EOL, false],
-            'decimal character reference' => ['12&#65;', false],
-            'hex character reference' => ['12&#x41;', false],
+        ];
+    }
+
+    #[DataProvider('characterReferenceProvider')]
+    public function testCode128BEncodesCharacterReferencesLiterally(string $text): void
+    {
+        $code = BarcodeType::Code128B->encode($text)->getKey('code');
+
+        // mPDF wraps the text in its start, check and stop characters
+        $this->assertIsString($code);
+        $this->assertSame($text, substr($code, 1, -3));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function characterReferenceProvider(): array
+    {
+        return [
+            'decimal' => ['12&#65;'],
+            'hex' => ['12&#x41;'],
+            'the escape itself' => ['&#x26;'],
+            'bare ampersand' => ['a&b'],
         ];
     }
 

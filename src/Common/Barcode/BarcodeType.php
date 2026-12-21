@@ -23,15 +23,8 @@ enum BarcodeType
     /** Code 128 with code set B: printable ASCII, upper and lower case. */
     case Code128B;
 
-    /**
-     * Whether encode() draws exactly this text. mPDF decodes HTML character
-     * references such as `&#65;` first, so text containing one is refused.
-     */
     public function canEncode(string $text): bool
     {
-        if (Preg::isMatch('/&#(?:\d+|x[0-9a-fA-F]+);/', $text)) {
-            return false;
-        }
         return match ($this) {
             self::Code128B => Preg::isMatch('/^[\x20-\x7F]*\z/', $text),
         };
@@ -43,8 +36,11 @@ enum BarcodeType
         if (!$this->canEncode($text)) {
             throw new \InvalidArgumentException(sprintf('%s cannot encode the given text', $this->name));
         }
+        // mPDF decodes character references such as &#65; before encoding; escaping
+        // each & as one it decodes back to & keeps the text literal.
+        $literal = str_replace('&', '&#x26;', $text);
         return match ($this) {
-            self::Code128B => new Code128($text, 'B'),
+            self::Code128B => new Code128($literal, 'B'),
         };
     }
 }
