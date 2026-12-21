@@ -118,7 +118,7 @@ for ($i = 1; $i < $argc; $i++) {
 // Convert BLANK settings to empty
 $tempInstallSettings = [];
 foreach ($installSettings as $setting => $value) {
-    if ($value == "BLANK") {
+    if ($value === "BLANK") {
         $value = '';
     }
 

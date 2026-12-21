@@ -751,27 +751,27 @@ if (!empty($_POST['form_refresh'])) {
     }
 
     // WHERE conditions based on persistent inputs
-    if (strlen($patient_id) !== 0) {
+    if (strlen($patient_id) != 0) {
         $whr_stmt .= " AND pd.pid = ?";
         $sqlBindArray[] = $patient_id;
     }
-    if (strlen((string) $provider_id) !== 0) {
+    if (strlen((string) $provider_id) != 0) {
         $whr_stmt .= " AND u.id = ?";
         $sqlBindArray[] = $provider_id;
     }
-    if (strlen((string) $age_from) !== 0) {
+    if (strlen((string) $age_from) != 0) {
         $whr_stmt .= " AND DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 >= ?";
         $sqlBindArray[] = $age_from;
     }
-    if (strlen((string) $age_to) !== 0) {
+    if (strlen((string) $age_to) != 0) {
         $whr_stmt .= " AND DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 <= ?";
         $sqlBindArray[] = $age_to;
     }
-    if (strlen((string) $sql_gender) !== 0) {
+    if (strlen((string) $sql_gender) != 0) {
         $whr_stmt .= " AND pd.sex = ?";
         $sqlBindArray[] = $sql_gender;
     }
-    if (strlen((string) $sql_ethnicity) !== 0) {
+    if (strlen((string) $sql_ethnicity) != 0) {
         $whr_stmt .= " AND (pd.ethnicity = ? OR pd.ethnicity LIKE ? OR pd.ethnicity LIKE ?)";
         $sqlBindArray[] = $sql_ethnicity;
         // catch the item at the beginning of the list

@@ -1626,7 +1626,7 @@ if ($layout_id) {
             continue;
         }
         if ($group_id != $prevgroup) {
-            if ($firstgroup === false) {
+            if ($firstgroup == false) {
                 echo "</tbody></table></div>\n";
                 ?>
                 <div id='<?php echo attr($group_id); ?>' class='group'>

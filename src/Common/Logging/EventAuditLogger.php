@@ -523,7 +523,7 @@ class EventAuditLogger implements AuditLoggerInterface
          */
         $truncated_sql = $statement;
         $truncated_sql = str_replace("\n", " ", $truncated_sql);
-        if ($querytype == "select") {
+        if ($querytype === "select") {
             $startwhere = stripos($truncated_sql, " where ");
             if ($startwhere > 0) {
                 $truncated_sql = substr($truncated_sql, 0, $startwhere);

@@ -286,7 +286,7 @@ class Claim
     {
         $cleandate = str_replace('-', '', substr(($date_field ?? ''), 0, 10));
 
-        if (substr_count($cleandate, '0') == 8) {
+        if (substr_count($cleandate, '0') === 8) {
             $cleandate = '';
         }
 
@@ -367,7 +367,7 @@ class Claim
         // Get payment and adjustment details if there are any previous payers.
         //
         $this->invoice = [];
-        if ($this->payerSequence() != 'P') {
+        if ($this->payerSequence() !== 'P') {
             $this->invoice = InvoiceSummary::arGetInvoiceSummary($this->pid, $this->encounter_id, true);
             // Secondary claims might not have modifiers in SQL-Ledger data.
             // In that case, note that we should not try to match on them.
@@ -425,7 +425,7 @@ class Claim
             $date = '';
             $deductible  = 0;
             $coinsurance = 0;
-            $inslabel = ($this->payerSequence($ins) == 'S') ? 'Ins2' : 'Ins1';
+            $inslabel = ($this->payerSequence($ins) === 'S') ? 'Ins2' : 'Ins1';
             $insnumber = substr($inslabel, 3);
 
             // Compute this procedure's patient responsibility amount as of this
@@ -578,7 +578,7 @@ class Claim
             $code = substr((string) $code, 0, $tmp);
         }
 
-        $inslabel = ($this->payerSequence($ins) == 'S') ? 'Ins2' : 'Ins1';
+        $inslabel = ($this->payerSequence($ins) === 'S') ? 'Ins2' : 'Ins1';
         $insnumber = substr($inslabel, 3);
         $paytotal = 0;
         $adjtotal = 0;
@@ -1250,7 +1250,7 @@ class Claim
 
     public function insuredTypeCode($ins = 0)
     {
-        if (strcmp((string) $this->claimType($ins), 'MB') == 0 && $this->payerSequence($ins) != 'P') {
+        if (strcmp((string) $this->claimType($ins), 'MB') == 0 && $this->payerSequence($ins) !== 'P') {
             return $this->payers[$ins]['data']['policy_type'];
         }
 

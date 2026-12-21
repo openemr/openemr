@@ -314,7 +314,7 @@ function isEnforceSigninEmailPortal(): bool
 function deceasedDays($days_deceased): string
 {
     $deceased_days = intval($days_deceased['days_deceased'] ?? '');
-    if ($deceased_days === 0) {
+    if ($deceased_days == 0) {
         $num_of_days = xl("Today");
     } elseif ($deceased_days === 1) {
         $num_of_days = $deceased_days . " " . xl("day ago");
@@ -1768,7 +1768,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     ORDER BY documents.date DESC";
                                 $resNew2 = sqlStatement($query, [$categoryId, $pid]);
                                 $limitCounter = 0; // limit to one entry per category
-                                while (($myrows4 = sqlFetchArray($resNew2)) && ($limitCounter === 0)) {
+                                while (($myrows4 = sqlFetchArray($resNew2)) && ($limitCounter == 0)) {
                                     $dateTimeDoc = $myrows4['date'];
                                     // remove time from datetime stamp
                                     $tempParse = explode(" ", (string) $dateTimeDoc);
@@ -1841,7 +1841,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $current_date2 = date('Y-m-d');
                         $events = [];
                         $apptNum = OEGlobalsBag::getInstance()->getInt('number_of_appts_to_show');
-                        $apptNum2 = ($apptNum !== 0) ? abs($apptNum) : 10;
+                        $apptNum2 = ($apptNum != 0) ? abs($apptNum) : 10;
 
                         $mode1 = !OEGlobalsBag::getInstance()->getBoolean('appt_display_sets_option');
                         $colorSet1 = OEGlobalsBag::getInstance()->getString('appt_display_sets_color_1');

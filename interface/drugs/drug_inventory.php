@@ -375,7 +375,7 @@ foreach (
     ] as $key => $value
 ) {
     echo "    <option value='" . attr($key) . "'";
-    if ($key === $form_consumable) {
+    if ($key == $form_consumable) {
         echo " selected";
     }
     echo ">" . text($value) . "</option>\n";

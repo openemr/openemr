@@ -328,7 +328,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 
                 $res_count++;
 
-                if ($res_count === $N) {
+                if ($res_count == $N) {
                       print "</tr><tr>\n";
                       $res_count = 0;
                 }
@@ -348,7 +348,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 }
 
 
-if ($anypats === 0) {
+if ($anypats == 0) {
     ?><span><?php echo xlt('No Data to Process')?></span><?php
 }
 

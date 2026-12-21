@@ -882,7 +882,7 @@ function checkBackgroundServices(): void
                                                         }
 
                                                         echo ">";
-                                                        if ($h === 0) {
+                                                        if ($h == 0) {
                                                             echo "12 AM";
                                                         } elseif ($h < 12) {
                                                             echo "$h AM";
@@ -946,7 +946,7 @@ function checkBackgroundServices(): void
     </div>
     <?php
     $post_srch_desc = $_POST['srch_desc'] ?? '';
-    if (!empty($post_srch_desc) && $srch_item === 0) {
+    if (!empty($post_srch_desc) && $srch_item == 0) {
         echo "<script>alert(" . js_escape($post_srch_desc . " - " . xl('search term was not found, please try another search')) . ");</script>";
     }
     ?>

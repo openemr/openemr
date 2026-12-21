@@ -195,13 +195,13 @@ if (isset($_GET['iSortCol_0'])) {
             $orderby .= $orderby ? ', ' : 'ORDER BY ';
 
             // Note the primary sort column and direction for later logic.
-            if ($i === 0) {
+            if ($i == 0) {
                 $fe_column = $iSortCol;
                 $fe_reverse = $sSortDir == 'DESC';
             }
 
             if ($what === 'codes') {
-                if ($iSortCol === 0) {
+                if ($iSortCol == 0) {
                     // $orderby .= $prod ? "d.drug_id $sSortDir, t.selector $sSortDir" : "c.code $sSortDir";
                     $ordermode = ['code', 'description'];
                 } else {
@@ -213,20 +213,20 @@ if (isset($_GET['iSortCol_0'])) {
                     // No action needed here.
                 } else {
                     // Remaining sources (D, H, E) come from a layout.
-                    if ($iSortCol === 0) {
+                    if ($iSortCol == 0) {
                         $orderby .= "lo.field_id $sSortDir";
                     } else {
                         $orderby .= "lo.title $sSortDir";
                     }
                 }
             } elseif ($what === 'lists') {
-                if ($iSortCol === 0) {
+                if ($iSortCol == 0) {
                     $orderby .= "li.list_id $sSortDir";
                 } else {
                     $orderby .= "li.option_id $sSortDir";
                 }
             } elseif ($what === 'groups') {
-                if ($iSortCol === 0) {
+                if ($iSortCol == 0) {
                     $orderby .= "code $sSortDir";
                 } else {
                     $orderby .= "description $sSortDir";

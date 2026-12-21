@@ -144,7 +144,7 @@ class CoreFormToPortalUtility
                         document.forms[0].submit();
                     }
             ';
-            if (($mode == "update") && $patientPortalOther && !empty($formid)) {
+            if (($mode === "update") && $patientPortalOther && !empty($formid)) {
                 $ret .= 'parent.postMessage({formid:' . js_escape($formid) . '}, window.location.origin);';
             }
             $ret .= '

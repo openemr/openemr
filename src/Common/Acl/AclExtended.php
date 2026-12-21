@@ -267,7 +267,7 @@ class AclExtended
                 // If this is not the first group to be added, then will skip below
                 // and will be added. If this is the first group, then need to
                 // go thru several steps before adding the group.
-                if ($counter == 1) {
+                if ($counter === 1) {
                     // get ID of user ARO object, if it exist
                     $user_aro_id = $gacl->get_object_id('users', $user_name, 'ARO');
                     if ($user_aro_id) {

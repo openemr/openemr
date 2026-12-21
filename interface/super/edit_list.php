@@ -98,7 +98,7 @@ $list_from = (isset($_REQUEST["list_from"]) ? intval($_REQUEST["list_from"]) : 1
 $list_to = (isset($_REQUEST["list_to"]) ? intval($_REQUEST["list_to"]) : 0);
 
 // If we are saving, then save.
-if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
+if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
     $opt = $_POST['opt'];
     if ($list_id === 'feesheet') {
         // special case for the feesheet list

@@ -212,7 +212,7 @@ function generate_select_list(
 
     $got_selected = false;
     $lang_id = $session->get('language_choice', '1');
-    for ($active = 1; $active == 1 || ($active == 0 && $include_inactive); --$active) {
+    for ($active = 1; $active === 1 || ($active == 0 && $include_inactive); --$active) {
         $_optgroup = (bool) $include_inactive;
 
         // List order depends on language translation options.
@@ -696,7 +696,7 @@ function generate_form_field($frow, $currvalue): void
         if ($data_type == 46) {
             // support for single-selection list with comment support
             $selectedValues = explode("|", (string) $currvalue);
-            if (!str_starts_with((string) $currvalue, 'comment_') || (count($selectedValues) == 1)) {
+            if (!str_starts_with((string) $currvalue, 'comment_') || (count($selectedValues) === 1)) {
                 $display = "display:none";
                 $comment = "";
             } else {
@@ -2241,7 +2241,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
 
             $tmp = $tmp === '' ? '&nbsp;' : htmlspecialchars($tmp, ENT_QUOTES);
 
-            if ($i != 0 && $tmp != '&nbsp;') {
+            if ($i != 0 && $tmp !== '&nbsp;') {
                 echo ",";
             }
 
@@ -2284,7 +2284,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
 
             $tmp = $tmp === '' ? '&nbsp;' : htmlspecialchars((string) $tmp, ENT_QUOTES);
 
-            if ($i != 0 && $tmp != '&nbsp;') {
+            if ($i != 0 && $tmp !== '&nbsp;') {
                 echo ",";
             }
 
@@ -3884,11 +3884,11 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
         // Check the children of each top-level group to see if any of them are initially open.
         // If not, make the first such child initially open.
         foreach ($grparr as $tmprow1) {
-            if (strlen((string) $tmprow1['grp_group_id']) == 1) {
+            if (strlen((string) $tmprow1['grp_group_id']) === 1) {
                 $got_init_open = false;
                 $keyfirst = false;
                 foreach ($grparr as $key2 => $tmprow2) {
-                    if (substr((string) $tmprow2['grp_group_id'], 0, 1) == $tmprow1['grp_group_id'] && strlen((string) $tmprow2['grp_group_id']) == 2) {
+                    if (substr((string) $tmprow2['grp_group_id'], 0, 1) == $tmprow1['grp_group_id'] && strlen((string) $tmprow2['grp_group_id']) === 2) {
                         if (!$keyfirst) {
                             $keyfirst = $key2;
                         }
@@ -3973,7 +3973,7 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
                             attr($gs_group_seq) . "' value='1' " .
                             "onclick='return divclick(this," . attr_js('div_' . $gs_group_seq) . ");'";
                         $gs_display_style = $gs_init_open ? 'block' : 'none';
-                        if ($gs_display_style == 'block') {
+                        if ($gs_display_style === 'block') {
                             echo " checked";
                         }
                         echo " /><b>" . text(xl_layout_label($gs_group_name)) . "</b></span>\n";

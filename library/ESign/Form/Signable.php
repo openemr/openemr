@@ -128,7 +128,7 @@ class Form_Signable extends DbRow_Signable implements SignableIF
         }
 
         $rows = QueryUtils::fetchRecords($sql, $sqlBindArray);
-        if (count($rows) == 1) { // maintain legacy hash
+        if (count($rows) === 1) { // maintain legacy hash
             return $rows[0];
         }
 

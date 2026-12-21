@@ -116,7 +116,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
             $counter = 0;
             foreach ($js as $j) {
                 if (!empty($j)) {
-                    if ($counter === 0) {
+                    if ($counter == 0) {
                         $billing_html[$iter["code_type"]] .= " (<b>" . text($j) . "</b>)";
                     } else {
                         $billing_html[$iter["code_type"]] .= " (" . text($j) . ")";

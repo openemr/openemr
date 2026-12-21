@@ -158,7 +158,7 @@ final class FormVitalsTest extends TestCase
         $vitals = new FormVitals();
         $vitals->populate_array($vitalsArray);
         foreach ($vitalsArray as $key => $value) {
-            if ($key == 'details') {
+            if ($key === 'details') {
                 continue;
             }
             $function = "get_" . $key;

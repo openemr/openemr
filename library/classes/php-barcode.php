@@ -529,7 +529,7 @@ class BarcodeMSI
         $weight = 2;
         for ($i = strlen((string) $code) - 1; $i > -1; $i--) {
             $sum += $weight * intval($code[$i]);
-            $weight = $weight == 7 ? 2 : $weight + 1;
+            $weight = $weight === 7 ? 2 : $weight + 1;
         }
 
         return($code . ( (string) (11 - $sum % 11) % 11) );
@@ -594,8 +594,8 @@ class Barcode11
         $weightK    = 1; // start at 1 because the right-most character is 'C' checksum
         $weightSumK = 0;
         for ($i = $len - 1; $i > -1; $i--) {
-            $weightC = $weightC == 10 ? 1 : $weightC + 1;
-            $weightK = $weightK == 10 ? 1 : $weightK + 1;
+            $weightC = $weightC === 10 ? 1 : $weightC + 1;
+            $weightK = $weightK === 10 ? 1 : $weightK + 1;
 
             $index = $code[$i] == '-' ? 10 : intval($code[$i]);
 
@@ -700,7 +700,7 @@ class Barcode93
         for ($i = 0; $i < $len; $i++) {
             $c = $code[$i];
             $index = strpos($table, $c);
-            if (($c == '_') || ($index === false)) {
+            if (($c === '_') || ($index === false)) {
                 return('');
             }
 
@@ -714,8 +714,8 @@ class Barcode93
             $weightK    = 1; // start at 1 because the right-most character is 'C' checksum
             $weightSumK = 0;
             for ($i = $len - 1; $i > -1; $i--) {
-                $weightC = $weightC == 20 ? 1 : $weightC + 1;
-                $weightK = $weightK == 15 ? 1 : $weightK + 1;
+                $weightC = $weightC === 20 ? 1 : $weightC + 1;
+                $weightK = $weightK === 15 ? 1 : $weightK + 1;
 
                 $index = strpos($table, $code[$i]);
 
@@ -1117,10 +1117,10 @@ class BarcodeDatamatrix
             } elseif (($etape < 3) && ($row == $totalRows - 2) && ($col == 0) && ($totalCols % 4 != 0)) {
                 self::patternShapeSpecial2($datamatrix, $assigned, $codeWordsBits[$chr], $totalRows, $totalCols);
                 $chr++;
-            } elseif (($row == $totalRows - 2) && ($col == 0) && ($totalCols % 8 == 4)) {
+            } elseif (($row == $totalRows - 2) && ($col == 0) && ($totalCols % 8 === 4)) {
                 self::patternShapeSpecial3($datamatrix, $assigned, $codeWordsBits[$chr], $totalRows, $totalCols);
                 $chr++;
-            } elseif (($row == $totalRows + 4) && ($col == 2) && ($totalCols % 8 == 0)) {
+            } elseif (($row == $totalRows + 4) && ($col === 2) && ($totalCols % 8 == 0)) {
                 self::patternShapeSpecial4($datamatrix, $assigned, $codeWordsBits[$chr], $totalRows, $totalCols);
                 $chr++;
             }
@@ -1296,7 +1296,7 @@ class BarcodeDatamatrix
         $assigned = array_fill(0, $colsLengthMatrice, []);
 
         // Add the bottom-right corner if needed
-        if ((($rowsLengthMatrice * $colsLengthMatrice) % 8) == 4) {
+        if ($rowsLengthMatrice * $colsLengthMatrice % 8 === 4) {
             $datamatrix[$rowsLengthMatrice - 2][$colsLengthMatrice - 2] = 1;
             $datamatrix[$rowsLengthMatrice - 1][$colsLengthMatrice - 1] = 1;
             $datamatrix[$rowsLengthMatrice - 1][$colsLengthMatrice - 2] = 0;

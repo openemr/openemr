@@ -809,7 +809,7 @@ class RestControllerHelper
     private static function getResourceTypeForResource(string $resource): string
     {
         $firstChar = $resource[0] ?? '';
-        if ($firstChar == '$') {
+        if ($firstChar === '$') {
             return 'OperationDefinition';
         }
         return $resource;

@@ -1875,8 +1875,8 @@ class CdaTemplateParse
         $i = 1;
 
         if (
-            (!empty($entry['act']['code']['code']) && $plan_type == 'device_order')
-            || (($entry['act']['negationInd'] ?? 'false') == 'true' && $plan_type == 'device_order')
+            (!empty($entry['act']['code']['code']) && $plan_type === 'device_order')
+            || (($entry['act']['negationInd'] ?? 'false') == 'true' && $plan_type === 'device_order')
         ) {
             if (!empty($this->templateData['field_name_value_array']['care_plan'])) {
                 $i += count($this->templateData['field_name_value_array']['care_plan']);

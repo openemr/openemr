@@ -132,7 +132,7 @@ if (array_key_exists('search_logs', $_POST)) {
         }
     }
 
-    if ($check_for_file === 0) {
+    if ($check_for_file == 0) {
         echo xlt('No log file exist for the selected date') . ': ' . text($start_date);
     }
 }

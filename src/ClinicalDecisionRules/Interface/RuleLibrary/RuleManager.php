@@ -246,7 +246,7 @@ class RuleManager
                 $addGroup = true;
             }
 
-            if ($addGroup == true) {
+            if ($addGroup) {
                 $groups[$groupId] = $group;
             }
         }

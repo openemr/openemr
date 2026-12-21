@@ -1060,7 +1060,7 @@ class CarecoordinationController extends AbstractActionController
             // now we need to do our document import for our ccda for this patient
             if ($componentCount <= $patientNameIndex) {
                 $shouldDeleteIndex = false; // we don't want to delete if we are in folders before our patient name index
-            } elseif ($componentCount === $patientNameIndex + 1) {
+            } elseif ($componentCount == ($patientNameIndex + 1)) {
                 // if they have more than maxDocuments in ccd files we need to break out of someone trying to directory
                 // bomb the file system
                 $patientCountHash[$patientNameIndex] ??= 0;
@@ -1082,7 +1082,7 @@ class CarecoordinationController extends AbstractActionController
                 } else {
                     $patientCountHash[$patientNameIndex];
                 }
-            } elseif ($componentCount === $patientDocumentsIndex + 1) {
+            } elseif ($componentCount == ($patientDocumentsIndex + 1)) {
                 if (($patientCountHash[$patientNameIndex] ?? '') > $maxDocuments) {
                     $shouldDeleteIndex = true;
                 } else {

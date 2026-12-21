@@ -540,7 +540,7 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign('NEW_CAT_TITLE', _PC_NEW_CAT_TITLE);
     $tpl->assign('InputNoRepeat', 'event_repeat');
     $tpl->assign('ValueNoRepeat', '0');
-    $tpl->assign('SelectedNoRepeat', (int) ($event_repeat ?? null) === 0 ? 'checked' : '');
+    $tpl->assign('SelectedNoRepeat', (int) ($event_repeat ?? null) == 0 ? 'checked' : '');
     $tpl->assign('InputRepeat', 'event_repeat');
     $tpl->assign('ValueRepeat', '1');
     $tpl->assign('SelectedRepeat', (int) ($event_repeat ?? null) === 1 ? 'checked' : '');
