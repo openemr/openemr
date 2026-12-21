@@ -1023,7 +1023,8 @@ class EventAuditLogger implements AuditLoggerInterface
         $depth = 0;
         $joinListAt = [];
         $before = '';
-        $joinWords = ['join', 'straight_join', 'inner', 'left', 'right', 'cross', 'outer', ','];
+        // update: a delete's table list is read as "UPDATE ( ... )".
+        $joinWords = ['update', 'join', 'straight_join', 'inner', 'left', 'right', 'cross', 'outer', ','];
         while ($i < $length) {
             $skipped = self::skipSqlNoise($sql, $i);
             if ($skipped !== $i) {
