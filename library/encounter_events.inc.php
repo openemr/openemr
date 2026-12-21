@@ -18,11 +18,9 @@ require_once(__DIR__ . '/patient_tracker.inc.php');
 use OpenEMR\Appointment\AppointmentSharing;
 use OpenEMR\Appointment\Arrival\ArrivalAppointmentPicker;
 use OpenEMR\Appointment\Arrival\ArrivalStatuses;
-use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Appointment\RecurringCheckIn;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Encounter\ArrivalEncounterCreator;
@@ -361,7 +359,7 @@ function InsertEvent($args, $from = 'general', ?string $informant = null): int
             $args['form_title'],$args['form_comments'],$informant ?? $session->get('authUserID'),$args['event_date'],
             fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
             $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'],
-            $args['locationspec'],AppointmentSharing::of($args['sharing'] ?? null),(int)$args['facility'],(int)$args['billing_facility'],$form_room,array_key_exists('followup_interval', $args) ? $args['followup_interval'] : FollowupInterval::posted(CurrentRequest::get()->request)]
+            $args['locationspec'],AppointmentSharing::of($args['sharing'] ?? null),(int)$args['facility'],(int)$args['billing_facility'],$form_room,$args['followup_interval'] ?? null]
         );
 
             // Manage tracker status.

@@ -49,13 +49,17 @@ class FollowupIntervalInsertTest extends TestCase
     #[DataProvider('forms')]
     public function testStoresThePostedInterval(array $form, ?string $expected): void
     {
-        CurrentRequest::set(new HttpRestRequest([], $form));
+        $request = new HttpRestRequest([], $form);
 
-        $this->assertSame($expected, $this->storedInterval(self::insert([])));
+        $this->assertSame($expected, $this->storedInterval(self::insert(['followup_interval' => FollowupInterval::posted($request->request)])));
     }
 
     public function testAnIntervalTheCallerLeftOutIsNotReadFromTheForm(): void
     {
+        // InsertEvent() stores only what its caller passes, never the posted form.
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $this->assertNull($this->storedInterval(self::insert([])));
+
         // The dialog passes null when Show Appointment Follow-up is off and nothing is stored;
         // what was posted anyway is neither saved nor, at this length, refused after a split began.
         CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => str_repeat('a', 65)]));
@@ -65,8 +69,7 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testASplitKeepsTheSeriesIntervalWhenTheFormHasNone(): void
     {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
-        $series = self::insert([]);
+        $series = self::insert(['followup_interval' => '4 wks']);
 
         $noField = new HttpRestRequest([], ['form_action' => 'save']);
         $cleared = new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '']);
@@ -86,8 +89,7 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testADuplicateWithoutTheFieldKeepsItsSourceInterval(): void
     {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
-        $source = self::insert([]);
+        $source = self::insert(['followup_interval' => '4 wks']);
 
         // The dialog has no field when Show Appointment Follow-up is off; the copy keeps the source's.
         $noField = new HttpRestRequest([], ['form_action' => 'duplicate']);
@@ -104,8 +106,7 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testASaveForAnotherPatientWithoutTheFieldDropsTheInterval(): void
     {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
-        $source = self::insert([]);
+        $source = self::insert(['followup_interval' => '4 wks']);
         // Set the patient directly: InsertEvent() would also add a Flow Board row for one.
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$source]);
 
@@ -120,12 +121,11 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testASaveWithoutTheFieldDoesNotMakeAPrivateFollowUpPublic(): void
     {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
         $noField = new HttpRestRequest([], ['form_action' => 'save']);
         $typed = new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '6 wks']);
         // The rows the dialog inserts are public, so a stored follow-up that wasn't is not copied.
         foreach ([0 => '', 1 => '4 wks', 2 => '', 3 => '4 wks'] as $sharing => $kept) {
-            $source = self::insert([]);
+            $source = self::insert(['followup_interval' => '4 wks']);
             QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = ? WHERE pc_eid = ?', [$sharing, $source]);
             $this->assertSame($kept, FollowupInterval::kept($noField->request, $source), "sharing $sharing");
             // A row that replaces part of it is shared as it is, so it keeps the follow-up.
@@ -172,7 +172,7 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertNull(FollowupInterval::stored(PHP_INT_MAX));
     }
 
-    public function testTheFieldOffersTheActiveFollowUpsInOrder(): void
+    public function testTheFieldOffersTheActiveFollowUpsASaveTakesInOrder(): void
     {
         // Rows of its own, so options a site has added or turned off don't matter.
         $tag = bin2hex(random_bytes(4));
@@ -180,6 +180,9 @@ class FollowupIntervalInsertTest extends TestCase
             ["later_$tag", "later $tag", 99998, 1],
             ["sooner_$tag", "sooner $tag", 99997, 1],
             ["off_$tag", "off $tag", 99996, 0],
+            // Longer than a save takes, so picking it would only be refused.
+            ["long_$tag", str_repeat('x', 57) . " $tag", 99995, 1],
+            ["longest_$tag", str_repeat('y', FollowupInterval::MAX_LENGTH - 9) . " $tag", 99994, 1],
         ];
         foreach ($rows as [$optionId, $title, $seq, $active]) {
             QueryUtils::sqlStatementThrowException(
@@ -189,13 +192,13 @@ class FollowupIntervalInsertTest extends TestCase
         }
         try {
             $choices = FollowupInterval::choices();
-            $this->assertSame(["sooner $tag", "later $tag"], array_values(array_filter(
+            $this->assertSame([str_repeat('y', FollowupInterval::MAX_LENGTH - 9) . " $tag", "sooner $tag", "later $tag"], array_values(array_filter(
                 $choices,
                 static fn(string $choice): bool => str_ends_with($choice, $tag)
             )));
         } finally {
             QueryUtils::sqlStatementThrowException(
-                "DELETE FROM list_options WHERE list_id = 'appt_followup_intervals' AND option_id IN (?, ?, ?)",
+                "DELETE FROM list_options WHERE list_id = 'appt_followup_intervals' AND option_id IN (?, ?, ?, ?, ?)",
                 array_column($rows, 0)
             );
         }
@@ -203,8 +206,7 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testAPaymentCheckInOfARepeatingAppointmentKeepsItsCommentAndInterval(): void
     {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
-        $series = self::insert(['form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
+        $series = self::insert(['followup_interval' => '4 wks', 'form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
 
         update_event($series, new \DateTimeImmutable('2026-12-21'));
 
@@ -219,9 +221,8 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testAPaymentCheckInOfARestrictedAppointmentKeepsItsTextRestricted(): void
     {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
         foreach ([0, 2] as $sharing) {
-            $series = self::insert(['form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
+            $series = self::insert(['followup_interval' => '4 wks', 'form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
             QueryUtils::sqlStatementThrowException(
                 "UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = '7' WHERE pc_eid = ?",
                 [$sharing, $series]
@@ -275,8 +276,7 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testAPaymentCheckInForAnotherPatientDoesNotSplitTheSeries(): void
     {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
-        $series = self::insert(['recurrspec' => ['exdate' => '']]);
+        $series = self::insert(['followup_interval' => '4 wks', 'recurrspec' => ['exdate' => '']]);
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$series]);
 
         // The series was given to another patient after the one checking in chose it.
@@ -290,9 +290,8 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testAPaymentCheckInOfADayNoLongerInTheSeriesAddsNoAppointment(): void
     {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
         // Already checked in (excluded) on the 21st, and ended on the 28th by a Future save.
-        $series = self::insert(['recurrspec' => ['exdate' => '20261221'], 'form_enddate' => '2026-12-28']);
+        $series = self::insert(['followup_interval' => '4 wks', 'recurrspec' => ['exdate' => '20261221'], 'form_enddate' => '2026-12-28']);
         $checkedIns = 'SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?';
 
         update_event($series, new \DateTimeImmutable('2026-12-21'));
@@ -307,8 +306,7 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testAPaymentCheckInLeavesASeriesSavedMeanwhileAlone(): void
     {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
-        $series = self::insert(['recurrspec' => ['exdate' => '']]);
+        $series = self::insert(['followup_interval' => '4 wks', 'recurrspec' => ['exdate' => '']]);
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$series]);
         $read = QueryUtils::querySingleRow('SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?', [$series]);
         self::assertIsArray($read);

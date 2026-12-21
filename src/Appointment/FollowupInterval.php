@@ -191,6 +191,10 @@ final class FollowupInterval
             "SELECT title FROM list_options WHERE list_id = 'appt_followup_intervals' AND activity = 1 ORDER BY seq, title",
             'title'
         );
-        return array_values(array_filter($titles, static fn(mixed $title): bool => is_string($title) && $title !== ''));
+        // A title longer than a save takes would only be refused once picked, so it isn't offered.
+        return array_values(array_filter(
+            $titles,
+            static fn(mixed $title): bool => is_string($title) && trim($title) !== '' && mb_strlen(trim($title)) <= self::MAX_LENGTH
+        ));
     }
 }
