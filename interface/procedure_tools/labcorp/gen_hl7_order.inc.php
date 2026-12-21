@@ -320,13 +320,11 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
     $P[58] = $porow['pid'];
 
 
-    if ($bill_type == 'T') {
-        $P[18] = "XI";
-    } elseif ($bill_type == 'P') {
-        $P[18] = "03";
-    } else {
-        $P[18] = "04";
-    }
+    $P[18] = match ($bill_type) {
+        'T' => "XI",
+        'P' => "03",
+        default => "04",
+    };
 
     // NTE segment(s) omitted.
     // Patient Visit.
