@@ -31,7 +31,9 @@ final class ImpPlanCodeTest extends TestCase
 
     public function testSavedPlaceholderShowsTheLabel(): void
     {
-        self::assertSame(ImpPlanCode::PLACEHOLDER_HTML, ImpPlanCode::html(ImpPlanCode::PLACEHOLDER_HTML));
+        // The exact string build_IMPPLAN in eye_base.php saves for an uncoded item
+        $saved = "<i class='fa fa-search-plus'></i>&nbsp;Code";
+        self::assertSame($saved, ImpPlanCode::html($saved));
     }
 
     public function testMissingCodeIsEmpty(): void
