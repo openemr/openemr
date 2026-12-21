@@ -990,10 +990,12 @@ if ($eid) {
     }
 }
 
+ // A whole-number patient ID, or 0: 12.7 names no patient rather than patient 12.
+$patientPid = is_numeric($patientid) && (float) $patientid === (float) intval($patientid) ? intval($patientid) : 0;
  // If we have a patient ID, get the name and phone numbers to display.
 if ($patientid) {
     $prow = sqlQuery("SELECT lname, fname, phone_home, phone_biz, DOB " .
-     "FROM patient_data WHERE pid = ?", [is_numeric($patientid) ? intval($patientid) : 0]);
+     "FROM patient_data WHERE pid = ?", [$patientPid]);
     $patientname = $prow['lname'] . ", " . $prow['fname'];
     if ($prow['phone_home']) {
         $patienttitle['phone_home'] = xl("Home Phone") . ": " . $prow['phone_home'];
@@ -1291,7 +1293,7 @@ if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
             <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
                 'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search'),
                 'patientName' => $patientname ?? '',
-                'patientId' => is_numeric($patientid) ? intval($patientid) : 0,
+                'patientId' => $patientPid,
                 'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
                 'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
                 'csrfToken' => CsrfUtils::collectCsrfToken($session),

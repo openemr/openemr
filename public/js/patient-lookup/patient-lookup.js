@@ -460,10 +460,11 @@ export function attachPatientLookup(input, options) {
         setExpanded(true);
     }
 
-    // Fewer characters than the site asks for: say how many, rather than search.
-    function showShort() {
+    // Fewer characters than the site asks for: say how many, rather than search. The note
+    // keeps the text it answers, so typing more takes it back as it does "No patients found".
+    function showShort(key) {
         patients = [];
-        shownKey = null;
+        shownKey = key;
         setStale(false);
         setActive(-1);
         showNone(false);
@@ -500,7 +501,7 @@ export function attachPatientLookup(input, options) {
         if (by() !== 'ssn' && Array.from(term).length < minLength) {
             sequence += 1;
             pendingKey = null;
-            showShort();
+            showShort(key);
             options.onResults?.(null);
             return;
         }
