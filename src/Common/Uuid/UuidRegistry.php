@@ -488,13 +488,12 @@ class UuidRegistry
         if ($ids === []) {
             return 0;
         }
-        $table = QueryUtils::escapeTableName($this->table_name);
-        $idColumn = QueryUtils::escapeColumnName($this->table_id, [$this->table_name]);
         $nilUuid = str_repeat("\0", 16);
         $written = [];
         foreach ($this->getUnusedUuidBatch(count($ids)) as $i => $uuid) {
             QueryUtils::sqlStatementThrowException(
-                "UPDATE " . $table . " SET `uuid` = ? WHERE " . $idColumn . " = ?"
+                "UPDATE " . QueryUtils::escapeTableName($this->table_name)
+                . " SET `uuid` = ? WHERE " . QueryUtils::escapeColumnName($this->table_id, [$this->table_name]) . " = ?"
                 . " AND (`uuid` IS NULL OR `uuid` = '' OR `uuid` = ?)",
                 [$uuid, $ids[$i], $nilUuid],
                 true
