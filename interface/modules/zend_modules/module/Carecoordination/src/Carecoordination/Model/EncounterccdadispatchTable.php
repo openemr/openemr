@@ -3630,7 +3630,7 @@ class EncounterccdadispatchTable
      */
     public function logCCDA($pid, $encounter, $content, $time, $status, $user_id, $document_type, $view = 0, $transfer = 0, $emr_transfer = 0, ?int $chosenReferralId = null): GeneratedCcdaResult
     {
-        $content = base64_decode((string)$content);
+        $content = \OpenEMR\Common\Utils\LenientBase64::decode((string)$content);
         $document = new \Document();
         $document_type ??= '';
 

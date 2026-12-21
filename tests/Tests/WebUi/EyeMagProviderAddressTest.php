@@ -33,8 +33,8 @@ final class EyeMagProviderAddressTest extends TestCase
         $data = ['action' => 'docs', 'pid' => $pid, 'encounter' => $encounter, 'form_id' => '0'];
         $providers = [];
         try {
-            $providers['pcp'] = $this->addProvider($admin, $token, 'Primary Care', '1 Main St');
-            $providers['rDOC'] = $this->addProvider($admin, $token, 'River & Hill', '2 Oak St');
+            $providers['pcp'] = $this->addProvider($admin, $token, 'Primary Care', '1 Main St', '555-0101');
+            $providers['rDOC'] = $this->addProvider($admin, $token, 'River & Hill', '2 Oak St', '555-0102');
             $response = $admin->post($url, ['form_params' => $data + $providers]);
             self::assertSame(200, $response->getStatusCode());
             $docs = Json::decode((string)$response->getBody());
@@ -43,6 +43,8 @@ final class EyeMagProviderAddressTest extends TestCase
             self::assertIsArray($docs['ref'] ?? null);
             self::assertSame('Primary Care<br />1 Main St<br />Example, OR  00001<br />', $docs['pcp']['address']);
             self::assertSame('River & Hill<br />2 Oak St<br />Example, OR  00001<br />', $docs['ref']['address']);
+            self::assertSame('555-0101', $docs['pcp']['phone2'] ?? null);
+            self::assertSame('555-0102', $docs['ref']['phonew2'] ?? null);
 
             // Changing only the referring provider must drop the prior organization.
             $providers['replacement'] = $this->addProvider($admin, $token, '', '3 Cedar St');
@@ -57,6 +59,7 @@ final class EyeMagProviderAddressTest extends TestCase
             self::assertIsArray($updated['ref'] ?? null);
             self::assertSame($docs['pcp']['address'], $updated['pcp']['address']);
             self::assertSame('3 Cedar St<br />Example, OR  00001<br />', $updated['ref']['address']);
+            self::assertSame('', $updated['ref']['phonew2'] ?? null);
         } finally {
             $admin->post($url, ['form_params' => $data + ['pcp' => '', 'rDOC' => '']]);
             foreach ($providers as $id) {
@@ -67,7 +70,7 @@ final class EyeMagProviderAddressTest extends TestCase
         }
     }
 
-    private function addProvider(Client $admin, string $token, string $organization, string $street): string
+    private function addProvider(Client $admin, string $token, string $organization, string $street, string $phone2 = ''): string
     {
         $lastName = 'Fixture' . self::letters();
         $admin->post($this->baseUrl . '/interface/usergroup/addrbook_edit.php', ['form_params' => [
@@ -81,6 +84,7 @@ final class EyeMagProviderAddressTest extends TestCase
             'form_city' => 'Example',
             'form_state' => 'OR',
             'form_zip' => '00001',
+            'form_phonew2' => $phone2,
         ]]);
         $list = $admin->post($this->baseUrl . '/interface/usergroup/addrbook_list.php', ['form_params' => [
             'csrf_token_form' => $token, 'form_lname' => $lastName, 'form_external' => '1',

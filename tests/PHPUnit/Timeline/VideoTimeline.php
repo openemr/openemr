@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OpenEMR\PHPUnit\Timeline;
 
 use JsonException;
+use OpenEMR\Common\Utils\Json;
 
 final readonly class VideoTimeline
 {
@@ -150,7 +151,7 @@ final readonly class VideoTimeline
         if ($line === '') {
             return null;
         }
-        $record = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
+        $record = Json::decode($line);
         if (!is_array($record)) {
             throw new JsonException('Timeline record is not an object: ' . $line);
         }

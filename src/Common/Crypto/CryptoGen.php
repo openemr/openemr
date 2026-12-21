@@ -329,7 +329,7 @@ class CryptoGen implements CryptoInterface
             return false;
         }
 
-        $raw = empty($sValue) ? '' : base64_decode($sValue);
+        $raw = empty($sValue) ? '' : \OpenEMR\Common\Utils\LenientBase64::decode($sValue);
 
         $ivLength = $this->getOpenSSLCipherIvLength('aes-256-cbc');
 
@@ -398,7 +398,7 @@ class CryptoGen implements CryptoInterface
         $sqlResult = $this->sqlQueryNoLog("SELECT `value` FROM `keys` WHERE `name` = ?", [$label]);
         $key = (empty($sqlResult['value']))
             ? $this->createDatabaseKey($label, $keyVersion)
-            : base64_decode((string)$sqlResult['value']);
+            : \OpenEMR\Common\Utils\LenientBase64::decode((string)$sqlResult['value']);
         if (empty($key)) {
             throw new CryptoGenException("OpenEMR Error : Key creation in database is not working - Exiting.");
         }
@@ -425,7 +425,7 @@ class CryptoGen implements CryptoInterface
         // round trip to be sure the newly created key is correctly stored and encoded
         // this shouldn't cause a performance problem because new keys aren't created too frequently.
         $sqlResult = $this->sqlQueryNoLog("SELECT `value` FROM `keys` WHERE `name` = ?", [$label]);
-        $sqlKey = base64_decode((string)$sqlResult['value']);
+        $sqlKey = \OpenEMR\Common\Utils\LenientBase64::decode((string)$sqlResult['value']);
         if ($newKey === $sqlKey) {
             return $newKey;
         }
@@ -448,7 +448,7 @@ class CryptoGen implements CryptoInterface
         }
         $fileContents = $this->fileGetContents($keyPath);
         $key = $keyVersion->usesLegacyStorage()
-            ? base64_decode(rtrim($fileContents))
+            ? \OpenEMR\Common\Utils\LenientBase64::decode(rtrim($fileContents))
             : $this->decryptStandard($fileContents, keySource: KeySource::Database); // @phpstan-ignore method.deprecated (permitted for internal use)
         if (!empty($key)) {
             return $key;
@@ -482,7 +482,7 @@ class CryptoGen implements CryptoInterface
         if ($this->fileExists($keyPath)) {
             $storedFileContents = $this->fileGetContents($keyPath);
             $storedKey = $keyVersion->usesLegacyStorage()
-                ? base64_decode(rtrim($storedFileContents))
+                ? \OpenEMR\Common\Utils\LenientBase64::decode(rtrim($storedFileContents))
                 : $this->decryptStandard($storedFileContents, keySource: KeySource::Database); // @phpstan-ignore method.deprecated (permitted for internal use)
             if ($key === $storedKey) {
                 return $key;

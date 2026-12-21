@@ -153,7 +153,7 @@ repos:
     - --fix=lf
 
 - repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
-  rev: v2.16.0
+  rev: v2.17.0
   hooks:
   - id: pretty-format-yaml
     args:
@@ -218,7 +218,7 @@ repos:
 # one moves ahead of the other. Dependabot bumps the hook rev; the CI
 # image needs a manual bump.
 - repo: https://github.com/AleksaC/hadolint-py
-  rev: v2.15.1
+  rev: v2.16.1
   hooks:
   - id: hadolint
     args:

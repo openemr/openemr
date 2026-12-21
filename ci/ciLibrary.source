@@ -11,6 +11,7 @@
 #
 
 set -xeuo pipefail
+shopt -s inherit_errexit
 
 # Documentation holds the in-app help pages (Documentation/help_files), which are PHP that the
 # web server runs, so the e2e tests that open them need their coverage kept.

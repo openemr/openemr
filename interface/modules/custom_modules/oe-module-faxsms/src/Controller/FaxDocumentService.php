@@ -415,7 +415,7 @@ class FaxDocumentService
             }
 
             // Decode binary fax content
-            $mediaContent = !empty($faxImage) ? base64_decode((string)$faxImage) : '';
+            $mediaContent = !empty($faxImage) ? \OpenEMR\Common\Utils\LenientBase64::decode((string)$faxImage) : '';
 
             // Attempt to match patient by phone number
             $patientId = $this->findPatientByPhone($fromNumber);
