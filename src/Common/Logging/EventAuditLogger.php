@@ -659,23 +659,32 @@ class EventAuditLogger implements AuditLoggerInterface
             $eventCategory = EventCategory::PatientRecord;
             $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
         } else {
-            foreach (self::LOG_TABLES as $table => $eventCategoryMatch) {
-                if (str_contains($truncated_sql, $table)) {
-                    $eventCategory = $eventCategoryMatch;
-                    $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
-                    $matchedTable = $table;
-                    break;
-                }
-            }
-            // A form table counts only when the statement names no known table.
-            if ($matchedTable === '' && Preg::match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
-                $formTable = $formMatch[1] ?? null;
-                if (!is_string($formTable)) {
-                    $formTable = '';
-                }
-                $matchedTable = strtolower($formTable);
-                $eventCategory = EventCategory::PatientRecord;
+            // An unaudited outer table must not hide a chart read in a subquery.
+            $nested = self::clinicalTableInAnyBranch($statement);
+            if ($nested !== null) {
+                $matchedTable = $nested;
+                $eventCategory = self::LOG_TABLES[$nested] ?? EventCategory::PatientRecord;
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
+            }
+            if ($matchedTable === '') {
+                foreach (self::LOG_TABLES as $table => $eventCategoryMatch) {
+                    if (str_contains($truncated_sql, $table)) {
+                        $eventCategory = $eventCategoryMatch;
+                        $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
+                        $matchedTable = $table;
+                        break;
+                    }
+                }
+                // A form table counts only when the statement names no known table.
+                if ($matchedTable === '' && Preg::match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
+                    $formTable = $formMatch[1] ?? null;
+                    if (!is_string($formTable)) {
+                        $formTable = '';
+                    }
+                    $matchedTable = strtolower($formTable);
+                    $eventCategory = EventCategory::PatientRecord;
+                    $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
+                }
             }
         }
 
