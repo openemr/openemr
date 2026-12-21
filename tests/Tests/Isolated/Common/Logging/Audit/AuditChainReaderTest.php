@@ -184,6 +184,33 @@ class AuditChainReaderTest extends TestCase
         self::assertSame(AuditChainFailure::Upgrade, AuditChainReader::kindForQueryFailure($failure));
     }
 
+    public function testADriverCodeForAMissingTableIsAnUpgrade(): void
+    {
+        $failure = new SqlQueryException('SHOW TABLES', 'query failed', 1146);
+
+        self::assertSame(AuditChainFailure::Upgrade, AuditChainReader::kindForQueryFailure($failure));
+    }
+
+    public function testAnAccountNameContainingAnErrorCodeIsNotAnUpgrade(): void
+    {
+        $failure = new SqlQueryException(
+            'SELECT 1',
+            'SELECT command denied to report1146@localhost',
+            1142,
+            null,
+            'SELECT command denied to report1146@localhost',
+        );
+
+        self::assertSame(AuditChainFailure::Read, AuditChainReader::kindForQueryFailure($failure));
+    }
+
+    public function testAStandaloneMissingTableCodeIsAnUpgrade(): void
+    {
+        $failure = new SqlQueryException('SHOW TABLES', 'error 1146: table is gone', 0);
+
+        self::assertSame(AuditChainFailure::Upgrade, AuditChainReader::kindForQueryFailure($failure));
+    }
+
     public function testAMismatchShowsTheRecomputedDigest(): void
     {
         $values = ['2026-01-01', 'login'];

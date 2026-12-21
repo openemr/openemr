@@ -717,11 +717,15 @@ class Installer implements InstallerInterface
                 $this->error_message = "unable to copy directory: '$source_directory' to '$destination_directory'. " . $this->error_message;
                 return false;
             }
-            // the new site will create it's own keys so okay to delete these copied from the source site
+            // An independent site must not keep the source site's secrets.
             if (!$this->clone_database) {
                 $files = $this->globPattern($destination_directory . "/documents/logs_and_misc/methods/*");
                 if ($files !== false) {
                     array_map($this->unlinkFile(...), $files);
+                }
+                $chainKey = $destination_directory . "/documents/logs_and_misc/audit-chain.key";
+                if ($this->fileExists($chainKey)) {
+                    $this->unlinkFile($chainKey);
                 }
             }
         }
@@ -1629,7 +1633,7 @@ $config = ' . $configMarker . '; /////////////
             return false;
         }
 
-        $this->provisionAuditChainKey();
+        $this->installAuditChainKey();
 
         return true;
     }
@@ -1638,6 +1642,11 @@ $config = ' . $configMarker . '; /////////////
      * A new ledger gets a chain key. A copied ledger that already has
      * links does not, so a missing key is not replaced.
      */
+    public function installAuditChainKey(): void
+    {
+        $this->provisionAuditChainKey();
+    }
+
     private function provisionAuditChainKey(): void
     {
         if (!$this->dbh instanceof \mysqli) {

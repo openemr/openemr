@@ -1386,6 +1386,8 @@ STP2TBLBOT;
                         flush();
                     }
 
+                    $installer->installAuditChainKey();
+
                     // If user has selected to set MFA App Based 2FA, display QR code to scan
                     $mfa = $installer->get_initial_user_mfa_totp();
                     if ($mfa !== false) {
