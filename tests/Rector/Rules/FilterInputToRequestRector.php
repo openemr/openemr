@@ -29,6 +29,7 @@ use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\ClassLike;
 use Rector\Rector\AbstractRector;
 use Rector\StaticTypeMapper\ValueObject\Type\AliasedObjectType;
 use Rector\StaticTypeMapper\ValueObject\Type\FullyQualifiedObjectType;
@@ -203,12 +204,12 @@ CODE_SAMPLE
     }
 
     /**
+     * Whether the rewrite can name $className by its short name: the file
+     * declares no class-like with that name, no import binds the name to
+     * another class, and the file does not import the class under an alias,
+     * which would leave the short name unbound.
+     *
      * @param class-string $className
-     */
-    /**
-     * Whether the rewrite can name $className by its short name: no import
-     * binds that short name to another class, and the file does not import
-     * the class under an alias, which would leave the short name unbound.
      */
     private function shortNameIsFree(string $className): bool
     {
@@ -217,6 +218,16 @@ CODE_SAMPLE
             return false;
         }
         $wanted = new FullyQualifiedObjectType($className);
+        $topLevel = $fileNode->getNamespace()?->stmts ?? $fileNode->stmts;
+        foreach ($topLevel as $stmt) {
+            if (
+                $stmt instanceof ClassLike
+                && $stmt->name instanceof Identifier
+                && strcasecmp($stmt->name->toString(), $wanted->getShortName()) === 0
+            ) {
+                return false;
+            }
+        }
         foreach ($fileNode->resolveUsedImportTypes() as $import) {
             $importedClass = $import instanceof AliasedObjectType
                 ? $import->getFullyQualifiedName()
