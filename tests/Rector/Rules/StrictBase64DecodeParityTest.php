@@ -21,19 +21,30 @@ use PHPUnit\Framework\TestCase;
 
 final class StrictBase64DecodeParityTest extends TestCase
 {
+    /**
+     * A subclass makes Base64::decode() skip libsodium and use its pure-PHP path.
+     *
+     * @return class-string<Base64>
+     */
+    private static function pureDecoder(): string
+    {
+        return (new class extends Base64 {
+        })::class;
+    }
+
     #[DataProvider('agreeingInputs')]
     public function testDecodesTheSameBytes(string $input, string $expected): void
     {
         self::assertSame($expected, base64_decode($input, true));
         self::assertSame($expected, Base64::decode($input, true));
-        self::assertSame($expected, PureBase64::decode($input, true));
+        self::assertSame($expected, self::pureDecoder()::decode($input, true));
     }
 
     #[DataProvider('rejectedInputs')]
     public function testThrowsWhereTheBuiltInReturnsFalse(string $input): void
     {
         self::assertFalse(base64_decode($input, true));
-        foreach ([Base64::class, PureBase64::class] as $decoder) {
+        foreach ([Base64::class, self::pureDecoder()] as $decoder) {
             try {
                 $decoder::decode($input, true);
                 self::fail($decoder . ' accepted ' . var_export($input, true));
@@ -51,7 +62,7 @@ final class StrictBase64DecodeParityTest extends TestCase
     public function testThrowsWhereTheBuiltInDecodes(string $input, string $builtIn): void
     {
         self::assertSame($builtIn, base64_decode($input, true));
-        foreach ([Base64::class, PureBase64::class] as $decoder) {
+        foreach ([Base64::class, self::pureDecoder()] as $decoder) {
             try {
                 $decoder::decode($input, true);
                 self::fail($decoder . ' accepted ' . var_export($input, true));
@@ -119,11 +130,4 @@ final class StrictBase64DecodeParityTest extends TestCase
             'non-zero trailing bits, unpadded' => ['YR', 'a'],
         ];
     }
-}
-
-/**
- * A subclass makes Base64::decode() skip libsodium and use its pure-PHP path.
- */
-final class PureBase64 extends Base64
-{
 }

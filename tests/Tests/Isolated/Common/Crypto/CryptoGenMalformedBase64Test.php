@@ -49,7 +49,7 @@ final class CryptoGenMalformedBase64Test extends TestCase
                 parent::__construct($logger, sys_get_temp_dir(), false, false);
             }
 
-            protected function collectCryptoKey(KeyVersion $keyVersion, string $sub = "", KeySource $keySource = KeySource::Drive): string
+            protected function collectCryptoKey(KeyVersion $keyVersion, string $sub = '', KeySource $keySource = KeySource::Drive): string
             {
                 return str_repeat($sub, 32);
             }

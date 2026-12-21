@@ -449,9 +449,6 @@ class CryptoGen implements CryptoInterface
             return $this->createDriveKey($label, $keyVersion);
         }
         $fileContents = $this->fileGetContents($keyPath);
-        if ($fileContents === false) {
-            throw new CryptoGenException("OpenEMR Error: Key in drive could not be read - Exiting.");
-        }
         // A key file edited by hand can pick up line breaks.
         $key = $keyVersion->usesLegacyStorage()
             ? \OpenEMR\Common\Utils\LenientBase64::decode(rtrim($fileContents))
@@ -680,11 +677,16 @@ class CryptoGen implements CryptoInterface
      * @param resource|null $context          Optional context
      * @param int           $offset           Optional offset to start reading from
      * @param int|null      $length           Optional maximum length to read
-     * @return string|false The file contents or false on failure
+     * @return string The file contents
+     * @throws CryptoGenException if the file cannot be read
      */
-    protected function fileGetContents(string $filename, bool $use_include_path = false, $context = null, int $offset = 0, ?int $length = null): string|false
+    protected function fileGetContents(string $filename, bool $use_include_path = false, $context = null, int $offset = 0, ?int $length = null): string
     {
-        return file_get_contents($filename, $use_include_path, $context, $offset, $length);
+        $contents = file_get_contents($filename, $use_include_path, $context, $offset, $length);
+        if ($contents === false) {
+            throw new CryptoGenException('OpenEMR Error: Key in drive could not be read - Exiting.');
+        }
+        return $contents;
     }
 
 

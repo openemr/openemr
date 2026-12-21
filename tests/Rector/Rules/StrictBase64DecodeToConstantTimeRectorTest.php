@@ -25,6 +25,9 @@ class StrictBase64DecodeToConstantTimeRectorTest extends AbstractRectorTestCase
         $this->doTestFile($filePath);
     }
 
+    /**
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
     public static function provideData(): \Iterator
     {
         return self::yieldFilesFromDirectory(__DIR__ . '/FixtureStrictBase64Decode');
