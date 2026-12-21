@@ -27,11 +27,13 @@ permissions:
   contents: read
   pull-requests: read
 
-# The latest event on a pull request decides, so a review cancels a run
-# still evaluating the previous state.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+# No concurrency block, on purpose. A push and the reviews and thread
+# replies that follow it start runs within seconds of each other, and a
+# group cancels all but the last, even with cancel-in-progress off, because
+# a newer run replaces a pending one. Each cancel shows as a failed-looking
+# check and a notification. Letting every run finish is safe: the job takes
+# seconds, a later run reads approvals at least as new, and All Checks Passed
+# counts only the latest run per name.
 
 jobs:
   new-files:
