@@ -28,7 +28,6 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Include_;
-use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Throw_;
@@ -37,7 +36,6 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Param;
 use PhpParser\Node\Scalar\Int_;
-use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\StaticVar;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Catch_;
@@ -49,10 +47,7 @@ use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\TryCatch;
-use PHPStan\Analyser\Scope;
 use PHPStan\Type\Constant\ConstantBooleanType;
-use PHPUnit\Framework\Assert;
-use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Enum\NodeGroup;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\Rector\AbstractRector;
@@ -64,10 +59,12 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  * except that it throws RangeException where the built-in returns false,
  * and also on whitespace and non-zero trailing bits, which the built-in
  * accepts. So the rule converts a call only where its false result is
- * guarded (the guard becomes the catch) or asserted away. It leaves a
- * (string) cast alone, because the cast turns a failed decode into '', and
- * in a file without strict_types skips an argument that may be null, which
- * the built-in decodes to '' there and Base64::decode() rejects.
+ * guarded, and the guard becomes the catch. It leaves the call alone when
+ * an assertion on the result follows, because removing the assertion would
+ * lower the test's assertion count, and when a (string) cast wraps it,
+ * because the cast turns a failed decode into ''. In a file without
+ * strict_types it also skips an argument that may be null, which the
+ * built-in decodes to '' there and Base64::decode() rejects.
  * Files whose input can carry whitespace go in this rule's skip list.
  *
  * @see \OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRectorTest
@@ -75,8 +72,6 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 class StrictBase64DecodeToConstantTimeRector extends AbstractRector
 {
     private const BASE64_CLASS = Base64::class;
-
-    private const ASSERTIONS = ['assertIsString', 'assertNotFalse'];
 
     /**
      * String functions that may appear inside the new try block. None of them
@@ -141,7 +136,7 @@ CODE_SAMPLE
             if ($assign === null) {
                 continue;
             }
-            [$variable, $replace, $wholeRhs] = $assign;
+            [$variable, $replace] = $assign;
 
             $catchBody = $this->falseGuardBody($next, $variable);
             if ($catchBody !== null && !$this->mayThrowBesidesDecoder($stmt)) {
@@ -153,13 +148,6 @@ CODE_SAMPLE
                 $try->setAttribute('comments', $stmt->getComments());
                 $stmt->setAttribute('comments', []);
                 $node->stmts[$key] = $try;
-                unset($node->stmts[$nextKey]);
-                $changed = true;
-                continue;
-            }
-
-            if ($wholeRhs && $this->isTypeAssertion($next, $variable)) {
-                $replace();
                 unset($node->stmts[$nextKey]);
                 $changed = true;
             }
@@ -176,9 +164,8 @@ CODE_SAMPLE
      * Match `$var = <expr>;` where <expr> is a strict base64_decode() call, or
      * a ternary with that call in one branch and a non-false value in the other.
      *
-     * @return array{string, \Closure(): void, bool}|null the variable name, a
-     *     callback that swaps in Base64::decode(), and whether the call is the
-     *     whole right-hand side
+     * @return array{string, \Closure(): void}|null the variable name and a
+     *     callback that swaps in Base64::decode()
      */
     private function strictDecodeAssignment(Stmt $stmt): ?array
     {
@@ -196,7 +183,7 @@ CODE_SAMPLE
             return $decode instanceof StaticCall
                 ? [$name, static function () use ($assign, $decode): void {
                     $assign->expr = $decode;
-                }, true]
+                }]
                 : null;
         }
         if (!$rhs instanceof Ternary || !$rhs->if instanceof Expr) {
@@ -206,13 +193,13 @@ CODE_SAMPLE
         if ($if instanceof StaticCall && !$this->mayBeFalse($rhs->else)) {
             return [$name, static function () use ($rhs, $if): void {
                 $rhs->if = $if;
-            }, false];
+            }];
         }
         $else = $rhs->else instanceof FuncCall ? $this->convertCall($rhs->else) : null;
         if ($else instanceof StaticCall && !$this->mayBeFalse($rhs->if)) {
             return [$name, static function () use ($rhs, $else): void {
                 $rhs->else = $else;
-            }, false];
+            }];
         }
 
         return null;
@@ -270,60 +257,6 @@ CODE_SAMPLE
     {
         return $stmt instanceof Return_
             || ($stmt instanceof Expression && $stmt->expr instanceof Throw_);
-    }
-
-    /**
-     * Match `self::assertIsString($var);` and the like, which say only that
-     * the decode did not return false.
-     */
-    private function isTypeAssertion(Stmt $stmt, string $variable): bool
-    {
-        if (!$stmt instanceof Expression || $stmt->getComments() !== []) {
-            return false;
-        }
-        $call = $stmt->expr;
-        if ($call instanceof StaticCall) {
-            if (!$call->class instanceof Name || !in_array($call->class->toLowerString(), ['self', 'static'], true)) {
-                return false;
-            }
-        } elseif ($call instanceof MethodCall) {
-            if (!$call->var instanceof Variable || !$this->isName($call->var, 'this')) {
-                return false;
-            }
-        } else {
-            return false;
-        }
-        if (!$this->isNames($call->name, self::ASSERTIONS) || $call->isFirstClassCallable()) {
-            return false;
-        }
-        if (!$this->isPhpUnitAssertion($call)) {
-            return false;
-        }
-        $args = $call->getArgs();
-        $first = array_shift($args);
-        foreach ($args as $extra) {
-            if (!$extra->value instanceof String_) {
-                return false;
-            }
-        }
-
-        return $first instanceof Arg && self::isVariableNamed($first->value, $variable);
-    }
-
-    /**
-     * Whether the called method is PHPUnit's own assertion, not an
-     * application method of the same name that could have side effects.
-     */
-    private function isPhpUnitAssertion(StaticCall|MethodCall $call): bool
-    {
-        $scope = $call->getAttribute(AttributeKey::SCOPE);
-        $class = $scope instanceof Scope ? $scope->getClassReflection() : null;
-        $name = $this->getName($call->name);
-        if ($class === null || $name === null || !$class->hasNativeMethod($name)) {
-            return false;
-        }
-
-        return $class->getNativeMethod($name)->getDeclaringClass()->getName() === Assert::class;
     }
 
     /**
