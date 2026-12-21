@@ -12,8 +12,10 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Ruth Moulton
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * Copyright (C) 2013-2014 Rod Roark <rod@sunsetsystems.com>
  * Copyright (C) 2016-2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -45,6 +47,7 @@ class DocumentTemplateRender
     private $ptrow = [];
     private $enrow = [];
     private $hisrow = [];
+    private ?ClinicalPlaceholders $clinical = null;
     private int $inputs_cnt = -1;
     private int $obj_cnt = -1;
     private int $grp_cnt = -1;
@@ -354,19 +357,7 @@ class DocumentTemplateRender
                 $sigfld .= '</span>';
                 $s = $this->keyReplace($s, $sigfld);
             } elseif ($this->keySearch($s, '{PatientName}')) {
-                $tmp = $this->ptrow['fname'];
-                if ($this->ptrow['mname']) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['mname'];
-                }
-                if ($this->ptrow['lname']) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['lname'];
-                }
+                $tmp = ClinicalPlaceholders::joinNonEmpty($this->ptrow, 'fname', 'mname', 'lname');
                 $s = $this->keyReplace($s, $this->dataFixup($tmp, xl('Name')));
             } elseif ($this->keySearch($s, '{PatientID}')) {
                 $s = $this->keyReplace($s, $this->dataFixup($this->ptrow['pubpid'], xl('Chart ID')));
@@ -411,19 +402,7 @@ class DocumentTemplateRender
                 }
                 $s = $this->keyReplace($s, $this->dataFixup($cc, xl('Chief Complaint')));
             } elseif ($this->keySearch($s, '{ReferringDOC}')) {
-                $tmp = empty($this->ptrow['ur_fname']) ? '' : $this->ptrow['ur_fname'];
-                if (!empty($this->ptrow['ur_mname'])) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['ur_mname'];
-                }
-                if (!empty($this->ptrow['ur_lname'])) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['ur_lname'];
-                }
+                $tmp = ClinicalPlaceholders::joinNonEmpty($this->ptrow, 'ur_fname', 'ur_mname', 'ur_lname');
                 $s = $this->keyReplace($s, $this->dataFixup($tmp, xl('Referer')));
             } elseif ($this->keySearch($s, '{Allergies}')) {
                 $tmp = generate_plaintext_field([
@@ -435,6 +414,13 @@ class DocumentTemplateRender
                 $s = $this->keyReplace($s, $this->dataFixup($this->getIssues('medication'), xl('Medications')));
             } elseif ($this->keySearch($s, '{ProblemList}')) {
                 $s = $this->keyReplace($s, $this->dataFixup($this->getIssues('medical_problem'), xl('Problem List')));
+            } elseif (($placeholder = ClinicalPlaceholder::at($s, $this->keyLocation)) !== null) {
+                $this->keyLength = strlen($placeholder->value);
+                $this->clinical ??= (new ClinicalPlaceholderLoader())->load(
+                    $this->pidInt,
+                    is_numeric($this->encounter) ? (int) $this->encounter : 0,
+                );
+                $s = $this->keyReplace($s, $this->dataFixup($this->clinical->value($placeholder), $placeholder->label()));
             } elseif ($this->keySearch($s, '{GRP}')) {     // This tag indicates the fields from here until {/GRP} are a group of fields
                 // separated by semicolons. Fields with no data are omitted, and fields with
                 // data are prepended with their field label from the form layout.
