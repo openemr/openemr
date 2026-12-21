@@ -514,9 +514,16 @@ if (empty($FEE_SHEET_COLUMNS)) {
 $saveJustification = !empty($_POST['running_as_ajax']) && !empty($_POST['dx_update']);
 $saveFeeSheet = !empty($_POST['bn_save']) || !empty($_POST['bn_save_close']) || !empty($_POST['bn_save_stay']);
 if ($saveJustification || $saveFeeSheet) {
-    foreach ($_POST['bill'] ?? [] as $line) {
+    $billToSave = $_POST['bill'] ?? [];
+    foreach ($billToSave as $index => $line) {
         $type = $line['code_type'] ?? '';
         if (!empty($line['billed']) || !empty($line['del']) || ($type !== 'COPAY' && empty($code_types[$type]['fee']))) {
+            continue;
+        }
+
+        // With fees disabled the form has no control for changing an existing copay.
+        if ($type === 'COPAY' && !empty($line['id']) && !array_key_exists('price', $line) && !fees_are_used()) {
+            unset($billToSave[$index]);
             continue;
         }
 
@@ -541,7 +548,7 @@ if (!$alertmsg && $saveJustification) {
     $main_provid = (int) $_POST['ProviderID'];
     $main_supid  = (int) $_POST['SupervisorID'];
     $fs->save(
-        $_POST['bill'],
+        $billToSave,
         $_POST['prod'],
         $main_provid,
         $main_supid,
@@ -585,7 +592,7 @@ if (!$alertmsg && $saveFeeSheet) {
     $main_supid  = (int)($_POST['SupervisorID'] ?? 0);
 
     $fs->save(
-        $_POST['bill'],
+        $billToSave,
         $_POST['prod'],
         $main_provid,
         $main_supid,
@@ -1397,6 +1404,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     }
                                     $provider_id = $iter['provider_id'];
 
+                                    $invalidSavedPrice = false;
                                     // Also preserve other items from the form, if present.
                                     if (!empty($bline['id']) && empty($iter["billed"])) {
                                         if ($institutional) {
@@ -1408,8 +1416,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             $units = 1; // units may be negative.
                                         }
                                         // Price display is conditional.
-                                        if ($fs->pricesAuthorized()) {
-                                            $fee = formatMoneyNumber((trim($bline['price'] ?? 0)) * $units);
+                                        if ($fs->pricesAuthorized() && array_key_exists('price', $bline)) {
+                                            $invalidSavedPrice = !is_numeric($bline['price']);
+                                            if (!$invalidSavedPrice) {
+                                                $fee = formatMoneyNumber((float) $bline['price'] * $units);
+                                            }
                                         }
                                         $authorized = $bline['auth'] ?? null;
                                         $ndc_info   = '';
@@ -1444,6 +1455,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     'provider_id' => $provider_id,
                                     'notecodes'   => $notecodes,
                                     ]);
+                                    if ($invalidSavedPrice) {
+                                        $row = array_key_last($fs->serviceitems);
+                                        $fs->serviceitems[$row]['invalid_price'] = true;
+                                        $fs->serviceitems[$row]['price'] = is_scalar($bline['price']) ? (string) $bline['price'] : '';
+                                    }
                                 }
 
                                 if ($fs->ALLOW_COPAYS) {
