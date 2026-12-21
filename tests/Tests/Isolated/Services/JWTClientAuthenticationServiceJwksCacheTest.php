@@ -66,18 +66,18 @@ final class JWTClientAuthenticationServiceJwksCacheTest extends TestCase
         self::assertSame(1, $this->requestCount);
     }
 
-    public function testAssertionsWithoutAKidFetchAFreshSetEveryTime(): void
+    public function testAnAssertionWithoutAKidIsRejectedBeforeAnyFetch(): void
     {
-        // Nothing would refetch a cached set for a kid-less assertion, so a
-        // rotated key would stay hidden until the entry expired.
         $cache = $this->createMock(CacheInterface::class);
         $cache->expects($this->never())->method($this->anything());
         $service = $this->service($cache);
 
-        $service->validateJWTClientAssertion($this->request(null), $this->client());
-        $service->validateJWTClientAssertion($this->request(null), $this->client());
-
-        self::assertSame(2, $this->requestCount);
+        $this->expectException(OAuthServerException::class);
+        try {
+            $service->validateJWTClientAssertion($this->request(null), $this->client());
+        } finally {
+            self::assertSame(0, $this->requestCount);
+        }
     }
 
     public function testACachedSetNeedsNoOutboundUrlCheck(): void

@@ -217,47 +217,6 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         self::assertSame(self::$keyPair->publicKeyPem, $pem->contents());
     }
 
-    public function testSoleSigningKeyResolvesAKeyWithoutKid(): void
-    {
-        $set = $this->keySet([['kty' => 'RSA', 'n' => self::$keyPair->modulus, 'e' => self::$keyPair->exponent]]);
-
-        $pem = $set->getSoleSigningKeyAsPem('RS384');
-
-        self::assertSame(self::$keyPair->publicKeyPem, $pem->contents());
-    }
-
-    public function testSoleSigningKeySkipsKeysThatCannotVerify(): void
-    {
-        $set = $this->keySet([
-            $this->rsaKey(self::OTHER_KID, ['use' => 'enc']),
-            $this->rsaKey('other-alg', ['alg' => 'RS256']),
-            self::EC_KEY,
-            $this->rsaKey(self::KID, ['alg' => 'RS384']),
-        ]);
-
-        $pem = $set->getSoleSigningKeyAsPem('RS384');
-
-        self::assertSame(self::$keyPair->publicKeyPem, $pem->contents());
-    }
-
-    public function testSoleSigningKeyRejectsASetWithTwoUsableKeys(): void
-    {
-        $set = $this->keySet([$this->rsaKey(self::KID), $this->rsaKey(self::OTHER_KID)]);
-
-        $this->expectException(JWKValidatorException::class);
-        $this->expectExceptionMessage('JWT has no kid and the JWKS does not hold exactly one usable signing key');
-        $set->getSoleSigningKeyAsPem('RS384');
-    }
-
-    public function testSoleSigningKeyRejectsASetWhoseOnlyKeyDeclaresAnotherAlg(): void
-    {
-        $set = $this->keySet([$this->rsaKey(self::KID, ['alg' => 'RS256'])]);
-
-        $this->expectException(JWKValidatorException::class);
-        $this->expectExceptionMessage('JWT has no kid and the JWKS does not hold exactly one usable signing key');
-        $set->getSoleSigningKeyAsPem('RS384');
-    }
-
     /**
      * @param array<string, mixed> $extra Additional JWK members (alg, use, key_ops).
      * @return array<string, mixed>

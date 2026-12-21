@@ -26,7 +26,6 @@ use GuzzleHttp\Psr7\Utils;
 use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
 use Lcobucci\JWT\Encoding\JoseEncoder;
-use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha384;
 use Lcobucci\JWT\Token;
 use Lcobucci\JWT\Token\InvalidTokenStructure;
@@ -423,14 +422,14 @@ class JWTClientAuthenticationService
                 throw $this->constraintViolation($request, $token, $clientId, 'Token signer mismatch');
             }
 
-            $kid = null;
-            if ($headers->has('kid')) {
-                $kid = $headers->get('kid');
-                // RFC 7515 section 4.1.4 makes kid a string. Reject a malformed kid
-                // instead of letting it take the kid-less fallback.
-                if (!is_string($kid) || $kid === '') {
-                    throw new JWKValidatorException('JWT kid header must be a non-empty string');
-                }
+            // SMART Backend Services requires kid, and RFC 7515 section 4.1.4 makes
+            // it a string. Check it before loading the JWKS.
+            if (!$headers->has('kid')) {
+                throw new JWKValidatorException('JWT kid header is missing');
+            }
+            $kid = $headers->get('kid');
+            if (!is_string($kid) || $kid === '') {
+                throw new JWKValidatorException('JWT kid header must be a non-empty string');
             }
 
             // Get the JSON Web Key Set for signature validation.
@@ -439,16 +438,12 @@ class JWTClientAuthenticationService
                 $client->getJwksUri(),
                 $client->getJwks(),
                 $this->logger,
-                // A kid-less lookup never refetches a cached set, so a kid-less
-                // token reads a fresh one; a cached set would hide a rotated key.
-                $kid === null ? null : $this->jwksCache,
+                $this->jwksCache,
                 refreshClaims: $this->jwksRefreshClaims,
             );
 
             // Pick the verification key by the token's kid header before validating.
-            $publicKey = $kid === null
-                ? $this->resolveKeyWithoutKid($jsonWebKeySet, $clientId)
-                : $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
+            $publicKey = $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
 
             // PermissiveValidAt and the exp check below read one instant, so the
             // assertion can't expire between the two.
@@ -511,25 +506,6 @@ class JWTClientAuthenticationService
             );
             throw OAuthServerException::invalidClient($request);
         }
-    }
-
-    /**
-     * Resolve the signing key for an assertion that has no kid header.
-     *
-     * SMART Backend Services requires kid, but clients registered before it was
-     * enforced omit it. Accept those while the JWKS holds exactly one usable key,
-     * and warn so operators can update the client before kid becomes mandatory.
-     *
-     * @throws JWKValidatorException When the JWKS does not identify a single signing key.
-     */
-    private function resolveKeyWithoutKid(JsonWebKeySet $jsonWebKeySet, string $clientId): InMemory
-    {
-        $publicKey = $jsonWebKeySet->getSoleSigningKeyAsPem(self::ALG_RS384);
-        $this->logger->warning(
-            'JWT client assertion has no kid header; a future release will reject it',
-            ['client_id' => $clientId],
-        );
-        return $publicKey;
     }
 
     /**

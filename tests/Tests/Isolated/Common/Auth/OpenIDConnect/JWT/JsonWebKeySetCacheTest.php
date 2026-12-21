@@ -325,17 +325,6 @@ final class JsonWebKeySetCacheTest extends TestCase
         self::assertSame(2, $this->requestCount, 'One fetch to fill the cache and one refetch');
     }
 
-    public function testAKidlessLookupNeverRefetches(): void
-    {
-        $this->respond(200, $this->jwksJson(self::KID, self::ROTATED_KID));
-        $this->uriSet($this->cache);
-        $set = $this->uriSet($this->cache);
-
-        $this->captureRejection(fn (): object => $set->getSoleSigningKeyAsPem('RS384'));
-
-        self::assertSame(1, $this->requestCount);
-    }
-
     public function testFailedRefetchKeepsTheCurrentAndCachedSets(): void
     {
         $this->respond(200, $this->jwksJson(self::KID));

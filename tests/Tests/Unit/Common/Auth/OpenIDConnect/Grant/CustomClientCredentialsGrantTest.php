@@ -37,6 +37,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\UserService;
+use OpenEMR\Tests\Support\OAuth2\TestJwks;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -356,6 +357,8 @@ final class CustomClientCredentialsGrantTest extends TestCase
             ->expiresAt($now->modify('+60 seconds'))
             // Configures a new claim, called "uid"
             ->withClaim('uid', 1)
+            // Names the verification key, which client assertions must do
+            ->withHeader('kid', TestJwks::KID)
             // Configures a new header, called "foo"
             ->withHeader('foo', 'bar')
             // Builds a new token

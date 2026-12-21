@@ -17,6 +17,7 @@ use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\LoginFlow;
 use OpenEMR\Tests\Acceptance\Support\ResponseHeaders;
+use OpenEMR\Tests\Support\OAuth2\TestJwks;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\BrowserKit\HttpBrowser;
@@ -188,6 +189,7 @@ final class AuthCodeFlow
             $publicKey,
             $baseUrl . '/oauth2/default/token',
             $clientId,
+            TestJwks::KID,
         );
         /** @var array<string, string> $params */
         $params = $tokenAuthParamsBuilder($assertion);
@@ -221,6 +223,7 @@ final class AuthCodeFlow
             $publicKey,
             $baseUrl . '/oauth2/default/token',
             $clientId,
+            TestJwks::KID,
         );
         /** @var array<string, string> $params */
         $params = $tokenAuthParamsBuilder($assertion);
