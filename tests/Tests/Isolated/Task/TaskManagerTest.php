@@ -24,6 +24,7 @@ use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskAction;
 use OpenEMR\Task\TaskActor;
+use OpenEMR\Task\TaskClosing;
 use OpenEMR\Task\TaskCreated;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskManager;
@@ -833,6 +834,39 @@ final class TaskManagerTest extends TestCase
             '2027-03-30',
             TaskRecurrence::Monthly->nextDue(new \DateTimeImmutable('2027-02-28 10:00:00'), new \DateTimeImmutable('2027-03-01 09:00:00'), 30)->format('Y-m-d'),
         );
+    }
+
+    /**
+     * A repeat the sweep makes later starts from the close, not from when it runs: a no-due monthly
+     * task closed just before midnight on January 30 keeps the 30th, and the copy goes back to the
+     * nurse who closed it (no requester of its own), though the sweep acts as no one and a
+     * colleague edited the closed task since (its last change).
+     */
+    #[Test]
+    public function aRepeatTheSweepMakesStartsFromTheClose(): void
+    {
+        $closed = new TaskSummary(
+            self::TASK, 'Call the patient', null, TaskStatus::Completed, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 5, TaskRecurrence::Monthly, updatedBy: 1,
+        );
+        $this->list->method('task')->willReturn($closed);
+        $this->list->method('closing')->with(self::TASK)->willReturn(new TaskClosing(new \DateTimeImmutable('2027-01-30 23:59:50'), 2));
+        $this->tasks->method('update')->willReturn(true);
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(self::callback(static function (array $fields): bool {
+                self::assertSame('30', $fields['recurrence_day']);
+                self::assertSame(self::NURSE, $fields['requester_uuid']);
+                return true;
+            }), 7, null)
+            ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+        $manager = new TaskManager($this->tasks, $this->list, new EventDispatcher(), new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2027-01-31 00:00:05');
+            }
+        }, new NullLogger());
+
+        self::assertTrue($manager->repeatClosed(self::TASK));
     }
 
     /**

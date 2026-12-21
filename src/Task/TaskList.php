@@ -102,6 +102,9 @@ interface TaskList
      */
     public function beforeEscalation(string $uuid): array;
 
+    /** The task's latest status change, when and by whom: its close, for a closed task; null when it has none. */
+    public function closing(string $uuid): ?TaskClosing;
+
     /**
      * For each active queue, the open tasks no one has taken that are not snoozed, and how many of
      * them are overdue, as this user may see them; queues with none are left out.

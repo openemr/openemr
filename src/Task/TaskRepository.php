@@ -1016,6 +1016,31 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
      * run of escalation changes to a field since the last change a person or the API made to it
      * gives the value before the run. An owner is given as a user here who signs in, or null.
      */
+    public function closing(string $uuid): ?TaskClosing
+    {
+        if (!UuidRegistry::isValidStringUUID($uuid)) {
+            return null;
+        }
+        $record = QueryUtils::querySingleRow(
+            <<<'SQL'
+                SELECT
+                    n.created,
+                    n.author_id
+                FROM task_note AS n
+                INNER JOIN task AS t ON n.task_id = t.id
+                WHERE t.uuid = ? AND n.kind = 'status'
+                ORDER BY n.id DESC
+                LIMIT 1
+                SQL,
+            [UuidRegistry::uuidToBytes($uuid)]
+        );
+        if (!is_array($record) || !is_string($record['created'] ?? null) || $record['created'] === '') {
+            return null;
+        }
+        $author = $record['author_id'] ?? null;
+        return new TaskClosing(new \DateTimeImmutable($record['created']), is_numeric($author) ? (int)$author : null);
+    }
+
     public function beforeEscalation(string $uuid): array
     {
         if (!UuidRegistry::isValidStringUUID($uuid)) {

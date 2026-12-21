@@ -651,8 +651,12 @@ final readonly class TaskManager implements TaskCommands
         $ownerUserId = array_key_exists('ownerUserId', $base) ? $base['ownerUserId'] : $closed->ownerUserId;
         $owner = $ownerUserId === null ? null : $this->list->actor($ownerUserId);
         // Asked for by whoever asked for the series, so it stays in their "I asked for" and can go
-        // back to them; the closer, when that person isn't a user here who signs in.
+        // back to them; the closer, when that person isn't a user here who signs in. The closer is
+        // read from the close itself, so a copy the sweep makes later, with no one acting, still
+        // goes back to them, and one edited since doesn't go to whoever edited it.
+        $closing = $this->list->closing($closed->uuid);
         $requester = $closed->requesterUserId === null ? null : $this->list->actor($closed->requesterUserId);
+        $requester ??= $closing?->byUserId === null ? null : $this->list->actor($closing->byUserId);
         return [new NewTask(
             $closed->description,
             $closed->patientId,
@@ -667,8 +671,8 @@ final readonly class TaskManager implements TaskCommands
             recurrence: $closed->recurrence,
             // Worked out from the closed task, so a copy of a task from before the day was kept, or
             // one whose due date was moved, doesn't take the shortened day it lands on. A task with no
-            // due date repeats from now, so its series is on today's day, not the copy's shortened one.
-            recurrenceDay: $closed->recurrence->seriesDay($closed->due ?? $this->clock->now(), $closed->recurrenceDay),
+            // due date repeats from now, and its series is on the day it was closed, not the copy's shortened one.
+            recurrenceDay: $closed->recurrence->seriesDay($closed->due ?? $closing->at ?? $this->clock->now(), $closed->recurrenceDay),
         ), $requester];
     }
 

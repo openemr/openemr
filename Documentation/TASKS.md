@@ -213,7 +213,10 @@ copy is never already overdue, so there is only ever one open copy of a series.
 
 Months are calendar months. A monthly, three-monthly or yearly series keeps the day of the month it
 was set on: in a shorter month it falls on that month's last day, then goes back to its own day
-(the 30th, February 28, March 30). A series on the 31st falls on each month's last day. The next
+(the 30th, February 28, March 30). A series on the 31st falls on each month's last day. Moving
+the due date to another day, on the task list or through the API, puts the series on that day; a
+series with no due date is on the day it was closed. A copy made later by the sweep still goes back
+to whoever closed the task, when the series has no requester of its own. The next
 copy is made from the closed task as it was saved, together with taking the repeat off it, so a
 change saved through the API at the same moment is either in the copy or makes the sweep copy the
 task again a few minutes later.

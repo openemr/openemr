@@ -294,12 +294,13 @@ final class TaskRepositoryTest extends TestCase
 
     /**
      * An update that moves a monthly series' due date to another day without giving a series day
-     * (as the API does) drops the stored day, so the next copy goes on from the new date: moved from
-     * January 30 to February 28, it is a month-end series. One that keeps the day, or changes only
-     * something else, keeps it; one that gives a day sets it.
+     * (as the API does) takes the new date's day, as a move on the task list does: moved from
+     * January 30 to April 30, the series is on the 30th, so the next copy is due May 30, not May 31.
+     * One that keeps the day, or changes only something else, keeps it; one that gives a day sets
+     * it; a series that doesn't repeat by months stores none.
      */
     #[Test]
-    public function movingASeriesDueDateDropsItsStoredDay(): void
+    public function movingASeriesDueDateTakesTheNewDay(): void
     {
         $uuid = $this->task(['due_date' => '2027-01-30 23:59:59', 'recurrence' => 'monthly', 'recurrence_day' => '30']);
         self::assertTrue($this->service->update($uuid, ['priority' => 'urgent'], $this->otherUserId));
@@ -307,12 +308,38 @@ final class TaskRepositoryTest extends TestCase
         self::assertTrue($this->service->update($uuid, ['due_date' => '2027-01-30 17:00:00'], $this->otherUserId));
         self::assertSame(30, $this->seriesDay($uuid), 'the same day at another time');
 
-        self::assertTrue($this->service->update($uuid, ['due_date' => '2027-02-28 23:59:59'], $this->otherUserId));
-        self::assertNull($this->seriesDay($uuid), 'moved to another day');
-        self::assertSame(31, TaskRecurrence::Monthly->seriesDay(new \DateTimeImmutable('2027-02-28 23:59:59'), $this->seriesDay($uuid)), 'a month-end series from here');
+        self::assertTrue($this->service->update($uuid, ['due_date' => '2027-04-15 23:59:59'], $this->otherUserId));
+        self::assertSame(15, $this->seriesDay($uuid), 'moved to another day: its day');
+        self::assertTrue($this->service->update($uuid, ['due_date' => '2027-04-30 23:59:59'], $this->otherUserId));
+        self::assertSame(30, $this->seriesDay($uuid), 'moved to a month\'s last day: that day, not month-end');
+        self::assertSame(
+            '2027-05-30',
+            TaskRecurrence::Monthly->nextDue(new \DateTimeImmutable('2027-04-30 23:59:59'), new \DateTimeImmutable('2027-04-30 09:00:00'), $this->seriesDay($uuid))->format('Y-m-d')
+        );
 
         self::assertTrue($this->service->update($uuid, ['due_date' => '2027-03-15 23:59:59', 'recurrence_day' => '15'], $this->otherUserId));
         self::assertSame(15, $this->seriesDay($uuid), 'a day given is kept');
+
+        self::assertTrue($this->service->update($uuid, ['due_date' => '2027-03-20 23:59:59', 'recurrence' => 'weekly'], $this->otherUserId));
+        self::assertNull($this->seriesDay($uuid), 'made weekly in the same change: no day');
+        self::assertTrue($this->service->update($uuid, ['due_date' => '2027-03-21 23:59:59'], $this->otherUserId));
+        self::assertNull($this->seriesDay($uuid), 'a weekly series stores none');
+    }
+
+    /** A task's closing is its latest status change, with who made it; a task never changed has none. */
+    #[Test]
+    public function aTasksClosingIsItsLatestStatusChange(): void
+    {
+        $uuid = $this->task(['due_date' => '2027-01-30 23:59:59']);
+        self::assertNull($this->repository->closing($uuid));
+        self::assertNull($this->repository->closing('not-a-uuid'));
+
+        self::assertTrue($this->service->update($uuid, ['status' => 'in-progress'], $this->admin->userId));
+        self::assertTrue($this->service->update($uuid, ['status' => 'completed'], $this->otherUserId));
+        self::assertTrue($this->service->update($uuid, ['priority' => 'urgent'], $this->admin->userId));
+
+        $closing = $this->repository->closing($uuid);
+        self::assertSame($this->otherUserId, $closing?->byUserId, 'who closed it, not who changed it last');
     }
 
     /**

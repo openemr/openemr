@@ -32,6 +32,7 @@ use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Task\TaskChanges;
+use OpenEMR\Task\TaskRecurrence;
 use OpenEMR\Task\TaskStore;
 use OpenEMR\Validators\ProcessingResult;
 
@@ -260,15 +261,30 @@ class TaskService extends BaseService implements TaskStore
     public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
     {
         $columns = self::columns($fields);
-        // A due date moved to another day without a series day given (as by the API) drops the
-        // stored day, so the next copy goes on from the new date rather than the old day; set before
-        // due_date, as MySQL assigns in order. A copy works the day out again (TaskRecurrence::seriesDay()).
+        // A due date moved to another day without a series day given (as by the API) takes the new
+        // date's day as the series' day, as a move on the task list does (TaskManager::schedule()),
+        // for a task repeating by months; others store none. Set before due_date and recurrence, as
+        // MySQL assigns in order, so it compares with the old date. A row never moved keeps its own.
         $moveDay = array_key_exists('due_date', $columns) && !array_key_exists('recurrence_day', $columns);
+        $byMonths = array_values(array_map(
+            static fn(TaskRecurrence $r): string => $r->value,
+            array_filter(TaskRecurrence::cases(), static fn(TaskRecurrence $r): bool => $r->byMonths())
+        ));
+        $newRecurrence = array_key_exists('recurrence', $columns) ? TaskRecurrence::tryFrom($columns['recurrence'] ?? '') : null;
+        $byMonthsSql = array_key_exists('recurrence', $columns)
+            ? '?'
+            : 'recurrence IN (' . implode(', ', array_fill(0, count($byMonths), '?')) . ')';
+        $byMonthsBinds = array_key_exists('recurrence', $columns) ? [$newRecurrence?->byMonths() === true ? 1 : 0] : $byMonths;
         $sql = 'UPDATE task SET updated_by = ?, version = version + 1'
-            . ($moveDay ? ', recurrence_day = IF(DATE(due_date) <=> DATE(?), recurrence_day, NULL)' : '')
+            . ($moveDay ? ', recurrence_day = IF(DATE(due_date) <=> DATE(?), recurrence_day, IF(' . $byMonthsSql . ', DAY(?), NULL))' : '')
             . implode('', array_map(static fn(string $c): string => ", `$c` = ?", array_keys($columns)))
             . ' WHERE uuid = ?' . ($expectedVersion === null ? '' : ' AND version = ?');
-        $binds = array_merge([$userId], $moveDay ? [$columns['due_date']] : [], array_values($columns), [UuidRegistry::uuidToBytes($uuid)]);
+        $binds = array_merge(
+            [$userId],
+            $moveDay ? array_merge([$columns['due_date']], $byMonthsBinds, [$columns['due_date']]) : [],
+            array_values($columns),
+            [UuidRegistry::uuidToBytes($uuid)]
+        );
         if ($expectedVersion !== null) {
             $binds[] = $expectedVersion;
         }
