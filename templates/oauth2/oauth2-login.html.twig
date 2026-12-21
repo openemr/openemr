@@ -19,7 +19,7 @@
             <h4 class="mb-4 mt-1">{% if mfaRequired %}{{'MFA Verification'|xlt }}{% else %}{{ "Sign In"|xlt  }}{% endif %}</h4>
         </div>
         <hr />
-        <form method="post" name="userLogin" id="userLogin" action="{{ redirect|attr }}">
+        <form method="post" name="userLogin" id="userLogin" action="{{ redirect|safe_href }}">
         {% if invalid is not empty %}
             <div class="alert alert-danger">
                 <p>{{ invalid|text }}</p>

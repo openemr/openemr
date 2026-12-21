@@ -82,7 +82,8 @@ final class JsonWebKeySetTest extends TestCase
             $value = [$value];
         }
 
-        $json = Json::encode(['keys' => [['kty' => 'RSA', 'key_ops' => $value]]]);
+        // x5c, unlike key_ops, plays no part in key selection, so the set still holds a usable key.
+        $json = Json::encode(['keys' => [['kty' => 'RSA', 'x5c' => $value]]]);
 
         self::assertSame($json, $this->keySetFromJson($json)->contents());
     }

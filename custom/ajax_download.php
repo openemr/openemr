@@ -43,7 +43,7 @@ if ($reportID === null || $reportID === false) {
 
 if ($fileName) {
     $fileList = explode(",", (string) $fileName);
-    //if ( strpos($fileName,",") !== FALSE ) {
+    // if ( strpos($fileName,",") !== FALSE ) {
     if (count($fileList) > 1) {
         // Multiple files, zip them together
         $zip = new ZipArchive();
@@ -92,7 +92,7 @@ if (!isset($criteriaPatients[$ruleID])) {
 }
 $patients = $criteriaPatients[$ruleID];
 
-//var_dump($dataSheet);
+// var_dump($dataSheet);
 
 $from_date = date('Y', strtotime((string) $target_date)) . "-01-01";
 $to_date =  date('Y', strtotime((string) $target_date)) . "-12-31";
@@ -123,7 +123,7 @@ if (count($patients)) {
     }
 
     $zip->close();
-    //Deleting the files after closing the zip
+    // Deleting the files after closing the zip
     foreach ($files as $eachFile) {
         $filePath = $qrda_file_path . $eachFile;
         unlink($filePath);

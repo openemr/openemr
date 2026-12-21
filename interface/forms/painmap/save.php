@@ -20,7 +20,7 @@ require('C_FormPainMap.class.php');
 /* Create a form object. */
 $c = new C_FormPainMap();
 
-/* Save the form contents .*/
+/* Save the form contents . */
 $c->default_action_process();
 
 /* return to the encounter. */

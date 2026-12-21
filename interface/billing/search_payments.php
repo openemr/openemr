@@ -1,21 +1,20 @@
 <?php
 
 /**
-* Payments in database can be searched through this screen and edit popup is also its part.
-* Deletion of the payment is done with logging.
-*
-*
-* @package   OpenEMR
-* @link      https://www.open-emr.org
-* @author    Eldho Chacko <eldho@zhservices.com>
-* @author    Paul Simon K <paul@zhservices.com>
-* @author    Brady Miller <brady.g.miller@gmail.com>
-* @author    Rod Roark <rod@sunsetsystems.com>
-* @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
-* @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
-* @copyright Copyright (c) 2020 Rod Roark <rod@sunsetsystems.com>
-* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ * Payments in database can be searched through this screen and edit popup is also its part.
+ * Deletion of the payment is done with logging.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Eldho Chacko <eldho@zhservices.com>
+ * @author    Paul Simon K <paul@zhservices.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2020 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../globals.php");
 require_once("../../custom/code_types.inc.php");
@@ -42,7 +41,7 @@ if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCor
 $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 
 //===============================================================================
-//Deletion of payment and its corresponding distributions.
+// Deletion of payment and its corresponding distributions.
 //===============================================================================
 set_time_limit(0);
 if (isset($_POST["mode"])) {
@@ -59,9 +58,9 @@ if (isset($_POST["mode"])) {
                 sqlStatement("update form_encounter set last_level_closed=last_level_closed - 1 where pid =? and encounter=?", [$PId, $Encounter]);
             }
         }
-        //dispatch this payment is being deleted trigger refund process
+        // dispatch this payment is being deleted trigger refund process
         $eventDispatcher->dispatch(new DeletePayment($DeletePaymentId), DeletePayment::ACTION_DELETE_PAYMENT);
-    //delete and log that action
+    // delete and log that action
         payment_row_delete("ar_session", "session_id ='" . add_escape_custom($DeletePaymentId) . "'");
         payment_row_modify("ar_activity", "deleted = NOW()", "deleted IS NULL AND session_id = '" . add_escape_custom($DeletePaymentId) . "'");
         $Message = 'Delete';
@@ -70,7 +69,7 @@ if (isset($_POST["mode"])) {
     }
 
 //===============================================================================
-//Search section.
+// Search section.
 //===============================================================================
     if ($_POST["mode"] == "SearchPayment") {
         $FromDate = isset($_POST['FromDate']) ? trim((string) $_POST['FromDate']) : '';
@@ -344,10 +343,10 @@ $arrOeUiSettings = [
 'heading_title' => xl('Payments'),
 'include_patient_name' => false,// use only in appropriate pages
 'expandable' => true,
-'expandable_files' => ["search_payments_xpd", "new_payment_xpd", "era_payments_xpd"],//all file names need suffix _xpd
-'action' => "",//conceal, reveal, search, reset, link or back
+'expandable_files' => ["search_payments_xpd", "new_payment_xpd", "era_payments_xpd"],// all file names need suffix _xpd
+'action' => "",// conceal, reveal, search, reset, link or back
 'action_title' => "",
-'action_href' => "",//only for actions - reset, link or back
+'action_href' => "",// only for actions - reset, link or back
 'show_help_icon' => false,
 'help_file_name' => ""
 ];

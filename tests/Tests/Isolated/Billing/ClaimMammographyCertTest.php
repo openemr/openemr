@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
 #[Group('isolated')]
-class ClaimMammographyCertTest extends TestCase
+final class ClaimMammographyCertTest extends TestCase
 {
     /**
      * @param array<string, mixed> $facility

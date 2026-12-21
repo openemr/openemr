@@ -153,7 +153,7 @@ class PortalPatientReportController
         $html_strings = [];
         $registry_form_name = [];
         while ($result2 = sqlFetchArray($res2)) {
-            array_push($registry_form_name, trim((string) $result2['name']));
+            $registry_form_name[] = trim((string) $result2['name']);
         }
 
         $encounter = null;
@@ -185,10 +185,10 @@ class PortalPatientReportController
                 if ($form_name === '-procedure') {
                     $form_name = 'Procedure Order';
                 }
-                //if form name is not in registry, look for the closest match by
+                // if form name is not in registry, look for the closest match by
                 // finding a registry name which is  at the start of the form name.
-                //this is to allow for forms to put additional helpful information
-                //in the database in the same string as their form name after the name
+                // this is to allow for forms to put additional helpful information
+                // in the database in the same string as their form name after the name
                 $form_name_found_flag = 0;
                 foreach ($registry_form_name as $var) {
                     if ($var == $form_name) {
@@ -216,7 +216,6 @@ class PortalPatientReportController
                 ];
             }
         }
-        $encounters = array_map(fn($encounterId): array => $encountersByEncounter[$encounterId], $encountersByDate);
-        return $encounters;
+        return array_map(fn($encounterId): array => $encountersByEncounter[$encounterId], $encountersByDate);
     }
 }

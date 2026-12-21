@@ -19,8 +19,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
 use OpenEMR\Services\ListService;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaSex
- *
  * @author aron
  */
 class RuleCriteriaSex extends RuleCriteria

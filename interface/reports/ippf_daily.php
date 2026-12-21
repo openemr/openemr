@@ -244,7 +244,7 @@ if ($_POST['form_submit']) {
 
     if ($form_facility) {
         $query .= "AND fe.facility_id = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= "ORDER BY fe.pid, fe.encounter, b.code";

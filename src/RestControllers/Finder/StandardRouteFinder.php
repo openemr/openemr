@@ -35,7 +35,6 @@ class StandardRouteFinder implements IRouteFinder
         // For example, you might want to add custom routes or modify existing ones.
         $restApiCreateEvent = new RestApiCreateEvent($routes, [], [], $request);
         $restApiCreateEvent = $this->kernel->getEventDispatcher()->dispatch($restApiCreateEvent, RestApiCreateEvent::EVENT_HANDLE);
-        $routes = $restApiCreateEvent->getRouteMap();
-        return $routes;
+        return $restApiCreateEvent->getRouteMap();
     }
 }

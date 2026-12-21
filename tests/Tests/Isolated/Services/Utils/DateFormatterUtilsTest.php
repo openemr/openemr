@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
-class DateFormatterUtilsTest extends TestCase
+final class DateFormatterUtilsTest extends TestCase
 {
     private function createGlobals(int $dateFormat = 0, int $timeFormat = 0): ParameterBag
     {

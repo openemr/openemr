@@ -10,13 +10,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
+
 function check_pattern($data, $pat): bool
 {
-    if (preg_match("/" . addcslashes((string) $pat, '/') . "/", (string) $data)) {
-        return true ;
-    } else {
-        return false;
-    }
+    return Preg::isMatch('/' . addcslashes((string) $pat, '/') . '/', (string) $data);
 }
 
 // Function to insert/modify items in the language log table, lang_custom

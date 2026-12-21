@@ -11,6 +11,8 @@
 #    Note: the backtick operator is enforced by phpstan-strict-rules
 #    (backtick.notAllowed), not by a custom rule registered here.
 # 7. Forbid direct output (inline HTML, echo, print, printf family) outside tests/
+# 8. Require declare(strict_types=1) in every file; the baseline holds the files
+#    that predate the rule
 #
 # Include this in phpstan.github.neon with:
 #   includes:
@@ -55,6 +57,9 @@ services:
   tags:
   - phpstan.rules.rule
 - class: OpenEMR\PHPStan\Rules\ForbiddenGlobalNamespaceRule
+  tags:
+  - phpstan.rules.rule
+- class: OpenEMR\PHPStan\Rules\RequireStrictTypesRule
   tags:
   - phpstan.rules.rule
 - class: OpenEMR\PHPStan\Rules\SoftRequiredArgumentsRule

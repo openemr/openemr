@@ -22,6 +22,7 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationOutcome;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIssueSeverity;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIssueType;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\FHIR\R4\FHIRResource\FHIROperationOutcome\FHIROperationOutcomeIssue;
 use OpenEMR\Services\FHIR\FhirDocRefService;
@@ -45,6 +46,7 @@ class FhirOperationDocRefRestController
 
     /**
      * Queries for FHIR location resources using various search parameters.
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Psr\Http\Message\ResponseInterface FHIR bundle with query results, if found
      */
@@ -105,7 +107,7 @@ class FhirOperationDocRefRestController
                     'resource' => $searchResult
                 ];
                 $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-                array_push($bundleEntries, $fhirBundleEntry);
+                $bundleEntries[] = $fhirBundleEntry;
             }
             $bundleSearchResult = $this->fhirService->createBundle('DocumentReference', $bundleEntries, false);
             $response = $this->createResponseForCode(StatusCode::OK);
@@ -131,10 +133,10 @@ class FhirOperationDocRefRestController
 
     /**
      * Create a response object for the given status code with our default set of headers.
-     * @param $statusCode
+     *
      * @return \Psr\Http\Message\ResponseInterface
      */
-    private function createResponseForCode($statusCode)
+    private function createResponseForCode(int $statusCode)
     {
         $response = (new Psr17Factory())->createResponse($statusCode);
         return $response->withAddedHeader('Content-Type', 'application/json');
@@ -142,9 +144,8 @@ class FhirOperationDocRefRestController
 
     /**
      * Given an error outcome text create a Fhir Outcome issue for the error and return it.
-     * @param $text
      */
-    private function createOperationOutcomeError($text, $type): FHIROperationOutcome
+    private function createOperationOutcomeError(string $text, string $type): FHIROperationOutcome
     {
         $issue = new FHIROperationOutcomeIssue();
         $issueType = new FHIRIssueType();
@@ -154,7 +155,7 @@ class FhirOperationDocRefRestController
         $issue->setSeverity($issueSeverity);
         $issue->setCode($issueType);
         $details = new FHIRCodeableConcept();
-        $details->setText($text);
+        $details->setText(new FHIRString($text));
         $issue->setDetails($details);
         $operationOutcome = new FHIROperationOutcome();
         $operationOutcome->setId(Uuid::uuid4()); // not sure we care about storing these

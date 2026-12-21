@@ -25,6 +25,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientBeforeCreatedAuxEvent;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactService;
+use OpenEMR\Services\EmployerService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -68,7 +69,7 @@ while ($frow = sqlFetchArray($fres)) {
         $tblname = 'employer_data';
     }
 
-  //get value only if field exist in $_POST (prevent deleting of field with disabled attribute)
+  // get value only if field exist in $_POST (prevent deleting of field with disabled attribute)
     // TODO: why is this a different conditional than demographics_save.php...
     if ($data_type == 54) { // address list
         $addressFieldsToSave[$field_id] = get_layout_form_value($frow);
@@ -86,7 +87,7 @@ if (empty($pid)) {
 }
 setpid($pid);
 if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-    updateEmployerData($pid, $newdata['employer_data'], true, $newdata['patient_data']);
+    (new EmployerService())->updateEmployerData($pid, $newdata['employer_data'], true, $newdata['patient_data']);
 }
 
 if (!empty($addressFieldsToSave)) {
@@ -156,7 +157,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
         filter_input(INPUT_POST, 'i1accept_assignment')
     );
 
-    //Dont save more than one insurance since only one is allowed / save space in DB
+    // Dont save more than one insurance since only one is allowed / save space in DB
     if (!OEGlobalsBag::getInstance()->getBoolean('insurance_only_one')) {
         $i2dob = DateToYYYYMMDD(filter_input(INPUT_POST, "i2subscriber_DOB"));
         $i2date = DateToYYYYMMDD(filter_input(INPUT_POST, "i2effective_date"));

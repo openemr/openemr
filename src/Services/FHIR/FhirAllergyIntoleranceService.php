@@ -31,8 +31,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR AllergyIntolerance Service
- *
  * @package   OpenEMR
  * @author    Yash Bothra <yashrajbothra786gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -48,10 +46,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var AllergyIntoleranceService
-     */
-    private $allergyIntoleranceService;
+    private AllergyIntoleranceService $allergyIntoleranceService;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-allergyintolerance';
 
@@ -63,6 +58,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
     /**
      * Returns an array mapping FHIR AllergyIntolerance Resource search parameters to OpenEMR AllergyIntolerance search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -95,9 +91,9 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getRecorder());
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**
@@ -253,9 +249,9 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
         if ($encode) {
             return json_encode($allergyIntoleranceResource);
-        } else {
-            return $allergyIntoleranceResource;
         }
+
+        return $allergyIntoleranceResource;
     }
 
     /**

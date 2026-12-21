@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * The functions of this class support the billing process like the script billing_process.php.
  *
  * @package OpenEMR
@@ -51,7 +51,8 @@ class ParseERA
                 $paytotal = round($paytotal, 2);
                 $adjtotal = round($adjtotal, 2);
                 if ($paytotal != 0 || $adjtotal != 0) {
-                    if ($out['svc'][0]['code'] != 'Claim') {
+                    // A claim can arrive with no service lines (claim-level MIA, no SVC or CAS).
+                    if (($out['svc'][0]['code'] ?? '') != 'Claim') {
                         array_unshift($out['svc'], []);
                         $out['svc'][0]['code'] = 'Claim';
                         $out['svc'][0]['mod'] = '';
@@ -330,14 +331,18 @@ class ParseERA
                 $out['provider_mname'] = trim($seg[5]);
                 $out['provider_member_id'] = trim($seg[9]);
             } elseif ($segid == 'NM1' && $seg[1] == 'TT' && $out['loopid'] == '2100') { // TT = Crossover Carrier (Transfer To another payer)
-                $out['crossover'] = 1; //Claim automatic forward case.
+                $out['crossover'] = 1; // Claim automatic forward case.
             } elseif ($segid == 'NM1' && $seg[1] == '74' && $out['loopid'] == '2100') { // 74 = Corrected Insured
                 $out['corrected'] = 1; // Updated policy number case.
                 $out['corrected_mbi'] = trim($seg[9] ?? ''); // Usually MBI from Medicare
             } elseif ($segid == 'NM1' && $out['loopid'] == '2100') { // PR = Corrected Payer
                 // $out['warnings'] .= "NM1 segment at claim level ignored.\n";
-            } elseif ($segid == 'MOA' && $out['loopid'] == '2100') {
-                $out['warnings'] .= "MOA segment at claim level ignored.\n";
+            } elseif (($segid == 'MOA' || $segid == 'MIA') && $out['loopid'] == '2100') {
+                // Claim-level outpatient (MOA) / inpatient (MIA) adjudication: informational
+                // only, not part of claim balancing. MIA is ignored without a warning.
+                if ($segid == 'MOA') {
+                    $out['warnings'] .= "MOA segment at claim level ignored.\n";
+                }
             } elseif ($segid == 'REF' && $seg[1] == '1W' && $out['loopid'] == '2100') {
                 // REF segments may provide various identifying numbers, where REF02
                 // indicates the type of number.
@@ -565,21 +570,21 @@ class ParseERA
             if ($segid == 'ISA') {
             } elseif ($segid == 'BPR') {
                 ++$check_count;
-                //if ($out['loopid']) return 'Unexpected BPR segment';
+                // if ($out['loopid']) return 'Unexpected BPR segment';
                 $out['check_amount' . $check_count] = trim($seg[2]);
                 $out['check_date' . $check_count] = trim($seg[16]); // yyyymmdd
                 // TBD: BPR04 is a payment method code.
             } elseif ($segid == 'N1' && $seg[1] == 'PR') {
-                //if ($out['loopid'] != '1000A') return 'Unexpected N1|PE segment';
+                // if ($out['loopid'] != '1000A') return 'Unexpected N1|PE segment';
                 $out['loopid'] = '1000A';
                 $out['payer_name' . $check_count] = trim($seg[2]);
             } elseif ($segid == 'N1' && $seg[1] == 'PE') {
-                //if ($out['loopid'] != '1000A') return 'Unexpected N1|PE segment';
+                // if ($out['loopid'] != '1000A') return 'Unexpected N1|PE segment';
                 $out['loopid'] = '1000B';
                 $out['payee_name' . $check_count] = trim($seg[2]);
                 $out['payee_tax_id' . $check_count] = trim($seg[4]);
             } elseif ($segid == 'TRN') {
-                //if ($out['loopid']) return 'Unexpected TRN segment';
+                // if ($out['loopid']) return 'Unexpected TRN segment';
                 $out['check_number' . $check_count] = trim($seg[2]);
                 $out['payer_tax_id' . $check_count] = substr($seg[3], 1); // 9 digits
                 $out['payer_id' . $check_count] = trim($seg[4] ?? '');

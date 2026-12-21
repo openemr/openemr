@@ -20,6 +20,7 @@ namespace OpenEMR\Core;
 use Laminas\Mvc\Application;
 use Laminas\Mvc\Service\ServiceManagerConfig;
 use Laminas\ServiceManager\ServiceManager;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\ModuleLoadEvents;
@@ -34,7 +35,6 @@ class ModulesApplication
      * The application reference pointer for the zend mvc modules application
      *
      * @var Application
-     *
      */
     private $application;
 
@@ -195,16 +195,24 @@ class ModulesApplication
         return false;
     }
 
+    /**
+     * @param array<string, mixed> $module
+     */
     private function loadCustomModule(
         ModulesClassLoader $classLoader,
-        $module,
+        array $module,
         EventDispatcherInterface $eventDispatcher,
     ): void {
+        $bootstrapDir = $module['path'];
+        if (!is_string($bootstrapDir)) {
+            ServiceContainer::getLogger()->error('Custom module has no bootstrap path');
+            return;
+        }
         try {
             // the only thing in scope here is $module and $eventDispatcher which is ok for our bootstrap piece.
             // do we really want to just include a file??  Should we go all zend and actually force a class instantiation
             // here and then inject the EventDispatcher or even possibly the Symfony Kernel here?
-            include $module['path'] . '/' . attr(self::CUSTOM_MODULE_BOOSTRAP_NAME);
+            include $bootstrapDir . '/' . attr(self::CUSTOM_MODULE_BOOSTRAP_NAME);
         } catch (\Throwable $exception) {
             error_log(errorLogEscape($exception->getMessage()));
         }
@@ -241,18 +249,13 @@ class ModulesApplication
      * Checks to make sure the file originates in a module directory and is safe to include.
      *
      * @param string $file
-     * @return bool
      */
     public static function isSafeModuleFileForInclude($file): bool
     {
         $realpath = realpath($file);
         $moduleRootLocation = self::getModuleRootRealpath();
-
         // make sure we haven't left our root path ie interface folder
-        if (str_starts_with($realpath, $moduleRootLocation) && file_exists($realpath) && str_contains($realpath, ".php")) {
-            return true;
-        }
-        return false;
+        return str_starts_with($realpath, $moduleRootLocation) && file_exists($realpath) && str_contains($realpath, ".php");
     }
 
     /**
@@ -262,7 +265,6 @@ class ModulesApplication
      * of the array list
      *
      * @param $files The list of files to safely filter
-     * @return array
      */
     public static function filterSafeLocalModuleFiles(array $files): array
     {
@@ -277,7 +279,7 @@ class ModulesApplication
             if ($moduleRootLocation === false) {
                 return [];
             }
-            $filteredFiles = array_filter(array_map(function ($scriptSrc) use ($projectDir, $webRoot, $moduleRootLocation) {
+            $filteredFiles = array_filter(array_map(function ($scriptSrc) use ($projectDir, $webRoot, $moduleRootLocation): ?string {
                 // Callers can pass arbitrary array elements; parse_url would raise TypeError
                 // on a non-string. Fail closed before touching anything else.
                 if (!is_string($scriptSrc)) {

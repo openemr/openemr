@@ -41,15 +41,9 @@ class SphereRevert
      */
     private $custpass;
 
-    /**
-     * @var AuthGlobal
-     */
-    private $authGlobalPin;
+    private readonly AuthGlobal $authGlobalPin;
 
-    /**
-     * @var Client
-     */
-    private $client;
+    private readonly Client $client;
 
     /**
      * @var string
@@ -134,10 +128,10 @@ class SphereRevert
         if ((strlen($trimmedToken) == 43) && (ctype_alnum($trimmedToken))) {
             // success, so return token
             return $token;
-        } else {
-            // not successful, so return error message
-            throw new Exception($token);
         }
+
+        // not successful, so return error message
+        throw new Exception($token);
     }
 
     /**
@@ -151,11 +145,7 @@ class SphereRevert
 
         //  (remove hash key/value at end of querystring before calculating hash)
         $processQuerystring = substr($querystring, 0, strpos($querystring, "&hash="));
-        if (hash_equals($hash, hash_hmac('sha1', $processQuerystring, $this->custpass))) {
-            return true;
-        }
-
-        return false;
+        return hash_equals($hash, hash_hmac('sha1', $processQuerystring, $this->custpass));
     }
 
     public function completeTransaction(string $token): array
@@ -182,8 +172,6 @@ class SphereRevert
 
     /**
      * Return revert sphere code in javascript block.
-     *
-     * @return string
      */
     public static function renderRevertSphereJs(): string
     {

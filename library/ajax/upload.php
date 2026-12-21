@@ -147,7 +147,7 @@ if ($isPortal ?? false) {
         // give user a break and send just one message for multi documents, and only for documents that were saved
         $names = '';
         foreach ($rtn as $data) {
-            if ($data['ok'] === true) {
+            if ($data['ok']) {
                 $names .= '"' . preg_replace('/[<>"&\']/', '', $data['name']) . '", ';
             }
         }

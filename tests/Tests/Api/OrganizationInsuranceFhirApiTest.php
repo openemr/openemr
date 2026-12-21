@@ -34,7 +34,7 @@ use Symfony\Component\HttpFoundation\Response;
  * tearDown removes every insurance company whose name starts with NAME_PREFIX, with its
  * address, phone number and uuid_registry row.
  */
-class OrganizationInsuranceFhirApiTest extends TestCase
+final class OrganizationInsuranceFhirApiTest extends TestCase
 {
     private const ENDPOINT = "/apis/default/fhir/Organization";
 

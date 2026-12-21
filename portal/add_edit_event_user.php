@@ -29,7 +29,7 @@ require_once(__DIR__ . "/../vendor/autoload.php");
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $globalsBag = OEGlobalsBag::getInstance();
 
-//landing page definition -- where to go if something goes wrong
+// landing page definition -- where to go if something goes wrong
 $landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
 //
 
@@ -120,7 +120,7 @@ $startampm = '';
 $info_msg = "";
 
 // EVENTS TO FACILITIES (lemonsoftware)
-//(CHEMED) get facility name
+// (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
 if ($eid !== 0) {
     $selfacil = '';
@@ -288,7 +288,7 @@ if ($form_action === "save") {
                         ]
                     );
                 } // foreach
-            } //if count
+            } // if count
 
 
             // after the two diffs above, we must update for remaining providers
@@ -558,7 +558,7 @@ if ($patientid) {
 $ures = sqlStatement("SELECT `id`, `username`, `fname`, `lname`, `mname` FROM `users` WHERE " .
     "`authorized` != 0 AND `active` = 1 AND `username` > '' ORDER BY `lname`, `fname`");
 
-//Set default facility for a new event based on the given 'userid'
+// Set default facility for a new event based on the given 'userid'
 if ($userid) {
     $pref_facility = sqlFetchArray(sqlStatement("SELECT facility_id, facility FROM users WHERE id = ?", [$userid]));
     $e2f = $pref_facility['facility_id'];

@@ -36,6 +36,7 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
 
     /**
      * Instance of the Cezpdf object for writing
+     *
      * @Cezpdf
      */
     protected $pdf;
@@ -64,8 +65,6 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
      * claim loop starts.
      *
      * Here we set up our PDF canvas and our batch file.
-     *
-     * @param array $context
      */
     public function setup(array $context)
     {
@@ -85,8 +84,6 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
     /**
      * Do the work to append the given claim to the PDF document we're
      * working on generating
-     *
-     * @param BillingClaim $claim
      */
     protected function updateBatch(BillingClaim $claim)
     {
@@ -114,8 +111,6 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
     /**
      * Do validation, mark claim as billed and tell the billing table
      * that the claim will be written to the given batch file name
-     *
-     * @param BillingClaim $claim
      */
     public function generate(BillingClaim $claim)
     {
@@ -143,8 +138,6 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
 
     /**
      * When user chooses "validate only" we just build the PDF
-     *
-     * @param BillingClaim $claim
      */
     public function validateOnly(BillingClaim $claim)
     {
@@ -155,8 +148,6 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
     /**
      * When the user chooses "validate and clear" we build the PDF
      * and mark the claim as 'billed'
-     *
-     * @param BillingClaim $claim
      */
     public function validateAndClear(BillingClaim $claim)
     {
@@ -180,8 +171,6 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
     /**
      * This method is called when the user clicks "validate" or "validate and clear",
      * and writes the HCFA file to the temporary directory.
-     *
-     * @param array $context
      */
     public function completeToScreen(array $context)
     {
@@ -210,8 +199,6 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
      * 'normal' operation.
      *
      * Write the HCFA file to the edi directory.
-     *
-     * @param array $context
      */
     public function completeToFile(array $context)
     {

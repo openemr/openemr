@@ -44,8 +44,6 @@ class GeneratorUB04Form_PDF extends AbstractGenerator implements GeneratorInterf
 
     /**
      * Called on each claim in the claim file loop
-     *
-     * @param BillingClaim $claim
      */
     public function generate(BillingClaim $claim)
     {
@@ -77,8 +75,6 @@ class GeneratorUB04Form_PDF extends AbstractGenerator implements GeneratorInterf
 
     /**
      * Called after claim file loop
-     *
-     * @param array $context
      */
     public function completeToFile(array $context): never
     {

@@ -12,7 +12,6 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Claude Code <noreply@anthropic.com>
- * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -23,7 +22,7 @@ namespace OpenEMR\Tests\Isolated\Menu;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class StandardMenuModulesAclTest extends TestCase
+final class StandardMenuModulesAclTest extends TestCase
 {
     /**
      * Users who pass either the Modules menu ACL or the Manage Modules ACL see the menu.

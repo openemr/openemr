@@ -5,6 +5,7 @@
  * to the provided stream.  The writer will abort if the current system time exceeds the shutdown time specified for
  * the writer.  This allows the script to be processed in an asynchronous fashion.  The Writer tracks the last processed
  * fhir resource which can be used by callers to resume or retry a resource in the stream.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -26,6 +27,7 @@ class ExportStreamWriter
 
     /**
      * The last resource identifier that was processed by this export writer.  This allows callers to resume / retry
+     *
      * @var string
      */
     private $lastProcessedId;
@@ -52,6 +54,7 @@ class ExportStreamWriter
     /**
      * Takes a FHIR resource and encodes it into the ndjson format expected for the FHIR $export operation.  Will
      * continue allow appending of resources until the shutdown time for the export has been reached
+     *
      * @param FHIRResource $resource the resource we are exporting
      * @throws ExportCannotEncodeException Thrown if the resource cannot be converted into the ndjson format
      * @throws ExportWillShutdownException Thrown if the maximum export time has reached or the writer detects the process is about to end
@@ -103,6 +106,7 @@ class ExportStreamWriter
 
     /**
      * Retrieves all of the contents of the stream
+     *
      * @return string The contents contained in the stream
      * @throws ExportException Thrown if the stream contents cannot be read.
      */
@@ -123,6 +127,7 @@ class ExportStreamWriter
 
     /**
      * Closes the stream.
+     *
      * @return bool true if the stream closed, false otherwise
      */
     public function close()
@@ -134,7 +139,6 @@ class ExportStreamWriter
 
     /**
      * Checks if the max execution time for this writer has been reached and the writer will shut down.
-     * @return bool
      */
     public function willShutdown(): bool
     {
@@ -146,6 +150,7 @@ class ExportStreamWriter
 
     /**
      * Retrieves the number of FHIR resource records that have been exported by this writer.
+     *
      * @return int
      */
     public function getRecordsWritten()

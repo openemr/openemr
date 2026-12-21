@@ -17,32 +17,19 @@
  * //       [Save]  [Find Available]  [Delete]  [Cancel]         //
  * //------------------------------------------------------------//
  *
- *
- * Copyright (C) 2005-2013 Rod Roark <rod@sunsetsystems.com>
- * Copyright (C) 2017 Brady Miller <brady.g.miller@gmail.com>
- * Copyright (C) 2019 Jerry Padgett <sjpadgett@gmail.com>
- * Copyright (C) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author Rod Roark <rod@sunsetsystems.com>
- * @author Brady Miller <brady.g.miller@gmail.com>
- * @author Jerry Padgett <sjpadgett@gmail.com>
- * @author David Eschelbacher <psoas@tampabay.rr.com>
- * @author Michael A. Smith <michael@opencoreemr.com>
+ * @package   OpenEMR
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- * @link https://www.open-emr.org
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @copyright Copyright (c) 2005-2013 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2017 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2019 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(__DIR__ . '/../../globals.php');
@@ -68,7 +55,7 @@ use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
 use OpenEMR\Services\HolidayService;
 
- //Check access control
+ // Check access control
 if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/appt: Edit/Add Event", xl("Edit/Add Event"));
 }
@@ -88,7 +75,7 @@ if (isset($_GET['group'])) {
 if (isset($_GET['prov'])) {
     // The calendar passes the category type (1). The provider tab link passes the word true.
     $provFlag = $_GET['prov'];
-    $_GET['prov'] = $provFlag === true || $provFlag === 'true' || $provFlag === '1' || $provFlag === 1;
+    $_GET['prov'] = in_array($provFlag, [true, 'true', '1', 1], true);
 }
 $_POST['form_date'] = DateToYYYYMMDD($_POST['form_date'] ?? null);
 $_POST['form_enddate'] = DateToYYYYMMDD($_POST['form_enddate'] ?? null) ?: null;
@@ -145,8 +132,8 @@ $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(
 <?php
 $use_validate_js = 1;
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php");
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
 $have_group_global_enabled = true;
 if ((!$g_edit && !$g_view) || (!OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy'))) {
     $_GET['group'] = false;
@@ -154,12 +141,12 @@ if ((!$g_edit && !$g_view) || (!OEGlobalsBag::getInstance()->getBoolean('enable_
 }
 
 if ($_GET['group'] == true) {
-    //groups tab
+    // groups tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php?group=true");
 } elseif (!empty($_GET['prov'])) {
-    //providers tab
+    // providers tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php?prov=true");
-} else { //patient tab
+} else { // patient tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php");
 }
 
@@ -206,19 +193,18 @@ function InsertEventFull()
         // ====================================
         // single provider
         // ====================================
-    } else {
-        $args = $_POST;
-        // specify some special variables needed for the INSERT
-        $args['new_multiple_value'] = "";
-        $args['event_date'] = $event_date;
-        $args['duration'] = $duration * 60;
-        $args['recurrspec'] = $recurrspec;
-        $args['starttime'] = $starttime;
-        $args['endtime'] = $endtime;
-        $args['locationspec'] = $locationspec;
-        $pc_eid = InsertEvent($args);
-        return $pc_eid;
     }
+
+    $args = $_POST;
+    // specify some special variables needed for the INSERT
+    $args['new_multiple_value'] = "";
+    $args['event_date'] = $event_date;
+    $args['duration'] = $duration * 60;
+    $args['recurrspec'] = $recurrspec;
+    $args['starttime'] = $starttime;
+    $args['endtime'] = $endtime;
+    $args['locationspec'] = $locationspec;
+    return InsertEvent($args);
 }
 
 function DOBandEncounter($pc_eid): void
@@ -294,12 +280,12 @@ function setEventDate($start_date, $recurrence)
 {
     $timestamp = strtotime((string) $start_date);
     $day = date('w', $timestamp);
-    //If the 'start date' is one of the set days
+    // If the 'start date' is one of the set days
     if (in_array(($day + 1), explode(',', (string) $recurrence))) {
         return $start_date;
     }
 
-    //else: (we need to change start date to first occurrence of one of the set days)
+    // else: (we need to change start date to first occurrence of one of the set days)
 
     $new_date = getTheNextAppointment($start_date, $recurrence);
 
@@ -307,7 +293,7 @@ function setEventDate($start_date, $recurrence)
 }
 
 // EVENTS TO FACILITIES (lemonsoftware)
-//(CHEMED) get facility name
+// (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
 if ($eid) {
     $selfacil = '';
@@ -354,8 +340,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         $tmpm = 0;
         $duration = 24 * 60;
     } else {
-        $tmph = (int) $_POST['form_hour'] + 0;
-        $tmpm = (int) $_POST['form_minute'] + 0;
+        $tmph = (int) $_POST['form_hour'];
+        $tmpm = (int) $_POST['form_minute'];
         if (!empty($_POST['form_ampm']) && ($_POST['form_ampm'] == '2' && $tmph < 12)) {
             $tmph += 12;
         }
@@ -390,14 +376,14 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
          // when editing recurring events -- JRM Oct-08
          $event_date = $_POST['form_date'];
 
-         //If used new recurrence mechanism of set days every week
+         // If used new recurrence mechanism of set days every week
     if (!empty($_POST['days_every_week'])) {
         $my_recurrtype = 3;
-       //loop through checkboxes and insert encounter days into array
+       // loop through checkboxes and insert encounter days into array
         $days_every_week_arr = [];
         for ($i = 1; $i <= 7; $i++) {
             if (!empty($_POST['day_' . $i])) {
-                array_push($days_every_week_arr, $i);
+                $days_every_week_arr[] = $i;
             }
         }
 
@@ -812,9 +798,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
 
         // EVENTS TO FACILITIES
         $e2f = (int)$eid;
-        //Tell subscribers that a new multi appointment has been set
+        // Tell subscribers that a new multi appointment has been set
         $patientAppointmentSetEvent = new AppointmentSetEvent($_POST);
-        $patientAppointmentSetEvent->eid = $e2f;  //setting the appointment id to an object
+        $patientAppointmentSetEvent->eid = $e2f;  // setting the appointment id to an object
         $eventDispatcher->dispatch($patientAppointmentSetEvent, AppointmentSetEvent::EVENT_HANDLE);
     } else {
         /* =======================================================
@@ -822,9 +808,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
      * ======================================================*/
 
         $eid = InsertEventFull();
-        //Tell subscribers that a new single appointment has been set
+        // Tell subscribers that a new single appointment has been set
         $patientAppointmentSetEvent = new AppointmentSetEvent($_POST);
-        $patientAppointmentSetEvent->eid = $eid;  //setting the appointment id to an object
+        $patientAppointmentSetEvent->eid = $eid;  // setting the appointment id to an object
         $eventDispatcher->dispatch($patientAppointmentSetEvent, AppointmentSetEvent::EVENT_HANDLE);
     }
 
@@ -960,8 +946,8 @@ if ($eid) {
       $eventstartdate = $date; // for repeating event stuff - JRM Oct-08
 
       //-------------------------------------
-      //(CHEMED)
-      //Set default facility for a new event based on the given 'userid'
+      // (CHEMED)
+      // Set default facility for a new event based on the given 'userid'
     if ($userid) {
         $pc_facility = $session->get('pc_facility');
         if ($pc_facility) {
@@ -1340,7 +1326,7 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             <?php
             foreach ($patienttitle as $value) {
                 if ($value != "") {
-                    echo trim($value);
+                    echo text(trim($value));
                 }
                 if (count($patienttitle) > 1) {
                     echo "<br />";
@@ -1443,23 +1429,15 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
      </div>
  </div> <!-- Done with providers now scheduling -->
 <?php
-    //Check if repeat is using the new 'days every week' mechanism.
+    // Check if repeat is using the new 'days every week' mechanism.
 function isDaysEveryWeek($repeat): bool
 {
-    if ($repeat == 3) {
-        return true;
-    } else {
-        return false;
-    }
+    return in_array($repeat, [3, '3'], true);
 }
-    //Check if using the regular repeat mechanism.
+    // Check if using the regular repeat mechanism.
 function isRegularRepeat($repeat): bool
 {
-    if ($repeat == 1 || $repeat == 2) {
-        return true;
-    } else {
-        return false;
-    }
+    return in_array($repeat, [1, '1', 2, '2'], true);
 }
     /*
     If the appointment was set with the regular (old) repeat mechanism (using 'every', 'every 2', etc.), then will be
@@ -1638,7 +1616,7 @@ if (empty($_GET['prov'])) { ?>
 </div>
 <div class="form-row mx-2 mt-3">
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-primary" type='button' name='form_save' id='form_save' value='<?php echo xla('Save'); ?>' />
-    <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) && !$visitListMode) { //multi providers appt is not supported by check slot avail window, so skip ?>
+    <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) && !$visitListMode) { // multi providers appt is not supported by check slot avail window, so skip ?>
         <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' id='find_available' value='<?php echo xla('Find Available{{Provider}}'); ?>' />
     <?php } ?>
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-danger" type='button' name='form_delete' id='form_delete' value='<?php echo xla('Delete'); ?>'<?php echo (!$eid) ? " disabled" : ""; ?> />
@@ -1903,7 +1881,7 @@ function SubmitForm() {
     }
     <?php } else { ?>
         <?php
-    /*Support Multi-Provider Events in features*/
+    /* Support Multi-Provider Events in features */
         $sdate = (string) $date;
         $edate = new DateTime($sdate);
         $edate->modify('tomorrow');

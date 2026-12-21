@@ -36,7 +36,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
 
-class CarePlanControllerTest extends TestCase
+final class CarePlanControllerTest extends TestCase
 {
     private CarePlanFormService&MockObject $carePlanFormService;
 

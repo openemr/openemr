@@ -26,7 +26,6 @@ class ScriptFilterEvent extends TemplatePageEvent
     private $scripts;
 
     /**
-     * ScriptHeadFilterEvent constructor.
      * @param string $pageName Name of the page that is rendering the scripts
      */
     public function __construct(string $pageName)
@@ -35,17 +34,11 @@ class ScriptFilterEvent extends TemplatePageEvent
         $this->scripts = [];
     }
 
-    /**
-     * @return array
-     */
     public function getScripts(): array
     {
         return $this->scripts;
     }
 
-    /**
-     * @return ScriptFilterEvent
-     */
     public function setScripts(array $scripts): ScriptFilterEvent
     {
         $safeScripts = ModulesApplication::filterSafeLocalModuleFiles($scripts);

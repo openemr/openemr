@@ -26,7 +26,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class MedicationRequestFhirWriteApiTest extends TestCase
+final class MedicationRequestFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/MedicationRequest';
     private const RESOURCE_TYPE = 'MedicationRequest';

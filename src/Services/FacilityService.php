@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FacilityService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -36,12 +34,9 @@ use Particle\Validator\Validator;
 
 class FacilityService extends BaseService
 {
-    private $facilityValidator;
+    private readonly FacilityValidator $facilityValidator;
     private const FACILITY_TABLE = "facility";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::FACILITY_TABLE);
@@ -283,11 +278,10 @@ class FacilityService extends BaseService
 
     public function getPrimaryBillingLocation()
     {
-        $record = $this->get([
+        return $this->get([
             "order" => "ORDER BY FAC.billing_location DESC, FAC.id DESC",
             "limit" => 1
         ]);
-        return $record;
     }
 
     public function getAllBillingLocations()
@@ -309,21 +303,19 @@ class FacilityService extends BaseService
         $result = $this->search(['id' => new TokenSearchField('id', (string) $id, false)]);
         if (!empty($result->getData())) {
             $facility_result = $result->getData();
-            $facility = array_pop($facility_result);
-            return $facility;
+            return array_pop($facility_result);
         }
         return null;
     }
 
     public function getFacilityForUser($userId)
     {
-        $record = $this->get([
+        return $this->get([
             "where" => "WHERE USER.id = ?",
             "data" => [$userId],
             "join" => "JOIN users USER ON FAC.id = USER.facility_id",
             "limit" => 1
         ]);
-        return $record;
     }
 
     public function getFacilityForUserFormatted($userId): array
@@ -350,13 +342,12 @@ class FacilityService extends BaseService
 
     public function getFacilityForEncounter($encounterId)
     {
-        $record = $this->get([
+        return $this->get([
             "where" => "WHERE ENC.encounter = ?",
             "data" => [$encounterId],
             "join" => "JOIN form_encounter ENC ON FAC.id = ENC.facility_id",
             "limit" => 1
         ]);
-        return $record;
     }
 
     /**
@@ -506,10 +497,10 @@ class FacilityService extends BaseService
      * Shared getter for the various specific facility getters.
      * NOTE: if a limit of 1 is specified the associative array is returned
      *
-     * @param $map - Query information.
+     * @param array<string, mixed> $map Query information.
      * @return array of associative arrays | one associative array.
      */
-    private function get($map)
+    private function get(array $map)
     {
         try {
             $sql = " SELECT FAC.id,";
@@ -572,11 +563,10 @@ class FacilityService extends BaseService
 
     private function getPrimaryBusinessEntityLegacy()
     {
-        $record = $this->get([
+        return $this->get([
             "order" => "ORDER BY FAC.billing_location DESC, FAC.accepts_assignment DESC, FAC.id ASC",
             "limit" => 1
         ]);
-        return $record;
     }
 
     public function getAllWithIds(array $ids)
@@ -614,6 +604,7 @@ class FacilityService extends BaseService
 
     /**
      * Returns a single facility record by facility uuid.
+     *
      * @param $uuid - The facility uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
@@ -699,11 +690,11 @@ class FacilityService extends BaseService
         $sql .= " WHERE `uuid` = ?";
 
         $uuidBinary = UuidRegistry::uuidToBytes($uuid);
-        array_push($query['bind'], $uuidBinary);
+        $query['bind'][] = $uuidBinary;
         $sqlResult = sqlStatement($sql, $query['bind']);
 
         if (!$sqlResult) {
-            $processingResult->addErrorMessage("error processing SQL Update");
+            $processingResult->addInternalError("error processing SQL Update");
         } else {
             $processingResult = $this->getOne($uuid);
         }

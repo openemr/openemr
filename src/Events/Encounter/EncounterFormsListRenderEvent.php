@@ -11,6 +11,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Encounter;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -68,34 +70,22 @@ class EncounterFormsListRenderEvent extends Event
         return $this->groupId;
     }
 
-    /**
-     * @return int|null
-     */
     public function getPid(): ?int
     {
         return $this->pid;
     }
 
-    /**
-     * @return EncounterFormsListRenderEvent
-     */
     public function setPid(?int $pid): EncounterFormsListRenderEvent
     {
         $this->pid = $pid;
         return $this;
     }
 
-    /**
-     * @return int|null
-     */
     public function getEncounter(): ?int
     {
         return $this->encounter;
     }
 
-    /**
-     * @return EncounterFormsListRenderEvent
-     */
     public function setEncounter(?int $encounter): EncounterFormsListRenderEvent
     {
         $this->encounter = $encounter;

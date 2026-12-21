@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 #[Group('isolated')]
 #[Group('core')]
 #[Group('trait')]
-class SingletonTraitTest extends TestCase
+final class SingletonTraitTest extends TestCase
 {
     #[Test]
     public function constructTest(): void
