@@ -234,6 +234,15 @@ final class PasswordBasedCryptoTest extends TestCase
         self::assertSame($plaintext, $crypto->decrypt($encrypted2, $password));
     }
 
+    public function testDecryptRejectsAnUnknownVersionPrefix(): void
+    {
+        $crypto = new PasswordBasedCrypto($this->version);
+
+        $this->expectException(CryptoGenException::class);
+        $this->expectExceptionMessage('Unknown ciphertext version');
+        $crypto->decrypt('xyzAAAA', 'mypassword');
+    }
+
     public function testDecryptV1WithWrongPasswordThrows(): void
     {
         $crypto = new PasswordBasedCrypto($this->version);

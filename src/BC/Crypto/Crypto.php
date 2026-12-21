@@ -134,10 +134,6 @@ final readonly class Crypto implements CryptoInterface
         // Recognize the format by its prefix alone, as CryptoGen does, so a
         // value with a malformed payload fails in decryptStandard() instead
         // of passing through as plaintext.
-        $prefix = substr($value, 0, KeyVersion::PREFIX_LENGTH);
-
-        return strlen($prefix) === KeyVersion::PREFIX_LENGTH
-            && ctype_digit($prefix)
-            && KeyVersion::tryFrom((int) $prefix) instanceof KeyVersion;
+        return KeyVersion::tryFromPrefix($value) instanceof KeyVersion;
     }
 }
