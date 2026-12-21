@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Barcode;
 
-use Mpdf\Barcode\BarcodeException;
+use Composer\Pcre\Preg;
 use Mpdf\Barcode\BarcodeInterface;
 use Mpdf\Barcode\Code128;
 
@@ -23,9 +23,26 @@ enum BarcodeType
     /** Code 128 with code set B: printable ASCII, upper and lower case. */
     case Code128B;
 
-    /** @throws BarcodeException when the text has a character the symbology can't encode */
+    /**
+     * Whether encode() draws exactly this text. mPDF decodes HTML character
+     * references such as `&#65;` first, so text containing one is refused.
+     */
+    public function canEncode(string $text): bool
+    {
+        if (Preg::isMatch('/&#(?:\d+|x[0-9a-fA-F]+);/', $text)) {
+            return false;
+        }
+        return match ($this) {
+            self::Code128B => Preg::isMatch('/^[\x20-\x7F]*\z/', $text),
+        };
+    }
+
+    /** @throws \InvalidArgumentException when canEncode() refuses the text */
     public function encode(string $text): BarcodeInterface
     {
+        if (!$this->canEncode($text)) {
+            throw new \InvalidArgumentException(sprintf('%s cannot encode the given text', $this->name));
+        }
         return match ($this) {
             self::Code128B => new Code128($text, 'B'),
         };

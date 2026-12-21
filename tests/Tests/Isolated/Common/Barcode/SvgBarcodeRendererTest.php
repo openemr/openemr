@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Barcode;
 
-use Mpdf\Barcode\BarcodeException;
 use Mpdf\Barcode\BarcodeInterface;
 use OpenEMR\Common\Barcode\BarcodeType;
 use OpenEMR\Common\Barcode\SvgBarcodeRenderer;
@@ -113,9 +112,33 @@ final class SvgBarcodeRendererTest extends TestCase
         ];
     }
 
-    public function testCode128BRejectsCharactersOutsideItsSet(): void
+    #[DataProvider('code128BTextProvider')]
+    public function testCode128BCanEncodeOnlyPrintableAsciiWithoutCharacterReferences(string $text, bool $expected): void
     {
-        $this->expectException(BarcodeException::class);
+        $this->assertSame($expected, BarcodeType::Code128B->canEncode($text));
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function code128BTextProvider(): array
+    {
+        return [
+            'digits' => ['482913', true],
+            'mixed printable ascii' => ['A1b2 ~&;', true],
+            'empty' => ['', true],
+            'accented letter' => ['café', false],
+            'trailing newline' => ['482913' . PHP_EOL, false],
+            'decimal character reference' => ['12&#65;', false],
+            'hex character reference' => ['12&#x41;', false],
+        ];
+    }
+
+    public function testCode128BRefusesToEncodeTextItCannotDraw(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
         BarcodeType::Code128B->encode('café');
     }
 

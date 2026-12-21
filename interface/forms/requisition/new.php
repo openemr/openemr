@@ -14,6 +14,7 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Barcode\BarcodeType;
 use OpenEMR\Common\Barcode\SvgBarcodeRenderer;
 use OpenEMR\Common\Forms\EncounterFormAccess;
@@ -174,9 +175,15 @@ table, th, td {
                     throw new \UnexpectedValueException('Requisition number is not a string or integer');
                 }
                 $bar = (string) $bar;
-                $barcodeSrc = (new SvgBarcodeRenderer())->renderDataUri(BarcodeType::Code128B->encode($bar));
+                if (BarcodeType::Code128B->canEncode($bar)) {
+                    ?>
+                <img src="<?php echo attr((new SvgBarcodeRenderer())->renderDataUri(BarcodeType::Code128B->encode($bar))); ?>" alt="barcode" /><br />
+                    <?php
+                } else {
+                    // Rows written outside this form can hold text Code 128B can't draw; show the number alone.
+                    ServiceContainer::getLogger()->warning('Requisition number cannot be drawn as a barcode', ['labId' => $lab_id]);
+                }
                 ?>
-                <img src="<?php echo attr($barcodeSrc); ?>" alt="barcode" /><br />
              <h3><?php echo text($bar); ?></h3>
         </div>
         <div class="reqHeader" id="printableArea">
