@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Task;
 
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Events\FailOpenEventDispatch;
 use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Events\Task\TaskCreatedEvent;
 use OpenEMR\Services\FHIR\FhirTaskWriteRules;
@@ -45,7 +46,7 @@ final readonly class TaskManager implements TaskCommands
     /**
      * @throws \DomainException when the patient, owner or queue named doesn't exist
      */
-    public function create(NewTask $task, TaskActor $actor): string
+    public function create(NewTask $task, TaskActor $actor): TaskCreated
     {
         return $this->insert($task, $actor);
     }
@@ -88,9 +89,14 @@ final readonly class TaskManager implements TaskCommands
         // Done or cancelled, a repeating task hands the repeat on to the next copy. The close is
         // saved either way: if the copy can't be made now, the task keeps its repeat and the
         // background sweep makes the copy (repeatClosed()).
-        if ($outcome === TaskWriteOutcome::Done && self::repeatsWhen($action->target())) {
+        if ($outcome->isSaved() && self::repeatsWhen($action->target()) && $task->recurrence !== null) {
             try {
-                $this->repeat($task, $version + 1, $actor, $actor->userId);
+                // A listener that failed for the copy is reported as the close's own would be, even
+                // if taking the repeat off then fails: that is left for the sweep, which finds the copy.
+                if ($this->next($task, $actor) === TaskWriteOutcome::DoneListenerFailed) {
+                    $outcome = TaskWriteOutcome::DoneListenerFailed;
+                }
+                $this->tasks->update($task->uuid, ['recurrence' => null], $actor->userId, $version + 1);
             } catch (\DomainException | SqlQueryException) {
                 // The close is saved; the copy is left for the sweep, which logs why if it still can't.
             }
@@ -104,19 +110,26 @@ final readonly class TaskManager implements TaskCommands
      *
      * @throws \DomainException when the patient, owner or queue named doesn't exist
      * @throws SqlQueryException when the database refuses it and no task holds the source
+     * @throws \LogicException inside a transaction, before anything is written: listeners are told after a commit
      */
     public function createFor(NewTask $task, string $source): string
     {
-        return $this->list->taskForSource($source) ?? $this->insertOnce($task, null, $source);
+        // Listeners are told only after a commit, so inside the module's transaction nothing is written.
+        FailOpenEventDispatch::refuseInsideTransaction(TaskCreatedEvent::EVENT_NAME);
+        return $this->list->taskForSource($source) ?? $this->insertOnce($task, null, $source)->uuid;
     }
 
     /**
      * Closes an open staff task whose work was dealt with somewhere else, as OpenEMR, keeping why.
      * False when it is closed already, isn't the practice's to close, or changed meanwhile. With
      * $repeat false, a repeating task's next occurrence is left for the sweep.
+     *
+     * @throws SqlQueryException when the database refuses the close, as when the row is held past the lock wait
+     * @throws \LogicException inside a transaction, before anything is written: listeners are told after a commit
      */
     public function closeFor(string $uuid, TaskStatus $status, TaskAutoReason $reason, bool $repeat = true): bool
     {
+        FailOpenEventDispatch::refuseInsideTransaction(TaskChangedEvent::EVENT_NAME);
         $task = $this->list->task($uuid);
         if ($task === null || !$task->status->isOpen() || !$task->isStaffTask() || $status->isOpen()) {
             return false;
@@ -396,11 +409,11 @@ final readonly class TaskManager implements TaskCommands
         }
         // A note changes no status; the event gives the one the task had as the note was saved,
         // which someone may have changed since this read it.
-        $this->tell(
+        $told = $this->tell(
             new TaskChangedEvent($task->uuid, $task->patientId, $status, $status, $actor->userId),
             TaskChangedEvent::EVENT_NAME
         );
-        return TaskWriteOutcome::Done;
+        return $told ? TaskWriteOutcome::Done : TaskWriteOutcome::DoneListenerFailed;
     }
 
     /**
@@ -412,7 +425,7 @@ final readonly class TaskManager implements TaskCommands
      * @throws \DomainException when the patient, owner or queue named doesn't exist
      * @throws SqlQueryException when the database refuses it, as for a source that has its task already
      */
-    private function insert(NewTask $task, ?TaskActor $actor, ?string $source = null, ?TaskActor $requester = null): string
+    private function insert(NewTask $task, ?TaskActor $actor, ?string $source = null, ?TaskActor $requester = null): TaskCreated
     {
         $requester ??= $actor;
         if ($task->patientId !== null && $this->list->patientName($task->patientId) === null) {
@@ -442,11 +455,11 @@ final readonly class TaskManager implements TaskCommands
             'recurrence' => $task->recurrence?->value,
             'source' => $source,
         ], $task->patientId, $actor?->userId);
-        $this->tell(
+        $told = $this->tell(
             new TaskCreatedEvent($uuid, $task->patientId, $owner?->userId, $task->queue, $actor?->userId),
             TaskCreatedEvent::EVENT_NAME
         );
-        return $uuid;
+        return new TaskCreated($uuid, $told ? TaskWriteOutcome::Done : TaskWriteOutcome::DoneListenerFailed);
     }
 
     /**
@@ -477,13 +490,15 @@ final readonly class TaskManager implements TaskCommands
         if (!$this->tasks->update($task->uuid, $fields, $actor->userId, $version, null, null, $reason)) {
             return TaskWriteOutcome::Conflict;
         }
-        $this->changed($task, $fields['status'] ?? $task->status->value, $actor);
-        return TaskWriteOutcome::Done;
+        return $this->changed($task, $fields['status'] ?? $task->status->value, $actor)
+            ? TaskWriteOutcome::Done
+            : TaskWriteOutcome::DoneListenerFailed;
     }
 
-    private function changed(TaskSummary $task, string $newStatus, ?TaskActor $actor): void
+    /** Tells listeners about a saved change: false when one of them failed. */
+    private function changed(TaskSummary $task, string $newStatus, ?TaskActor $actor): bool
     {
-        $this->tell(
+        return $this->tell(
             new TaskChangedEvent($task->uuid, $task->patientId, $task->status->value, $newStatus, $actor?->userId),
             TaskChangedEvent::EVENT_NAME
         );
@@ -516,37 +531,39 @@ final readonly class TaskManager implements TaskCommands
 
     /**
      * Inserts a task keyed by its source; when another request stored the same key first, the
-     * unique task.source refuses this one, and the task already there is the answer.
+     * unique task.source refuses this one, and the task already there is the answer. A task found
+     * rather than made was told about when it was made, so its outcome is Done.
      *
      * @throws \DomainException when the patient, owner or queue named doesn't exist
      * @throws SqlQueryException when the database refuses it and no task holds the source
      */
-    private function insertOnce(NewTask $task, ?TaskActor $actor, string $source, ?TaskActor $requester = null): string
+    private function insertOnce(NewTask $task, ?TaskActor $actor, string $source, ?TaskActor $requester = null): TaskCreated
     {
         // Made by an earlier run that then failed to take the repeat off: found, not inserted again.
         $existing = $this->list->taskForSource($source);
         if ($existing !== null) {
-            return $existing;
+            return new TaskCreated($existing, TaskWriteOutcome::Done);
         }
         try {
             return $this->insert($task, $actor, $source, $requester);
         } catch (SqlQueryException $e) {
-            return $this->list->taskForSource($source) ?? throw $e;
+            return new TaskCreated($this->list->taskForSource($source) ?? throw $e, TaskWriteOutcome::Done);
         }
     }
 
     /**
      * The next copy of a repeating task just closed: the same work for the same patient, person
      * and queue, due one interval on, keyed to the closed one so it is made once. A task made
-     * through the API without a description isn't repeated.
+     * through the API without a description isn't repeated. The copy's outcome: whether a listener
+     * failed for it.
      *
      * @throws \DomainException when the copy can't be made, as for a patient who is gone
      * @throws SqlQueryException when the database refuses the copy
      */
-    private function next(TaskSummary $closed, ?TaskActor $actor): void
+    private function next(TaskSummary $closed, ?TaskActor $actor): TaskWriteOutcome
     {
         if ($closed->recurrence === null) {
-            return;
+            return TaskWriteOutcome::Done;
         }
         if ($closed->description === null) {
             // An API client cleared it: there is nothing to copy, and the sweep says so in the log.
@@ -573,7 +590,7 @@ final readonly class TaskManager implements TaskCommands
         // Asked for by whoever asked for the series, so it stays in their "I asked for" and can go
         // back to them; the closer, when that person isn't a user here who signs in.
         $requester = $closed->requesterUserId === null ? null : $this->list->actor($closed->requesterUserId);
-        $this->insertOnce(new NewTask(
+        return $this->insertOnce(new NewTask(
             $closed->description,
             $closed->patientId,
             $priority,
@@ -585,7 +602,7 @@ final readonly class TaskManager implements TaskCommands
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusType : null,
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusUuid : null,
             recurrence: $closed->recurrence,
-        ), $actor, self::REPEAT_PREFIX . $closed->uuid, $requester);
+        ), $actor, self::REPEAT_PREFIX . $closed->uuid, $requester)->outcome;
     }
 
     /**
@@ -611,16 +628,18 @@ final readonly class TaskManager implements TaskCommands
     }
 
     /**
-     * Tells listeners about a change already saved. A listener that fails is logged, not passed
-     * on: the change stands, and whoever made it, a person or a module, gets its real outcome.
+     * Tells listeners about a change already saved, and says whether they all took it. Each
+     * listener runs on its own through FailOpenEventDispatch, so one that fails doesn't stop the
+     * others or make the saved change look failed: the person would make it again, and a second
+     * create would make a second task. The failure is logged, and the caller reports the change as
+     * saved with a listener's failure (TaskWriteOutcome::DoneListenerFailed), so it is seen. A
+     * listener's LogicException or \Error is a defect and propagates.
+     *
+     * @throws \LogicException when called inside a transaction, before the change has committed
      */
-    private function tell(object $event, string $name): void
+    private function tell(object $event, string $name): bool
     {
-        try {
-            $this->dispatcher->dispatch($event, $name);
-        } catch (\RuntimeException $e) {
-            $this->logger->error('Tasks: a listener failed after a task was saved', ['event' => $name, 'exception' => $e]);
-        }
+        return FailOpenEventDispatch::dispatch($this->dispatcher, $this->logger, $event, $name, ['component' => 'tasks']);
     }
 
     /** Text as the person typed it, trimmed, or null for none. */

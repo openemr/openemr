@@ -143,7 +143,7 @@ EOF;
             return $output->GetOutput($body);
         }
         $tmp = $color[$i];
-        if (strlen((string) $tmp) != 7 || $tmp[0] != "#") {
+        if (strlen((string) $tmp) !== 7 || $tmp[0] != "#") {
             $e = $tmp . " size " . strlen((string) $tmp) . " at 0 " . $tmp[0];
             $body .= $output->generateText(postcalendar_admin_categories($msg, "You entered an invalid color(USE Pick) $e!"));
             return $output->GetOutput($body);
@@ -540,10 +540,10 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign('NEW_CAT_TITLE', _PC_NEW_CAT_TITLE);
     $tpl->assign('InputNoRepeat', 'event_repeat');
     $tpl->assign('ValueNoRepeat', '0');
-    $tpl->assign('SelectedNoRepeat', (int) ($event_repeat ?? null) == 0 ? 'checked' : '');
+    $tpl->assign('SelectedNoRepeat', (int) ($event_repeat ?? null) === 0 ? 'checked' : '');
     $tpl->assign('InputRepeat', 'event_repeat');
     $tpl->assign('ValueRepeat', '1');
-    $tpl->assign('SelectedRepeat', (int) ($event_repeat ?? null) == 1 ? 'checked' : '');
+    $tpl->assign('SelectedRepeat', (int) ($event_repeat ?? null) === 1 ? 'checked' : '');
 
 
     unset($in);
@@ -577,7 +577,7 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
 
     $tpl->assign('InputRepeatOn', 'event_repeat');
     $tpl->assign('ValueRepeatOn', '2');
-    $tpl->assign('SelectedRepeatOn', (int) ($event_repeat ?? null) == 2 ? 'checked' : '');
+    $tpl->assign('SelectedRepeatOn', (int) ($event_repeat ?? null) === 2 ? 'checked' : '');
 
     // All Day START
     $tpl->assign('InputAllDay', 'end_all_day');

@@ -51,6 +51,7 @@ $apiKey = $cryptoGen->decryptStandard($globals->get('gateway_api_key'));
 - `call_user_func()` and `call_user_func_array()` functions (use modern PHP syntax instead)
 - `error_log()` function (use `Psr\Log\LoggerInterface` instead, through OpenEMR\BC\ServiceContainer::getLogger() if needed)
 - `preg_match()`, `preg_match_all()`, `preg_replace()`, `preg_replace_callback()`, `preg_replace_callback_array()`, `preg_split()` and `preg_grep()` (use `Composer\Pcre\Preg` instead)
+- `filter_input()`, `filter_input_array()` and `filter_has_var()` (read the Symfony `Request` input bags instead)
 
 **Rationale for SQL functions:** Contributors should use `QueryUtils` or `DatabaseQueryTrait` instead for modern database patterns.
 
@@ -135,6 +136,24 @@ Some calls need more than a rename, because `Preg` rejects arguments that change
 - **`PREG_SET_ORDER`** in `matchAll()`: not supported. Restructure the loop to read the default pattern-ordered groups, for example `$matches[1][$i]` instead of `$matches[$i][1]`.
 - **`PREG_OFFSET_CAPTURE`** in a match: call `matchWithOffsets()` or `matchAllWithOffsets()` instead, and `splitWithOffsets()` for `PREG_SPLIT_OFFSET_CAPTURE`. `replaceCallback()` and `replaceCallbackArray()` accept the flag, so keep it there.
 - **An array `$subject`** in `replace()`, `replaceCallback()` or `replaceCallbackArray()`: pass one string at a time in a `foreach`. Each call resets `$count`, so if the caller uses it, add up the count from every iteration.
+
+**Rationale for filter_input():** It reports a rejected value as `false` and a missing one as `null`, and the `FILTER_NULL_ON_FAILURE` flag swaps the two, so `??` lets `false` through as a value. It also reads the raw request, so it misses the `$_SERVER` values the front controller rewrites. The `Request` input bags return the declared type. "Request Input" in `AGENTS.md` maps each superglobal to its bag. The rule leaves `filter_var()` alone, because it validates a value the code already holds.
+
+**Before (❌ Forbidden):**
+```php
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+if ($id === false || $id === null) {
+```
+
+**After (✅ Recommended):**
+```php
+use OpenEMR\Common\Http\CurrentRequest;
+
+$id = CurrentRequest::get()->query->getInt('id');
+if ($id === 0) {
+```
+
+`getInt()` and `getString()` throw `BadRequestException` when the client sends an array, and `getInt()` also throws for a value that is not an integer. For a string field that may arrive as an array, `OpenEMR\Common\Http\InputString::of()` returns `null` instead.
 
 ### ForbiddenClassesRule
 

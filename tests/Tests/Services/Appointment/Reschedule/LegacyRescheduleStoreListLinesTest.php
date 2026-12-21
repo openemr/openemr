@@ -78,8 +78,8 @@ final class LegacyRescheduleStoreListLinesTest extends TestCase
         return QueryUtils::sqlInsert(
             'INSERT INTO openemr_postcalendar_events (uuid, pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_eventDate, pc_endDate,'
             . ' pc_duration, pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime, pc_eventstatus, pc_facility, pc_apptstatus,'
-            . ' pc_visit_list, pc_visit_seq, pc_visit_stop)'
-            . ' VALUES (UNHEX(REPLACE(UUID(), \'-\', \'\')), ?, 0, ?, ?, ?, NOW(), ?, NULL, ?, 0, \'\', \'09:00:00\', ADDTIME(\'09:00:00\', SEC_TO_TIME(?)), 1, 3, \'-\', ?, ?, ?)',
+            . ' pc_visit_list, pc_visit_seq, pc_visit_stop, pc_sharing)'
+            . ' VALUES (UNHEX(REPLACE(UUID(), \'-\', \'\')), ?, 0, ?, ?, ?, NOW(), ?, NULL, ?, 0, \'\', \'09:00:00\', ADDTIME(\'09:00:00\', SEC_TO_TIME(?)), 1, 3, \'-\', ?, ?, ?, 1)',
             [$categoryId, (string) $providerId, $pid, self::MARKER, self::DATE, $duration, $duration, $onList ? 1 : 0, $seq, $stop]
         );
     }

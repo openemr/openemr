@@ -206,6 +206,16 @@ final class TwigTemplateRenderTest extends TestCase
         );
     }
 
+    #[Test]
+    public function serviceIntervalRetainsOnlyTheEnteredHoursAsAnEscapedAttribute(): void
+    {
+        $twig = self::twigEnvironment();
+        $template = 'interface/faxsms/service_interval.html.twig';
+        self::assertStringContainsString('value="2"', $twig->render($template, ['period' => '2']));
+        self::assertStringContainsString('value=""', $twig->render($template, ['period' => '']));
+        self::assertStringContainsString('value="2&quot; data-extra=&quot;x"', $twig->render($template, ['period' => '2" data-extra="x']));
+    }
+
     /**
      * Provide [templateName, parameters, fixturePath] for each render test case.
      *
@@ -226,6 +236,27 @@ final class TwigTemplateRenderTest extends TestCase
         self::applyRenderingGlobals();
 
         $fixtureDir = __DIR__ . '/fixtures/render';
+
+        $officeNote = [
+            'timestamp' => '12/14/2026 9:15 am',
+            'user' => 'Smith & Jones',
+            'body' => "First <line>\nSecond & last",
+        ];
+        yield 'office note compact card' => [
+            'office_notes/card.html.twig',
+            $officeNote,
+            $fixtureDir . '/office-note-card.html',
+        ];
+        yield 'office note table cells' => [
+            'office_notes/cells.html.twig',
+            $officeNote,
+            $fixtureDir . '/office-note-cells.html',
+        ];
+        yield 'office note edit field' => [
+            'office_notes/edit_body.html.twig',
+            ['body' => "First </textarea>\nLast"],
+            $fixtureDir . '/office-note-edit-body.html',
+        ];
 
         yield 'portal/partial/_nav_icon local link (defaults)' => [
             'portal/partial/_nav_icon.html.twig',
@@ -621,6 +652,7 @@ final class TwigTemplateRenderTest extends TestCase
                     'saved' => $saved,
                     'informant' => $saved ? 'Alice "Al" Smith' : '',
                     'changedAt' => $saved ? '2026-03-16 09:12:00' : '',
+                    'owned' => false,
                     'kinds' => [
                         ['label' => 'Patient', 'href' => 'add_edit_event.php?eid=7&date=2026-03-16', 'active' => !$saved],
                         ['label' => 'Provider', 'href' => 'add_edit_event.php?prov=true&eid=7&date=2026-03-16', 'active' => $saved],
@@ -630,6 +662,19 @@ final class TwigTemplateRenderTest extends TestCase
                 $fixtureDir . "/appointment-header-$state.html",
             ];
         }
+
+        // A private or busy-only appointment names its owner, not the last editor.
+        yield 'appointment editor header, owned' => [
+            'calendar/add_edit_event/header.html.twig',
+            [
+                'saved' => true,
+                'informant' => 'Alice "Al" Smith',
+                'changedAt' => '2026-03-16 09:12:00',
+                'owned' => true,
+                'kinds' => [],
+            ],
+            $fixtureDir . '/appointment-header-owned.html',
+        ];
 
         yield 'appointment editor refused save' => [
             'calendar/add_edit_event/refused.html.twig',

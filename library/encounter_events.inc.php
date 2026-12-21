@@ -15,9 +15,11 @@
 
 require_once(__DIR__ . '/patient_tracker.inc.php');
 
+use OpenEMR\Appointment\AppointmentSharing;
 use OpenEMR\Appointment\Arrival\ArrivalAppointmentPicker;
 use OpenEMR\Appointment\Arrival\ArrivalStatuses;
 use OpenEMR\Appointment\FollowupInterval;
+use OpenEMR\Appointment\RecurringCheckIn;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -234,7 +236,8 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): vo
     $origEventRes = sqlStatement("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
     $origEvent = sqlFetchArray($origEventRes);
     // Not split for the patient checking in when the series is now another patient's.
-    if ($origEvent === false || ($patientId !== null && (!is_numeric($origEvent['pc_pid']) || (int) $origEvent['pc_pid'] !== $patientId))) {
+    // Nor when the day is no longer one of the series' (checked in, or the series changed, since it was chosen).
+    if ($origEvent === false || ($patientId !== null && (!is_numeric($origEvent['pc_pid']) || (int) $origEvent['pc_pid'] !== $patientId)) || !RecurringCheckIn::hasDay($origEvent, $day)) {
         return;
     }
     $oldRecurrspec = unserialize($origEvent['pc_recurrspec'], ['allowed_classes' => false]);
@@ -248,8 +251,6 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): vo
         $oldRecurrspec['exdate'] .= $selected_date;
     }
 
-    // mod original event recur specs to exclude this date
-        sqlStatement("UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ?", [serialize($oldRecurrspec),$eid]);
     // specify some special variables needed for the INSERT
   // no recurr specs, this is used for adding a new non-recurring event
         $noRecurrspec = ["event_repeat_freq" => "",
@@ -287,13 +288,16 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): vo
         $args['form_prefcat'] = $origEvent['pc_prefcatid'];
         $args['facility'] = $origEvent['pc_facility'];
         $args['billing_facility'] = $origEvent['pc_billing_location'];
-        // The check-in is public (InsertEvent() shares it), so it takes the comment and
-        // follow-up only from a public appointment, not from a private or busy-only one.
-        $sharing = $origEvent['pc_sharing'] ?? null;
-        $sharedText = is_numeric($sharing) && in_array((int) $sharing, [1, 3], true);
-        $args['form_comments'] = $sharedText ? $origEvent['pc_hometext'] : '';
-        $args['followup_interval'] = $sharedText ? $origEvent['pc_followup_interval'] : null;
-        InsertEvent($args, 'payment');
+        // The checked-in day is still the same appointment: shared as it is, seen by whom it is, with its text.
+        $args['sharing'] = $origEvent['pc_sharing'];
+        $args['form_comments'] = $origEvent['pc_hometext'];
+        $args['followup_interval'] = $origEvent['pc_followup_interval'];
+        // Exclude the day from the series (unless it was saved meanwhile) and add it checked in: both or neither.
+        QueryUtils::inTransaction(static function () use ($eid, $origEvent, $oldRecurrspec, $args): void {
+            if (RecurringCheckIn::excludeDay(is_numeric($eid) ? (int) $eid : 0, $origEvent, serialize($oldRecurrspec))) {
+                InsertEvent($args, 'payment', is_string($origEvent['pc_informant'] ?? null) ? $origEvent['pc_informant'] : null);
+            }
+        });
 }
 //===============================================================================
 // check if event exists
@@ -327,8 +331,9 @@ function check_event_exist($eid)
 // $args is mainly filled with content from the POST http var
 /**
  * @param array<mixed> $args
+ * @param ?string      $informant the author (pc_informant): the user making it when null
  */
-function InsertEvent($args, $from = 'general')
+function InsertEvent($args, $from = 'general', ?string $informant = null): int
 {
     $pc_recurrtype = '0';
     if (!empty($args['form_repeat']) || !empty($args['days_every_week'])) {
@@ -351,12 +356,12 @@ function InsertEvent($args, $from = 'general')
             "pc_informant, pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
             "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
             "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_room,pc_followup_interval " .
-            ") VALUES (?,?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?,?,NULLIF(?, ''))",
+            ") VALUES (?,?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,NULLIF(?, ''))",
             [$args['form_category'],($args['new_multiple_value'] ?? ''),$args['form_provider'],$form_pid,$form_gid,
-            $args['form_title'],$args['form_comments'],$session->get('authUserID'),$args['event_date'],
+            $args['form_title'],$args['form_comments'],$informant ?? $session->get('authUserID'),$args['event_date'],
             fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
             $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'],
-            $args['locationspec'],(int)$args['facility'],(int)$args['billing_facility'],$form_room,$args['followup_interval'] ?? FollowupInterval::posted(CurrentRequest::get()->request)]
+            $args['locationspec'],AppointmentSharing::of($args['sharing'] ?? null),(int)$args['facility'],(int)$args['billing_facility'],$form_room,array_key_exists('followup_interval', $args) ? $args['followup_interval'] : FollowupInterval::posted(CurrentRequest::get()->request)]
         );
 
             // Manage tracker status.
@@ -368,24 +373,26 @@ function InsertEvent($args, $from = 'general')
 
             return $pc_eid;
     } elseif ($from == 'payment') {
-        sqlStatement(
+        return QueryUtils::sqlInsert(
             "INSERT INTO openemr_postcalendar_events ( " .
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, " .
             "pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
             "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
-            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_hometext,pc_followup_interval " .
-            ") VALUES (?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_hometext,pc_followup_interval,pc_informant " .
+            ") VALUES (?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             [$args['form_category'],$args['new_multiple_value'],$args['form_provider'],$form_pid,$args['form_title'],
                 $args['event_date'],fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
                 $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'], $args['locationspec'],
             1,
-            1,
+            AppointmentSharing::of($args['sharing'] ?? null),
             (int)$args['facility'],
             (int)$args['billing_facility'],
             $args['form_comments'],
-            $args['followup_interval']]
+            $args['followup_interval'],
+            $informant]
         );
     }
+    throw new \InvalidArgumentException('InsertEvent() inserts a general or a payment appointment');
 }
 //================================================================================================================
 /**

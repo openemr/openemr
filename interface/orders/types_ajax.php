@@ -58,13 +58,13 @@ while ($row = sqlFetchArray($res)) {
         $classes .= ' haskids';
     }
     // for proper indentation
-    if (($isOrder == 'grp' || $isOrder == 'fgp') && $row['parent'] == 0) {
+    if (($isOrder === 'grp' || $isOrder === 'fgp') && $row['parent'] == 0) {
          $classes .= ' oe-grp';
          $classes .= ' oe-pl' . ($level * 10) ;
-    } elseif (($isOrder == 'grp' || $isOrder == 'fgp') && $row['parent'] != 0) {
+    } elseif (($isOrder === 'grp' || $isOrder === 'fgp') && $row['parent'] != 0) {
         $classes .= ' oe-bold';
         $classes .= ' oe-pl' . ($level * 10) ;
-    } elseif ($isOrder == 'ord' || $isOrder == 'for') {
+    } elseif ($isOrder === 'ord' || $isOrder === 'for') {
          $classes .= ' oe-ord';
           $classes .= ' oe-pl' . ($level * 10) ;
     } else {
@@ -79,16 +79,16 @@ while ($row = sqlFetchArray($res)) {
     $render .= "<span class=\"plusminus\">";
     $render .= $iscontainer ? "+ " : '| ';
     $render .= "</span>";
-    if ($isOrder == 'ord') {
+    if ($isOrder === 'ord') {
         $render .= "<mark class=\"oe-patient-background\">" . text($row['name']) . "</mark></td>";
-    } elseif ($isOrder == 'for') {
+    } elseif ($isOrder === 'for') {
         $render .= "<mark class=\"oe-pink-background\">" . text($row['name']) . "</mark></td>";
     } else {
         $render .= text($row['name']) . "</td>";
     }
   //
     $render .= "<td class=\"col2\">";
-    if ($isOrder == 'ord' || $isOrder == 'for') {
+    if ($isOrder === 'ord' || $isOrder === 'for') {
         if ($order && ($labid == 0 || $row['lab_id'] == $labid)) {
             $render .= "<input type=\"radio\" name=\"form_order\" value=\"" . attr($chid) . "\"";
             if ($chid == $order) {
@@ -97,44 +97,44 @@ while ($row = sqlFetchArray($res)) {
 
             $render .= " />";
         } else {
-            if ($isOrder == 'ord') {
+            if ($isOrder === 'ord') {
                 $render .= "<mark class=\"oe-patient-background\">" . xlt('Order') . "</mark>";
-            } elseif ($isOrder == 'for') {
+            } elseif ($isOrder === 'for') {
                 $render .= "<mark class=\"oe-pink-background\">" . xlt('Custom Order') . "</mark>";
             }
         }
     } else {
         // $render .= '&nbsp;';
-        if ($isOrder == 'grp' && $row['parent'] == 0) {
+        if ($isOrder === 'grp' && $row['parent'] == 0) {
             $render .=  xlt('Top Group');
-        } elseif ($isOrder == 'fgp' && $row['parent'] == 0) {
+        } elseif ($isOrder === 'fgp' && $row['parent'] == 0) {
             $render .= "<mark class=\"oe-pink-background\">" . xlt('Custom Top Group') . "</mark>";
-        } elseif ($isOrder == 'grp') {
+        } elseif ($isOrder === 'grp') {
              $render .=  xlt('Sub Group');
-        } elseif ($isOrder == 'fgp') {
+        } elseif ($isOrder === 'fgp') {
             $render .= "<mark class=\"oe-pink-background\">" . xlt('Custom Sub Group') . "</mark>";
-        } elseif ($isOrder == 'res') {
+        } elseif ($isOrder === 'res') {
             $render .=  xlt('Result');
-        } elseif ($isOrder == 'rec') {
+        } elseif ($isOrder === 'rec') {
             $render .=  xlt('Recommendation');
         }
     }
 
     $render .= "</td>";
-    if (($isOrder != 'grp' && $isOrder != 'fgp') &&  !empty($row['procedure_code'])) {
+    if (($isOrder !== 'grp' && $isOrder !== 'fgp') &&  !empty($row['procedure_code'])) {
         $render .= "<td class=\"col3\">" . text($row['procedure_code']) . "</td>";
-    } elseif (($isOrder != 'grp' && $isOrder != 'fgp') &&  empty($row['procedure_code'])) {
+    } elseif (($isOrder !== 'grp' && $isOrder !== 'fgp') &&  empty($row['procedure_code'])) {
         $render .= "<td class=\"col3\" style=\"padding-left: 15px\"><span class=\"required-tooltip\" title=\"" .
             xla("Missing Identifying Code") .
             "\"><i class=\"fa fa-exclamation-triangle text-center text-danger\" aria-hidden=\"true\" ></i></span></td>";
-    } elseif ($isOrder == 'grp' || $isOrder == 'fgp') {
+    } elseif ($isOrder === 'grp' || $isOrder === 'fgp') {
         $render .= "<td class=\"col3\">" . text($row['procedure_code']) . "</td>";
     }
     $typeIs = 0;
     $thislab = $row['lab_id'] ? $row['lab_id'] + 0 : 0;
-    if ($isOrder == 'fgp') {
+    if ($isOrder === 'fgp') {
         $typeIs = 1;
-    } elseif ($isOrder == 'for') {
+    } elseif ($isOrder === 'for') {
         $typeIs = 2;
     }
     $render .= "<td class=\"col6\">" . text($level + 1) . "</td>";

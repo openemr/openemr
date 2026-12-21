@@ -250,7 +250,7 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
         $print .= "</tr>\n";
         echo $print;
         if (!empty($pmt['follow_up_note'])) {
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             $print = "<tr style='background-color:" . attr($bgcolor) . ";'>";
             $print .= "<td class='detail' colspan='2'>&nbsp;</td>";
             $print .= "<td colspan='7'>" . xlt('Follow Up Note') . ": ";
@@ -764,7 +764,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
                 $code_desc = substr((string) $code_desc, 0, 50) . '...';
             }
 
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             $print = "<tr style='background-color:" . attr($bgcolor) . ";'>";
             $print .= "<td class='detail'>" . text($erow['code']);
             if ($erow['modifier']) {
@@ -774,7 +774,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
             $print .= "<td class='detail' colspan='2'>" . text($code_desc) . "</td>";
             $who = ($erow['name'] == '') ? xl('Self') : xl('Insurance');
             $bill = substr($erow['bill_date'] ?? '', 0, 10);
-            if ($bill == '') {
+            if ($bill === '') {
                 $bill = 'unbilled';
             }
 
@@ -826,7 +826,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
     $uac = GetAllUnapplied($form_pid, $from_date, $to_date);
     if (count($uac) > 0) {
         if ($orow) {
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             echo "<tr style='background-color: var(--white);'><td colspan='9'>&nbsp;</td></tr>\n";
         }
 
@@ -854,13 +854,13 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
             $events = fetchNextXAppts($current_date2, $form_pid);
             $next_appoint_date = oeFormatShortDate($events[0]['pc_eventDate'] ?? null);
             $next_appoint_time = substr(($events[0]['pc_startTime'] ?? ''), 0, 5);
-            if (strlen($events[0]['umname'] ?? '') != 0) {
+            if (strlen($events[0]['umname'] ?? '') !== 0) {
                 $next_appoint_provider = $events[0]['ufname'] . ' ' . $events[0]['umname'] . ' ' .  $events[0]['ulname'];
             } else {
                 $next_appoint_provider = ($events[0]['ufname'] ?? '') . ' ' .  ($events[0]['ulname'] ?? '');
             }
 
-            if (strlen($next_appoint_time) != 0) { ?>
+            if (strlen($next_appoint_time) !== 0) { ?>
                                         <tr>
                                         <td class="title" ><?php echo xlt('Next Appointment Date') . ': ' . text($next_appoint_date) . ' ' . xlt('Time') . ' ' . text($next_appoint_time) . ' ' . xlt('Provider') . ' ' . text($next_appoint_provider); ?></td>
                                         </tr>

@@ -117,7 +117,8 @@ final readonly class AppointmentChange
     private static function refusal(?RescheduleAppointment $appointment, ChangeField $field): ?RescheduleResult
     {
         return match (true) {
-            $appointment === null => RescheduleResult::NotFound,
+            // Not one the calendar shows this user the details of: as if it weren't there.
+            $appointment === null, $appointment->detailsHidden => RescheduleResult::NotFound,
             !$appointment->isBlock && ($appointment->patientId <= 0 || $appointment->groupId > 0) => RescheduleResult::NotAPatientAppointment,
             $appointment->repeats => RescheduleResult::Repeating,
             $appointment->hasCopies => RescheduleResult::MultipleProviders,

@@ -48,8 +48,12 @@
 
 {% if notice == 'created' %}
     <div class="alert alert-success" role="status">{{ 'Task created.'|xlt }}</div>
+{% elseif notice == 'created-warned' %}
+    <div class="alert alert-warning" role="alert">{{ 'Task created. Something that is told about new tasks, such as an add-on module, failed; it is in the error log. Do not create the task again.'|xlt }}</div>
 {% elseif notice == 'saved' %}
     <div class="alert alert-success" role="status">{{ 'Saved.'|xlt }}</div>
+{% elseif notice == 'saved-warned' %}
+    <div class="alert alert-warning" role="alert">{{ 'Saved. Something that is told about task changes, such as an add-on module, failed; it is in the error log. The change does not need to be made again.'|xlt }}</div>
 {% elseif notice == 'conflict' %}
     <div class="alert alert-warning" role="alert">{{ 'Someone changed that task while you had it open. It is shown below as it is now; make your change again if it is still needed.'|xlt }}</div>
 {% elseif notice == 'not-allowed' %}
@@ -59,9 +63,10 @@
 {% elseif notice == 'invalid' %}
     <div class="alert alert-danger" role="alert">{{ 'The task could not be saved: check the description, patient, due date and who it is for.'|xlt }}</div>
 {% elseif notice == 'bulk' %}
-    <div class="alert alert-{{ bulkSkipped > 0 ? 'warning' : 'success' }}" role="status">
+    <div class="alert alert-{{ bulkSkipped > 0 or bulkWarned > 0 ? 'warning' : 'success' }}" role="{{ bulkWarned > 0 ? 'alert' : 'status' }}">
         {{ 'Changed: %s.'|xlt|format(bulkDone) }}
         {% if bulkSkipped > 0 %}{{ 'Left as they were: %s, because someone changed them meanwhile or the change does not fit them.'|xlt|format(bulkSkipped) }}{% endif %}
+        {% if bulkWarned > 0 %}{{ 'Of those changed, %s were saved but something that is told about task changes, such as an add-on module, failed; it is in the error log. The change does not need to be made again.'|xlt|format(bulkWarned) }}{% endif %}
     </div>
 {% endif %}
 

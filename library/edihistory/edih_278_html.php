@@ -399,13 +399,11 @@ function edih_278_transaction_html($obj278, $bht03)
                 $sar = explode($de, (string) $seg);
                 $elem02 = (isset($sar[2]) && $sar[2]) ? edih_format_date($sar[2]) : "";
                 if (isset($sar[3]) && $sar[3]) {
-                    if ($sar[3] == 'M') {
-                        $elem03 = "Male";
-                    } elseif ($sar[3] == 'F') {
-                        $elem03 = "Female";
-                    } else {
-                        $elem03 = "Unknown";
-                    }
+                    $elem03 = match ($sar[3]) {
+                        'M' => "Male",
+                        'F' => "Female",
+                        default => "Unknown",
+                    };
                 }
 
                 if ($loopid == '2010C') {
@@ -587,13 +585,11 @@ function edih_278_transaction_html($obj278, $bht03)
                 //
                 $elem03 = (isset($sar[3]) && $sar[3]) ? $cd27x->get_271_code('CR103', $sar[3]) : '';    // ambulance transit code
                 if (isset($sar[5])) {
-                    if ($sar[5] == 'DH') {
-                        $elem05 = "miles";
-                    } elseif ($sar[5] == 'DK') {
-                        $elem05 = "kilometers";
-                    } else {
-                        $elem05 = "";
-                    }
+                    $elem05 = match ($sar[5]) {
+                        'DH' => "miles",
+                        'DK' => "kilometers",
+                        default => "",
+                    };
                 } else {
                     $elem05 = "";
                 }

@@ -87,7 +87,7 @@ class Date_Calc
             $year = Date_Calc::dateNow("%Y");
         }
 
-        if (strlen((string) $year) != 4) {
+        if (strlen((string) $year) !== 4) {
             return false;
         }
 
@@ -95,7 +95,7 @@ class Date_Calc
             return false;
         }
 
-        return (($year % 4 == 0 && $year % 100 != 0) || $year % 400 == 0);
+        return (($year % 4 === 0 && $year % 100 !== 0) || $year % 400 === 0);
     }
 
     /**
@@ -774,7 +774,7 @@ class Date_Calc
 
     public static function defaultCentury($year): string
     {
-        if (strlen((string) $year) == 1) {
+        if (strlen((string) $year) === 1) {
             $year = "0$year";
         }
 
@@ -1406,7 +1406,7 @@ class Date_Calc
 
         for ($strpos = 0; $strpos < strlen((string) $format); $strpos++) {
             $char = substr((string) $format, $strpos, 1);
-            if ($char == "%") {
+            if ($char === "%") {
                 $nextchar = substr((string) $format, $strpos + 1, 1);
                 match ($nextchar) {
                     "a" => $output .= Date_Calc::getWeekdayAbbrname($day, $month, $year),

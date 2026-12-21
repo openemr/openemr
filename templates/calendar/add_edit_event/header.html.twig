@@ -1,8 +1,8 @@
 {# The appointment editor's header: its title, who last changed a saved appointment, and the
    switch between a patient, provider or group appointment.
 
-   Input: saved (bool: the appointment exists), informant (who last changed it, '' for none),
-   changedAt (when), kinds (list of {label, href, active}: the switch's choices)
+   Input: saved (bool: the appointment exists), informant (who last changed it, or its owner when
+   owned; '' for none), changedAt (when), owned (bool: the appointment is private or busy-only), kinds (list of {label, href, active}: the switch's choices)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -12,8 +12,9 @@
 <header class="appointment-header">
     <div>
         <h1 class="appointment-heading">{{ saved ? 'Edit Appointment'|xlt : 'New Appointment'|xlt }}</h1>
-        {% if informant != '' %}
-            <p class="appointment-informant">{{ 'Last update by'|xlt }} {{ informant|text }} {{ 'on'|xlt }} {{ changedAt|text }}</p>
+        {% set lastUpdate = include('calendar/add_edit_event/last_update_text.html.twig', {informant: informant, time: changedAt, owned: owned ?? false}, with_context = false)|trim %}
+        {% if lastUpdate is not empty %}
+            <p class="appointment-informant">{{ lastUpdate }}</p>
         {% endif %}
     </div>
     <ul class="nav nav-pills appointment-kind" aria-label="{{ 'Appointment for'|xla }}">

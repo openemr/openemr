@@ -241,7 +241,7 @@ function exportEncounter($pid, $encounter, $date): void
             }
 
             [$codetype, $code] = explode(':', $codestring);
-            if ($codetype == 'REF') {
+            if ($codetype === 'REF') {
                 // This is the expected case; a direct IPPF code is obsolete.
                 $rrow = sqlQuery("SELECT related_code FROM codes WHERE " .
                 "code_type = '16' AND code = ? AND active = 1 " .

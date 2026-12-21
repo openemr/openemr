@@ -67,6 +67,23 @@ class FollowupIntervalTest extends TestCase
         $this->assertFalse(FollowupInterval::isTooLong(new ParameterBag(['form_followup_interval' => ' ' . str_repeat('a', 64) . ' '])));
     }
 
+    public function testWhileTheSettingIsOffAPostedFollowUpIsNotSaved(): void
+    {
+        $posted = new ParameterBag(['form_action' => 'save', 'form_pid' => '5', 'form_followup_interval' => '4 wks']);
+
+        $this->assertSame('4 wks', FollowupInterval::posted(FollowupInterval::form($posted, true)));
+        // Off: as if the form had no field, so the stored follow-up is kept; the rest stays.
+        $off = FollowupInterval::form($posted, false);
+        $this->assertNull(FollowupInterval::posted($off));
+        $this->assertSame(5, FollowupInterval::postedPatientId($off));
+        $this->assertSame('4 wks', $posted->getString('form_followup_interval'));
+        // Nor is one too long refused while it is off: it isn't saved.
+        $this->assertFalse(FollowupInterval::isTooLong(FollowupInterval::form(
+            new ParameterBag(['form_followup_interval' => str_repeat('a', 65)]),
+            false
+        )));
+    }
+
     public function testThePostedPatientIsReadAsPcPidIsWritten(): void
     {
         $this->assertSame(5, FollowupInterval::postedPatientId(new ParameterBag(['form_pid' => '05'])));

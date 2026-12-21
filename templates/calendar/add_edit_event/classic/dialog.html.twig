@@ -20,7 +20,7 @@
      repeatsRegularly (bool), repeatsOnDays (bool), repeatFreq, repeatType, endDate,
        excludedDates, multipleValue, maxExcludedDates (int)
      commentsFields (comments_fields.html.twig's input)
-     askAll (bool), showFindAvailable (bool), informant, changedAt
+     askAll (bool), showFindAvailable (bool), informant, changedAt, owned (bool: private or busy-only)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -273,8 +273,6 @@
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' id='cancel' onclick="dlgclose()" value='{{ 'Cancel'|xla }}' />
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' name='form_duplicate' id='form_duplicate' value='{{ 'Create Duplicate'|xla }}' />
 </div>
-{% if informant %}
-<label><p class='text'>{{ 'Last update by'|xlt }} {{ informant|text }} {{ 'on'|xlt }} {{ changedAt|text }}</p></label>
-{% endif %}
+{{ include('calendar/add_edit_event/last_update.html.twig', {informant: informant, time: changedAt, owned: owned ?? false}, with_context = false) }}
 
 </form><!-- This ends our form. The rest is action items-->

@@ -554,7 +554,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                           </div>
 
                         <?php $display_HPI_view = (($HPI_VIEW ?? null) != 2) ? ("wide_textarea") : ("narrow_textarea");?>
-                        <?php $marker = ($display_HPI_view == "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
+                        <?php $marker = ($display_HPI_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                       </div>
                     </div>
                     <!-- end    HPI Left -->
@@ -833,7 +833,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                           <i class="closeButton fa fa-minus-circle" title="<?php echo xla('Minimize this panel'); ?>" id="BUTTON_TAB_PMH" name="BUTTON_TAB_PMH"></i>
 
                         <?php $display_PMH_view = (($PMH_VIEW ?? null) != 2) ? ("wide_textarea") : ("narrow_textarea");?>
-                        <?php $marker = ($display_PMH_view == "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
+                        <?php $marker = ($display_PMH_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                         <div id="PMSFH_sections" name="PMSFH_sections">
                           <div id="Enter_PMH" name="Enter_PMH" class="PMH_class">
                               <iframe id="iframe" name="iframe"
@@ -2197,7 +2197,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                           </div>
 
                             <?php $display_EXT_view = (($EXT_VIEW ?? null) == 1) ? ("wide_textarea") : ("narrow_textarea");?>
-                            <?php $marker = ($display_EXT_view == "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
+                            <?php $marker = ($display_EXT_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                           <div id="EXT_text_list" name="EXT_text_list" class="borderShadow  <?php echo attr($display_EXT_view); ?>">
                               <span class="top_right far <?php echo attr($marker); ?>" name="EXT_text_view" id="EXT_text_view"></span>
                               <table cellspacing="0" cellpadding="0">
@@ -2467,7 +2467,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                       </div>
 
                         <?php $display_ANTSEG_view = (($ANTSEG_VIEW ?? null) == '1') ? ("wide_textarea") : ("narrow_textarea");?>
-                        <?php $marker = ($display_ANTSEG_view == "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
+                        <?php $marker = ($display_ANTSEG_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                       <div id="ANTSEG_text_list" name="ANTSEG_text_list" class="borderShadow <?php echo attr($display_ANTSEG_view); ?>" >
                               <span class="top_right far <?php echo attr($marker); ?>" name="ANTSEG_text_view" id="ANTSEG_text_view"></span>
                               <table cellspacing="0" cellpadding="0">
@@ -2688,7 +2688,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                         </div>
 
                         <?php $display_RETINA_view = (($RETINA_VIEW ?? null) == 1) ? ("wide_textarea") : ("narrow_textarea");?>
-                        <?php $marker = ($display_RETINA_view == "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
+                        <?php $marker = ($display_RETINA_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                       <div>
                         <div id="RETINA_text_list" name="RETINA_text_list" class="borderShadow  <?php echo attr($display_RETINA_view); ?>">
                               <span class="top_right far <?php echo attr($marker); ?>" name="RETINA_text_view" id="RETINA_text_view"></span>

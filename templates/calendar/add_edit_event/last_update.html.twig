@@ -1,0 +1,15 @@
+{# The appointment editor's last-update line. A private or busy-only appointment keeps its owner
+   (pc_informant) through others' saves, so its time is not shown as the owner's update.
+
+   Input: informant (string, the owner's or last editor's name, blank when none), time (pc_time,
+   '' for a new appointment), owned (bool: the appointment is private or busy-only)
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+{% set line = include('calendar/add_edit_event/last_update_text.html.twig', {informant: informant, time: time, owned: owned}, with_context = false)|trim %}
+{% if line is not empty %}
+<label><p class='text'>{{ line }}</p></label>
+{% endif %}

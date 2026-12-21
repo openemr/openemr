@@ -34,7 +34,7 @@ final class CalendarHoverDetailsTest extends TestCase
                 if (str_contains($sql, 'list_options')) {
                     return [
                         ['pc_eid' => '60', 'title' => 'Room 2', 'pc_followup_interval' => null],
-                        ['pc_eid' => '62', 'title' => null, 'pc_followup_interval' => '4 wks'],
+                        ['pc_eid' => '62', 'pc_pid' => '12', 'title' => null, 'pc_followup_interval' => '4 wks'],
                     ];
                 }
                 return [['pid' => '12', 'phone_cell' => ' 555-0101 ', 'phone_home' => null]];
@@ -65,6 +65,37 @@ final class CalendarHoverDetailsTest extends TestCase
                 ['eid' => '62', 'pid' => '12', 'hover_followup' => '4 wks', 'hover_phone_cell' => '555-0101', 'hover_phone_home' => ''],
             ],
         ], $result);
+    }
+
+    public function testAFollowUpSavedForAnotherPatientSharingOrAuthorSinceIsNotShown(): void
+    {
+        $details = new CalendarHoverDetails(
+            static fn(string $sql, array $binds): array => str_contains($sql, 'list_options') ? [
+                ['pc_eid' => '70', 'pc_pid' => '12', 'pc_sharing' => 1, 'pc_informant' => '3', 'title' => 'Room 2', 'pc_followup_interval' => '4 wks'],
+                ['pc_eid' => '71', 'pc_pid' => '13', 'pc_sharing' => 1, 'pc_informant' => '3', 'title' => null, 'pc_followup_interval' => '6 wks'],
+                ['pc_eid' => '72', 'pc_pid' => '12', 'pc_sharing' => 0, 'pc_informant' => '3', 'title' => null, 'pc_followup_interval' => '8 wks'],
+                ['pc_eid' => '73', 'pc_pid' => '12', 'pc_sharing' => 0, 'pc_informant' => '4', 'title' => null, 'pc_followup_interval' => '9 wks'],
+            ] : [],
+            static fn(string $title): string => $title,
+            withPatientDetails: false,
+        );
+
+        $result = $details->attach(['2026-03-09' => [
+            ['eid' => '70', 'pid' => '12', 'sharing' => '1', 'uname' => '3'],
+            // Given to patient 13 after the calendar read it for patient 12.
+            ['eid' => '71', 'pid' => '12', 'sharing' => '1', 'uname' => '3'],
+            // Made private after the calendar read it as public.
+            ['eid' => '72', 'pid' => '12', 'sharing' => '1', 'uname' => '3'],
+            // A private one saved by someone else after the calendar let its author see it.
+            ['eid' => '73', 'pid' => '12', 'sharing' => '0', 'uname' => '3'],
+        ]]);
+
+        $this->assertSame([
+            ['eid' => '70', 'pid' => '12', 'sharing' => '1', 'uname' => '3', 'hover_room' => 'Room 2', 'hover_followup' => '4 wks'],
+            ['eid' => '71', 'pid' => '12', 'sharing' => '1', 'uname' => '3'],
+            ['eid' => '72', 'pid' => '12', 'sharing' => '1', 'uname' => '3'],
+            ['eid' => '73', 'pid' => '12', 'sharing' => '0', 'uname' => '3'],
+        ], $result['2026-03-09']);
     }
 
     public function testWithoutDemographicsAccessNoPhonesAndNoBirthDateAgeOrAddress(): void

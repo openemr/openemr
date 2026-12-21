@@ -373,13 +373,13 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                                 } elseif ($row['msg_reply'] == "FAILED") {
                                     $appointment[$msg_type]['stage'] = "FAILED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type] = $msgTypeIcons['FAILED']['html'];
-                                } elseif (($row['msg_reply'] == "CONFIRMED") || ($apptStage == "CONFIRMED")) {
+                                } elseif (($row['msg_reply'] == "CONFIRMED") || ($apptStage === "CONFIRMED")) {
                                     $appointment[$msg_type]['stage'] = "CONFIRMED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type]  = $msgTypeIcons['CONFIRMED']['html'];
-                                } elseif (($row['msg_reply'] == "READ") || ($apptStage == "READ")) {
+                                } elseif (($row['msg_reply'] == "READ") || ($apptStage === "READ")) {
                                     $appointment[$msg_type]['stage'] = "READ"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type] = $msgTypeIcons['READ']['html'];
-                                } elseif (($row['msg_reply'] == "SENT") || ($apptStage == "SENT")) {
+                                } elseif (($row['msg_reply'] == "SENT") || ($apptStage === "SENT")) {
                                     $appointment[$msg_type]['stage'] = "SENT"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type] = $msgTypeIcons['SENT']['html'];
                                 } elseif (($row['msg_reply'] == "To Send") || (empty($appointment['stage']))) {
@@ -438,7 +438,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         $bgcolor = $colorevents['color'];
                         $statalert = $colorevents['time_alert'];
                         // process the time to allow items with a check out status to be displayed
-                        if (is_checkout($status) && ((OEGlobalsBag::getInstance()->getInt('checkout_roll_off') > 0) && strlen($form_apptstatus) != 1)) {
+                        if (is_checkout($status) && ((OEGlobalsBag::getInstance()->getInt('checkout_roll_off') > 0) && strlen($form_apptstatus) !== 1)) {
                             $to_time = strtotime((string) $newend);
                             $from_time = strtotime($datetime);
                             $display_check_out = round(abs($from_time - $to_time) / 60, 0);

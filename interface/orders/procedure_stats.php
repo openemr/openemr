@@ -190,7 +190,7 @@ function loadColumnData(string $key, array $row): void
     }
 
   // Increment the correct sex category.
-    if (strcasecmp((string) $row['sex'], 'Male') == 0) {
+    if (strcasecmp((string) $row['sex'], 'Male') === 0) {
         ++$areport[$key]['.men'];
     } else {
         ++$areport[$key]['.wom'];

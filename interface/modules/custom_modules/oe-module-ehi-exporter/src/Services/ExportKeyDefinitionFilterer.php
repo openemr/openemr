@@ -186,7 +186,7 @@ class ExportKeyDefinitionFilterer
     public function filterMultipleKeys(ExportKeyDefinition $key): array
     {
         $keys = [];
-        if ($key->localTable == 'lists') {
+        if ($key->localTable === 'lists') {
             $this->issueTypes ??= QueryUtils::fetchTableColumn("select type from issue_types", 'type');
 
             if (!empty($this->issueTypes)) {

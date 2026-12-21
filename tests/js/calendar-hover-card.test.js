@@ -1650,6 +1650,90 @@ describe('After the calendar redraws', () => {
         expect(calls.changes[1].expect).toBe('<b>gate</b> & dog');
     });
 
+    test('an editor open during a redraw saves for the patient it showed, not the one redrawn', async () => {
+        let redraw = null;
+        const { card, calls } = setUpEditing({}, {
+            changed: () => new Promise((resolve) => { redraw = resolve; }).then(() => {
+                const fresh = document.createElement('div');
+                fresh.className = 'event';
+                fresh.id = 'appt-new';
+                // Someone else gave the appointment to another patient meanwhile.
+                const data = Object.assign({}, PATIENT, { pid: 99 });
+                fresh.setAttribute('data-hover', JSON.stringify(data));
+                document.getElementById('appt').replaceWith(fresh);
+            })
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        line(card, 'comment').click();
+
+        redraw();
+        await settle();
+        card.querySelector('.pc-hover-inline-input').value = 'new note';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes[1].pid).toBe(PATIENT.pid);
+    });
+
+    test('a save that lands after a redraw gave the box another patient does not show its value there', async () => {
+        let redraw = null;
+        let answer = null;
+        const { card, calls } = setUpEditing({}, {
+            change: (line) => {
+                calls.changes.push(line);
+                // The provider saves at once; the comment's answer comes after the redraw.
+                return line.field === 'comment' ? new Promise((resolve) => { answer = resolve; }) : Promise.resolve({ saved: true });
+            },
+            changed: () => redraw ? undefined : new Promise((resolve) => { redraw = resolve; }).then(() => {
+                const fresh = document.createElement('div');
+                fresh.className = 'event';
+                fresh.id = 'appt-new';
+                // Someone else gave the appointment to another patient meanwhile.
+                const data = Object.assign({}, PATIENT, { pid: 99 });
+                fresh.setAttribute('data-hover', JSON.stringify(data));
+                document.getElementById('appt').replaceWith(fresh);
+            })
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        line(card, 'comment').click();
+        card.querySelector('.pc-hover-inline-input').value = 'new note';
+        button(card, 'inline-save').click();
+        await settle();
+
+        redraw();
+        await settle();
+        answer({ saved: true });
+        await settle();
+        expect(calls.changes[1].pid).toBe(PATIENT.pid);
+        expect(card.textContent).not.toContain('new note');
+    });
+
+    test('keys an input method is composing with stay in the follow-up box', () => {
+        const { api, card } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        const menu = card.querySelector('.pc-hover-combo-menu');
+        for (const key of ['ArrowDown', 'Escape', 'Enter']) {
+            const event = new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true, isComposing: true });
+            editor.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(false);
+        }
+        expect(menu.hidden).toBe(true);
+        expect(card.hidden).toBe(false);
+        expect(card.querySelector('.pc-hover-inline-input')).toBe(editor);
+    });
+
     test('a box opened from the keyboard goes back to the redrawn appointment on Escape', async () => {
         const { api, card } = setUp({
             change: () => Promise.resolve({ saved: true }),

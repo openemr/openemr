@@ -187,7 +187,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         // Dates are compared as ranges on the bare columns, so an index on the column can serve a short period:
         // DATE(column) makes the database read every row (MySQL, and MariaDB before 11.1). payments.dtime has no
         // index, so its range still reads every payment. pc_eventDate is already a date.
-        if ($dateSet != 1 && $facilitySet != 1) {
+        if ($dateSet !== 1 && $facilitySet !== 1) {
             $whereNewPatientConditions .= ' AND `OPE`.`pc_eventDate` = ? ';
             $sqlBindArrayNewPatient[] = date("Y-m-d");
             $whereTotalVisitConditions .= ' AND `fc`.`date` >= ? AND `fc`.`date` < DATE_ADD(?, INTERVAL 1 DAY) ';

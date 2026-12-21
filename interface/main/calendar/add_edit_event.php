@@ -39,6 +39,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
 use OpenEMR\Appointment\AppointmentProviders;
+use OpenEMR\Appointment\AppointmentSharing;
 use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Appointment\RepeatStyle;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
@@ -167,7 +168,23 @@ function InsertEventFull()
 {
     global $new_multiple_value,$provider,$event_date,$duration,$recurrspec,$starttime,$endtime,$locationspec;
     // Set after the posted keys, so none of them can stand in for it; a Duplicate without the field keeps its source's.
-    $followup = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
+    // A duplicate is inserted shared as its source, for the same people, so it keeps the
+    // source's follow-up; its sharing, its follow-up and whether the user may set one all
+    // come from one read of it. A new appointment (no source) is public and the user's.
+    $source = CurrentRequest::get()->query->getInt('eid');
+    $sourceRow = $source > 0 ? FollowupInterval::stored($source) : null;
+    if ($source > 0 && $sourceRow === null) {
+        (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The appointment to duplicate no longer exists.')])))->send();
+        exit();
+    }
+    $userId = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
+    $followupForm = FollowupInterval::form(CurrentRequest::get()->request, FollowupInterval::shownForRow(
+        OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+        $sourceRow,
+        is_scalar($userId) ? (string) $userId : ''
+    ));
+    $copy = $sourceRow === null ? ['sharing' => AppointmentSharing::PUBLIC, 'informant' => null] : AppointmentSharing::copyFrom($sourceRow);
+    $followup = FollowupInterval::keptFrom($followupForm, $sourceRow, true);
     // =======================================
     // multi providers case
     // =======================================
@@ -190,7 +207,8 @@ function InsertEventFull()
             $args['endtime'] = $endtime;
             $args['locationspec'] = $locationspec;
             $args['followup_interval'] = $followup;
-            $pc_eid_temp = InsertEvent($args);
+            $args['sharing'] = $copy['sharing']; // whatever was posted
+            $pc_eid_temp = InsertEvent($args, 'general', $copy['informant']);
             if ($pc_eid == null) {
                 $pc_eid = $pc_eid_temp;
             }
@@ -214,7 +232,8 @@ function InsertEventFull()
     $args['endtime'] = $endtime;
     $args['locationspec'] = $locationspec;
     $args['followup_interval'] = $followup;
-    return InsertEvent($args);
+    $args['sharing'] = $copy['sharing']; // whatever was posted
+    return InsertEvent($args, 'general', $copy['informant']);
 }
 
 function DOBandEncounter($pc_eid): void
@@ -302,6 +321,22 @@ function setEventDate($start_date, $recurrence)
     return $new_date;
 }
 
+// A follow-up longer than the field allows is refused before anything is saved
+// (the facility fix-up below included), not cut.
+// While Show Appointment Follow-up is off, or for an appointment the user can't see the details of,
+// the form has no follow-up, so saves keep the stored one.
+// Whether this appointment shows the follow-up field, and so takes a posted one (FollowupInterval::shownFor()).
+$followupShown = FollowupInterval::shownFor(
+    OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+    CurrentRequest::get()->query->getInt('eid'),
+    is_scalar($session->get('authUserID')) ? (string) $session->get('authUserID') : ''
+);
+$followupForm = FollowupInterval::form(CurrentRequest::get()->request, $followupShown);
+if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong($followupForm)) {
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
+    exit();
+}
+
 // EVENTS TO FACILITIES (lemonsoftware)
 // (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
@@ -343,11 +378,6 @@ if ($eid) {
 
 // EOS E2F
 //=============================================================================================================================
-// A follow-up longer than the field allows is refused before anything is saved, not cut.
-if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong(CurrentRequest::get()->request)) {
-    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
-    exit();
-}
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_POST['form_action'] == "save")) {
     // Compute start and end time strings to be saved.
     if ($_POST['form_allday']) {
@@ -442,7 +472,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         ];
 
         //
-        if ($my_recurrtype == 2) { // Added by epsdky 2016 (details in commit)
+        if ($my_recurrtype === 2) { // Added by epsdky 2016 (details in commit)
             if ($_POST['old_repeats'] == 2) {
                 if ($_POST['rt2_flag2']) {
                     $recurrspec['rt2_pf_flag'] = "1";
@@ -479,7 +509,11 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
      * =====================================================*/
     if ($eid) {
         // what is multiple key around this $eid?
-        $row = sqlQuery("SELECT pc_multiple FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
+        // and pc_sharing: the rows that replace part of it (Current, Future, an added provider) keep it
+        $row = sqlQuery("SELECT pc_multiple, pc_sharing, pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
+        // and its author when private or busy-only, who alone sees its details: a save by someone
+        // else doesn't hand those (the follow-up included) to them, as a hover move doesn't
+        $keptAuthor = is_array($row) ? AppointmentSharing::copyFrom($row)['informant'] : null;
 
         // ====================================
         // multiple providers
@@ -494,7 +528,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
             // get the new list of providers from the submitted form
             $providers_new = $_POST['form_provider'];
             // read before the series rows change; the Provider tab has no interval field
-            $keptFollowup = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
+            $keptFollowup = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'), true);
 
             // ===== Only current event of repeating series =====
             if ($_POST['recurr_affect'] == 'current') {
@@ -542,7 +576,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['endtime'] = $endtime;
                     $args['locationspec'] = $locationspec;
                     $args['followup_interval'] = $keptFollowup;
-                    InsertEvent($args);
+                    $args['sharing'] = $row['pc_sharing'];
+                    InsertEvent($args, 'general', $keptAuthor);
                 }
             } elseif ($_POST['recurr_affect'] == 'future') { // ===== Future Recurring events of a repeating series =====
                 // update all existing event records to
@@ -550,7 +585,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $selected_date = date("Y-m-d", (strtotime((string) $_POST['selected_date']) - 24 * 60 * 60));
                 foreach ($providers_current as $provider) {
                     // In case of a change in the middle of the event
-                    if (strcmp((string) $_POST['event_start_date'], (string) $_POST['selected_date']) != 0) {
+                    if (strcmp((string) $_POST['event_start_date'], (string) $_POST['selected_date']) !== 0) {
                         // mod original event recur specs to end on this date
                         QueryUtils::sqlStatementThrowException(
                             "UPDATE openemr_postcalendar_events SET pc_enddate = ? WHERE pc_aid = ? AND pc_multiple = ?",
@@ -583,7 +618,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['endtime'] = $endtime;
                     $args['locationspec'] = $locationspec;
                     $args['followup_interval'] = $keptFollowup;
-                    InsertEvent($args);
+                    $args['sharing'] = $row['pc_sharing'];
+                    InsertEvent($args, 'general', $keptAuthor);
                 }
             } else {
                 /* =================================================================== */
@@ -608,7 +644,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 // oct-08 JRM
                 if ($_POST['form_date'] == $_POST['selected_date']) {
                     // user has NOT changed the start date of the event (and not recurrtype 3)
-                    if ($my_recurrtype != 3) {
+                    if ($my_recurrtype !== 3) {
                         $event_date = $_POST['event_start_date'];
                     }
                 }
@@ -629,7 +665,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         $args['endtime'] = $endtime;
                         $args['locationspec'] = $locationspec;
                         $args['followup_interval'] = $keptFollowup;
-                        $new_eid = InsertEvent($args);
+                        $args['sharing'] = $row['pc_sharing'];
+                        $new_eid = InsertEvent($args, 'general', $keptAuthor);
                     }
                 }
 
@@ -644,14 +681,14 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 foreach ($_POST['form_provider'] as $provider) {
                     QueryUtils::sqlStatementThrowException(
                         "UPDATE openemr_postcalendar_events SET
-                        pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
+                        pc_followup_interval = NULLIF(COALESCE(IF(pc_sharing <=> ?, ?, NULL), IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
                         pc_catid = ?,
                         pc_pid = ?,
                         pc_title = ?,
                         pc_time = NOW(),
                         pc_hometext = ?,
                         pc_room = ?,
-                        pc_informant = ?,
+                        pc_informant = IF(pc_sharing IN (1, 3), ?, pc_informant),
                         pc_eventDate = ?,
                         pc_endDate = ?,
                         pc_duration = ?,
@@ -667,9 +704,11 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         WHERE pc_aid = ? AND pc_multiple = ?",
                         [
                             // Before pc_pid changes: assignments run in order. Without the field,
-                            // the row's own follow-up stays while the patient does.
-                            FollowupInterval::posted(CurrentRequest::get()->request),
-                            FollowupInterval::postedPatientId(CurrentRequest::get()->request),
+                            // the row's own follow-up stays while the patient does. A provider's row
+                            // shared otherwise than the one edited (other readers) keeps its own too.
+                            $row['pc_sharing'],
+                            FollowupInterval::posted($followupForm),
+                            FollowupInterval::postedPatientId($followupForm),
                             $_POST['form_category'],
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
@@ -736,8 +775,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
-                $args['followup_interval'] = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
-                InsertEvent($args);
+                $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'), true);
+                $args['sharing'] = $row['pc_sharing'];
+                InsertEvent($args, 'general', $keptAuthor);
             } elseif ($_POST['recurr_affect'] == 'future') {
                 // mod original event to stop recurring on this date-1
                 $selected_date = date("Ymd", (strtotime((string) $_POST['selected_date']) - 24 * 60 * 60));
@@ -755,15 +795,16 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
-                $args['followup_interval'] = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
-                InsertEvent($args);
+                $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'), true);
+                $args['sharing'] = $row['pc_sharing'];
+                InsertEvent($args, 'general', $keptAuthor);
             } else {
         // perform a check to see if user changed event date
         // this is important when editing an existing recurring event
         // oct-08 JRM
                 if ($_POST['form_date'] == $_POST['selected_date']) {
                     // user has NOT changed the start date of the event (and not recurrtype 3)
-                    if ($my_recurrtype != 3) {
+                    if ($my_recurrtype !== 3) {
                         $event_date = $_POST['event_start_date'];
                     }
                 }
@@ -780,7 +821,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     pc_time = NOW(),
                     pc_hometext = ?,
                     pc_room = ?,
-                    pc_informant = ?,
+                    pc_informant = IF(pc_sharing IN (1, 3), ?, pc_informant),
                     pc_eventDate = ?,
                     pc_endDate = ?,
                     pc_duration = ?,
@@ -797,8 +838,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     [
                         // Before pc_pid changes: assignments run in order. Without the field, the
                         // row's own follow-up stays while the patient does.
-                        FollowupInterval::posted(CurrentRequest::get()->request),
-                        FollowupInterval::postedPatientId(CurrentRequest::get()->request),
+                        FollowupInterval::posted($followupForm),
+                        FollowupInterval::postedPatientId($followupForm),
                         $_POST['form_category'],
                         $prov,
                         \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
@@ -1303,6 +1344,7 @@ $detailsFields = [
     'saved' => $eid !== 0,
     'informant' => trim($informant),
     'changedAt' => $row['pc_time'] ?? '',
+    'owned' => !AppointmentSharing::isShared($row['pc_sharing'] ?? null),
     'kinds' => $appointmentKinds,
     ]);
     ?>
@@ -1379,7 +1421,10 @@ $detailsFields = [
     ]);
     echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
     'comments' => $hometext,
-    'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+    // Left off (and not taken on save) for a private or busy-only appointment the user can't see the details of.
+    // Decided on the row shown, so a save in between can't show a newer one the user may not see.
+    'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval')
+        && (!$eid || AppointmentSharing::seenBy($row['pc_sharing'] ?? null, $row['pc_informant'] ?? null, is_scalar($session->get('authUserID')) ? (string) $session->get('authUserID') : '')),
     'followupInterval' => $row['pc_followup_interval'] ?? null,
     'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
     'followupChoices' => FollowupInterval::choices(),
@@ -1443,6 +1488,7 @@ $detailsFields = [
         'askAll' => OEGlobalsBag::getInstance()->getBoolean('submit_changes_for_all_appts_at_once'),
         'informant' => $informant,
         'changedAt' => $row['pc_time'] ?? '',
+        'owned' => !AppointmentSharing::isShared($row['pc_sharing'] ?? null),
     ])))->sendContent();
 endif; ?>
 

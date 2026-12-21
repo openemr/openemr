@@ -922,7 +922,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
             }
 
             $lckey = strtolower((string) $key);
-            if ($lckey == 'co-pay' || $lckey == 'claim') {
+            if ($lckey === 'co-pay' || $lckey === 'claim') {
                 continue;
             }
 
@@ -963,14 +963,14 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
 
         // Look up insurance policy number if we need it.
         if ($form_cb_policy) {
-            $instype = ($insposition == 2) ? 'secondary' : (($insposition == 3) ? 'tertiary' : 'primary');
+            $instype = ($insposition === 2) ? 'secondary' : (($insposition === 3) ? 'tertiary' : 'primary');
             $insrow = sqlQuery("SELECT policy_number FROM insurance_data WHERE " .
             "pid = ? AND type = ? AND (date <= ? OR date IS NULL) " .
             "ORDER BY date DESC LIMIT 1", [$patient_id, $instype, $svcdate]);
             $row['policy'] = $insrow['policy_number'] ?? '';
         }
         if ($form_cb_group_number) {
-            $instype = ($insposition == 2) ? 'secondary' : (($insposition == 3) ? 'tertiary' : 'primary');
+            $instype = ($insposition === 2) ? 'secondary' : (($insposition === 3) ? 'tertiary' : 'primary');
             $insrow = sqlQuery("SELECT group_number FROM insurance_data WHERE " .
             "pid = ? AND type = ? AND (date <= ? OR date IS NULL) " .
             "ORDER BY date DESC LIMIT 1", [$patient_id, $instype, $svcdate]);

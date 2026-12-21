@@ -242,7 +242,7 @@ function load_taxes($patient_id, $encounter): void
     // What's in play here are columns for Qty, Price, the optionals, and Total.
     $rcpt_num_method_columns = 1;
     $rcpt_num_ref_columns = 1;
-    if ($num_optional_columns == 1) {
+    if ($num_optional_columns === 1) {
         $rcpt_num_method_columns = 2;
     } elseif ($num_optional_columns > 1) {
         $rcpt_num_method_columns = 3;
@@ -2740,16 +2740,16 @@ if (!$current_irnumber) {
 foreach ($aCellHTML as $ix => $html) {
     echo "    var html = \"$html\";\n";
     echo "    cell = row.insertCell(row.cells.length);\n";
-    if ($ix == 0) {
+    if ($ix === 0) {
         echo "    cell.colSpan = $form_num_type_columns;\n";
     }
-    if ($ix == 1) {
+    if ($ix === 1) {
         echo "    cell.colSpan = $form_num_method_columns;\n";
     }
-    if ($ix == 2) {
+    if ($ix === 2) {
         echo "    cell.colSpan = $form_num_ref_columns;\n";
     }
-    if ($ix == 3) {
+    if ($ix === 3) {
         echo "    cell.colSpan = $form_num_amount_columns;\n";
     }
     echo "    cell.innerHTML = html.replace(/%d/, paylino);\n";
