@@ -52,12 +52,14 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
 
     /**
      * For each X12 partner, track edi counts
+     *
      * @var array
      */
     protected $edi_counts = [];
 
     /**
      * For each X12 partner, track patient segment counts
+     *
      * @var array
      */
     protected $pat_segment_counts = [];
@@ -88,12 +90,12 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      *
      * We also set up a BillingClaimBatch for each x-12 partner in case
      * we have any claims to write to them in this group of claims.
-     *
-     * @param array{claims: array<BillingClaim>, ...} $context
      */
     public function setup(array $context)
     {
-        $this->preparePresentation($context['claims']);
+        /** @var array<BillingClaim> $claims */
+        $claims = $context['claims'];
+        $this->preparePresentation($claims);
         // We have to prepare our batches here
         // Get all of our x-12 partners and make sure we have
         // directories to write to for them

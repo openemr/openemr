@@ -497,11 +497,12 @@ final class X125010837PTest extends TestCase
 
     public function testSubscriberTextFollowsTheRenderedPolicyAndOriginalValue(): void
     {
-        $policy = (int) QueryUtils::fetchSingleValue(
+        $policy = QueryUtils::fetchSingleValue(
             "SELECT id FROM insurance_data WHERE pid = ? AND type = 'secondary'", 'id', [self::PID]
         );
         $presentation = new ProfessionalClaimRenderEvent((string) self::PID, (string) self::ENC, null);
-        $presentation->setSubscriberText($policy, 'subscriber_employer', '', 'SECOND GROUP');
+        self::assertIsNumeric($policy);
+        $presentation->setSubscriberText((int) $policy, 'subscriber_employer', '', 'SECOND GROUP');
         [$segments] = $this->generate(presentation: $presentation);
         self::assertSame('SECOND GROUP', $this->elements($segments, 'SBR')[1][4]);
         self::assertNotSame('SECOND GROUP', $this->elements($segments, 'SBR')[0][4]);
@@ -526,6 +527,7 @@ final class X125010837PTest extends TestCase
             [self::PID]
         );
         $presentation = new ProfessionalClaimRenderEvent((string) self::PID, (string) self::ENC, null);
+        self::assertIsNumeric($policyId);
         $presentation->setSubscriberText((int) $policyId, 'subscriber_fname', 'JANE', 'JANET');
         $presentation->requestCliaNumber();
         $presentation->setPatientText('fname', 'OUTGOING');
