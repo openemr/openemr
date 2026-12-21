@@ -823,8 +823,15 @@ class AuthUtils
                 $updateParams[] = $userInfo['password_history3'];
             }
 
-            $updateSQL .= " WHERE `id` = ?";
+            // Write only over the row the checks above read. A password or
+            // requirement changed since then, by an administrator's reset
+            // or by another change, makes this write match nothing, so a
+            // stale update can't replace a newer password or clear a newer
+            // requirement.
+            $updateSQL .= " WHERE `id` = ? AND `password` = ? AND `force_new_password` = ?";
             $updateParams[] = $targetUser;
+            $updateParams[] = $userInfo['password'];
+            $updateParams[] = ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null) ? 1 : 0;
 
             // Password write + OAuth2 token revocations must succeed or
             // fail together. Without the transaction, a UUID lookup or
@@ -866,6 +873,12 @@ class AuthUtils
                     // calls exit(1) on failure never returns, which
                     // would leave the transaction dangling.
                     QueryUtils::sqlStatementThrowException($updateSQL, $updateParams, noLog: true);
+                    if (QueryUtils::affectedRows() !== 1) {
+                        throw new \RuntimeException(
+                            'The password of user id=' . $targetUserId
+                                . ' changed while this update was checked. Password update rolled back.'
+                        );
+                    }
                     $userUuidRow = QueryUtils::querySingleRow(
                         "SELECT `uuid` FROM `users` WHERE `id` = ?",
                         [$targetUserId]

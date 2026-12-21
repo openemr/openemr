@@ -357,7 +357,11 @@ if (!$iter["authorized"]) {
     echo " disabled";
 } ?> /></span>
 <?php
-$accountFlags = EditUserAccountFlags::forUser(CurrentRequest::get()->query->getInt('id'));
+$editorUserId = $session->get('authUserID');
+$accountFlags = EditUserAccountFlags::forUser(
+    CurrentRequest::get()->query->getInt('id'),
+    is_numeric($editorUserId) ? (int) $editorUserId : 0
+);
 echo ServiceContainer::getTwig()->render('super/user/account_flags.html.twig', $accountFlags);
 ?>
 </TD>

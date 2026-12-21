@@ -40,15 +40,18 @@ final class ForcedPasswordChange
      * Save the Edit User checkbox. $shown is the value the form loaded with
      * ('' when the form had no checkbox) and $posted the checkbox as
      * submitted. Only a change the administrator made is written, so saving
-     * an older form for another edit leaves a newer setting alone.
+     * an older form for another edit leaves a newer setting alone. A ticked
+     * box saved with a password reset is always written, because the reset
+     * password must carry the requirement even if the user met an earlier
+     * one after the form loaded.
      */
-    public static function saveFromEditUser(int $userId, string $shown, string $posted): void
+    public static function saveFromEditUser(int $userId, string $shown, string $posted, bool $withReset): void
     {
         if ($shown === '') {
             return;
         }
         $required = $posted === '1';
-        if ($required !== ($shown === '1')) {
+        if (($withReset && $required) || $required !== ($shown === '1')) {
             self::setRequired($userId, $required);
         }
     }

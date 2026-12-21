@@ -24,7 +24,7 @@ final class EditUserAccountFlags
     /**
      * @return array{portalUser: bool, active: bool, showForcePasswordChange: bool, forcePasswordChange: bool}
      */
-    public static function forUser(int $userId): array
+    public static function forUser(int $userId, int $editorUserId): array
     {
         $row = QueryUtils::querySingleRow(
             'SELECT `portal_user`, `active`, `username` FROM `users` WHERE `id` = ?',
@@ -35,7 +35,10 @@ final class EditUserAccountFlags
         }
         $username = $row['username'] ?? null;
         // LDAP users keep their password in the directory, so an administrator cannot require a new one here.
-        $showForcePasswordChange = is_string($username) && !AuthUtils::useActiveDirectory($username);
+        // An administrator editing their own account doesn't get the checkbox either: a reset there is their
+        // own password change, which meets the requirement as it is saved.
+        $showForcePasswordChange = $userId !== $editorUserId
+            && is_string($username) && !AuthUtils::useActiveDirectory($username);
         return [
             'portalUser' => self::isSet($row['portal_user'] ?? null),
             'active' => self::isSet($row['active'] ?? null),
