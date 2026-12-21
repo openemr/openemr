@@ -27,6 +27,33 @@ export function openTasksTab(path, webroot, win) {
     const url = webroot + path;
     if (!openInTab(url, TASKS_TAB, win)) {
         win.location.href = url;
+        return;
+    }
+    // A Tasks tab already on this page is brought forward as it is, so a New task link opens the
+    // form there too, even after the user closed it.
+    if (/[?&]new=1(?:&|$)/.test(path)) {
+        showNewTaskForm(win);
+    }
+}
+
+/**
+ * Opens the new task form in the Tasks tab, when that tab is showing the task list.
+ *
+ * @param {Window} win the dashboard's window
+ */
+export function showNewTaskForm(win) {
+    try {
+        const frame = win.top && win.top.frames ? win.top.frames[TASKS_TAB] : undefined;
+        const form = frame && frame.document ? frame.document.getElementById('task-new') : null;
+        if (form && typeof frame.jQuery === 'function') {
+            frame.jQuery(form).collapse('show');
+        }
+    } catch (e) {
+        // A tab still loading another origin's page can't be reached; the page it loads opens the form.
+        if (e instanceof TypeError || (e && e.name === 'SecurityError')) {
+            return;
+        }
+        throw e;
     }
 }
 

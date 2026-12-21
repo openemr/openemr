@@ -69,6 +69,20 @@ export function showsPage(top, name, url, win) {
 }
 
 /**
+ * Whether a click is a plain one the page may take over: the main button, no Ctrl, Cmd, Shift or
+ * Alt, and not already handled. A modified or middle click is left to the browser, which opens the
+ * link in a new browser tab or window as the user asked.
+ *
+ * @param {MouseEvent} event the click
+ * @returns {boolean}
+ */
+export function isPlainClick(event) {
+    return !event.defaultPrevented
+        && (event.button === undefined || event.button === 0)
+        && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+}
+
+/**
  * Makes links marked data-task-tab="<tab name>" inside root open in that tab.
  *
  * @param {Element} root what holds the links, now and after it is redrawn
@@ -76,6 +90,9 @@ export function showsPage(top, name, url, win) {
  */
 export function wireTabLinks(root, win) {
     root.addEventListener('click', (event) => {
+        if (!isPlainClick(event)) {
+            return;
+        }
         const target = event.target;
         const link = target && typeof target.closest === 'function' ? target.closest('a[data-task-tab]') : null;
         if (link && openInTab(link.href, link.dataset.taskTab, win)) {

@@ -884,6 +884,23 @@ describe('links to other pages', () => {
         expect(activateTabByName).toHaveBeenCalledWith('por', true);
     });
 
+    test('a Ctrl, Cmd, Shift or middle click is left to the browser, to open a browser tab or window', () => {
+        const navigateTab = jest.fn();
+        const win = fakeWindow({ navigateTab });
+        page();
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<a href="/openemr/portal/patient/provider" target="_blank" data-task-tab="por">Open the portal dashboard</a>');
+        initTaskList(document, win);
+        const link = document.querySelector('[data-task-tab]');
+
+        for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
+            const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+            link.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(false);
+        }
+        expect(navigateTab).not.toHaveBeenCalled();
+    });
+
     test('a link drawn into the list later opens its tab too', () => {
         const navigateTab = jest.fn();
         const win = fakeWindow({ navigateTab });
@@ -982,6 +999,24 @@ describe('tasks card', () => {
         expect(navigateTab).toHaveBeenCalledWith('/openemr/interface/main/tasks/tasks.php?new=1', TASKS_TAB, expect.any(Function));
     });
 
+    test('New task opens the form in a Tasks tab already on the list, even after it was closed', () => {
+        const collapse = jest.fn();
+        const form = document.createElement('div');
+        const frame = {
+            location: { href: 'http://localhost/openemr/interface/main/tasks/tasks.php?new=1' },
+            document: { getElementById: (id) => (id === 'task-new' ? form : null) },
+            jQuery: jest.fn(() => ({ collapse })),
+        };
+        const win = fakeWindow({ navigateTab: jest.fn(), activateTabByName: jest.fn(), frames: { [TASKS_TAB]: frame } });
+        win.location.href = 'http://localhost/openemr/interface/patient_file/summary/demographics.php';
+
+        openTasksTab('/interface/main/tasks/tasks.php?new=1', '/openemr', win);
+
+        expect(win.top.navigateTab).not.toHaveBeenCalled();
+        expect(frame.jQuery).toHaveBeenCalledWith(form);
+        expect(collapse).toHaveBeenCalledWith('show');
+    });
+
     test("a task's arrow shows its details, then hides them", () => {
         document.body.innerHTML = `<div data-tasks-card data-webroot="/openemr">
             <button type="button" data-task-toggle="#d1" aria-expanded="false"><i class="fa fa-chevron-down"></i></button>
@@ -1013,6 +1048,16 @@ describe('new task form', () => {
         focusFirstField(document.getElementById('task-new'));
 
         expect(document.activeElement.id).toBe('task-template');
+    });
+
+    test('a list loaded with the form already open (a New task link) puts the cursor in it', () => {
+        page();
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<div id="task-new" class="collapse show"><form><textarea id="task-description"></textarea></form></div>');
+
+        initTaskList(document, fakeWindow());
+
+        expect(document.activeElement.id).toBe('task-description');
     });
 
     test('with no templates it starts at the description, past read-only fields', () => {

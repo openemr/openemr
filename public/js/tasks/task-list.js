@@ -895,6 +895,11 @@ export function initTaskList(doc, win) {
             }
         });
     }
+    // Loaded with the form already open (a New task link, new=1), Bootstrap sends no shown event.
+    const newTask = doc.getElementById('task-new');
+    if (newTask && newTask.classList.contains('show')) {
+        focusFirstField(newTask);
+    }
 
     // Opened with no view named, the list reopens the last one this browser used.
     const storage = (() => {
