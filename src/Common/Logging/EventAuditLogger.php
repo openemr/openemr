@@ -1595,10 +1595,14 @@ class EventAuditLogger implements AuditLoggerInterface
                 $inner = self::skipSpace($sql, $i + 1);
                 $peek = self::readIdent($sql, $inner);
                 $innerVerb = $peek === null ? '' : strtolower($peek[0]);
+                $opensQuery = in_array($innerVerb, ['select', 'with'], true);
+                $joinList = $expectTable && !$opensQuery;
                 $depth++;
-                $inQuery[$depth] = in_array($innerVerb, ['select', 'with'], true);
+                // JOIN (table JOIN table) is still the join. A leading
+                // SELECT or WITH is a subquery, and its FROM is the table.
+                $inQuery[$depth] = $opensQuery || ($joinList && ($inQuery[$depth - 1] ?? false));
                 $i++;
-                $expectTable = false;
+                $expectTable = $joinList;
                 continue;
             }
             if ($ch === ')') {
