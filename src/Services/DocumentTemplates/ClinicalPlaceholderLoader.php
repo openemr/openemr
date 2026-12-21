@@ -35,7 +35,8 @@ final readonly class ClinicalPlaceholderLoader
     /**
      * The provider is the encounter's when $encounter names one, otherwise the patient's primary provider.
      * The age is as of the encounter's date when $encounter names one, otherwise as of today.
-     * Each vital is the most recent nonzero value on a vitals form that has not been deleted.
+     * Each vital is the most recent nonzero value on a vitals form that has not been deleted,
+     * taken on or before the encounter's date when $encounter names one.
      */
     public function load(int $pid, int $encounter): ClinicalPlaceholders
     {
@@ -44,6 +45,7 @@ final readonly class ClinicalPlaceholderLoader
             SELECT
                 pd.DOB,
                 DATE_FORMAT(fe.date, '%Y%m%d') AS encounter_ymd,
+                DATE_FORMAT(fe.date, '%Y-%m-%d 23:59:59') AS encounter_day_end,
                 u.title,
                 u.fname,
                 u.mname,
@@ -58,6 +60,8 @@ final readonly class ClinicalPlaceholderLoader
             SQL,
             [$encounter, $pid],
         )[0] ?? [];
+        $dayEnd = $patient['encounter_day_end'] ?? null;
+        $cutoff = is_string($dayEnd) ? $dayEnd : null;
 
         $vitals = QueryUtils::fetchRecords(
             <<<'SQL'
@@ -67,7 +71,7 @@ final readonly class ClinicalPlaceholderLoader
                     INNER JOIN
                         forms AS f
                         ON f.form_id = fv.id AND f.formdir = 'vitals' AND f.deleted = 0
-                    WHERE fv.pid = ? AND fv.weight > 0
+                    WHERE fv.pid = ? AND fv.weight > 0 AND fv.date <= COALESCE(?, fv.date)
                     ORDER BY fv.date DESC, fv.id DESC LIMIT 1
                 ) AS weight,
                 (
@@ -75,7 +79,7 @@ final readonly class ClinicalPlaceholderLoader
                     INNER JOIN
                         forms AS f
                         ON f.form_id = fv.id AND f.formdir = 'vitals' AND f.deleted = 0
-                    WHERE fv.pid = ? AND fv.height > 0
+                    WHERE fv.pid = ? AND fv.height > 0 AND fv.date <= COALESCE(?, fv.date)
                     ORDER BY fv.date DESC, fv.id DESC LIMIT 1
                 ) AS height,
                 (
@@ -83,11 +87,11 @@ final readonly class ClinicalPlaceholderLoader
                     INNER JOIN
                         forms AS f
                         ON f.form_id = fv.id AND f.formdir = 'vitals' AND f.deleted = 0
-                    WHERE fv.pid = ? AND fv.BMI > 0
+                    WHERE fv.pid = ? AND fv.BMI > 0 AND fv.date <= COALESCE(?, fv.date)
                     ORDER BY fv.date DESC, fv.id DESC LIMIT 1
                 ) AS BMI
             SQL,
-            [$pid, $pid, $pid],
+            [$pid, $cutoff, $pid, $cutoff, $pid, $cutoff],
         )[0] ?? [];
 
         $dob = $patient['DOB'] ?? null;

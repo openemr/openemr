@@ -97,11 +97,17 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
             [self::PID, self::ENCOUNTER, $treating, '2026-02-05 09:00:00'],
         );
 
+        $this->vitals('2026-02-05 09:30:00', weight: '154.3', height: '70', bmi: '22.1');
+        // Vitals taken after the encounter's day are not part of it.
+        $this->vitals('2026-02-06 09:00:00', weight: '300', height: '80', bmi: '33');
+
         $values = $this->load(self::ENCOUNTER, VitalsService::MEASUREMENT_METRIC_ONLY);
 
         $this->assertSame('Tess Treating', $values->value(ClinicalPlaceholder::ProviderName));
         $this->assertSame('Cardiology', $values->value(ClinicalPlaceholder::ProviderSpecialty));
-        $this->assertSame('', $values->value(ClinicalPlaceholder::PatientWeight));
+        $this->assertSame('70 kg', $values->value(ClinicalPlaceholder::PatientWeight));
+        $this->assertSame('177.8 cm', $values->value(ClinicalPlaceholder::PatientHeight));
+        $this->assertSame('22.1', $values->value(ClinicalPlaceholder::PatientBMI));
         // DOB 1980-06-15 at the 2026-02-05 encounter, not today.
         $this->assertSame('45', $values->value(ClinicalPlaceholder::PatientAge));
     }
