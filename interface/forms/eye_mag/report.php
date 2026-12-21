@@ -37,6 +37,7 @@ require_once(__DIR__ . "/../../../controllers/C_Document.class.php");
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\WearingRx;
 use OpenEMR\Services\FacilityService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -564,6 +565,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     }
 
                         $count_rx = '0';
+                        $glasses_rx_shown = false;
 
                         $query = "select * from form_eye_mag_wearing where PID=? and FORM_ID=? and ENCOUNTER=? ORDER BY RX_NUMBER";
                         $wear = sqlStatement($query, [$pid, $form_id, $encounter]);
@@ -584,11 +586,16 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                         ${"OSVA_$count_rx"} = $wearing['OSVA'];
                         ${"ODNEARVA_$count_rx"} = $wearing['ODNEARVA'];
                         ${"OSNEARVA_$count_rx"} = $wearing['OSNEARVA'];
-                        ${"ODPRISM_$count_rx"} = $wearing['ODPRISM'] ?? '';
-                        ${"OSPRISM_$count_rx"} = $wearing['OSPRISM'] ?? '';
+                        ${"ODPRISM_$count_rx"} = is_array($wearing) ? WearingRx::prism($wearing, 'OD') : '';
+                        ${"OSPRISM_$count_rx"} = is_array($wearing) ? WearingRx::prism($wearing, 'OS') : '';
                         ${"COMMENTS_$count_rx"} = $wearing['COMMENTS'];
                         ${"W_$count_rx"} = '1';
                         ${"RX_TYPE_$count_rx"} = $wearing['RX_TYPE'];
+                        // Every save stores glasses Rx #1, mostly blank: the report shows the ones with values.
+                        ${"rx_shown_$count_rx"} = is_array($wearing) && WearingRx::isShownOnReport($wearing);
+                        if (${"rx_shown_$count_rx"}) {
+                            $glasses_rx_shown = true;
+                        }
                     }
                     ?>
 
@@ -680,7 +687,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                     <td><?php echo text($SCNEAROSVA); ?></td>
                                 </tr>
                             <?php }
-                        if ($ODNEARVA_1 || ($WNEAROSVA_1 ?? '')) { ?>
+                        if ($ODNEARVA_1 || ($OSNEARVA_1 ?? '')) { ?>
                                 <tr>
                                     <td><?php echo xlt('ccNear{{with correction at near}}'); ?></td>
                                     <td><?php echo text($ODNEARVA_1); ?></td>
@@ -1134,6 +1141,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
             ?><!-- start of the refraction boxes -->
             <?php
             if (
+                $glasses_rx_shown ||
                 ($ODVA ?? '') ||
                  ($OSVA ?? '') ||
                  ($ARODSPH ?? '') ||
@@ -1165,8 +1173,10 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     <td style="font-weight:600;font-size:10px;text-align:center;"><?php echo xlt('Acuity'); ?></td>
                 </tr>
                 <?php
-                //$count_rx++;
                 for ($i = 1; $i <= $count_rx; $i++) {
+                    if (!${"rx_shown_$i"}) {
+                        continue;
+                    }
                     if (${"RX_TYPE_$i"} == "0") {
                         $RX_TYPE = '';
                     } elseif (${"RX_TYPE_$i"} == "1") {
