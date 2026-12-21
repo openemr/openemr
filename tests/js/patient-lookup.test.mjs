@@ -188,6 +188,22 @@ describe('attachPatientLookup', () => {
         expect(rows()).toHaveLength(1);
     });
 
+    test('typing past the minimum takes the note back at once, even if the box is left', async () => {
+        const input = box();
+        const fetchFn = fakeFetch();
+        const lookup = attachPatientLookup(input, options({ fetchFn, minLength: 3, inline: true, delay: 1000 }));
+        input.value = 'sm';
+        await lookup.search();
+        expect(document.querySelector('.patient-lookup-incomplete')).not.toBeNull();
+
+        type(input, 'smith');
+        input.dispatchEvent(new Event('blur'));
+
+        expect(document.querySelector('.patient-lookup-incomplete')).toBeNull();
+        expect(document.querySelector('[role="status"]').textContent).toBe('');
+        expect(fetchFn).not.toHaveBeenCalled();
+    });
+
     test('an empty box with a minimum shows nothing', async () => {
         const input = box();
         const fetchFn = fakeFetch();

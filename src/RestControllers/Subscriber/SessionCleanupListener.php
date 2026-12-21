@@ -35,7 +35,7 @@ class SessionCleanupListener implements EventSubscriberInterface
         // we have TWO situations where we persist the session:
         // 1. if this is a local API request, we want to persist the session
         // 2. if this is a oauth2 login & patient selection, we want to persist the session
-        if (!($inOAuth2Flow || $event->getRequest()->attributes->has('is_local_api'))) {
+        if (!$inOAuth2Flow && !$event->getRequest()->attributes->has('is_local_api')) {
             $session->invalidate(0); // Invalidate the session without persisting it
             return;
         }

@@ -76,9 +76,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
 
     public function supportsCategory(string $category): bool
     {
-        return in_array($category, [
-            self::CATEGORY_PROBLEM_LIST
-        ]);
+        return $category == self::CATEGORY_PROBLEM_LIST;
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition

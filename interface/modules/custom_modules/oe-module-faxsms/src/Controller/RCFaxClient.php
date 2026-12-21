@@ -220,7 +220,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 continue;
             }
             $id = $attachment['id'] ?? null;
-            if (!(is_string($id) || is_int($id)) || (string)$id !== $attachmentId) {
+            if (!is_string($id) && !is_int($id) || (string)$id !== $attachmentId) {
                 continue;
             }
             // RingCentral documents text/plain as the default content type.

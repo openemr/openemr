@@ -36,6 +36,7 @@ use OpenEMR\Events\PatientDocuments\PatientRetrieveOffsiteDocument;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
 use OpenEMR\Services\PatientService;
 use Psr\Clock\ClockInterface;
@@ -644,7 +645,7 @@ class C_Document extends Controller
         // For patient_picture context, non-portal users may only request the session's active patient.
         // Runs before the missing-photo branch so 403 vs 404 does not leak whether the patient has a photo.
         if ($context === 'patient_picture') {
-            if (!($session->has('patient_portal_onsite_two') && $session->has('pid'))) {
+            if (!$session->has('patient_portal_onsite_two') || !$session->has('pid')) {
                 $allowed_pid = OEGlobalsBag::getInstance()->get('pid') ?? 0;
                 if ($allowed_pid === 0 || $patient_id === null || $patient_id !== (string)$allowed_pid) {
                     AccessDeniedHelper::deny("Attempt to retrieve patient picture for pid $patient_id");
@@ -1531,7 +1532,7 @@ class C_Document extends Controller
 						encounter = ?";
                 $bindArray = [$event_date,$file_name,$facility,$_POST['visit_category_id'],(int)$facility_id,(int)$billingFacilityID,(int)$provider_id,$patient_id,$encounter];
                 $formID = sqlInsert($query, $bindArray);
-                addForm($encounter, "New Patient Encounter", $formID, "newpatient", $patient_id, "1", date("Y-m-d H:i:s"), $username);
+                (new FormService())->addForm($encounter, "New Patient Encounter", $formID, "newpatient", $patient_id, "1", date("Y-m-d H:i:s"), $username);
                 $d->set_encounter_id($encounter);
                 $this->image_result_indication($d->id, $encounter);
             } else {

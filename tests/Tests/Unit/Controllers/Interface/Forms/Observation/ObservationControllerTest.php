@@ -252,7 +252,7 @@ final class ObservationControllerTest extends TestCase
             ->with('observation')
             ->willReturn(true);
 
-        $this->controller->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->controller->setLogger($this->createMock(LoggerInterface::class));
         $response = $this->controller->deleteAction($request);
 
         $this->assertEquals(Response::HTTP_SEE_OTHER, $response->getStatusCode());
@@ -289,7 +289,7 @@ final class ObservationControllerTest extends TestCase
             ->with(1, 123)
             ->willReturn($mockObservation);
 
-        $this->controller->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->controller->setLogger($this->createMock(LoggerInterface::class));
         $response = $this->controller->deleteAction($request);
 
         $this->assertEquals(Response::HTTP_SEE_OTHER, $response->getStatusCode());
@@ -855,7 +855,7 @@ final class ObservationControllerTest extends TestCase
             ->method('getNewObservationTemplate')
             ->willThrowException(new \Exception('Database error'));
 
-        $this->controller->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->controller->setLogger($this->createMock(LoggerInterface::class));
         $response = $this->controller->saveAction($request);
 
         $this->assertEquals(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());

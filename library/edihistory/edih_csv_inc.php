@@ -1332,7 +1332,7 @@ function csv_assoc_array($file_type, $csv_type)
 function edih_csv_write($csv_data)
 {
     //
-    if (! (is_array($csv_data) && count($csv_data))) {
+    if (!is_array($csv_data) || !count($csv_data)) {
         csv_edihist_log('edih_csv_write(): invalid data array');
         return false;
     }

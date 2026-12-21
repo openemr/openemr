@@ -17,32 +17,19 @@
  * //       [Save]  [Find Available]  [Delete]  [Cancel]         //
  * //------------------------------------------------------------//
  *
- *
- * Copyright (C) 2005-2013 Rod Roark <rod@sunsetsystems.com>
- * Copyright (C) 2017 Brady Miller <brady.g.miller@gmail.com>
- * Copyright (C) 2019 Jerry Padgett <sjpadgett@gmail.com>
- * Copyright (C) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author Rod Roark <rod@sunsetsystems.com>
- * @author Brady Miller <brady.g.miller@gmail.com>
- * @author Jerry Padgett <sjpadgett@gmail.com>
- * @author David Eschelbacher <psoas@tampabay.rr.com>
- * @author Michael A. Smith <michael@opencoreemr.com>
+ * @package   OpenEMR
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- * @link https://www.open-emr.org
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @copyright Copyright (c) 2005-2013 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2017 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2019 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(__DIR__ . '/../../globals.php');
@@ -1019,10 +1006,12 @@ if ($eid) {
     }
 }
 
+ // A whole-number patient ID, or 0: 12.7 names no patient rather than patient 12.
+$patientPid = is_numeric($patientid) && (float) $patientid === (float) intval($patientid) ? intval($patientid) : 0;
  // If we have a patient ID, get the name and phone numbers to display.
 if ($patientid) {
     $prow = sqlQuery("SELECT lname, fname, phone_home, phone_biz, DOB " .
-     "FROM patient_data WHERE pid = ?", [is_numeric($patientid) ? intval($patientid) : 0]);
+     "FROM patient_data WHERE pid = ?", [$patientPid]);
     $patientname = $prow['lname'] . ", " . $prow['fname'];
     if ($prow['phone_home']) {
         $patienttitle['phone_home'] = xl("Home Phone") . ": " . $prow['phone_home'];
@@ -1279,9 +1268,9 @@ $detailsFields = [
     'facilities' => QueryUtils::fetchRecords('SELECT id, name FROM facility WHERE service_location != 0'),
     'facilityId' => $e2f,
     'patientField' => [
-        'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search', true),
+        'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search'),
         'patientName' => $patientname ?? '',
-        'patientId' => is_numeric($patientid) ? intval($patientid) : 0,
+        'patientId' => $patientPid,
         'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
         'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
         'csrfToken' => CsrfUtils::collectCsrfToken($session),

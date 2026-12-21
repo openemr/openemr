@@ -41,6 +41,7 @@ use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\PostOutcome;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailabilityController;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\BaseMenuItem;
+use OpenEMR\Patient\Cards\PrescriptionCardRow;
 use OpenEMR\PostCalendar\PostCalendarTwigExtension;
 use OpenEMR\Services\Globals\CollapsedSections;
 use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
@@ -363,6 +364,12 @@ final class TwigTemplateRenderTest extends TestCase
         // Appointments card test cases - verify display flag behavior
         // When user lacks permission, demographics.php doesn't render the card at all.
         // These tests verify the template correctly handles the display flags.
+
+        yield 'message sender cell' => [
+            'patient/partials/message_sender.html.twig',
+            ['sender' => 'Smith <Admin> & Co'],
+            $fixtureDir . '/message-sender.html',
+        ];
 
         yield 'patient/card/appointments all sections hidden' => [
             'patient/card/appointments.html.twig',
@@ -1621,6 +1628,35 @@ final class TwigTemplateRenderTest extends TestCase
                 'encounter' => 12,
             ],
             $fixtureDir . '/care-plan-card-populated.html',
+        ];
+
+        // Prescriptions card on the patient dashboard: no active prescriptions, and a row
+        // whose fields carry HTML characters, to show they are escaped.
+        $rxCard = [
+            'title' => 'Prescriptions',
+            'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
+            'id' => 'prescriptions_ps_expand',
+            'forceAlwaysOpen' => false,
+            'initiallyCollapsed' => false,
+            'btnLabel' => 'Edit',
+            'btnLink' => "editScripts('/controller.php?prescription&list&id=1')",
+            'linkMethod' => 'javascript',
+            'btnClass' => 'iframe',
+            'auth' => true,
+        ];
+
+        yield 'patient/card rx empty' => [
+            'patient/card/rx.html.twig',
+            $rxCard + ['prescriptions' => []],
+            $fixtureDir . '/rx-card-empty.html',
+        ];
+
+        yield 'patient/card rx escapes HTML in a row' => [
+            'patient/card/rx.html.twig',
+            $rxCard + ['prescriptions' => [
+                new PrescriptionCardRow('<b>Amoxicillin</b> & "clavulanate"', "500mg <i>1 tab</i> 'bid'", '30', 2, '2026-12-01 09:30:00'),
+            ]],
+            $fixtureDir . '/rx-card-escaped-row.html',
         ];
 
         // Questionnaire availability manager. The view comes from the controller itself,

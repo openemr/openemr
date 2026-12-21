@@ -37,6 +37,7 @@ use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -217,9 +218,10 @@ if (isset($_POST['new_login_session_management'])) {
 
                 if ($form_response) {
                     // Keep track of when challenges were last answered correctly.
-                    privStatement(
+                    QueryUtils::sqlStatementThrowException(
                         "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
-                        [$mfaUser->id]
+                        [$mfaUser->id],
+                        noLog: true
                     );
                     // Full auth (password + MFA) succeeded — zero the
                     // MFA-specific counters so the next login session
@@ -457,7 +459,7 @@ $session->set("encounter", '');
 // Fetch the password expiration date (note LDAP skips this)
 $is_expired = false;
 if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('password_expiration_days') != 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days')))) {
-    $result = privQuery("select `last_update_password` from `users_secure` where `id` = ?", [$session->get('authUserID')]);
+    $result = QueryUtils::querySingleRow("select `last_update_password` from `users_secure` where `id` = ?", [$session->get('authUserID')], log: false);
     $current_date = date('Y-m-d');
     if (!empty($result['last_update_password'])) {
         $pwd_last_update = $result['last_update_password'];

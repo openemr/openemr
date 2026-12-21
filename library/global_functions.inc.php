@@ -21,6 +21,7 @@ use OpenEMR\Billing\Statement\StatementPortal;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\NameCase;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 
@@ -767,20 +768,14 @@ function trimPost(string $key): string
 }
 
 /**
- * Properly capitalize a name handling hyphens and apostrophes.
+ * Properly capitalize a UTF-8 name; see NameCase::capitalize().
  *
  * @param string $string The name to capitalize
  * @return string The properly capitalized name
  */
 function ucname($string): string
 {
-    $string = ucwords(strtolower((string) $string));
-    foreach (['-', '\''] as $delimiter) {
-        if (str_contains($string, $delimiter)) {
-            $string = implode($delimiter, array_map(ucfirst(...), explode($delimiter, $string)));
-        }
-    }
-    return $string;
+    return NameCase::capitalize((string) $string);
 }
 
 // Helper function to generate an image URL that defeats browser/proxy caching when needed.

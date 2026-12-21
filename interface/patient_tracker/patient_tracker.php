@@ -82,13 +82,13 @@ $flowBoardOwnProvider = $session->get('userauthorized') && is_numeric($flowBoard
 // mdsupport - user_settings prefix
 $uspfx = substr(__FILE__, strlen((string) $webserver_root)) . '.';
 // flow board and recall board share bootstrap settings:
-$setting_bootstrap_submenu = prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
-$setting_selectors = prevSetting($uspfx, 'setting_selectors', 'setting_selectors', 'block');
+$setting_bootstrap_submenu = UserSettingsService::prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
+$setting_selectors = UserSettingsService::prevSetting($uspfx, 'setting_selectors', 'setting_selectors', 'block');
 $selectorsHidden = UserSettingsService::getUserSetting($uspfx . 'setting_selectors') === 'none';
-$form_apptcat = prevSetting($uspfx, 'form_apptcat', 'form_apptcat', '');
-$form_apptstatus = prevSetting($uspfx, 'form_apptstatus', 'form_apptstatus', '');
-$facility = prevSetting($uspfx, 'form_facility', 'form_facility', '');
-$provider = prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
+$form_apptcat = UserSettingsService::prevSetting($uspfx, 'form_apptcat', 'form_apptcat', '');
+$form_apptstatus = UserSettingsService::prevSetting($uspfx, 'form_apptstatus', 'form_apptstatus', '');
+$facility = UserSettingsService::prevSetting($uspfx, 'form_facility', 'form_facility', '');
+$provider = UserSettingsService::prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
 
 if (
     ($_POST['setting_bootstrap_submenu'] ?? '') ||
@@ -455,7 +455,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                             data-pname="' . attr($ptname) . '"
                             class="text-small"
                             style="background-color:#' . attr($bgcolor) . ';" >';
-                        echo ServiceContainer::getTwig()->render('patient_tracker/appointment_when.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'date' => oeFormatShortDate($date_appt), 'dateKey' => $date_appt, 'time' => oeFormatTime($appt_time), 'visitList' => $appointment['visit_list'] ?? null] + $when);
+                        echo ServiceContainer::getTwig()->render('patient_tracker/appointment_when.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'date' => oeFormatShortDate($date_appt), 'dateKey' => $date_appt, 'time' => DateFormatterUtils::oeFormatTime($appt_time), 'visitList' => $appointment['visit_list'] ?? null] + $when);
 
                         $appt_repeating = !empty($appointment['pc_recurrtype']);
                         echo ServiceContainer::getTwig()->render('patient_tracker/patient_cells.html.twig', ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'pid' => $appt_pid, 'encounter' => $appt_enc, 'name' => $ptname, 'initials' => $ptname_short]);
@@ -486,7 +486,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         <td class="detail text-center">
                             <?php
                             if ($newarrive) {
-                                echo text(oeFormatTime($newarrive));
+                                echo text(DateFormatterUtils::oeFormatTime($newarrive));
                             }
                             ?>
                         </td>
@@ -523,7 +523,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         <td class="detail text-center">
                             <?php
                             if (strtotime((string) $newend) != '') {
-                                echo text(oeFormatTime(substr((string) $newend, 11))) ;
+                                echo text(DateFormatterUtils::oeFormatTime(substr((string) $newend, 11))) ;
                             }
                             ?>
                         </td>

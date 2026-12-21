@@ -27,7 +27,7 @@ class AuthGlobal
     {
     }
 
-    public function globalVerify(string $pass): bool
+    public function globalVerify(#[\SensitiveParameter] string $pass): bool
     {
         if (empty($pass) || empty($this->globalSetting) || empty(OEGlobalsBag::getInstance()->get($this->globalSetting))) {
             return false;
