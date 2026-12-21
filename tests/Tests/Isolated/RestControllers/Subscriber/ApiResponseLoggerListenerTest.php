@@ -87,7 +87,7 @@ final class ApiResponseLoggerListenerTest extends TestCase
                 // void return
             });
         $apiResponseLoggerListener = new ApiResponseLoggerListener();
-        $apiResponseLoggerListener->setSystemLogger($this->createMock(LoggerInterface::class));
+        $apiResponseLoggerListener->setLogger($this->createMock(LoggerInterface::class));
         $apiResponseLoggerListener->setEventAuditLogger($auditLogger);
         $apiResponseLoggerListener->onRequestTerminated($terminatedEvent);
     }
@@ -198,7 +198,7 @@ final class ApiResponseLoggerListenerTest extends TestCase
                 // void return
             });
         $apiResponseLoggerListener = new ApiResponseLoggerListener();
-        $apiResponseLoggerListener->setSystemLogger($this->createMock(LoggerInterface::class));
+        $apiResponseLoggerListener->setLogger($this->createMock(LoggerInterface::class));
         $apiResponseLoggerListener->setEventAuditLogger($auditLogger);
         $apiResponseLoggerListener->onRequestTerminated($terminatedEvent);
     }

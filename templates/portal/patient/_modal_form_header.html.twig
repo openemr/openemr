@@ -35,6 +35,6 @@
 <script>window.portalApiCsrfToken = {{ csrfTokenRaw()|js_escape }};</script>
 <script src="{{ web_root }}/portal/patient/scripts/portal-page.js?v={{ v_js_includes|attr_url }}"></script>
 <script src="{{ web_root }}/portal/patient/scripts/portal-api.js?v={{ v_js_includes|attr_url }}"></script>
-<base href="{{ ROOT_URL|attr }}" />
+<base href="{{ ROOT_URL|safe_href }}" />
 </head>
 <body>

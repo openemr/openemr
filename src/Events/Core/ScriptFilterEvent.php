@@ -26,7 +26,6 @@ class ScriptFilterEvent extends TemplatePageEvent
     private $scripts;
 
     /**
-     * ScriptHeadFilterEvent constructor.
      * @param string $pageName Name of the page that is rendering the scripts
      */
     public function __construct(string $pageName)

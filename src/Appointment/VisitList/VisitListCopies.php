@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListCopies
- *
  * An appointment's copies as they were before the editor saved it: the pc_multiple group
  * that joins a multi-provider appointment's copies, and when each provider's copy started.
  * The editor may delete the copy it opened, and it writes one start time to every copy, so

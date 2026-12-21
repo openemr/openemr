@@ -13,6 +13,7 @@
 namespace Immunization\Controller;
 
 use Application\Listener\Listener;
+use Composer\Pcre\Preg;
 use Immunization\Form\ImmunizationForm;
 use Immunization\Model\ImmunizationTable;
 use Immunization\Model\PatientSelectionMarker;
@@ -20,8 +21,8 @@ use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
 use OpenEMR\Common\Hl7\Hl7Units;
 use OpenEMR\Common\Utils\ValidationUtils;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\PhoneNumberService;
 
 class ImmunizationController extends AbstractActionController
 {
@@ -55,14 +56,14 @@ class ImmunizationController extends AbstractActionController
         $to_date = $request->getPost('to_date', null) ? $this->CommonPlugin()->date_format($request->getPost('to_date', null), 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')) : date('Y-m-d');
         $form_get_hl7 = '';
         $patient_id = $request->getPost('patient_id', null);
-        //pagination
+        // pagination
         $results = $request->getPost('form_results', 100);
         $results = ($results > 0) ? $results : 100;
         $current_page = $request->getPost('form_current_page', 1);
         $end = $current_page * $results;
         $start = ($end - $results);
         $new_search = $request->getPost('form_new_search', null);
-        //end pagination
+        // end pagination
 
         if (empty($patient_id)) {
             $query_pids = '';
@@ -156,8 +157,7 @@ class ImmunizationController extends AbstractActionController
         if ($codes != '') {
             $form->get('codes')->setValueOptions($codes);
         }
-
-        $view = new ViewModel([
+        return new ViewModel([
             'listenerObject' => $this->listenerObject,
             'form' => $form,
             'view' => $rows,
@@ -165,7 +165,6 @@ class ImmunizationController extends AbstractActionController
             'form_data' => $params,
             'commonplugin' => $this->CommonPlugin(),
         ]);
-        return $view;
     }
 
     /**
@@ -207,14 +206,14 @@ class ImmunizationController extends AbstractActionController
             $to_date = $request->getPost('to_date', null) ? $this->CommonPlugin()->date_format($request->getPost('to_date', null), 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')) : date('Y-m-d');
             $form_get_hl7 = 'true';
             $patient_id = $request->getPost('patient_id', null);
-            //pagination
+            // pagination
             $results = $request->getPost('form_results', 100);
             $results = ($results > 0) ? $results : 100;
             $current_page = $request->getPost('form_current_page', 1);
             $end = $current_page * $results;
             $start = ($end - $results);
             $new_search = $request->getPost('form_new_search', null);
-            //endpagination
+            // endpagination
 
             if (empty($form_code)) {
                 $query_codes = '';
@@ -385,8 +384,8 @@ class ImmunizationController extends AbstractActionController
                             $race . "|" . // 10. Race // Ram change
                             $r['address'] . "^L" . "|" . // 11. Address. Default to address type  Mailing Address(M)
                             "|" . // 12. county code
-                            "^PRN^PH^^^" . PhoneNumberService::toHL7Phone($r['phone_home']) . "^^" . $email . "|" . // 13. Phone Home. Default to Primary Home Number(PRN)
-                            "^WPN^PH^^^" . PhoneNumberService::toHL7Phone($r['phone_biz']) . "^^|" . // 14. Phone Work.
+                            "^PRN^PH^^^" . self::formatHl7Phone($r['phone_home']) . "^^" . $email . "|" . // 13. Phone Home. Default to Primary Home Number(PRN)
+                            "^WPN^PH^^^" . self::formatHl7Phone($r['phone_biz']) . "^^|" . // 14. Phone Work.
                             $r['language'] . "|" . // 15. Primary language
                             $r['status'] . "|" . // 16. Marital status
                             "|" . // 17. Religion
@@ -443,7 +442,7 @@ class ImmunizationController extends AbstractActionController
                                 $r['publicity_code_effective_date'] . "|" . // 18. Publicity Code Effective Date [If the PD1-11 (Publicity Code)field is valued.]
                                 "|" . // 19. Military Branch
                                 "|" . // 20. Military Rank/grade
-                                "" . //21. Military Status
+                                "" . // 21. Military Status
                                 "$D";
                         }
 
@@ -462,31 +461,31 @@ class ImmunizationController extends AbstractActionController
                                 $guardianname . "^^^^^L|" .  // 2. Legal Name of next of kin
                                 $guardian_relationship_code . "^" . $r['guardianrelationship'] . "^HL70063|" . // 3. Relationship of next of kin with patient
                                 $r['guardian_address'] . "|" . // 4. Address of next of kin
-                                "^PRN^PH^^^" . PhoneNumberService::toHL7Phone($r['guardianphone']) . "|" . //  5. Phone Home of next of kin. Default to Primary Home Number(PRN)
-                                "^WPN^PH^^^" . PhoneNumberService::toHL7Phone($r['guardianworkphone']) .  // 6. Phone Business of next of kin.
-                                "|" . //7. Contact Role
-                                "|" . //8. Start Date
-                                "|" . //9. End Date
+                                "^PRN^PH^^^" . self::formatHl7Phone($r['guardianphone']) . "|" . //  5. Phone Home of next of kin. Default to Primary Home Number(PRN)
+                                "^WPN^PH^^^" . self::formatHl7Phone($r['guardianworkphone']) .  // 6. Phone Business of next of kin.
+                                "|" . // 7. Contact Role
+                                "|" . // 8. Start Date
+                                "|" . // 9. End Date
                                 "|" . // 10. Next of kin/Associated parties job title
-                                "|" . //11. Next of kin/Associated parties job code/class
-                                "|" . //12. Next of kin/Associated parties employee number
-                                "|" . //13. Organization name
-                                "|" . //14. Marital status
+                                "|" . // 11. Next of kin/Associated parties job code/class
+                                "|" . // 12. Next of kin/Associated parties employee number
+                                "|" . // 13. Organization name
+                                "|" . // 14. Marital status
                                 $r['guardiansex'] . "|" . //  15. Administrative Sex of next of kin
                                 "|" . // 16. Date, time of birth of next of kin
-                                "|" . //17. Living Dependency
-                                "|" . //18. Ambulatory Status
-                                "|" . //19. Citizenship
+                                "|" . // 17. Living Dependency
+                                "|" . // 18. Ambulatory Status
+                                "|" . // 19. Citizenship
                                 "|" . // 20. Primary Language
-                                "|" . //21. Living Arrangement
-                                "|" . //22. Publicity Code
-                                "|" . //23. Protection Indicator
-                                "|" . //24. Student Indicator
+                                "|" . // 21. Living Arrangement
+                                "|" . // 22. Publicity Code
+                                "|" . // 23. Protection Indicator
+                                "|" . // 24. Student Indicator
                                 "|" . // 25. Religion
-                                "|" . //26. Mother's Maiden Name
-                                "|" . //27. Nationality
-                                "|" . //28. Ethnic Group
-                                "" . //29. Contact Reason
+                                "|" . // 26. Mother's Maiden Name
+                                "|" . // 27. Nationality
+                                "|" . // 28. Ethnic Group
+                                "" . // 29. Contact Reason
                                 "$D";
                         }
                     }
@@ -507,37 +506,37 @@ class ImmunizationController extends AbstractActionController
 
                     $content .= "ORC" . // ORC mandatory for RXA
                         "|" .
-                        "RE|" . //1. Order Control
-                        "|" . //2. Placer Order Number
-                        $r['immunizationid'] . "^NDA|" . //3. Filler Order Number 9999 for refusal and identifier for historic immunization
-                        "|" . //4. Placer Group Number
-                        "|" . //5. Order Status
-                        "|" . //6. Response Flag
-                        "|" . //7. Quantity/Timing
-                        "|" . //8. Parent
-                        "|" . //9. Date/time of transaction
-                        $entered_by . "|" . //10. Entered By
-                        "|" . //11. Verified By
-                        $ordering_provider . "|" . //12. Ordering Provider
-                        "|" . //13. Enterer's location
-                        "|" . //14. Call Back Phone number
-                        "|" . //15. Order effective date/time
-                        "|" . //16. Order control code reason
-                        "|" . //17. Entering organization
-                        "|" . //18. Entering device
-                        "|" . //19. Action by
-                        "|" . //20. Advanced Beneficiary Notice Code
-                        "|" . //21. Ordering Facility Name
-                        "|" . //22. Ordering Facility Address
-                        "|" . //23. Ordering Facility Phone Number
-                        "|" . //24. Ordering Provider Address
-                        "|" . //25. Order Status Modifier
-                        "|" . //26. Advanced Beneficiary Notice Override reason
-                        "|" . //27. Filler's Expected Availability date/time
-                        "|" . //28. Confidentiality Code
-                        "|" . //29. Order Type
-                        "|" . //30. Enterer Authorization Mode
-                        "" . //31. Parent Universal Service Identifier
+                        "RE|" . // 1. Order Control
+                        "|" . // 2. Placer Order Number
+                        $r['immunizationid'] . "^NDA|" . // 3. Filler Order Number 9999 for refusal and identifier for historic immunization
+                        "|" . // 4. Placer Group Number
+                        "|" . // 5. Order Status
+                        "|" . // 6. Response Flag
+                        "|" . // 7. Quantity/Timing
+                        "|" . // 8. Parent
+                        "|" . // 9. Date/time of transaction
+                        $entered_by . "|" . // 10. Entered By
+                        "|" . // 11. Verified By
+                        $ordering_provider . "|" . // 12. Ordering Provider
+                        "|" . // 13. Enterer's location
+                        "|" . // 14. Call Back Phone number
+                        "|" . // 15. Order effective date/time
+                        "|" . // 16. Order control code reason
+                        "|" . // 17. Entering organization
+                        "|" . // 18. Entering device
+                        "|" . // 19. Action by
+                        "|" . // 20. Advanced Beneficiary Notice Code
+                        "|" . // 21. Ordering Facility Name
+                        "|" . // 22. Ordering Facility Address
+                        "|" . // 23. Ordering Facility Phone Number
+                        "|" . // 24. Ordering Provider Address
+                        "|" . // 25. Order Status Modifier
+                        "|" . // 26. Advanced Beneficiary Notice Override reason
+                        "|" . // 27. Filler's Expected Availability date/time
+                        "|" . // 28. Confidentiality Code
+                        "|" . // 29. Order Type
+                        "|" . // 30. Enterer Authorization Mode
+                        "" . // 31. Parent Universal Service Identifier
                         "$D";
                     $administered_unit_title = $this->CommonPlugin()->getListtitle('drug_units', $r['administered_unit']);
                     $manufacturer_code = $this->getImmunizationTable()->getNotes($r['manufacturer'], 'Immunization_Manufacturer');
@@ -597,7 +596,7 @@ class ImmunizationController extends AbstractActionController
                     $administered_site_code = $this->getImmunizationTable()->getNotes($r['administration_site'], 'immunization_administered_site');
                     if ($r['route_code'] || $r['administration_site']) {
                         $content .= "RXR|" .
-                            $r['route_code'] . "^" . $administered_route_title . "^HL70162|" . //1. Route
+                            $r['route_code'] . "^" . $administered_route_title . "^HL70162|" . // 1. Route
                             $administered_site_code . "^" . $r['administration_site'] . "^HL70163" . // 2. Administration Site
                             "|" . // 3. Administration Device
                             "|" . // 4. Administration Method
@@ -639,23 +638,23 @@ class ImmunizationController extends AbstractActionController
                             }
 
                             $content .= "OBX|" .
-                                $key_val . "|" .        //1. Set ID
-                                $value_type . "|" .         //2. Value Type
-                                $criteria_value . "|" .     //3. Observation Identifier
-                                $key_val . "|" .       //4. Observation Sub ID
-                                $obs_value . "|" .          //5. Observation Value
-                                "|" .                     //6. Units
+                                $key_val . "|" .        // 1. Set ID
+                                $value_type . "|" .         // 2. Value Type
+                                $criteria_value . "|" .     // 3. Observation Identifier
+                                $key_val . "|" .       // 4. Observation Sub ID
+                                $obs_value . "|" .          // 5. Observation Value
+                                "|" .                     // 6. Units
                                 "|" .
                                 "|" .
                                 "|" .
                                 "|" .
-                                "F|" .                    //11. Observation Result Status
+                                "F|" .                    // 11. Observation Result Status
                                 "|" .
                                 "|" .
-                                $date_obs . "|" .           //14. Date/Time Of Observation
+                                $date_obs . "|" .           // 14. Date/Time Of Observation
                                 "|" .
                                 "|" .
-                                $obs_method .             //17. Observation Method
+                                $obs_method .             // 17. Observation Method
                                 "$D";
                             $last_key = $key_val;
 
@@ -674,23 +673,23 @@ class ImmunizationController extends AbstractActionController
                                 }
 
                                 $content .= "OBX|" .
-                                    $key_val . "|" .     //1. Set ID
-                                    $value_type . "|" .      //2. Value Type
-                                    $criteria_value . "|" .  //3. Observation Identifier
-                                    $last_key . "|" .    //4. Observation Sub ID
-                                    $obs_value . "|" .       //5. Observation Value
-                                    "|" .                  //6. Units
+                                    $key_val . "|" .     // 1. Set ID
+                                    $value_type . "|" .      // 2. Value Type
+                                    $criteria_value . "|" .  // 3. Observation Identifier
+                                    $last_key . "|" .    // 4. Observation Sub ID
+                                    $obs_value . "|" .       // 5. Observation Value
+                                    "|" .                  // 6. Units
                                     "|" .
                                     "|" .
                                     "|" .
                                     "|" .
-                                    "F|" .                 //11. Observation Result Status
+                                    "F|" .                 // 11. Observation Result Status
                                     "|" .
                                     "|" .
-                                    $date_obs . "|" .        //14. Date/Time Of Observation
+                                    $date_obs . "|" .        // 14. Date/Time Of Observation
                                     "|" .
                                     "|" .
-                                    "" .                   //17. Observation Method
+                                    "" .                   // 17. Observation Method
                                     "$D";
                             }
 
@@ -710,23 +709,23 @@ class ImmunizationController extends AbstractActionController
                                 }
 
                                 $content .= "OBX|" .
-                                    $key_val . "|" .     //1. Set ID
-                                    $value_type . "|" .      //2. Value Type
-                                    $criteria_value . "|" .  //3. Observation Identifier
-                                    ($last_key - 1) . "|" .    //4. Observation Sub ID
-                                    $obs_value . "|" .       //5. Observation Value
-                                    "|" .                  //6. Units
+                                    $key_val . "|" .     // 1. Set ID
+                                    $value_type . "|" .      // 2. Value Type
+                                    $criteria_value . "|" .  // 3. Observation Identifier
+                                    ($last_key - 1) . "|" .    // 4. Observation Sub ID
+                                    $obs_value . "|" .       // 5. Observation Value
+                                    "|" .                  // 6. Units
                                     "|" .
                                     "|" .
                                     "|" .
                                     "|" .
-                                    "F|" .                 //11. Observation Result Status
+                                    "F|" .                 // 11. Observation Result Status
                                     "|" .
                                     "|" .
-                                    $date_obs . "|" .        //14. Date/Time Of Observation
+                                    $date_obs . "|" .        // 14. Date/Time Of Observation
                                     "|" .
                                     "|" .
-                                    "" .                   //17. Observation Method
+                                    "" .                   // 17. Observation Method
                                     "$D";
                             }
 
@@ -779,6 +778,21 @@ class ImmunizationController extends AbstractActionController
         }
 
         return $cvx_code;
+    }
+
+    // Format a phone for HL7 the way the removed PhoneNumberService::toHL7Phone() did: a possible
+    // number uses toHL7(), any other 7-digit value keeps its digits, and anything else is all zeros.
+    private static function formatHl7Phone(mixed $phone): string
+    {
+        if (!is_string($phone)) {
+            return '000^0000000';
+        }
+        $parsed = PhoneNumber::tryParse($phone);
+        if ($parsed?->isPossible()) {
+            return $parsed->toHL7();
+        }
+        $digits = Preg::replace('/\D/', '', $phone);
+        return strlen($digits) === 7 ? '000^' . $digits : '000^0000000';
     }
 
     /*

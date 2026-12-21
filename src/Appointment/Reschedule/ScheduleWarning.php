@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ScheduleWarning
- *
  * Why the calendar would ask before an appointment is put on a date or time, as the appointment
  * dialog asks ("use it anyway?"): the box saves it only when told to anyway.
  *

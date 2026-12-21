@@ -340,7 +340,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $user = $params['user'];
         }
 
-        //VicarePlus :: For Generating log with patient id.
+        // VicarePlus :: For Generating log with patient id.
         $patient = "";
         if (isset($params['patient']) && $params['patient'] != "") {
             $patient = $params['patient'];
@@ -382,15 +382,15 @@ class EventAuditLogger implements AuditLoggerInterface
             }
 
             if ($sortby == "groupname") {
-                $sortby = ""; //VicarePlus :: since there is no groupname in extended_log
+                $sortby = ""; // VicarePlus :: since there is no groupname in extended_log
             }
 
             if ($sortby == "success") {
-                $sortby = "";   //VicarePlus :: since there is no success field in extended_log
+                $sortby = "";   // VicarePlus :: since there is no success field in extended_log
             }
 
             if ($sortby == "category") {
-                $sortby = "";  //VicarePlus :: since there is no category field in extended_log
+                $sortby = "";  // VicarePlus :: since there is no category field in extended_log
             }
 
             $sqlBindArray = [];
@@ -866,9 +866,9 @@ class EventAuditLogger implements AuditLoggerInterface
             $fieldValues    = explode("'", $trimSQL);
             if (in_array("LBTref", $fieldValues)) {
                 return "Referral";
-            } else {
-                return $event;
             }
+
+            return $event;
         } elseif ($table == 'amendments' || $table == 'amendments_history') {
             return "Amendments";
         } elseif ($table == 'openemr_postcalendar_events') {

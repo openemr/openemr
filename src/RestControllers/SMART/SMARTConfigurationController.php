@@ -3,6 +3,7 @@
 /**
  * Handles the creation of the smart-configuration used for SMART apps and complies with
  * SMART on FHIR Core Capabilities 1.0.0
+ *
  * @see http://hl7.org/fhir/smart-app-launch/conformance/index.html
  *
  * @package OpenEMR\RestControllers\SMART
@@ -11,6 +12,8 @@
  * @copyright Copyright (c) 2020 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\RestControllers\SMART;
 

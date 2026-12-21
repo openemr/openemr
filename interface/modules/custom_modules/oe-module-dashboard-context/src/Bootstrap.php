@@ -45,7 +45,7 @@ class Bootstrap
     {
         $this->registerMenuItems();
         $this->registerPageHeadingWidget();
-        //$this->registerDashboardWidget(); // TODO sjp Save if we want to allow user to move the dropdown to top of view.
+        // $this->registerDashboardWidget(); // TODO sjp Save if we want to allow user to move the dropdown to top of view.
     }
 
     public function registerDashboardWidget(): void
@@ -106,7 +106,7 @@ class Bootstrap
         $this->logger->debug("DashboardContext: PageHeadingRenderEvent fired", ['page_id' => $pageId]);
 
         // Only render on demographics/patient dashboard page
-        if (!in_array($pageId, ['core.mrd'])) {
+        if ($pageId != 'core.mrd') {
             $this->logger->debug("DashboardContext: Skipping - page_id not matched", ['page_id' => $pageId]);
             return $event;
         }

@@ -66,7 +66,7 @@ $hidden_patient_code     = $_REQUEST['hidden_patient_code'] ?? '';
 $default_search_patient  = $_POST['default_search_patient'] ?? '';
 $hidden_type_code        = $_REQUEST['hidden_type_code'] ?? '';
 //===============================================================================
-//ar_session addition code
+// ar_session addition code
 //===============================================================================
 
 if ($mode === "new_payment" || $mode === "distribute") {
@@ -125,7 +125,7 @@ if ($mode === "new_payment" || $mode === "distribute") {
 }
 
 //===============================================================================
-//ar_activity addition code
+// ar_activity addition code
 //===============================================================================
 if ($mode == "PostPayments" || $mode == "FinishPayments") {
     $user_id = $session->get('authUserID');
@@ -337,10 +337,10 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
         'heading_title' => xl('Payments'),
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => true,
-        'expandable_files' => ["new_payment_xpd", "search_payments_xpd", "era_payments_xpd"],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["new_payment_xpd", "search_payments_xpd", "era_payments_xpd"],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -383,7 +383,7 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                     <fieldset>
                         <div class="jumbotron py-4">
                         <?php
-                            require_once("payment_master.inc.php"); //Check/cash details are entered here.
+                            require_once("payment_master.inc.php"); // Check/cash details are entered here.
                         ?>
                         </div>
                         <br />
@@ -398,12 +398,12 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                                 $_REQUEST['hidden_patient_code'] = $hidden_patient_code;
                                 $_REQUEST['RadioPaid'] = 'Show_Paid';
                             }
-                                require_once("payment_pat_sel.inc.php"); //Patient ajax section and listing of charges.
+                                require_once("payment_pat_sel.inc.php"); // Patient ajax section and listing of charges.
                             ?>
                             <?php
                             if ($CountIndexBelow > 0) {
                                 ?>
-                                <?php //can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
+                                <?php // can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
                             <br />
                             <div class="form-group clearfix">
                                 <div class="col-sm-12 text-left position-override">
@@ -416,7 +416,7 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                                 </div>
                             </div>
                                 <?php
-                            }//if($CountIndexBelow>0)
+                            }// if($CountIndexBelow>0)
                             ?>
                             <?php
                         }

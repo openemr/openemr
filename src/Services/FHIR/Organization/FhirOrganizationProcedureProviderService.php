@@ -2,6 +2,7 @@
 
 /**
  * FhirOrganizationProcedureProviderService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -137,8 +138,8 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 }

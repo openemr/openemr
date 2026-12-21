@@ -15,7 +15,7 @@
 require_once(__DIR__ . '/../../globals.php');
 function track_anything_report($pid, $encounter, $cols, $id): void
 {
-    #$patient_report_flag = 'no';
+    # $patient_report_flag = 'no';
     echo "<div id='track_anything'>";
     global $web_root;
     $ofc_name = [];
@@ -128,7 +128,7 @@ function track_anything_report($pid, $encounter, $cols, $id): void
         echo "</div></td></tr>";
     }
 
-    //---/end graph button------------------
+    // ---/end graph button------------------
         echo "</table>";
         echo "<br />";
     echo "<div class='navigateLink'>"; // see custom_report.php

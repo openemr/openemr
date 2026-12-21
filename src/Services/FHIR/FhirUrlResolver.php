@@ -3,6 +3,7 @@
 /**
  * FhirURLResolver is a simple class that takes in a FHIR base server url and can be used to extract pieces of the URL
  * that are needed within the FHIR system such as a resource's relative URI
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -29,10 +30,10 @@ class FhirUrlResolver
         // if the URI passed in does not match the base fhir URI we do nothing with it
         if (!str_contains((string) $url, (string) $this->fhirBaseURL)) {
             return null;
-        } else {
-            // grab everything from our string onwards...
-            $relativeUrl = substr((string) $url, $this->baseUrlLength - 1);
-            return $relativeUrl !== false ? $relativeUrl : null;
         }
+
+        // grab everything from our string onwards...
+        $relativeUrl = substr((string) $url, $this->baseUrlLength - 1);
+        return $relativeUrl !== false ? $relativeUrl : null;
     }
 }

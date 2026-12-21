@@ -60,9 +60,9 @@ trait Cat1View
 
         if (empty($namingSystem) && empty($value)) {
             return "<id nullFlavor=\"NA\"/>";
-        } else {
-            return "<id root=\"" . $namingSystem . "\" extension=\"" . $value . "\"/>";
         }
+
+        return "<id root=\"" . $namingSystem . "\" extension=\"" . $value . "\"/>";
     }
 
     public function code_and_codesystem(Mustache_Context $context): string
@@ -77,10 +77,10 @@ trait Cat1View
         }
         if (empty($oid)) {
             return "nullFlavor=\"NA\" sdtc:valueSet=\"$code\"";
-        } else {
-            $codeSystem = $this->get_code_system_for_oid($oid);
-            return "code=\"" . $code . "\" codeSystem=\"" . $oid . "\" codeSystemName=\"" . $codeSystem . "\"";
         }
+
+        $codeSystem = $this->get_code_system_for_oid($oid);
+        return "code=\"" . $code . "\" codeSystem=\"" . $oid . "\" codeSystemName=\"" . $codeSystem . "\"";
     }
 
     public function primary_code_and_codesystem(Mustache_Context $context): string
@@ -123,9 +123,9 @@ trait Cat1View
         $unit = $context->find('unit');
         if (!empty($unit)) {
             return "<doseQuantity value=\"" . $value . "\" unit=\"" . $unit . "\"/>";
-        } else {
-            return "<doseQuantity value=\"" . $value . "\" />";
         }
+
+        return "<doseQuantity value=\"" . $value . "\" />";
     }
 
     public function result_value(Mustache_Context $context)

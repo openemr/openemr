@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 class AmcItemizedActionData implements JsonSerializable
 {
     private $numeratorActionData;
@@ -13,7 +19,6 @@ class AmcItemizedActionData implements JsonSerializable
 
     /**
      * Merges the actions in the passed in $obj with the current action data.  Any existing keys are overwritten
-     * @param AmcItemizedActionData $obj
      */
     public function addActionObject(AmcItemizedActionData $obj)
     {
@@ -71,6 +76,7 @@ class AmcItemizedActionData implements JsonSerializable
 
     /**
      * Specify data which should be serialized to JSON
+     *
      * @link https://php.net/manual/en/jsonserializable.jsonserialize.php
      * @return mixed data which can be serialized by <b>json_encode</b>,
      * which is a value of any type other than a resource.

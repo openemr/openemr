@@ -284,7 +284,7 @@ if (!empty($_POST['form_refresh'])) {
                    generate_display_field(['data_type' => '1','list_id' => 'drug_form'], $row['form']) .
                    ' ' .
                        generate_display_field(['data_type' => '1','list_id' => 'drug_interval'], $row['interval']);
-            //if ($row['patient_id'] == $last_patient_id) {
+            // if ($row['patient_id'] == $last_patient_id) {
             if (strcmp((string) $row['pubpid'], (string) $last_patient_id) == 0) {
                 $patient_name = $patient_id  = '';
                 if ($row['id'] == $last_prescription_id) {
@@ -338,7 +338,7 @@ if (!empty($_POST['form_refresh'])) {
  </tr>
             <?php
             $last_prescription_id = $row['id'];
-         //$last_patient_id = $row['patient_id'];
+         // $last_patient_id = $row['patient_id'];
             $last_patient_id = $row['pubpid'];
         } // end while
     } // end if

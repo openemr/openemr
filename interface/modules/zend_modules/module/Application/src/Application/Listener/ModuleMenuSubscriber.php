@@ -21,7 +21,6 @@ use OpenEMR\Menu\MenuEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * Class ModuleMenuSubscriber
  * @package Application\Listener
  *
  * Listens to OpenEMR menu events and adds menu items to the menu structure based upon which modules
@@ -153,6 +152,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
 
     /**
      * load reports created by modules system
+     *
      * @param $menu_list  A tree of stdClass objects that represent a menu.
      */
     private function updateModulesReportsMenu(&$menu_list): void
@@ -177,7 +177,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                 }
 
                 if ($jid == 0 || ($modid != $hookrow['mod_id'])) {
-                    //create new label
+                    // create new label
                     $newEntry = new \stdClass();
                     $newEntry->requirement = 0;
                     $newEntry->icon = "fa-caret-right";

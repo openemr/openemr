@@ -1,8 +1,6 @@
 <?php
 
 /**
- * RescheduleEndpoint
- *
  * The response to the calendar hover box's reschedule menu and changeable lines.
  *
  * A move is a POST of `eid`, `from` (the date

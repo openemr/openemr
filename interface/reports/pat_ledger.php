@@ -417,10 +417,10 @@ if ($_REQUEST['form_csvexport']) {
         'heading_title' => xl('Report') . " - " . xl('Patient Ledger by Date'),
         'include_patient_name' => false,
         'expandable' => false,
-        'expandable_files' => ["patient_ledger_report_xpd"],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["patient_ledger_report_xpd"],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link and back
+        'action_href' => "",// only for actions - reset, link and back
         'show_help_icon' => false,
         'help_file_name' => ""
         ];
@@ -429,10 +429,10 @@ if ($_REQUEST['form_csvexport']) {
         'heading_title' => xl('Patient Ledger'),
         'include_patient_name' => true,
         'expandable' => true,
-        'expandable_files' => ["patient_ledger_patient_xpd", "stats_full_patient_xpd", "external_data_patient_xpd"],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["patient_ledger_patient_xpd", "stats_full_patient_xpd", "external_data_patient_xpd"],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link and back
+        'action_href' => "",// only for actions - reset, link and back
         'show_help_icon' => true,
         'help_file_name' => "ledger_dashboard_help.php"
         ];

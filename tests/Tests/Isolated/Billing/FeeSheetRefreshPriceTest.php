@@ -5,8 +5,6 @@
  *
  * @package OpenEMR
  * @link https://www.open-emr.org
- * @author OpenEMR contributors
- * @copyright Copyright (c) 2026 OpenEMR contributors
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -46,6 +44,17 @@ final class FeeSheetRefreshPriceTest extends TestCase
             self::assertSame([1, null], FeeSheetRefreshPrice::calculate(['price' => $price], ['fee' => 1], self::unexpectedLookup(...)));
         }
         self::assertSame([1, 0.0], FeeSheetRefreshPrice::calculate(['price' => '0'], ['fee' => 1], self::unexpectedLookup(...)));
+    }
+
+    public function testSaveAcceptsExplicitZeroAndRestrictsTheHiddenLookupSentinel(): void
+    {
+        foreach (['', ' ', 'abc', '3abc', null, []] as $invalid) {
+            self::assertFalse(FeeSheetRefreshPrice::isValidForSave($invalid, false));
+        }
+        self::assertTrue(FeeSheetRefreshPrice::isValidForSave('0.00', false));
+        self::assertTrue(FeeSheetRefreshPrice::isValidForSave('-12.50', false));
+        self::assertFalse(FeeSheetRefreshPrice::isValidForSave('X', false));
+        self::assertTrue(FeeSheetRefreshPrice::isValidForSave('X', true));
     }
 
     private static function unexpectedLookup(): never

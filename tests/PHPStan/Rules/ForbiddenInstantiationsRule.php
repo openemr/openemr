@@ -29,6 +29,7 @@ class ForbiddenInstantiationsRule implements Rule
 {
     /**
      * Map of forbidden classes to their suggested replacement and a tip on where to look.
+     *
      * @var array<class-string, array{suggestion: string, tip: string}>
      */
     private const FORBIDDEN_CLASSES = [
@@ -56,6 +57,7 @@ class ForbiddenInstantiationsRule implements Rule
 
     /**
      * Classes that are exempt from this rule (they must instantiate these classes)
+     *
      * @var list<class-string>
      */
     private const EXEMPT_CLASSES = [
@@ -98,6 +100,14 @@ class ForbiddenInstantiationsRule implements Rule
             if (
                 $className === Common\Twig\TwigContainer::class
                 && $currentClass === \OpenEMR\Tests\Isolated\Common\Twig\TwigContainerIsolatedTest::class
+            ) {
+                return [];
+            }
+            // Under PHPUnit the container hands out a NullLogger, so a test of
+            // SystemLogger itself has to construct one.
+            if (
+                $className === Common\Logging\SystemLogger::class
+                && $currentClass === \OpenEMR\Tests\Isolated\Common\Logging\SystemLoggerTest::class
             ) {
                 return [];
             }

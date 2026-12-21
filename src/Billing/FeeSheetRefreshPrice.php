@@ -5,8 +5,6 @@
  *
  * @package OpenEMR
  * @link https://www.open-emr.org
- * @author OpenEMR contributors
- * @copyright Copyright (c) 2026 OpenEMR contributors
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -16,6 +14,12 @@ namespace OpenEMR\Billing;
 
 final class FeeSheetRefreshPrice
 {
+    /** The hidden X sentinel requests native price lookup when staff cannot enter a price. */
+    public static function isValidForSave(mixed $price, bool $useHiddenPrice): bool
+    {
+        return is_numeric($price) || ($useHiddenPrice && $price === 'X');
+    }
+
     /**
      * @param array<string, mixed> $line Posted service fields.
      * @param array<string, mixed> $type Configuration for this code type.

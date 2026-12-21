@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirCareTeamService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -160,14 +158,14 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
 
         if ($encode) {
             return json_encode($careTeamResource);
-        } else {
-            return $careTeamResource;
         }
+
+        return $careTeamResource;
     }
 
     protected function getRoleMappings(): array
     {
-        $roleMapping = [
+        return [
             'physician' => '158965000', // Medical practitioner
             'attending' => '309343006', // Attending physician
             'consulting' => '309345004', // Consultant physician
@@ -186,13 +184,12 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
             'patient_navigator' => '768821004', // Patient navigator
             'caregiver' => '133932002',
         ];
-        return $roleMapping;
     }
     /**
      * Create role CodeableConcept for a provider participant
      * Uses SNOMED CT codes per US Core 8.0 requirements
      */
-    private function createRoleCodeableConcept($dataRecordProvider, $codeTypesService): \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
+    private function createRoleCodeableConcept($dataRecordProvider, CodeTypesService $codeTypesService): \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
     {
         // Map common roles to SNOMED CT codes for USCDI v5 compliance
         $roleMapping = $this->getRoleMappings();
@@ -245,7 +242,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
     /**
      * Create role CodeableConcept for an organization participant
      */
-    private function createOrganizationRoleCodeableConcept($dataRecordFacility, $codeTypesService): \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
+    private function createOrganizationRoleCodeableConcept($dataRecordFacility, CodeTypesService $codeTypesService): \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
     {
         // Default to healthcare facility code - ensure no prefix
         $defaultCode = '43741000'; // Healthcare facility (general)
@@ -283,12 +280,6 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
         return UtilsService::createCodeableConcept([$codes['code'] => $codes]);
     }
 
-    /**
-     * Searches for OpenEMR records using OpenEMR search parameters
-     *
-     * @param  array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
-     */
     /**
      * Parses a FHIR CareTeam into the shape consumed by CareTeamService::saveCareTeam.
      *
@@ -567,9 +558,9 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     public function getSupportedVersions(): array
@@ -577,9 +568,9 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
         // version 3.1.1 DOES NOT support RelatedPerson as care team members so we can't compatible across all versions
         if ($this->getHighestCompatibleUSCoreProfileVersion() == self::PROFILE_VERSION_3_1_1) {
             return self::PROFILE_VERSIONS_V1;
-        } else {
-            return self::PROFILE_VERSIONS_V2;
         }
+
+        return self::PROFILE_VERSIONS_V2;
     }
 
     /**

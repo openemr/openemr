@@ -26,8 +26,6 @@ use XSLTProcessor;
 use ZipArchive;
 
 /**
- * Class CDADocumentService
- *
  * @package OpenEMR\Services
  */
 class CDADocumentService extends BaseService

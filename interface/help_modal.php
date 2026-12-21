@@ -51,7 +51,7 @@ echo $help_modal;
             document.getElementById('targetiframe').src = helpFilePath + helpFile;
         })
     });
-    <?php //print needs work on ie, edge browsers?>
+    <?php // print needs work on ie, edge browsers?>
     $(function () {
         $('#print-help-href').click (function(){
             $("#targetiframe").get(0).contentWindow.print();

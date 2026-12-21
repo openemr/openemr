@@ -19,12 +19,11 @@ class SymptomService extends AbstractQdmService implements QdmServiceInterface
 {
     public function getSqlStatement(): string
     {
-        $sql = "SELECT pid, begdate, enddate, `date`, diagnosis
+        return "SELECT pid, begdate, enddate, `date`, diagnosis
                 FROM lists
                 WHERE `type` = 'medical_problem' AND subtype = 'concern'
                 AND " . self::countedListEntry('`lists`') . "
                 ";
-        return $sql;
     }
 
     public function makeQdmModel(QdmRecord $recordObj): Symptom

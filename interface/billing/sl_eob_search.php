@@ -51,6 +51,7 @@ use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\UserSettingsService;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 require_once("../globals.php");
@@ -69,7 +70,7 @@ $eraEncounters = [];
 $eraname = '';
 $eracount = 0;
 $g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
-$posting_adj_disable = prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
+$posting_adj_disable = UserSettingsService::prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -250,10 +251,10 @@ if ($searchRequest->getString('form_search') === 'Search') {
     'heading_title' => xl('EOB Posting - Search'),
     'include_patient_name' => false,
     'expandable' => true,
-    'expandable_files' => ['sl_eob_search_xpd'],//all file names need suffix _xpd
+    'expandable_files' => ['sl_eob_search_xpd'],// all file names need suffix _xpd
     'action' => "reset",
     'action_title' => "",
-    'action_href' => "sl_eob_search.php",//only for actions - reset, link or back
+    'action_href' => "sl_eob_search.php",// only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "sl_eob_help.php"
     ];
@@ -394,7 +395,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                     </div>
                 </fieldset>
 
-                <?php //can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets ?>
+                <?php // can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets ?>
                 <div class="form-row p-2">
                     <div class="form-group position-override oe-show-hide" id="search-btn">
                         <div class="btn-group" role="group">

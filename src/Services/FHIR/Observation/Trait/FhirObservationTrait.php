@@ -148,9 +148,9 @@ trait FhirObservationTrait
         // AI-generated implementation ends
         if ($encode) {
             return $this->encodeObservation($observation);
-        } else {
-            return $observation;
         }
+
+        return $observation;
     }
 
     /**
@@ -291,7 +291,7 @@ trait FhirObservationTrait
                 $systemUri = self::US_CORE_CODESYSTEM_CATEGORY_URI;
             }
             if (empty($systemUri)) {
-                $this->getSystemLogger()->warning("Observation screening category code {$dataRecord['screening_category_code']} not in supported code systems");
+                $this->getLogger()->warning("Observation screening category code {$dataRecord['screening_category_code']} not in supported code systems");
                 return;
             }
             $observation->addCategory(UtilsService::createCodeableConcept([
@@ -597,9 +597,9 @@ trait FhirObservationTrait
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $performer);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition

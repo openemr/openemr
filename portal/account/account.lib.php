@@ -14,7 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/* Library functions for register*/
+/* Library functions for register */
 
 use GuzzleHttp\Client;
 use OpenEMR\BC\ServiceContainer;
@@ -92,10 +92,10 @@ function processRecaptcha($gRecaptchaResponse): bool
     if ($responseArray['success'] === true) {
         ServiceContainer::getLogger()->debug("processRecaptcha function: recaptcha verification was successful from host " . ($responseArray['hostname'] ?? ''));
         return true;
-    } else {
-        ServiceContainer::getLogger()->debug("processRecaptcha function: recaptcha verification was not successful from host " . ($responseArray['hostname'] ?? ''), ['errorCodes' => ($responseArray['error-codes'] ?? '')]);
-        return false;
     }
+
+    ServiceContainer::getLogger()->debug("processRecaptcha function: recaptcha verification was not successful from host " . ($responseArray['hostname'] ?? ''), ['errorCodes' => ($responseArray['error-codes'] ?? '')]);
+    return false;
 }
 
 
@@ -223,12 +223,12 @@ function verifyEmail(string $languageChoice, string $fname, string $mname, strin
             EventAuditLogger::getInstance()->newEvent('patient-reg-email-verify', '', '', 1, "The patient registration verification email was successfully sent to " . $email);
             ServiceContainer::getLogger()->debug("The patient registration verification email was successfully sent to " . $email);
             return true;
-        } else {
-            $email_status = $mail->ErrorInfo;
-            EventAuditLogger::getInstance()->newEvent('patient-reg-email-verify', '', '', 0, "The patient registration verification email was not successfully sent to " . $email . " because of following issue: " . $email_status);
-            ServiceContainer::getLogger()->error("The patient registration verification email was not successfully sent to " . $email . " because of following issue: " . $email_status);
-            return false;
         }
+
+        $email_status = $mail->ErrorInfo;
+        EventAuditLogger::getInstance()->newEvent('patient-reg-email-verify', '', '', 0, "The patient registration verification email was not successfully sent to " . $email . " because of following issue: " . $email_status);
+        ServiceContainer::getLogger()->error("The patient registration verification email was not successfully sent to " . $email . " because of following issue: " . $email_status);
+        return false;
     }
 
     // should never get to below
@@ -294,9 +294,9 @@ function resetPassword(string $dob, string $lname, string $fname, string $email)
     $rtn = doCredentials($row['pid'], true, $email);
     if ($rtn) {
         return 1;
-    } else {
-        return 0;
     }
+
+    return 0;
 }
 
 function saveInsurance($pid): void
@@ -350,11 +350,12 @@ function doCredentials($pid, $resetPass = false, $resetPassEmail = ''): bool
         if ($resetPass) {
             ServiceContainer::getLogger()->error("doCredentials function did not find a patient from patient_data for " . $pid . " (this should never happen since checked in resetPassword function), so was unable to reset the password");
             return true;
-        } else { // !$resetPass
-            EventAuditLogger::getInstance()->newEvent('patient-registration', '', '', 0, "Patient credential creation failure: Following pid did not exist: " . $pid);
-            ServiceContainer::getLogger()->error("doCredentials function did not find a patient from patient_data for " . $pid . " , so was unable to create credentials");
-            return false;
         }
+
+        // !$resetPass
+        EventAuditLogger::getInstance()->newEvent('patient-registration', '', '', 0, "Patient credential creation failure: Following pid did not exist: " . $pid);
+        ServiceContainer::getLogger()->error("doCredentials function did not find a patient from patient_data for " . $pid . " , so was unable to create credentials");
+        return false;
     }
 
     // ensure email is valid
@@ -426,9 +427,9 @@ function doCredentials($pid, $resetPass = false, $resetPassEmail = ''): bool
             EventAuditLogger::getInstance()->newEvent('patient-registration', '', '', 0, "Patient credential creation registration failure secondary to credentials already existing for email " . $newpd['email'] . " and pid: " . $pid);
             ServiceContainer::getLogger()->error("OpenEMR Error : doCredentials for registration - already credentials exists, so unable to create new credentials.");
             return false;
-        } else {
-            sqlStatementNoLog("INSERT INTO patient_access_onsite SET portal_username=?,portal_onetime=?,portal_pwd=?,portal_pwd_status=0,pid=?", $query_parameters);
         }
+
+        sqlStatementNoLog("INSERT INTO patient_access_onsite SET portal_username=?,portal_onetime=?,portal_pwd=?,portal_pwd_status=0,pid=?", $query_parameters);
     }
 
     $twig = ServiceContainer::getTwig();
@@ -466,24 +467,24 @@ function doCredentials($pid, $resetPass = false, $resetPassEmail = ''): bool
             ServiceContainer::getLogger()->debug("The patient registration credentials email was successfully sent to " . $newpd['email'] . " for pid " . $pid . ".");
         }
         return true;
-    } else {
-        $email_status = $mail->ErrorInfo;
-        if ($resetPass) {
-            EventAuditLogger::getInstance()->newEvent('patient-password-reset', '', '', 0, "Patient password reset failure: The reset email to " . $newpd['email'] . " for pid " . $pid . " was not successful because of following issue: " . $email_status);
-            ServiceContainer::getLogger()->error("Patient password reset failure: The reset email to " . $newpd['email'] . " for pid " . $pid . " was not successful because of following issue: " . $email_status);
-        } else { // !$resetPass
-            EventAuditLogger::getInstance()->newEvent('patient-registration', '', '', 0, "The patient registration credentials email was not successfully sent to " . $newpd['email'] . " for pid " . $pid . " because of following issue: " . $email_status);
-            ServiceContainer::getLogger()->error("The patient registration credentials email was not successfully sent to " . $newpd['email'] . " for pid " . $pid . " because of following issue: " . $email_status);
-            // notify admin of failure.
-            $title = xlt("Failed Registration");
-            $admin_msg = "\n" . xlt("A new patients credentials could not be sent after portal registration.");
-            $admin_msg .= "\n" . "EMAIL ERROR: " . $email_status;
-            $admin_msg .= "\n" . xlt("Please follow up.");
-            // send note
-            addPnote($pid, $admin_msg, 1, 1, $title, $user['username'], '', 'New');
-        }
-        return false;
     }
+
+    $email_status = $mail->ErrorInfo;
+    if ($resetPass) {
+        EventAuditLogger::getInstance()->newEvent('patient-password-reset', '', '', 0, "Patient password reset failure: The reset email to " . $newpd['email'] . " for pid " . $pid . " was not successful because of following issue: " . $email_status);
+        ServiceContainer::getLogger()->error("Patient password reset failure: The reset email to " . $newpd['email'] . " for pid " . $pid . " was not successful because of following issue: " . $email_status);
+    } else { // !$resetPass
+        EventAuditLogger::getInstance()->newEvent('patient-registration', '', '', 0, "The patient registration credentials email was not successfully sent to " . $newpd['email'] . " for pid " . $pid . " because of following issue: " . $email_status);
+        ServiceContainer::getLogger()->error("The patient registration credentials email was not successfully sent to " . $newpd['email'] . " for pid " . $pid . " because of following issue: " . $email_status);
+        // notify admin of failure.
+        $title = xlt("Failed Registration");
+        $admin_msg = "\n" . xlt("A new patients credentials could not be sent after portal registration.");
+        $admin_msg .= "\n" . "EMAIL ERROR: " . $email_status;
+        $admin_msg .= "\n" . xlt("Please follow up.");
+        // send note
+        addPnote($pid, $admin_msg, 1, 1, $title, $user['username'], '', 'New');
+    }
+    return false;
 }
 
 // the race condition can happen in registration since basically submitting patient info and insurance info at same time
@@ -505,15 +506,16 @@ function getPidHolder($preventRaceCondition = false): int
     $sql = sqlQueryNoLog("SELECT `pid_holder` FROM `verify_email` WHERE `id` = ?", [$tokenIdHolder]);
     if (!empty($sql['pid_holder'])) {
         return $sql['pid_holder'];
-    } else {
-        if (!$preventRaceCondition) {
-            return 0;
-        } else { // $preventRaceCondition
-            ServiceContainer::getLogger()->debug("getPidHolder function sleeping fo 5 seconds to deal with race condition");
-            sleep(5);
-            return getPidHolder();
-        }
     }
+
+    if (!$preventRaceCondition) {
+        return 0;
+    }
+
+        // $preventRaceCondition
+    ServiceContainer::getLogger()->debug("getPidHolder function sleeping fo 5 seconds to deal with race condition");
+    sleep(5);
+    return getPidHolder();
 }
 
 function cleanupRegistrationSession(): void

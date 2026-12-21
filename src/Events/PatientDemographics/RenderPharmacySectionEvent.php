@@ -21,7 +21,6 @@ use Symfony\Contracts\EventDispatcher\Event;
  *
  * @package OpenEMR\Events
  * @subpackage PatientDemographics
- *
  */
 class RenderPharmacySectionEvent extends Event
 {

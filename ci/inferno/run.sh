@@ -194,7 +194,7 @@ main() {
     # skips locally built services (inferno, worker, terminology_builder),
     # which the build step below handles.
     # shellcheck disable=SC2310  # with_retry's own exit status drives the error path here
-    if ! with_retry 4 5 docker compose pull --ignore-buildable; then
+    if ! with_registry_fallback docker compose pull --ignore-buildable; then
         echo 'ERROR: Failed to pull Docker images'
         exit 1
     fi

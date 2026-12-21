@@ -49,7 +49,7 @@ if ($_REQUEST['go'] == 'sms_search') {
     echo json_encode($results);
     exit;
 }
-//you need admin privileges to update this.
+// you need admin privileges to update this.
 if ($_REQUEST['go'] == 'Preferences') {
     if (AclMain::aclCheckCore('admin', 'super')) {
         $sql = "UPDATE `medex_prefs` SET `ME_facilities`=?,`ME_providers`=?,`ME_hipaa_default_override`=?,
@@ -146,7 +146,7 @@ if ($_REQUEST['MedEx'] == "start") {
 
             if ($info['token']) {
                 $info['show'] = xlt("Sign-up successful for") . " " . $data['company'] . ".<br />" . xlt("Proceeding to Preferences") . ".<br />" . xlt("If this page does not refresh, reload the Messages page manually") . ".<br />";
-                //get js to reroute user to preferences.
+                // get js to reroute user to preferences.
                 echo json_encode($info);
             }
         } else {
@@ -158,7 +158,7 @@ if ($_REQUEST['MedEx'] == "start") {
             echo json_encode($response_prob);
             sqlQuery("UPDATE `background_services` SET `active`='0' WHERE `name`='MedEx'");
         }
-        //then redirect user to preferences with a success message!
+        // then redirect user to preferences with a success message!
     } else {
         echo xlt("Sorry you are not privileged enough. Enrollment is limited to Administrator accounts.");
     }
@@ -182,14 +182,14 @@ if ($_REQUEST['action'] == "new_recall") {
     unset($result['uuid']);
 
     /**
-     *  Did the clinician create a PLAN at the last visit?
-     *  To do an in office test, and get paid for it,
-     *  we must have an order (and a report of the findings).
-     *  If the practice is using the eye form then uncomment the 5 lines below.
-     *  It provides the PLAN and orders for next visit.
-     *  As forms mature, there should be a uniform way to find the PLAN?
-     *  And when that day comes we'll put it here...
-     *  The other option is to use Visit Categories here.  Maybe both?  Consensus?
+     * Did the clinician create a PLAN at the last visit?
+     * To do an in office test, and get paid for it,
+     * we must have an order (and a report of the findings).
+     * If the practice is using the eye form then uncomment the 5 lines below.
+     * It provides the PLAN and orders for next visit.
+     * As forms mature, there should be a uniform way to find the PLAN?
+     * And when that day comes we'll put it here...
+     * The other option is to use Visit Categories here.  Maybe both?  Consensus?
      */
     $query = "SELECT ORDER_DETAILS FROM form_eye_mag_orders WHERE pid=? AND ORDER_DATE_PLACED < NOW() ORDER BY ORDER_DATE_PLACED DESC LIMIT 1";
     $result2 = sqlQuery($query, [$targetPidInput]);
@@ -199,7 +199,7 @@ if ($_REQUEST['action'] == "new_recall") {
 
     $query = "SELECT * FROM openemr_postcalendar_events WHERE pc_pid =? ORDER BY pc_eventDate DESC LIMIT 1";
     $result2 = sqlQuery($query, [\OpenEMR\Services\AppointmentService::calendarPid($targetPidInput)]);
-    if ($result2) { //if they were never actually scheduled this would be blank
+    if ($result2) { // if they were never actually scheduled this would be blank
         $result['DOLV']     = oeFormatShortDate($result2['pc_eventDate']);
         $result['provider'] = $result2['pc_aid'];
         $result['facility'] = $result2['pc_facility'];
