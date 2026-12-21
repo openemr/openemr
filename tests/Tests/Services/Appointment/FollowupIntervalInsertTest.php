@@ -255,6 +255,12 @@ class FollowupIntervalInsertTest extends TestCase
         QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_followup_interval = '4 wks', pc_informant = '9' WHERE pc_eid = ?", [$series]);
         $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_informant = ? WHERE pc_eid = ?', [$read['pc_informant'], $series]);
+        // Only the case of the follow-up, or only the provider, changed.
+        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_followup_interval = '4 WKS' WHERE pc_eid = ?", [$series]);
+        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
+        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_followup_interval = '4 wks', pc_aid = 2 WHERE pc_eid = ?", [$series]);
+        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_aid = ? WHERE pc_eid = ?', [$read['pc_aid'], $series]);
 
         // As it was read: the day is excluded.
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ?', [$recurrspec, $series]);

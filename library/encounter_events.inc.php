@@ -249,10 +249,6 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): vo
         $oldRecurrspec['exdate'] .= $selected_date;
     }
 
-    // mod original event recur specs to exclude this date, unless the series was saved meanwhile
-    if (!RecurringCheckIn::excludeDay(is_numeric($eid) ? (int) $eid : 0, $origEvent, serialize($oldRecurrspec))) {
-        return;
-    }
     // specify some special variables needed for the INSERT
   // no recurr specs, this is used for adding a new non-recurring event
         $noRecurrspec = ["event_repeat_freq" => "",
@@ -295,7 +291,12 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): vo
         $args['informant'] = $origEvent['pc_informant'];
         $args['form_comments'] = $origEvent['pc_hometext'];
         $args['followup_interval'] = $origEvent['pc_followup_interval'];
-        InsertEvent($args, 'payment');
+        // Exclude the day from the series (unless it was saved meanwhile) and add it checked in: both or neither.
+        QueryUtils::inTransaction(static function () use ($eid, $origEvent, $oldRecurrspec, $args): void {
+            if (RecurringCheckIn::excludeDay(is_numeric($eid) ? (int) $eid : 0, $origEvent, serialize($oldRecurrspec))) {
+                InsertEvent($args, 'payment');
+            }
+        });
 }
 //===============================================================================
 // check if event exists
@@ -370,7 +371,7 @@ function InsertEvent($args, $from = 'general')
 
             return $pc_eid;
     } elseif ($from == 'payment') {
-        sqlStatement(
+        QueryUtils::sqlStatementThrowException(
             "INSERT INTO openemr_postcalendar_events ( " .
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, " .
             "pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .

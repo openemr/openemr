@@ -24,16 +24,11 @@ use OpenEMR\Common\Database\QueryUtils;
 final class RecurringCheckIn
 {
     /**
-     * The columns the checked-in appointment copies from the series (or that decide whether it
-     * may), which a save made after the series was read may have changed.
-     */
-    private const COMPARED = ['pc_pid', 'pc_recurrspec', 'pc_sharing', 'pc_informant', 'pc_hometext', 'pc_followup_interval'];
-
-    /**
      * Writes the series' new repeat settings (with the day excluded) if the series is still as
-     * read: the same patient and repeat settings, and the same sharing, author, comment and
-     * follow-up that the checked-in appointment copies. False when the series changed or is gone,
-     * and the caller adds no checked-in appointment.
+     * read: the same patient and repeat settings, and the same values the checked-in appointment
+     * copies from it (provider, category, title, times, facilities, sharing, author, comment and
+     * follow-up), byte for byte. False when the series changed or is gone, and the caller adds no
+     * checked-in appointment.
      *
      * @param int          $eventId       the series (pc_eid)
      * @param array<mixed> $seen          the series row as read
@@ -41,10 +36,50 @@ final class RecurringCheckIn
      */
     public static function excludeDay(int $eventId, array $seen, string $newRecurrspec): bool
     {
-        $where = implode(' AND ', array_map(static fn(string $column): string => "`$column` <=> ?", self::COMPARED));
         QueryUtils::sqlStatementThrowException(
-            "UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ? AND $where",
-            [$newRecurrspec, $eventId, ...array_map(static fn(string $column): ?string => self::seen($seen, $column), self::COMPARED)]
+            <<<'SQL'
+            UPDATE openemr_postcalendar_events SET pc_recurrspec = ?
+            WHERE
+                pc_eid = ?
+                AND BINARY pc_pid <=> BINARY ?
+                AND BINARY pc_recurrspec <=> BINARY ?
+                AND BINARY pc_sharing <=> BINARY ?
+                AND BINARY pc_informant <=> BINARY ?
+                AND BINARY pc_hometext <=> BINARY ?
+                AND BINARY pc_followup_interval <=> BINARY ?
+                AND BINARY pc_aid <=> BINARY ?
+                AND BINARY pc_catid <=> BINARY ?
+                AND BINARY pc_title <=> BINARY ?
+                AND BINARY pc_alldayevent <=> BINARY ?
+                AND BINARY pc_apptstatus <=> BINARY ?
+                AND BINARY pc_prefcatid <=> BINARY ?
+                AND BINARY pc_facility <=> BINARY ?
+                AND BINARY pc_billing_location <=> BINARY ?
+                AND BINARY pc_duration <=> BINARY ?
+                AND BINARY pc_startTime <=> BINARY ?
+                AND BINARY pc_endTime <=> BINARY ?
+            SQL,
+            [
+                $newRecurrspec,
+                $eventId,
+                self::seen($seen, 'pc_pid'),
+                self::seen($seen, 'pc_recurrspec'),
+                self::seen($seen, 'pc_sharing'),
+                self::seen($seen, 'pc_informant'),
+                self::seen($seen, 'pc_hometext'),
+                self::seen($seen, 'pc_followup_interval'),
+                self::seen($seen, 'pc_aid'),
+                self::seen($seen, 'pc_catid'),
+                self::seen($seen, 'pc_title'),
+                self::seen($seen, 'pc_alldayevent'),
+                self::seen($seen, 'pc_apptstatus'),
+                self::seen($seen, 'pc_prefcatid'),
+                self::seen($seen, 'pc_facility'),
+                self::seen($seen, 'pc_billing_location'),
+                self::seen($seen, 'pc_duration'),
+                self::seen($seen, 'pc_startTime'),
+                self::seen($seen, 'pc_endTime'),
+            ]
         );
         return QueryUtils::affectedRows() === 1;
     }
