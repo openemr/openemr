@@ -10,7 +10,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Supermagnum <krbjhvee@online.no>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2026 Supermagnum
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -70,6 +72,10 @@ final class PatientDocumentCreatedEventNotifier
                 $event,
                 PatientDocumentCreatedEvent::EVENT_NAME,
                 ['document_id' => $documentId],
+                // A document can still be created inside a caller's transaction: the C-CDA save
+                // stores it and its ccda row together (EncounterccdadispatchTable::logCCDA()), so
+                // its listeners are told before that commits, as they always have been.
+                allowOpenTransaction: true,
             );
         } finally {
             self::$dispatchDepth--;
