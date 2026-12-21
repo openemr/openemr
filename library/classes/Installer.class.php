@@ -27,6 +27,8 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
 use OpenEMR\Gacl\GaclApi;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
+use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * @phpstan-import-type InstallParams from InstallerInterface
@@ -1803,14 +1805,39 @@ $config = ' . $configMarker . '; /////////////
     }
 
     /**
-     * Directory copy logic borrowed from a user comment at
-     * http://www.php.net/manual/en/function.copy.php
-     *
-     * @param string $src name of the directory to copy
-     * @param string $dst name of the destination to copy to
-     * @return bool indicating success
+     * Publish only complete sites. A retry treats an existing destination as ready.
      */
     protected function recurse_copy(string $src, string $dst): bool
+    {
+        $staging = dirname($dst) . '/.site-copy-' . bin2hex(random_bytes(12));
+        if (!@mkdir($staging)) {
+            $this->error_message = "unable to create temporary directory for '$dst'";
+            return false;
+        }
+
+        $published = false;
+        try {
+            if (!$this->copySiteContents($src, $staging)) {
+                return false;
+            }
+            if (file_exists($dst) || !@rename($staging, $dst)) {
+                $this->error_message = "unable to publish site directory: '$dst'";
+                return false;
+            }
+            $published = true;
+            return true;
+        } finally {
+            if (!$published) {
+                try {
+                    (new Filesystem())->remove($staging);
+                } catch (IOExceptionInterface $e) {
+                    $this->error_message .= ' ' . $e->getMessage();
+                }
+            }
+        }
+    }
+
+    private function copySiteContents(string $src, string $dst): bool
     {
         $dir = @opendir($src);
         if ($dir === false) {
@@ -1819,11 +1846,6 @@ $config = ' . $configMarker . '; /////////////
         }
 
         try {
-            if (!@mkdir($dst)) {
-                $this->error_message = "unable to create directory: '$dst'";
-                return false;
-            }
-
             while (($file = readdir($dir)) !== false) {
                 if ($file === '.' || $file === '..') {
                     continue;
@@ -1831,7 +1853,11 @@ $config = ' . $configMarker . '; /////////////
                 $source = $src . '/' . $file;
                 $target = $dst . '/' . $file;
                 if (is_dir($source)) {
-                    if (!$this->recurse_copy($source, $target)) {
+                    if (!@mkdir($target)) {
+                        $this->error_message = "unable to create directory: '$target'";
+                        return false;
+                    }
+                    if (!$this->copySiteContents($source, $target)) {
                         return false;
                     }
                 } elseif (!@copy($source, $target)) {

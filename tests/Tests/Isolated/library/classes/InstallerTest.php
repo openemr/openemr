@@ -2462,7 +2462,7 @@ class InstallerTest extends TestCase
         }
     }
 
-    public function testNestedCopyFailureStopsConfigurationWrite(): void
+    public function testNestedCopyFailureStopsConfigurationWriteAndAllowsRetry(): void
     {
         $fs = new Filesystem();
         $base = sys_get_temp_dir() . '/installer-' . bin2hex(random_bytes(8));
@@ -2479,6 +2479,13 @@ class InstallerTest extends TestCase
 
             self::assertFalse($this->installer->write_configuration_file());
             self::assertFileDoesNotExist($this->installer->conffile);
+            self::assertDirectoryDoesNotExist($base . '/newsite');
+            self::assertSame(['.', '..', 'default'], scandir($base));
+
+            $fs->remove($base . '/default/nested/file');
+            $fs->dumpFile($base . '/default/nested/file', 'repaired');
+            self::assertTrue($this->installer->create_site_directory());
+            self::assertSame('repaired', file_get_contents($base . '/newsite/nested/file'));
         } finally {
             $GLOBALS['OE_SITES_BASE'] = $originalBase;
             $GLOBALS['OE_SITE_DIR'] = $originalSite;
