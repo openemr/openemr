@@ -1547,6 +1547,31 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
     }
 
+    public function testASecondUnionArmKeepsTheChart(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'WITH t AS (SELECT id FROM temp_queue), p AS (SELECT pid FROM patient_data) (SELECT id FROM t LIMIT 1) UNION (SELECT pid FROM p LIMIT 1)',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+        self::assertSame('patient-record-select', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
     public function testAWrappedUnionAfterACommonTableIsOneSummary(): void
     {
         $captured = [];
