@@ -777,7 +777,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $sql = ltrim($sql);
         if (Preg::match('/^delete\b/i', $sql) === 1) {
             $fromAt = self::keywordIndex($sql, 'from');
-            $usingAt = self::keywordIndex($sql, 'using');
+            $usingAt = $fromAt === null ? null : self::deleteUsingAt($sql, $fromAt);
             if ($fromAt !== null && $usingAt !== null && $usingAt > $fromAt) {
                 $header = substr($sql, $fromAt, $usingAt - $fromAt);
             } else {
@@ -1018,12 +1018,57 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
-     * Index of a whole word at parenthesis depth zero.
+     * Index of the DELETE ... USING clause.
+     * JOIN ... USING (columns) names the join columns. It is not that clause.
      */
-    private static function keywordIndex(string $sql, string $keyword): ?int
+    private static function deleteUsingAt(string $sql, int $fromAt): ?int
+    {
+        $cursor = $fromAt;
+        $length = strlen($sql);
+        while ($cursor < $length) {
+            $usingAt = self::keywordIndex($sql, 'using', $cursor);
+            if ($usingAt === null) {
+                return null;
+            }
+            if (!self::followedByOpenParen($sql, $usingAt + 5)) {
+                return $usingAt;
+            }
+            $cursor = $usingAt + 5;
+        }
+
+        return null;
+    }
+
+    /**
+     * True when the next character outside a comment or a string is '('.
+     */
+    private static function followedByOpenParen(string $sql, int $i): bool
     {
         $length = strlen($sql);
-        $i = 0;
+        while ($i < $length) {
+            $skipped = self::skipSqlNoise($sql, $i);
+            if ($skipped !== $i) {
+                $i = $skipped;
+                continue;
+            }
+            if (ctype_space($sql[$i])) {
+                $i++;
+                continue;
+            }
+
+            return $sql[$i] === '(';
+        }
+
+        return false;
+    }
+
+    /**
+     * Index of a whole word at parenthesis depth zero.
+     */
+    private static function keywordIndex(string $sql, string $keyword, int $from = 0): ?int
+    {
+        $length = strlen($sql);
+        $i = $from;
         $depth = 0;
         while ($i < $length) {
             $skipped = self::skipSqlNoise($sql, $i);
