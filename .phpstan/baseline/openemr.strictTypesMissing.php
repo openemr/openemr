@@ -104,11 +104,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../Documentation/privileged_db/secure_sqlconf.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../admin.php',
 ];
 $ignoreErrors[] = [
@@ -7184,11 +7179,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/user.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../library/uuid.php',
 ];
 $ignoreErrors[] = [
@@ -8185,11 +8175,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Logging/SystemLogger.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Logging/SystemLoggerAwareTrait.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -15745,11 +15730,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Unit/Forms/FeeSheet/Review/FeeSheetClassesTest.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Unit/NumberToTextTest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',

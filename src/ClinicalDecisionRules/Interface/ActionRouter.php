@@ -4,6 +4,7 @@
  * This is a very simple action routing class for a given controller. Given
  * a controller and action (typically from OpenEMR\ClinicalDecisionRules\Interface\ControllerRouter), it goes through
  * these steps to find out which function in that controller should be invoked:
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>

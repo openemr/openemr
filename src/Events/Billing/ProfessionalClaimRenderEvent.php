@@ -20,7 +20,7 @@ final class ProfessionalClaimRenderEvent extends Event
     private bool $cliaNumberRequested = false;
     /** @var array<string,string> */
     private array $patientText = [];
-    /** @var array<int,array<string,string>> */
+    /** @var array<int,array<string,array{expected:string,value:string}>> */
     private array $subscriberText = [];
 
     public function __construct(
@@ -38,28 +38,39 @@ final class ProfessionalClaimRenderEvent extends Event
         $this->patientText[$field] = $value;
     }
 
-    public function setSubscriberText(int $policyId, string $field, string $value): void
+    public function setSubscriberText(int $policyId, string $field, string $expected, string $value): void
     {
         if ($policyId <= 0 || !in_array($field, ['subscriber_fname', 'subscriber_mname', 'subscriber_lname',
             'subscriber_street', 'subscriber_city', 'subscriber_employer'], true)) {
             throw new \InvalidArgumentException('Expected a policy ID and subscriber presentation field.');
         }
-        $this->subscriberText[$policyId][$field] = $value;
+        $this->subscriberText[$policyId][$field] = ['expected' => $expected, 'value' => $value];
     }
 
     /** Apply prepared text only to the corresponding native record. */
-    public function applyTo(Claim $claim): void
+    public function applyTo(Claim $claim): bool
     {
         if (is_array($claim->patient_data)) {
             $claim->patient_data = array_replace($claim->patient_data, $this->patientText);
         }
+        $employerChanged = false;
         foreach ($claim->payers as &$payer) {
             $policy = $payer['data']['id'] ?? null;
             if ($policy !== null && isset($this->subscriberText[$policy])) {
-                $payer['data'] = array_replace($payer['data'], $this->subscriberText[$policy]);
+                $fields = $this->subscriberText[$policy];
+                foreach ($fields as $field => $change) {
+                    if ((string) ($payer['data'][$field] ?? '') !== $change['expected']) {
+                        continue 2;
+                    }
+                }
+                foreach ($fields as $field => $change) {
+                    $payer['data'][$field] = $change['value'];
+                }
+                $employerChanged = $employerChanged || isset($fields['subscriber_employer']);
             }
         }
         unset($payer);
+        return $employerChanged;
     }
 
     public function requestCliaNumber(): void

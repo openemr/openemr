@@ -2,6 +2,7 @@
 
 /**
  * SMARTAuthorizationController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -72,6 +73,7 @@ class SMARTAuthorizationController
 
     /**
      * TODO: @adunsulag this constructor has a lot of parameters, we should look at refactoring this to use a configuration object or reduce the scope of what this class does.
+     *
      * @param SessionInterface $session The session interface to use for storing session data.
      * @param OEHttpKernel $kernel The OpenEMR kernel to use for getting the system logger and event dispatcher.
      * @param string $authBaseFullURL The base URL of the oauth2 url
@@ -103,6 +105,7 @@ class SMARTAuthorizationController
 
     /**
      * Checks to make sure that the passed in end point points to a valid SMART oauth2 endpoint
+     *
      * @param $end_point string the route url
      * @return bool true if the route should be handled by this controller, false otherwise
      */
@@ -117,6 +120,7 @@ class SMARTAuthorizationController
 
     /**
      * Handles the route endpoint and terminates the process upon completion.
+     *
      * @param string $end_point The route endpoint that was requested, which should be one of the SMART oauth2 endpoints.
      * @param HttpRestRequest $request The request object containing the query parameters and other request data.
      */
@@ -362,7 +366,7 @@ class SMARTAuthorizationController
     {
         if (!isset($this->clientRepository)) {
             $this->clientRepository = new ClientRepository();
-            $this->clientRepository->setSystemLogger($this->logger);
+            $this->clientRepository->setLogger($this->logger);
         }
         return $this->clientRepository;
     }

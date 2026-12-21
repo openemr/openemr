@@ -19,8 +19,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaAge
- *
  * @author aron
  */
 class RuleCriteriaAge extends RuleCriteria

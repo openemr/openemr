@@ -31,8 +31,6 @@ use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Observation Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786gmail.com>
@@ -151,6 +149,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
 
     /**
      * Take our uuid surrogate key and populate the underlying data elements and grabs the mapped key for it.
+     *
      * @param $fhirResourceId The uuid search field with the 1..* values to search on
      * @param $search Hashmap of search operators
      */
@@ -164,7 +163,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
 
         if (empty($registryRecord)) {
             // not found need to return 404 which is an empty response
-            $this->getSystemLogger()->debug("FhirObservationService->populateSurrogateSearchFieldsForUUID() - uuid not found in registry", ['_id' => $fhirResourceId]);
+            $this->getLogger()->debug("FhirObservationService->populateSurrogateSearchFieldsForUUID() - uuid not found in registry", ['_id' => $fhirResourceId]);
             return $processingResult;
         }
 
@@ -178,7 +177,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
         $mapping = UuidMapping::getMappingForUUID($fhirResourceId);
 
         if (empty($mapping)) {
-            $this->getSystemLogger()->debug("FhirObservationService->populateSurrogateSearchFieldsForUUID() - uuid mapping not found in registry", ['_id' => $fhirResourceId]);
+            $this->getLogger()->debug("FhirObservationService->populateSurrogateSearchFieldsForUUID() - uuid mapping not found in registry", ['_id' => $fhirResourceId]);
             $processingResult->setValidationMessages(['_id' => 'Resource not found for that id']);
             return $processingResult;
         }
@@ -187,7 +186,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
         if ($mapping['resource'] !== 'Observation') {
             // we have a problem here
             $processingResult->setValidationMessages(["_id" => "Resource not found for that id"]);
-            $this->getSystemLogger()->error("Requested observation resource for uuid that exists for a different resource", ['_id' => $fhirResourceId, 'mappingResource' => $mapping['resource']]);
+            $this->getLogger()->error("Requested observation resource for uuid that exists for a different resource", ['_id' => $fhirResourceId, 'mappingResource' => $mapping['resource']]);
             return $processingResult;
         }
 
@@ -196,7 +195,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
         parse_str((string) $mapping['resource_path'], $query_vars);
         if (empty($query_vars['category'])) {
             $processingResult->setValidationMessages(["_id" => "Resource not found for that id"]);
-            $this->getSystemLogger()->error("Requested observation with no resource_path category to parse the mapping", ['uuid' => $fhirResourceId, 'resource_path' => $mapping['resource_path']]);
+            $this->getLogger()->error("Requested observation with no resource_path category to parse the mapping", ['uuid' => $fhirResourceId, 'resource_path' => $mapping['resource_path']]);
             return $processingResult;
         }
         // if the search params already have code or category we need to check and make sure they match
@@ -205,7 +204,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
             $searchCategory = TokenSearchField::fromEscapedFHIRString('category', $search['category']);
             if (!$searchCategory->containsSearchToken($category)) {
                 // category does not match so return an empty result set
-                $this->getSystemLogger()->error("Search categories did not not match the mapping, this could be a scope restriction, or a bad query"
+                $this->getLogger()->error("Search categories did not not match the mapping, this could be a scope restriction, or a bad query"
                     , ['uuid' => $fhirResourceId, 'mappingCategory' => $query_vars['category'], 'searchCategory' => $search['category']]);
                 return $processingResult;
             }

@@ -25,6 +25,7 @@ namespace OpenEMR\Common\Csrf;
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class CsrfUtils
@@ -83,6 +84,23 @@ class CsrfUtils
             }
             throw new CsrfInvalidException('CSRF token validation failed');
         }
+    }
+
+    /**
+     * A plain GET navigation with no query or body parameters carries nothing to protect.
+     * Cookies are deliberately ignored: they are not form input.
+     */
+    public static function verifyFormRequest(Request $request, SessionInterface $session): bool
+    {
+        if ($request->isMethod('GET') && $request->query->count() === 0 && $request->request->count() === 0) {
+            return true;
+        }
+        $source = $request->request->has('csrf_token_form') ? $request->request : $request->query;
+        $token = $source->all()['csrf_token_form'] ?? null;
+        if (!is_string($token)) {
+            return false;
+        }
+        return self::verifyCsrfToken($token, $session);
     }
 
     // Function to verify a csrf_token

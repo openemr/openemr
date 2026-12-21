@@ -113,6 +113,7 @@
 
 'OpenEMR\Events\Billing\ProfessionalClaimRenderEvent':
   note: >-
+    Subscriber text is bound to the policy ID and original field values; changed policies keep their native text.
     Standard and direct 837P generators collect optional presentation values for each selected
     claim before billing writes. Use the patient, encounter and selected payer identifiers to
     prepare patient or subscriber display text. Subscriber overrides are keyed by insurance_data.id.

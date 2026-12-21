@@ -14,8 +14,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Allergy Intolerance Service Query Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -52,7 +50,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
         $this->fixtureManager = new FixtureManager();
         $this->fixtureManager->installAllergyIntoleranceFixtures();
         $this->fhirService = new FhirAllergyIntoleranceService(self::$apiBaseURL);
-        $this->fhirService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void
@@ -62,6 +60,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
 
     /**
      * Executes assertions against a 'GetAll' AllergyIntolerance Search processing result
+     *
      * @param $processingResult The OpenEMR Processing Result
      * @param $isExpectedToHaveAResult Indicates if the result is expected to have at least one search result
      */

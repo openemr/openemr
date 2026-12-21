@@ -93,6 +93,7 @@ abstract class BaseFixtureManager
 
     /**
      * Returns an unregistered/unlogged UUID for use in testing fixtures
+     *
      * @return string a uuid4 string value
      */
     public function getUnregisteredUuid()

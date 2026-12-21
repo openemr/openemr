@@ -156,6 +156,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Queries for a single FHIR condition resource by FHIR id
+     *
      * @param string $fhirId The FHIR condition resource id (uuid)
      * @returns Response 200 if the operation completes successfully
      */
@@ -200,6 +201,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Queries for FHIR condition resources using various search parameters.
+     *
      * @param array<string, mixed>|null $searchParams
      * @return JsonResponse|Response FHIR bundle with query results, if found
      */
@@ -237,6 +239,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Creates a new FHIR resource
+     *
      * @param array<string, mixed> $fhirJson The FHIR resource as a JSON-decoded array
      * @return Response 201 if the resource is created, 400 if invalid
      */
@@ -303,6 +306,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Updates an existing FHIR resource
+     *
      * @param string $fhirId The FHIR resource id (uuid)
      * @param array<string, mixed> $fhirJson The updated FHIR resource (complete resource)
      * @return Response 200 if the resource is updated, 400 if invalid

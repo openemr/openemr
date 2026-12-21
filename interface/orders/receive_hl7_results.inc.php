@@ -5,25 +5,13 @@
  *
  * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
  *
- * Copyright (C) 2013-2016 Rod Roark <rod@sunsetsystems.com>
- * Copyright (C) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
- * Copyright (C) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
- *
  * @package OpenEMR
  * @author  Rod Roark <rod@sunsetsystems.com>
  * @author  Jerry Padgett <sjpadgett@gmail.com>
  * @author  Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2013-2016 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -35,6 +23,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EmployerService;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\Procedure\ResultsFileArchive;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
@@ -562,7 +551,7 @@ function create_encounter($pid, $provider_id, $order_date, $lab_name)
 {
     global $orphanLog;
     $encounter = QueryUtils::generateId();
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "Auto Generated Lab Encounter",
         sqlInsert(
@@ -1275,7 +1264,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                         // If an encounter was identified then link the order to it.
                         $form_name = ($lab_npi > '' ? $lab_npi : "Auto Result") . "-" . $in_orderid;
                         if ($encounter_id && $in_orderid) {
-                            addForm($encounter_id, $form_name, $in_orderid, "procedure_order", $patient_id);
+                            (new FormService())->addForm($encounter_id, $form_name, $in_orderid, "procedure_order", $patient_id);
                         }
                         // create a note to provider about these actions
                         $txdate = rhl7DateTime($a[7]);
@@ -1295,7 +1284,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     "procedure_order_id = ?", [$in_orderid]);
                 // The order must already exist. Currently we do not handle electronic
                 // results returned for manual orders.
-                if (empty($porow) && !($dryrun && $direction == 'R')) {
+                if (empty($porow) && (!$dryrun || $direction != 'R')) {
                     return rhl7LogMsg(xl('Procedure order not found') . ": $in_orderid", true);
                 }
 

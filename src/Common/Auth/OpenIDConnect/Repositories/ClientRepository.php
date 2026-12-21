@@ -22,16 +22,17 @@ use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\HttpUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
 
 class ClientRepository implements ClientRepositoryInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private CryptoInterface $cryptoGen;
 
@@ -173,14 +174,14 @@ class ClientRepository implements ClientRepositoryInterface
 
         // Check if client is registered
         if ($clients === false) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->getClientEntity() no client found for identifier ",
                 ["client" => $clientIdentifier]
             );
             return false;
         }
 
-        $this->getSystemLogger()->debug(
+        $this->logger()->debug(
             "ClientRepository->getClientEntity() client found",
             [
                 "client" => [
@@ -195,7 +196,7 @@ class ClientRepository implements ClientRepositoryInterface
 
     public function validateClient($clientIdentifier, $clientSecret, $grantType): bool
     {
-        $this->getSystemLogger()->debug(
+        $this->logger()->debug(
             "ClientRepository->validateClient() checking client validation",
             ["client" => $clientIdentifier, "grantType" => $grantType]
         );
@@ -220,7 +221,7 @@ class ClientRepository implements ClientRepositoryInterface
 
         // Check if client is registered
         if ($client === false) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->validateClient() no client found for identifier ",
                 ["client" => $clientIdentifier]
             );
@@ -237,7 +238,7 @@ class ClientRepository implements ClientRepositoryInterface
         // Confidential client. A missing client_secret is a failed
         // validation, not a permit-with-no-check.
         if (empty($clientSecret)) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->validateClient() Confidential client did not present client secret. Validation failed",
                 ["client" => $clientIdentifier, "grantType" => $grantType]
             );
@@ -254,7 +255,7 @@ class ClientRepository implements ClientRepositoryInterface
         }
         $secretMatches = hash_equals(is_string($clientSecret) ? $clientSecret : '', $secret);
         if (!$secretMatches) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->validateClient() Confidential client sent invalid client secret.  Validation failed",
                 ["client" => $clientIdentifier, "grantType" => $grantType]
             );
@@ -264,6 +265,7 @@ class ClientRepository implements ClientRepositoryInterface
 
     /**
      * Set a client in the database to be enabled if $isEnabled is true or disabled if $isEnabled is false.
+     *
      * @return bool True if it succeeded
      * @throws \RuntimeException If there is a database error in saving.
      */
@@ -443,5 +445,10 @@ class ClientRepository implements ClientRepositoryInterface
                 ['jwks_uri' => $jwksUri, 'exception' => $exception],
             );
         }
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

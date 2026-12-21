@@ -123,6 +123,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array
@@ -269,7 +270,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
             }
 
             if (!$patientUuidBytes) {
-                $this->getSystemLogger()->debug(
+                $this->getLogger()->debug(
                     "FhirObservationAdvanceDirectiveService->searchForOpenEMRRecords() - No patient UUID found in search parameters"
                 );
                 return $processingResult;
@@ -277,7 +278,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
 
             // Validate it's the right length (16 bytes for binary UUID)
             if (!is_string($patientUuidBytes) || strlen($patientUuidBytes) !== 16) {
-                $this->getSystemLogger()->error(
+                $this->getLogger()->error(
                     "FhirObservationAdvanceDirectiveService->searchForOpenEMRRecords() - Invalid UUID format",
                     [
                         'type' => gettype($patientUuidBytes),
@@ -293,7 +294,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
             $result = sqlQuery($sql, [$patientUuidBytes]);
 
             if (empty($result['pid'])) {
-                $this->getSystemLogger()->debug(
+                $this->getLogger()->debug(
                     "FhirObservationAdvanceDirectiveService->searchForOpenEMRRecords() - Patient not found for UUID",
                     ['uuid_hex' => bin2hex($patientUuidBytes)]
                 );
@@ -379,7 +380,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
         } catch (SearchFieldException $exception) {
             $processingResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
         } catch (\Throwable $exception) {
-            $this->getSystemLogger()->error(
+            $this->getLogger()->error(
                 "FhirObservationAdvanceDirectiveService->searchForOpenEMRRecords() exception",
                 ['message' => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
             );

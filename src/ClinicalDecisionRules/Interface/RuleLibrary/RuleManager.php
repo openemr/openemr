@@ -41,6 +41,7 @@ require_once(Common::src_dir() . "/clinical_rules.php");
  * Responsible for handling the persistence (CRU operations, deletes are
  * not currently supported).
  * This class should be kept synchronized with clinical_rules.php
+ *
  * @author aron
  */
 class RuleManager
@@ -151,6 +152,7 @@ class RuleManager
      * rules specific to the patient.
      *
      * Returns null if no rule is found matching the id or patient.
+     *
      * @param string $id
      * @param int $pid
      * @return ?Rule
@@ -184,7 +186,6 @@ class RuleManager
     /**
      * Adds a OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleType to the given rule based on the sql result row
      * passed to it, evaluating the *_flag columns.
-     * @param Rule $rule
      */
     private function fillRuleTypes(Rule $rule, $ruleResult): void
     {
@@ -214,7 +215,6 @@ class RuleManager
      * Fills the given rule with criteria derived from the rule_filter
      * table. Relies on the OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaFilterFactory for the parsing of
      * rows in this table into concrete subtypes of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria.
-     * @param Rule $rule
      */
     private function fillRuleFilterCriteria(Rule $rule): void
     {
@@ -255,7 +255,6 @@ class RuleManager
     }
 
     /**
-     * @param Rule $rule
      * @return RuleTargets[]
      */
     private function fetchRuleTargetCriteria(Rule $rule): array
@@ -278,7 +277,6 @@ class RuleManager
     }
 
     /**
-     * @param Rule $rule
      * @return RuleActions[]
      */
     private function fetchRuleActions(Rule $rule): array
@@ -401,6 +399,7 @@ class RuleManager
      *
      * Returns an array of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria subtypes, if they were parsable from the
      * supplied sql source.
+     *
      * @param Rule $rule
      * @param RuleCriteriaFactory $factory
      */
@@ -446,7 +445,6 @@ class RuleManager
     /**
      * Creates a OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervals object from rows in the rule_reminder table,
      * and sets it in the supplied OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule.
-     * @param Rule $rule
      */
     private function fillRuleReminderIntervals(Rule $rule): void
     {

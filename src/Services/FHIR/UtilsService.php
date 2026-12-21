@@ -222,6 +222,7 @@ class UtilsService
      * The returned object serializes as {"extension": [<data-absent-reason>]} and has no url
      * itself, so don't add it to another element's extensions; use
      * createDataAbsentReasonExtension() for that.
+     *
      * @see http://hl7.org/fhir/us/core/general-guidance.html#missing-data
      */
     public static function createDataMissingExtension(): FHIRExtension
@@ -234,6 +235,7 @@ class UtilsService
     /**
      * The data-absent-reason extension with the code "unknown", for adding to an element's
      * extensions, e.g. $reference->addExtension(UtilsService::createDataAbsentReasonExtension()).
+     *
      * @see http://hl7.org/fhir/us/core/general-guidance.html#missing-data
      */
     public static function createDataAbsentReasonExtension(): FHIRExtension

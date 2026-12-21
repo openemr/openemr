@@ -124,7 +124,6 @@ class X125010837P
             if ($presentation->pid !== (string) $pid || $presentation->encounter !== (string) $encounter || $presentation->payerId !== $payerId) {
                 throw new \LogicException('Presentation belongs to a different claim.');
             }
-            $presentation->applyTo($claim);
         }
 
         // Name the claim in the billing log as the HCFA and 837I generators do.
@@ -135,6 +134,8 @@ class X125010837P
         $claim->patientMiddleName() . ' ' .
         $claim->patientLastName() . ' on ' .
         date('Y-m-d H:i', $today) . ".\n";
+
+        $employerChanged = $presentation?->applyTo($claim) ?? false;
 
         $out .= "ISA" .
             "*" . $claim->x12gsisa01() .
@@ -548,10 +549,7 @@ class X125010837P
             }
             $out .= "*";
             if (
-                !(
-                    (strlen((string) $claim->x12Zip($claim->insuredZip())) == 5)
-                    || (strlen((string) $claim->x12Zip($claim->insuredZip())) == 9)
-                )
+                strlen((string) $claim->x12Zip($claim->insuredZip())) != 5 && strlen((string) $claim->x12Zip($claim->insuredZip())) != 9
             ) {
                 $log .= "*** Insured zip is not 5 or 9 digits.\n";
             }
@@ -1200,7 +1198,7 @@ class X125010837P
                 "*" . $claim->payerSequence($ins) .
                 "*" . $claim->insuredRelationship($ins) .
                 "*" . $claim->groupNumber($ins) .
-                "*" . ($claim->groupNumber() ? '' : $claim->groupName()) .
+                "*" . ($claim->groupNumber($employerChanged ? $ins : 0) ? '' : $claim->groupName($employerChanged ? $ins : 0)) .
                 "*" . $claim->insuredTypeCode($ins) .
                 "*" .
                 "*" .
@@ -1304,10 +1302,7 @@ class X125010837P
             }
             $out .= "*";
             if (
-                !(
-                    (strlen((string) $claim->insuredZip($ins)) == 5)
-                    || (strlen((string) $claim->insuredZip($ins)) == 9)
-                )
+                strlen((string) $claim->insuredZip($ins)) != 5 && strlen((string) $claim->insuredZip($ins)) != 9
             ) {
                 $log .= "*** Other insco insured zip is not 5 or 9 digits.\n";
             }

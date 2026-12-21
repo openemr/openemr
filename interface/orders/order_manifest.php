@@ -24,6 +24,9 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 
 // Check authorization.
 $thisauth = AclMain::aclCheckCore('patients', 'med');
@@ -94,16 +97,14 @@ function generate_order_summary($orderid): void
     $ins_city   = '';
     $ins_state  = '';
     $ins_zip    = '';
-    $irow = getInsuranceDataByDate(
-        $patient_id,
-        $encdate,
-        'primary',
-        "insd.provider, insd.policy_number, insd.group_number"
-    );
-    if (!empty($irow['provider'])) {
-        $ins_policy = $irow['policy_number'];
-        $ins_group  = $irow['group_number'];
-        $insco = new InsuranceCompany($irow['provider']);
+    // The primary policy in force on the visit date, or on the order date for an order with no visit.
+    $dateOrdered = is_array($orow) ? ($orow['date_ordered'] ?? null) : null;
+    $policies = PoliciesOnDay::read(new InsuranceService(), $patient_id, $encdate !== '' ? $encdate : $dateOrdered);
+    $insuranceCompanyId = $policies->companyId(InsuranceLevel::Primary);
+    if ($insuranceCompanyId !== null) {
+        $ins_policy = $policies->column(InsuranceLevel::Primary, 'policy_number');
+        $ins_group  = $policies->column(InsuranceLevel::Primary, 'group_number');
+        $insco = new InsuranceCompany($insuranceCompanyId);
         if (!empty($insco)) {
             $ins_name  = $insco->get_name();
             $tmp       = $insco->get_address();

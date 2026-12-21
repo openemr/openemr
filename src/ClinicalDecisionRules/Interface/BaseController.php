@@ -18,8 +18,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CodeManager;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleManager;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\BaseController
- *
  * @author aron
  */
 abstract class BaseController

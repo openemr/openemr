@@ -360,7 +360,6 @@ trait QuestionnaireTraits
 
     /**
      * @param      $response
-     * @param bool $encode
      * @return array|false|string
      * @throws Exception
      */
@@ -407,7 +406,6 @@ trait QuestionnaireTraits
 
     /**
      * @param      $answer
-     * @param bool $display
      * @return array|mixed
      */
     private function setAnswer($answer, bool $display = false)

@@ -113,7 +113,7 @@ final class ClaimStatusInquiryFactory
         $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
         $host = strtolower(trim((string) parse_url($url, PHP_URL_HOST), '[]'));
         $loopback = in_array($host, ['localhost', '127.0.0.1', '::1'], true);
-        if ($scheme !== 'https' && !($scheme === 'http' && $loopback)) {
+        if ($scheme !== 'https' && ($scheme !== 'http' || !$loopback)) {
             throw new ClaimStatusException('The ' . $label . ' must be an https URL');
         }
         return $url;

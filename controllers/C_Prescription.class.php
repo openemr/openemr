@@ -255,7 +255,7 @@ class C_Prescription extends Controller
         $vars['rx_use_fax_template'] = OEGlobalsBag::getInstance()->getBoolean('rx_use_fax_template');
         $vars['rx_send_email'] = OEGlobalsBag::getInstance()->getBoolean('rx_send_email');
         $vars['faxSignatureMissing'] = false;
-        if (!($this->pconfig['use_signature'] && $this->current_user_has_signature())) {
+        if (!$this->pconfig['use_signature'] || !$this->current_user_has_signature()) {
             $vars['faxSignatureMissing'] = true;
         }
         // Pass prescription ID to auto-print on page load (used by Save and Print workflow)
@@ -1060,6 +1060,7 @@ class C_Prescription extends Controller
     /**
      * Outputs a JSON response of the subject and message body for the prescription contents to go into a native
      * email client.  Useful if you want to use the native mailto: handler in the browser or user-agent's operating system.
+     *
      * @return void
      */
     public function getDefaultMailClientText_action()

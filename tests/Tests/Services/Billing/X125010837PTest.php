@@ -495,6 +495,21 @@ final class X125010837PTest extends TestCase
         }
     }
 
+    public function testSubscriberTextFollowsTheRenderedPolicyAndOriginalValue(): void
+    {
+        $policy = (int) QueryUtils::fetchSingleValue(
+            "SELECT id FROM insurance_data WHERE pid = ? AND type = 'secondary'", 'id', [self::PID]
+        );
+        $presentation = new ProfessionalClaimRenderEvent((string) self::PID, (string) self::ENC, null);
+        $presentation->setSubscriberText($policy, 'subscriber_employer', '', 'SECOND GROUP');
+        [$segments] = $this->generate(presentation: $presentation);
+        self::assertSame('SECOND GROUP', $this->elements($segments, 'SBR')[1][4]);
+        self::assertNotSame('SECOND GROUP', $this->elements($segments, 'SBR')[0][4]);
+        QueryUtils::sqlStatementThrowException("UPDATE insurance_data SET subscriber_employer = 'NEW GROUP' WHERE id = ?", [$policy]);
+        [$segments] = $this->generate(presentation: $presentation);
+        self::assertStringNotContainsString('SECOND GROUP', implode('~', $segments));
+    }
+
     public function testAListenerCanChangeTheRenderedSubscriberAndRequestCliaForOneClaim(): void
     {
         $this->setThePayersToBlueCross();
@@ -511,8 +526,9 @@ final class X125010837PTest extends TestCase
             [self::PID]
         );
         $presentation = new ProfessionalClaimRenderEvent((string) self::PID, (string) self::ENC, null);
-        $presentation->setSubscriberText((int) $policyId, 'subscriber_fname', 'JANET');
+        $presentation->setSubscriberText((int) $policyId, 'subscriber_fname', 'JANE', 'JANET');
         $presentation->requestCliaNumber();
+        $presentation->setPatientText('fname', 'OUTGOING');
         try {
             QueryUtils::sqlStatementThrowException(
                 'UPDATE form_encounter SET billing_facility = ? WHERE pid = ? AND encounter = ?',
@@ -520,6 +536,7 @@ final class X125010837PTest extends TestCase
             );
             [$segments, $count] = $this->generate(presentation: $presentation);
             $this->assertTransactionIsWellFormed($segments, $count);
+            self::assertStringNotContainsString('OUTGOING', $this->log);
             $this->assertSame('JANET', $this->elements($segments, 'NM1*IL')[0][4]);
             $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
 

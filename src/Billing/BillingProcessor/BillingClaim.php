@@ -39,6 +39,7 @@ class BillingClaim implements \JsonSerializable
 
     /**
      * Encounter ID
+     *
      * @var mixed|string
      */
     protected $encounter;
@@ -59,6 +60,7 @@ class BillingClaim implements \JsonSerializable
 
     /**
      * Insurance company ID
+     *
      * @var false|string
      */
     protected $payor_id;
