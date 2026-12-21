@@ -468,7 +468,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         ];
 
         //
-        if ($my_recurrtype == 2) { // Added by epsdky 2016 (details in commit)
+        if ($my_recurrtype === 2) { // Added by epsdky 2016 (details in commit)
             if ($_POST['old_repeats'] == 2) {
                 if ($_POST['rt2_flag2']) {
                     $recurrspec['rt2_pf_flag'] = "1";
@@ -581,7 +581,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $selected_date = date("Y-m-d", (strtotime((string) $_POST['selected_date']) - 24 * 60 * 60));
                 foreach ($providers_current as $provider) {
                     // In case of a change in the middle of the event
-                    if (strcmp((string) $_POST['event_start_date'], (string) $_POST['selected_date']) != 0) {
+                    if (strcmp((string) $_POST['event_start_date'], (string) $_POST['selected_date']) !== 0) {
                         // mod original event recur specs to end on this date
                         QueryUtils::sqlStatementThrowException(
                             "UPDATE openemr_postcalendar_events SET pc_enddate = ? WHERE pc_aid = ? AND pc_multiple = ?",
@@ -640,7 +640,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 // oct-08 JRM
                 if ($_POST['form_date'] == $_POST['selected_date']) {
                     // user has NOT changed the start date of the event (and not recurrtype 3)
-                    if ($my_recurrtype != 3) {
+                    if ($my_recurrtype !== 3) {
                         $event_date = $_POST['event_start_date'];
                     }
                 }
@@ -800,7 +800,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
         // oct-08 JRM
                 if ($_POST['form_date'] == $_POST['selected_date']) {
                     // user has NOT changed the start date of the event (and not recurrtype 3)
-                    if ($my_recurrtype != 3) {
+                    if ($my_recurrtype !== 3) {
                         $event_date = $_POST['event_start_date'];
                     }
                 }
@@ -1350,7 +1350,7 @@ if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
         <span class="infobox text-danger" style='font-size: 0.75rem'>
         <?php
         foreach ($patienttitle as $value) {
-            if ($value != "") {
+            if ($value !== "") {
                 echo text(trim($value));
             }
             if (count($patienttitle) > 1) {
@@ -1372,7 +1372,7 @@ if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     // in case the patient-select popup is used.
     $patient_dob = trim($prow['DOB'] ?? '');
     $is_group = $groupname;
-    $dobstyle = (!empty($prow) && (!$patient_dob || substr($patient_dob, 5) == '00-00') && !$is_group) ?
+    $dobstyle = (!empty($prow) && (!$patient_dob || substr($patient_dob, 5) === '00-00') && !$is_group) ?
         '' : 'none';
     ?>
     <div class="form-row mx-2" id='dob_row' style='display: <?php echo $dobstyle ?>'>
@@ -1394,7 +1394,7 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             <span class="infobox">
             <?php
             foreach ($patienttitle as $value) {
-                if ($value != "") {
+                if ($value !== "") {
                     echo text(trim($value));
                 }
                 if (count($patienttitle) > 1) {

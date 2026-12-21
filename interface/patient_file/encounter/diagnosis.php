@@ -73,7 +73,7 @@ if (isset($mode)) {
             "users.authorized = 1", [$pid, $encounter]);
         $provid = $tmp['id'] ?: $session->get("authUserID");
 
-        if (strtolower((string) $type) == "copay") {
+        if (strtolower((string) $type) === "copay") {
             BillingUtilities::addBilling(
                 $encounter,
                 $type,
@@ -86,7 +86,7 @@ if (isset($mode)) {
                 $units,
                 sprintf("%01.2f", 0 - $code)
             );
-        } elseif (strtolower((string) $type) == "other") {
+        } elseif (strtolower((string) $type) === "other") {
             BillingUtilities::addBilling(
                 $encounter,
                 $type,
@@ -102,7 +102,7 @@ if (isset($mode)) {
         } else {
             $ndc_info = '';
       // If HCPCS, get and save default NDC data.
-            if (strtolower((string) $type) == "hcpcs") {
+            if (strtolower((string) $type) === "hcpcs") {
                     $tmp = sqlQuery("SELECT ndc_info FROM billing WHERE " .
                 "code_type = 'HCPCS' AND code = ? AND ndc_info LIKE 'N4%' " .
                 "ORDER BY date DESC LIMIT 1", [$code]);
@@ -298,7 +298,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
             $counter = 0;
             foreach ($js as $j) {
                 if (!empty($j)) {
-                    if ($counter == 0) {
+                    if ($counter === 0) {
                         $billing_html[$iter["code_type"]] .= " (<b>" . text($j) . "</b>)";
                     } else {
                         $billing_html[$iter["code_type"]] .= " (" . text($j) . ")";
@@ -333,7 +333,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
                       "<select name='ndc[" . attr($ndclino) . "][ndcuom]' class='bg-transparent'>";
                 foreach ($ndc_uom_choices as $key => $value) {
                     $billing_html[$iter["code_type"]] .= "<option value='" . attr($key) . "'";
-                    if ($key == $ndcuom) {
+                    if ($key === $ndcuom) {
                         $billing_html[$iter["code_type"]] .= " selected";
                     }
 

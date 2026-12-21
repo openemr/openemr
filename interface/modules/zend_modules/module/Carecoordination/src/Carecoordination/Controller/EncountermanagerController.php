@@ -135,7 +135,7 @@ class EncountermanagerController extends AbstractActionController
             }
 
             for ($i = 0, $iMax = count($combination ?? []); $i < $iMax; $i++) {
-                if ($i == ((count($combination ?? [])) - 1)) {
+                if ($i === count($combination ?? []) - 1) {
                     if ($combination == $pid) {
                         $pids = $pid;
                     } else {

@@ -101,7 +101,7 @@ if (!CsrfUtils::verifyCsrfToken($csrf, session: $session)) {
         }
         /** @var string|int $rawVerify */
         $rawVerify = $_REQUEST['verifyMessageReceived'] ?? 0;
-        $verifyMessageReceived = intval($rawVerify) == 1;
+        $verifyMessageReceived = intval($rawVerify) === 1;
         $isValid = true;
     } catch (AccessDeniedException $error) {
         http_response_code(401);

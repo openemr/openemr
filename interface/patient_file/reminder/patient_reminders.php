@@ -335,9 +335,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     }
                                 } ?>
                               <select class="patient_reminder form-control" name="<?php echo attr($rule['id']); ?>">
-                                <option value="default" <?php echo ($select == "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
-                                <option value="on" <?php echo ($select == "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
-                                <option value="off" <?php echo ($select == "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
+                                <option value="default" <?php echo ($select === "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
+                                <option value="on" <?php echo ($select === "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
+                                <option value="off" <?php echo ($select === "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
                               </select>
                             </td>
                             <td class="text-center">

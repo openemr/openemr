@@ -48,6 +48,7 @@ use OpenEMR\Forms\EyeMag\FamilyHistory;
 use OpenEMR\Forms\EyeMag\FeeSheetLine;
 use OpenEMR\Forms\EyeMag\ImpPlanStore;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
+use OpenEMR\Forms\EyeMag\ProviderAddress;
 use OpenEMR\Forms\EyeMag\SqlFragment;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Pdf\Config_Mpdf;
@@ -107,7 +108,7 @@ $PMSFH_SAVE = ($_REQUEST['PMSFH_save'] ?? '') === '1';
 // copy_from and the patient, but no encounter, id or mode. The copy branch below
 // checks those itself.
 $COPY_REQUEST = $request->request->getString('copy') !== '';
-if ($encounter == "" && !$id && !$AJAX_PREFS && !$PMSFH_SAVE && !$COPY_REQUEST && (($requestMode != "retrieve") or ($requestMode == "show_PDF"))) {
+if ($encounter == "" && !$id && !$AJAX_PREFS && !$PMSFH_SAVE && !$COPY_REQUEST && (($requestMode !== "retrieve") or ($requestMode === "show_PDF"))) {
     echo "Sorry Charlie..."; // should lead to a database of errors for explanation.
     exit;
 }
@@ -520,10 +521,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             if ($DOC1['suffix']) {
                 $DOCS['pcp']['name'] .= ", " . $DOC1['suffix'];
             }
-            $DOCS['pcp']['address'] =  $DOC1['street'] . "<br />" . $DOC1['city'] . ", " . $DOC1['state'] . "  " . $DOC1['zip'] . "<br />";
-            if (!empty($DOC1['organization'])) {
-                $DOCS['pcp']['address'] = $DOC1['organization'] . "<br />" . $DOCS['pcp']['address'];
-            }
+            $DOCS['pcp']['address'] = ProviderAddress::format($DOC1);
             $DOCS['pcp']['fax']     = $DOC1['fax'];
             $DOCS['pcp']['phone']   = $DOC1['phonew1'];
             // does the fax already exist?
@@ -558,10 +556,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             if ($DOC2['suffix']) {
                 $DOCS['ref']['name'] .= ", " . $DOC2['suffix'];
             }
-            if ($DOCS['ref']['address'] > '') {
-                $DOCS['ref']['address'] = $DOC2['organization'] . "<br />";
-            }
-            $DOCS['ref']['address'] .= $DOC2['street'] . "<br />" . $DOC2['city'] . ", " . $DOC2['state'] . "  " . $DOC2['zip'] . "<br />";
+            $DOCS['ref']['address'] = ProviderAddress::format($DOC2);
             $DOCS['ref']['fax'] = $DOC2['fax'];
             $DOCS['ref']['phone'] = $DOC2['phonew1'];
 
@@ -618,13 +613,13 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             exit;
         }
 
-        if ($form_type == 'ROS') { // ROS
+        if ($form_type === 'ROS') { // ROS
             $query = "UPDATE form_eye_ros set ROSGENERAL=?,ROSHEENT=?,ROSCV=?,ROSPULM=?,ROSGI=?,ROSGU=?,ROSDERM=?,ROSNEURO=?,ROSPSYCH=?,ROSMUSCULO=?,ROSIMMUNO=?,ROSENDOCRINE=?,ROSCOMMENTS=?,pid=? where id=?";
             sqlStatement($query, [$_REQUEST['ROSGENERAL'], $_REQUEST['ROSHEENT'], $_REQUEST['ROSCV'], $_REQUEST['ROSPULM'], $_REQUEST['ROSGI'], $_REQUEST['ROSGU'], $_REQUEST['ROSDERM'], $_REQUEST['ROSNEURO'], $_REQUEST['ROSPSYCH'], $_REQUEST['ROSMUSCULO'], $_REQUEST['ROSIMMUNO'], $_REQUEST['ROSENDOCRINE'], $_REQUEST['ROSCOMMENTS'],$pid, $form_id]);
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } elseif ($form_type == 'SOCH') { // SocHx
+        } elseif ($form_type === 'SOCH') { // SocHx
             $newdata = [];
             $fres = sqlStatement("SELECT * FROM layout_options " .
                 "WHERE form_id = 'HIS' AND uor > 0 AND field_id != '' " .
@@ -659,7 +654,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } elseif ($form_type == 'FH') {
+        } elseif ($form_type === 'FH') {
             // Write only the family history columns the panel posted; the
             // ones it has no field for (mental illness, suicide) keep
             // whatever the History screen holds.
@@ -680,19 +675,19 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         }
 
         $subtype = '';
-        if ($form_type == "POH") {
+        if ($form_type === "POH") {
             $form_type = "medical_problem";
             $subtype = "eye";
-        } elseif ($form_type == "PMH") {
+        } elseif ($form_type === "PMH") {
             $form_type = "medical_problem";
         } elseif ($form_type == "Allergy") {
             $form_type = "allergy";
-        } elseif ($form_type == "Surgery") {
+        } elseif ($form_type === "Surgery") {
             $form_type = "surgery";
-        } elseif ($form_type == "POS") {
+        } elseif ($form_type === "POS") {
             $form_type = "surgery";
             $subtype = "eye";
-        } elseif (($form_type == "Medication") || ($form_type == "Eye Meds")) {
+        } elseif (($form_type == "Medication") || ($form_type === "Eye Meds")) {
             $form_type = "medication";
             if (($_REQUEST['form_eye_subtype'] ?? '') !== '') {
                 $subtype = "eye";

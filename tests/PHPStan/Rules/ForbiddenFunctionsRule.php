@@ -9,6 +9,7 @@
  * - error_log() (use ServiceContainer::getLogger() instead)
  * - mail() (use MyMailer instead, so sends respect the configured EMAIL_METHOD/SMTP settings)
  * - preg_* functions that signal errors with false or null (use Composer\Pcre\Preg instead)
+ * - filter_input(), filter_input_array() and filter_has_var() (read the Symfony Request bags instead)
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -58,7 +59,23 @@ class ForbiddenFunctionsRule implements Rule
         'preg_replace_callback_array' => 'Use Composer\\Pcre\\Preg::replaceCallbackArray() instead of preg_replace_callback_array(), which signals errors by returning false or null.',
         'preg_split' => 'Use Composer\\Pcre\\Preg::split() instead of preg_split(), which signals errors by returning false or null.',
         'preg_grep' => 'Use Composer\\Pcre\\Preg::grep() instead of preg_grep(), which signals errors by returning false or null.',
+        'filter_input' => 'Read the Symfony Request input bags instead of filter_input(), which signals errors by returning false or null.',
+        'filter_input_array' => 'Read the Symfony Request input bags instead of filter_input_array(), which signals errors by returning false or null.',
+        'filter_has_var' => 'Call has() on the Symfony Request input bag instead of filter_has_var(), which reads the raw input.',
     ];
+
+    /**
+     * @return key-of<self::FORBIDDEN_FUNCTIONS>|null
+     */
+    private static function forbiddenName(string $calledName): ?string
+    {
+        foreach (array_keys(self::FORBIDDEN_FUNCTIONS) as $name) {
+            if (strcasecmp($name, $calledName) === 0) {
+                return $name;
+            }
+        }
+        return null;
+    }
 
     public function getNodeType(): string
     {
@@ -75,10 +92,9 @@ class ForbiddenFunctionsRule implements Rule
             return [];
         }
 
-        $functionName = $node->name->toString();
-
-        // Only check if it's a forbidden function
-        if (!isset(self::FORBIDDEN_FUNCTIONS[$functionName])) {
+        // PHP function names are case-insensitive, so `SqlQuery()` is `sqlQuery()`.
+        $functionName = self::forbiddenName($node->name->toString());
+        if ($functionName === null) {
             return [];
         }
 
@@ -117,6 +133,15 @@ class ForbiddenFunctionsRule implements Rule
                 RuleErrorBuilder::message($message)
                     ->identifier('openemr.forbiddenPregFunction')
                     ->tip('Preg methods throw Composer\\Pcre\\PcreException on error. Preg::isMatch() returns a bool, and Preg::match() always sets PREG_UNMATCHED_AS_NULL.')
+                    ->build()
+            ];
+        }
+
+        if (str_starts_with($functionName, 'filter_')) {
+            return [
+                RuleErrorBuilder::message($message)
+                    ->identifier('openemr.forbiddenFilterInput')
+                    ->tip('Get the request with OpenEMR\\Common\\Http\\CurrentRequest::get(), or take one as a constructor parameter. INPUT_GET -> $request->query, INPUT_POST -> $request->request, INPUT_COOKIE -> $request->cookies, INPUT_SERVER -> $request->server. getInt() and getString() throw BadRequestException on an array or a malformed value.')
                     ->build()
             ];
         }

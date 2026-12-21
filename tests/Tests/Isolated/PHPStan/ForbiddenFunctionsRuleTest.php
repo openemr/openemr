@@ -65,4 +65,34 @@ final class ForbiddenFunctionsRuleTest extends RuleTestCase
             ],
         );
     }
+
+    public function testFlagsFilterInputFunctionsAndLeavesRequestBagsAlone(): void
+    {
+        $tip = 'Get the request with OpenEMR\Common\Http\CurrentRequest::get(), or take one as a constructor parameter. INPUT_GET -> $request->query, INPUT_POST -> $request->request, INPUT_COOKIE -> $request->cookies, INPUT_SERVER -> $request->server. getInt() and getString() throw BadRequestException on an array or a malformed value.';
+        $this->analyse(
+            [__DIR__ . '/data/forbidden_functions_filter_input_usage.php'],
+            [
+                [
+                    'Read the Symfony Request input bags instead of filter_input(), which signals errors by returning false or null.',
+                    28,
+                    $tip,
+                ],
+                [
+                    'Read the Symfony Request input bags instead of filter_input_array(), which signals errors by returning false or null.',
+                    29,
+                    $tip,
+                ],
+                [
+                    'Read the Symfony Request input bags instead of filter_input(), which signals errors by returning false or null.',
+                    30,
+                    $tip,
+                ],
+                [
+                    'Call has() on the Symfony Request input bag instead of filter_has_var(), which reads the raw input.',
+                    31,
+                    $tip,
+                ],
+            ],
+        );
+    }
 }

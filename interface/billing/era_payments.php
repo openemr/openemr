@@ -103,7 +103,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
     } else {
         $shouldParseEra = true;
         // Handle .zip extension if present.
-        if (strtolower(substr((string) $_FILES['form_erafile']['name'], -4)) == '.zip') {
+        if (strtolower(substr((string) $_FILES['form_erafile']['name'], -4)) === '.zip') {
             $zip = new ZipArchive();
             if ($zip->open($tmp_name) === true) {
                 if (!ZipExtractionGuard::isSafe($zip)) {

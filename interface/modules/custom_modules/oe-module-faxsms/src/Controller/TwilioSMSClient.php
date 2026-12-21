@@ -176,7 +176,7 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
                     ? strtotime($messageStore->dateUpdated->format('Ymd His') . ' UTC')
                     : time();
                 $updateDate = date('M j Y g:i:sa T', $utc_time);
-                if (strtolower((string)$messageStore->direction) != "outbound-api") {
+                if (strtolower((string)$messageStore->direction) !== "outbound-api") {
                     $responseMsgs[0] .= "<tr><td>" . text($updateDate) . "</td><td>" . text($messageStore->direction) . "</td><td>" . text($messageStore->body) . "</td><td>" . text($from) . "</td><td>" . text($to) . "</td><td>" . text($status) . "</td><td>" . $vreply . "</td></tr>";
                 } else {
                     $responseMsgs[1] .= "<tr><td>" . text($updateDate) . "</td><td>" . text($messageStore->direction) . "</td><td>" . text($messageStore->body) . "</td><td>" . text($from) . "</td><td>" . text($to) . "</td><td>" . text($status) . "</td><td>" . $vreply . "</td></tr>";

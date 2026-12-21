@@ -839,13 +839,11 @@ class eRxStore implements ErxStoreInterface
      */
     public function getPatientImportStatusByPatientId($patientId)
     {
-        $return = sqlquery(
-            'SELECT soap_import_status
-			FROM patient_data
-			WHERE pid = ?;',
+        return QueryUtils::fetchSingleValue(
+            'SELECT soap_import_status FROM patient_data WHERE pid = ?',
+            'soap_import_status',
             [$patientId]
         );
-        return $return['soap_import_status'];
     }
 
     /**

@@ -193,10 +193,10 @@ if ($popup) {
         $data_type = $frow['data_type'];
         $value = $input->field($field_id);
         if ($value !== '') {
-            if ($field_id == 'pid') {
+            if ($field_id === 'pid') {
                 $where .= " AND " . escape_sql_column_name($field_id, ['patient_data']) . " = ?";
                 $sqlBindArray[] = $value;
-            } elseif ($field_id == 'pubpid') {
+            } elseif ($field_id === 'pubpid') {
                 $where .= " AND " . escape_sql_column_name($field_id, ['patient_data']) . " LIKE ?";
                 $sqlBindArray[] = $value;
                 // for 'date' field
@@ -251,7 +251,7 @@ if ($popup) {
     }
 
     _set_patient_inc_count($sqllimit, count($result), $where, $countBindArray);
-} elseif ($from_page == "cdr_report") {
+} elseif ($from_page === "cdr_report") {
   // Collect setting from cdr report
     echo "<input type='hidden' name='from_page' value='" . attr($from_page) . "' />\n";
     $report_id = $input->reportId;
@@ -311,7 +311,7 @@ if ($popup) {
 <table class="w-100 border-0" cellpadding='5' cellspacing='0'>
  <tr>
   <td class='text'>
-    <?php if ($from_page == "cdr_report") { ?>
+    <?php if ($from_page === "cdr_report") { ?>
    <a href='../../reports/cqm.php?report_id=<?php echo attr_url((string) $report_id); ?>' class='btn btn-secondary' onclick='top.restoreSession()'><span><?php echo xlt("Return To Report Results"); ?></span></a>
     <?php } else { ?>
    <a href="./patient_select_help.php" target=_new onclick='top.restoreSession()'>[<?php echo xlt('Help'); ?>]&nbsp;</a>
@@ -323,7 +323,7 @@ if ($popup) {
 } ?>
   </td>
   <td>
-    <?php if ($from_page == "cdr_report") { ?>
+    <?php if ($from_page === "cdr_report") { ?>
         <?php echo "<a href='patient_select.php?from_page=cdr_report&pass_id=" . attr_url($pass_id) . "&report_id=" . attr_url((string) $report_id) . "&itemized_test_id=" . attr_url((string) $itemized_test_id) . "&numerator_label=" . attr_url($numerator_label) . "&print_patients=1&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' class='btn btn-primary' onclick='top.restoreSession()'><span>" . xlt("Print Entire Listing") . "</span></a>"; ?>
     <?php } ?> &nbsp;
   </td>
@@ -433,7 +433,7 @@ if ($result) {
         }
 
         $all_other_phones = $phone_biz . $phone_contact . $phone_cell;
-        if ($all_other_phones == '') {
+        if ($all_other_phones === '') {
             $all_other_phones = xl('No other phone numbers listed');
         }
 

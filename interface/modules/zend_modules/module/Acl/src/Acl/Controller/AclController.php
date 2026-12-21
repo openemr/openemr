@@ -141,7 +141,7 @@ class AclController extends AbstractActionController
         }
 
         $ajax_mode = $this->postString('ajax_mode');
-        if ($ajax_mode == "save_acl") {
+        if ($ajax_mode === "save_acl") {
             $selected_componet = $this->postString('selected_module');
             $selected_componet_arr = explode("-", $selected_componet);
             if ($selected_componet_arr[0] == 0) {
@@ -178,7 +178,7 @@ class AclController extends AbstractActionController
                     $this->getAclTable()->insertuserACL($selected_componet_arr[0], $arr_id[1], $selected_componet_arr[1], 0);
                 }
             }
-        } elseif ($ajax_mode == "rebuild") {
+        } elseif ($ajax_mode === "rebuild") {
             $selected_componet = $this->postString('selected_module');
             $selected_componet_arr = explode("-", $selected_componet);
             if ($selected_componet_arr[0] == 0) {
@@ -222,7 +222,7 @@ class AclController extends AbstractActionController
                         $arr_return['user_allowed'] = $array_users_allowed;
                         $arr_return['user_denied'] = $array_users_denied;
                         echo json_encode($arr_return);
-        } elseif ($ajax_mode == "save_acl_advanced") {
+        } elseif ($ajax_mode === "save_acl_advanced") {
             $ACL_DATA  = json_decode($this->postString('acl_data'), true);
             $allowed = is_array($ACL_DATA) && is_array($ACL_DATA['allowed'] ?? null) ? $ACL_DATA['allowed'] : [];
             $denied = is_array($ACL_DATA) && is_array($ACL_DATA['denied'] ?? null) ? $ACL_DATA['denied'] : [];
@@ -248,7 +248,7 @@ class AclController extends AbstractActionController
                     $this->getAclTable()->insertGroupACL($module_id, $group_id, $section_id, 0);
                 }
             }
-        } elseif ($ajax_mode == "get_sections_by_module") {
+        } elseif ($ajax_mode === "get_sections_by_module") {
             $module_id = $this->postString('module_id');
                         $result = $this->getAclTable()->getModuleSections($module_id);
 
@@ -258,7 +258,7 @@ class AclController extends AbstractActionController
             }
 
             echo json_encode($array_sections);
-        } elseif ($ajax_mode == "save_sections_by_module") {
+        } elseif ($ajax_mode === "save_sections_by_module") {
             $module_id          = $this->postString('mod_id');
             $parent_id          = $this->postString('parent_id');
             $section_identifier = $this->postString('section_identifier');

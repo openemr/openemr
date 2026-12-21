@@ -42,7 +42,7 @@ $code_date = $_POST["code_date"];
 $code_des = $_POST["description"];
 $code_activity = $_POST["activity1"];
 
-if ($id && $id != 0) {
+if ($id && $id !== 0) {
     sqlStatement("DELETE FROM `form_functional_cognitive_status` WHERE id=? AND pid = ? AND encounter = ?", [$id, $session->get('pid'), $session->get('encounter')]);
     $newid = $id;
 } else {

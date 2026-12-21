@@ -102,7 +102,7 @@ if (str_starts_with($hidden_mode, 'add')) {
     } elseif ($hidden_selection == 'change_content') {
         $item_id = filter_input(INPUT_POST, 'hidden_item', FILTER_VALIDATE_INT);
         if ($item_id !== null && $item_id !== false && $item_id >= 0) {
-            if ($hidden_mode == 'add to') {
+            if ($hidden_mode === 'add to') {
                 /** @var array{content: ?string}|false $tmp */
                 $tmp = QueryUtils::querySingleRow("SELECT content FROM {$tbl_camos_item} WHERE id = ?", [$item_id]);
                 if ($tmp !== false) {
@@ -569,7 +569,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_data_array[$tmp] = $tmp;
             }
         } else {
-            if ($hidden_mode == 'clone others selected') { // clone from search box
+            if ($hidden_mode === 'clone others selected') { // clone from search box
                 $conditions = $clone_conditions;
                 $params = $clone_params;
             } else {
@@ -608,7 +608,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
     } else {// end of clone others
         $pid = $session->get('pid');
         $last_encounter_id = 0;
-        if ($hidden_mode == 'clone last visit') {
+        if ($hidden_mode === 'clone last visit') {
             // go back $stepback # of encounters...
             // This has been changed to clone last visit based on actual last encounter rather than as it was
             // only looking at most recent BILLED encounters.  To go back to billed encounters, change the following
@@ -636,7 +636,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
         /** @var array{category: ?string, subcategory: ?string, item: ?string, content: ?string, date: ?string} $cloneRow */
         while ($cloneRow = QueryUtils::fetchArrayFromResultSet($statement)) {
             if (preg_match('/^[\s\r\n]*$/', $cloneRow['content'] ?? '') == 0) {
-                if ($hidden_mode == 'clone last visit') {
+                if ($hidden_mode === 'clone last visit') {
                     $clone_category = $cloneRow['category'] ?? '';
                 }
 
@@ -646,13 +646,13 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_data1 = "/* camos :: $clone_category :: $clone_subcategory :: $clone_item :: ";
                 $clone_data2 = "$clone_content */";
                 $clone_data3 = $clone_data1 . $clone_data2;
-                if ($hidden_mode == 'clone last visit') {
+                if ($hidden_mode === 'clone last visit') {
                     $clone_data1 = $clone_data3; // make key include whole entry so all 'last visit' data gets recorded and shown
                 }
 
                 if (!isset($clone_data_array[$clone_data1])) { // if does not exist, don't overwrite.
                       $clone_data_array[$clone_data1] = "";
-                    if ($hidden_mode == 'clone') {
+                    if ($hidden_mode === 'clone') {
                         $clone_data_array[$clone_data1] = "/* ------  " . ($cloneRow['date'] ?? '') . "  --------- */\n"; // break between clone items
                     }
 
@@ -661,7 +661,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
             }
         }
 
-        if ($hidden_mode == 'clone last visit') {
+        if ($hidden_mode === 'clone last visit') {
             $pid = $session->get('pid');
             $statement = QueryUtils::sqlStatementThrowException("SELECT t1.* FROM form_vitals AS t1 JOIN forms AS t2 ON (t1.id = t2.form_id) WHERE t2.encounter = ? AND t1.pid = ? AND t2.form_name LIKE 'Vitals'", [$last_encounter_id, $pid]);
             /** @var array{weight: ?string, height: ?string, bps: ?string, bpd: ?string, pulse: ?string, temperature: ?string} $vitalsRow */
@@ -1149,7 +1149,7 @@ if (!$out_of_encounter) {
     <select name='select_category' size='<?php echo attr((string) $select_size); ?>' onchange="click_category()"></select><br />
 <?php
 
-if (myAuth() == 1) {// root user only can see administration option
+if (myAuth() === 1) {// root user only can see administration option
     ?>
     <input type='text' name='change_category'><br />
     <input type='button' name='add1' value='<?php echo xla('add'); ?>' onClick="js_button('add','change_category')">
@@ -1165,7 +1165,7 @@ if (myAuth() == 1) {// root user only can see administration option
     <select name='select_subcategory' size='<?php echo attr((string) $select_size); ?>' onchange="click_subcategory()"></select><br />
 <?php
 
-if (myAuth() == 1) {// root user only can see administration option
+if (myAuth() === 1) {// root user only can see administration option
     ?>
     <input type='text' name='change_subcategory'><br />
     <input type='button' name='add2' value='<?php echo xla('add'); ?>' onClick="js_button('add','change_subcategory')">
@@ -1181,7 +1181,7 @@ if (myAuth() == 1) {// root user only can see administration option
     <select name='select_item[]' size='<?php echo attr((string) $select_size); ?>' onchange="click_item()" multiple="multiple"></select><br />
 <?php
 
-if (myAuth() == 1) {// root user only can see administration option
+if (myAuth() === 1) {// root user only can see administration option
     ?>
     <input type='text' name='change_item'><br />
     <input type='button' name='add3' value='<?php echo xla('add'); ?>' onClick="js_button('add','change_item')">
@@ -1201,7 +1201,7 @@ if (myAuth() == 1) {// root user only can see administration option
 <input type='button' name='clone_others_selected_search_button' value='<?php echo xla('Search Selected'); ?>' onClick="js_button('clone others selected', 'clone others selected')"/>
 <?php
 
-if (myAuth() == 1) {// root user only can see administration option
+if (myAuth() === 1) {// root user only can see administration option
     ?>
 <div id='id_main_content_buttons' style="display:block">
     <input type='button' name='add4' value='<?php echo xla('Add'); ?>' onClick="js_button('add','change_content')">
