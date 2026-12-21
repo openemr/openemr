@@ -1404,6 +1404,31 @@ final class EventAuditLoggerTest extends TestCase
         self::assertStringNotContainsString('tables=dob', $comments);
     }
 
+    public function testAWhereSubqueryOfTheChartIsNotDropped(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'SELECT id FROM users WHERE (id = 1 AND pid IN (SELECT pid FROM patient_data))',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+    }
+
     /**
      * ALTER is a schema change, not a chart read held until shutdown.
      */
