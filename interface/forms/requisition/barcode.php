@@ -1,12 +1,20 @@
 <?php
 
-/*
- *  Author:  David S. Tufts
- *  Company: Rocketwood.LLC
- *	  www.rocketwood.com
- *  Date:	05/25/2003
- *  Usage:
- *	  <img src="/barcode.php?text=testing" alt="testing" />
+/**
+ * Barcode image generator for the requisition form
+ *
+ * David S. Tufts (Rocketwood LLC) wrote the original barcode.php in
+ * davidscotttufts/php-barcode (MIT License). Its full MIT permission notice is in
+ * interface/forms/requisition/LICENSE.davidscotttufts-php-barcode.
+ *
+ * Usage: <img src="barcode.php?text=testing" alt="testing" />
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @link      https://github.com/davidscotttufts/php-barcode
+ * @author    David S. Tufts
+ * @copyright Copyright (c) 2013 David Tufts
+ * @license   https://opensource.org/licenses/MIT MIT
  */
 
     // Get pararameters that are passed in through $_GET or set to the default value

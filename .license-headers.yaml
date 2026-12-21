@@ -26,6 +26,10 @@ licenses:
   paths:
   - src/Gacl/*
 - value: https://opensource.org/licenses/MIT MIT
+  reason: Copy of davidscotttufts/php-barcode, which is MIT.
+  paths:
+  - interface/forms/requisition/barcode.php
+- value: https://opensource.org/licenses/MIT MIT
   reason: Port of steverhoades/oauth2-openid-connect-server, which is MIT.
   paths:
   - src/Common/Auth/OpenIDConnect/ClaimExtractor.php
