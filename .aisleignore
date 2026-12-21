@@ -4,3 +4,11 @@
 # and a rule that baselines thousands of files can push a PR past the
 # analyzer's size limit.
 /.phpstan/baseline/
+
+# Third-party files committed unchanged because npm cannot supply them
+# (README.md in each names the source). They hold no OpenEMR code, and their
+# minified CSS/JS and scss can push a PR past the analyzer's size limit.
+/public/assets/bootstrap-rtl/
+/public/assets/jquery-creditcardvalidator/
+/public/assets/jquery-ui-themes/
+/public/assets/literallycanvas/
