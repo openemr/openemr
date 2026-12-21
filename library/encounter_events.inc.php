@@ -235,7 +235,8 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): vo
     $origEventRes = sqlStatement("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
     $origEvent = sqlFetchArray($origEventRes);
     // Not split for the patient checking in when the series is now another patient's.
-    if ($origEvent === false || ($patientId !== null && (!is_numeric($origEvent['pc_pid']) || (int) $origEvent['pc_pid'] !== $patientId))) {
+    // Nor when the day is no longer one of the series' (checked in, or the series changed, since it was chosen).
+    if ($origEvent === false || ($patientId !== null && (!is_numeric($origEvent['pc_pid']) || (int) $origEvent['pc_pid'] !== $patientId)) || !RecurringCheckIn::hasDay($origEvent, $day)) {
         return;
     }
     $oldRecurrspec = unserialize($origEvent['pc_recurrspec'], ['allowed_classes' => false]);

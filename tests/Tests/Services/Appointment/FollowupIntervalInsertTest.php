@@ -233,6 +233,23 @@ class FollowupIntervalInsertTest extends TestCase
         );
     }
 
+    public function testAPaymentCheckInOfADayNoLongerInTheSeriesAddsNoAppointment(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        // Already checked in (excluded) on the 21st, and ended on the 28th by a Future save.
+        $series = self::insert(['recurrspec' => ['exdate' => '20261221'], 'form_enddate' => '2026-12-28']);
+        $checkedIns = 'SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?';
+
+        update_event($series, new \DateTimeImmutable('2026-12-21'));
+        update_event($series, new \DateTimeImmutable('2027-01-04'));
+        update_event($series, new \DateTimeImmutable('2026-12-07'));
+        $this->assertCount(0, QueryUtils::fetchRecords($checkedIns, [self::TITLE, $series]));
+
+        // A day still in it is checked in.
+        update_event($series, new \DateTimeImmutable('2026-12-28'));
+        $this->assertCount(1, QueryUtils::fetchRecords($checkedIns, [self::TITLE, $series]));
+    }
+
     public function testAPaymentCheckInLeavesASeriesSavedMeanwhileAlone(): void
     {
         CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
@@ -260,7 +277,9 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
         QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_followup_interval = '4 wks', pc_aid = 2 WHERE pc_eid = ?", [$series]);
         $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_aid = ? WHERE pc_eid = ?', [$read['pc_aid'], $series]);
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_aid = ?, pc_multiple = 999999 WHERE pc_eid = ?', [$read['pc_aid'], $series]);
+        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_multiple = ? WHERE pc_eid = ?', [$read['pc_multiple'], $series]);
 
         // As it was read: the day is excluded.
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ?', [$recurrspec, $series]);

@@ -194,6 +194,30 @@ final class LegacyRescheduleStoreTest extends TestCase
         );
     }
 
+    public function testThePrivateOrBusyOnlyAppointmentsOfOthersHaveTheirDetailsHidden(): void
+    {
+        $providerId = $this->insertProvider('sharing');
+        $eventId = $this->insertEvent($providerId, self::CATEGORY, '1', '09:00:00', 900, ['visitList' => 0]);
+        $hidden = function (int $sharing, ?string $informant) use ($eventId): bool {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = ? WHERE pc_eid = ?',
+                [$sharing, $informant, $eventId]
+            );
+            $appointment = $this->store->find($eventId);
+            $this->assertNotNull($appointment);
+            return $appointment->detailsHidden;
+        };
+
+        // The store's user is 'test', as the calendar decides it for that user.
+        $this->assertFalse($hidden(1, 'other'), 'public');
+        $this->assertFalse($hidden(3, 'other'), 'public, shown to others');
+        $this->assertTrue($hidden(0, 'other'), 'private, someone else\'s');
+        $this->assertTrue($hidden(2, 'other'), 'busy-only, someone else\'s');
+        $this->assertTrue($hidden(0, null), 'private, no author');
+        $this->assertFalse($hidden(0, 'test'), 'private, the user\'s own');
+        $this->assertFalse($hidden(2, 'test'), 'busy-only, the user\'s own');
+    }
+
     public function testAnAppointmentOnTheFlowBoardKeepsItsTrackingWhenItsTimeIsChanged(): void
     {
         $this->track('timed', '18:00:00');

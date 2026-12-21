@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment;
 
+use DateTimeImmutable;
 use OpenEMR\Common\Database\QueryUtils;
 
 final class RecurringCheckIn
@@ -26,8 +27,8 @@ final class RecurringCheckIn
     /**
      * Writes the series' new repeat settings (with the day excluded) if the series is still as
      * read: the same patient and repeat settings, and the same values the checked-in appointment
-     * copies from it (provider, category, title, times, facilities, sharing, author, comment and
-     * follow-up), byte for byte. False when the series changed or is gone, and the caller adds no
+     * copies from it (provider, category, title, times, facilities, provider group, sharing,
+     * author, comment and follow-up), byte for byte. False when the series changed or is gone, and the caller adds no
      * checked-in appointment.
      *
      * @param int          $eventId       the series (pc_eid)
@@ -59,6 +60,7 @@ final class RecurringCheckIn
                 AND BINARY pc_duration <=> BINARY ?
                 AND BINARY pc_startTime <=> BINARY ?
                 AND BINARY pc_endTime <=> BINARY ?
+                AND BINARY pc_multiple <=> BINARY ?
             MYSQL,
             [
                 $newRecurrspec,
@@ -80,9 +82,30 @@ final class RecurringCheckIn
                 self::seen($seen, 'pc_duration'),
                 self::seen($seen, 'pc_startTime'),
                 self::seen($seen, 'pc_endTime'),
+                self::seen($seen, 'pc_multiple'),
             ]
         );
         return QueryUtils::affectedRows() === 1;
+    }
+
+    /**
+     * Whether $day is still one of the series' days: from its first date to its end date (none
+     * is 0000-00-00 or NULL), and not already excluded (exdate), as a check-in, a Current save
+     * or a Future save that ended the series may have done after the day was chosen.
+     *
+     * @param array<mixed> $seen the series row as read
+     */
+    public static function hasDay(array $seen, DateTimeImmutable $day): bool
+    {
+        $date = $day->format('Y-m-d');
+        $first = self::seen($seen, 'pc_eventDate');
+        $last = self::seen($seen, 'pc_endDate');
+        if ($first === null || $date < $first || ($last !== null && $last !== '0000-00-00' && $date > $last)) {
+            return false;
+        }
+        $spec = unserialize(self::seen($seen, 'pc_recurrspec') ?? '', ['allowed_classes' => false]);
+        $excluded = is_array($spec) && is_string($spec['exdate'] ?? null) ? explode(',', $spec['exdate']) : [];
+        return !in_array($day->format('Ymd'), $excluded, true);
     }
 
     /**
