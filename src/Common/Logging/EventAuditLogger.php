@@ -660,7 +660,8 @@ class EventAuditLogger implements AuditLoggerInterface
             $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
         } else {
             // An unaudited outer table must not hide a chart read in a subquery.
-            $nested = self::clinicalTableInAnyBranch($statement);
+            // A write keeps its own target, so a subquery there is not the delete.
+            $nested = $querytype === 'select' ? self::clinicalTableInAnyBranch($statement) : null;
             if ($nested !== null) {
                 $matchedTable = $nested;
                 $eventCategory = self::LOG_TABLES[$nested] ?? EventCategory::PatientRecord;
