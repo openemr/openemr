@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\WebUi;
 
+use DateTimeZone;
+use Lcobucci\Clock\SystemClock;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -26,9 +28,12 @@ final class OfficeNoteTimestampTest extends TestCase
         $body = 'Office note ' . self::letters();
         $url = $this->baseUrl . '/interface/main/onotes/office_comments_full.php';
         $fields = ['csrf_token_form' => $token, 'offset' => '0', 'active' => '1'];
+        $clock = new SystemClock(new DateTimeZone(date_default_timezone_get()));
         $noteId = null;
         try {
+            $before = $clock->now();
             $response = $admin->post($url, ['form_params' => $fields + ['mode' => 'new', 'note' => $body]]);
+            $after = $clock->now();
             self::assertSame(200, $response->getStatusCode());
             $full = new Crawler((string)$response->getBody());
             $row = $full->filterXPath("//tr[td[normalize-space(.)='$body']]");
@@ -37,7 +42,15 @@ final class OfficeNoteTimestampTest extends TestCase
             self::assertMatchesRegularExpression('/^toggleForm[0-9]+$/', $id ?? '');
             $noteId = substr((string)$id, strlen('toggleForm'));
             $timestamp = $row->filterXPath('//td')->eq(1)->text();
-            self::assertMatchesRegularExpression('/\d{1,2}:\d{2}.*\(admin\)$/', $timestamp);
+            // The HTTP request can cross a minute boundary. Allow each site display format.
+            $expected = [];
+            foreach ([$before, $after] as $instant) {
+                foreach (['Y-m-d', 'm/d/Y', 'd/m/Y'] as $dateFormat) {
+                    $expected[] = $instant->format($dateFormat . ' H:i') . ' (admin)';
+                    $expected[] = $instant->format($dateFormat . ' g:i a') . ' (admin)';
+                }
+            }
+            self::assertContains($timestamp, $expected);
 
             $compact = $admin->get($this->baseUrl . '/interface/main/onotes/office_comments.php');
             self::assertSame(200, $compact->getStatusCode());
