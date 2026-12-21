@@ -26,6 +26,7 @@ require_once __DIR__ . '/globals.php';
  */
 use Vendor\Beta;
 use Vendor\Alpha;
+
 // prevent UI redressing
 header('X-Frame-Options: DENY');
 
