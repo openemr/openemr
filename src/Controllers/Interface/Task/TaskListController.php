@@ -359,13 +359,15 @@ final readonly class TaskListController
      */
     public function history(string $uuid, TaskActor $actor): Response
     {
+        // Read before the task, as detail() does, so a Mark as new landing meanwhile isn't cleared.
+        $marks = $this->marksBefore($uuid, $actor->userId);
         $task = $this->list->task($uuid);
         if ($task === null || !$this->access->allows($task->patientId)) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
         $html = $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]);
         // Seen once it is ready to show, not before: a history that failed to load wasn't seen.
-        return self::fragment($html, $this->acknowledge($uuid, $actor->userId, $task->version));
+        return self::fragment($html, $marks !== null && $this->acknowledge($uuid, $actor->userId, $task->version, $marks));
     }
 
     /**
@@ -378,7 +380,7 @@ final readonly class TaskListController
         $uuid = self::queryText($request, 'uuid');
         // Read before the task: a Mark as new that lands while this panel is made is a later mark,
         // which recording this view as seen mustn't clear.
-        $marks = $this->list->seenMarks($uuid, $actor->userId);
+        $marks = $this->marksBefore($uuid, $actor->userId);
         $task = $this->list->task($uuid);
         if ($task === null || !$this->access->allows($task->patientId)) {
             return new Response('', Response::HTTP_NOT_FOUND);
@@ -397,7 +399,8 @@ final readonly class TaskListController
         ]);
         // Seen once it is ready to show, not before. A panel the list reloads on its own (peek=1)
         // isn't seen at all: the person hasn't looked; opening it marks it.
-        $seen = self::queryText($request, 'peek') === '1' || $this->acknowledge($uuid, $actor->userId, $task->version, $marks);
+        $seen = self::queryText($request, 'peek') === '1'
+            || ($marks !== null && $this->acknowledge($uuid, $actor->userId, $task->version, $marks));
         return self::fragment($html, $seen);
     }
 
@@ -482,6 +485,21 @@ final readonly class TaskListController
             $queue,
             recurrence: TaskRecurrence::tryFrom($post->getString('recurrence')),
         ), $actor)->outcome;
+    }
+
+    /**
+     * How many times the user had marked the task new, read before a panel reads the task, or null
+     * when it couldn't be read: the panel is still shown, but not recorded as seen, since recording
+     * it without the count could clear a mark set meanwhile.
+     */
+    private function marksBefore(string $uuid, int $userId): ?int
+    {
+        try {
+            return $this->list->seenMarks($uuid, $userId);
+        } catch (SqlQueryException $e) {
+            $this->logger->warning('Tasks: could not read whether a task was marked new', ['task' => $uuid, 'exception' => $e]);
+            return null;
+        }
     }
 
     /**

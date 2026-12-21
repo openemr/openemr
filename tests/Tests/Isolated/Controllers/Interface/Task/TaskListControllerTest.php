@@ -316,8 +316,10 @@ final class TaskListControllerTest extends TestCase
             new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:00:00'), 'created', null, 'requested', null, 'Ada Admin'),
             new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:10:00'), 'note', null, null, 'Hi', 'Ada Admin'),
         ]);
-        // Opening the history is seeing the task, at the version shown; a hidden one is never marked.
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1)->willReturn(true);
+        // Opening the history is seeing the task, at the version shown, with the marks read before
+        // it, as a panel does; a hidden one is never marked.
+        $this->list->method('seenMarks')->with(self::TASK, 7)->willReturn(3);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1, 3)->willReturn(true);
 
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=history&uuid=' . self::TASK));
         self::assertSame(self::TASK . ':creatednote', $shown->getContent());
@@ -505,6 +507,26 @@ final class TaskListControllerTest extends TestCase
 
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=detail&uuid=' . self::TASK));
         self::assertSame('0', $shown->headers->get('X-Task-Seen'));
+    }
+
+    /**
+     * When whether the task was marked new can't be read, its panel and history are still shown, but
+     * not recorded as seen, since recording them without the count could clear a mark set meanwhile.
+     */
+    #[Test]
+    public function aPanelWhoseMarksCantBeReadIsShownButNotSeen(): void
+    {
+        $this->list->method('task')->willReturn(self::task(3));
+        $this->list->method('history')->willReturn([]);
+        $this->list->method('seenMarks')->willThrowException(new SqlQueryException('SELECT', 'Lock wait timeout exceeded'));
+        $this->list->expects(self::never())->method('markSeen');
+
+        $panel = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=detail&uuid=' . self::TASK));
+        self::assertSame(200, $panel->getStatusCode());
+        self::assertSame('0', $panel->headers->get('X-Task-Seen'));
+        $history = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=history&uuid=' . self::TASK));
+        self::assertSame(200, $history->getStatusCode());
+        self::assertSame('0', $history->headers->get('X-Task-Seen'));
     }
 
     /** Out of office: who covers and from when to when, ended by choosing no one; days that aren't dates are refused. */

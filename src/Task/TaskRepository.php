@@ -446,11 +446,13 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     /**
      * Records the version the user saw, never lowering what they saw before, and clears a mark as
      * new, unless one was set since $marks was read. False when the task is still marked new.
+     * Without $marks the write clears the mark outright, so there is nothing to check after it, and
+     * a failed check can't make a saved read look refused.
      */
     public function markSeen(string $uuid, int $userId, ?int $version = null, ?int $marks = null): bool
     {
         $this->writeSeen($uuid, $userId, false, $version, $marks);
-        if (!UuidRegistry::isValidStringUUID($uuid)) {
+        if ($marks === null || !UuidRegistry::isValidStringUUID($uuid)) {
             return true;
         }
         $marked = QueryUtils::fetchSingleValue(
