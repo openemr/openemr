@@ -16,5 +16,5 @@ writes the setting only when the administrator changed it.
 {% if showForcePasswordChange %}
 <label class="text" title="{{ 'Require this user to choose a new password at their next sign-in'|xla }}">{{ 'Force Password Change'|xlt }}:
     <input type="checkbox" name="force_new_password" value="1"{% if forcePasswordChange %} checked{% endif %} /></label>
-<input type="hidden" name="force_new_password_shown" value="{{ forcePasswordChange ? '1' : '0' }}" />
+<input type="hidden" name="force_new_password_shown" value="{{ (forcePasswordChange ? '1' : '0')|attr }}" />
 {% endif %}

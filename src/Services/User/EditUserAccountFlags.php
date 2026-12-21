@@ -24,7 +24,7 @@ final class EditUserAccountFlags
     /**
      * @return array{portalUser: bool, active: bool, showForcePasswordChange: bool, forcePasswordChange: bool}
      */
-    public static function forUser(int $userId, int $editorUserId): array
+    public static function forUser(int $userId, ?int $editorUserId): array
     {
         $row = QueryUtils::querySingleRow(
             'SELECT `portal_user`, `active`, `username` FROM `users` WHERE `id` = ?',
@@ -36,8 +36,8 @@ final class EditUserAccountFlags
         $username = $row['username'] ?? null;
         $showForcePasswordChange = is_string($username) && self::eligible($userId, $username, $editorUserId);
         return [
-            'portalUser' => self::isSet($row['portal_user'] ?? null),
-            'active' => self::isSet($row['active'] ?? null),
+            'portalUser' => ForcedPasswordChange::isSet($row['portal_user'] ?? null),
+            'active' => ForcedPasswordChange::isSet($row['active'] ?? null),
             'showForcePasswordChange' => $showForcePasswordChange,
             'forcePasswordChange' => $showForcePasswordChange && ForcedPasswordChange::isRequired($userId),
         ];
@@ -47,22 +47,17 @@ final class EditUserAccountFlags
      * Whether an administrator may require this user to choose a new password. The Edit User save checks
      * this again, so a stale or altered form can't set the requirement where the checkbox is hidden.
      */
-    public static function canRequireNewPassword(int $userId, int $editorUserId): bool
+    public static function canRequireNewPassword(int $userId, ?int $editorUserId): bool
     {
         $username = QueryUtils::fetchSingleValue('SELECT `username` FROM `users` WHERE `id` = ?', 'username', [$userId]);
         return is_string($username) && self::eligible($userId, $username, $editorUserId);
     }
 
-    private static function eligible(int $userId, string $username, int $editorUserId): bool
+    private static function eligible(int $userId, string $username, ?int $editorUserId): bool
     {
         // LDAP users keep their password in the directory, so an administrator cannot require a new one here.
         // An administrator editing their own account doesn't get the checkbox either: a reset there is their
         // own password change, which meets the requirement as it is saved.
         return $userId !== $editorUserId && !AuthUtils::useActiveDirectory($username);
-    }
-
-    private static function isSet(mixed $value): bool
-    {
-        return is_numeric($value) && (int) $value !== 0;
     }
 }

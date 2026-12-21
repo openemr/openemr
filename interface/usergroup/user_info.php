@@ -15,8 +15,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// A user held for a required password change (PasswordChangeGate) is sent here, and
-// has the page on its own, with no tab shell to call top.restoreSession() on
+// PasswordChangeGate sends a held user here, outside the tab shell
 $allowedDuringPasswordChange = true;
 require_once("../globals.php");
 

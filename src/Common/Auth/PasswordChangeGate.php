@@ -30,8 +30,8 @@ final class PasswordChangeGate
 
     /**
      * Hold the user when a change is required, and release them otherwise.
-     * Only a password sign-in is held: a user who signed in with Google never
-     * typed the password, and may have no local one for the form to confirm.
+     * The gate holds only a password sign-in: a user who signed in with Google
+     * never typed the password, and may have no local one for the form to confirm.
      */
     public static function holdIfRequired(SessionInterface $session, LoginPasswordStatus $status): void
     {
@@ -52,5 +52,18 @@ final class PasswordChangeGate
     public static function isHeld(SessionInterface $session): bool
     {
         return $session->get(self::SESSION_KEY) === true;
+    }
+
+    /**
+     * The link back to sign-in after a held user's change succeeds, or null when
+     * the user isn't held. It names the site, which the session loses when it ends.
+     */
+    public static function signInUrlAfterChange(SessionInterface $session): ?string
+    {
+        if (!self::isHeld($session)) {
+            return null;
+        }
+        $siteId = $session->get('site_id');
+        return '../logout.php?site=' . urlencode(is_string($siteId) ? $siteId : '');
     }
 }

@@ -111,8 +111,8 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
                 'csrf_token_form' => $csrfToken,
             ],
         ]);
-        $this->assertStringNotContainsString(
-            'Password change successful',
+        $this->assertStringContainsString(
+            'Choose a password different from your current one.',
             (string) $reuse->getBody(),
             'A required change should refuse the current password, whatever the reuse setting'
         );

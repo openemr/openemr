@@ -28,7 +28,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthUtils;
-use OpenEMR\Common\Auth\ForcedPasswordChange;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -38,7 +38,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\User\UserCreatedEvent;
 use OpenEMR\Events\User\UserUpdatedEvent;
-use OpenEMR\Services\User\EditUserAccountFlags;
+use OpenEMR\Services\User\EditUserPasswordSave;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\UserTaxonomyService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
@@ -276,32 +276,10 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
             sqlStatement("DELETE FROM login_mfa_registrations WHERE user_id = ?", [$_POST['id']]);
         }
 
-        $userAdminPost = CurrentRequest::get()->request;
-        // A new password counts as a reset even without the administrator's password, so updatePassword() refuses
-        // it and the checkbox isn't saved on its own.
-        $withReset = $userAdminPost->getString('clearPass') !== '';
-        $editorUserId = $session->get('authUserID');
-        $requiredChoice = EditUserAccountFlags::canRequireNewPassword($userAdminPost->getInt('id'), is_numeric($editorUserId) ? (int) $editorUserId : 0)
-            ? ForcedPasswordChange::editUserChoice(
-                $userAdminPost->getString('force_new_password_shown'),
-                $userAdminPost->getString('force_new_password'),
-                $withReset
-            ) : null;
-        if ($requiredChoice !== null && !$withReset) {
-            ForcedPasswordChange::setRequired($userAdminPost->getInt('id'), $requiredChoice);
-        }
-
-        if ($withReset) {
-            $authUtilsUpdatePassword = new AuthUtils();
-            if ($requiredChoice !== null) {
-                // The reset writes the requirement with the new password, so a refused reset changes neither.
-                $authUtilsUpdatePassword->requireNewPasswordAfterReset($requiredChoice);
-            }
-            $success = $authUtilsUpdatePassword->updatePassword($session->get('authUserID'), $_POST['id'], $_POST['adminPass'], $_POST['clearPass']);
-            if (!$success) {
-                error_log(errorLogEscape($authUtilsUpdatePassword->getErrorMessage()));
-                $alertmsg .= $authUtilsUpdatePassword->getErrorMessage();
-            }
+        $passwordError = EditUserPasswordSave::save(CurrentRequest::get()->request, SignedInUser::id($session), new AuthUtils());
+        if ($passwordError !== null) {
+            error_log(errorLogEscape($passwordError));
+            $alertmsg .= $passwordError;
         }
 
         $tqvar  = (!empty($_POST["authorized"])) ? 1 : 0;

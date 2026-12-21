@@ -61,6 +61,19 @@ class PasswordChangeGateTest extends TestCase
         $this->assertFalse(PasswordChangeGate::isHeld($session));
     }
 
+    public function testAnUnheldSessionGetsNoSignInLink(): void
+    {
+        $this->assertNull(PasswordChangeGate::signInUrlAfterChange(self::session()));
+    }
+
+    public function testAHeldSessionGetsASignInLinkForItsSite(): void
+    {
+        $session = self::session(FirstFactor::Password);
+        PasswordChangeGate::holdIfRequired($session, self::passwordStatus(true));
+        $session->set('site_id', 'clinic two');
+        $this->assertSame('../logout.php?site=clinic+two', PasswordChangeGate::signInUrlAfterChange($session));
+    }
+
     public function testReleaseEndsTheHold(): void
     {
         $session = self::session(FirstFactor::Password);

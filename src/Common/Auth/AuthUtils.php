@@ -66,7 +66,7 @@ class AuthUtils
 
     private readonly AuthHash $authHashAuth; // Store the private AuthHash instance.
 
-    private $errorMessage; // Error messages (in updatePassword() function)
+    private string $errorMessage = ''; // Error messages (in updatePassword() function)
 
     /** The force_new_password value an administrator's reset writes, or null to leave it as it is. */
     private ?bool $requiredAfterReset = null;
@@ -479,10 +479,10 @@ class AuthUtils
                 $newHash = $this->rehashPassword($username, $password);
                 // Store the rehash only over the hash just verified, so a password
                 // changed since then (a required change, say) isn't put back.
-                QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `password` = ? WHERE `id` = ? AND `password` = ?", [$newHash, $userSecure['id'], $userSecure['password']], noLog: true);
+                QueryUtils::sqlStatementThrowException('UPDATE `users_secure` SET `password` = ? WHERE `id` = ? AND `password` = ?', [$newHash, $userSecure['id'], $userSecure['password']], noLog: true);
                 if (QueryUtils::affectedRows() !== 1) {
                     // The password changed after it was verified, so this sign-in used a superseded one.
-                    EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user password changed during sign-in");
+                    EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ': ' . $ip['ip_string'] . '. user password changed during sign-in');
                     $this->clearFromMemory($password);
                     $this->clearFromMemory($newHash);
                     return false;
@@ -575,9 +575,17 @@ class AuthUtils
             return false;
         }
 
-        $userSQL = "SELECT `password`, `password_history1`, `password_history2`, `password_history3`, `password_history4`, `force_new_password`" .
-            " FROM `users_secure`" .
-            " WHERE `id` = ?";
+        $userSQL = <<<'SQL'
+            SELECT
+                `password`,
+                `password_history1`,
+                `password_history2`,
+                `password_history3`,
+                `password_history4`,
+                `force_new_password`
+            FROM `users_secure`
+            WHERE `id` = ?
+            SQL;
         $userInfo = QueryUtils::querySingleRow($userSQL, [$targetUser], log: false);
 
         // Verify the active user's password
@@ -773,6 +781,16 @@ class AuthUtils
                 return false;
             }
 
+            // A required change has to replace the password, whatever the
+            // reuse setting below.
+            $requiredChange = $changingOwnPassword && ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null);
+            if ($requiredChange && AuthHash::passwordVerify($newPwd, $userInfo['password'])) {
+                $this->errorMessage = xl('Choose a password different from your current one.');
+                $this->clearFromMemory($newPwd);
+                EventAuditLogger::getInstance()->newEvent($event, $session->get('authUser'), $session->get('authProvider'), 0, $beginLogFail . ' Required change reused the current password');
+                return false;
+            }
+
             if ((OEGlobalsBag::getInstance()->get('password_history') != 0) && (check_integer(OEGlobalsBag::getInstance()->get('password_history')))) {
                 // password reuse disallowed
                 $pass_reuse_fail = false;
@@ -799,16 +817,6 @@ class AuthUtils
                 }
             }
 
-            // A required change has to replace the password, even where the
-            // reuse check above is off.
-            $requiredChange = $changingOwnPassword && ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null);
-            if ($requiredChange && AuthHash::passwordVerify($newPwd, $userInfo['password'])) {
-                $this->errorMessage = xl("Choose a password different from your current one.");
-                $this->clearFromMemory($newPwd);
-                EventAuditLogger::getInstance()->newEvent($event, $session->get('authUser'), $session->get('authProvider'), 0, $beginLogFail . " Required change reused the current password");
-                return false;
-            }
-
             // Everything checks out at this point, so update the password record
             $newHash = $this->authHashAuth->passwordHash($newPwd);
             if (empty($newHash)) {
@@ -830,9 +838,9 @@ class AuthUtils
             // with requireNewPasswordAfterReset() in this same statement, so
             // the password and the requirement are never seen apart.
             if ($changingOwnPassword) {
-                $updateSQL .= ", `force_new_password` = 0";
+                $updateSQL .= ', `force_new_password` = 0';
             } elseif ($this->requiredAfterReset !== null) {
-                $updateSQL .= ", `force_new_password` = ?";
+                $updateSQL .= ', `force_new_password` = ?';
                 $updateParams[] = $this->requiredAfterReset ? 1 : 0;
             }
             $updateSQL .= ", `password` = ?";
@@ -853,7 +861,7 @@ class AuthUtils
             // or by another change, makes this write match nothing, so a
             // stale update can't replace a newer password or clear a newer
             // requirement.
-            $updateSQL .= " WHERE `id` = ? AND `password` = ? AND `force_new_password` = ?";
+            $updateSQL .= ' WHERE `id` = ? AND `password` = ? AND `force_new_password` = ?';
             $updateParams[] = $targetUser;
             $updateParams[] = $userInfo['password'];
             $updateParams[] = ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null) ? 1 : 0;
@@ -971,10 +979,7 @@ class AuthUtils
         return true;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getErrorMessage()
+    public function getErrorMessage(): string
     {
         return $this->errorMessage;
     }

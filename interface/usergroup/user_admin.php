@@ -25,6 +25,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -357,11 +358,7 @@ if (!$iter["authorized"]) {
     echo " disabled";
 } ?> /></span>
 <?php
-$editorUserId = $session->get('authUserID');
-$accountFlags = EditUserAccountFlags::forUser(
-    CurrentRequest::get()->query->getInt('id'),
-    is_numeric($editorUserId) ? (int) $editorUserId : 0
-);
+$accountFlags = EditUserAccountFlags::forUser(CurrentRequest::get()->query->getInt('id'), SignedInUser::id($session));
 echo ServiceContainer::getTwig()->render('super/user/account_flags.html.twig', $accountFlags);
 ?>
 </TD>

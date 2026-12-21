@@ -31,20 +31,21 @@ final class ForcedPasswordChange
         return is_array($row) && self::isSet($row['force_new_password'] ?? null);
     }
 
-    /** Whether a force_new_password value read from the database is set. */
+    /** Whether a tinyint(1) flag read from the database, such as force_new_password, is set. */
     public static function isSet(mixed $value): bool
     {
-        return is_numeric($value) && (int) $value !== 0;
+        return $value === 1 || $value === '1';
     }
 
     /**
      * The value an Edit User save should write, or null to write nothing.
-     * $shown is the value the form loaded with ('' when the form had no
-     * checkbox) and $posted the checkbox as submitted. Only a change the
-     * administrator made is written, so saving an older form for another
-     * edit leaves a newer setting alone. A ticked box saved with a password
-     * reset is always written, so the reset password carries the
-     * requirement even if the user met an earlier one after the form loaded.
+     * The save writes only a change the administrator made, so an older form
+     * saved for another edit leaves a newer setting alone. It always writes a
+     * box ticked with a password reset, so the reset password carries the
+     * requirement.
+     *
+     * @param string $shown the value the form loaded with, or '' when the form had no checkbox
+     * @param string $posted the checkbox as submitted
      */
     public static function editUserChoice(string $shown, string $posted, bool $withReset): ?bool
     {

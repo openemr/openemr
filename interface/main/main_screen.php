@@ -39,6 +39,7 @@ use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Auth\PendingMfaLogin;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
@@ -324,7 +325,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '        <h2>' . xlt('TOTP Verification') . '</h2>';
                 echo '    </div>';
                 echo '</div>';
-                if ($errormsg && $errortype == "TOTP") {
+                if ($errormsg && $errortype === "TOTP") {
                     echo '<div class="row"><div class="col-sm-12"><div class="alert alert-danger alert-msg">' . text($errormsg) . '</div></div></div>';
                 }
 
@@ -366,7 +367,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '        <h2>' . xlt('U2F Key Verification') . '</h2>';
                 echo '    </div>';
                 echo '</div>';
-                if ($errormsg && $errortype == "U2F") {
+                if ($errormsg && $errortype === "U2F") {
                     echo '<div class="row"><div class="col-sm-12"><div class="alert alert-danger  alert-msg">' . text($errormsg) . '</div></div></div>';
                 }
                 echo '<div class="row">';
@@ -461,20 +462,15 @@ SessionTracker::setupSessionDatabaseTracker();
 $session->set("encounter", '');
 
 // LDAP users keep their password in the directory, so neither expiry nor a required change applies.
-$authUserIdForPassword = $session->get('authUserID');
-$passwordStatus = AuthUtils::useActiveDirectory() || !is_numeric($authUserIdForPassword)
-    ? LoginPasswordStatus::none()
-    : LoginPasswordStatus::forUser(
-        (int) $authUserIdForPassword,
-        OEGlobalsBag::getInstance()->getInt('password_expiration_days'),
-        ServiceContainer::getClock()->now(),
-        ServiceContainer::getLogger(),
-    );
+$passwordStatus = LoginPasswordStatus::forUser(
+    AuthUtils::useActiveDirectory() ? null : SignedInUser::id($session),
+    OEGlobalsBag::getInstance()->getInt('password_expiration_days'),
+    ServiceContainer::getClock()->now(),
+    ServiceContainer::getLogger(),
+);
 $is_expired = $passwordStatus->expired;
 
-// An administrator required a new password: hold the user at the change form until they choose one.
-// Record the hold before the MFA enrollment exit below, so it still applies if force_mfa is turned
-// off while the user waits at enrollment. LoginHold sends a user held for both to enrollment first.
+// Record a required change before the MFA enrollment exit below, so the hold outlasts force_mfa.
 PasswordChangeGate::holdIfRequired($session, $passwordStatus);
 
 // When the site requires MFA (force_mfa global), a user with no registered

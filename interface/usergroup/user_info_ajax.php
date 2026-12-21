@@ -50,14 +50,10 @@ $authUtilsUpdatePassword = new AuthUtils();
 $authUserID = $session->get('authUserID');
 $success = $authUtilsUpdatePassword->updatePassword($authUserID, $authUserID, $curPass, $newPass);
 if ($success) {
-    $held = PasswordChangeGate::isHeld($session);
-    $siteId = $session->get('site_id');
-    $signInUrl = $held ? '../logout.php?site=' . urlencode(is_string($siteId) ? $siteId : '') : null;
-    // Render while the session still holds the user's language.
+    $signInUrl = PasswordChangeGate::signInUrlAfterChange($session);
+    // Render while the session still holds the user's language, then end a held session.
     $message = ServiceContainer::getTwig()->render('super/user/password_change_success.html.twig', ['signInUrl' => $signInUrl]);
-    if ($held) {
-        // The required change is made: end the held session, so the user signs in
-        // again with the new password. Destroying the session ends the hold with it.
+    if ($signInUrl !== null) {
         authCloseSession();
     }
     echo $message;

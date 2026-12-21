@@ -37,10 +37,14 @@ final readonly class LoginPasswordStatus
     }
 
     /**
+     * @param ?int $userId the signed-in user, or null when neither check applies (no id, or an LDAP user)
      * @param int $expirationDays the password_expiration_days global; 0 or less turns expiry off
      */
-    public static function forUser(int $userId, int $expirationDays, DateTimeImmutable $now, LoggerInterface $logger): self
+    public static function forUser(?int $userId, int $expirationDays, DateTimeImmutable $now, LoggerInterface $logger): self
     {
+        if ($userId === null) {
+            return self::none();
+        }
         $row = QueryUtils::querySingleRow(
             'SELECT `last_update_password`, `force_new_password` FROM `users_secure` WHERE `id` = ?',
             [$userId],
