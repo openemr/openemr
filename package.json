@@ -112,5 +112,10 @@
   "allowScripts": {
     "core-js@3.41.0": true,
     "@parcel/watcher@2.5.1": true
+  },
+  "overrides": {
+    "isomorphic-fetch": {
+      "node-fetch": "^2.6.7"
+    }
   }
 }
