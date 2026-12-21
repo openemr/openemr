@@ -14,13 +14,35 @@
  */
 
 @use 'sass:color';
+@use 'sass:list';
+@use 'sass:math';
 
 // The size of the main window's tab titles.
 $appointment-font-size: 0.9rem;
 $appointment-control-height: calc(1.5em + 0.375rem + 2px);
 $appointment-label-width: 6.25rem;
 $appointment-radius: 0.5rem;
-$appointment-label-color: color.mix($gray-500, $gray-600, 50%);
+
+// Labels are a lighter gray than the field text. Where that gray is too light to read on the
+// cards (WCAG contrast under 4.5:1, as with the default grays), use a darker one.
+$appointment-label-gray: color.mix($gray-500, $gray-600, 50%);
+$appointment-luminances: ();
+
+@each $color in ($appointment-label-gray, $body-bg) {
+  $luminance: 0;
+
+  @each $channel, $weight in ('red': 0.2126, 'green': 0.7152, 'blue': 0.0722) {
+    $value: math.div(color.channel($color, $channel, $space: rgb), 255);
+    $linear: if($value <= 0.0404, math.div($value, 12.92), math.pow(math.div($value + 0.055, 1.055), 2.4));
+    $luminance: $luminance + $weight * $linear;
+  }
+
+  $appointment-luminances: list.append($appointment-luminances, $luminance);
+}
+
+$appointment-label-contrast: math.div(math.max($appointment-luminances...) + 0.05, math.min($appointment-luminances...) + 0.05);
+$appointment-label-color: if($appointment-label-contrast >= 4.5, $appointment-label-gray, color.mix($gray-600, $gray-700, 50%));
+
 $appointment-border: 1px solid $gray-300;
 $appointment-chip-border: 1px solid $gray-400;
 $appointment-on-primary: color-yiq($primary);
@@ -397,6 +419,11 @@ $appointment-question-border: 4px solid $warning;
 
 .appointment-push {
   margin-left: auto;
+}
+
+// A read-only box that opens a picker when clicked (the Group box).
+.appointment-pick {
+  cursor: pointer;
 }
 
 

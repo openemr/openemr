@@ -539,6 +539,66 @@ final class TwigTemplateRenderTest extends TestCase
             ]),
             $fixtureDir . '/appointment-schedule-fields-visit-list.html',
         ];
+        $details = [
+            'kind' => 'patient',
+            'categoryOptions' => '<option value="5" selected>Office Visit</option>',
+            'prefcatOptions' => '<option value="0">None</option>',
+            'statusField' => '<select name="form_apptstatus" id="form_apptstatus"><option value="-">None</option></select>',
+            'roomList' => '<select name="form_room" id="form_room"><option value="">Room Number</option></select>',
+            'billingFacility' => '<select name="billing_facility" id="billing_facility"><option value="3">Main</option></select>',
+            'belowPatient' => '',
+            'title' => 'Office "Visit"',
+            'facilities' => [['id' => 3, 'name' => 'Main'], ['id' => 4, 'name' => 'East & West']],
+            'facilityId' => 4,
+            'patientField' => [
+                'liveSearch' => true,
+                'patientName' => 'Doe, Jane',
+                'patientId' => 7,
+                'canAddPatient' => true,
+                'webroot' => '',
+                'csrfToken' => 'token',
+                'minLength' => 2,
+                'assetVersion' => '1',
+            ],
+            'patientTitle' => ['Home: 555-0100', 'Mobile: 555-0101'],
+            'patientRow' => ['DOB' => '0000-00-00'],
+            'groupName' => null,
+            'groupId' => null,
+            'showGroup' => false,
+            'multiProviders' => false,
+            'providers' => [
+                ['id' => 1, 'fname' => 'Alice', 'lname' => 'Smith', 'active' => 1],
+                ['id' => 2, 'fname' => '', 'lname' => 'Jones', 'active' => 0],
+            ],
+            'chosenProviders' => [],
+            'userId' => 0,
+            'defaultProvider' => 2,
+        ];
+        yield 'appointment editor details, patient with no DOB' => [
+            'calendar/add_edit_event/details_fields.html.twig',
+            $details,
+            $fixtureDir . '/appointment-details-fields-patient.html',
+        ];
+        yield 'appointment editor details, provider' => [
+            'calendar/add_edit_event/details_fields.html.twig',
+            array_merge($details, ['kind' => 'provider', 'roomList' => '', 'patientRow' => null]),
+            $fixtureDir . '/appointment-details-fields-provider.html',
+        ];
+        yield 'appointment editor details, group with several providers' => [
+            'calendar/add_edit_event/details_fields.html.twig',
+            array_merge($details, [
+                'kind' => 'group',
+                'patientRow' => null,
+                'groupName' => 'Tuesday Group',
+                'groupId' => 12,
+                'showGroup' => true,
+                'patientTitle' => [],
+                'multiProviders' => true,
+                'chosenProviders' => [2],
+                'userId' => 1,
+            ]),
+            $fixtureDir . '/appointment-details-fields-group.html',
+        ];
         foreach (['new' => false, 'saved' => true] as $state => $saved) {
             yield "appointment editor action bar, $state" => [
                 'calendar/add_edit_event/action_bar.html.twig',

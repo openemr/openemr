@@ -1,0 +1,134 @@
+{# The appointment editor's Details card: the patient (or group), provider, category, title,
+   facility and billing facility, then status and room below a divider. Labels sit beside their
+   fields. The DOB row, the Exclusive Category label and its list start hidden by class;
+   add_edit_event.js shows them.
+
+   Input:
+     kind ('patient'|'provider'|'group')
+     categoryOptions, prefcatOptions, statusField, roomList, billingFacility, belowPatient
+       (markup the page's legacy helpers and render events wrote)
+     title, facilities (list of {id, name}), facilityId
+     patientField (patient_field.html.twig's input), patientTitle (list of phone lines),
+       patientRow (the patient's name, phones and DOB, or null)
+     groupName, groupId, showGroup (bool)
+     multiProviders (bool), providers (list of {id, fname, lname, active}), chosenProviders,
+       userId, defaultProvider
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<section class="appointment-card" aria-labelledby="appointment_details_title">
+<h2 class="appointment-card-title" id="appointment_details_title"><i class="fa fa-user-md" aria-hidden="true"></i>{{ 'Details'|xlt }}</h2>
+{% if kind == 'patient' %}
+    <div class="appointment-field" id="patient_details">
+        {{ include('calendar/add_edit_event/patient_field.html.twig', patientField, with_context = false) }}
+    </div>
+    <div class="appointment-field-aside">
+        <!-- Patient phone numbers -->
+        <div class="infobox small text-danger">
+            {% for value in patientTitle %}
+                {% if value != '' %}{{ value|trim|text }}{% endif %}
+                {% if patientTitle|length > 1 %}<br />{% endif %}
+            {% endfor %}
+        </div>
+        {{ belowPatient }}
+    </div>
+    {# DOB is important for the clinic, so if it's missing give them a chance to enter it right
+       here. The row is shown or hidden again when a patient is picked. #}
+    {% set patientDob = (patientRow.DOB ?? '')|trim %}
+    {% set dobMissing = patientRow is not empty and (not patientDob or patientDob[5:] == '00-00') and not groupName %}
+    <div class="appointment-field{{ dobMissing ? '' : ' d-none' }}" id='dob_row'>
+        <label class="text-danger" for="form_dob">{{ 'DOB is missing, please enter if possible'|xlt }}</label>
+        <div>
+            <input class="form-control datepicker" type='text' size='10' name='form_dob' id='form_dob' title='{{ 'yyyy-mm-dd date of birth'|xla }}' />
+        </div>
+    </div>
+{% endif %}
+{% if showGroup %}
+    <div class="appointment-field" id="group_details">
+        <label for='form_group'>{{ 'Group'|xlt }}</label>
+        <div>
+            <input class='form-control appointment-pick' type='text' size='10' name='form_group' id="form_group" placeholder='{{ 'Click to select'|xla }}' value='{{ (groupName ?? '')|attr }}' onclick='sel_group()' title='{{ 'Click to select group'|xla }}' readonly />
+            <input type='hidden' name='form_gid' value='{{ groupId|attr }}' />
+            <span class="infobox small">
+                {% for value in patientTitle %}
+                    {% if value != '' %}{{ value|trim|text }}{% endif %}
+                    {% if patientTitle|length > 1 %}<br />{% endif %}
+                {% endfor %}
+            </span>
+        </div>
+    </div>
+{% endif %}
+<div class="appointment-field">
+    <label for="provd">{{ kind == 'group' ? 'Coordinating Counselors'|xlt : 'Provider'|xlt }}</label>
+    <div>
+    {% if multiProviders %}
+        <select class='form-control' name='form_provider[]' id='provd' multiple='multiple' size='5' >
+        {% for provider in providers %}
+            <option value='{{ provider.id|attr }}'{{ userId and (provider.id in chosenProviders or provider.id == userId) ? ' selected' : '' }}>{{ provider.lname|text }}{{ provider.fname != '' ? ', ' ~ provider.fname|text : '' }}{{ provider.active ? '' : ' (' ~ 'Inactive'|xlt ~ ')' }}</option>
+        {% endfor %}
+        </select>
+    {% else %}
+        <select class='form-control' name='form_provider' id='provd'>
+        {% for provider in providers %}
+            <option value='{{ provider.id|attr }}'{{ provider.id == defaultProvider ? ' selected' : '' }}>{{ provider.lname|text }}{{ provider.fname != '' ? ', ' ~ provider.fname|text : '' }}{{ provider.active ? '' : ' (' ~ 'Inactive'|xlt ~ ')' }}</option>
+        {% endfor %}
+        </select>
+    {% endif %}
+    </div>
+</div>
+<div class="appointment-field">
+    <label for='form_category'>{{ 'Category'|xlt }}</label>
+    <div>
+        <select class='form-control' name='form_category' id='form_category' onchange='set_category()'>
+            {{ categoryOptions }}
+        </select>
+    </div>
+</div>
+<div class="appointment-field">
+    <label for='form_title'>{{ 'Title'|xlt }}</label>
+    <div>
+        <input class="form-control" type='text' size='10' name='form_title' id='form_title' value='{{ title|attr }}' title='{{ 'Event title'|xla }}' />
+    </div>
+</div>
+<div class="appointment-field">
+    <label for="facility">{{ 'Facility'|xlt }}</label>
+    <div>
+        <select class="form-control" name="facility" id="facility">
+            {% for facility in facilities %}
+                <option value='{{ facility.id|attr }}'{{ facility.id == facilityId ? ' selected="selected"' : '' }}>{{ facility.name|text }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+<div class="appointment-field">
+    <label for="billing_facility">{{ 'Billing Facility'|xlt }}</label>
+    <div>
+        {{ billingFacility }}
+    </div>
+</div>
+<div class="appointment-field appointment-field-divided">
+    <div class="appointment-field-labels">
+        <label id='title_apptstatus' for='form_apptstatus'>{{ 'Status'|xlt }}</label>
+        <label id='title_prefcat' class='d-none' for='form_prefcat' title='{{ '(If selected, you will only be shown as available for this category)'|xla }}'>{{ 'Exclusive Category'|xlt }}</label>
+    </div>
+    <div>
+        {{ statusField }}
+        <!-- The following list will be invisible unless this is an In Office
+         event, in which case form_apptstatus (above) is to be invisible. -->
+        <select class='form-control d-none' name='form_prefcat' id='form_prefcat' title='{{ 'Preferred Event Category'|xla }}'>
+            {{ prefcatOptions }}
+        </select>
+    </div>
+</div>
+{% if kind != 'provider' %}
+<div class="appointment-field">
+    <label for='form_room'>{{ 'Room'|xlt }}</label>
+    <div>
+        {{ roomList }}
+    </div>
+</div>
+{% endif %}
+</section>

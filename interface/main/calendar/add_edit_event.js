@@ -21,13 +21,26 @@ const OUT_OF_OFFICE_CAT_ID = '3';
 
 // This is for callback by the Patient box (public/js/patient-lookup/appointment-patient.js),
 // or by the find-patient popup when Live Patient Search is off.
+// The patient last chosen in the Patient box. It is kept apart from form_pid because the live
+// patient search clears form_pid while a new name is typed. null until the page has loaded.
+var chosenPatientPid = null;
+
+document.addEventListener('DOMContentLoaded', function () {
+    var f = document.forms[0];
+    if (chosenPatientPid === null && f && f.form_pid) {
+        chosenPatientPid = f.form_pid.value;
+    }
+});
+
 function setpatient(pid, lname, fname, dob) {
     var f = document.forms[0];
     f.form_patient.value = lname + ', ' + fname;
     // A follow-up is about one patient, so another patient starts without one.
-    if (f.form_followup_interval && !['', '0', String(pid)].includes(f.form_pid.value)) {
+    var previousPid = chosenPatientPid === null ? f.form_pid.value : chosenPatientPid;
+    if (f.form_followup_interval && !['', '0', String(pid)].includes(previousPid)) {
         f.form_followup_interval.value = '';
     }
+    chosenPatientPid = String(pid);
     f.form_pid.value = pid;
     var dobstyle = (dob == '' || dob.substr(5, 10) == '00-00') ? '' : 'none';
     var dobRow = document.getElementById('dob_row');
