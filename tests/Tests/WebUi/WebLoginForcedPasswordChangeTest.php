@@ -102,12 +102,27 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
 
         $changePage = $user->get($this->baseUrl . self::CHANGE_PATH);
         $this->assertSame(200, $changePage->getStatusCode(), 'Change Password should open for a held user');
+        $csrfToken = $this->scriptCsrfToken((string) $changePage->getBody());
+        $reuse = $user->post($this->baseUrl . '/interface/usergroup/user_info_ajax.php', [
+            'form_params' => [
+                'curPass' => self::FIRST_PASSWORD,
+                'newPass' => self::FIRST_PASSWORD,
+                'newPass2' => self::FIRST_PASSWORD,
+                'csrf_token_form' => $csrfToken,
+            ],
+        ]);
+        $this->assertStringNotContainsString(
+            'Password change successful',
+            (string) $reuse->getBody(),
+            'A required change should refuse the current password, whatever the reuse setting'
+        );
+
         $change = $user->post($this->baseUrl . '/interface/usergroup/user_info_ajax.php', [
             'form_params' => [
                 'curPass' => self::FIRST_PASSWORD,
                 'newPass' => self::NEW_PASSWORD,
                 'newPass2' => self::NEW_PASSWORD,
-                'csrf_token_form' => $this->scriptCsrfToken((string) $changePage->getBody()),
+                'csrf_token_form' => $csrfToken,
             ],
         ]);
         $changeBody = (string) $change->getBody();
@@ -145,7 +160,7 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
         $this->createUser($this->admin, $username);
         $this->username = $username;
 
-        // A reset clears the requirement, so the save must set it after the reset.
+        // The save sets the requirement before the reset, and an administrator's reset leaves it alone.
         $this->saveUser($this->admin, $this->username, [
             'force_new_password' => true,
             'adminPass' => 'pass',

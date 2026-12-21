@@ -32,8 +32,11 @@ final class LoginHold
         bool $allowedDuringMfaEnrollment,
         bool $allowedDuringPasswordChange,
     ): ?string {
-        if (!$allowedDuringMfaEnrollment && MfaEnrollmentGate::isHeld($session, $forceMfa)) {
-            return MfaEnrollmentGate::ENROLLMENT_PATH;
+        if (MfaEnrollmentGate::isHeld($session, $forceMfa)) {
+            // Enrollment comes first. A page that serves it stays reachable even
+            // when a password change is also pending, or the two holds would
+            // redirect to each other.
+            return $allowedDuringMfaEnrollment ? null : MfaEnrollmentGate::ENROLLMENT_PATH;
         }
         if (!$allowedDuringPasswordChange && PasswordChangeGate::isHeld($session)) {
             return PasswordChangeGate::CHANGE_PATH;

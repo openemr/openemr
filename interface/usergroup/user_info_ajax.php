@@ -53,8 +53,10 @@ if ($success) {
     if (PasswordChangeGate::isHeld($session)) {
         // The required change is made: end the held session, so the user signs in
         // again with the new password. Destroying the session ends the hold with it.
+        // The link names the site, which the destroyed session no longer holds.
+        $siteId = $session->get('site_id');
         authCloseSession();
-        $successMessage .= ' <a href="../logout.php" target="_top">' . text(xl('Sign in with your new password')) . '</a>';
+        $successMessage .= ' <a href="../logout.php?site=' . attr_url(is_string($siteId) ? $siteId : '') . '" target="_top">' . text(xl('Sign in with your new password')) . '</a>';
     }
     echo "<div class='alert alert-success'>" . $successMessage . "</div>";
 } else {

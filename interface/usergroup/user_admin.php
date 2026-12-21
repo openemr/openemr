@@ -25,10 +25,9 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Auth\AuthUtils;
-use OpenEMR\Common\Auth\ForcedPasswordChange;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -36,6 +35,7 @@ use OpenEMR\Events\User\UserEditRenderEvent;
 use OpenEMR\Menu\MainMenuRole;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\User\EditUserAccountFlags;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\UserTaxonomyService;
 
@@ -357,16 +357,8 @@ if (!$iter["authorized"]) {
     echo " disabled";
 } ?> /></span>
 <?php
-// LDAP users keep their password in the directory, so an administrator cannot require a new one here.
-$showForcePasswordChange = !AuthUtils::useActiveDirectory($iter['username']);
-$editedUserId = $iter['id'];
-echo ServiceContainer::getTwig()->render('super/user/account_flags.html.twig', [
-    'portalUser' => is_numeric($iter['portal_user']) && (int) $iter['portal_user'] !== 0,
-    'active' => is_numeric($iter['active']) && (int) $iter['active'] !== 0,
-    'showForcePasswordChange' => $showForcePasswordChange,
-    'forcePasswordChange' => $showForcePasswordChange && is_numeric($editedUserId)
-        && ForcedPasswordChange::isRequired((int) $editedUserId),
-]);
+$accountFlags = EditUserAccountFlags::forUser(CurrentRequest::get()->query->getInt('id'));
+echo ServiceContainer::getTwig()->render('super/user/account_flags.html.twig', $accountFlags);
 ?>
 </TD>
 </TR>

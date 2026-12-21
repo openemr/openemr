@@ -275,6 +275,10 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
             sqlStatement("DELETE FROM login_mfa_registrations WHERE user_id = ?", [$_POST['id']]);
         }
 
+        // Before the reset below, so a reset password is never usable without a requirement ticked with it.
+        $userAdminPost = CurrentRequest::get()->request;
+        ForcedPasswordChange::saveFromEditUser($userAdminPost->getInt('id'), $userAdminPost->getString('force_new_password_shown'), $userAdminPost->getString('force_new_password'));
+
         if ($_POST["adminPass"] && $_POST["clearPass"]) {
             $authUtilsUpdatePassword = new AuthUtils();
             $success = $authUtilsUpdatePassword->updatePassword($session->get('authUserID'), $_POST['id'], $_POST['adminPass'], $_POST['clearPass']);
@@ -283,10 +287,6 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 $alertmsg .= $authUtilsUpdatePassword->getErrorMessage();
             }
         }
-
-        // After the reset above, which clears the flag, so a tick in the same save survives it.
-        $userAdminPost = CurrentRequest::get()->request;
-        ForcedPasswordChange::setRequired($userAdminPost->getInt('id'), $userAdminPost->getString('force_new_password') === '1');
 
         $tqvar  = (!empty($_POST["authorized"])) ? 1 : 0;
         $actvar = (!empty($_POST["active"]))     ? 1 : 0;

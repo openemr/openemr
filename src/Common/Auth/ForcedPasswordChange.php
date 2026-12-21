@@ -36,6 +36,23 @@ final class ForcedPasswordChange
         return is_numeric($value) && (int) $value !== 0;
     }
 
+    /**
+     * Save the Edit User checkbox. $shown is the value the form loaded with
+     * ('' when the form had no checkbox) and $posted the checkbox as
+     * submitted. Only a change the administrator made is written, so saving
+     * an older form for another edit leaves a newer setting alone.
+     */
+    public static function saveFromEditUser(int $userId, string $shown, string $posted): void
+    {
+        if ($shown === '') {
+            return;
+        }
+        $required = $posted === '1';
+        if ($required !== ($shown === '1')) {
+            self::setRequired($userId, $required);
+        }
+    }
+
     public static function setRequired(int $userId, bool $required): void
     {
         QueryUtils::sqlStatementThrowException(

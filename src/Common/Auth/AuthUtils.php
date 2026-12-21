@@ -554,7 +554,7 @@ class AuthUtils
             return false;
         }
 
-        $userSQL = "SELECT `password`, `password_history1`, `password_history2`, `password_history3`, `password_history4`" .
+        $userSQL = "SELECT `password`, `password_history1`, `password_history2`, `password_history3`, `password_history4`, `force_new_password`" .
             " FROM `users_secure`" .
             " WHERE `id` = ?";
         $userInfo = QueryUtils::querySingleRow($userSQL, [$targetUser], log: false);
@@ -778,6 +778,16 @@ class AuthUtils
                 }
             }
 
+            // A required change has to replace the password, even where the
+            // reuse check above is off.
+            $requiredChange = $changingOwnPassword && ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null);
+            if ($requiredChange && AuthHash::passwordVerify($newPwd, $userInfo['password'])) {
+                $this->errorMessage = xl("Choose a password different from your current one.");
+                $this->clearFromMemory($newPwd);
+                EventAuditLogger::getInstance()->newEvent($event, $session->get('authUser'), $session->get('authProvider'), 0, $beginLogFail . " Required change reused the current password");
+                return false;
+            }
+
             // Everything checks out at this point, so update the password record
             $newHash = $this->authHashAuth->passwordHash($newPwd);
             if (empty($newHash)) {
@@ -794,8 +804,12 @@ class AuthUtils
             $updateSQL .= ", `login_fail_counter` = 0";
             $updateSQL .= ", `last_login_fail` = null";
             $updateSQL .= ", `auto_block_emailed` = 0";
-            // A new password meets any change an administrator required.
-            $updateSQL .= ", `force_new_password` = 0";
+            // The user's own new password meets a change an administrator
+            // required. An administrator's reset leaves the requirement as
+            // Edit User sets it.
+            if ($changingOwnPassword) {
+                $updateSQL .= ", `force_new_password` = 0";
+            }
             $updateSQL .= ", `password` = ?";
             $updateParams[] = $newHash;
             if (OEGlobalsBag::getInstance()->get('password_history') != 0) {
