@@ -930,7 +930,7 @@ class TeleconferenceRoomController
             }
             $jsonSettings = json_encode([
                 'username' => $settings->getUsername()
-                , 'isPatient' => $this->isPatient == true
+                , 'isPatient' => $this->isPatient
                 , 'dbRecordId' => $settings->getId()
             ]);
             $this->logger->debug("check registration finished ", ['settings' => $jsonSettings]);

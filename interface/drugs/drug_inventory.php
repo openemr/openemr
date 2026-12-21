@@ -78,7 +78,7 @@ if (!$form_show_inactive) {
     $where .= " AND d.active = 1";
 }
 if ($form_consumable) {
-    if ($form_consumable == 1) {
+    if ($form_consumable === 1) {
         $where .= " AND d.consumable = '1'";
     } else {
         $where .= " AND d.consumable != '1'";
@@ -375,7 +375,7 @@ foreach (
     ] as $key => $value
 ) {
     echo "    <option value='" . attr($key) . "'";
-    if ($key == $form_consumable) {
+    if ($key === $form_consumable) {
         echo " selected";
     }
     echo ">" . text($value) . "</option>\n";

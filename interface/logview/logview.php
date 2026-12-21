@@ -238,7 +238,7 @@ if (!empty($_GET)) {
                                         for ($i = 1; $i < ($no - 1); $i++) {
                                             $events .= "-" . $new_event[$i];
                                         }
-                                        if ($events == "disclosure") {
+                                        if ($events === "disclosure") {
                                             $ename_list[$j] = $events;
                                         }
 
@@ -296,7 +296,7 @@ if (!empty($_GET)) {
                                     <a href="javascript:document.theform.submit();" class="btn btn-secondary btn-save"><?php echo xlt('Submit'); ?></a>
                                 </div>
                             </form>
-                            <?php if (!(!empty($_GET['show']) && ($_GET['show'] = 'show') && $start_date && $end_date && ($err_message != 1))) { ?>
+                            <?php if (!(!empty($_GET['show']) && ($_GET['show'] = 'show') && $start_date && $end_date && ($err_message !== 1))) { ?>
                                 <?php if (empty($_GET['show']) || ($_GET['show'] != 'show')) { ?>
                                     <div class="alert alert-info">
                                         <?php echo xlt("Click the Submit button to display the main log"); ?>

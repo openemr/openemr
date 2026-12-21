@@ -88,64 +88,64 @@ if (isset($_POST["mode"])) {
 
         $sqlBindArray = [];
 
-        if ($PaymentDate == 'date_val') {
+        if ($PaymentDate === 'date_val') {
             $PaymentDateString = ' check_date ';
-        } elseif ($PaymentDate == 'post_to_date') {
+        } elseif ($PaymentDate === 'post_to_date') {
             $PaymentDateString = ' post_to_date ';
-        } elseif ($PaymentDate == 'deposit_date') {
+        } elseif ($PaymentDate === 'deposit_date') {
             $PaymentDateString = ' deposit_date ';
         }
 
-        if ($FromDate != '') {
+        if ($FromDate !== '') {
             $QueryString .= " $And $PaymentDateString >=?";
             $And = ' and ';
             $sqlBindArray[] = DateToYYYYMMDD($FromDate);
         }
 
-        if ($ToDate != '') {
+        if ($ToDate !== '') {
             $QueryString .= " $And $PaymentDateString <=?";
             $And = ' and ';
             $sqlBindArray[] = DateToYYYYMMDD($ToDate);
         }
 
-        if ($PaymentMethod != '') {
+        if ($PaymentMethod !== '') {
             $QueryString .= " $And payment_method =?";
             $And = ' and ';
             $sqlBindArray[] = $PaymentMethod;
         }
 
-        if ($CheckNumber != '') {
+        if ($CheckNumber !== '') {
             $QueryString .= " $And reference like ?";
             $And = ' and ';
             $sqlBindArray[] = '%' . $CheckNumber . '%';
         }
 
-        if ($PaymentAmount != '') {
+        if ($PaymentAmount !== '') {
             $QueryString .= " $And pay_total =?";
             $And = ' and ';
             $sqlBindArray[] = $PaymentAmount;
         }
 
-        if ($PayingEntity != '') {
-            if ($PayingEntity == 'insurance') {
+        if ($PayingEntity !== '') {
+            if ($PayingEntity === 'insurance') {
                 $QueryString .= " $And payer_id !='0'";
             }
 
-            if ($PayingEntity == 'patient') {
+            if ($PayingEntity === 'patient') {
                 $QueryString .= " $And payer_id ='0'";
             }
 
             $And = ' and ';
         }
 
-        if ($PaymentCategory != '') {
+        if ($PaymentCategory !== '') {
             $QueryString .= " $And adjustment_code =?";
             $And = ' and ';
             $sqlBindArray[] = $PaymentCategory;
         }
 
-        if ($PaymentFrom != '') {
-            if ($PayingEntity == 'insurance' || $PayingEntity == '') {
+        if ($PaymentFrom !== '') {
+            if ($PayingEntity === 'insurance' || $PayingEntity === '') {
                 //-------------------
                 $res = sqlStatement("SELECT insurance_companies.name FROM insurance_companies
             where insurance_companies.id =?", [$PaymentFrom]);
@@ -157,7 +157,7 @@ if (isset($_POST["mode"])) {
                 $sqlBindArray[] = $PaymentFrom;
             }
 
-            if ($PayingEntity == 'patient') {
+            if ($PayingEntity === 'patient') {
                 //-------------------
                 $res = sqlStatement("SELECT fname,lname,mname FROM patient_data
             where pid =?", [$PaymentFrom]);
@@ -175,7 +175,7 @@ if (isset($_POST["mode"])) {
             $And = ' and ';
         }
 
-        if ($PaymentStatus != '') {
+        if ($PaymentStatus !== '') {
             $QsString = "select ar_session.session_id, pay_total, global_amount, sum(pay_amount) sum_pay_amount " .
                 "from ar_session,ar_activity WHERE " .
                 "ar_activity.deleted IS NULL AND ar_session.session_id = ar_activity.session_id " .
@@ -193,20 +193,20 @@ if (isset($_POST["mode"])) {
             }
 
             $StringSessionId = substr($StringSessionId, 0, -1);
-            if ($PaymentStatus == 'fully_paid') {
+            if ($PaymentStatus === 'fully_paid') {
                 $QueryString .= " $And session_id in(" . add_escape_custom($StringSessionId) . ") ";
-            } elseif ($PaymentStatus == 'unapplied') {
+            } elseif ($PaymentStatus === 'unapplied') {
                 $QueryString .= " $And session_id not in(" . add_escape_custom($StringSessionId) . ") ";
             }
 
             $And = ' and ';
         }
 
-        if ($PaymentSortBy != '') {
+        if ($PaymentSortBy !== '') {
             $SortFieldOld = isset($_POST['SortFieldOld']) ? trim((string) $_POST['SortFieldOld']) : '';
             $Sort = isset($_POST['Sort']) ? trim((string) $_POST['Sort']) : '';
             if ($SortFieldOld == $PaymentSortBy) {
-                $Sort = $Sort == 'DESC' || $Sort == '' ? 'ASC' : 'DESC';
+                $Sort = $Sort === 'DESC' || $Sort === '' ? 'ASC' : 'DESC';
             } else {
                 $Sort = 'ASC';
             }
@@ -503,7 +503,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         }
                                         //=============================================
                                         $CountIndex++;
-                                        $bgcolor = $CountIndex % 2 == 1 ? '#ddddff' : '#ffdddd';
+                                        $bgcolor = $CountIndex % 2 === 1 ? '#ddddff' : '#ffdddd';
                                         ?>
                                         <tr bgcolor='<?php echo attr($bgcolor); ?>' class="text">
                                             <td>

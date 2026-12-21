@@ -224,8 +224,8 @@ $form_facility   = $_POST['form_facility'] ?? null;
                             <td>
                             <select name='form_use_edate' class='form-control'>
                                 <option value='0'><?php echo xlt('Payment Date'); ?></option>
-                                <option value='1'<?php echo ($form_use_edate == 1) ? ' selected' : ''; ?>><?php echo xlt('Service Date'); ?></option>
-                                <option value='2'<?php echo ($form_use_edate == 2) ? ' selected' : ''; ?>><?php echo xlt('Entry Date'); ?></option>
+                                <option value='1'<?php echo ($form_use_edate === 1) ? ' selected' : ''; ?>><?php echo xlt('Service Date'); ?></option>
+                                <option value='2'<?php echo ($form_use_edate === 2) ? ' selected' : ''; ?>><?php echo xlt('Entry Date'); ?></option>
                             </select>
                             </td>
                         </tr>
@@ -557,9 +557,9 @@ $form_facility   = $_POST['form_facility'] ?? null;
 
                             if (empty($form_use_edate)) {
                                 $thedate = !empty($row['deposit_date']) ? $row['deposit_date'] : substr((string) $row['post_time'], 0, 10);
-                            } elseif ($form_use_edate == 1) {
+                            } elseif ($form_use_edate === 1) {
                                 $thedate = substr((string) $row['date'], 0, 10);
-                            } elseif ($form_use_edate == 2) {
+                            } elseif ($form_use_edate === 2) {
                                 $thedate = substr((string) $row['post_time'], 0, 10);
                             }
 

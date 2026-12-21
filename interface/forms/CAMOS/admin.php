@@ -147,7 +147,7 @@ if (filter_input(INPUT_POST, 'import')) {
                 $mode = $matches[1];
                 $value = trim(html_entity_decode($matches[2], ENT_XML1));
                 $insert_value = '';
-                if ($mode == 'item') {
+                if ($mode === 'item') {
                     $postfix = 0;
                     $statement = QueryUtils::sqlStatementThrowException("SELECT id FROM {$tbl_camos_item} WHERE item LIKE ? AND subcategory_id = ?", [$value, $subcategory_id]);
                     /** @var array{id: int} $result */
@@ -168,7 +168,7 @@ if (filter_input(INPUT_POST, 'import')) {
                         QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_item} (user, item, subcategory_id) VALUES (?, ?, ?)", [$session->get('authUser'), $value, $subcategory_id]);
                     }
 
-                    if ($postfix == 0) {
+                    if ($postfix === 0) {
                         $insert_value = $value;
                     }
 
@@ -177,7 +177,7 @@ if (filter_input(INPUT_POST, 'import')) {
                     if ($result = QueryUtils::fetchArrayFromResultSet($statement)) {
                         $item_id = $result['id'];
                     }
-                } elseif ($mode == 'content') {
+                } elseif ($mode === 'content') {
                     $value = str_replace(["\\n", "\\r"], ["\n", "\r"], $value);
                     QueryUtils::sqlStatementThrowException("UPDATE {$tbl_camos_item} SET content = ? WHERE id = ?", [$value, $item_id]);
                 }

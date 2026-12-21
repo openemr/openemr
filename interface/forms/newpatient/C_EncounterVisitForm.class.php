@@ -164,7 +164,7 @@ class C_EncounterVisitForm
             $providers[] = [
                 'id' => $user['id'],
                 'name' => $this->providerName($user) . $flag_it,
-                'selected' => ($provider_id == $p_id)
+                'selected' => ($provider_id === $p_id)
             ];
         }
         // A saved encounter keeps its provider even if that user is no longer

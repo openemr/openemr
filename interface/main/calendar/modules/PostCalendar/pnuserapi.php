@@ -1014,10 +1014,10 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
               // As stored, for the hover box to change it from (CalendarHoverCard).
               $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
               $display_type = substr((string) $tmp['hometext'], 0, 6);
-            if ($display_type == ':text:') {
+            if ($display_type === ':text:') {
                 $prepFunction = 'pcVarPrepForDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
-            } elseif ($display_type == ':html:') {
+            } elseif ($display_type === ':html:') {
                 $prepFunction = 'pcVarPrepHTMLDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
             } else {
@@ -1093,7 +1093,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
 
     $topic = pnVarCleanFromInput('pc_topic');
     $category = pnVarCleanFromInput('pc_category');
-    if (!empty($pc_username) && (strtolower((string) $pc_username) != 'anonymous')) {
+    if (!empty($pc_username) && (strtolower((string) $pc_username) !== 'anonymous')) {
         if ($pc_username == '__PC_ALL__' || $pc_username == -1) {
             $ruserid = -1;
         } else {
@@ -1391,10 +1391,10 @@ function &postcalendar_userapi_pcQueryEvents($args): array
               // As stored, for the hover box to change it from (CalendarHoverCard).
               $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
               $display_type = substr((string) $tmp['hometext'], 0, 6);
-            if ($display_type == ':text:') {
+            if ($display_type === ':text:') {
                 $prepFunction = 'pcVarPrepForDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
-            } elseif ($display_type == ':html:') {
+            } elseif ($display_type === ':html:') {
                 $prepFunction = 'pcVarPrepHTMLDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
             } else {
@@ -1490,7 +1490,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
 function getBlockTime($time): string
 {
 
-    if ($time == 0 || strlen((string) $time) == 0) {
+    if ($time == 0 || strlen((string) $time) === 0) {
         return "all_day";
     }
 
@@ -1733,7 +1733,7 @@ function calculateEvents($days, $events, $viewtype): array
                         }
 
                         // push event into the days array
-                        if ($excluded == false) {
+                        if ($excluded === false) {
                             $days[$occurance][] = $event;
                         }
 
@@ -1844,7 +1844,7 @@ function calculateEvents($days, $events, $viewtype): array
                         }
 
                         // push event into the days array
-                        if ($excluded == false) {
+                        if ($excluded === false) {
                             $days[$occurance][] = $event;
                         }
 
