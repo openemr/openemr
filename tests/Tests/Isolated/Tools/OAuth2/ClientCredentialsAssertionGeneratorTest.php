@@ -99,8 +99,7 @@ final class ClientCredentialsAssertionGeneratorTest extends TestCase
         foreach ($parts as $part) {
             $this->assertNotEmpty($part);
             // JWT uses base64url encoding, not standard base64
-            $decoded = base64_decode(strtr($part, '-_', '+/') . str_repeat('=', (4 - strlen($part) % 4) % 4), true);
-            $this->assertNotFalse($decoded);
+            $decoded = \ParagonIE\ConstantTime\Base64::decode(strtr($part, '-_', '+/') . str_repeat('=', (4 - strlen($part) % 4) % 4), true);
         }
     }
 

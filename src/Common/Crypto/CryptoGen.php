@@ -220,8 +220,9 @@ class CryptoGen implements CryptoInterface
             return false;
         }
 
-        $raw = base64_decode($sValue, true);
-        if ($raw === false) {
+        try {
+            $raw = \ParagonIE\ConstantTime\Base64::decode($sValue, true);
+        } catch (\RangeException) {
             $this->logger->error('Decryption failed: illegal characters in base64_encoded data');
             return false;
         }
@@ -281,8 +282,9 @@ class CryptoGen implements CryptoInterface
             return false;
         }
 
-        $raw = empty($sValue) ? '' : base64_decode($sValue, true);
-        if ($raw === false) {
+        try {
+            $raw = empty($sValue) ? '' : \ParagonIE\ConstantTime\Base64::decode($sValue, true);
+        } catch (\RangeException) {
             $this->logger->error('Decryption failed: illegal characters in base64_encoded data');
             return false;
         }

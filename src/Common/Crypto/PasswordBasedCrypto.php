@@ -77,8 +77,9 @@ readonly class PasswordBasedCrypto
 
         $ciphertext = substr($ciphertextWithVersion, KeyVersion::PREFIX_LENGTH);
 
-        $payload = base64_decode($ciphertext, true);
-        if ($payload === false) {
+        try {
+            $payload = \ParagonIE\ConstantTime\Base64::decode($ciphertext, true);
+        } catch (\RangeException) {
             throw new CryptoGenException('Could not base64-decode the ciphertext');
         }
 

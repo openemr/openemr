@@ -50,8 +50,9 @@ readonly class PlaintextKeyInDbKeysTable implements KeyStorageInterface
             throw new UnexpectedValueException('Key found, invalid data format');
         }
 
-        $key = base64_decode($result, strict: true);
-        if ($key === false) {
+        try {
+            $key = \ParagonIE\ConstantTime\Base64::decode($result, true);
+        } catch (\RangeException) {
             throw new UnexpectedValueException('Key found, malformed');
         }
 

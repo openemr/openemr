@@ -477,7 +477,7 @@ final class ReviewQueueDatabaseTest extends TestCase
         // the plain value, and deletes it on close.
         $crypto = $this->createMock(CryptoInterface::class);
         $crypto->method('encryptForDatabase')->willReturnCallback(static fn(?string $value): string => base64_encode(strrev((string) $value)));
-        $crypto->method('decryptFromDatabase')->willReturnCallback(static fn(?string $value): string => strrev((string) base64_decode((string) $value, true)));
+        $crypto->method('decryptFromDatabase')->willReturnCallback(static fn(?string $value): string => strrev(\ParagonIE\ConstantTime\Base64::decode((string) $value, true)));
         $service = new ReviewQueueService(
             new ReviewRequestRepository(new ReviewRequestMapper()),
             new EventAuditReviewTrail(EventAuditLogger::getInstance(), 'Default'),

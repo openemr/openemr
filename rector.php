@@ -17,6 +17,7 @@ use OpenEMR\Rector\Rules\ConsolidateImportsRector;
 use OpenEMR\Rector\Rules\IfElseIfChainToMatchRector;
 use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
+use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
@@ -141,6 +142,14 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
             __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
         ],
+        // Base64::decode() throws on whitespace that strict base64_decode()
+        // skips. Key files can be provisioned by hand with a trailing newline,
+        // and the fax content is a request parameter, so these need a
+        // decision about whitespace, not a mechanical rewrite.
+        StrictBase64DecodeToConstantTimeRector::class => [
+            __DIR__ . '/interface/modules/custom_modules/oe-module-faxsms/src/Controller/FaxDocumentDisposalTrait.php',
+            __DIR__ . '/src/Encryption/Storage/PlaintextKeyOnDisk.php',
+        ],
         // The container compiler inlines these closures, see above.
         ClosureReturnTypeRector::class => [
             __DIR__ . '/config/database.php',
@@ -211,6 +220,7 @@ return RectorConfig::configure()
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
         RemoveUselessDocblockSummaryRector::class,
+        StrictBase64DecodeToConstantTimeRector::class,
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
     ])

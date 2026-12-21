@@ -1074,8 +1074,7 @@ final class CryptoGenTest extends TestCase
         // This guarantees corruption regardless of the random encryption output.
         $prefix = substr($encrypted, 0, 3);
         $base64Part = substr($encrypted, 3);
-        $binary = base64_decode($base64Part, true);
-        self::assertIsString($binary);
+        $binary = \ParagonIE\ConstantTime\Base64::decode($base64Part, true);
         $binary[10] = chr(ord($binary[10]) ^ 0x01);
         $tampered = $prefix . base64_encode($binary);
 
