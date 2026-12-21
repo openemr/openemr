@@ -50,11 +50,10 @@ final class SvgBarcodeRendererTest extends TestCase
         $renderer = new SvgBarcodeRenderer();
         $barcode = BarcodeType::Code128B->encode('A1b2');
 
-        $uri = $renderer->renderDataUri($barcode);
-
-        $prefix = 'data:image/svg+xml;base64,';
-        $this->assertStringStartsWith($prefix, $uri);
-        $this->assertSame($renderer->render($barcode), base64_decode(substr($uri, strlen($prefix)), true));
+        $this->assertSame(
+            'data:image/svg+xml;base64,' . base64_encode($renderer->render($barcode)),
+            $renderer->renderDataUri($barcode),
+        );
     }
 
     public function testFormatsFractionalGeometryWithoutTrailingZeros(): void
@@ -128,13 +127,21 @@ final class SvgBarcodeRendererTest extends TestCase
         $runs = '';
         $end = null;
         foreach ($svg->g->rect as $rect) {
-            $x = (int) $rect['x'];
+            $x = self::wholeNumber($rect['x']);
+            $width = self::wholeNumber($rect['width']);
             if ($end !== null) {
                 $runs .= $x - $end;
             }
-            $runs .= (string) $rect['width'];
-            $end = $x + (int) $rect['width'];
+            $runs .= $width;
+            $end = $x + $width;
         }
         return $runs;
+    }
+
+    private static function wholeNumber(?\SimpleXMLElement $attribute): int
+    {
+        $value = (string) $attribute;
+        self::assertTrue(ctype_digit($value), sprintf('"%s" is not a whole number', $value));
+        return (int) $value;
     }
 }
