@@ -1395,6 +1395,10 @@ class EventAuditLogger implements AuditLoggerInterface
             if (in_array($word, ['select', 'update', 'insert', 'delete', 'replace', 'alter'], true)) {
                 return substr($sql, $start);
             }
+            // CREATE TEMPORARY ... AS SELECT is the create, not the inner read.
+            if ($depth === 0 && !$afterWith) {
+                return ltrim($sql);
+            }
         }
 
         return ltrim($sql);
