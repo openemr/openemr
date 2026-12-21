@@ -1547,6 +1547,30 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
     }
 
+    public function testAnUpdateInsideAJoinListStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            "UPDATE temp_queue t JOIN (helper h JOIN patient_data p ON p.pid = h.pid) ON h.tid = t.id SET p.fname = 'a'",
+            true,
+        );
+        self::assertSame('patient-record-update', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
     public function testAnUpdateOfAScratchTableIsNotAPatientWrite(): void
     {
         $sink = $this->createMock(SinkInterface::class);

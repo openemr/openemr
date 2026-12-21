@@ -1021,6 +1021,9 @@ class EventAuditLogger implements AuditLoggerInterface
         $length = strlen($sql);
         $i = 0;
         $depth = 0;
+        $joinListAt = [];
+        $before = '';
+        $joinWords = ['join', 'straight_join', 'inner', 'left', 'right', 'cross', 'outer', ','];
         while ($i < $length) {
             $skipped = self::skipSqlNoise($sql, $i);
             if ($skipped !== $i) {
@@ -1029,20 +1032,46 @@ class EventAuditLogger implements AuditLoggerInterface
             }
             $ch = $sql[$i];
             if ($ch === '(') {
+                $inner = $i + 1;
+                while ($inner < $length && ctype_space($sql[$inner])) {
+                    $inner++;
+                }
+                $peek = self::readIdent($sql, $inner);
+                $peekWord = $peek === null ? '' : strtolower($peek[0]);
                 $depth++;
+                $parentOpen = true;
+                for ($level = 1; $level < $depth; $level++) {
+                    if (!($joinListAt[$level] ?? false)) {
+                        $parentOpen = false;
+                        break;
+                    }
+                }
+                // JOIN (table JOIN table) is still the header. A SELECT is not.
+                $joinListAt[$depth] = $parentOpen
+                    && in_array($before, $joinWords, true)
+                    && !in_array($peekWord, ['select', 'with'], true);
                 $i++;
                 continue;
             }
             if ($ch === ')') {
                 if ($depth > 0) {
+                    unset($joinListAt[$depth]);
                     $depth--;
                 }
                 $i++;
                 continue;
             }
+            $visible = true;
+            for ($level = 1; $level <= $depth; $level++) {
+                if (!($joinListAt[$level] ?? false)) {
+                    $visible = false;
+                    break;
+                }
+            }
             if ($ch === '.' || $ch === ',') {
-                if ($depth === 0) {
+                if ($visible) {
                     $words[] = $ch;
+                    $before = $ch;
                 }
                 $i++;
                 continue;
@@ -1052,8 +1081,10 @@ class EventAuditLogger implements AuditLoggerInterface
                 $i++;
                 continue;
             }
-            if ($depth === 0) {
-                $words[] = strtolower($ident[0]);
+            if ($visible) {
+                $word = strtolower($ident[0]);
+                $words[] = $word;
+                $before = $word;
             }
             $i = $ident[1];
         }
