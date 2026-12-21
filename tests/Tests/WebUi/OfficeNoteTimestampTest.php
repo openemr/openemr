@@ -25,7 +25,7 @@ final class OfficeNoteTimestampTest extends TestCase
     {
         $this->requireWebserver();
         [$admin, $token] = $this->signIn('admin', 'pass');
-        $settings = new Crawler((string) $admin->get($this->baseUrl . '/interface/super/edit_globals.php')->getBody());
+        $settings = new Crawler((string) $admin->get($this->baseUrl . '/interface/super/edit_globals.php?mode=user')->getBody());
         $selected = static function (string $label) use ($settings): string {
             $value = $settings->filterXPath(
                 '//div[contains(@class, "form-group")][div[normalize-space(.) = "' . $label . '"]]//select/option[@selected]'
@@ -61,7 +61,7 @@ final class OfficeNoteTimestampTest extends TestCase
             self::assertMatchesRegularExpression('/^toggleForm[0-9]+$/', $id ?? '');
             $noteId = substr((string)$id, strlen('toggleForm'));
             $timestamp = $row->filterXPath('//td')->eq(1)->text();
-            // The POST can span several minutes. Only the site's configured format is valid.
+            // The POST can span several minutes. Only the signed-in user's configured format is valid.
             $expected = [];
             $last = intdiv($after->getTimestamp(), 60);
             for ($minute = intdiv($before->getTimestamp(), 60); $minute <= $last; ++$minute) {
