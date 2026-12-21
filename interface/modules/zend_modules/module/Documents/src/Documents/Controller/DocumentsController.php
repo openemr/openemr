@@ -108,13 +108,14 @@ class DocumentsController extends AbstractActionController
                 // Decrypt Encrypted File
                 if ($encrypted_file == '1') {
                     $passwordCrypto = new PasswordBasedCrypto(KeyVersion::CURRENT);
+                    fclose($tmpfile);
                     try {
                         $plaintext = $passwordCrypto->decrypt((string) $filetext, (string) $encryption_key);
                     } catch (\OpenEMR\Common\Crypto\CryptoGenException) {
                         error_log("OpenEMR Error: Unable to decrypt a document since decryption failed.");
-                        $plaintext = "";
+                        // Skip the file rather than store the undecrypted upload.
+                        continue;
                     }
-                    fclose($tmpfile);
                     unlink($file['tmp_name']);
 
                     // Write new file contents
