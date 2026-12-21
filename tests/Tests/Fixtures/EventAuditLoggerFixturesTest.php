@@ -22,10 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 final class EventAuditLoggerFixturesTest extends TestCase
 {
-    /**
-     * @var EventAuditLogger
-     */
-    private $eventAuditLogger;
+    private EventAuditLogger $eventAuditLogger;
 
     /**
      * @var array<string, mixed> Original $GLOBALS backup

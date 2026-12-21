@@ -13,6 +13,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\User;
 
 use OpenEMR\Events\Core\TemplatePageEvent;
@@ -27,7 +29,6 @@ class UserEditRenderEvent extends TemplatePageEvent
     private $userId;
 
     /**
-     * UserEditRenderEvent constructor.
      * @param int|null $userId The userid that is being edited, null if this is a brand new user
      * @param array $context
      */

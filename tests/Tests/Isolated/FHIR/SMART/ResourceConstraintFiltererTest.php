@@ -24,7 +24,7 @@ use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ResourceConstraintFiltererTest extends TestCase {
+final class ResourceConstraintFiltererTest extends TestCase {
 
     public function testGetResourceValueForKey(): void
     {

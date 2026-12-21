@@ -35,7 +35,7 @@ use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class JwksBoundaryNegativesTest extends TestCase
+final class JwksBoundaryNegativesTest extends TestCase
 {
     private string $baseUrl;
     /** @var ?non-empty-string */
@@ -126,7 +126,7 @@ class JwksBoundaryNegativesTest extends TestCase
             401,
             $response->getStatusCode(),
             'JWT auth against a client with no JWKS must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -195,7 +195,7 @@ class JwksBoundaryNegativesTest extends TestCase
             $response->getStatusCode(),
             'JWT auth against a client whose stored jwks_uri points at a '
                 . 'loopback address must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -264,7 +264,7 @@ class JwksBoundaryNegativesTest extends TestCase
             401,
             $response->getStatusCode(),
             'JWT auth against an unreachable jwks_uri must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -329,7 +329,7 @@ class JwksBoundaryNegativesTest extends TestCase
             401,
             $response->getStatusCode(),
             'JWT auth against a client with malformed JWKS JSON must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -392,7 +392,7 @@ class JwksBoundaryNegativesTest extends TestCase
             401,
             $response->getStatusCode(),
             'JWT auth against a client with empty JWKS keys array must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -457,7 +457,7 @@ class JwksBoundaryNegativesTest extends TestCase
             401,
             $response->getStatusCode(),
             'JWT auth against a client with null JWKS keys must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

@@ -366,6 +366,12 @@
          <column autoUpdated="false" defaultValue="''" digits="0" id="29" name="chargecat" nullable="true" remarks="Comes from the list_options.list_id='chargecats' and represents the charge category for certain insursers" size="31" type="VARCHAR" typeCode="12">
             <parent catalog="openemr" column="option_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="list_options"/>
          </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="30" name="referring_provider_id" nullable="true" remarks="The provider who referred this charge, when it is another than the referring provider of the encounter. Empty means the encounter's" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="31" name="ordering_provider_id" nullable="true" remarks="The provider who ordered this charge, when it is another than the ordering provider of the encounter. Empty means the encounter's" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>
@@ -6500,6 +6506,8 @@
             <child catalog="openemr" column="pc_pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="openemr_postcalendar_events"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_access_onsite"/>
             <child catalog="openemr" column="patient_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_care_experience_preferences"/>
+            <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag"/>
+            <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_history"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_history"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_reminders"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_review_request"/>
@@ -6634,6 +6642,140 @@
          </index>
          <index name="uuid" unique="true">
             <column ascending="true" name="uuid"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="patient_flag" numRows="0" remarks="Each patient's current answer to a patient flag; no row (or an expired one) means not answered" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate key" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="1" name="uuid" nullable="true" remarks="Identifies the flag outside OpenEMR (a later FHIR Flag resource); issued through uuid_registry" size="16" type="BINARY" typeCode="-2"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="pid" nullable="false" remarks="patient_data.pid of the patient the flag is on" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_data"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="flag_definition_id" nullable="false" remarks="patient_flag_definition.id: which flag this is" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_definition"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="flag_option_id" nullable="false" remarks="patient_flag_option.id: the current answer, one of the definition's options" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_option"/>
+         </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="5" name="note" nullable="true" remarks="Why the answer was set; required when the definition has requires_reason" size="65535" type="TEXT" typeCode="-1"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="updated_by" nullable="false" remarks="users.id of the user who set the current answer" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="updated_at" nullable="false" remarks="When the current answer was set" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="8" name="expires_at" nullable="true" remarks="When the answer lapses and the flag counts as unanswered again; NULL never lapses" size="19" type="DATETIME" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="flag_definition_id" unique="false">
+            <column ascending="true" name="flag_definition_id"/>
+         </index>
+         <index name="flag_option_id" unique="false">
+            <column ascending="true" name="flag_option_id"/>
+         </index>
+         <index name="pid_flag_definition" unique="true">
+            <column ascending="true" name="pid"/>
+            <column ascending="true" name="flag_definition_id"/>
+         </index>
+         <index name="uuid" unique="true">
+            <column ascending="true" name="uuid"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="patient_flag_definition" numRows="0" remarks="Kinds of patient flags a practice uses, e.g. Controlled substance or Flu Vaccine" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate key" size="19" type="BIGINT" typeCode="-5">
+            <child catalog="openemr" column="flag_definition_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag"/>
+            <child catalog="openemr" column="flag_definition_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_history"/>
+            <child catalog="openemr" column="flag_definition_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_option"/>
+         </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="1" name="uuid" nullable="true" remarks="Identifies the definition outside OpenEMR; issued through uuid_registry" size="16" type="BINARY" typeCode="-2"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="title" nullable="false" remarks="Name staff see, e.g. Controlled substance; translated for display like list labels" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="3" name="description" nullable="true" remarks="What the flag means and when to set it, for staff and administrators" size="65535" type="TEXT" typeCode="-1"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="4" name="abbreviation" nullable="false" remarks="Short badge label, 3 to 5 letters, e.g. CS" size="10" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="5" name="code_system" nullable="true" remarks="Code system of code, so questionnaires and decision rules can name the flag across sites; NULL when not coded" size="64" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="6" name="code" nullable="true" remarks="Code naming the flag within code_system; NULL when not coded" size="64" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="7" name="aco_spec" nullable="false" remarks="section|value of the access control object a user needs to see this flag; empty means no restriction beyond seeing patient flags" size="63" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="8" name="requires_reason" nullable="false" remarks="1 when a note must be entered whenever the flag is set" size="3" type="BOOLEAN" typeCode="16"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="9" name="valid_for_days" nullable="true" remarks="Days an answer lasts before it lapses to unanswered; NULL never lapses" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="1" digits="0" id="10" name="show_in_header" nullable="false" remarks="1 to show the badge near the patient name on patient screens" size="3" type="BOOLEAN" typeCode="16"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="11" name="seq" nullable="false" remarks="Display order and badge priority, lowest first" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="1" digits="0" id="12" name="active" nullable="false" remarks="0 retires the flag: kept for history, no longer offered or shown" size="3" type="BOOLEAN" typeCode="16"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="active_seq" unique="false">
+            <column ascending="true" name="active"/>
+            <column ascending="true" name="seq"/>
+         </index>
+         <index name="code_system_code" unique="true">
+            <column ascending="true" name="code_system"/>
+            <column ascending="true" name="code"/>
+         </index>
+         <index name="uuid" unique="true">
+            <column ascending="true" name="uuid"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="patient_flag_history" numRows="0" remarks="Append-only record of every change to a patient flag: who, when, from what answer to what, and why" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate key" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="pid" nullable="false" remarks="patient_data.pid of the patient the flag is on" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_data"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="flag_definition_id" nullable="false" remarks="patient_flag_definition.id: which flag changed" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_definition"/>
+         </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="3" name="old_option_id" nullable="true" remarks="patient_flag_option.id of the answer stored before the change, even if it had lapsed; NULL when the patient had no stored answer" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_option"/>
+         </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="4" name="new_option_id" nullable="true" remarks="patient_flag_option.id of the answer after the change; NULL when the answer was cleared" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_option"/>
+         </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="5" name="note" nullable="true" remarks="Reason given with the change" size="65535" type="TEXT" typeCode="-1"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="changed_by" nullable="false" remarks="users.id of the user who made or confirmed the change" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="changed_at" nullable="false" remarks="When the change was made" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="'staff'" digits="0" id="8" name="source" nullable="false" remarks="What started the change: staff, rule or questionnaire" size="16" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="9" name="source_id" nullable="true" remarks="questionnaire_response.id when source is questionnaire; NULL otherwise" size="19" type="BIGINT" typeCode="-5"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="flag_definition_id" unique="false">
+            <column ascending="true" name="flag_definition_id"/>
+         </index>
+         <index name="pid_flag_definition" unique="false">
+            <column ascending="true" name="pid"/>
+            <column ascending="true" name="flag_definition_id"/>
+            <column ascending="true" name="changed_at"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="patient_flag_option" numRows="0" remarks="Possible answers for each patient flag, e.g. Yes, No and Unknown" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate key" size="19" type="BIGINT" typeCode="-5">
+            <child catalog="openemr" column="flag_option_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag"/>
+            <child catalog="openemr" column="new_option_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_history"/>
+            <child catalog="openemr" column="old_option_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_history"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="flag_definition_id" nullable="false" remarks="patient_flag_definition.id of the flag this answer belongs to" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_definition"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="title" nullable="false" remarks="Answer staff pick, e.g. Yes, No or Unknown; translated for display like list labels" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="3" name="seq" nullable="false" remarks="Order of the answers within the flag, lowest first" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="4" name="is_default" nullable="false" remarks="1 for the answer preselected when staff set the flag; at most one per flag" size="3" type="BOOLEAN" typeCode="16"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="5" name="shows_badge" nullable="false" remarks="1 when this answer calls for a badge; the definition decides where it shows" size="3" type="BOOLEAN" typeCode="16"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="6" name="badge_style" nullable="false" remarks="Badge color: danger, warning, info, success, primary, secondary or dark; empty when no badge" size="16" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="7" name="action_text" nullable="false" remarks="What staff should do, shown when hovering over the badge" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="8" name="code" nullable="true" remarks="Code for this answer, e.g. a SNOMED CT code, used for FHIR Flag.code and decision rules; NULL when not coded" size="64" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="1" digits="0" id="9" name="active" nullable="false" remarks="0 retires the answer: kept for patients and history that use it, no longer offered" size="3" type="BOOLEAN" typeCode="16"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="flag_definition_code" unique="true">
+            <column ascending="true" name="flag_definition_id"/>
+            <column ascending="true" name="code"/>
+         </index>
+         <index name="flag_definition_seq" unique="false">
+            <column ascending="true" name="flag_definition_id"/>
+            <column ascending="true" name="seq"/>
          </index>
       </table>
       <table catalog="openemr" name="patient_history" numRows="10" remarks="Contains previous historical entries of the patient's care team (providers and facilities) as well as patient previous name information" type="TABLE">
@@ -7384,6 +7526,9 @@
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="35" name="location_id" nullable="true" remarks="The facility location where the procedure is to be performed" size="10" type="INT" typeCode="4">
             <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="facility"/>
          </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="36" name="placer_order_number" nullable="true" remarks="OBR-2 placer order number (first component) as received from the lab" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="37" name="filler_order_number" nullable="true" remarks="OBR-3 filler order number (first component) as received from the lab; OBR-3 is per OBR, so a lab that gives each test its own accession leaves only the first here" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="38" name="patient_account_number" nullable="true" remarks="PID-18 patient account number (first component), or the PV1-19 visit number on a results-only feed when PID-18 is empty" size="255" type="VARCHAR" typeCode="12"/>
          <primaryKey column="procedure_order_id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="procedure_order_id"/>
@@ -8151,6 +8296,7 @@
       <table catalog="openemr" name="task" numRows="0" remarks="FHIR Tasks: work asked of someone for the patient, such as a referral or a questionnaire to complete" type="TABLE">
          <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="" size="19" type="BIGINT" typeCode="-5">
             <child catalog="openemr" column="task_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="task_input"/>
+            <child catalog="openemr" column="task_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="task_note"/>
             <child catalog="openemr" column="task_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="task_output"/>
          </column>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="1" name="uuid" nullable="true" remarks="" size="16" type="BINARY" typeCode="-2"/>
@@ -8181,6 +8327,12 @@
             <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
          </column>
          <column autoUpdated="false" defaultValue="1" digits="0" id="22" name="version" nullable="false" remarks="FHIR meta.versionId: 1 on create, raised by each update (If-Match)" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="23" name="due_date" nullable="true" remarks="FHIR Task.restriction.period.end: when the work is due" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="24" name="queue" nullable="true" remarks="list_options.option_id in list task_queue: the work queue the task waits in; its owner, when set, is who took it" size="63" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="25" name="recurrence" nullable="true" remarks="how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one" size="15" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="26" name="escalated_at" nullable="true" remarks="when OpenEMR last escalated the task for being overdue; the next step waits its queue's wait from then" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="27" name="source" nullable="true" remarks="what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module's own key; one task per source" size="127" type="VARBINARY" typeCode="-3"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="28" name="snoozed_until" nullable="true" remarks="the task stays out of inboxes until then (snoozed); NULL: not snoozed. Kept by the task list only: not in the FHIR Task" size="19" type="DATETIME" typeCode="93"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>
@@ -8202,6 +8354,24 @@
          </index>
          <index name="uuid" unique="true">
             <column ascending="true" name="uuid"/>
+         </index>
+         <index name="due_date" unique="false">
+            <column ascending="true" name="due_date"/>
+         </index>
+         <index name="queue" unique="false">
+            <column ascending="true" name="queue"/>
+            <column ascending="true" name="status"/>
+         </index>
+         <index name="recurrence" unique="false">
+            <column ascending="true" name="recurrence"/>
+            <column ascending="true" name="status"/>
+         </index>
+         <index name="requester" unique="false">
+            <column ascending="true" name="requester_uuid"/>
+            <column ascending="true" name="created_by"/>
+         </index>
+         <index name="source" unique="true">
+            <column ascending="true" name="source"/>
          </index>
       </table>
       <table catalog="openemr" name="task_input" numRows="0" remarks="FHIR Task.input: what the task needs, one row per input" type="TABLE">
@@ -8228,6 +8398,28 @@
          <index name="task_id" unique="false">
             <column ascending="true" name="task_id"/>
             <column ascending="true" name="seq"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="task_note" numRows="0" remarks="A task's notes and the history of its changes, oldest first" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="task_id" nullable="false" remarks="task.id" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="task"/>
+         </column>
+         <column autoUpdated="false" defaultValue="current_timestamp()" digits="0" id="2" name="created" nullable="false" remarks="when the note was written or the change made" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="3" name="author_id" nullable="true" remarks="users.id of who wrote it or made the change; NULL when an API client or OpenEMR itself did" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
+         <column autoUpdated="false" defaultValue="'note'" digits="0" id="4" name="kind" nullable="false" remarks="note (FHIR Task.note), or the change it records: created, status, owner, queue, priority or due" size="15" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="5" name="old_value" nullable="true" remarks="a change: the value before" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="6" name="new_value" nullable="true" remarks="a change: the value after" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="7" name="text" nullable="true" remarks="the note, or why the change was made" size="65535" type="TEXT" typeCode="-1"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="task_id" unique="false">
+            <column ascending="true" name="task_id"/>
+            <column ascending="true" name="id"/>
          </index>
       </table>
       <table catalog="openemr" name="task_output" numRows="0" remarks="FHIR Task.output: what the task produced, one row per output" type="TABLE">
@@ -8402,6 +8594,8 @@
             <child catalog="openemr" column="created_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="amendments_history"/>
             <child catalog="openemr" column="post_user" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="ar_activity"/>
             <child catalog="openemr" column="user_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="ar_session"/>
+            <child catalog="openemr" column="ordering_provider_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="billing"/>
+            <child catalog="openemr" column="referring_provider_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="billing"/>
             <child catalog="openemr" column="user" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="billing"/>
             <child catalog="openemr" column="created_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="care_team"/>
             <child catalog="openemr" column="updated_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="care_team"/>
@@ -8451,6 +8645,8 @@
             <child catalog="openemr" column="providerID" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_data"/>
             <child catalog="openemr" column="ref_providerID" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_data"/>
             <child catalog="openemr" column="updated_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_data"/>
+            <child catalog="openemr" column="updated_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag"/>
+            <child catalog="openemr" column="changed_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_history"/>
             <child catalog="openemr" column="created_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_history"/>
             <child catalog="openemr" column="reviewed_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_review_request"/>
             <child catalog="openemr" column="created_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_statements"/>

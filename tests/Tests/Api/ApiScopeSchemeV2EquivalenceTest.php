@@ -45,7 +45,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ApiScopeSchemeV2EquivalenceTest extends TestCase
+final class ApiScopeSchemeV2EquivalenceTest extends TestCase
 {
     private string $baseUrl;
 
@@ -223,7 +223,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $listPerPatient->getStatusCode(),
-            'user/allergy.rs must grant per-patient list. Body: ' . (string) $listPerPatient->getBody()
+            'user/allergy.rs must grant per-patient list. Body: ' . $listPerPatient->getBody()
         );
         $perPatientBody = $this->decodeJson((string) $listPerPatient->getBody());
         $this->assertIsArray($perPatientBody['data'] ?? null);
@@ -246,7 +246,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $singlePerPatient->getStatusCode(),
-            'user/allergy.rs must grant per-patient single-get. Body: ' . (string) $singlePerPatient->getBody()
+            'user/allergy.rs must grant per-patient single-get. Body: ' . $singlePerPatient->getBody()
         );
 
         // GET /api/allergy — top-level search permission ('s')
@@ -254,7 +254,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $topList->getStatusCode(),
-            'user/allergy.rs must grant top-level list. Body: ' . (string) $topList->getBody()
+            'user/allergy.rs must grant top-level list. Body: ' . $topList->getBody()
         );
 
         // GET /api/allergy/{auuid} — top-level read permission ('r')
@@ -262,7 +262,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $topSingle->getStatusCode(),
-            'user/allergy.rs must grant top-level single-get. Body: ' . (string) $topSingle->getBody()
+            'user/allergy.rs must grant top-level single-get. Body: ' . $topSingle->getBody()
         );
     }
 
@@ -292,7 +292,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             401,
             $postResponse->getStatusCode(),
-            'user/allergy.rs must not satisfy POST (create). Body: ' . (string) $postResponse->getBody()
+            'user/allergy.rs must not satisfy POST (create). Body: ' . $postResponse->getBody()
         );
     }
 
@@ -334,7 +334,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             201,
             $postResponse->getStatusCode(),
-            'user/allergy.cud must satisfy POST. Body: ' . (string) $postResponse->getBody()
+            'user/allergy.cud must satisfy POST. Body: ' . $postResponse->getBody()
         );
         $createdBody = $this->decodeJson((string) $postResponse->getBody());
         $this->assertIsArray($createdBody['data'] ?? null);
@@ -348,7 +348,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             401,
             $listResponse->getStatusCode(),
-            'user/allergy.cud must not satisfy GET list. Body: ' . (string) $listResponse->getBody()
+            'user/allergy.cud must not satisfy GET list. Body: ' . $listResponse->getBody()
         );
 
         // GET single — must be denied (no 'r').
@@ -358,7 +358,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             401,
             $singleResponse->getStatusCode(),
-            'user/allergy.cud must not satisfy GET single. Body: ' . (string) $singleResponse->getBody()
+            'user/allergy.cud must not satisfy GET single. Body: ' . $singleResponse->getBody()
         );
 
         // PUT — must succeed (we have 'u').
@@ -375,7 +375,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $putResponse->getStatusCode(),
-            'user/allergy.cud must satisfy PUT. Body: ' . (string) $putResponse->getBody()
+            'user/allergy.cud must satisfy PUT. Body: ' . $putResponse->getBody()
         );
 
         // DELETE — must succeed (we have 'd').
@@ -385,7 +385,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $deleteResponse->getStatusCode(),
-            'user/allergy.cud must satisfy DELETE. Body: ' . (string) $deleteResponse->getBody()
+            'user/allergy.cud must satisfy DELETE. Body: ' . $deleteResponse->getBody()
         );
     }
 
@@ -415,7 +415,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $postResponse->getStatusCode(),
-            'user/appointment.cruds must satisfy POST. Body: ' . (string) $postResponse->getBody()
+            'user/appointment.cruds must satisfy POST. Body: ' . $postResponse->getBody()
         );
         $created = $this->decodeJson((string) $postResponse->getBody());
         $this->assertIsNumeric($created['id'] ?? null);
@@ -426,7 +426,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $topList->getStatusCode(),
-            'user/appointment.cruds must satisfy top-level list. Body: ' . (string) $topList->getBody()
+            'user/appointment.cruds must satisfy top-level list. Body: ' . $topList->getBody()
         );
 
         // GET single — read permission.
@@ -434,7 +434,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $single->getStatusCode(),
-            'user/appointment.cruds must satisfy single-get. Body: ' . (string) $single->getBody()
+            'user/appointment.cruds must satisfy single-get. Body: ' . $single->getBody()
         );
 
         // GET per-patient list — search permission in patient compartment.
@@ -444,7 +444,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $perPatient->getStatusCode(),
-            'user/appointment.cruds must satisfy per-patient list. Body: ' . (string) $perPatient->getBody()
+            'user/appointment.cruds must satisfy per-patient list. Body: ' . $perPatient->getBody()
         );
 
         // DELETE — delete permission.
@@ -454,7 +454,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $deleteResponse->getStatusCode(),
-            'user/appointment.cruds must satisfy DELETE. Body: ' . (string) $deleteResponse->getBody()
+            'user/appointment.cruds must satisfy DELETE. Body: ' . $deleteResponse->getBody()
         );
     }
 
@@ -480,7 +480,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             201,
             $postResponse->getStatusCode(),
-            'user/patient.crus must satisfy POST /api/patient. Body: ' . (string) $postResponse->getBody()
+            'user/patient.crus must satisfy POST /api/patient. Body: ' . $postResponse->getBody()
         );
         $createdBody = $this->decodeJson((string) $postResponse->getBody());
         $this->assertIsArray($createdBody['data'] ?? null);
@@ -492,7 +492,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $listResponse->getStatusCode(),
-            'user/patient.crus must satisfy GET /api/patient. Body: ' . (string) $listResponse->getBody()
+            'user/patient.crus must satisfy GET /api/patient. Body: ' . $listResponse->getBody()
         );
 
         // GET single — read permission.
@@ -502,7 +502,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $singleResponse->getStatusCode(),
-            'user/patient.crus must satisfy GET /api/patient/{puuid}. Body: ' . (string) $singleResponse->getBody()
+            'user/patient.crus must satisfy GET /api/patient/{puuid}. Body: ' . $singleResponse->getBody()
         );
 
         // PUT — update permission.
@@ -516,7 +516,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $putResponse->getStatusCode(),
-            'user/patient.crus must satisfy PUT /api/patient/{puuid}. Body: ' . (string) $putResponse->getBody()
+            'user/patient.crus must satisfy PUT /api/patient/{puuid}. Body: ' . $putResponse->getBody()
         );
     }
 
@@ -537,7 +537,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $listResponse->getStatusCode(),
-            'user/insurance.rs must satisfy insurance list. Body: ' . (string) $listResponse->getBody()
+            'user/insurance.rs must satisfy insurance list. Body: ' . $listResponse->getBody()
         );
         $listBody = $this->decodeJson((string) $listResponse->getBody());
         $this->assertIsArray($listBody['data'] ?? null);
@@ -550,7 +550,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $singleResponse->getStatusCode(),
-            'user/insurance.rs must satisfy insurance single-get. Body: ' . (string) $singleResponse->getBody()
+            'user/insurance.rs must satisfy insurance single-get. Body: ' . $singleResponse->getBody()
         );
     }
 
@@ -575,7 +575,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
                 'scope' => $scopeString,
             ],
         ]);
-        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed. Body: ' . (string) $reg->getBody());
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed. Body: ' . $reg->getBody());
         $data = $this->decodeJson((string) $reg->getBody());
         $this->assertIsString($data['client_id'] ?? null);
         $this->assertIsString($data['client_secret'] ?? null);
@@ -604,7 +604,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertSame(
             200,
             $tokenResp->getStatusCode(),
-            'Password grant with V2 scope must succeed. Body: ' . (string) $tokenResp->getBody()
+            'Password grant with V2 scope must succeed. Body: ' . $tokenResp->getBody()
         );
         $tokens = $this->decodeJson((string) $tokenResp->getBody());
         $this->assertIsString($tokens['access_token'] ?? null);
@@ -663,7 +663,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
 
         $fixture = $this->getFixtureManager()->getSinglePatientFixture();
         $response = $adminClient->post('/apis/default/api/patient', $fixture);
-        $this->assertSame(201, $response->getStatusCode(), 'Seed patient must POST ok. Body: ' . (string) $response->getBody());
+        $this->assertSame(201, $response->getStatusCode(), 'Seed patient must POST ok. Body: ' . $response->getBody());
         $body = $this->decodeJson((string) $response->getBody());
         $this->assertIsArray($body['data'] ?? null);
         $this->assertIsString($body['data']['uuid'] ?? null);
@@ -678,7 +678,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
 
         $fixture = $this->getFixtureManager()->getSinglePatientFixture();
         $patientResp = $adminClient->post('/apis/default/api/patient', $fixture);
-        $this->assertSame(201, $patientResp->getStatusCode(), 'Seed patient must POST ok. Body: ' . (string) $patientResp->getBody());
+        $this->assertSame(201, $patientResp->getStatusCode(), 'Seed patient must POST ok. Body: ' . $patientResp->getBody());
         $patientBody = $this->decodeJson((string) $patientResp->getBody());
         $this->assertIsArray($patientBody['data'] ?? null);
         $this->assertIsString($patientBody['data']['uuid'] ?? null);
@@ -697,7 +697,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
         $this->assertContains(
             $allergyResp->getStatusCode(),
             [200, 201],
-            'Seed allergy must POST ok. Body: ' . (string) $allergyResp->getBody()
+            'Seed allergy must POST ok. Body: ' . $allergyResp->getBody()
         );
         return $patientUuid;
     }
@@ -750,7 +750,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
                 'date_end' => null,
             ]
         );
-        $this->assertSame(200, $policyResp->getStatusCode(), 'Seed insurance must POST ok. Body: ' . (string) $policyResp->getBody());
+        $this->assertSame(200, $policyResp->getStatusCode(), 'Seed insurance must POST ok. Body: ' . $policyResp->getBody());
         $policyBody = $this->decodeJson((string) $policyResp->getBody());
         $this->assertIsArray($policyBody['data'] ?? null);
         $this->assertIsString($policyBody['data']['uuid'] ?? null);

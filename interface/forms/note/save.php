@@ -21,6 +21,7 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -44,7 +45,7 @@ $_POST['date_of_signature'] = DateToYYYYMMDD($_POST['date_of_signature']);
 
 if ($_GET["mode"] == "new") {
     $newid = formSubmit($table_name, $_POST, $formId, $userauthorized);
-    addForm($encounter, "Work/School Note", $newid, "note", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "Work/School Note", $newid, "note", $pid, $userauthorized);
 } elseif ($_GET["mode"] == "update") {
     $success = formUpdate($table_name, $_POST, $formId, $userauthorized);
 }

@@ -32,6 +32,9 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
 use OpenEMR\Services\InsuranceCompanyService;
 use OpenEMR\Services\InsuranceService;
 
@@ -51,8 +54,6 @@ $insarray = [];
 
 /**
  * Render a line item for the receipts by method html table.
- *
- * @return void
  */
 function receiptsByMethodLineItem(
     int $patient_id,
@@ -192,14 +193,15 @@ function showLineItem(
 
             echo "  <td class='font-weight-bold'>\n";
             if ($payer_type) {
-                $ptarr = [1 => 'primary', 2 => 'secondary', 3 => 'tertiary'];
-                $insrow = getInsuranceDataByDate(
-                    $patient_id,
-                    $dos,
-                    $ptarr[$payer_type],
-                    "policy_number"
-                );
-                echo "   " . text($insrow['policy_number']);
+                $ptarr = [1 => InsuranceLevel::Primary, 2 => InsuranceLevel::Secondary, 3 => InsuranceLevel::Tertiary];
+                // The policy in force on the date of service at the level that paid; one service for the report.
+                static $insuranceService = null;
+                if (!$insuranceService instanceof InsuranceService) {
+                    $insuranceService = new InsuranceService();
+                }
+                $level = $ptarr[$payer_type] ?? null;
+                $policies = PoliciesOnDay::read($insuranceService, $patient_id, $dos);
+                echo "   " . text($level === null ? '' : $policies->column($level, 'policy_number'));
             }
 
             echo "  </td>\n";
@@ -323,7 +325,7 @@ $form_proc_code = $tmp_code_array[1] ?? null;
 
         // This invokes the find-code popup.
         function sel_procedure() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url(collect_codetypes("procedure", "csv")) ?>', '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")) ?>', '_blank', 500, 400);
         }
 
         function editInvoice(e, id) {
@@ -544,13 +546,13 @@ if (!empty($_POST['form_refresh'])) {
             // If a facility was specified.
             if ($form_facility) {
                 $query .= " AND fe.facility_id = ?";
-                array_push($sqlBindArray, $form_facility);
+                $sqlBindArray[] = $form_facility;
             }
 
             // If a provider was specified.
             if ($form_provider) {
                 $query .= " AND fe.provider_id = ?";
-                array_push($sqlBindArray, $form_provider);
+                $sqlBindArray[] = $form_provider;
             }
 
             $query .= " ORDER BY fe.date, b.pid, b.encounter, fe.id";
@@ -611,7 +613,7 @@ if (!empty($_POST['form_refresh'])) {
         // If a facility was specified.
         if ($form_facility) {
             $query .= " AND fe.facility_id = ?";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         // If a provider was specified.
@@ -671,7 +673,7 @@ if (!empty($_POST['form_refresh'])) {
                             // bucketed as "Patient"/"Unknown" downstream.
                             $rowmethod = xl('Unnamed insurance company');
                         }
-                    } elseif (!($row['payer_type'] == '0')) {
+                    } elseif ($row['payer_type'] != '0') {
                         $rowmethod = xl('Unnamed insurance company');
                     }
                 } else {

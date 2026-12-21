@@ -37,12 +37,7 @@ function temp_copy($filename, $type): bool
                 return false;
         }
     }
-
-    if (copy($filename, OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type . "/" . basename((string) $filename))) {
-        return true;
-    } else {
-        return false;
-    }
+    return copy($filename, OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type . "/" . basename((string) $filename));
 }
 
 // Function to unarchive a package
@@ -66,19 +61,19 @@ function temp_unarchive($filename, $type)
             }
             $zip->close();
             return true;
-        } else {
+        }
+
+        return false;
+    }
+
+    // unzip the file
+    $zip = new ZipArchive();
+    if ($zip->open($filename) === true) {
+        if (!($zip->extractTo(OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type))) {
             return false;
         }
-    } else {
-        // unzip the file
-        $zip = new ZipArchive();
-        if ($zip->open($filename) === true) {
-            if (!($zip->extractTo(OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type))) {
-                return false;
-            }
-            $zip->close();
-            return true;
-        }
+        $zip->close();
+        return true;
     }
 }
 
@@ -421,14 +416,14 @@ function snomedRF2_import(): bool
 
     // executing the create statement for tables, these are defined in snomed_capture.inc file
     // this is skipped if the US extension is being added
-    //if (!$us_extension) {
-        //var_dump($us_extension);
+    // if (!$us_extension) {
+        // var_dump($us_extension);
     foreach ($table_array_for_snomed as $val) {
         if (trim($val) != '') {
             sqlStatement($val);
         }
     }
-    //}
+    // }
 
     // reading the SNOMED directory and identifying the files to import and replacing the variables by originals values.
     if (is_dir($dir) && $handle = opendir($dir)) {
@@ -596,18 +591,18 @@ function icd_import($type)
                     $sql_place .= "?, ";
                     // concat this fields template in the sql string
                     // The order files are fixed-width: drop the space padding and the CRLF line ending
-                    array_push($sql_values, rtrim(substr((string) $value, $incoming[$this_key][$pos], $incoming[$this_key][$len])));
+                    $sql_values[] = rtrim(substr((string) $value, $incoming[$this_key][$pos], $incoming[$this_key][$len]));
                     if (!array_key_exists($nxtfld, $incoming[$this_key])) {
                         $run_sql .= "active, revision) VALUES ";
                         $sql_place .= "?, ?)";
-                        array_push($sql_values, 1);
-                        array_push($sql_values, $incoming[$this_key]['REV']);
+                        $sql_values[] = 1;
+                        $sql_values[] = $incoming[$this_key]['REV'];
                         sqlStatementNoLog($run_sql . $sql_place, $sql_values);
                         break;
-                    } else {
-                        $run_sql .= " ";
-                        $sql_place .= " ";
                     }
+
+                    $run_sql .= " ";
+                    $sql_place .= " ";
                 }
             }
         }
@@ -758,10 +753,11 @@ function update_tracker_table($type, $revision, $version, $file_checksum): bool
     } elseif ($type == 'CQM_VALUESET') {
         sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'CQM_VALUESET',?,?,?)", [$revision, $version, $file_checksum]);
         return true;
-    } else { // $type == 'ICD10')
-        sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'ICD10',?,?,?)", [$revision, $version, $file_checksum]);
-        return true;
     }
+
+    // $type == 'ICD10')
+    sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'ICD10',?,?,?)", [$revision, $version, $file_checksum]);
+    return true;
 
     return false;
 }
@@ -824,7 +820,7 @@ function handle_zip_file($mode, $file): void
 /**
  * @return Generator
  */
-function getFileData($fn)
+function getFileData($fn): \Generator
 {
     $file = fopen($fn, 'r');
 

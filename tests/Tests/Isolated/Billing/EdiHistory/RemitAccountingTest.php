@@ -30,7 +30,7 @@ use OpenEMR\Billing\EdiHistory\RemitAccounting;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class RemitAccountingTest extends TestCase
+final class RemitAccountingTest extends TestCase
 {
     /**
      * Shape the totals array the way edih_835_payment_html() builds it.

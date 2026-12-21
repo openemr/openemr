@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderQueryBuilder
- *
  * Pure SQL builder for the Patient Finder's server-side endpoint. Given the
  * active columns (in the client's order), a parsed {@see PatientFinderRequest},
  * and the custom {@see BoundFilter} contributed by
@@ -208,7 +206,7 @@ final class PatientFinderQueryBuilder
                 continue; // populated post-query, not selected in SQL
             }
             if ($column->isSql()) {
-                $select[] = (string) $column->selectExpression . ' AS ' . $this->alias($column->key);
+                $select[] = $column->selectExpression . ' AS ' . $this->alias($column->key);
                 foreach ($column->selectBoundValues as $bind) {
                     $binds[] = $bind;
                 }

@@ -34,7 +34,7 @@ services:
       retries: 3
   openemr:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:71f93832be5cf1d0c0d27a66bba6c6c92b9d732a64c31a908372f3845c8746bb
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:d8d0ef2792f88e8e7fb0f31317032272e74c4e872dd71f9c2988eb589d4bdc5e
     ports:
     - 8080:80
     - 8523:443
@@ -67,7 +67,7 @@ services:
   # always want it up for this stack — the stack has no non-selenium
   # test shape to care about.
   selenium:
-    image: selenium/standalone-chromium:156.0.8078.108@sha256:63b48b7cfab51ae3604bd11f83d62146961f707bebbce4f98ac542e0be29b645
+    image: selenium/standalone-chromium:156.0.8078.149@sha256:d0e779c70b1a656007100111274aebef9e40075a24bb6c138de2025de092e1b3
     environment:
       SE_SCREEN_WIDTH: 1920
       SE_SCREEN_HEIGHT: 1080

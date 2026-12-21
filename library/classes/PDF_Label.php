@@ -37,6 +37,7 @@
  * @package PDF_Label
  * @author Laurent PASSEBECQ
  * @copyright 2003 Laurent PASSEBECQ
+ * @license http://www.fpdf.org/en/FAQ.php FPDF License
 **/
 
 

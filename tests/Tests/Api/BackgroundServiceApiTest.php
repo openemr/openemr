@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 
 use function OpenEMR\Tests\Api\Fixtures\BackgroundService\Probe\apiProbeSentinelPath;
 
-class BackgroundServiceApiTest extends TestCase
+final class BackgroundServiceApiTest extends TestCase
 {
     private const LIST_ENDPOINT = "/apis/default/api/background_service";
     private const PROBE_NAME = '_api_background_service_probe';
@@ -159,7 +159,7 @@ class BackgroundServiceApiTest extends TestCase
         $this->assertEquals(
             200,
             $response->getStatusCode(),
-            'POST $run should 200 for an active, due probe. Body: ' . (string) $response->getBody(),
+            'POST $run should 200 for an active, due probe. Body: ' . $response->getBody(),
         );
 
         /** @var array<string, mixed>|null $body */
@@ -202,7 +202,7 @@ class BackgroundServiceApiTest extends TestCase
             200,
             $response->getStatusCode(),
             'POST $run (all due) should 200 regardless of per-service outcome. Body: '
-            . (string) $response->getBody(),
+            . $response->getBody(),
         );
 
         /** @var array<string, mixed>|null $body */

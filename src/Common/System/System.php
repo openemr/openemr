@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Common\System;
 
 use OpenEMR\Core\OEGlobalsBag;
@@ -80,6 +86,7 @@ class System
 
     /**
      * Cleans up the system command by escaping any arguments or injections that could be inserted here
+     *
      * @param string $command a command or command string that needs to be sanitized.
      * @return string The cleaned up string.
      */

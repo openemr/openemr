@@ -77,10 +77,6 @@ class DocumentTemplateRender
 
     /**
      * Parse and render template directives.
-     *
-     * @param $template_id
-     * @param $template_content
-     * @param $json_data
      */
     public function doRender($template_id, $template_content = null, $json_data = null): string
     {
@@ -161,16 +157,16 @@ class DocumentTemplateRender
     /**
      * Top level function for scanning and replacement of a file's contents.
      *
-     * @param $s
+     * @param array<mixed> $formData
      * @return mixed|string
      */
-    private function doSubs($s, $formData): mixed
+    private function doSubs(string $s, array $formData): mixed
     {
         $this->nextLocation = 0;
         $this->groupLevel = 0;
         $this->groupCount = 0;
 
-        while (($this->keyLocation = strpos((string) $s, '{', $this->nextLocation)) !== false) {
+        while (($this->keyLocation = strpos($s, '{', $this->nextLocation)) !== false) {
             $this->nextLocation = $this->keyLocation + 1;
 
             if ($this->keySearch($s, '{PatientSignature}')) {
@@ -188,14 +184,14 @@ class DocumentTemplateRender
             } elseif ($this->keySearch($s, '{SignaturesRequired}')) {
                 $sigfld = '<script>page.signaturesRequired=true;var signMsg=' . xlj("A signature is required for this document. Please sign document where required") . ';</script>' . "\n";
                 $s = $this->keyReplace($s, $sigfld);
-            } elseif (preg_match('/^{(Questionnaire):(.*)}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^{(Questionnaire):(.*)}/', substr($s, $this->keyLocation), $matches)) {
                 $q_id = $matches[2];
                 $this->keyLength = strlen($matches[0]);
                 $src = $formData['encounterForm'] ?? '';
                 $sigfld = "<script>page.isFrameForm=1;page.isQuestionnaire=1;page.encounterFormName=" . js_escape($q_id) . "</script>";
                 $sigfld .= "<iframe id='encounterForm' class='questionnaires' style='height:100vh;width:100%;border:0;' src='" . attr($this->sanitizeIframeSrc($src)) . "'></iframe>";
                 $s = $this->keyReplace($s, $sigfld);
-            } elseif (preg_match('/^{(QuestionnaireURLLoinc)\|(.*)\|(.*)\|(.*)}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^{(QuestionnaireURLLoinc)\|(.*)\|(.*)\|(.*)}/', substr($s, $this->keyLocation), $matches)) {
                 // deprecated 09/23/2022 Unsure this directive is useful!
                 $q_url = $matches[3];
                 $form_id = $matches[4];
@@ -206,7 +202,7 @@ class DocumentTemplateRender
                 $sigfld .= "<iframe id='encounterForm' class='questionnaires' style='height:100vh;width:100%;border:0;' src='" . attr($this->sanitizeIframeSrc($src)) . "'></iframe>";
                 $s = $this->keyReplace($s, $sigfld);
             }
-            if (preg_match('/^{(AcknowledgePdf):(.*):(.*)}/', substr((string) $s, $this->keyLocation), $matches)) {
+            if (preg_match('/^{(AcknowledgePdf):(.*):(.*)}/', substr($s, $this->keyLocation), $matches)) {
                 $this->keyLength = strlen($matches[0]);
                 $formname = $matches[2];
                 $form_id = null;
@@ -239,14 +235,14 @@ class DocumentTemplateRender
             } elseif ($this->keySearch($s, '{styleBlockEnd}')) {
                 $sigfld = "</style>";
                 $s = $this->keyReplace($s, $sigfld);
-            } elseif (preg_match('/^\{(EncounterForm):(\w+)\}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^\{(EncounterForm):(\w+)\}/', substr($s, $this->keyLocation), $matches)) {
                 $formname = $matches[2];
                 $this->keyLength = strlen($matches[0]);
                 $src = $formData['encounterForm'] ?? '';
                 $sigfld = "<script>page.isFrameForm=1;page.encounterFormName=" . js_escape($formname) . "</script>";
                 $sigfld .= "<iframe id='encounterForm' class='lbfFrame' style='height:100vh;width:100%;border:0;' src='" . attr($this->sanitizeIframeSrc($src)) . "'></iframe>";
                 $s = $this->keyReplace($s, $sigfld);
-            } elseif (preg_match('/^\{(TextBox):([0-9][0-9])x([0-9][0-9][0-9])\}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^\{(TextBox):([0-9][0-9])x([0-9][0-9][0-9])\}/', substr($s, $this->keyLocation), $matches)) {
                 $rows = $matches[2];
                 $cols = $matches[3];
                 $this->keyLength = strlen($matches[0]);
@@ -270,7 +266,7 @@ class DocumentTemplateRender
                 $sigfld .= '<input class="templateInput" type="text" style="margin:2px 2px;max-width:50px;" name="text_input' . ++$this->inputs_cnt . '"  value="' . attr($formData['text_input' . $this->inputs_cnt] ?? '') . '">';
                 $sigfld .= '</span>';
                 $s = $this->keyReplace($s, $sigfld);
-            } elseif (preg_match('/^\{(sizedTextInput):(\w+)\}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^\{(sizedTextInput):(\w+)\}/', substr($s, $this->keyLocation), $matches)) {
                 $len = $matches[2];
                 $this->keyLength = strlen($matches[0]);
                 $sigfld = '<span class="m-1">';
@@ -325,7 +321,7 @@ class DocumentTemplateRender
                     '</label>';
                 $sigfld .= '</span>';
                 $s = $this->keyReplace($s, $sigfld);
-            } elseif (preg_match('/^\{(RadioGroup):([\w\s]+)\}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^\{(RadioGroup):([\w\s]+)\}/', substr($s, $this->keyLocation), $matches)) {
                 // matches {RadioGroup:caption1_caption2_caption3}
                 $this->keyLength = 3 + strlen($matches[1]) + strlen($matches[2]);
                 $matchesArr = explode('_', $matches[2]);
@@ -341,7 +337,7 @@ class DocumentTemplateRender
                 }
                 $sigfld .= '</div>';
                 $s = $this->keyReplace($s, $sigfld);
-            } elseif (preg_match('/^\{(RadioGroupInline):([\w\s]+)\}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^\{(RadioGroupInline):([\w\s]+)\}/', substr($s, $this->keyLocation), $matches)) {
                 // matches {RadioGroupInline:caption1_caption2_caption3}
                 $this->keyLength = 3 + strlen($matches[1]) + strlen($matches[2]);
                 $matchesArr = explode('_', $matches[2]);
@@ -450,14 +446,14 @@ class DocumentTemplateRender
                     --$this->groupLevel;
                 }
                 $s = $this->keyReplace($s, '');
-            } elseif (preg_match('/^\{ITEMSEP\}(.*?)\{\/ITEMSEP\}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^\{ITEMSEP\}(.*?)\{\/ITEMSEP\}/', substr($s, $this->keyLocation), $matches)) {
                 // This is how we specify the separator between group items in a way that
                 // is independent of the document format. Whatever is between {ITEMSEP} and
                 // {/ITEMSEP} is the separator string. Default is "; ".
                 $itemSeparator = $matches[1];
                 $this->keyLength = strlen($matches[0]);
                 $s = $this->keyReplace($s, '');
-            } elseif (preg_match('/^\{(LBF\w+):(\w+)\}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^\{(LBF\w+):(\w+)\}/', substr($s, $this->keyLocation), $matches)) {
                 // This handles keys like {LBFxxx:fieldid} for layout-based encounter forms.
                 $formname = $matches[1];
                 $fieldid = $matches[2];
@@ -485,7 +481,7 @@ class DocumentTemplateRender
                     }
                 }
                 $s = $this->keyReplace($s, $this->dataFixup($data, $title));
-            } elseif (preg_match('/^\{(DEM|HIS):(\w+)\}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^\{(DEM|HIS):(\w+)\}/', substr($s, $this->keyLocation), $matches)) {
                 // This handles keys like {DEM:fieldid} and {HIS:fieldid}.
                 $formname = $matches[1];
                 $fieldid = $matches[2];
@@ -508,7 +504,7 @@ class DocumentTemplateRender
                     }
                 }
                 $s = $this->keyReplace($s, $this->dataFixup($data, $title));
-            } elseif (preg_match('/^{(CurrentDate):(.*?)}/', substr((string) $s, $this->keyLocation), $matches)) {
+            } elseif (preg_match('/^{(CurrentDate):(.*?)}/', substr($s, $this->keyLocation), $matches)) {
                 /* defaults to ISO standard date format yyyy-mm-dd
                  * modified by string following ':' as follows
                  * 'global' will use the global date format setting
@@ -552,42 +548,37 @@ class DocumentTemplateRender
 
     /**
      * Check if the current location has the specified {string}.
-     *
-     * @param $s
-     * @param $key
      */
-    private function keySearch($s, $key): bool
+    private function keySearch(string $s, string $key): bool
     {
-        $this->keyLength = strlen((string) $key);
+        $this->keyLength = strlen($key);
         if ($this->keyLength == 0) {
             return false;
         }
 
-        return $key == substr((string) $s, $this->keyLocation, $this->keyLength);
+        return $key == substr($s, $this->keyLocation, $this->keyLength);
     }
 
     /**
      * Replace the {string} at the current location with the specified data.
      * Also update the location to resume scanning accordingly.
-     *
-     * @param $s
-     * @param $data
      */
-    private function keyReplace($s, $data): string
+    private function keyReplace(string $s, string $data): string
     {
-        $this->nextLocation = $this->keyLocation + strlen((string) $data);
-        return substr((string) $s, 0, $this->keyLocation) . $data . substr((string) $s, $this->keyLocation + $this->keyLength);
+        $this->nextLocation = $this->keyLocation + strlen($data);
+        return substr($s, 0, $this->keyLocation) . $data . substr($s, $this->keyLocation + $this->keyLength);
     }
 
     /**
      * Do some final processing of field data before it's put into the document.
      *
-     * @param        $data
-     * @param string $title
-     * @return array|string|string[]
+     * @param mixed $data
      */
-    private function dataFixup($data, string $title = ''): array|string
+    private function dataFixup($data, string $title = ''): string
     {
+        if (!is_string($data)) {
+            $data = is_scalar($data) ? (string) $data : '';
+        }
         if ($data !== '') {
             // Replace some characters that can mess up XML without assuming XML content type.
             $data = str_replace('&', '[and]', $data);
@@ -611,10 +602,8 @@ class DocumentTemplateRender
 
     /**
      * Return a string naming all issues for the specified patient and issue type.
-     *
-     * @param $type
      */
-    private function getIssues($type): string
+    private function getIssues(string $type): string
     {
         $tmp = '';
         $lres = sqlStatement("SELECT title, comments FROM lists WHERE " . "pid = ? AND type = ? AND enddate IS NULL " . "ORDER BY begdate", [

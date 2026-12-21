@@ -18,8 +18,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR PractitionerRole Service CRUD Tests
- *
  * PractitionerRole binds an existing practitioner (users row) to an existing facility,
  * with optional role + specialty codes from `us-core-provider-role` /
  * `us-core-provider-specialty` list_options. Storage is the EAV `facility_user_ids`
@@ -34,7 +32,7 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirPractitionerRoleServiceCrudTest extends TestCase
+final class FhirPractitionerRoleServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private PractitionerFixtureManager $practitionerFixtureManager;

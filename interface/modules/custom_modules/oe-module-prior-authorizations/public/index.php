@@ -1,11 +1,13 @@
 <?php
 
-/*
- *  package OpenEMR
- *  link    https://www.open-emr.org
- *  author  Sherwin Gaddis <sherwingaddis@gmail.com>
- *  Copyright (c) 2022.
- *  All Rights Reserved
+/**
+ * Prior Authorization Manager: lists and saves a patient's prior authorizations.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2022 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once dirname(__FILE__, 5) . "/globals.php";
@@ -37,10 +39,10 @@ if (!empty($_POST['token'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, key: 'token', dieOnFail: true);
 
     $postStartDate = DateToYYYYMMDD($_POST['start_date']);
-    $startDate = isValid($postStartDate) === true ? $postStartDate : $_POST['start_date'];
+    $startDate = isValid($postStartDate) ? $postStartDate : $_POST['start_date'];
 
     $postEndDate = DateToYYYYMMDD($_POST['end_date']);
-    $endDate = isValid($postEndDate) === true ? $postEndDate : $_POST['end_date'];
+    $endDate = isValid($postEndDate) ? $postEndDate : $_POST['end_date'];
 
     $postData = new AuthorizationService();
     $rawId = $_POST['id'] ?? null;

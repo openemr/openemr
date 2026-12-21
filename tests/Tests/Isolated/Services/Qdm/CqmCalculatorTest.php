@@ -24,7 +24,7 @@ use OpenEMR\Services\Qdm\MeasureCalculationException;
 use OpenEMR\Services\Qdm\MeasureService;
 use PHPUnit\Framework\TestCase;
 
-class CqmCalculatorTest extends TestCase
+final class CqmCalculatorTest extends TestCase
 {
     private const MEASURES = __DIR__ . '/../../../../../vendor/openemr/oe-cqm-parsers/2025_reporting_period/json_measures/';
 

@@ -50,7 +50,7 @@ use ReflectionMethod;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class QuestionnaireAvailabilityServiceTest extends TestCase
+final class QuestionnaireAvailabilityServiceTest extends TestCase
 {
     /**
      * Prefix on every row this test creates, so teardown removes exactly those and nothing
@@ -1178,6 +1178,92 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
             'a defect' => [new \TypeError('the audit logger is broken'), true],
             'a logic error' => [new \InvalidArgumentException('the audit event is malformed'), true],
         ];
+    }
+
+    /**
+     * When the save runs to the end but the transaction then fails to commit, nobody here knows
+     * whether its changes were saved: the events are not audited, but each goes to the error
+     * log, so a change that was saved is still on record. Here a write that failed inside the
+     * save, and was caught there, marks the transaction failed, so the commit rolls it back.
+     */
+    public function testAFailedCommitAfterTheSaveRanLogsItsEventsUnaudited(): void
+    {
+        $id = $this->addQuestionnaire('availability commit fails');
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->never())->method('newEvent');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')->with(
+            'Questionnaire observation recording change may or may not have been saved, and was not audited',
+            $this->callback(fn(array $context): bool => is_string($context['comment'] ?? null)
+                && str_contains($context['comment'], '"availability commit fails"')
+                && ($context['exception'] ?? null) instanceof \RuntimeException)
+        );
+        $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, $logger);
+
+        $caught = null;
+        try {
+            $service->inTransaction(function () use ($service, $id): bool {
+                $changed = $service->setRecordObservations($id, false);
+                try {
+                    QueryUtils::sqlStatementThrowException('SELECT `no_such_column` FROM `questionnaire_repository`', [], true);
+                } catch (SqlQueryException) {
+                    // The save carries on, but the database has marked the transaction failed.
+                }
+
+                return $changed;
+            });
+        } catch (SqlQueryException $e) {
+            $caught = $e;
+        }
+
+        $this->assertInstanceOf(SqlQueryException::class, $caught);
+        $this->assertSame('The transaction failed and its writes may not have been saved', $caught->getMessage());
+        $recording = array_column($service->listManageableQuestionnaires(), 'recordObservations', 'id');
+        $this->assertTrue($recording[$id] ?? null, 'the change was rolled back');
+    }
+
+    /**
+     * When the commit fails and writing one of its events to the error log fails too, the
+     * caller still gets the commit failure, and the next event is still logged.
+     */
+    public function testAFailedErrorLogWriteAfterAFailedCommitDoesNotHideIt(): void
+    {
+        $first = $this->addQuestionnaire('availability log fails');
+        $second = $this->addQuestionnaire('availability log follows');
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->never())->method('newEvent');
+        $logged = [];
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))->method('error')->willReturnCallback(
+            function (string|\Stringable $message, array $context) use (&$logged): void {
+                $logged[] = is_string($context['comment'] ?? null) ? $context['comment'] : '';
+                if (count($logged) === 1) {
+                    throw new \RuntimeException('the error log is unavailable');
+                }
+            }
+        );
+        $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, $logger);
+
+        $caught = null;
+        try {
+            $service->inTransaction(function () use ($service, $first, $second): int {
+                $changed = (int) $service->setRecordObservations($first, false) + (int) $service->setRecordObservations($second, false);
+                try {
+                    QueryUtils::sqlStatementThrowException('SELECT `no_such_column` FROM `questionnaire_repository`', [], true);
+                } catch (SqlQueryException) {
+                    // The save carries on, but the database has marked the transaction failed.
+                }
+
+                return $changed;
+            });
+        } catch (SqlQueryException $e) {
+            $caught = $e;
+        }
+
+        $this->assertInstanceOf(SqlQueryException::class, $caught);
+        $this->assertSame('The transaction failed and its writes may not have been saved', $caught->getMessage());
+        $this->assertCount(2, $logged);
+        $this->assertStringContainsString('"availability log follows"', $logged[1], 'the next event is still logged');
     }
 
     /**

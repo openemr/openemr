@@ -33,7 +33,7 @@ use OpenEMR\Billing\X12Receive\X12FileType;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class AutoPostRepositoryTest extends TestCase
+final class AutoPostRepositoryTest extends TestCase
 {
     /** Synthetic ids, clear of the demo data. */
     private const PARTNER_ON = 99990061;

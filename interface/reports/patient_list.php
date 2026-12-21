@@ -114,7 +114,7 @@ $(function () {
 <span class='title'><?php echo xlt('Report'); ?> - <?php echo xlt('Patient List'); ?></span>
 
 <div id="report_parameters_daterange">
-    <?php if (!(empty($to_date) && empty($from_date))) { ?>
+    <?php if (!empty($to_date) || !empty($from_date)) { ?>
         <?php echo text(oeFormatShortDate($from_date)) . " &nbsp; " . xlt('to{{Range}}') . " &nbsp; " . text(oeFormatShortDate($to_date)); ?>
 <?php } ?>
 </div>
@@ -240,13 +240,13 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
         array_push($sqlArrayBind, $from_date . ' 00:00:00', $to_date . ' 23:59:59');
         if ($form_provider) {
             $query .= "AND e.provider_id = ? ";
-            array_push($sqlArrayBind, $form_provider);
+            $sqlArrayBind[] = $form_provider;
         }
     } else {
         if ($form_provider) {
             $query .= "JOIN form_encounter AS e ON " .
             "e.pid = p.pid AND e.provider_id = ? ";
-            array_push($sqlArrayBind, $form_provider);
+            $sqlArrayBind[] = $form_provider;
         } else {
             $query .= "LEFT OUTER JOIN form_encounter AS e ON " .
             "e.pid = p.pid ";

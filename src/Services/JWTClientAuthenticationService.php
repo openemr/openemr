@@ -49,11 +49,13 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
+use Psr\SimpleCache\CacheInterface;
 
 // AI Generated - Start
 class JWTClientAuthenticationService
@@ -89,8 +91,6 @@ class JWTClientAuthenticationService
     private const ALG_RS384 = 'RS384';
 
     /**
-     * JWTClientAuthenticationService constructor
-     *
      * @param non-empty-string $authTokenUrl The OAuth2 token endpoint URL to be used as audience
      * @param ClientRepositoryInterface $clientRepository Repository for client operations
      * @param JWTRepository $jwtRepository Repository for JWT tracking (replay prevention)
@@ -108,13 +108,22 @@ class JWTClientAuthenticationService
          * The http client that retrieves JWK URIs
          */
         private ?ClientInterface $httpClient = null,
+        /**
+         * Caches key sets fetched from a client's jwks_uri. Without it, every
+         * assertion from such a client fetches its keys.
+         */
+        private readonly ?CacheInterface $jwksCache = null,
+        /**
+         * Lets one worker at a time refetch a cached key set for an unknown kid.
+         * Without it, an unknown kid never refetches a cached set.
+         */
+        private readonly ?ClaimStoreInterface $jwksRefreshClaims = null,
     ) {
     }
 
 
     /**
      * Allows the http client that retrieves jwks to be overridden.  Useful for unit testing
-     * @param ClientInterface $client
      */
     public function setHttpClient(ClientInterface $client): void
     {
@@ -192,8 +201,11 @@ class JWTClientAuthenticationService
      * that sends the body slowly. Guzzle's read_timeout would not: it applies
      * only to streamed bodies.
      *
+     * The client always connects directly. A proxy named in the environment
+     * would resolve the host itself and ignore a CURLOPT_RESOLVE pin.
+     *
      * @param array<int, mixed> $curlOptions additional curl options for the client
-     * @return array{connect_timeout: int, timeout: int, curl: array<int, mixed>, handler: HandlerStack}
+     * @return array{connect_timeout: int, timeout: int, curl: array<int, mixed>, handler: HandlerStack, proxy: string}
      */
     private static function jwksClientConfig(array $curlOptions = []): array
     {
@@ -210,14 +222,13 @@ class JWTClientAuthenticationService
             'timeout' => self::JWKS_TIMEOUT_SECONDS,
             'curl' => [CURLOPT_MAXFILESIZE_LARGE => JsonWebKeySet::MAX_JWKS_BYTES] + $curlOptions,
             'handler' => $handler,
+            'proxy' => '',
         ];
     }
 
 
     /**
      * Check if request contains JWT client assertion
-     *
-     * @param ServerRequestInterface $request
      */
     public function hasJWTClientAssertion(ServerRequestInterface $request): bool
     {
@@ -234,7 +245,6 @@ class JWTClientAuthenticationService
      * Extract client ID from JWT assertion without full validation
      * Used for initial client lookup
      *
-     * @param ServerRequestInterface $request
      * @return non-empty-string Client ID from the sub claim
      * @throws OAuthServerException
      */
@@ -279,7 +289,7 @@ class JWTClientAuthenticationService
 
         // RFC 7521 section 4.2: a client_id sent alongside the assertion must name the same client.
         $requestClientId = $params['client_id'] ?? null;
-        if ($requestClientId !== null && $requestClientId !== '' && $requestClientId !== $clientId) {
+        if (!in_array($requestClientId, [null, '', $clientId], true)) {
             $this->logger->error('Request client_id does not match the JWT assertion subject', ['client_id' => $clientId]);
             throw OAuthServerException::invalidClient($request);
         }
@@ -292,7 +302,6 @@ class JWTClientAuthenticationService
     /**
      * Validate JWT client assertion according to RFC 7523 and SMART specifications
      *
-     * @param ServerRequestInterface $request
      * @param ClientEntity $client The client entity to validate against
      * @return Token The validated token
      * @throws OAuthServerException If validation fails
@@ -351,8 +360,11 @@ class JWTClientAuthenticationService
         // the resolved addresses so the subsequent fetch can bind to the
         // same IP the check saw, closing the gap between validate() and the
         // connect step.
-        $pinResult = null;
-        if ($storedJwksUri !== '') {
+        //
+        // JsonWebKeySet calls this factory only when it has to fetch. A set
+        // served from the cache needs no DNS lookup, so an outage at the
+        // client's DNS doesn't fail assertions the cached keys can verify.
+        $jwksClientFactory = function () use ($storedJwksUri, $clientId, $request): ClientInterface {
             $pinResult = $this->getJwksUriValidator()->validateAndPin($storedJwksUri);
             $rejectionReason = $pinResult['reason'];
             if ($rejectionReason !== null) {
@@ -376,7 +388,14 @@ class JWTClientAuthenticationService
                 );
                 throw OAuthServerException::invalidClient($request);
             }
-        }
+
+            // When the validator returned resolved addresses (hostname URL,
+            // not an IP literal), pin curl to those addresses so the connect
+            // step targets the same IP the validator classified.
+            return $pinResult['ips'] === []
+                ? $this->getHttpClient()
+                : $this->buildPinnedHttpClient($pinResult);
+        };
 
         $params = (array) $request->getParsedBody();
         $jwt = $params['client_assertion'] ?? '';
@@ -388,21 +407,6 @@ class JWTClientAuthenticationService
         }
 
         try {
-            // Get the JSON Web Key Set for signature validation. When the
-            // validator returned resolved addresses (hostname URL, not an IP
-            // literal), hand JsonWebKeySet a client whose curl transport is
-            // pinned to those addresses so the connect step targets the same
-            // IP the validator classified.
-            $jwksClient = ($pinResult !== null && $pinResult['ips'] !== [])
-                ? $this->buildPinnedHttpClient($pinResult)
-                : $this->getHttpClient();
-            $jsonWebKeySet = new JsonWebKeySet(
-                $jwksClient,
-                $client->getJwksUri(),
-                $client->getJwks(),
-                $this->logger,
-            );
-
             // Parse the JWT
             $token = (new Parser(new JoseEncoder()))->parse($jwt);
             if (!$token instanceof UnencryptedToken) {
@@ -419,7 +423,7 @@ class JWTClientAuthenticationService
             }
 
             // SMART Backend Services requires kid, and RFC 7515 section 4.1.4 makes
-            // it a string. Pick the verification key by it before validating.
+            // it a string. Check it before loading the JWKS.
             if (!$headers->has('kid')) {
                 throw new JWKValidatorException('JWT kid header is missing');
             }
@@ -427,6 +431,18 @@ class JWTClientAuthenticationService
             if (!is_string($kid) || $kid === '') {
                 throw new JWKValidatorException('JWT kid header must be a non-empty string');
             }
+
+            // Get the JSON Web Key Set for signature validation.
+            $jsonWebKeySet = new JsonWebKeySet(
+                $jwksClientFactory,
+                $client->getJwksUri(),
+                $client->getJwks(),
+                $this->logger,
+                $this->jwksCache,
+                refreshClaims: $this->jwksRefreshClaims,
+            );
+
+            // Pick the verification key by the token's kid header before validating.
             $publicKey = $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
 
             // PermissiveValidAt and the exp check below read one instant, so the
@@ -447,7 +463,7 @@ class JWTClientAuthenticationService
                 // 4. Audience must be the token endpoint
                 new PermittedFor($this->authTokenUrl),
                 // 5. JTI uniqueness check for replay prevention
-                new UniqueID($this->jwtRepository),
+                new UniqueID($this->jwtRepository, $this->clock, $this->logger),
             ];
 
             // AI Generated - Start
@@ -471,7 +487,7 @@ class JWTClientAuthenticationService
             }
 
             // Save JTI to prevent replay attacks
-            $this->saveJwtHistory($token, $clientId);
+            $this->saveJwtHistory($request, $token, $clientId);
 
             $this->logger->debug('JWT client assertion validated successfully', ['client_id' => $clientId]);
 
@@ -525,8 +541,6 @@ class JWTClientAuthenticationService
     /**
      * Perform additional SMART-specific validations
      *
-     * @param UnencryptedToken $token
-     * @param string $clientId
      * @throws OAuthServerException
      */
     private function performAdditionalValidations(UnencryptedToken $token, string $clientId): void
@@ -596,13 +610,11 @@ class JWTClientAuthenticationService
     }
 
     /**
-     * Save JWT information for replay prevention
+     * Record the assertion's jti so the client cannot use it again.
      *
-     * @param UnencryptedToken $token
-     * @param string $clientId
      * @throws OAuthServerException
      */
-    private function saveJwtHistory(UnencryptedToken $token, string $clientId): void
+    private function saveJwtHistory(ServerRequestInterface $request, UnencryptedToken $token, string $clientId): void
     {
         $expClaim = $token->claims()->get('exp');
         // PermissiveValidAt has already rejected any assertion without exp.
@@ -611,15 +623,23 @@ class JWTClientAuthenticationService
         }
         $exp = $expClaim->getTimestamp();
         $jti = $token->claims()->get('jti');
+        // UniqueID has already rejected a missing, empty or non-string jti.
+        if (!is_string($jti)) {
+            throw new \LogicException('Validated client assertion has no string jti claim');
+        }
 
         try {
-            $this->jwtRepository->saveJwtHistory($jti, $clientId, $exp);
+            $inserted = $this->jwtRepository->saveJwtHistory($jti, $clientId, $exp);
         } catch (SqlQueryException $exception) {
             $this->logger->error(
                 'Failed to save JWT history',
                 ['client_id' => $clientId, 'exception' => $exception->getMessage()]
             );
             throw OAuthServerException::serverError('Server error occurred while processing JWT');
+        }
+        // A concurrent request with the same jti recorded it first.
+        if (!$inserted) {
+            throw $this->constraintViolation($request, $token, $clientId, 'jti claim has already been used');
         }
 
         $this->logger->debug(
@@ -632,7 +652,6 @@ class JWTClientAuthenticationService
      * Validate client using either JWT assertion or traditional client secret
      * This is a convenience method for endpoints that support both authentication methods
      *
-     * @param ServerRequestInterface $request
      * @return ClientEntity The validated client
      * @throws OAuthServerException
      */

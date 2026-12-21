@@ -286,9 +286,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchObservationPerformedData($entry): void
     {
         // was also called from fetchPhysicalExamPerformedData()
@@ -381,9 +378,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchEncounterPerformed($entry): void
     {
         if ($this->is_qrda_import) {
@@ -485,9 +479,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchMedicalProblemData($entry): void
     {
         if (!empty($entry['act']['entryRelationship']['observation']['value']['code']) || !empty($entry['act']['entryRelationship']['observation']['value']['codeSystem'])) {
@@ -531,9 +522,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchAllergyIntoleranceObservation($entry)
     {
         $isNull = !empty($entry['act']['entryRelationship']['observation']['participant']['participantRole']['playingEntity']['code']['nullFlavor']);
@@ -594,9 +582,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchMedicationData($entry): void
     {
         // @todo provider not correct.
@@ -670,9 +655,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchImmunizationData($entry): void
     {
         if (
@@ -742,9 +724,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchProcedureActivityData($entry): void
     {
         if (
@@ -828,9 +807,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchProcedureDeviceData($entry): void
     {
         if (!empty($entry['procedure']['code']['code']) && (($entry['procedure']['negationInd'] ?? 'false') != 'true')) {
@@ -873,9 +849,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchProcedurePreformedActivity($entry): void
     {
         if (!empty($entry['act']['code']['code']) || (($entry['act']['negationInd'] ?? 'false') == 'true')) {
@@ -995,7 +968,7 @@ class CdaTemplateParse
             foreach ($component['section']['entry'] as $key => $value) {
                 if ($key % 3 != 0) {
                     // TODO add two additional templates for type if needed in future.
-                    //continue; //every third entry section has the procedure details
+                    // continue; //every third entry section has the procedure details
                 }
 
                 $this->fetchProcedureActivityData($value);
@@ -2018,7 +1991,7 @@ class CdaTemplateParse
             }
             $this->templateData['field_name_value_array']['care_plan'][$i]['description'] = $text ?: ($code['code_text'] ?? null);
             // TODO unsure why the author was used for plan date just be aware
-            //$this->templateData['field_name_value_array']['care_plan'][$i]['date'] = $entry['observation']['author']['time']['value'] ?? null;
+            // $this->templateData['field_name_value_array']['care_plan'][$i]['date'] = $entry['observation']['author']['time']['value'] ?? null;
             $this->templateData['field_name_value_array']['care_plan'][$i]['date'] = $entry['observation']['effectiveTime']['value'] ?? $entry['observation']['author']['time']['value'] ?? null;
 
             // check for a reason code if observation.
@@ -2047,7 +2020,7 @@ class CdaTemplateParse
                 $i += count($this->templateData['field_name_value_array']['care_plan']);
             }
 
-            //$plan_type = 'substance_medication_order';
+            // $plan_type = 'substance_medication_order';
             $code = $this->codeService->resolveCode(
                 $entry['substanceAdministration']['consumable']['manufacturedProduct']['manufacturedMaterial']['code']['code'] ?? '',
                 $entry['substanceAdministration']['consumable']['manufacturedProduct']['manufacturedMaterial']['code']['codeSystemName'] ?? ($entry['substanceAdministration']['consumable']['manufacturedProduct']['manufacturedMaterial']['code']['codeSystem'] ?? ''),

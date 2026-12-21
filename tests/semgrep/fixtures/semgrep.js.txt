@@ -1,0 +1,79 @@
+// Test cases for the JavaScript rules in /semgrep.yaml. semgrep.php.txt
+// explains the annotations and how to run them.
+
+// openemr-js-eval-dynamic
+
+// ruleid: openemr-js-eval-dynamic
+eval(response);
+// ruleid: openemr-js-eval-dynamic
+eval('var x = ' + data);
+// ruleid: openemr-js-eval-dynamic
+new Function(response)();
+// ruleid: openemr-js-eval-dynamic
+new Function('a', 'b', body);
+// ruleid: openemr-js-eval-dynamic
+Function(response)();
+// The parameter list is code too.
+// ruleid: openemr-js-eval-dynamic
+new Function(params, 'return a;');
+// ok: openemr-js-eval-dynamic
+eval("1 + 1");
+// ok: openemr-js-eval-dynamic
+eval('1 + 1');
+// ok: openemr-js-eval-dynamic
+new Function('a', 'return a + 1;');
+// ok: openemr-js-eval-dynamic
+new Function('return 1;');
+// ok: openemr-js-eval-dynamic
+new Function('a', 'b', 'return a + b;');
+// ok: openemr-js-eval-dynamic
+JSON.parse(response);
+
+// openemr-js-html-sink-dynamic
+
+// ruleid: openemr-js-html-sink-dynamic
+element.innerHTML = response;
+// ruleid: openemr-js-html-sink-dynamic
+element.innerHTML = '<b>' + name + '</b>';
+// ruleid: openemr-js-html-sink-dynamic
+element.innerHTML = `<b>${name}</b>`;
+// ruleid: openemr-js-html-sink-dynamic
+element.innerHTML += response;
+// ruleid: openemr-js-html-sink-dynamic
+element.innerHTML = `<b>` + name;
+// ruleid: openemr-js-html-sink-dynamic
+element.outerHTML = response;
+// ruleid: openemr-js-html-sink-dynamic
+element.insertAdjacentHTML('beforeend', response);
+// ruleid: openemr-js-html-sink-dynamic
+$('#result').html(response);
+// ruleid: openemr-js-html-sink-dynamic
+$('#result').html('<b>' + name + '</b>');
+// ok: openemr-js-html-sink-dynamic
+element.innerHTML = "<b>Loading</b>";
+// ok: openemr-js-html-sink-dynamic
+element.innerHTML = '';
+// ok: openemr-js-html-sink-dynamic
+element.innerHTML = ``;
+// ok: openemr-js-html-sink-dynamic
+element.innerHTML = `<b>Price: $5</b>`;
+// ok: openemr-js-html-sink-dynamic
+element.innerHTML += '<br>';
+const fixedMarkup = '<b>fixed</b>';
+// ok: openemr-js-html-sink-dynamic
+element.innerHTML = fixedMarkup;
+// ok: openemr-js-html-sink-dynamic
+element.innerHTML = '<b>' + 'fixed' + '</b>';
+// ok: openemr-js-html-sink-dynamic
+$('#result').html(fixedMarkup);
+// ok: openemr-js-html-sink-dynamic
+element.insertAdjacentHTML('beforeend', '<hr>');
+// ok: openemr-js-html-sink-dynamic
+$('#result').html('<i class="fa fa-spinner"></i>');
+// The getter reads markup and writes nothing.
+// ok: openemr-js-html-sink-dynamic
+const markup = $('#result').html();
+// ok: openemr-js-html-sink-dynamic
+element.textContent = response;
+// ok: openemr-js-html-sink-dynamic
+$('#result').text(response);

@@ -18,7 +18,7 @@ use OpenEMR\Services\Cda\VitalSignConversion;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VitalSignConversionTest extends TestCase
+final class VitalSignConversionTest extends TestCase
 {
     /**
      * @return array<string, array{mixed, string}>

@@ -16,6 +16,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\DatabaseConnectionFactory;
 use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Command\RootCliGuard;
@@ -166,12 +167,7 @@ class Installer implements InstallerInterface
         if ($input_text == '') {
             return false;
         }
-
-        if (preg_match('@[\\\\;()<>/\'"]@', $input_text)) {
-            return false;
-        }
-
-        return true;
+        return !Preg::isMatch('@[\\\\;()<>/\'"]@', $input_text);
     }
 
     /**
@@ -185,10 +181,7 @@ class Installer implements InstallerInterface
         if (empty($name)) {
             return false;
         }
-        if (preg_match('/[^A-Za-z0-9_-]/', $name)) {
-            return false;
-        }
-        return true;
+        return !Preg::isMatch('/[^A-Za-z0-9_-]/', $name);
     }
 
     /**
@@ -203,10 +196,7 @@ class Installer implements InstallerInterface
         if (empty($name)) {
             return false;
         }
-        if (preg_match('/[^A-Za-z0-9_-]/', $name)) {
-            return false;
-        }
-        return true;
+        return !Preg::isMatch('/[^A-Za-z0-9_-]/', $name);
     }
 
     /**
@@ -301,10 +291,10 @@ class Installer implements InstallerInterface
             }
 
             return true;
-        } else {
-            $this->error_message = 'unable to connect to database as root';
-            return false;
         }
+
+        $this->error_message = 'unable to connect to database as root';
+        return false;
     }
 
     /**
@@ -406,18 +396,18 @@ class Installer implements InstallerInterface
                 $returnSql = $this->execute_sql("SET PASSWORD FOR '{$escapedLogin}'@'{$escapedHost}' = PASSWORD('{$escapedPass}')");
             }
             return $returnSql;
-        } else {
-            // the mysql user does not yet exist, so create the user
-            if (getenv('FORCE_DATABASE_X509_CONNECT', true) == 1) {
-                // this use case is to allow enforcement of x509 database connection use in applicable docker and kubernetes auto installations
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE X509");
-            } elseif (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
-                // this use case is to allow enforcement of ssl database connection use in applicable docker and kubernetes auto installations
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE SSL");
-            } else {
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}'");
-            }
         }
+
+        // the mysql user does not yet exist, so create the user
+        if (getenv('FORCE_DATABASE_X509_CONNECT', true) == 1) {
+            // this use case is to allow enforcement of x509 database connection use in applicable docker and kubernetes auto installations
+            return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE X509");
+        } elseif (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
+            // this use case is to allow enforcement of ssl database connection use in applicable docker and kubernetes auto installations
+            return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE SSL");
+        }
+
+        return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}'");
     }
 
     /**
@@ -454,7 +444,6 @@ class Installer implements InstallerInterface
     {
         $sql_results = ''; // information string which is returned
         foreach ($this->dumpfiles as $filename => $title) {
-            $sql_results_temp = '';
             $sql_results_temp = $this->load_file($filename, $title);
             if ($sql_results_temp == false) {
                 return false;
@@ -631,16 +620,11 @@ class Installer implements InstallerInterface
 
     /**
      * Handle the additional users now that our gacl's have finished installing.
-     *
-     * @return bool
      */
     public function install_additional_users(): bool
     {
         // Add the official openemr users (services)
-        if ($this->load_file($this->additional_users, "Additional Official Users") == false) {
-            return false;
-        }
-        return true;
+        return $this->load_file($this->additional_users, 'Additional Official Users') !== false;
     }
 
     /**
@@ -687,8 +671,6 @@ class Installer implements InstallerInterface
 
     /**
      * Generates the initial user's 2FA QR Code
-     *
-     * @return Totp|false
      */
     public function get_initial_user_mfa_totp(): Totp|false
     {
@@ -751,7 +733,7 @@ class Installer implements InstallerInterface
 
 ';
 
-        $it_died = 0;   //fmg: variable keeps running track of any errors
+        $it_died = 0;   // fmg: variable keeps running track of any errors
 
         // writeToFile returns int|false — bytes written, or false. The
         // prior `writeToFile(...) or $it_died++` idiom only caught false
@@ -800,7 +782,7 @@ $config = ' . $configMarker . '; /////////////
         $writeFull($string) or $it_died++;
         $this->closeFile($fd) or $it_died++;
 
-        //it's rather irresponsible to not report errors when writing this file.
+        // it's rather irresponsible to not report errors when writing this file.
         if ($it_died != 0) {
             $this->error_message = "ERROR. Couldn't write $it_died lines to config file '$this->conffile'.\n";
             return false;
@@ -1052,6 +1034,8 @@ $config = ' . $configMarker . '; /////////////
         // xl('Lab Results (write,addonly optional)')
         $gacl->add_object('patients', 'Patient Report', 'pat_rep', 10, 0, 'ACO');
         // xl('Patient Report')
+        $gacl->add_object('patients', 'Patient Flags (write optional)', 'flags', 10, 0, 'ACO');
+        // xl('Patient Flags (write optional)')
 
 
         $gacl->add_object('groups', 'View/Add/Update groups', 'gadd', 10, 0, 'ACO');
@@ -1141,7 +1125,7 @@ $config = ' . $configMarker . '; /////////////
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
                 'lists' => ['default','state','country','language','ethrace'],
-                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
                 'sensitivities' => ['normal', 'high'],
                 'nationnotes' => ['nn_configure'],
                 'camos' => ['administer'],
@@ -1209,7 +1193,7 @@ $config = ' . $configMarker . '; /////////////
                 'admin' => ['drugs'],
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert',
-                    'disclosure', 'rx', 'amendment', 'lab'],
+                    'disclosure', 'rx', 'amendment', 'lab', 'flags'],
                 'sensitivities' => ['normal', 'high'],
                 'camos' => ['administer'],
                 'groups' => ['gcalendar','glog']
@@ -1275,7 +1259,7 @@ $config = ' . $configMarker . '; /////////////
                 'admin' => ['drugs'],
                 'camos' => ['administer'],
                 'encounters' => ['auth', 'coding', 'notes'],
-                'patients' => ['appt', 'med'],
+                'patients' => ['appt', 'med', 'flags'],
                 'groups' => ['gcalendar', 'glog']
             ],
             null,
@@ -1334,7 +1318,7 @@ $config = ' . $configMarker . '; /////////////
         // xl('Things that front office can read and partly modify')
         $gacl->add_acl(
             [
-                'patients' => ['appt', 'demo'],
+                'patients' => ['appt', 'demo', 'flags'],
                 'groups' => ['gcalendar']
             ],
             null,
@@ -1351,7 +1335,7 @@ $config = ' . $configMarker . '; /////////////
         // Set permissions for back office staff.
         $gacl->add_acl(
             [
-                'patients' => ['alert']
+                'patients' => ['alert', 'flags']
             ],
             null,
             [$back],
@@ -1417,7 +1401,7 @@ $config = ' . $configMarker . '; /////////////
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
                 'lists' => ['default','state','country','language','ethrace'],
-                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
                 'sensitivities' => ['normal', 'high'],
                 'nationnotes' => ['nn_configure'],
                 'camos' => ['administer'],
@@ -1633,11 +1617,7 @@ $config = ' . $configMarker . '; /////////////
         // admin row — manifesting as a flaky AclMain::aclCheckCore()
         // failure in Kubernetes CI.
         $this->logger->debug('Committing configuration file ($config = 1)');
-        if (! $this->write_configuration_file(configured: true)) {
-            return false;
-        }
-
-        return true;
+        return $this->write_configuration_file(configured: true);
     }
 
     /**
@@ -1695,14 +1675,14 @@ $config = ' . $configMarker . '; /////////////
             $results = $this->mysqliQuery($this->dbh, $sql);
             if ($results) {
                 return $results;
-            } else {
-                if ($showError) {
-                    $error_mes = $this->mysqliError($this->dbh);
-                    $this->error_message = "unable to execute SQL: '$sql' due to: " . $error_mes;
-                    $this->logger->error("ERROR IN OPENEMR INSTALL: Unable to execute SQL: {sql} due to: {error}", ['sql' => $sql, 'error' => $error_mes]);
-                }
-                return false;
             }
+
+            if ($showError) {
+                $error_mes = $this->mysqliError($this->dbh);
+                $this->error_message = "unable to execute SQL: '$sql' due to: " . $error_mes;
+                $this->logger->error("ERROR IN OPENEMR INSTALL: Unable to execute SQL: {sql} due to: {error}", ['sql' => $sql, 'error' => $error_mes]);
+            }
+            return false;
         // this exception only occurs if MYSQLI_REPORT_STRICT is enabled (see https://www.php.net/manual/en/mysqli.query.php)
         } catch (\mysqli_sql_exception $exception) {
             if ($showError) {
@@ -1768,8 +1748,6 @@ $config = ' . $configMarker . '; /////////////
     * be loaded into the database, including the correct translation
     * dumpfile.
     * The keys are the paths of the dumpfiles, and the values are the titles
-    *
-    * @return array
     */
     protected function initialize_dumpfile_list(): array
     {
@@ -1874,9 +1852,7 @@ $config = ' . $configMarker . '; /////////////
      */
     protected function get_backup_filename(): string
     {
-        $backup_file = stristr(PHP_OS, 'WIN') ? 'C:/windows/temp/setup_dump.sql' : '/tmp/setup_dump.sql';
-
-        return $backup_file;
+        return stristr(PHP_OS, 'WIN') ? 'C:/windows/temp/setup_dump.sql' : '/tmp/setup_dump.sql';
     }
 
     /**
@@ -1919,8 +1895,7 @@ $config = ' . $configMarker . '; /////////////
     public function listThemes(): array
     {
         $themes_img_dir = "public/images/stylesheets/";
-        $arr_themes_img = array_values(array_filter($this->scanDir($themes_img_dir), fn($item): bool => $item[0] !== '.'));
-        return $arr_themes_img;
+        return array_values(array_filter($this->scanDir($themes_img_dir), fn($item): bool => $item[0] !== '.'));
     }
 
     protected function extractFileName(string $theme_file_name = ''): array
@@ -1937,8 +1912,6 @@ $config = ' . $configMarker . '; /////////////
      *
      * Generates radio button interface with theme preview images
      * for the installation theme selection step.
-     *
-     * @return void
      */
     public function displayThemesDivs(): void
     {
@@ -1958,9 +1931,9 @@ $config = ' . $configMarker . '; /////////////
                                             <label for='my_radio_button_id" . attr($id) . "'><img height='160px' src='" . attr($theme_file_path) . "' width='100%'></label>
                                             <p class='m-0'>" . text($theme_title) . "</p><input id='my_radio_button_id" . attr($id) . "' name='stylesheet' type='radio' value='" . attr($theme_value) . "'>
                                         </div>";
-            $theme_img_number = $i % 6; //to ensure that last file in array will always generate 5 and will end the row
+            $theme_img_number = $i % 6; // to ensure that last file in array will always generate 5 and will end the row
             switch ($theme_img_number) {
-                case 0: //start row
+                case 0: // start row
                     echo $div_start . "\r\n";
                     echo $img_div . "\r\n";
                     break;
@@ -1972,7 +1945,7 @@ $config = ' . $configMarker . '; /////////////
                     echo $img_div . "\r\n";
                     break;
 
-                case 5://end row
+                case 5:// end row
                     echo $img_div . "\r\n";
                     echo $div_end . "\r\n";
                     echo "<br />" . "\r\n";
@@ -1991,8 +1964,6 @@ $config = ' . $configMarker . '; /////////////
      * Display the currently selected theme information.
      *
      * Shows theme preview and details for the currently active theme.
-     *
-     * @return void
      */
     public function displaySelectedThemeDiv(): void
     {
@@ -2023,8 +1994,6 @@ DSTD;
      *
      * Shows preview of the theme that will be applied after installation.
      * For cloned sites, defaults to current theme if no new theme selected.
-     *
-     * @return void
      */
     public function displayNewThemeDiv(): void
     {
@@ -2058,8 +2027,6 @@ DSTD;
      *
      * Generates HTML and JavaScript for a modal popup that shows
      * installation help documentation in an iframe.
-     *
-     * @return void
      */
     public function setupHelpModal(): void
     {
@@ -2109,7 +2076,6 @@ SETHLP;
      * @codeCoverageIgnore
      *
      * @param resource $stream
-     * @return bool
      */
     protected function atEndOfFile($stream): bool
     {
@@ -2122,7 +2088,6 @@ SETHLP;
      * @codeCoverageIgnore
      *
      * @param resource $stream
-     * @return bool
      */
     protected function closeFile($stream): bool
     {
@@ -2136,7 +2101,6 @@ SETHLP;
      *
      * @param string $secret The TOTP secret
      * @param string $user The username
-     * @return Totp
      */
     protected function createTotpInstance(string $secret, string $user): Totp
     {
@@ -2147,8 +2111,6 @@ SETHLP;
      * Check if OpenEMR CryptoGen class exists.
      *
      * @codeCoverageIgnore
-     *
-     * @return bool
      */
     protected function cryptoGenClassExists(): bool
     {
@@ -2159,8 +2121,6 @@ SETHLP;
      * Wrapper for die() to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @return never
      */
     protected function die(string $message): never
     {
@@ -2172,8 +2132,6 @@ SETHLP;
      * Close the mysqli connection.
      *
      * @codeCoverageIgnore
-     *
-     * @return true
      */
     public function disconnect(): true
     {
@@ -2212,9 +2170,6 @@ SETHLP;
      * Wrapper for file_exists to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param string $fileName
-     * @return bool
      */
     protected function fileExists(string $fileName): bool
     {
@@ -2227,7 +2182,6 @@ SETHLP;
      * @codeCoverageIgnore
      *
      * @param resource $stream
-     * @return string|false
      */
     protected function getLine($stream): string|false
     {
@@ -2238,10 +2192,6 @@ SETHLP;
      * Wrapper for glob to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param string $pattern
-     * @param int $flags
-     * @return array|false
      */
     protected function globPattern(string $pattern, int $flags = 0): array|false
     {
@@ -2252,9 +2202,6 @@ SETHLP;
      * Wrapper for mysqli_errno to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli $mysql
-     * @return int
      */
     protected function mysqliErrno(mysqli $mysql): int
     {
@@ -2265,9 +2212,6 @@ SETHLP;
      * Wrapper for mysqli_error to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli $mysql
-     * @return string
      */
     protected function mysqliError(mysqli $mysql): string
     {
@@ -2278,10 +2222,6 @@ SETHLP;
      * Wrapper for mysqli_fetch_array to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli_result $result
-     * @param int $mode
-     * @return array|null|false
      */
     protected function mysqliFetchArray(mysqli_result $result, int $mode = MYSQLI_BOTH): array|null|false
     {
@@ -2292,9 +2232,6 @@ SETHLP;
      * Wrapper for mysqli_connect to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli_result $result
-     * @return int
      */
     protected function mysqliNumRows(mysqli_result $result): int
     {
@@ -2305,10 +2242,6 @@ SETHLP;
      * Wrapper for mysqli_query to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli $mysql
-     * @param string $query
-     * @return mysqli_result|bool
      */
     protected function mysqliQuery(mysqli $mysql, string $query): mysqli_result|bool
     {
@@ -2319,10 +2252,6 @@ SETHLP;
      * Wrapper for mysqli_connect to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli $mysql
-     * @param string $dbname
-     * @return bool
      */
     protected function mysqliSelectDb(mysqli $mysql, string $dbname): bool
     {
@@ -2346,8 +2275,6 @@ SETHLP;
      *
      * @codeCoverageIgnore
      *
-     * @param string $filename
-     * @param string $mode
      * @return resource|false
      */
     protected function openFile(string $filename, string $mode)
@@ -2360,7 +2287,6 @@ SETHLP;
      *
      * @codeCoverageIgnore
      *
-     * @param string $directory
      * @return array|false
      */
     protected function scanDir(string $directory)
@@ -2372,8 +2298,6 @@ SETHLP;
      * Check if Totp class exists.
      *
      * @codeCoverageIgnore
-     *
-     * @return bool
      */
     protected function totpClassExists(): bool
     {
@@ -2384,11 +2308,6 @@ SETHLP;
      * Wrapper for touch to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param string $filename
-     * @param ?int $mtime
-     * @param ?int $atime
-     * @return bool
      */
     protected function touchFile(string $filename, ?int $mtime = null, ?int $atime = null): bool
     {
@@ -2399,9 +2318,6 @@ SETHLP;
      * Wrapper for unlink to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param string $filename
-     * @return bool
      */
     protected function unlinkFile(string $filename): bool
     {
@@ -2414,9 +2330,6 @@ SETHLP;
      * @codeCoverageIgnore
      *
      * @param resource $stream
-     * @param string $data
-     * @param ?int $length
-     * @return int|false
      */
     protected function writeToFile($stream, string $data, ?int $length = null): int|false
     {

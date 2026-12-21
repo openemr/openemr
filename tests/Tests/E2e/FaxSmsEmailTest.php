@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-class FaxSmsEmailTest extends TestCase
+final class FaxSmsEmailTest extends TestCase
 {
     use EmailTestingTrait;
 

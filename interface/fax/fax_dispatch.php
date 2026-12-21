@@ -92,7 +92,7 @@ $runProcess = static function (array $command, ?string $cwd = null): Process {
 };
 
 // Format a failed Process as "exitcode: output" for error messages.
-$processError = (static fn(Process $process): string => (string) $process->getExitCode() . ': ' . trim($process->getOutput() . ' ' . $process->getErrorOutput()));
+$processError = (static fn(Process $process): string => $process->getExitCode() . ': ' . trim($process->getOutput() . ' ' . $process->getErrorOutput()));
 
 // This merges the tiff files for the selected pages into one tiff file.
 // $images holds the form_images checkboxes to the right of the images.

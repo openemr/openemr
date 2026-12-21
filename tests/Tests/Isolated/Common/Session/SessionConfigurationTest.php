@@ -15,7 +15,7 @@ namespace OpenEMR\Tests\Isolated\Common\Session;
 use OpenEMR\Common\Session\SessionConfiguration;
 use PHPUnit\Framework\TestCase;
 
-class SessionConfigurationTest extends TestCase
+final class SessionConfigurationTest extends TestCase
 {
     public function testToSessionStartOptionsReturnsValidPhpSessionKeys(): void
     {

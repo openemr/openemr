@@ -72,9 +72,6 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
         $this->service = $service;
     }
 
-    /**
-     * @param $code
-     */
     public function supportsCode($code): bool
     {
         return true;
@@ -180,7 +177,6 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
      * `questionnaire_repository`.`questionnaire`, so the parsed record carries the whole
      * resource rather than a column-per-element breakdown.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

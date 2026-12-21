@@ -46,6 +46,7 @@ class SetupTable
 
     /**
      * This function will return an array of all the HTML forms, which will be displayed in the configuration screen.
+     *
      * @return array{mixed, non-falsy-string}[]
      */
     public function getFormsList(): array
@@ -65,6 +66,7 @@ class SetupTable
 
     /**
      * This function will return an array of all the LBF forms and its elements, which will be displayed in the configuration screen.
+     *
      * @return array<int, non-empty-array<(0 | 1 | 2), mixed>>
      */
     public function getLbfList(): array
@@ -93,6 +95,7 @@ class SetupTable
 
     /**
      * This function will return an array of all the tables and its fields in EMR, which will be displayed in the configuration screen.
+     *
      * @return array<int, non-empty-array<(0 | 1 | 2), mixed>>
      */
     public function getTableList(): array
@@ -122,6 +125,7 @@ class SetupTable
 
     /**
      * This function will return an array of document categories, which will be displayed in the configuration screen.
+     *
      * @return array{mixed, non-falsy-string}[]
      */
     public function getDocuments(): array
@@ -139,6 +143,7 @@ class SetupTable
 
     /**
      * Function to fetch the mapped CCDA components and forms
+     *
      * @return non-empty-array<non-empty-array<int<0, max>, non-empty-array<('ccda_field' | 'class' | 'form_dir' | 'form_table' | 'form_type' | 'name'), mixed>>>[]
      */
     public function getMappedFields($id): array

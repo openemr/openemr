@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirPractitionerRestControllerTest extends TestCase
+final class FhirPractitionerRestControllerTest extends TestCase
 {
     use JsonResponseHandlerTrait;
     use FhirResponseAssertionTrait;
@@ -36,7 +36,7 @@ class FhirPractitionerRestControllerTest extends TestCase
     protected function setUp(): void
     {
         $this->fhirPractitionerController = new FhirPractitionerRestController();
-        $this->fhirPractitionerController->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirPractitionerController->setLogger($this->createMock(LoggerInterface::class));
         $this->fixtureManager = new PractitionerFixtureManager();
 
         $this->fhirFixture = (array) $this->fixtureManager->getSingleFhirPractitionerFixture();

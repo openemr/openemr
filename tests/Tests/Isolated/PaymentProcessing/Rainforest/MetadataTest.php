@@ -21,7 +21,7 @@ use OpenEMR\PaymentProcessing\Rainforest\Metadata;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
 
-class MetadataTest extends TestCase
+final class MetadataTest extends TestCase
 {
     private function makeEncounterData(): EncounterData
     {

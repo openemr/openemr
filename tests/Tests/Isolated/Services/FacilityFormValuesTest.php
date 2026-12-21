@@ -21,7 +21,7 @@ if (!defined('OPENEMR_STATIC_ANALYSIS')) {
 use OpenEMR\Services\FacilityService;
 use PHPUnit\Framework\TestCase;
 
-class FacilityFormValuesTest extends TestCase
+final class FacilityFormValuesTest extends TestCase
 {
     public function testEveryColumnIsReturnedAndAMissingFieldIsEmpty(): void
     {

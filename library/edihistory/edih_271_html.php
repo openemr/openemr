@@ -1,26 +1,12 @@
 <?php
 
-/*
+/**
  * edih_271_html.php
  *
- * Copyright 2016 Kevin McCormick <kevin@kt61p>
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
- * MA 02110-1301, USA.
- *
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Kevin McCormick <kevin@kt61p>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 //
@@ -38,15 +24,13 @@
  *
  * @param mixed $obj271 edih_x12_file type 271
  * @param string $bht03 bht03 or clm01 reference for transaction
- * @return string
  */
 function edih_271_transaction_html($obj271, $bht03): string
 {
     //
     $trans = $obj271->edih_x12_transaction($bht03);
     if (empty($trans) || !count($trans)) {
-        $str_html = "<p>Did not find transaction " . text($bht03) . " in " . text($obj271->edih_filename()) . "</p>";
-        return $str_html;
+        return "<p>Did not find transaction " . text($bht03) . " in " . text($obj271->edih_filename()) . "</p>";
     }
 
     $de = $obj271->edih_delimiters()['e'];
@@ -192,7 +176,7 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $idtype = (isset($sar[3]) &&  $sar[3]) ? $cd271->get_271_code('PER03', $sar[3]) : "";
                 $per04 = (isset($sar[4]) &&  $sar[2]) ? $sar[4] : '';
                 if ($loopid == '2100A') {
-                    $src_html .= "<tr><td colspan=3>$per02</td><td title='" . attr($idtype) . "'>$per04</td></tr>" . PHP_EOL;
+                    $src_html .= "<tr><td colspan=3>" . text($per02) . "</td><td title='" . attr($idtype) . "'>" . text($per04) . "</td></tr>" . PHP_EOL;
                 } elseif ($loopid == '2120C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td title='" . attr($idtype) . "'>" . text($per04) . "</td><td colspan=2>" . text($per02) . "</td></tr>" . PHP_EOL;
                 } elseif ($loopid == '2120D') {
@@ -583,9 +567,9 @@ function edih_271_html($filename, $bht03 = ''): string
                     $html_str .= "<p>edih_271_html: file parse error, envelope error</p>" . PHP_EOL;
                     $html_str .= text($obj271->edih_message());
                     return $html_str;
-                } else {
-                    $html_str .= "<div id='accordion'>" . PHP_EOL;
                 }
+
+                $html_str .= "<div id='accordion'>" . PHP_EOL;
 
                 foreach ($env_ar['ST'] as $st) {
                     foreach ($env_ar['GS'] as $gs) {

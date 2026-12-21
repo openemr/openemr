@@ -20,7 +20,7 @@ namespace OpenEMR\Tests\Isolated\Services\Search;
 use OpenEMR\Services\Search\ReferenceSearchValue;
 use PHPUnit\Framework\TestCase;
 
-class ReferenceSearchValueTest extends TestCase
+final class ReferenceSearchValueTest extends TestCase
 {
     // =========================================================================
     // Constructor

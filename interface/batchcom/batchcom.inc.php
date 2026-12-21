@@ -14,7 +14,7 @@
 
 use OpenEMR\BC\Utilities;
 
-//validation functions
+// validation functions
 function check_date_format($date): bool
 {
     if (Utilities::isDateEmpty($date)) {
@@ -91,7 +91,7 @@ function generate_csv($sql_result): void
         $file .= $line;
     }
 
-    //download
+    // download
     $today = date('Y-m-d:H:i:s');
     $filename = "CSVdata-" . $today . ".csv";
     header('Pragma: private');

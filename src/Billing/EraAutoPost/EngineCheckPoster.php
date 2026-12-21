@@ -18,7 +18,6 @@ use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Billing\EraPosting\ClaimPosting;
 use OpenEMR\Billing\EraPosting\PostingLock;
 use OpenEMR\Billing\EraReversal;
-use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\PaymentProcessing\Recorder;
 
@@ -35,42 +34,7 @@ final readonly class EngineCheckPoster implements CheckPoster
 
     public function payerFor(RemittanceCheck $check): string
     {
-        $votes = [];
-        foreach ($check->claims as $claim) {
-            // A reversal's status does not say which level it was paid at.
-            if ($claim->claimStatusCode === '22') {
-                continue;
-            }
-            $key = [
-                'our_claim_id' => $claim->ourClaimId,
-                'patient_lname' => $claim->patientLastName,
-                'patient_fname' => $claim->patientFirstName,
-            ];
-            [$pid, $encounter] = SLEOB::slInvoiceNumber($key);
-            if (!is_numeric($pid) || (int) $pid <= 0 || !is_numeric($encounter) || (int) $encounter <= 0) {
-                continue;
-            }
-            $serviceDate = ClaimPosting::parseDate($claim->serviceDate);
-            if ($serviceDate === '') {
-                $encounterDate = QueryUtils::fetchSingleValue(
-                    'SELECT `date` FROM `form_encounter` WHERE `pid` = ? AND `encounter` = ?',
-                    'date',
-                    [(int) $pid, (int) $encounter]
-                );
-                $serviceDate = is_string($encounterDate) ? substr($encounterDate, 0, 10) : '';
-            }
-            $payer = SLEOB::arGetPayerID((int) $pid, $serviceDate, ClaimPosting::levelFor($claim->claimStatusCode));
-            if (is_numeric($payer) && (int) $payer > 0) {
-                $votes[(int) $payer] = ($votes[(int) $payer] ?? 0) + 1;
-            }
-        }
-        if ($votes === []) {
-            return '';
-        }
-        // Most claims first; among equals the lowest id, so a second look gives the same answer.
-        ksort($votes);
-        arsort($votes);
-        return (string) array_key_first($votes);
+        return CheckPayerVote::payerFor($check->claims);
     }
 
     public function postedForAnotherPayer(RemittanceCheck $check, string $payerId): bool

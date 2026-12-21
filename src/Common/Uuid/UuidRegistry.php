@@ -60,6 +60,8 @@ class UuidRegistry
         'openemr_postcalendar_events' => ['table_name' => 'openemr_postcalendar_events', 'table_id' => 'pc_eid'],
         'patient_care_experience_preferences' => ['table_name' => 'patient_care_experience_preferences'],
         'patient_data' => ['table_name' => 'patient_data'],
+        'patient_flag' => ['table_name' => 'patient_flag'],
+        'patient_flag_definition' => ['table_name' => 'patient_flag_definition'],
         'patient_history' => ['table_name' => 'patient_history'],
         'patient_treatment_intervention_preferences' => ['table_name' => 'patient_treatment_intervention_preferences'],
         'person' => ['table_name' => 'person'],
@@ -160,14 +162,15 @@ class UuidRegistry
         // return it
         if (!empty($logEntryComment)) {
             return $logEntryComment;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
      * Creates registry entries for missing uuids in uuid_mapping that are not in uuid_registry.  Returns the count of
      * the records that were created.
+     *
      * @return int
      */
     private static function createMissingMappedUuids()
@@ -184,6 +187,7 @@ class UuidRegistry
 
     /**
      * Returns the uuid registry record for a given uuid.
+     *
      * @param string|binary $uuid The uuid to search
      * @param bool $is_binary Whether the passed in uuid is a string or binary
      */
@@ -200,6 +204,7 @@ class UuidRegistry
 
     /**
      * Given a table name it returns the UuidRegistry object for that table name
+     *
      * @param string $table_name The name of the table that has a uuid column
      */
     public static function getRegistryForTable($table_name): UuidRegistry
@@ -214,6 +219,7 @@ class UuidRegistry
     /**
      * Given the name of a table that is supported in the uuid registry, return its uuid registry definition.  If there
      * is no definition an empty array is returned
+     *
      * @param $table_name string The name of the table
      * @return array The definition definition or empty array
      */
@@ -224,6 +230,7 @@ class UuidRegistry
 
     /**
      * Given an array of table names populate all of the missing uuids for that array of uuid tables.
+     *
      * @param $table_names string array of table names found in the UuidRegistry::UUID_TABLE_DEFINITIONS table constant.
      */
     public static function createMissingUuidsForTables(array $table_names)
@@ -285,7 +292,7 @@ class UuidRegistry
 
 
     // Helper function for above populateAllMissingUuids function
-    private static function appendPopulateLog($table, $count, &$logEntry)
+    private static function appendPopulateLog(string $table, $count, &$logEntry): void
     {
         if ($count > 0) {
             $logEntry .= 'added ' . $count . ' uuids to ' . $table . ', ';
@@ -329,6 +336,7 @@ class UuidRegistry
 
     /**
      * Converts a UUID byte value to a string representation
+     *
      * @return string the UUID string value
      */
     public static function uuidToString($uuidBytes): string
@@ -338,6 +346,7 @@ class UuidRegistry
 
     /**
      * Converts a UUID string to a bytes representation
+     *
      * @return string the UUID bytes value
      */
     public static function uuidToBytes($uuidString): string
@@ -379,6 +388,7 @@ class UuidRegistry
 
     /**
      * Check if UUID String is Valid
+     *
      * @return bool
      */
     public static function isValidStringUUID($uuidString)
@@ -397,6 +407,7 @@ class UuidRegistry
     /**
      * Returns a batch of generated uuids that do NOT exist in the system.  The number of records generated is determined
      * by the limit.
+     *
      * @param int $limit
      * @return array
      */
@@ -560,7 +571,6 @@ class UuidRegistry
 
     /**
      * Given a batch of UUIDs it inserts them into the uuid registry.
-     * @param $batchUuids
      */
     public function insertUuidsIntoRegistry($batchUuids)
     {
@@ -608,6 +618,7 @@ class UuidRegistry
 
     /**
      * Returns an array of generated unique universal identifiers up to the passed in limit.
+     *
      * @param int $limit
      */
     private function getUUIDBatch($limit = 10): array

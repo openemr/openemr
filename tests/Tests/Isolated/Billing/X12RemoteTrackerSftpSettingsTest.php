@@ -19,7 +19,7 @@ use OpenEMR\Billing\BillingProcessor\X12RemoteTracker;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class X12RemoteTrackerSftpSettingsTest extends TestCase
+final class X12RemoteTrackerSftpSettingsTest extends TestCase
 {
     protected function setUp(): void
     {

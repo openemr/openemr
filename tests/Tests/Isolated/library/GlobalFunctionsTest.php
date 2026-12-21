@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 
 #[Small]
-class GlobalFunctionsTest extends TestCase
+final class GlobalFunctionsTest extends TestCase
 {
     /**
      * Globals this test changed, with whether each was set and its prior value.
@@ -135,6 +135,11 @@ class GlobalFunctionsTest extends TestCase
         $this->setGlobal('phone_country_code', $phoneCountryCode);
 
         self::assertSame($expected, fixDate($input));
+    }
+
+    public function testUcnameCapitalizesTheName(): void
+    {
+        self::assertSame('Muñoz-Smith', ucname('MUÑOZ-SMITH'));
     }
 
     private function setGlobal(string $key, string $value): void

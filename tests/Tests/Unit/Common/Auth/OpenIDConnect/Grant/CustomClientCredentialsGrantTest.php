@@ -2,6 +2,7 @@
 
 /**
  * CustomClientCredentialsGrantTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -10,6 +11,8 @@
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Tests\Unit\Common\Auth\OpenIDConnect\Grant;
 
@@ -44,7 +47,7 @@ use Ramsey\Uuid\Uuid;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class CustomClientCredentialsGrantTest extends TestCase
+final class CustomClientCredentialsGrantTest extends TestCase
 {
     const OAUTH_INVALID_CLIENT_MESSAGE = 'Client authentication failed';
     const TEST_CLIENT_ID = 'gCz3kd1r322a8yffyNgVj-nglCBRU4yVwRsXq9ScEvo';
@@ -54,6 +57,7 @@ class CustomClientCredentialsGrantTest extends TestCase
     /**
      * Tests that we can get a valid response for the client credentials grant using the json web key set inside the
      * client entity (when they choose not to use a jwks_uri)
+     *
      * @throws \Exception
      */
     public function testValidResponseForClientWithRegisteredJwks(): void
@@ -95,6 +99,7 @@ class CustomClientCredentialsGrantTest extends TestCase
     /**
      * Test that we can get a valid response for a Client Credentials Grant when using a URI for the json web key set
      * to be retrieved from.
+     *
      * @throws \Exception
      */
     public function testValidResponseForClientWithJwksUri(): void
@@ -165,6 +170,7 @@ class CustomClientCredentialsGrantTest extends TestCase
     /**
      * Test that we can get a valid response for a Client Credentials Grant when using a URI for the json web key set
      * to be retrieved from.
+     *
      * @throws \Exception
      */
     public function testInvalidResponseForClientWithJwksUri(): void
@@ -195,6 +201,7 @@ class CustomClientCredentialsGrantTest extends TestCase
 
     /**
      * Tests and makes sure the lobocci library for creating a Jwt works which is what we need in our other tests.
+     *
      * @throws \Exception
      */
     public function testCreateJwtForKeys(): void
@@ -242,7 +249,9 @@ class CustomClientCredentialsGrantTest extends TestCase
 
     public function getMockJwtRepository(): JWTRepository&MockObject
     {
-        return $this->createMock(JWTRepository::class);
+        $repo = $this->createMock(JWTRepository::class);
+        $repo->method('saveJwtHistory')->willReturn(true);
+        return $repo;
     }
 
     private function createJwtAuthService(
@@ -259,7 +268,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         );
     }
 
-    private function getMockServerRequestForJWT($jwt): \PHPUnit\Framework\MockObject\MockObject
+    private function getMockServerRequestForJWT(string $jwt): \PHPUnit\Framework\MockObject\MockObject
     {
         $request = $this->createMock(ServerRequestInterface::class);
         $request->method('getParsedBody')

@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\ForbiddenSessionAllowWriteRule;
-use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -35,7 +34,7 @@ final class ForbiddenSessionAllowWriteRuleTest extends RuleTestCase
      * so the default instance under test carries no exemptions. Individual
      * tests opt one in via $exemptPathFragments.
      */
-    protected function getRule(): Rule
+    protected function getRule(): ForbiddenSessionAllowWriteRule
     {
         return new ForbiddenSessionAllowWriteRule($this->exemptPathFragments);
     }
@@ -48,7 +47,7 @@ final class ForbiddenSessionAllowWriteRuleTest extends RuleTestCase
                 [self::EXPECTED_MESSAGE, 19, self::EXPECTED_TIP],
                 [self::EXPECTED_MESSAGE, 25, self::EXPECTED_TIP],
                 [self::EXPECTED_MESSAGE, 31, self::EXPECTED_TIP],
-                [self::EXPECTED_MESSAGE, 53, self::EXPECTED_TIP],
+                [self::EXPECTED_MESSAGE, 63, self::EXPECTED_TIP],
             ],
         );
     }
