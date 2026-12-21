@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Isolated\Task;
 
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Events\Task\TaskChangedEvent;
+use OpenEMR\Services\Background\BackgroundServiceDeferredException;
 use OpenEMR\Task\TaskAutomation;
 use OpenEMR\Task\TaskEscalation;
 use OpenEMR\Task\TaskList;
@@ -98,7 +99,8 @@ final class TaskSweepTest extends TestCase
 
     /**
      * A run holds the settings lock from before it reads anything until it ends, so a change to the
-     * settings lands before it or after it; while a change is being saved, the run is skipped.
+     * settings lands before it or after it; while a change is being saved, the run is deferred, for
+     * the background runner to report so.
      */
     #[Test]
     public function aRunHoldsTheSettingsLockAndIsSkippedWhileAChangeIsSaved(): void
@@ -114,8 +116,12 @@ final class TaskSweepTest extends TestCase
         self::assertSame(['acquire:0', 'release'], $this->settingsLock->calls, 'taken without waiting, and let go');
 
         $this->settingsLock->heldElsewhere = true;
-        self::assertSame(['escalated' => 0, 'repeated' => 0, 'opened' => 0, 'closed' => 0, 'raised' => 0], $this->sweep->run());
-        self::assertSame(['acquire:0', 'release', 'acquire:0'], $this->settingsLock->calls, 'skipped, reading nothing');
+        try {
+            $this->sweep->run();
+            self::fail('a run while the settings are being changed is deferred');
+        } catch (BackgroundServiceDeferredException) {
+            self::assertSame(['acquire:0', 'release', 'acquire:0'], $this->settingsLock->calls, 'deferred, reading nothing');
+        }
     }
 
     /** A run that fails partway still lets the lock go, so the settings can be changed. */

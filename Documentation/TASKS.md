@@ -147,8 +147,9 @@ meantime wins.
 A run reads the task settings once and keeps them still until it ends: saving a queue's setup or an
 automatic-task source on the *Task queues* page, or the *Task Queues* list in **Administration >
 Lists**, waits for a run in progress (up to 15 seconds). If the run is still going, nothing is saved
-and the page says to try again in a minute. While a save is in progress, the run is skipped and the
-next one, five minutes on, does the work.
+and the page says to try again in a minute. While a save is in progress, the run is deferred: the
+background services report it as `deferred`, not `executed`, and the next run, five minutes on, does
+the work.
 
 ## Daily use
 

@@ -25,6 +25,7 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\FailOpenEventDispatch;
 use OpenEMR\Events\Task\TaskChangedEvent;
+use OpenEMR\Services\Background\BackgroundServiceDeferredException;
 use OpenEMR\Services\TaskService;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -73,15 +74,16 @@ final readonly class TaskSweep
      * The run holds the settings lock throughout and reads the settings only once it has it, so
      * an administrator's change (a source turned on or off, a queue's escalation, a queue retired
      * in Lists) lands wholly before a run or wholly after it, never partway through. While a change
-     * is being saved the run is skipped; the next one, five minutes on, does the work.
+     * is being saved the run is deferred, so the background runner reports it as deferred rather
+     * than executed; the next one, five minutes on, does the work.
      *
      * @return array{escalated: int, repeated: int, opened: int, closed: int, raised: int}
+     * @throws BackgroundServiceDeferredException while the task settings are being changed
      */
     public function run(): array
     {
         if (!$this->settingsLock->acquire(0)) {
-            $this->logger->info('Task sweep: the task settings are being changed; this run is skipped');
-            return ['escalated' => 0, 'repeated' => 0, 'opened' => 0, 'closed' => 0, 'raised' => 0];
+            throw new BackgroundServiceDeferredException('The task settings are being changed');
         }
         try {
             return [
