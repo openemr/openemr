@@ -29,9 +29,23 @@ class FollowupIntervalInsertTest extends TestCase
 {
     private const TITLE = 'FollowupIntervalInsertTest';
 
+    /** Every week from Monday 2026-12-14 until 2027-03-01, as the dialog saves a repeat. */
+    private const WEEKLY = [
+        'form_repeat' => '1',
+        'recurrspec' => [
+            'event_repeat_freq' => '1',
+            'event_repeat_freq_type' => '1',
+            'event_repeat_on_num' => '1',
+            'event_repeat_on_day' => '0',
+            'event_repeat_on_freq' => '0',
+            'exdate' => '',
+        ],
+        'form_enddate' => '2027-03-01',
+    ];
+
     public static function setUpBeforeClass(): void
     {
-        require_once OEGlobalsBag::getInstance()->getSrcDir() . '/encounter_events.inc.php';
+        require_once OEGlobalsBag::getInstance()->getSrcDir() . '/appointments.inc.php';
     }
 
     protected function tearDown(): void
@@ -206,7 +220,7 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testAPaymentCheckInOfARepeatingAppointmentKeepsItsCommentAndInterval(): void
     {
-        $series = self::insert(['followup_interval' => '4 wks', 'form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
+        $series = self::insert(['followup_interval' => '4 wks', 'form_comments' => 'Bring the list', ...self::WEEKLY]);
 
         update_event($series, new \DateTimeImmutable('2026-12-21'));
 
@@ -222,7 +236,7 @@ class FollowupIntervalInsertTest extends TestCase
     public function testAPaymentCheckInOfARestrictedAppointmentKeepsItsTextRestricted(): void
     {
         foreach ([0, 2] as $sharing) {
-            $series = self::insert(['followup_interval' => '4 wks', 'form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
+            $series = self::insert(['followup_interval' => '4 wks', 'form_comments' => 'Bring the list', ...self::WEEKLY]);
             QueryUtils::sqlStatementThrowException(
                 "UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = '7' WHERE pc_eid = ?",
                 [$sharing, $series]
@@ -276,7 +290,7 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testAPaymentCheckInForAnotherPatientDoesNotSplitTheSeries(): void
     {
-        $series = self::insert(['followup_interval' => '4 wks', 'recurrspec' => ['exdate' => '']]);
+        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY]);
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$series]);
 
         // The series was given to another patient after the one checking in chose it.
@@ -291,7 +305,7 @@ class FollowupIntervalInsertTest extends TestCase
     public function testAPaymentCheckInOfADayNoLongerInTheSeriesAddsNoAppointment(): void
     {
         // Already checked in (excluded) on the 21st, and ended on the 28th by a Future save.
-        $series = self::insert(['followup_interval' => '4 wks', 'recurrspec' => ['exdate' => '20261221'], 'form_enddate' => '2026-12-28']);
+        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY, 'recurrspec' => ['exdate' => '20261221'] + self::WEEKLY['recurrspec'], 'form_enddate' => '2026-12-28']);
         $checkedIns = 'SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?';
 
         update_event($series, new \DateTimeImmutable('2026-12-21'));
@@ -304,9 +318,22 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertCount(1, QueryUtils::fetchRecords($checkedIns, [self::TITLE, $series]));
     }
 
+    public function testAPaymentCheckInOfADayItsRepeatPatternNoLongerHasAddsNoAppointment(): void
+    {
+        // Saved as every other week after the 21st was chosen: still within its dates, not one of its days.
+        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY, 'recurrspec' => ['event_repeat_freq' => '2'] + self::WEEKLY['recurrspec']]);
+        $checkedIns = 'SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?';
+
+        update_event($series, new \DateTimeImmutable('2026-12-21'));
+        $this->assertCount(0, QueryUtils::fetchRecords($checkedIns, [self::TITLE, $series]));
+
+        update_event($series, new \DateTimeImmutable('2026-12-28'));
+        $this->assertCount(1, QueryUtils::fetchRecords($checkedIns, [self::TITLE, $series]));
+    }
+
     public function testAPaymentCheckInLeavesASeriesSavedMeanwhileAlone(): void
     {
-        $series = self::insert(['followup_interval' => '4 wks', 'recurrspec' => ['exdate' => '']]);
+        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY]);
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$series]);
         $read = QueryUtils::querySingleRow('SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?', [$series]);
         self::assertIsArray($read);

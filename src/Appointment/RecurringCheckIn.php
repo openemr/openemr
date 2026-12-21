@@ -26,7 +26,7 @@ final class RecurringCheckIn
 {
     /**
      * Writes the series' new repeat settings (with the day excluded) if the series is still as
-     * read: the same patient and repeat settings, and the same values the checked-in appointment
+     * read: the same patient, repeat type and repeat settings, and the same values the checked-in appointment
      * copies from it (provider, category, title, times, facilities, provider group, sharing,
      * author, comment and follow-up) and the dates the day must fall within (see hasDay()), byte for byte. False when the series changed or is gone, and the caller adds no
      * checked-in appointment.
@@ -44,6 +44,7 @@ final class RecurringCheckIn
             WHERE
                 pc_eid = ?
                 AND BINARY pc_pid <=> BINARY ?
+                AND BINARY pc_recurrtype <=> BINARY ?
                 AND BINARY pc_recurrspec <=> BINARY ?
                 AND BINARY pc_sharing <=> BINARY ?
                 AND BINARY pc_informant <=> BINARY ?
@@ -68,6 +69,7 @@ final class RecurringCheckIn
                 $newRecurrspec,
                 $eventId,
                 self::seen($seen, 'pc_pid'),
+                self::seen($seen, 'pc_recurrtype'),
                 self::seen($seen, 'pc_recurrspec'),
                 self::seen($seen, 'pc_sharing'),
                 self::seen($seen, 'pc_informant'),
@@ -110,25 +112,6 @@ final class RecurringCheckIn
         $spec = unserialize(self::seen($seen, 'pc_recurrspec') ?? '', ['allowed_classes' => false]);
         $excluded = is_array($spec) && is_string($spec['exdate'] ?? null) ? explode(',', $spec['exdate']) : [];
         return !in_array($day->format('Ymd'), $excluded, true);
-    }
-
-    /**
-     * Whether the series still has the schedule it was first read with: the same patient,
-     * dates, times and repeat settings. The day Front Payment chose is one of that schedule's,
-     * so a check-in tried again after another save (its comment, say) keeps it only while
-     * they're unchanged; hasDay() alone doesn't follow the repeat pattern.
-     *
-     * @param array<mixed> $first the series row as first read
-     * @param array<mixed> $now   the series row as read again
-     */
-    public static function sameSchedule(array $first, array $now): bool
-    {
-        foreach (['pc_pid', 'pc_recurrtype', 'pc_recurrspec', 'pc_eventDate', 'pc_endDate', 'pc_startTime', 'pc_endTime', 'pc_duration', 'pc_alldayevent'] as $column) {
-            if (self::seen($first, $column) !== self::seen($now, $column)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     /**
