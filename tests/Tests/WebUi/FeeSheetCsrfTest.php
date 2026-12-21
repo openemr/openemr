@@ -194,8 +194,8 @@ final class FeeSheetCsrfTest extends TestCase
         ]]);
         self::assertSame(200, $response->getStatusCode());
         $page = new Crawler((string) $response->getBody());
-        self::assertSame('Z00.00', $page->filter('input[name$="[code]"]')->attr('value'));
-        self::assertCount(0, $page->filter('input[name$="[price]"]'));
+        self::assertSame('Z00.00', $page->filterXPath('//input[starts-with(@name, "bill[") and substring(@name, string-length(@name) - 6) = "][code]"]')->attr('value'));
+        self::assertCount(0, $page->filterXPath('//input[starts-with(@name, "bill[") and substring(@name, string-length(@name) - 7) = "][price]"]'));
         self::assertSame(0, $this->billingLines());
     }
 

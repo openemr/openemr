@@ -21,15 +21,16 @@ final class FeeSheetRefreshPrice
     }
 
     /**
-     * @param array<string, mixed> $line Posted service fields.
-     * @param array<string, mixed> $type Configuration for this code type.
+     * @param array<array-key, mixed> $line Posted service fields.
+     * @param array<array-key, mixed> $type Configuration for this code type.
      * @param callable $lookup Native FeeSheet::getPrice, used only for the X sentinel.
      * @return array{int, float|null} Units and total before native currency formatting.
      */
     public static function calculate(array $line, array $type, callable $lookup): array
     {
-        $units = (int) ($line['units'] ?? 1) ?: 1;
-        if (!isset($line['price']) && !empty($type['diag']) && empty($type['fee'])) {
+        $rawUnits = $line['units'] ?? 1;
+        $units = is_scalar($rawUnits) ? ((int) $rawUnits ?: 1) : 1;
+        if (!isset($line['price']) && ($type['diag'] ?? false) && !($type['fee'] ?? false)) {
             return [$units, 0.0];
         }
 

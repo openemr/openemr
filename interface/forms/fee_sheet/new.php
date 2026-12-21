@@ -267,11 +267,9 @@ function echoServiceLines(): void
                         if (!AclMain::aclCheckCore('acct', 'disc')) {
                             echo " readonly";
                         }
-                        echo ">";
-                        if (!empty($li['invalid_price'])) {
-                            echo "<small class='text-danger'>" . xlt('Enter a numeric price.') . "</small>";
-                        }
-                        echo "</td>\n";
+                        echo ">" . (is_array($li) && ($li['invalid_price'] ?? false) === true
+                            ? "<small class='text-danger'>" . xlt('Enter a numeric price.') . "</small>"
+                            : "") . "</td>\n";
                     } else {
                         echo "  <td class='billcell' style='display:none'>" .
                             "<input type='text' name='bill[$lino][price]' " .
@@ -511,18 +509,28 @@ if (empty($FEE_SHEET_COLUMNS)) {
 }
 
 // Validate editable priced services before either save path writes any lines.
-$saveJustification = !empty($_POST['running_as_ajax']) && !empty($_POST['dx_update']);
-$saveFeeSheet = !empty($_POST['bn_save']) || !empty($_POST['bn_save_close']) || !empty($_POST['bn_save_stay']);
+$saveJustification = (bool) ($_POST['running_as_ajax'] ?? false) && (bool) ($_POST['dx_update'] ?? false);
+$saveFeeSheet = (bool) ($_POST['bn_save'] ?? false) || (bool) ($_POST['bn_save_close'] ?? false) || (bool) ($_POST['bn_save_stay'] ?? false);
 if ($saveJustification || $saveFeeSheet) {
     $billToSave = $_POST['bill'] ?? [];
+    if (!is_array($billToSave)) {
+        $alertmsg = xl('Invalid billing line.');
+        $billToSave = [];
+    }
     foreach ($billToSave as $index => $line) {
-        $type = $line['code_type'] ?? '';
-        if (!empty($line['billed']) || !empty($line['del']) || ($type !== 'COPAY' && empty($code_types[$type]['fee']))) {
+        if (!is_array($line) || !is_string($line['code_type'] ?? null)) {
+            $alertmsg = xl('Invalid billing line.');
+            break;
+        }
+        $type = $line['code_type'];
+        $config = is_array($code_types ?? null) ? ($code_types[$type] ?? null) : null;
+        $hasFee = is_array($config) && ($config['fee'] ?? false);
+        if (($line['billed'] ?? false) || ($line['del'] ?? false) || ($type !== 'COPAY' && !$hasFee)) {
             continue;
         }
 
         // With fees disabled the form has no control for changing an existing copay.
-        if ($type === 'COPAY' && !empty($line['id']) && !array_key_exists('price', $line) && !fees_are_used()) {
+        if ($type === 'COPAY' && ($line['id'] ?? false) && !array_key_exists('price', $line) && !fees_are_used()) {
             unset($billToSave[$index]);
             continue;
         }
@@ -1406,7 +1414,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                                     $invalidSavedPrice = false;
                                     // Also preserve other items from the form, if present.
-                                    if (!empty($bline['id']) && empty($iter["billed"])) {
+                                    if (is_array($bline) && ($bline['id'] ?? false) && empty($iter["billed"])) {
                                         if ($institutional) {
                                             $revenue_code   = trim((string) $bline['revenue_code']);
                                         }
@@ -1438,6 +1446,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     }
 
                                     $fs->addServiceLineItem([
+                                    'invalid_price' => $invalidSavedPrice ? ($bline['price'] ?? '') : null,
                                     'codetype'    => $iter['code_type'],
                                     'code'        => trim((string) $iter['code']),
                                     'revenue_code'    => ($revenue_code ?? null),
@@ -1455,11 +1464,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     'provider_id' => $provider_id,
                                     'notecodes'   => $notecodes,
                                     ]);
-                                    if ($invalidSavedPrice) {
-                                        $row = array_key_last($fs->serviceitems);
-                                        $fs->serviceitems[$row]['invalid_price'] = true;
-                                        $fs->serviceitems[$row]['price'] = is_scalar($bline['price']) ? (string) $bline['price'] : '';
-                                    }
                                 }
 
                                 if ($fs->ALLOW_COPAYS) {
@@ -1490,8 +1494,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     // Echo new billing items from this form here, but omit any line
                                     // whose Delete checkbox is checked.
                                     //
-                                if (!empty($_POST['bill'])) {
+                                if (is_array($_POST['bill'] ?? null)) {
                                     foreach ($_POST['bill'] as $iter) {
+                                        if (!is_array($iter) || !is_string($iter['code_type'] ?? null)) {
+                                            continue;
+                                        }
                                         if (!empty($iter["id"])) {
                                             continue; // skip if it came from the database
                                         }
@@ -1503,9 +1510,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             $ndc_info = 'N4' . trim((string) $iter['ndcnum']) . '   ' . $iter['ndcuom'] .
                                             trim((string) $iter['ndcqty']);
                                         }
+                                        $config = is_array($code_types ?? null) ? ($code_types[$iter['code_type']] ?? null) : null;
                                         [$units, $fee] = FeeSheetRefreshPrice::calculate(
                                             $iter,
-                                            $code_types[$iter['code_type']] ?? [],
+                                            is_array($config) ? $config : [],
                                             $fs->getPrice(...)
                                         );
                                         $invalidPrice = $fee === null;
@@ -1521,6 +1529,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         }
                                         $fs->addServiceLineItem(
                                             [
+                                                'invalid_price' => $invalidPrice ? ($iter['price'] ?? '') : null,
                                                 'codetype'    => $iter['code_type'],
                                                 'code'        => trim((string) $iter['code']),
                                                 'revenue_code'    => $revenue_code ?? null,
@@ -1536,11 +1545,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 'pricelevel'  => $iter['pricelevel'] ?? null,
                                             ]
                                         );
-                                        if ($invalidPrice) {
-                                            $row = array_key_last($fs->serviceitems);
-                                            $fs->serviceitems[$row]['invalid_price'] = true;
-                                            $fs->serviceitems[$row]['price'] = is_scalar($iter['price'] ?? null) ? (string) $iter['price'] : '';
-                                        }
                                     }
                                 }
 

@@ -623,6 +623,10 @@ class FeeSheet
             $this->hasCharges = true;
         }
 
+        if (is_array($args) && isset($args['invalid_price'])) {
+            $li['invalid_price'] = true;
+            $li['price'] = is_scalar($args['invalid_price']) ? (string) $args['invalid_price'] : '';
+        }
         $this->serviceitems[] = $li;
     }
 
