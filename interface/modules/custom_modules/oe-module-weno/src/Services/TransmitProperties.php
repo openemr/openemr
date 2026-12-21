@@ -105,7 +105,7 @@ class TransmitProperties
 
     public function isJson($value): bool
     {
-        return is_string($value) && json_decode($value) !== null && (json_last_error() == JSON_ERROR_NONE);
+        return is_string($value) && json_decode($value) !== null && (json_last_error() === JSON_ERROR_NONE);
     }
 
     public function getPayload(): false|string

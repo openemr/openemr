@@ -175,7 +175,7 @@ $active = $_GET['active'] ?? '';
                         <tr>
                             <td>
                             <?php
-                            if ($offset > ($N - 1) && $n != 0) {
+                            if ($offset > ($N - 1) && $n !== 0) {
                                 echo "   <a class='link' href='disclosure_full.php?active=" . attr_url($active) .
                                     "&offset=" . attr_url((string) ($offset - $N)) . "' onclick='top.restoreSession()'>[" .
                                     xlt('Previous') . "]</a>\n";

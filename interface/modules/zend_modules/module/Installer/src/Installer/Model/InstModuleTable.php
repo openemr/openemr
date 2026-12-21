@@ -233,7 +233,7 @@ class InstModuleTable
         ];
         $check = QueryUtils::fetchRecords($sql, $params);
 
-        if (count($check) == 0) {
+        if (count($check) === 0) {
             $added = "";
             $typeSet = "";
 
@@ -646,7 +646,7 @@ class InstModuleTable
                 foreach ($depModules as $depModule) {
                     if ($depModule <> "") {
                         $res = $this->getModuleStatusByDirectoryName($depModule);
-                        if ($res <> "Enabled") {
+                        if ($res !== "Enabled") {
                             $requiredModules[] = $depModule;
                         }
                     }
@@ -819,7 +819,7 @@ class InstModuleTable
         if ($objHooks) {
             $hooksArr = $objHooks->getHookConfig();
         } else {
-            if (self::MODULE_TYPE_CUSTOM != 0) {
+            if (self::MODULE_TYPE_CUSTOM !== 0) {
                 error_log(errorLogEscape($moduleDirectory) . " " . "does not have a controller object");
             }
         }

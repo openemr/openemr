@@ -139,7 +139,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 /*
  * functions called in the if stanzas are now in edih_io.php
  */
-if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
+if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     //
@@ -185,7 +185,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         csv_edihist_log($bg_str);
     }  // end if (strtolower($_SERVER['REQUEST_METHOD']) == 'post')
     //
-} elseif (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'get') {
+} elseif (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'get') {
     CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     //

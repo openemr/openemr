@@ -131,7 +131,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                         $relative_link = "/interface/modules/" . $modulePath . "/" . $hookrow['mod_relative_link'] . $hookrow['path'];
                         $mod_nick_name = $hookrow['menu_name'] ?: 'NoName';
 
-                        if ($jid == 0 || ($modid != $hookrow['mod_id'])) {
+                        if ($jid === 0 || ($modid != $hookrow['mod_id'])) {
                             $subEntry = new \stdClass();
                             $subEntry->requirement = 0;
                             $subEntry->target = 'mod';
@@ -176,7 +176,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     $modulePath = OEGlobalsBag::getInstance()->get('zendModDir');
                 }
 
-                if ($jid == 0 || ($modid != $hookrow['mod_id'])) {
+                if ($jid === 0 || ($modid != $hookrow['mod_id'])) {
                     // create new label
                     $newEntry = new \stdClass();
                     $newEntry->requirement = 0;

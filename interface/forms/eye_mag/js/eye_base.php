@@ -2003,12 +2003,12 @@ function build_DOCS(DOCS) {
         $("#pcp_fax_info").html('');
     }
     if (DOCS['ref']) {
-        $("#ref_name").html(DOCS['ref']['name']);
+        $("#ref_name").text(DOCS['ref']['name']);
         var refAddress = (DOCS['ref']['address'] || '').replace(/<br\s*\/?>/gi, '\n');
         $("#ref_address").text(refAddress).css('white-space', 'pre-line');
-        $("#ref_phone").html(DOCS['ref']['phone']);
-        $("#ref_phonew2").html(DOCS['ref']['phonew2']);
-        $("#ref_fax").html(DOCS['ref']['fax']);
+        $("#ref_phone").text(DOCS['ref']['phone']);
+        $("#ref_phonew2").text(DOCS['ref']['phonew2']);
+        $("#ref_fax").text(DOCS['ref']['fax']);
         $("#ref_fax_info").html(DOCS['ref']['fax_info']);
     } else {
         $("#ref_name").html('');

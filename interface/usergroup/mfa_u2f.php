@@ -121,7 +121,7 @@ function docancel() {
             <div class="col-sm-12">
                 <fieldset>
                     <legend><?php echo xlt('Register U2F Key for') . " " . text($user_full_name); ?></legend>
-                    <?php if ($error == "auth") { ?>
+                    <?php if ($error === "auth") { ?>
                         <div class="alert alert-danger alert-msg login-failure m-1">
                             <?php echo xlt('Invalid password'); ?>
                         </div>

@@ -255,8 +255,8 @@ class NotificationEventListener implements EventSubscriberInterface
         $recipientEmail = $data['email'] ?? $patient['email'];
         $recipientPhone = $patient['phone'];
         $sendMethod = $event->getSendNotificationMethod();
-        $includeSMS = ($sendMethod == 'sms' || $sendMethod == 'both') && $this->isSmsEnabled;
-        $includeEmail = $sendMethod == 'email' || $sendMethod == 'both';
+        $includeSMS = ($sendMethod === 'sms' || $sendMethod === 'both') && $this->isSmsEnabled;
+        $includeEmail = $sendMethod === 'email' || $sendMethod === 'both';
         // default actions.
         $actionDefaults = [
             'enforce_onetime_use' => false, // Enforces the onetime token to be used only once.

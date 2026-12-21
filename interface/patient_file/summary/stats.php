@@ -148,7 +148,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
         continue;
     }
 
-    if ($old_key == "medication" && OEGlobalsBag::getInstance()->getBoolean('erx_enable') && $erx_upload_complete == 1) {
+    if ($old_key == "medication" && OEGlobalsBag::getInstance()->getBoolean('erx_enable') && $erx_upload_complete === 1) {
         $display_current_medications_below = 0;
 
         if (OEGlobalsBag::getInstance()->getBoolean('erx_enable')) {
@@ -220,11 +220,11 @@ foreach ($ISSUE_TYPES as $key => $arr) {
         }
         $viewArgs['btnLink'] = str_replace("__page__", $btnLinkPage, $btnLinkBase);
 
-        if (count($listData) == 0) {
+        if (count($listData) === 0) {
             $viewArgs['listTouched'] = (bool) getListTouch($pid, $key);
         }
 
-        if ($id == "medication_ps_expand") {
+        if ($id === "medication_ps_expand") {
             echo $t->render('patient/card/medication.html.twig', $viewArgs);
         } else {
             echo $t->render('patient/card/medical_problems.html.twig', $viewArgs);
@@ -311,7 +311,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('disable_immunizations') && !OEGlob
 endif; // End immunizations
 
 // Render Old Medications card
-if ($erx_upload_complete == 1) {
+if ($erx_upload_complete === 1) {
     $sql = [
         "SELECT * FROM lists WHERE pid = ? AND type = 'medication' AND",
         dateEmptySql('enddate'),

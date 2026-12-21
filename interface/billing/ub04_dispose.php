@@ -53,7 +53,7 @@ function ub04_dispose(): void
             AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill: UB04 Dispose", xl("UB04 Claim"));
         }
         $terminator = new RequestTerminator();
-        if ($dispose == "edit_save") {
+        if ($dispose === "edit_save") {
             $ub04id = $request->getString('ub04id');
             $pid = $request->getInt('pid');
             $encounter = $request->getInt('encounter');
@@ -74,7 +74,7 @@ function ub04_dispose(): void
             }
             saveTemplate($encounter, $pid, $decoded, $action);
             exit();
-        } elseif ($dispose == "payer_save") {
+        } elseif ($dispose === "payer_save") {
             $ub04id = $request->getString('ub04id');
             $payerid = $request->getInt('payerid');
             if ($ub04id === '' || $payerid <= 0) {
@@ -82,7 +82,7 @@ function ub04_dispose(): void
             }
             savePayerTemplate($payerid, $ub04id);
             exit("done");
-        } elseif ($dispose == "batch_save") {
+        } elseif ($dispose === "batch_save") {
             $pid = $request->getInt('pid');
             $encounter = $request->getInt('encounter');
             $ub04id = $request->getString('ub04id');
@@ -105,7 +105,7 @@ function ub04_dispose(): void
             }
             saveTemplate($encounter, $pid, $ub04id, $dispose);
             exit("done");
-        } elseif ($dispose == "reset_claim") {
+        } elseif ($dispose === "reset_claim") {
             $pid = $request->getInt('pid');
             $encounter = $request->getInt('encounter');
             if ($pid <= 0 || $encounter <= 0) {
@@ -374,7 +374,7 @@ function get_ub04_array($pid, $encounter, &$log = "")
         if ($pcnt < 6) {
             $ub04id[$dos++] = $revcode2[$mcnt]['code']; /* 74. PRINCIPAL PROCEDURE CODE */
             $ub04id[$dos++] = $sdate; /* 74. PRINCIPAL PROCEDURE DATE */
-            if ($dos == 388) {
+            if ($dos === 388) {
                 $dos = 393;
             }
             $pcnt++;
@@ -406,7 +406,7 @@ function get_ub04_array($pid, $encounter, &$log = "")
     foreach ($claim->diagArray() as $diag) {
         $diagnosis[] = $diag;
         if (! empty($diag)) {
-            if ($os == 362) {
+            if ($os === 362) {
                 $ub04id[$os++] = substr((string) $diag, 0, 7);
                 $ub04id[366] = "";
                 continue;
@@ -414,10 +414,10 @@ function get_ub04_array($pid, $encounter, &$log = "")
             $ub04id[$os++] = substr((string) $diag, 0, 7);
             $ub04id[$os++] = "";
         }
-        if ($os == 346) {
+        if ($os === 346) {
             $os = 348;
         }
-        if ($os == 365) {
+        if ($os === 365) {
             break;
         }
     }

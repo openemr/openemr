@@ -30,7 +30,7 @@ $log_properties = new LogProperties();
 $logurlparam = $log_properties->logReview();
 $provider_info = $log_properties->getProviderEmail();
 
-if ($logurlparam == 'error') {
+if ($logurlparam === 'error') {
     echo TransmitProperties::styleErrors(xlt("Cipher failure check encryption key"));
     exit;
 }
