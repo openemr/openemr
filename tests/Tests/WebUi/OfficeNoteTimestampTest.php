@@ -69,6 +69,13 @@ final class OfficeNoteTimestampTest extends TestCase
             }
             self::assertContains($timestamp, $expected);
 
+            // The All view uses a separate query without an activity filter.
+            $all = $admin->get($url . '?active=-1&offset=0');
+            self::assertSame(200, $all->getStatusCode());
+            $allRow = (new Crawler((string) $all->getBody()))->filterXPath("//tr[td[normalize-space(.)='$body']]");
+            self::assertCount(1, $allRow);
+            self::assertSame($timestamp, $allRow->filterXPath('//td')->eq(1)->text());
+
             $compact = $admin->get($this->baseUrl . '/interface/main/onotes/office_comments.php');
             self::assertSame(200, $compact->getStatusCode());
             $card = (new Crawler((string)$compact->getBody()))->filterXPath("//div[div[normalize-space(.)='$body']]");
