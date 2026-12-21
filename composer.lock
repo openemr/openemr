@@ -425,16 +425,16 @@
         },
         {
             "name": "claimrevolution/oe-module-claimrev-connect",
-            "version": "v2.2.1",
+            "version": "v2.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/claimrevolution/oe-module-claimrev-connect.git",
-                "reference": "718549952fb6b970cbfcfdc7f30723dc19991b1f"
+                "reference": "72de4b5dea2b0f4178768507eeed0ccc4681f488"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/claimrevolution/oe-module-claimrev-connect/zipball/718549952fb6b970cbfcfdc7f30723dc19991b1f",
-                "reference": "718549952fb6b970cbfcfdc7f30723dc19991b1f",
+                "url": "https://api.github.com/repos/claimrevolution/oe-module-claimrev-connect/zipball/72de4b5dea2b0f4178768507eeed0ccc4681f488",
+                "reference": "72de4b5dea2b0f4178768507eeed0ccc4681f488",
                 "shasum": ""
             },
             "require": {
@@ -474,9 +474,9 @@
             ],
             "support": {
                 "issues": "https://github.com/claimrevolution/oe-module-claimrev-connect/issues",
-                "source": "https://github.com/claimrevolution/oe-module-claimrev-connect/tree/v2.2.1"
+                "source": "https://github.com/claimrevolution/oe-module-claimrev-connect/tree/v2.3.0"
             },
-            "time": "2026-10-20T21:32:59+00:00"
+            "time": "2026-12-14T20:28:51+00:00"
         },
         {
             "name": "claimrevolution/oe-module-dorn",
