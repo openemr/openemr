@@ -32,14 +32,17 @@ permissions:
 # group cancels all but the last, even with cancel-in-progress off, because
 # a newer run replaces a pending one. Each cancel shows as a failed-looking
 # check and a notification. Letting every run finish is safe: the job takes
-# seconds, a later run reads approvals at least as new, and All Checks Passed
-# counts only the latest run per name.
+# seconds (timeout-minutes keeps it that way), a later run reads approvals
+# at least as new, and All Checks Passed counts only the latest run per name.
 
 jobs:
   new-files:
     name: No new legacy files
     if: github.event.pull_request.base.ref == 'master'
     runs-on: ubuntu-24.04
+    # The job runs in under 20 seconds. Overlapping runs are only harmless
+    # while it stays that short, so a hung run fails instead of piling up.
+    timeout-minutes: 5
     steps:
     # Both events check out the pull request's test merge commit, whose
     # first parent is the base branch, so HEAD^1..HEAD is exactly the
