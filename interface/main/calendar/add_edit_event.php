@@ -51,6 +51,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/encounte
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_tracker.inc.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
+use Composer\Pcre\Preg;
 use OpenEMR\Appointment\AppointmentProviders;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
@@ -119,6 +120,14 @@ $info_msg = "";
 $duration = 0;
 $post = CurrentRequest::get()->request;
 if (in_array($post->getString('form_action'), ['save', 'duplicate'], true)) {
+    // Enforce the editor's clock bounds before saving either time to SQL TIME.
+    if (
+        !$post->getBoolean('form_allday')
+        && (!Preg::isMatch('/^(?:[01]?[0-9]|2[0-3])$/D', $post->getString('form_hour'))
+            || !Preg::isMatch('/^[0-5]?[0-9]$/D', $post->getString('form_minute')))
+    ) {
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Enter a valid start time.'));
+    }
     $duration = LegacyInputNarrowing::durationMinutes($post);
     if ($duration === null) {
         (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Enter a positive whole number of minutes.'));
@@ -374,10 +383,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
     // Carry minutes in constant time, including for long API appointments.
     $tmph += intdiv($duration, 60);
     $tmpm += $duration % 60;
-    if ($tmpm >= 60) {
-        $tmpm -= 60;
-        ++$tmph;
-    }
+    $tmph += intdiv($tmpm, 60);
+    $tmpm %= 60;
 
     // Preserve existing extended hours while they fit SQL TIME. Beyond that,
     // use the API's clock time and retain the full duration in pc_duration.

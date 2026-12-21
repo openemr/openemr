@@ -525,22 +525,39 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
 {
     $appointments = fetchAllEvents($from_date, $to_date, $provider_id, $facility_id);
     $appointments = sortAppointments($appointments, "date");
-    $from_datetime = strtotime($from_date . " 00:00:00");
-    $to_datetime = strtotime($to_date . " 23:59:59");
+    $to_datetime = is_string($to_date) ? strtotime($to_date . " 23:59:59") : false;
+    $slotSize = getSlotSize();
+    if (!is_array($appointments) || $to_datetime === false || !is_int($slotSize) || $slotSize <= 0) {
+        return [];
+    }
+
     $availableSlots = [];
-    $start_time = 0;
-    $date = 0;
+    $busyUntil = [];
     for ($i = 0; $i < count($appointments); ++$i) {
-        if ($appointments[$i]['pc_catid'] == 2) { // 2 == In Office
-            $start_time = $appointments[$i]['pc_startTime'];
-            $date = $appointments[$i]['pc_eventDate'];
-            $provider_id = $appointments[$i]['uprovider_id'];
-        } elseif ($appointments[$i]['pc_catid'] == 3) { // 3 == Out Of Office
+        $event = $appointments[$i];
+        if (!is_array($event) || $event['pc_catid'] == 3) { // Out of Office
             continue;
+        }
+        $date = $event['pc_eventDate'];
+        $provider_id = $event['uprovider_id'];
+        if (!is_string($date) || (!is_int($provider_id) && !is_string($provider_id))) {
+            continue;
+        }
+
+        if ($event['pc_catid'] == 2) { // In Office
+            $start_time = $event['pc_startTime'];
         } else {
-            $start_time = $appointments[$i]['pc_endTime'];
-            $date = $appointments[$i]['pc_eventDate'];
-            $provider_id = $appointments[$i]['uprovider_id'];
+            $start_time = $event['pc_endTime'];
+            // pc_endTime can wrap to a clock time. Keep the full occupied interval
+            // across overlapping visits, bounded by the report to avoid overflow.
+            $duration = $event['pc_duration'];
+            if (is_numeric($duration) && $duration > 0 && is_string($event['pc_startTime'])) {
+                $start = strtotime($date . " " . $event['pc_startTime']);
+                if ($start !== false) {
+                    $end = $start + min((int) $duration, $to_datetime - $start);
+                    $busyUntil[$provider_id] = max($busyUntil[$provider_id] ?? $end, $end);
+                }
+            }
         }
 
         // find next appointment with the same provider
@@ -549,27 +566,27 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
         $appts_count = count($appointments);
         if (
             $appts_count == 1
-            && $appointments[0]['pc_catid'] == '2'
+            && $event['pc_catid'] == '2'
         ) {
-            $next_appointment_date = $appointments[$i]['pc_eventDate'];
-            $next_appointment_time = $appointments[$i]['pc_endTime'];
+            $next_appointment_date = $event['pc_eventDate'];
+            $next_appointment_time = $event['pc_endTime'];
         } else {
             for ($j = $i + 1; $j < $appts_count; ++$j) {
-                if ($appointments[$j]['uprovider_id'] == $provider_id) {
+                if (is_array($appointments[$j]) && $appointments[$j]['uprovider_id'] == $provider_id) {
                     // if consecutive appointments are in office on separate days...
                     if (
-                        $appointments[$i]['pc_catid'] == '2'
+                        $event['pc_catid'] == '2'
                         && $appointments[$j]['pc_catid'] == '2'
                     ) {
-                        $next_appointment_date = $appointments[$i]['pc_eventDate'];
+                        $next_appointment_date = $event['pc_eventDate'];
                         // default IN OFFICE appt for provider uses a duration of 0
                         // which opens up the entire day after the start time
                         // which prevents the next appointment time from being set
                         // for the $same_day assignment below, so this fix...
-                        if ($appointments[$i]['pc_duration'] == 0) {
+                        if ($event['pc_duration'] == 0) {
                             $next_appointment_time = OEGlobalsBag::getInstance()->getInt('schedule_end') . ":00";
                         } else {
-                            $next_appointment_time = $appointments[$i]['pc_endTime'];
+                            $next_appointment_time = $event['pc_endTime'];
                         }
                     } else {
                         $next_appointment_date = $appointments[$j]['pc_eventDate'];
@@ -580,26 +597,25 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
             }
         }
 
-        $same_day = strtotime((string) $next_appointment_date) == strtotime((string) $date);
-
-        if ($next_appointment_time && $same_day) {
-            // check the start time of the next appointment
-
-            $start_datetime = strtotime($date . " " . $start_time);
-            $next_appointment_datetime = strtotime($next_appointment_date . " " . $next_appointment_time);
-            $curr_time = $start_datetime;
+        if ($next_appointment_date === $date && is_string($next_appointment_time) && $next_appointment_time !== '') {
+            $start_datetime = is_string($start_time) ? strtotime($date . " " . $start_time) : false;
+            $next_appointment_datetime = strtotime($date . " " . $next_appointment_time);
+            $curr_time = max($start_datetime, $busyUntil[$provider_id] ?? $start_datetime);
+            if ($curr_time === false || $next_appointment_datetime === false) {
+                continue;
+            }
             while ($curr_time < $next_appointment_datetime - (getSlotSize() / 2)) {
                 //create a new appointment ever 15 minutes
                 $time = date("H:i:s", $curr_time);
                 $available_slot = createAvailableSlot(
-                    $appointments[$i]['pc_eventDate'],
+                    $event['pc_eventDate'],
                     $time,
-                    $appointments[$i]['ufname'],
-                    $appointments[$i]['ulname'],
-                    $appointments[$i]['umname']
+                    $event['ufname'],
+                    $event['ulname'],
+                    $event['umname']
                 );
                 $availableSlots [] = $available_slot;
-                $curr_time += getSlotSize(); // add a 15-minute slot
+                $curr_time += $slotSize;
             }
         }
     }
