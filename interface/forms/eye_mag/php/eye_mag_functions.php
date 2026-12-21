@@ -23,6 +23,7 @@ use OpenEMR\Forms\EyeMag\BaseDrawing;
 use OpenEMR\Forms\EyeMag\CopyForward;
 use OpenEMR\Forms\EyeMag\CopyMode;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
+use OpenEMR\Forms\EyeMag\ImpPlanCode;
 use OpenEMR\Forms\EyeMag\PmsfhLineCount;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
 use OpenEMR\Forms\EyeMag\Zone;
@@ -1604,7 +1605,7 @@ margin: 2px 0 2px 2px;">
             $k = '1';
             foreach ($PRIOR_IMPPLAN_items as $item) {
                 echo "<div class='IMPPLAN_class' style='clear:both;margin:10px;'>";
-                echo "  <span>$k. " . text($item['title']) . "</span><span class='float-right'>" . $item['code'] . "</span><br />";
+                echo "  <span>$k. " . text($item['title']) . "</span><span class='float-right'>" . ImpPlanCode::html($item['code'] ?? null) . "</span><br />";
                 echo '  <div class="fake-textarea-disabled-4">' . nl2br(text($item['plan'])) . '</div>';
                 echo '</div>';
                 $i++;
