@@ -342,26 +342,34 @@ final class TaskManagerTest extends TestCase
     public function aListenerThatFailsForTheNextCopyIsReportedOnTheClose(): void
     {
         $manager = $this->failingManager(new \RuntimeException('The listener is down'), new NullLogger(), [TaskCreatedEvent::EVENT_NAME]);
-        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1, recurrence: TaskRecurrence::Weekly));
-        $this->tasks->method('update')->willReturn(true);
+        // Read to close it, then again as the close committed it, to copy.
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::Accepted, 'Practitioner', 1, recurrence: TaskRecurrence::Weekly),
+            $this->stored(TaskStatus::Completed, 'Practitioner', 1, recurrence: TaskRecurrence::Weekly, version: 4),
+        );
+        $this->tasks->expects(self::exactly(2))->method('update')->willReturn(true);
         $this->tasks->expects(self::once())->method('insert')->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
 
         self::assertSame(TaskWriteOutcome::DoneListenerFailed, $manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
     }
 
     /**
-     * The copy's listener failure is still reported when taking the repeat off then fails because
-     * the closed task changed meanwhile; the sweep takes it off later and finds the copy.
+     * When taking the repeat off misses because the closed task changed meanwhile, the copy is
+     * rolled back with it, so no listener is told of a copy that isn't there; the close is saved,
+     * and the sweep makes the copy from the task as it is then.
      */
     #[Test]
-    public function aCopysListenerFailureSurvivesAFailedRepeatClear(): void
+    public function aCopyRolledBackWithItsRepeatTellsNoListener(): void
     {
         $manager = $this->failingManager(new \RuntimeException('The listener is down'), new NullLogger(), [TaskCreatedEvent::EVENT_NAME]);
-        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1, recurrence: TaskRecurrence::Weekly));
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::Accepted, 'Practitioner', 1, recurrence: TaskRecurrence::Weekly),
+            $this->stored(TaskStatus::Completed, 'Practitioner', 1, recurrence: TaskRecurrence::Weekly, version: 4),
+        );
         $this->tasks->expects(self::exactly(2))->method('update')->willReturnOnConsecutiveCalls(true, false);
         $this->tasks->expects(self::once())->method('insert')->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
 
-        self::assertSame(TaskWriteOutcome::DoneListenerFailed, $manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::Done, $manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
     }
 
     /**
