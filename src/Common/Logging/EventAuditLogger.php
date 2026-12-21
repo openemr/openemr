@@ -1623,7 +1623,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $length = strlen($sql);
         $i = 0;
         $depth = 0;
-        $inFrom = false;
+        $fromOpen = [];
         $expectTable = false;
         $tables = [];
         // FROM inside a function call is not a table. FROM inside a nested SELECT is.
@@ -1708,8 +1708,8 @@ class EventAuditLogger implements AuditLoggerInterface
                 continue;
             }
             if ($ch === ',') {
-                // A comma inside a function is not another table.
-                if ($inFrom && ($inQuery[$depth] ?? false)) {
+                // A comma in a select list, or inside a function, is not another table.
+                if ($fromOpen[$depth] ?? false) {
                     $expectTable = true;
                 }
                 $i++;
@@ -1724,7 +1724,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $word = strtolower(substr($sql, $start, $i - $start));
                 $beforeWord = $word;
                 if ($word === 'from' && ($inQuery[$depth] ?? false)) {
-                    $inFrom = true;
+                    $fromOpen[$depth] = true;
                     $expectTable = true;
                     continue;
                 }
@@ -1733,7 +1733,7 @@ class EventAuditLogger implements AuditLoggerInterface
                     continue;
                 }
                 if (in_array($word, ['where', 'group', 'order', 'having', 'limit', 'union', 'window'], true)) {
-                    $inFrom = false;
+                    $fromOpen[$depth] = false;
                     $expectTable = false;
                     continue;
                 }
