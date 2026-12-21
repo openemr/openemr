@@ -219,7 +219,7 @@ final class AuditChainReader
         }
 
         $stored = $rows->one(
-            'SELECT chain FROM log_comment_encrypt WHERE log_id = ?',
+            'SELECT c.chain FROM log_comment_encrypt c INNER JOIN log l ON l.id = c.log_id WHERE log_id = ?',
             [$anchorLogId],
         );
         $storedChain = is_array($stored) ? ($stored['chain'] ?? null) : null;
@@ -360,7 +360,7 @@ final class AuditChainReader
             'SELECT l.id AS log_id FROM log l'
             . ' LEFT JOIN log_comment_encrypt c ON c.log_id = l.id'
             . ' WHERE l.date >= ? AND l.date <= ?'
-            . ' AND (c.version = 6 OR (' . $afterFirstLink . '))'
+            . " AND (c.version = 6 OR (c.version = 5 AND (c.chain IS NULL OR c.chain = '')) OR (" . $afterFirstLink . "))"
             . ' ORDER BY l.id ASC LIMIT ' . (string) $limit,
             $params,
         );
