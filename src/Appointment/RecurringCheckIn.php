@@ -37,7 +37,8 @@ final class RecurringCheckIn
     public static function excludeDay(int $eventId, array $seen, string $newRecurrspec): bool
     {
         QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
+            // MYSQL: sqruff does not parse the NULL-safe <=>.
+            <<<'MYSQL'
             UPDATE openemr_postcalendar_events SET pc_recurrspec = ?
             WHERE
                 pc_eid = ?
@@ -58,7 +59,7 @@ final class RecurringCheckIn
                 AND BINARY pc_duration <=> BINARY ?
                 AND BINARY pc_startTime <=> BINARY ?
                 AND BINARY pc_endTime <=> BINARY ?
-            SQL,
+            MYSQL,
             [
                 $newRecurrspec,
                 $eventId,
