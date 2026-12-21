@@ -5764,16 +5764,16 @@
         },
         {
             "name": "moneyphp/money",
-            "version": "v4.10.0",
+            "version": "v4.10.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/moneyphp/money.git",
-                "reference": "8b7d0557d5583999f656cce22f0a177d3d040039"
+                "reference": "bb4fb84b5c1183e9c9a1c801d8d90ba7104e7e7a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/moneyphp/money/zipball/8b7d0557d5583999f656cce22f0a177d3d040039",
-                "reference": "8b7d0557d5583999f656cce22f0a177d3d040039",
+                "url": "https://api.github.com/repos/moneyphp/money/zipball/bb4fb84b5c1183e9c9a1c801d8d90ba7104e7e7a",
+                "reference": "bb4fb84b5c1183e9c9a1c801d8d90ba7104e7e7a",
                 "shasum": ""
             },
             "require": {
@@ -5847,9 +5847,9 @@
             ],
             "support": {
                 "issues": "https://github.com/moneyphp/money/issues",
-                "source": "https://github.com/moneyphp/money/tree/v4.10.0"
+                "source": "https://github.com/moneyphp/money/tree/v4.10.1"
             },
-            "time": "2026-11-23T19:18:31+00:00"
+            "time": "2026-12-16T21:02:13+00:00"
         },
         {
             "name": "monolog/monolog",
