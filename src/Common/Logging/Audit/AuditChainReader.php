@@ -55,10 +55,27 @@ final class AuditChainReader
             return [new AuditChainFailureItem(AuditChainFailure::Key)];
         }
 
+        // One snapshot, so a row committed while the report runs cannot
+        // appear after the anchor and look like a deleted tail.
+        $opened = !QueryUtils::isInTransaction();
+        if ($opened) {
+            QueryUtils::startTransaction();
+        }
         try {
-            return self::check(new AuditChainDatabaseRows(), $start, $end, $key);
-        } catch (SqlQueryException $failure) {
-            return self::reported($failure);
+            $result = self::check(new AuditChainDatabaseRows(), $start, $end, $key);
+            if ($opened) {
+                QueryUtils::commitTransaction();
+            }
+
+            return $result;
+        } catch (\Throwable $failure) {
+            if ($opened) {
+                QueryUtils::rollbackTransaction();
+            }
+            if ($failure instanceof SqlQueryException) {
+                return self::reported($failure);
+            }
+            throw $failure;
         }
     }
 
