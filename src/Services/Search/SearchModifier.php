@@ -2,6 +2,7 @@
 
 /**
  * SearchModifier is an ENUM list of the types of search modifiers that can exist in the system.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

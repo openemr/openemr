@@ -479,3 +479,57 @@ UPDATE `icd10_pcs_order_code` SET
   `short_desc` = RTRIM(`short_desc`),
   `long_desc` = RTRIM(TRIM(TRAILING '\r' FROM TRIM(TRAILING '\n' FROM `long_desc`)));
 #EndIf
+
+-- Custom ICD-10 entries in `codes` (fee, active flag) saved from that list carry "I10."
+-- and stop joining to the cleaned formatted_dx_code, which drops their fee and shows
+-- inactive codes again. Undot them too, unless an "I10" row with the same modifier
+-- already exists, or another "I10." row with that modifier would become its twin.
+-- Safe to run again: undotted rows no longer match.
+#IfRow code_types ct_key ICD10
+UPDATE `codes` AS `dotted`
+  LEFT JOIN `codes` AS `undotted` ON `undotted`.`code_type` = `dotted`.`code_type`
+    AND `undotted`.`code` = LEFT(`dotted`.`code`, 3)
+    AND `undotted`.`modifier` = `dotted`.`modifier`
+  LEFT JOIN `codes` AS `twin` ON `twin`.`code_type` = `dotted`.`code_type`
+    AND LEFT(`twin`.`code`, 3) = LEFT(`dotted`.`code`, 3)
+    AND RTRIM(`twin`.`code`) LIKE '___.'
+    AND `twin`.`modifier` = `dotted`.`modifier`
+    AND `twin`.`id` <> `dotted`.`id`
+  SET `dotted`.`code` = LEFT(`dotted`.`code`, 3)
+  WHERE `dotted`.`code_type` = (SELECT `ct_id` FROM `code_types` WHERE `ct_key` = 'ICD10')
+    AND RTRIM(`dotted`.`code`) LIKE '___.'
+    AND `undotted`.`id` IS NULL
+    AND `twin`.`id` IS NULL;
+#EndIf
+
+-- v_database 603: OIDC sign-in. Link local users to external identities, and list OIDC tokens
+-- revoked before they expire. Unique keys and lookups use SHA-256 hashes of
+-- the whole values, which compare bytes; the text columns' collation ignores case.
+#IfNotTable oidc_external_identity
+CREATE TABLE `oidc_external_identity` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the link',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of the local user the identity signs in as',
+  `issuer` varchar(512) NOT NULL COMMENT 'iss claim: the identity provider',
+  `external_id` varchar(512) NOT NULL COMMENT 'sub claim: the user at the identity provider',
+  `issuer_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`issuer`, 256))) STORED COMMENT 'SHA-256 of issuer, so lookups and the unique key compare whole values byte for byte',
+  `external_id_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`external_id`, 256))) STORED COMMENT 'SHA-256 of external_id, so lookups and the unique key compare whole values byte for byte',
+  `email` varchar(255) DEFAULT NULL COMMENT 'email claim when the link was made, for reference only',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the link was made',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'when the link last changed',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_issuer_external_id_hash` (`issuer_sha256`, `external_id_sha256`),
+  UNIQUE KEY `uq_user_id` (`user_id`)
+) ENGINE=InnoDB COMMENT='Links a local user to one external OIDC identity (issuer and subject)';
+#EndIf
+
+#IfNotTable oidc_token_revocation
+CREATE TABLE `oidc_token_revocation` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the revocation',
+  `jti` varchar(512) NOT NULL COMMENT 'Revocation key of the token: its jti claim, or a key derived from iss, sub and iat',
+  `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so lookups and the unique key compare whole values byte for byte',
+  `revoked_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the token was revoked',
+  `token_expiry` datetime NOT NULL COMMENT 'when the token expires; the row is not needed after it',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_jti_hash` (`jti_sha256`)
+) ENGINE=InnoDB COMMENT='OIDC tokens revoked before they expire';
+#EndIf

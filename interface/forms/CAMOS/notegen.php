@@ -33,7 +33,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <?php
-if (!(filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_html')) && (filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
+if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit_html') && (filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
     ?>
 <html>
 <head>
@@ -54,7 +54,7 @@ if (!(filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit
     exit;
 }
 
-if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit_html') && !(filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
+if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit_html') && (!filter_input(INPUT_GET, 'pid') || !filter_input(INPUT_GET, 'encounter'))) {
     ?>
 <html>
 <head>
@@ -497,7 +497,7 @@ function getFormData(string $start_date, string $end_date, string $lname, string
             $dates[$datekey][$pidEnc]['billing'][] = $results2['code'] . ' ' . $results2['code_text'];
         }
 
-        if (strtolower($results1['form_name'] ?? '') == 'vitals') { // deal with Vitals
+        if (strtolower($results1['form_name'] ?? '') === 'vitals') { // deal with Vitals
             $query2 = QueryUtils::sqlStatementThrowException(
                 "SELECT * FROM form_vitals WHERE id = ?",
                 [$results1['form_id']]
@@ -590,7 +590,7 @@ function formatVitals(array $raw): string
 
     $ret = $height . $weight . $bmi . $temp . $bp .
         $pulse . $respiration . $oxygen_saturation;
-    if ($ret != '') {
+    if ($ret !== '') {
         $ret = xl("Vital Signs") . ": " . $ret;
     }
 

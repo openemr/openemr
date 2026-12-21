@@ -244,7 +244,7 @@ $bigdata = getRegistered("%") or $bigdata = false;
                                 </td>
                                 <td>
                                     <?php
-                                    if ($phpState == "PHP extracted") {
+                                    if ($phpState === "PHP extracted") {
                                         echo '<a class="link_submit" href="./forms_admin.php?name=' . attr_url($fname) . '&method=register&csrf_token_form=' . CsrfUtils::collectCsrfToken(session: $session) . '">' . xlt('register') . '</a>';
                                     } else {
                                         echo '<span class="text">' . xlt('n/a') . '</span>';

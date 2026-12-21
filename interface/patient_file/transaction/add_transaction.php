@@ -481,7 +481,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         </div>
                         <div class="forms col-sm-5">
                             <?php
-                            if (OEGlobalsBag::getInstance()->getBoolean('enable_amc_prompting') && 'LBTref' == $form_id) { ?>
+                            if (OEGlobalsBag::getInstance()->getBoolean('enable_amc_prompting') && 'LBTref' === $form_id) { ?>
                                 <div class='oe-pull-away' style='margin-right:25px;border-style:solid;border-width:1px;'>
                                     <div style='margin:5px 5px 5px 5px;'>
 
@@ -537,7 +537,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         while ($frow = sqlFetchArray($fres)) {
                             $this_group = $frow['group_id'];
                             // Handle a data category (group) change.
-                            if (strcmp((string) $this_group, (string) $last_group) != 0) {
+                            if (strcmp((string) $this_group, (string) $last_group) !== 0) {
                                 $group_seq  = substr((string) $this_group, 0, 1);
                                 $group_name = $grparr[$this_group]['grp_title'];
                                 $last_group = $this_group;
@@ -581,14 +581,14 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             }
 
                             // Handle special-case default values.
-                            if (!$currvalue && !$transid && $form_id == 'LBTref') {
+                            if (!$currvalue && !$transid && $form_id === 'LBTref') {
                                 if ($field_id == 'refer_date') {
                                     $currvalue = date('Y-m-d');
                                 }
                             }
 
                             // Handle a data category (group) change.
-                            if (strcmp((string) $this_group, (string) $last_group) != 0) {
+                            if (strcmp((string) $this_group, (string) $last_group) !== 0) {
                                 transaction_end_group();
                                 $group_seq  = substr((string) $this_group, 0, 1);
                                 $group_name = $grparr[$this_group]['grp_title'];
@@ -609,7 +609,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 echo " <tr>";
                             }
 
-                            if ($item_count == 0 && $titlecols == 0) {
+                            if ($item_count === 0 && $titlecols == 0) {
                                 $titlecols = 1;
                             }
 

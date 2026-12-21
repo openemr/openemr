@@ -248,15 +248,12 @@ class BillingClaimStub extends BillingClaim
 
         // The payor type comes in on the payor ID part as a single character prefix
         $payor_type_char = substr(strtoupper((string) $partner_and_payor['payer']), 0, 1);
-        if ($payor_type_char == 'P') {
-            $this->payor_type = self::PRIMARY;
-        } elseif ($payor_type_char == 'S') {
-            $this->payor_type = self::SECONDARY;
-        } elseif ($payor_type_char == 'T') {
-            $this->payor_type = self::TERTIARY;
-        } else {
-            $this->payor_type = self::UNKNOWN;
-        }
+        $this->payor_type = match ($payor_type_char) {
+            'P' => self::PRIMARY,
+            'S' => self::SECONDARY,
+            'T' => self::TERTIARY,
+            default => self::UNKNOWN,
+        };
 
         // Mock the database query for target
         $this->target = 'mocked_target';

@@ -2,6 +2,7 @@
 
 /**
  * FhirGoalService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -58,6 +59,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -678,8 +680,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
             throw new \BadMethodCallException("Data record should be correct instance class");
         }
         $provenanceService = new FhirProvenanceService();
-        $provenance = $provenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getExpressedBy());
-        return $provenance;
+        return $provenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getExpressedBy());
     }
 
     public function getProfileURIs(): array

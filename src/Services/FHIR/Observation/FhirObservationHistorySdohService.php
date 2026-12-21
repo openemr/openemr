@@ -98,6 +98,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array
@@ -121,6 +122,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -132,7 +134,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
             $observationCodesToReturn = [];
             $supportedCodes = $this->getSupportedCodes();
             $supportedCodes = array_combine($supportedCodes, $supportedCodes);
-            $noCodes = !(isset($openEMRSearchParameters['category']) || isset($openEMRSearchParameters['code']));
+            $noCodes = !isset($openEMRSearchParameters['category']) && !isset($openEMRSearchParameters['code']);
             // if we have categories AND codes we need to make sure we only return codes that match both constraints
 
             // once we've reached here (via calls to supportCategory and supportCode) we know that any category or code

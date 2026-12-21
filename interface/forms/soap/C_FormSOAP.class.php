@@ -18,6 +18,7 @@ use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 class C_FormSOAP extends Controller
 {
@@ -85,7 +86,7 @@ class C_FormSOAP extends Controller
 
         if ($formId === 0) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            addForm(
+            (new FormService())->addForm(
                 OEGlobalsBag::getInstance()->get('encounter'),
                 "SOAP",
                 $this->form->id,

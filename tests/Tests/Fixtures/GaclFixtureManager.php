@@ -20,6 +20,7 @@ class GaclFixtureManager extends BaseFixtureManager
 
     /**
      * Installs GACL breakglass fixtures into the database
+     *
      * @return int Number of fixtures installed
      */
     public function installFixtures(): int

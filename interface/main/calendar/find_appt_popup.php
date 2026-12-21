@@ -14,7 +14,7 @@
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2019 Stephen Waite <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 require_once("../../globals.php");
 
@@ -215,7 +215,7 @@ if ($_REQUEST['providerid']) {
     // Actually we could do this in the display loop instead.
     $inoffice = false;
     for ($i = 0; $i < $slotcount; ++$i) {
-        if (($i % $slotsperday) == 0) {
+        if ($i % $slotsperday === 0) {
             $inoffice = false;
         }
 

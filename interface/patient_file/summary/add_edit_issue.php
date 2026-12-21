@@ -173,10 +173,11 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
     $memberCodes[1] = [];
     $memberCodes[2] = [];
 
+    $codeTypesService = new CodeTypesService();
     $allowedCodes2 = [];
-    $allowedCodes2[0] = collect_codetypes("medical_problem");
-    $allowedCodes2[1] = collect_codetypes("diagnosis");
-    $allowedCodes2[2] = collect_codetypes("drug");
+    $allowedCodes2[0] = $codeTypesService->collectCodeTypes("medical_problem");
+    $allowedCodes2[1] = $codeTypesService->collectCodeTypes("diagnosis");
+    $allowedCodes2[2] = $codeTypesService->collectCodeTypes("drug");
 
     // Test membership of codes to each code type set
     foreach ($allowedCodes2 as $akey1 => $allowCodes2) {
@@ -612,11 +613,11 @@ function getCodeText($code)
         <?php
         $url = '../encounter/select_codes.php?codetype=';
         if (!empty($irow['type']) && ($irow['type'] == 'medical_problem')) {
-            $url .= urlencode((string) collect_codetypes("medical_problem", "csv"));
+            $url .= urlencode((string) $codeTypesService->collectCodeTypes("medical_problem", "csv"));
         } else {
-            $url .= urlencode((string) collect_codetypes("diagnosis", "csv"));
-            $tmp_csv = collect_codetypes("drug", "csv");
-            $tmp_csv .= "," . collect_codetypes("clinical_term", "csv");
+            $url .= urlencode((string) $codeTypesService->collectCodeTypes("diagnosis", "csv"));
+            $tmp_csv = $codeTypesService->collectCodeTypes("drug", "csv");
+            $tmp_csv .= "," . $codeTypesService->collectCodeTypes("clinical_term", "csv");
             $tmp = explode(",", $tmp_csv);
             if (!empty($irow['type']) && ($irow['type'] == 'allergy')) {
                 foreach ($tmp as $item) {
@@ -809,12 +810,12 @@ function getCodeText($code)
                                     $index = 0;
                                     foreach ($ISSUE_TYPES as $key => $value) {
                                         if ($issue || $thistype) {
-                                            if ($index == $type_index) {
+                                            if ($index === $type_index) {
                                                 echo text($value[1]);
                                                 echo "<input type='hidden' name='form_type' value='" . attr($index) . "' />\n";
                                             }
                                         } else {
-                                            $checked = ($index == $type_index) ? " checked" : '';
+                                            $checked = ($index === $type_index) ? " checked" : '';
                                             $disabled = (!AclMain::aclCheckIssue($key, '', ['write', 'addonly'])) ? " disabled" : '';
                                             $str = '<input type="radio" name="form_type" value="%s" onclick="newtype(%s)" %s %s>';
                                             if ($key != 'medical_device') { /* rm/brady millr - medical device does not work correctly */

@@ -36,6 +36,7 @@ use OpenEMR\Common\Orders\Hl7OrderGenerationException;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Procedure\PatientMatchFormKey;
 
 // Check authorization.
 $thisauth = AclMain::aclCheckCore('patients', 'med');
@@ -237,7 +238,10 @@ function doWait(e){
         // Get patient matching selections from this form if there are any.
         if (!empty($_POST['select']) && is_array($_POST['select'])) {
             foreach ($_POST['select'] as $selkey => $selval) {
-                $info['select'][urldecode((string) $selkey)] = $selval;
+                $matchkey = PatientMatchFormKey::decode((string) $selkey);
+                if ($matchkey !== null) {
+                    $info['select'][$matchkey] = $selval;
+                }
             }
         }
         // Get file delete requests from this form if there are any.
@@ -285,7 +289,7 @@ function doWait(e){
             $s .= "</a>";
             $s .= "</td>\n";
             $s .= "  <td style='width:1%'><input type='text' name='select[" .
-                attr($matchkey) . "]' size='3' value=0 " .
+                attr(PatientMatchFormKey::encode($matchkey)) . "]' size='3' value=0 " .
                 "style='background-color:transparent' readonly /></td>\n";
             $s .= " </tr>\n";
         }
@@ -401,7 +405,7 @@ function doWait(e){
                     ] as $key => $value
                 ) {
                     echo "<option value='" . attr($key) . "'";
-                    if ($key == $form_reviewed) {
+                    if ($key === $form_reviewed) {
                         echo " selected";
                     }
                     echo ">" . text($value) . "</option>\n";
@@ -499,13 +503,13 @@ function doWait(e){
                 $sqlBindArray[] = $form_lab_search;
             }
 
-            if ($form_reviewed == 2) {
+            if ($form_reviewed === 2) {
                 $where .= " AND pr.procedure_report_id IS NOT NULL AND pr.review_status = 'reviewed'";
-            } elseif ($form_reviewed == 3) {
+            } elseif ($form_reviewed === 3) {
                 $where .= " AND pr.procedure_report_id IS NOT NULL AND pr.review_status != 'reviewed'";
-            } elseif ($form_reviewed == 4) {
+            } elseif ($form_reviewed === 4) {
                 $where .= " AND po.date_transmitted IS NOT NULL AND pr.procedure_report_id IS NULL";
-            } elseif ($form_reviewed == 5) {
+            } elseif ($form_reviewed === 5) {
                 $where .= " AND po.date_transmitted IS NULL AND pr.procedure_report_id IS NULL";
             }
 

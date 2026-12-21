@@ -108,15 +108,14 @@ class CarecoordinationController extends AbstractActionController
         }
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
         $records = $this->getCarecoordinationTable()->document_fetch(['cat_title' => 'CCDA', 'type' => '12']);
-        $view = new ViewModel([
+
+        return new ViewModel([
             'records' => $records,
             'category_id' => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
             'patient_id' => '00',
             'listenerObject' => $this->listenerObject
         ]);
-
-        return $view;
     }
 
     /*
@@ -498,8 +497,7 @@ class CarecoordinationController extends AbstractActionController
         $demographics_old[0]['race'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['race'], 'race', '');
         $demographics_old[0]['ethnicity'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['ethnicity'], 'ethnicity', '');
         $demographics_old[0]['state'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['state'], 'state', '');
-
-        $view = new ViewModel([
+        return new ViewModel([
             'carecoordinationTable' => $this->getCarecoordinationTable(),
             'commonplugin' => $this->CommonPlugin(), // this comes from the Application Module
             'demographics' => $demographics,
@@ -545,7 +543,6 @@ class CarecoordinationController extends AbstractActionController
             'listenerObject' => $this->listenerObject,
             'documentationOf' => $documentationOf,
         ]);
-        return $view;
     }
 
     public function getCCDAComponentsAction()
@@ -1063,7 +1060,7 @@ class CarecoordinationController extends AbstractActionController
             // now we need to do our document import for our ccda for this patient
             if ($componentCount <= $patientNameIndex) {
                 $shouldDeleteIndex = false; // we don't want to delete if we are in folders before our patient name index
-            } elseif ($componentCount == ($patientNameIndex + 1)) {
+            } elseif ($componentCount === $patientNameIndex + 1) {
                 // if they have more than maxDocuments in ccd files we need to break out of someone trying to directory
                 // bomb the file system
                 $patientCountHash[$patientNameIndex] ??= 0;
@@ -1085,7 +1082,7 @@ class CarecoordinationController extends AbstractActionController
                 } else {
                     $patientCountHash[$patientNameIndex];
                 }
-            } elseif ($componentCount == ($patientDocumentsIndex + 1)) {
+            } elseif ($componentCount === $patientDocumentsIndex + 1) {
                 if (($patientCountHash[$patientNameIndex] ?? '') > $maxDocuments) {
                     $shouldDeleteIndex = true;
                 } else {

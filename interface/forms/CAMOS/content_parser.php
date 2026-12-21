@@ -91,10 +91,9 @@ function content_parser(string $input): string
    // reduce more than two empty lines to no more than two.
     $content = preg_replace("/([^\n]\r[^\n]){2,}/", "\r\r", $content) ?? $content;
     $content = preg_replace("/([^\r]\n[^\r]){2,}/", "\n\n", $content) ?? $content;
-    $content = preg_replace("/(\r\n){2,}/", "\r\n\r\n", $content) ?? $content;
 
 
-    return $content;
+    return preg_replace("/(\r\n){2,}/", "\r\n\r\n", $content) ?? $content;
 }
 
 // implement C style comments ie remove anything between /* and */
@@ -185,7 +184,7 @@ function process_commands(string &$string_to_process, array &$camos_return_data)
         $comm = preg_replace("/(\/\*)|(\*\/)/", "", $val) ?? '';
         $comm_array = explode('::', $comm); // array where first element is command and rest are args
         // Here is where we process particular commands
-        if (trim($comm_array[0]) == 'billing') {
+        if (trim($comm_array[0]) === 'billing') {
             array_shift($comm_array); // couldn't do it in 'if' or would lose element 0 for next if
             // insert data into the billing table, see, easy!
             $type = trim(array_shift($comm_array) ?? '');
@@ -204,14 +203,14 @@ function process_commands(string &$string_to_process, array &$camos_return_data)
             addBilling2($encounter, $type, $code, $text, $modifier, $units, $fee, $comm_array);
         }
 
-        if (trim($comm_array[0]) == 'appt') {
+        if (trim($comm_array[0]) === 'appt') {
             array_shift($comm_array);
             $days = trim(array_shift($comm_array) ?? '');
             $time = trim(array_shift($comm_array) ?? '');
             addAppt($days, $time);
         }
 
-        if (trim($comm_array[0]) == 'vitals') {
+        if (trim($comm_array[0]) === 'vitals') {
             array_shift($comm_array);
             $weight = trim(array_shift($comm_array) ?? '');
             $height = trim(array_shift($comm_array) ?? '');
@@ -222,7 +221,7 @@ function process_commands(string &$string_to_process, array &$camos_return_data)
             addVitals($weight, $height, $systolic, $diastolic, $pulse, $temp);
         }
 
-        if (trim($comm_array[0]) == 'camos') {
+        if (trim($comm_array[0]) === 'camos') {
             // data to be submitted as separate camos forms
             // this is for embedded prescriptions, test orders etc... usually within a soap note or something
             // data collected here will be returned so that save.php can give it special treatment and insert
@@ -303,7 +302,7 @@ function patient_age(string $birthday, string $date): int
     $day_diff   = (int) $date_day - (int) $birth_day;
     if ($month_diff < 0) {
         $year_diff--;
-    } elseif (($month_diff == 0) && ($day_diff < 0)) {
+    } elseif (($month_diff === 0) && ($day_diff < 0)) {
         $year_diff--;
     }
 

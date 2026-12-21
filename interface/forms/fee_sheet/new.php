@@ -559,7 +559,7 @@ if (!$alertmsg && (!empty($_POST['bn_save']) || !empty($_POST['bn_save_close']))
 //
 if (!$alertmsg && (!empty($_POST['bn_save']) || !empty($_POST['bn_save_close']) || !empty($_POST['bn_save_stay']))) {
     $main_provid = (int) ($_POST['ProviderID'] ?? 0);
-    $main_supid  = 0 + (int)($_POST['SupervisorID'] ?? 0);
+    $main_supid  = (int)($_POST['SupervisorID'] ?? 0);
 
     $fs->save(
         $_POST['bill'],
@@ -1614,7 +1614,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             continue;
                                         }
                                         [$newtype, $newcode] = explode('|', $codestring);
-                                        if ($newtype == 'MA') {
+                                        if ($newtype === 'MA') {
                                             [$code, $modifier] = explode(":", $newcode);
                                             $tmp = sqlQuery(
                                                 "SELECT sex FROM codes WHERE code_type = ? AND code = ? LIMIT 1",
@@ -1635,7 +1635,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             $newtype = $arrcode[0];
                                             $newcode = $arrcode[1];
                                             $newsel  = $arrcode[2];
-                                            if ($newtype == 'COPAY') {
+                                            if ($newtype === 'COPAY') {
                                                 $tmp = sqlQuery("SELECT copay FROM insurance_data WHERE pid = ? " .
                                                 "AND type = 'primary' ORDER BY date DESC LIMIT 1", [$fs->pid]);
                                                 $code = formatMoneyNumber($tmp['copay'] ?? 0);
@@ -1647,7 +1647,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 'units'       => '1',
                                                 'fee'         => formatMoneyNumber(0 - $code),
                                                 ]);
-                                            } elseif ($newtype == 'PROD') {
+                                            } elseif ($newtype === 'PROD') {
                                                 $result = sqlQuery("SELECT dt.quantity, d.route " .
                                                 "FROM drug_templates AS dt, drugs AS d WHERE " .
                                                 "dt.drug_id = ? AND dt.selector = ? AND " .
@@ -1683,7 +1683,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 // else the last NDC string used for this code. A custom fee sheet
                                                 // list entry can name the drug ("HCPCS|J1010|<drug_id>") when
                                                 // several products share the code.
-                                                if ($newtype == 'HCPCS' && $ndc_applies) {
+                                                if ($newtype === 'HCPCS' && $ndc_applies) {
                                                     $drugId = filter_var($newsel, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
                                                     $drugDefaults = (is_int($drugId) ? HcpcsDrugDefaults::forDrug($drugId, $code) : null)
                                                         ?? HcpcsDrugDefaults::forCode($code);

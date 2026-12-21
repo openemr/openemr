@@ -1,28 +1,11 @@
 <?php
 
-/*
+/**
  * edih_271_html.php
- *
- * Copyright 2016 Kevin McCormick <kevin@kt61p>
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
- * MA 02110-1301, USA.
- *
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Kevin McCormick <kevin@kt61p>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -47,8 +30,7 @@ function edih_271_transaction_html($obj271, $bht03): string
     //
     $trans = $obj271->edih_x12_transaction($bht03);
     if (empty($trans) || !count($trans)) {
-        $str_html = "<p>Did not find transaction " . text($bht03) . " in " . text($obj271->edih_filename()) . "</p>";
-        return $str_html;
+        return "<p>Did not find transaction " . text($bht03) . " in " . text($obj271->edih_filename()) . "</p>";
     }
 
     $de = $obj271->edih_delimiters()['e'];
@@ -264,13 +246,11 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $sar = explode($de, (string) $seg);
                 $dmg02 = (isset($sar[2]) && $sar[2]) ? edih_format_date($sar[2]) : "";
                 if (isset($sar[3]) && $sar[3]) {
-                    if ($sar[3] == 'M') {
-                        $dmg03 = "Male";
-                    } elseif ($sar[3] == 'F') {
-                        $dmg03 = "Female";
-                    } else {
-                        $dmg03 = "Unknown";
-                    }
+                    $dmg03 = match ($sar[3]) {
+                        'M' => "Male",
+                        'F' => "Female",
+                        default => "Unknown",
+                    };
                 }
 
                 if ($loopid == '2100C') {

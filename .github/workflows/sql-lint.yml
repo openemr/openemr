@@ -1,5 +1,6 @@
 # Checks the SQL in nowdocs labeled SQL against .sqruff, and on pull requests,
-# the lines a pull request changes in sql/*.sql against sql/.sqruff.
+# the lines a pull request changes in .sql files under sql/, interface/forms/
+# and interface/modules/ against sql/.sqruff.
 #
 # Runs the sql-lint and sql-file-lint pre-commit hooks rather than their own
 # commands, so CI uses the sqruff version that .pre-commit-config.yaml pins for

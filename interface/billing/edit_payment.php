@@ -124,10 +124,10 @@ if ($saveError === null && isset($_POST["mode"])) {
         // ar_session Code
         //===============================================================================
         $updatedValues = [];
-        if (trim((string) $_POST['type_name']) == 'insurance') {
+        if (trim((string) $_POST['type_name']) === 'insurance') {
             $updatedValues['payer_id'] = trimPost('hidden_type_code');
             $updatedValues['patient_id'] = 0;
-        } elseif (trim((string) $_POST['type_name']) == 'patient') {
+        } elseif (trim((string) $_POST['type_name']) === 'patient') {
             $updatedValues['payer_id'] = 0;
             $updatedValues['patient_id'] = trimPost('hidden_type_code');
         }
@@ -197,7 +197,7 @@ if ($saveError === null && isset($_POST["mode"])) {
 
                 $where = "$where1 AND pay_amount > 0";
                 if (!empty($_POST["Payment$CountRow"])) {
-                    if (trim((string) $_POST['type_name']) == 'insurance') {
+                    if (trim((string) $_POST['type_name']) === 'insurance') {
                         if (trim((string) $_POST["HiddenIns$CountRow"]) == 1) {
                             $AccountCode = "IPP";
                         }
@@ -207,7 +207,7 @@ if ($saveError === null && isset($_POST["mode"])) {
                         if (trim((string) $_POST["HiddenIns$CountRow"]) == 3) {
                             $AccountCode = "ITP";
                         }
-                    } elseif (trim((string) $_POST['type_name']) == 'patient') {
+                    } elseif (trim((string) $_POST['type_name']) === 'patient') {
                         $AccountCode = "PP";
                     }
                     $resPayment = sqlStatement("SELECT * from ar_activity $where");
@@ -236,10 +236,10 @@ if ($saveError === null && isset($_POST["mode"])) {
 
                 $where = "$where1 AND adj_amount != 0";
                 if (!empty($_POST["AdjAmount$CountRow"]) && floatval($_POST["AdjAmount$CountRow"]) !== 0) {
-                    if (trim((string) $_POST['type_name']) == 'insurance') {
+                    if (trim((string) $_POST['type_name']) === 'insurance') {
                         $AdjustString = "Ins adjust Ins" . trim((string) $_POST["HiddenIns$CountRow"]);
                         $AccountCode = "IA";
-                    } elseif (trim((string) $_POST['type_name']) == 'patient') {
+                    } elseif (trim((string) $_POST['type_name']) === 'patient') {
                         $AdjustString = "Pt adjust";
                         $AccountCode = "PA";
                     }

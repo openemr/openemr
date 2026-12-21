@@ -135,7 +135,7 @@ class EncountermanagerController extends AbstractActionController
             }
 
             for ($i = 0, $iMax = count($combination ?? []); $i < $iMax; $i++) {
-                if ($i == ((count($combination ?? [])) - 1)) {
+                if ($i === count($combination ?? []) - 1) {
                     if ($combination == $pid) {
                         $pids = $pid;
                     } else {
@@ -223,8 +223,7 @@ class EncountermanagerController extends AbstractActionController
 
         $facilityService = new FacilityService();
         $billingLocations = $facilityService->getAllBillingLocations();
-
-        $index = new ViewModel([
+        return new ViewModel([
             'details' => $details,
             'form_data' => $params,
             'current_measures' => $measures,
@@ -235,7 +234,6 @@ class EncountermanagerController extends AbstractActionController
             'providers' => $practitioners,
             'billing_facilities' => $billingLocations
         ]);
-        return $index;
     }
 
     /**

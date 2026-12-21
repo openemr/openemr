@@ -1,11 +1,16 @@
 <?php
 
-// Copyright (C) 2005 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * Billing export to an external billing system, in a custom CSV format.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 // This class exports billing information to an external billing
 // system.  In this case we are writing a custom CSV format, but
@@ -15,7 +20,7 @@
 //
 // To implement this feature, rename this file to BillingExport.php.
 
-use OpenEMR\Services\PhoneNumberService;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 
 class BillingExport
 {
@@ -108,6 +113,12 @@ class BillingExport
         return substr((string) $date, 0, 10);
     }
 
+    private function fixPhone(mixed $phone): string
+    {
+        $parsed = is_string($phone) ? PhoneNumber::tryParse($phone) : null;
+        return $parsed?->isPossible() ? $parsed->formatLocal() : '';
+    }
+
     /**
      * @param list<bool|float|int|string|null> $fields
      */
@@ -160,8 +171,8 @@ class BillingExport
             $this->fixString($prow['city']),
             $this->fixString($prow['state']),
             $this->fixString($prow['postal_code']),
-            PhoneNumberService::formatPhone($prow['phone_home'] ?? ''),
-            PhoneNumberService::formatPhone($prow['phone_biz'] ?? ''),
+            $this->fixPhone($prow['phone_home'] ?? ''),
+            $this->fixPhone($prow['phone_biz'] ?? ''),
             $this->fixSex($prow['sex']),
             $this->fixDate($prow['DOB']),
             $this->fixSSN($prow['ss']),
@@ -244,7 +255,7 @@ class BillingExport
                   $this->fixString($irow['city']),
                   $this->fixString($irow['state']),
                   $this->fixString($irow['zip']),
-                  PhoneNumberService::formatPhone(($irow['area_code'] ?? '') . ($irow['prefix'] ?? '') . ($irow['number'] ?? '')),
+                  $this->fixPhone(($irow['area_code'] ?? '') . ($irow['prefix'] ?? '') . ($irow['number'] ?? '')),
                   $this->fixString($irow['provider_number']),
                   $this->fixString($irow['provider_number']), // TBD: referring provider
               ]);

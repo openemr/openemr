@@ -63,12 +63,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('medex_enable')) {
     $logged_in = null;
 }
 
-$setting_bootstrap_submenu = prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
+$setting_bootstrap_submenu = UserSettingsService::prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
 // use $uspfx as the first variable for page/script specific user settings instead of '' (which is like a global but you have to request it).
 $uspfx = substr(__FILE__, strlen(OEGlobalsBag::getInstance()->getString('webserver_root'))) . '.';
-$rcb_selectors = prevSetting($uspfx, 'rcb_selectors', 'rcb_selectors', 'block');
-$rcb_facility = prevSetting($uspfx, 'form_facility', 'form_facility', '');
-$rcb_provider = prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
+$rcb_selectors = UserSettingsService::prevSetting($uspfx, 'rcb_selectors', 'rcb_selectors', 'block');
+$rcb_facility = UserSettingsService::prevSetting($uspfx, 'form_facility', 'form_facility', '');
+$rcb_provider = UserSettingsService::prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
 $patient_id = UserSettingsService::prevSetting($uspfx, 'form_patient_id', 'form_patient_id', '');
 $patient_name = UserSettingsService::prevSetting($uspfx, 'form_patient_name', 'form_patient_name', '');
 
@@ -264,7 +264,7 @@ if (!empty($_REQUEST['go'])) { ?>
                         // show the activity links
                         if (empty($task) || $task == "add" || $task == "delete") { ?>
                             <li class="nav-item">
-                                <?php if ($active == "all") : ?>
+                                <?php if ($active === "all") : ?>
                                     <span class="nav-link disabled"><?php echo xlt('All Messages'); ?></span>
                                 <?php else : ?>
                                     <a href="messages.php?show_all=yes" class="nav-link active" onclick="top.restoreSession()"><?php echo xlt('Show All'); ?></a>
@@ -308,7 +308,7 @@ if (!empty($_REQUEST['go'])) { ?>
                             $assigned_to_list = explode(';', (string) $_POST['assigned_to']);
                             $datetime = isset($_POST['form_datetime']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_datetime']) : '';
                             foreach ($assigned_to_list as $assigned_to) {
-                                if ($noteid && $assigned_to != '-patient-') {
+                                if ($noteid && $assigned_to !== '-patient-') {
                                     if (checkPnotesNoteId($noteid, $session->get('authUser'))) {
                                         updatePnote($noteid, $note, $form_note_type, $assigned_to, $form_message_status, $datetime);
                                         $noteid = '';
@@ -316,7 +316,7 @@ if (!empty($_REQUEST['go'])) { ?>
                                         die("Message is not assigned to you. Adding is disallowed.");
                                     }
                                 } else {
-                                    if ($noteid && $assigned_to == '-patient-') {
+                                    if ($noteid && $assigned_to === '-patient-') {
                                         // When $assigned_to == '-patient-' we don't update the current note, but
                                         // instead create a new one with the current note's body prepended and
                                         // attributed to the patient.  This seems to be all for the patient portal.

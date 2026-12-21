@@ -372,14 +372,6 @@ $globalsBag->set('login_screen', $globalsBag->getString('rootdir') . "/login_scr
 // Variable set for Eligibility Verification [EDI-271] path
 $globalsBag->set('edi_271_file_path', $globalsBag->getString('OE_SITE_DIR') . "/documents/edi/");
 
-// The logging level for common/logging/logger.php
-// Value can be TRACE, DEBUG, INFO, WARN, ERROR, or OFF:
-//    - DEBUG/INFO are great for development
-//    - INFO/WARN/ERROR are great for production
-//    - TRACE is useful when debugging hard to spot bugs
-// @deprecated log_level doesn't appear to be used anywhere
-$GLOBALS["log_level"] = "OFF";
-
 try {
     // we inject the eventDispatcher if we have one setup already
     // TODO: @adunsulag is there a better way to do this?
@@ -729,7 +721,7 @@ $globalsBag->set('Emergency_Login_email', $globalsBag->getString('Emergency_Logi
 // EMAIL SETTINGS
 $globalsBag->set('SMTP_Auth', !empty($globalsBag->getString('SMTP_USER')));
 
-if (($ignoreAuth_onsite_portal === true) && ($globalsBag->getInt('portal_onsite_two_enable', 0) == 1)) {
+if (($ignoreAuth_onsite_portal === true) && ($globalsBag->getInt('portal_onsite_two_enable', 0) === 1)) {
     $ignoreAuth = true;
 }
 

@@ -155,13 +155,13 @@ if ($ret = getBillsBetweendayReport($code_type)) {
         $user_totals[$u]['patadj'] += is_numeric($patAdjVal) ? (float) $patAdjVal : 0.0;
         $user_totals[$u]['patpay'] += is_numeric($patCodeVal) ? (float) $patCodeVal : 0.0;
 
-        if ($the_first_time == 1) {
+        if ($the_first_time === 1) {
               $user = $iter['user'];
               $first_user = $iter['user'];
               $the_first_time = 0;
         }
 
-        if ($totals_only != 1) {
+        if ($totals_only !== 1) {
             if ($old_pid != $iter['pid'] and ($iter['code_type'] != 'payment_info')) {
                // $name has patient information
                 $name = getPatientData($iter["pid"]);
@@ -310,7 +310,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 
                 $res_count++;
 
-                if ($res_count == $N) {
+                if ($res_count === $N) {
                       print "</tr><tr>\n";
                       $res_count = 0;
                 }
@@ -326,7 +326,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 }
 
 
-if ($anypats == 0) {
+if ($anypats === 0) {
     ?><font size = 5 ><?php echo xlt('No Data to Process')?></font><?php
 }
 
@@ -342,7 +342,7 @@ $user_info = array_values(array_filter(
         || $t['patpay'] != 0,
 ));
 
-if ($totals_only == 1) {
+if ($totals_only === 1) {
     $query_part_day = OEGlobalsBag::getInstance()->getString('query_part_day');
     $from_date = oeFormatShortDate(substr($query_part_day, 37, 10));
     $to_date = oeFormatShortDate(substr($query_part_day, 63, 10));

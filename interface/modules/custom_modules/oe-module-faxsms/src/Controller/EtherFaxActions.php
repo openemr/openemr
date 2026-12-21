@@ -37,8 +37,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
 
     public static $timeZone;
     protected string $baseDir = '';
-    protected $uriDir;
-    protected $serverUrl;
     protected $credentials;
     public string $portalUrl;
     protected CryptoInterface $crypto;
@@ -54,7 +52,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         $this->crypto = ServiceContainer::getCrypto();
         $this->uploadStaging = FaxUploadStaging::create();
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
-        $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->credentials = $this->getCredentials();
         $this->client = new EtherFaxClient();
         $this->client->setCredentials(
@@ -69,12 +66,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
 
     public function getCredentials(): mixed
     {
-        $credentials = AppDispatch::getSetup();
-
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
-
-        return $credentials;
+        return AppDispatch::getSetup();
     }
 
     /**
@@ -455,7 +447,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
             $actionLinks = $this->generateActionLinks($id, $record_id, $pid_assumed);
             $detailLink = $this->generateDetailLink($id, $recognizeResult);
 
-            if ($transaction == 0) {
+            if ($transaction === 0) {
                 $faxRow = "<tr>
                 <td>" . text($formattedDate) . "</td>
                 <td>" . text($faxDetails->CallingNumber) . "</td>
@@ -843,9 +835,8 @@ SQL;
         $pid = $this->getRequest('pid');
         $docId = $this->getRequest('docid') ?? $this->getRequest('docId');
         $fileName = $this->getRequest('file_name');
-        $result = $this->chartFaxDocument($pid, $docId, $fileName);
 
-        return $result;
+        return $this->chartFaxDocument($pid, $docId, $fileName);
     }
 
     public function chartFaxDocument($pid, $docId, $fileName = null): string
@@ -880,9 +871,9 @@ SQL;
             foreach ($val as $k => $v) {
                 foreach ($v as $s) {
                     if (stripos((string)$src->Name, $s) !== false) {
-                        if ($k == "sex") {
+                        if ($k === "sex") {
                             $src->Text = ucfirst((string)$src->Text);
-                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text == 'M' ? 'Male' : ($src->Text == 'F' ? 'Female' : $src->Text)));
+                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text === 'M' ? 'Male' : ($src->Text === 'F' ? 'Female' : $src->Text)));
                         }
                         $rtn[$k] = $src->Text;
                     }

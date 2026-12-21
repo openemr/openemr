@@ -24,6 +24,7 @@ CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 /**
  * Retrieve the recent 'N' disclosures.
+ *
  * @param $pid   -  patient id.
  * @param $limit -  certain limit up to which the disclosures are to be displayed.
  */
@@ -81,7 +82,7 @@ if ($result != null) {
 ?>
 </table>
 <?php
-if ($has_disclosure == 0) { // If there are no disclosures recorded
+if ($has_disclosure === 0) { // If there are no disclosures recorded
     ?>
     <span class='text'>
     <?php

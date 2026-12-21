@@ -109,7 +109,7 @@ class C_EncounterVisitForm
     }
 
 
-/**
+    /**
      * Providers with more than one taxonomy code: provider id => [code, name] pairs, primary first.
      *
      * @return array<int, list<array{code: string, name: string}>>
@@ -164,7 +164,7 @@ class C_EncounterVisitForm
             $providers[] = [
                 'id' => $user['id'],
                 'name' => $this->providerName($user) . $flag_it,
-                'selected' => ($provider_id == $p_id)
+                'selected' => ($provider_id === $p_id)
             ];
         }
         // A saved encounter keeps its provider even if that user is no longer
@@ -205,13 +205,12 @@ class C_EncounterVisitForm
         $facilities = $facilityService->getAllServiceLocations();
 
         $facilities = array_map(function ($facility) use ($default_fac_override): array {
-            $item = [
+            return [
                 'id' => $facility['id'],
                 'name' => $facility['name'],
                 'pos_code' => $facility['pos_code'],
                 'selected' => $default_fac_override == $facility['id']
             ];
-            return $item;
         }, $facilities);
         // Without it the form shows no facility for the visit, and changing the field
         // could not put the visit's own facility back.

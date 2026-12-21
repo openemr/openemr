@@ -32,6 +32,9 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\PaymentProcessing\LinePosting;
+use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob: EOB Posting - Invoice", xl("EOB Posting - Invoice"));
@@ -44,7 +47,7 @@ $save_stay = !empty($_REQUEST['form_save']) && ($_REQUEST['form_save'] == '1');
 $from_posting = (0 + ($_REQUEST['isPosting'] ?? null)) ? 1 : 0;
 $g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
 if ($from_posting) {
-    $posting_adj_disable = prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
+    $posting_adj_disable = UserSettingsService::prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
 } else {
     $posting_adj_disable = $g_posting_adj_disable;
 }
@@ -305,6 +308,10 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
         }
 
         $session_id = SLEOB::arGetSession($form_payer_id, $form_reference, $form_check_date, $form_deposit_date, $form_pay_total);
+        $postUser = $session->get('authUserID');
+        if ((!is_int($session_id) && !is_string($session_id)) || (!is_int($postUser) && !is_string($postUser))) {
+            throw new \UnexpectedValueException('EOB posting needs a posting session id and a signed-in user id');
+        }
 // The sl_eob_search page needs its invoice links modified to invoke
 // javascript to load form parms for all the above and submit.
 // At the same time that page would be modified to work off the
@@ -330,6 +337,9 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
 
         $paytotal = 0;
         foreach ($_POST['form_line'] as $code => $cdata) {
+            if (!is_int($code) && !is_string($code)) {
+                throw new \UnexpectedValueException('An EOB line key must be an int or a string');
+            }
             $thispay = trim((string) $cdata['pay']);
             $thisadj = trim((string) $cdata['adj']);
             $thisins = trim((string) $cdata['ins']);
@@ -363,7 +373,7 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
             }
 
             if (0.0 + $thispay) {
-                SLEOB::arPostPayment($patient_id, $encounter_id, $session_id, $thispay, $code, $payer_type, '', $thiscodetype);
+                (new Recorder())->recordActivity(LinePosting::payment($patient_id, $encounter_id, $session_id, $thispay, $code, $payer_type, '', $thiscodetype, $postUser));
                 $paytotal += $thispay;
             }
 
@@ -396,7 +406,12 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
                         $reason .= ' ' . $_POST['form_insurance'];
                     }
                 }
-                SLEOB::arPostAdjustment($patient_id, $encounter_id, $session_id, $thisadj, $code, $payer_type, $reason, $thiscodetype);
+                // Store an absent reason as an empty memo, as arPostAdjustment() did.
+                $reason ??= '';
+                if (!is_string($reason)) {
+                    throw new \UnexpectedValueException('An EOB adjustment reason must be a string');
+                }
+                (new Recorder())->recordActivity(LinePosting::adjustment($patient_id, $encounter_id, $session_id, $thisadj, $code, $payer_type, $reason, $thiscodetype, $postUser));
             }
         }
 
@@ -654,7 +669,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                             $dispcode = $code;
 
                             // remember the index of the first entry whose code is not "CO-PAY", i.e. it's a legitimate proc code
-                            if ($firstProcCodeIndex == -1 && strcmp((string) $code, "CO-PAY") != 0) {
+                            if ($firstProcCodeIndex === -1 && strcmp((string) $code, "CO-PAY") !== 0) {
                                 $firstProcCodeIndex = $encount;
                             }
 
@@ -730,7 +745,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                                 <td class="last_detail"></td>
                                 <td class="last_detail">
                                     <input name="form_line[<?php echo attr($code); ?>][pay]"
-                                           onkeyup="updateFields(document.forms[0][<?php echo attr_js('form_line[' . $code . '][pay]'); ?>], document.forms[0][<?php echo attr_js('form_line[' . $code . '][adj]'); ?>], document.forms[0][<?php echo attr_js('form_line[' . $code . '][bal]'); ?>], document.forms[0]['form_line[CO-PAY][bal]'], <?php echo ($firstProcCodeIndex == $encount) ? 1 : 0 ?>)"
+                                           onkeyup="updateFields(document.forms[0][<?php echo attr_js('form_line[' . $code . '][pay]'); ?>], document.forms[0][<?php echo attr_js('form_line[' . $code . '][adj]'); ?>], document.forms[0][<?php echo attr_js('form_line[' . $code . '][bal]'); ?>], document.forms[0]['form_line[CO-PAY][bal]'], <?php echo ($firstProcCodeIndex === $encount) ? 1 : 0 ?>)"
                                            onfocus="this.select()" autofocus size="10" type="text" class="form-control"
                                            value="0.00" />
                                 </td>

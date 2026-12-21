@@ -13,8 +13,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Patient Service Query Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>
@@ -33,7 +31,7 @@ final class FhirPatientServiceQueryTest extends TestCase
         $this->fixtureManager = new FixtureManager();
         $this->fixtureManager->installPatientFixtures();
         $this->fhirPatientService = new FhirPatientService();
-        $this->fhirPatientService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirPatientService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void
@@ -43,6 +41,7 @@ final class FhirPatientServiceQueryTest extends TestCase
 
     /**
      * Executes assertions against a 'GetAll' Patient Search processing result
+     *
      * @param $processingResult The OpenEMR Processing Result
      * @param $isExpectedToHaveAResult Indicates if the result is expected to have at least one search result
      */

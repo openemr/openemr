@@ -2,6 +2,7 @@
 
 /**
  * FhirGroupRestController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -33,6 +34,7 @@ class FhirGroupRestController
 
     /**
      * Queries for a single FHIR resource by FHIR id
+     *
      * @param $fhirId The FHIR resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -69,6 +71,7 @@ class FhirGroupRestController
 
     /**
      * Queries for FHIR resources using various search parameters.
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
@@ -153,7 +156,6 @@ class FhirGroupRestController
         }
         $fhirGroup = new FHIRGroup();
         $bundleSearchResult = $this->fhirService->createBundle($fhirGroup->get_fhirElementName(), $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 }

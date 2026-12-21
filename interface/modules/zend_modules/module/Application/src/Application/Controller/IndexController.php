@@ -37,7 +37,7 @@ class IndexController extends AbstractActionController
          return new JsonModel([]);
     }
 
-     /**
+    /**
      * Function ajaxZXL
      * All JS Messages to xl Translation
      */
@@ -46,8 +46,7 @@ class IndexController extends AbstractActionController
         $request  = $this->getRequest();
         $message  = $request->getPost()->msg;
         $array    = ['msg' => $this->listenerObject->z_xlt($message)];
-        $return   = new JsonModel($array);
-        return $return;
+        return new JsonModel($array);
     }
 
     /**
@@ -59,10 +58,9 @@ class IndexController extends AbstractActionController
     public function searchAction()
     {
         $request      = $this->getRequest();
-        $result       = $this->forward()->dispatch(IndexController::class, [
+        return $this->forward()->dispatch(IndexController::class, [
                                                       'action' => 'auto-suggest'
                                                  ]);
-        return $result;
     }
 
     public function autoSuggestAction(): ViewModel
@@ -76,7 +74,7 @@ class IndexController extends AbstractActionController
         $searchMode   = $request->getPost()->searchMode;
         $limit        = 20;
         $result       = $this->listAutoSuggest($post, $limit);
-      /** disable layout **/
+        /** disable layout **/
         $index        = new ViewModel();
         $index->setTerminal(true);
         $index->setVariables([
@@ -124,7 +122,7 @@ class IndexController extends AbstractActionController
         $rowCount = 0;
         $result = [];
 
-        if (strtolower((string) $searchType) == 'patient') {
+        if (strtolower((string) $searchType) === 'patient') {
             $sql = "SELECT fname, mname, lname, pid, DOB FROM patient_data
                 WHERE pid LIKE ?
                 OR  CONCAT(fname, ' ', lname) LIKE ?
@@ -138,7 +136,7 @@ class IndexController extends AbstractActionController
             $rowCount = count($countResult);
             $sql .= "LIMIT ? OFFSET ?";
             $result = QueryUtils::fetchRecords($sql, array_merge($params, [$limitEnd, $limitStart]));
-        } elseif (strtolower((string) $searchType) == 'emrdirect') {
+        } elseif (strtolower((string) $searchType) === 'emrdirect') {
             $sql = "SELECT fname, mname, lname,email_direct AS 'email',id FROM users
                 WHERE (CONCAT(fname, ' ', lname) LIKE ?
                 OR  CONCAT(lname, ' ', fname) LIKE ?

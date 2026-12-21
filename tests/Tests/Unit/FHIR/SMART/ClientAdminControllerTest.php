@@ -2,6 +2,7 @@
 
 /**
  * ClientAdminControllerTest - Unit tests for the ClientAdminController class
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Claude AI

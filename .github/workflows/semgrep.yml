@@ -30,8 +30,11 @@ jobs:
     container:
       # Pin the version so a Semgrep release cannot change what the rules
       # report without a commit. Dependabot does not update container
-      # images in workflows, so bump this by hand.
-      image: semgrep/semgrep:1.189.0
+      # images in workflows, so bump this by hand. The runner pulls the job
+      # container before any step runs, so it comes from mirror.gcr.io,
+      # Google's cache of Docker Hub, which fork PRs can pull from when
+      # Docker Hub locks out the runner's IP.
+      image: mirror.gcr.io/semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
 
     steps:
     - name: Checkout code

@@ -40,6 +40,7 @@ use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\PostOutcome;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailabilityController;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\BaseMenuItem;
+use OpenEMR\Patient\Cards\PrescriptionCardRow;
 use OpenEMR\PostCalendar\PostCalendarTwigExtension;
 use OpenEMR\Services\Globals\CollapsedSections;
 use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
@@ -204,6 +205,16 @@ final class TwigTemplateRenderTest extends TestCase
         );
     }
 
+    #[Test]
+    public function serviceIntervalRetainsOnlyTheEnteredHoursAsAnEscapedAttribute(): void
+    {
+        $twig = self::twigEnvironment();
+        $template = 'interface/faxsms/service_interval.html.twig';
+        self::assertStringContainsString('value="2"', $twig->render($template, ['period' => '2']));
+        self::assertStringContainsString('value=""', $twig->render($template, ['period' => '']));
+        self::assertStringContainsString('value="2&quot; data-extra=&quot;x"', $twig->render($template, ['period' => '2" data-extra="x']));
+    }
+
     /**
      * Provide [templateName, parameters, fixturePath] for each render test case.
      *
@@ -224,6 +235,27 @@ final class TwigTemplateRenderTest extends TestCase
         self::applyRenderingGlobals();
 
         $fixtureDir = __DIR__ . '/fixtures/render';
+
+        $officeNote = [
+            'timestamp' => '12/14/2026 9:15 am',
+            'user' => 'Smith & Jones',
+            'body' => "First <line>\nSecond & last",
+        ];
+        yield 'office note compact card' => [
+            'office_notes/card.html.twig',
+            $officeNote,
+            $fixtureDir . '/office-note-card.html',
+        ];
+        yield 'office note table cells' => [
+            'office_notes/cells.html.twig',
+            $officeNote,
+            $fixtureDir . '/office-note-cells.html',
+        ];
+        yield 'office note edit field' => [
+            'office_notes/edit_body.html.twig',
+            ['body' => "First </textarea>\nLast"],
+            $fixtureDir . '/office-note-edit-body.html',
+        ];
 
         yield 'portal/partial/_nav_icon local link (defaults)' => [
             'portal/partial/_nav_icon.html.twig',
@@ -362,6 +394,12 @@ final class TwigTemplateRenderTest extends TestCase
         // Appointments card test cases - verify display flag behavior
         // When user lacks permission, demographics.php doesn't render the card at all.
         // These tests verify the template correctly handles the display flags.
+
+        yield 'message sender cell' => [
+            'patient/partials/message_sender.html.twig',
+            ['sender' => 'Smith <Admin> & Co'],
+            $fixtureDir . '/message-sender.html',
+        ];
 
         yield 'patient/card/appointments all sections hidden' => [
             'patient/card/appointments.html.twig',
@@ -1421,6 +1459,35 @@ final class TwigTemplateRenderTest extends TestCase
                 'encounter' => 12,
             ],
             $fixtureDir . '/care-plan-card-populated.html',
+        ];
+
+        // Prescriptions card on the patient dashboard: no active prescriptions, and a row
+        // whose fields carry HTML characters, to show they are escaped.
+        $rxCard = [
+            'title' => 'Prescriptions',
+            'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
+            'id' => 'prescriptions_ps_expand',
+            'forceAlwaysOpen' => false,
+            'initiallyCollapsed' => false,
+            'btnLabel' => 'Edit',
+            'btnLink' => "editScripts('/controller.php?prescription&list&id=1')",
+            'linkMethod' => 'javascript',
+            'btnClass' => 'iframe',
+            'auth' => true,
+        ];
+
+        yield 'patient/card rx empty' => [
+            'patient/card/rx.html.twig',
+            $rxCard + ['prescriptions' => []],
+            $fixtureDir . '/rx-card-empty.html',
+        ];
+
+        yield 'patient/card rx escapes HTML in a row' => [
+            'patient/card/rx.html.twig',
+            $rxCard + ['prescriptions' => [
+                new PrescriptionCardRow('<b>Amoxicillin</b> & "clavulanate"', "500mg <i>1 tab</i> 'bid'", '30', 2, '2026-12-01 09:30:00'),
+            ]],
+            $fixtureDir . '/rx-card-escaped-row.html',
         ];
 
         // Questionnaire availability manager. The view comes from the controller itself,

@@ -20,6 +20,7 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -85,7 +86,7 @@ if (!$formid) {
             $myprocedurename = $myrow["name"];
             $register_as = "Track: " . $myprocedurename;
             // adding Form
-            addForm($encounter, $register_as, $formid, "track_anything", $pid, $userauthorized);
+            (new FormService())->addForm($encounter, $register_as, $formid, "track_anything", $pid, $userauthorized);
         } else {
                 echo xlt('No track selected') . ".<br />";
             ?><input type='button' value='<?php echo xla('Back'); ?>' onclick="top.restoreSession();location='<?php echo FormActionBarSettings::EXIT_URL; ?>'" /><?php
@@ -250,7 +251,7 @@ while ($myrow = sqlFetchArray($query)) {
     $query2  = sqlStatement($spell, [$formid ,$thistime]);
 
     // <table> heading line
-    if ($shownameflag == 1) {
+    if ($shownameflag === 1) {
         echo "<tr><th class='time'>" . xlt('Time') . "</th>";
         while ($myrow2 = sqlFetchArray($query2)) {
             echo "<th class='item'>" . text($myrow2['the_name']) . "</th>";

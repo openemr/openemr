@@ -446,9 +446,10 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   that sqruff cannot parse another label: `MYSQL` for valid MySQL that sqruff
   does not support, `SQLITE` for SQLite, `SQL_UPGRADE` for upgrade scripts with
   `#If` directives.
-- **SQL files:** In `sql/*.sql`, write keywords, functions, and literals in
-  uppercase, column types in lowercase (`int(11)`, `varchar(255)`), and commas
-  at line ends. The `SQL Lint` check and the `sql-file-lint` hook check the
+- **SQL files:** In `sql/*.sql` and in the `.sql` files under
+  `interface/forms/` and `interface/modules/`, write keywords, functions, and
+  literals in uppercase, column types in lowercase (`int(11)`, `varchar(255)`),
+  and commas at line ends. The `SQL Lint` check and the `sql-file-lint` hook check the
   lines a change touches against `sql/.sqruff`; to run it by hand, use
   `php bin/console --skip-globals openemr:sql-file-lint <files>`. Fix findings
   by hand: `sqruff fix` would rewrite every line of the file.
@@ -582,6 +583,14 @@ where the user who saved it will see it. A log line alone looks like a bug.
 
 **Let exceptions propagate.** Only catch when the caller can meaningfully
 recover. Do not catch-log-continue — it hides failures from callers.
+
+**Telling listeners about a committed write.** Dispatch the event after the
+outermost commit, through `OpenEMR\Events\FailOpenEventDispatch`. It calls each
+listener on its own, logs a listener's `\RuntimeException` with the listener's
+name, and returns the failures, so the caller can report the write as saved
+with a listener's failure instead of failed. A `\LogicException` or `\Error`
+from a listener still propagates. It throws a `\LogicException` if a
+transaction is open, because the write may not commit.
 
 **Never expose `$e->getMessage()` in user-facing output.** Exception messages
 may contain internal details (SQL, file paths). Log the exception and return a

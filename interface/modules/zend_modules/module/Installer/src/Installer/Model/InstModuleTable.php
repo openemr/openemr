@@ -233,7 +233,7 @@ class InstModuleTable
         ];
         $check = QueryUtils::fetchRecords($sql, $params);
 
-        if (count($check) == 0) {
+        if (count($check) === 0) {
             $added = "";
             $typeSet = "";
 
@@ -441,7 +441,6 @@ class InstModuleTable
     }
 
     /**
-     * Function to get Oemr User Group
      * @return InstModule[]
      */
     public function getOemrUserGroup(): array
@@ -465,6 +464,7 @@ class InstModuleTable
 
     /**
      * Function to get Oemr User Group and Aro Map
+     *
      * @return non-empty-array<mixed>[]
      */
     public function getOemrUserGroupAroMap(): array
@@ -488,9 +488,6 @@ class InstModuleTable
         return $all;
     }
 
-    /**
-     * Function to get Active Users
-     */
     public function getActiveUsers(): array
     {
         $all = [];
@@ -524,7 +521,7 @@ class InstModuleTable
     }
 
     /**
-     *Function To Get Active ACL for this Module
+     * Function To Get Active ACL for this Module
      */
     public function getActiveACL($mod_id): array
     {
@@ -557,7 +554,8 @@ class InstModuleTable
     }
 
     /**
-     *Function To Get Saved Hooks For this Module
+     * Function To Get Saved Hooks For this Module
+     *
      * @return InstModule[]
      */
     public function getActiveHooks($mod_id): array
@@ -576,9 +574,6 @@ class InstModuleTable
         return $all;
     }
 
-    /**
-     * Function to get Status of a Hook
-     */
     public function getHookStatus($modId, $hookId, $hangerId)
     {
         if ($modId && $hookId && $hangerId) {
@@ -624,9 +619,6 @@ class InstModuleTable
         QueryUtils::sqlStatementThrowException($sql, $params);
     }
 
-    /**
-     * Function to Delete Hooks
-     */
     public function DeleteHooks($post)
     {
         if ($post['hooksID']) {
@@ -634,9 +626,6 @@ class InstModuleTable
         }
     }
 
-    /**
-     * Function to Delete Module Hooks
-     */
     public function deleteModuleHooks($modId)
     {
         if ($modId) {
@@ -657,7 +646,7 @@ class InstModuleTable
                 foreach ($depModules as $depModule) {
                     if ($depModule <> "") {
                         $res = $this->getModuleStatusByDirectoryName($depModule);
-                        if ($res <> "Enabled") {
+                        if ($res !== "Enabled") {
                             $requiredModules[] = $depModule;
                         }
                     }
@@ -830,7 +819,7 @@ class InstModuleTable
         if ($objHooks) {
             $hooksArr = $objHooks->getHookConfig();
         } else {
-            if (self::MODULE_TYPE_CUSTOM != 0) {
+            if (self::MODULE_TYPE_CUSTOM !== 0) {
                 error_log(errorLogEscape($moduleDirectory) . " " . "does not have a controller object");
             }
         }
@@ -927,9 +916,6 @@ class InstModuleTable
         return $retArr;
     }
 
-    /**
-     * Function to Save Module Hooks
-     */
     public function saveModuleHooks($modId, $hookId, $hookTitle, $hookPath)
     {
         if ($modId) {

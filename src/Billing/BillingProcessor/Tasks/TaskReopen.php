@@ -32,7 +32,7 @@ class TaskReopen extends AbstractProcessingTask implements ProcessingTaskInterfa
     public function execute(BillingClaim $claim): int
     {
         $this->printToScreen("Re-Opening claim" . " " . $claim->getId());
-        $tmp = BillingUtilities::updateClaim(
+        return BillingUtilities::updateClaim(
             true,
             $claim->getPid(),
             $claim->getEncounter(),
@@ -41,7 +41,6 @@ class TaskReopen extends AbstractProcessingTask implements ProcessingTaskInterfa
             1,
             0 // Set 'billed' flag to '0' to re-open claim
         );
-        return $tmp;
     }
 
     public function complete(array $context)

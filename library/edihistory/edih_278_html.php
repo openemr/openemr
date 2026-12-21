@@ -1,28 +1,11 @@
 <?php
 
-/*
+/**
  * test_278_parse.php
- *
- * Copyright 2016 Kevin McCormick <kevin@kt61p>
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
- * MA 02110-1301, USA.
- *
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Kevin McCormick <kevin@kt61p>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -44,8 +27,7 @@ function edih_278_transaction_html($obj278, $bht03)
     //
     $trans = $obj278->edih_x12_transaction($bht03);
     if (empty($trans)) {
-        $str_html = $obj278->edih_message();
-        return $str_html;
+        return $obj278->edih_message();
     }
 
     $de = $obj278->edih_delimiters()['e'];
@@ -417,13 +399,11 @@ function edih_278_transaction_html($obj278, $bht03)
                 $sar = explode($de, (string) $seg);
                 $elem02 = (isset($sar[2]) && $sar[2]) ? edih_format_date($sar[2]) : "";
                 if (isset($sar[3]) && $sar[3]) {
-                    if ($sar[3] == 'M') {
-                        $elem03 = "Male";
-                    } elseif ($sar[3] == 'F') {
-                        $elem03 = "Female";
-                    } else {
-                        $elem03 = "Unknown";
-                    }
+                    $elem03 = match ($sar[3]) {
+                        'M' => "Male",
+                        'F' => "Female",
+                        default => "Unknown",
+                    };
                 }
 
                 if ($loopid == '2010C') {
@@ -605,13 +585,11 @@ function edih_278_transaction_html($obj278, $bht03)
                 //
                 $elem03 = (isset($sar[3]) && $sar[3]) ? $cd27x->get_271_code('CR103', $sar[3]) : '';    // ambulance transit code
                 if (isset($sar[5])) {
-                    if ($sar[5] == 'DH') {
-                        $elem05 = "miles";
-                    } elseif ($sar[5] == 'DK') {
-                        $elem05 = "kilometers";
-                    } else {
-                        $elem05 = "";
-                    }
+                    $elem05 = match ($sar[5]) {
+                        'DH' => "miles",
+                        'DK' => "kilometers",
+                        default => "",
+                    };
                 } else {
                     $elem05 = "";
                 }

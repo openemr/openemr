@@ -61,13 +61,13 @@ foreach ($files_array as $file) {
 }
 
 // load the database
-if ($db == 'RXNORM') {
+if ($db === 'RXNORM') {
     if (!rxnorm_import(IS_WINDOWS)) {
         echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
         temp_dir_cleanup($db);
         exit;
     }
-} elseif ($db == 'SNOMED') {
+} elseif ($db === 'SNOMED') {
     if ($rf == "rf2") {
         if (!snomedRF2_import()) {
             echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
@@ -96,7 +96,7 @@ if ($db == 'RXNORM') {
         drop_old_sct2();
         chg_ct_external_torf1();
     }
-} elseif ($db == 'CQM_VALUESET') {
+} elseif ($db === 'CQM_VALUESET') {
     if (!valueset_import($db)) {
         echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
         temp_dir_cleanup($db);

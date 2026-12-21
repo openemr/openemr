@@ -84,7 +84,7 @@ class EhiExportJob
 
     public function isCompleted(): bool
     {
-        return $this->status == 'completed';
+        return $this->status === 'completed';
     }
 
     public function setStatus(string $status)

@@ -140,7 +140,7 @@ class PersonService extends BaseService
     }
 
 
-        /**
+    /**
      * Get a person by ID
      */
     public function get(int $personId): ProcessingResult
@@ -357,7 +357,7 @@ class PersonService extends BaseService
     }
 
 
-       /**
+    /**
      * Find persons with specific relationship to any entity
      *
      * @param string $foreignTable
@@ -503,7 +503,7 @@ class PersonService extends BaseService
     }
 
 
-     /**
+    /**
      * Check for duplicate persons
      */
     private function checkForDuplicates(array $data): ?array

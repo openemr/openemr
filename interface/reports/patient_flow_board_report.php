@@ -26,6 +26,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 // Flow-board output is scheduling data (appointment check-in/out timings +
 // provider); gate on patients/appt to match the sibling appointments report.
@@ -439,7 +440,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         }
 
         # if a patient id is entered just get that patient.
-        if (strlen((string) $form_pid) != 0) {
+        if (strlen((string) $form_pid) !== 0) {
             if ($appointment['pid'] != $form_pid) {
                 continue;
             }
@@ -478,7 +479,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <td class="detail"><?php echo text(oeFormatShortDate($appointment['pc_eventDate'])) ?>
         </td>
 
-        <td class="detail"><?php echo text(oeFormatTime($appointment['pc_startTime'])) ?>
+        <td class="detail"><?php echo text(DateFormatterUtils::oeFormatTime($appointment['pc_startTime'])) ?>
         </td>
 
         <td class="detail">&nbsp;<?php echo text($appointment['fname'] . " " . $appointment['lname']) ?>
@@ -494,7 +495,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             <?php
                 // Appointment Status
             if ($chk_show_details) {
-                if ($no_visit != 1) {
+                if ($no_visit !== 1) {
                     echo xlt('Complete Visit Time');
                 }
             } else {
@@ -511,7 +512,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <td class="detail">&nbsp;<?php echo text(substr((string) $newend, 11)) ?>
         </td>
 
-            <?php if ($no_visit != 1) { ?>
+            <?php if ($no_visit !== 1) { ?>
         <td class="detail">&nbsp;<?php echo text($timecheck2) ?></td>
         <?php } else { ?>
         <td class="detail">&nbsp;</td>
@@ -605,7 +606,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <td class="detail"><?php echo text(oeFormatShortDate($appointment['pc_eventDate'])) ?>
         </td>
 
-        <td class="detail"><?php echo text(oeFormatTime($appointment['pc_startTime'])) ?>
+        <td class="detail"><?php echo text(DateFormatterUtils::oeFormatTime($appointment['pc_startTime'])) ?>
         </td>
 
         <td class="detail">&nbsp;<?php echo text($appointment['fname'] . " " . $appointment['lname']) ?>

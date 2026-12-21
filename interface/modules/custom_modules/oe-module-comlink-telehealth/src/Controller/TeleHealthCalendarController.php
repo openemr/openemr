@@ -228,11 +228,11 @@ class TeleHealthCalendarController
     private function isAppointmentPageInclude(string $pageName, $scriptPath): bool
     {
         // make sure our script path is in calendar
-        return $pageName == "add_edit_event.php" && basename(dirname((string) $scriptPath)) == 'calendar';
+        return $pageName === "add_edit_event.php" && basename(dirname((string) $scriptPath)) === 'calendar';
     }
 
     private function isCalendarPageInclude(string $pageName): bool
     {
-        return $pageName == 'pnuserapi.php' || $pageName == 'pnadmin.php';
+        return $pageName === 'pnuserapi.php' || $pageName === 'pnadmin.php';
     }
 }

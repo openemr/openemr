@@ -33,6 +33,8 @@ jobs:
       uses: ./.github/actions/setup-php-composer
       with:
         php-version: ${{ matrix.php-version }}
+    - name: Enable Problem Matcher
+      run: echo "::add-matcher::$GITHUB_WORKSPACE/.github/problem-matchers/phpcs.json"
     - name: Check PHP Styling
       # emacs report format produces file:line:col output that the
       # problem matcher converts into inline PR annotations.
@@ -69,8 +71,12 @@ jobs:
           ${{ runner.os }}-node-
     - name: NPM CI
       run: npm ci
+    - name: Enable Problem Matcher
+      run: echo "::add-matcher::$GITHUB_WORKSPACE/.github/problem-matchers/stylelint.json"
     - name: Check CSS Styling
-      run: npm run stylelint
+      # unix formatter output is file:line:col lines that the problem
+      # matcher converts into inline PR annotations.
+      run: npm run stylelint -- --formatter unix
 
   js_linting:
     runs-on: ubuntu-24.04
@@ -103,5 +109,9 @@ jobs:
           ${{ runner.os }}-node-
     - name: NPM CI
       run: npm ci
+    - name: Enable Problem Matcher
+      # Replaces the eslint-stylish matcher that setup-node registers,
+      # which requires a rule ID and so skips parse errors.
+      run: echo "::add-matcher::$GITHUB_WORKSPACE/.github/problem-matchers/eslint.json"
     - name: Check JS Linting
       run: npm run lint:js

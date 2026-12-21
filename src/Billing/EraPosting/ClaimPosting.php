@@ -603,8 +603,8 @@ final class ClaimPosting
     }
 
     /**
-     * Record a payment or adjustment line, as SLEOB::arPostPayment() and
-     * arPostAdjustment() did: the code key's modifiers split off the code.
+     * Record a payment or adjustment line, with the code key's modifiers
+     * split off the code.
      *
      * @param array{postDate?: string, memo: string, payAmount: float|string, adjustmentAmount: float|int|string, payerClaimNumber: ?string} $amounts
      */

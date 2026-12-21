@@ -115,6 +115,9 @@ class UserSettingsService
             "WHERE setting_user=? AND setting_label=?", [$user, $label]);
     }
 
+    /**
+     * @return array<mixed>|false|null
+     */
     public static function getUserIDInfo($id)
     {
         return sqlQuery("SELECT fname, lname, username FROM users where id=?", [$id]);
@@ -122,11 +125,12 @@ class UserSettingsService
 
     /**
      * Function to retain current user's choices from prior sessions
+     *
      * @param string $uspfx - Caller specified prefix to be used in settings key, typically script name
      * @param string $postvar - $_POST variable name containing current value
      * @param string $label - Caller specified constant added to $uspfx to create settings key
      * @param string $initval - Initial value to be saved in case user setting does not exist
-     * @return Prior setting (if found) or initial value to be used in script
+     * @return mixed Prior setting (if found) or initial value to be used in script
      */
     public static function prevSetting($uspfx, $postvar, $label, $initval)
     {
@@ -136,15 +140,15 @@ class UserSettingsService
         if (isset($_POST[$postvar])) {
             // If script provides current value, store it for future use.
             $pset = $_POST[$postvar];
-            if ($pset != getUserSetting($setting_key)) {
+            if ($pset != self::getUserSetting($setting_key)) {
                 self::setUserSetting($setting_key, $_POST[$postvar]);
             }
         } else {
             // Script requires prior value
-            $pset = getUserSetting($setting_key);
+            $pset = self::getUserSetting($setting_key);
             if (is_null($pset)) {
                 self::setUserSetting($setting_key, $initval);
-                $pset = getUserSetting($setting_key);
+                $pset = self::getUserSetting($setting_key);
             }
         }
 
@@ -153,6 +157,7 @@ class UserSettingsService
 
     /**
      * Function to set the state of expandable forms as per user choice, user default or global default
+     *
      * @return string the current state of the file after updating table user_settings
      */
     public static function collectAndOrganizeExpandSetting($filenames = [])

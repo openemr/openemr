@@ -379,7 +379,7 @@ function getGcacClientStatus($row) {
   }
   return $key;
 }
-*********************************************************************/
+ *********************************************************************/
 
 // Determine if a recent gcac service was performed.
 //
@@ -543,7 +543,7 @@ function ippfLoadColumnData(string $key, array $row, int $quantity = 1): void
     $areport[$key]['.prp'] = $row['pid'];
 
   // Increment the correct sex category.
-    if (strcasecmp((string) $row['sex'], 'Male') == 0) {
+    if (strcasecmp((string) $row['sex'], 'Male') === 0) {
         $areport[$key]['.men'] += $quantity;
     } else {
         $areport[$key]['.wom'] += $quantity;
@@ -912,7 +912,7 @@ function process_issue($row) {
   // TBD: Load column data from the issue.
   // ippfLoadColumnData($key, $row);
 }
-*********************************************************************/
+ *********************************************************************/
 
 // This is called for each selected referral.
 // Row keys are the first specified MA code, if any.
@@ -936,7 +936,7 @@ function process_referral($row): void
 
             [$codetype, $code] = explode(':', $codestring);
 
-            if ($codetype == 'REF') {
+            if ($codetype === 'REF') {
                 // This is the expected case; a direct IPPF code is obsolete.
                 $rrow = sqlQuery("SELECT related_code FROM codes WHERE " .
                 "code_type = '16' AND code = ? AND active = 1 " .

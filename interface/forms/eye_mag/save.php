@@ -48,9 +48,12 @@ use OpenEMR\Forms\EyeMag\FamilyHistory;
 use OpenEMR\Forms\EyeMag\FeeSheetLine;
 use OpenEMR\Forms\EyeMag\ImpPlanStore;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
+use OpenEMR\Forms\EyeMag\ProviderAddress;
 use OpenEMR\Forms\EyeMag\SqlFragment;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\FormService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientIssuesService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -105,7 +108,7 @@ $PMSFH_SAVE = ($_REQUEST['PMSFH_save'] ?? '') === '1';
 // copy_from and the patient, but no encounter, id or mode. The copy branch below
 // checks those itself.
 $COPY_REQUEST = $request->request->getString('copy') !== '';
-if ($encounter == "" && !$id && !$AJAX_PREFS && !$PMSFH_SAVE && !$COPY_REQUEST && (($requestMode != "retrieve") or ($requestMode == "show_PDF"))) {
+if ($encounter == "" && !$id && !$AJAX_PREFS && !$PMSFH_SAVE && !$COPY_REQUEST && (($requestMode !== "retrieve") or ($requestMode === "show_PDF"))) {
     echo "Sorry Charlie..."; // should lead to a database of errors for explanation.
     exit;
 }
@@ -278,15 +281,15 @@ if ($_REQUEST['AJAX_PREFS'] ?? '') {
 // Could do ALL preferences this way instead of the modified extract above...
 // mdsupport - user_settings prefix
     $uspfx = "EyeFormSettings_";
-    $setting_tabs_left = prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
-    $setting_HPI = prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
-    $setting_PMH = prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
-    $setting_ANTSEG = prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
-    $setting_RETINA = prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
-    $setting_SDRETINA = prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
-    $setting_EXT = prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
-    $setting_NEURO = prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
-    $setting_IMPPLAN = prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
+    $setting_tabs_left = UserSettingsService::prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
+    $setting_HPI = UserSettingsService::prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
+    $setting_PMH = UserSettingsService::prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
+    $setting_ANTSEG = UserSettingsService::prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
+    $setting_RETINA = UserSettingsService::prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
+    $setting_SDRETINA = UserSettingsService::prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
+    $setting_EXT = UserSettingsService::prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
+    $setting_NEURO = UserSettingsService::prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
+    $setting_IMPPLAN = UserSettingsService::prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
     echo "Prefs set";
     die();
 }
@@ -381,7 +384,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     $base_array = [];
     $newid = formSubmit('form_eye_base', '', $id, $userauthorized);
 
-    addForm($encounter, $form_name, $newid, $form_folder, $pid, $userauthorized);
+    (new FormService())->addForm($encounter, $form_name, $newid, $form_folder, $pid, $userauthorized);
         // we need to poulate all the rest of  $tables with an $newid and blank values...
     $tables = ['form_eye_hpi','form_eye_ros','form_eye_vitals',
         'form_eye_acuity','form_eye_refraction','form_eye_biometrics',
@@ -518,10 +521,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             if ($DOC1['suffix']) {
                 $DOCS['pcp']['name'] .= ", " . $DOC1['suffix'];
             }
-            $DOCS['pcp']['address'] =  $DOC1['street'] . "<br />" . $DOC1['city'] . ", " . $DOC1['state'] . "  " . $DOC1['zip'] . "<br />";
-            if (!empty($DOC1['organization'])) {
-                $DOCS['pcp']['address'] = $DOC1['organization'] . "<br />" . $DOCS['pcp']['address'];
-            }
+            $DOCS['pcp']['address'] = ProviderAddress::format($DOC1);
             $DOCS['pcp']['fax']     = $DOC1['fax'];
             $DOCS['pcp']['phone']   = $DOC1['phonew1'];
             // does the fax already exist?
@@ -556,10 +556,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             if ($DOC2['suffix']) {
                 $DOCS['ref']['name'] .= ", " . $DOC2['suffix'];
             }
-            if ($DOCS['ref']['address'] > '') {
-                $DOCS['ref']['address'] = $DOC2['organization'] . "<br />";
-            }
-            $DOCS['ref']['address'] .= $DOC2['street'] . "<br />" . $DOC2['city'] . ", " . $DOC2['state'] . "  " . $DOC2['zip'] . "<br />";
+            $DOCS['ref']['address'] = ProviderAddress::format($DOC2);
             $DOCS['ref']['fax'] = $DOC2['fax'];
             $DOCS['ref']['phone'] = $DOC2['phonew1'];
 
@@ -616,13 +613,13 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             exit;
         }
 
-        if ($form_type == 'ROS') { // ROS
+        if ($form_type === 'ROS') { // ROS
             $query = "UPDATE form_eye_ros set ROSGENERAL=?,ROSHEENT=?,ROSCV=?,ROSPULM=?,ROSGI=?,ROSGU=?,ROSDERM=?,ROSNEURO=?,ROSPSYCH=?,ROSMUSCULO=?,ROSIMMUNO=?,ROSENDOCRINE=?,ROSCOMMENTS=?,pid=? where id=?";
             sqlStatement($query, [$_REQUEST['ROSGENERAL'], $_REQUEST['ROSHEENT'], $_REQUEST['ROSCV'], $_REQUEST['ROSPULM'], $_REQUEST['ROSGI'], $_REQUEST['ROSGU'], $_REQUEST['ROSDERM'], $_REQUEST['ROSNEURO'], $_REQUEST['ROSPSYCH'], $_REQUEST['ROSMUSCULO'], $_REQUEST['ROSIMMUNO'], $_REQUEST['ROSENDOCRINE'], $_REQUEST['ROSCOMMENTS'],$pid, $form_id]);
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } elseif ($form_type == 'SOCH') { // SocHx
+        } elseif ($form_type === 'SOCH') { // SocHx
             $newdata = [];
             $fres = sqlStatement("SELECT * FROM layout_options " .
                 "WHERE form_id = 'HIS' AND uor > 0 AND field_id != '' " .
@@ -657,7 +654,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } elseif ($form_type == 'FH') {
+        } elseif ($form_type === 'FH') {
             // Write only the family history columns the panel posted; the
             // ones it has no field for (mental illness, suicide) keep
             // whatever the History screen holds.
@@ -678,19 +675,19 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         }
 
         $subtype = '';
-        if ($form_type == "POH") {
+        if ($form_type === "POH") {
             $form_type = "medical_problem";
             $subtype = "eye";
-        } elseif ($form_type == "PMH") {
+        } elseif ($form_type === "PMH") {
             $form_type = "medical_problem";
         } elseif ($form_type == "Allergy") {
             $form_type = "allergy";
-        } elseif ($form_type == "Surgery") {
+        } elseif ($form_type === "Surgery") {
             $form_type = "surgery";
-        } elseif ($form_type == "POS") {
+        } elseif ($form_type === "POS") {
             $form_type = "surgery";
             $subtype = "eye";
-        } elseif (($form_type == "Medication") || ($form_type == "Eye Meds")) {
+        } elseif (($form_type == "Medication") || ($form_type === "Eye Meds")) {
             $form_type = "medication";
             if (($_REQUEST['form_eye_subtype'] ?? '') !== '') {
                 $subtype = "eye";
@@ -719,10 +716,10 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $text_type ??= null;
 
         /**
-         *  When adding an issue, see if the issue is already here.
-         *  If so we need to update it.  If not we are adding it.
-         *  Check the PMSFH array first by title.
-         *  If not present in PMSFH, check the DB to be sure.
+         * When adding an issue, see if the issue is already here.
+         * If so we need to update it.  If not we are adding it.
+         * Check the PMSFH array first by title.
+         * If not present in PMSFH, check the DB to be sure.
          */
         foreach (($PMSFH[0][$panelType] ?? []) as $item) {
             if ($item['title'] == $_REQUEST['form_title']) {

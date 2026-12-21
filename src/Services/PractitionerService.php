@@ -150,6 +150,7 @@ class PractitionerService extends BaseService
 
     /**
      * Returns a single practitioner record by id.
+     *
      * @param $uuid - The practitioner uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.

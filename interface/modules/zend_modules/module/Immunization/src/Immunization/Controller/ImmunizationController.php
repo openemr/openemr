@@ -13,6 +13,7 @@
 namespace Immunization\Controller;
 
 use Application\Listener\Listener;
+use Composer\Pcre\Preg;
 use Immunization\Form\ImmunizationForm;
 use Immunization\Model\ImmunizationTable;
 use Immunization\Model\PatientSelectionMarker;
@@ -20,8 +21,8 @@ use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
 use OpenEMR\Common\Hl7\Hl7Units;
 use OpenEMR\Common\Utils\ValidationUtils;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\PhoneNumberService;
 
 class ImmunizationController extends AbstractActionController
 {
@@ -156,8 +157,7 @@ class ImmunizationController extends AbstractActionController
         if ($codes != '') {
             $form->get('codes')->setValueOptions($codes);
         }
-
-        $view = new ViewModel([
+        return new ViewModel([
             'listenerObject' => $this->listenerObject,
             'form' => $form,
             'view' => $rows,
@@ -165,7 +165,6 @@ class ImmunizationController extends AbstractActionController
             'form_data' => $params,
             'commonplugin' => $this->CommonPlugin(),
         ]);
-        return $view;
     }
 
     /**
@@ -385,8 +384,8 @@ class ImmunizationController extends AbstractActionController
                             $race . "|" . // 10. Race // Ram change
                             $r['address'] . "^L" . "|" . // 11. Address. Default to address type  Mailing Address(M)
                             "|" . // 12. county code
-                            "^PRN^PH^^^" . PhoneNumberService::toHL7Phone($r['phone_home']) . "^^" . $email . "|" . // 13. Phone Home. Default to Primary Home Number(PRN)
-                            "^WPN^PH^^^" . PhoneNumberService::toHL7Phone($r['phone_biz']) . "^^|" . // 14. Phone Work.
+                            "^PRN^PH^^^" . self::formatHl7Phone($r['phone_home']) . "^^" . $email . "|" . // 13. Phone Home. Default to Primary Home Number(PRN)
+                            "^WPN^PH^^^" . self::formatHl7Phone($r['phone_biz']) . "^^|" . // 14. Phone Work.
                             $r['language'] . "|" . // 15. Primary language
                             $r['status'] . "|" . // 16. Marital status
                             "|" . // 17. Religion
@@ -462,8 +461,8 @@ class ImmunizationController extends AbstractActionController
                                 $guardianname . "^^^^^L|" .  // 2. Legal Name of next of kin
                                 $guardian_relationship_code . "^" . $r['guardianrelationship'] . "^HL70063|" . // 3. Relationship of next of kin with patient
                                 $r['guardian_address'] . "|" . // 4. Address of next of kin
-                                "^PRN^PH^^^" . PhoneNumberService::toHL7Phone($r['guardianphone']) . "|" . //  5. Phone Home of next of kin. Default to Primary Home Number(PRN)
-                                "^WPN^PH^^^" . PhoneNumberService::toHL7Phone($r['guardianworkphone']) .  // 6. Phone Business of next of kin.
+                                "^PRN^PH^^^" . self::formatHl7Phone($r['guardianphone']) . "|" . //  5. Phone Home of next of kin. Default to Primary Home Number(PRN)
+                                "^WPN^PH^^^" . self::formatHl7Phone($r['guardianworkphone']) .  // 6. Phone Business of next of kin.
                                 "|" . // 7. Contact Role
                                 "|" . // 8. Start Date
                                 "|" . // 9. End Date
@@ -779,6 +778,21 @@ class ImmunizationController extends AbstractActionController
         }
 
         return $cvx_code;
+    }
+
+    // Format a phone for HL7 the way the removed PhoneNumberService::toHL7Phone() did: a possible
+    // number uses toHL7(), any other 7-digit value keeps its digits, and anything else is all zeros.
+    private static function formatHl7Phone(mixed $phone): string
+    {
+        if (!is_string($phone)) {
+            return '000^0000000';
+        }
+        $parsed = PhoneNumber::tryParse($phone);
+        if ($parsed?->isPossible()) {
+            return $parsed->toHL7();
+        }
+        $digits = Preg::replace('/\D/', '', $phone);
+        return strlen($digits) === 7 ? '000^' . $digits : '000^0000000';
     }
 
     /*

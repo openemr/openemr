@@ -3,7 +3,6 @@
 /**
  * How to present clinical parameter.
  *
- *
  * this script needs $pid to run...
  *
  * if you copy this file to another place,
@@ -206,7 +205,7 @@ function checkAll(bx) {
                                             $value_list[$i]['value_code'] = $myrow['value_code'];
                                             $i++;
                                             $tab++;
-                                            if ($tab == 10) {
+                                            if ($tab === 10) {
                                                 echo "</td><td>";
                                                 $tab = 0;
                                             }
@@ -446,7 +445,7 @@ function checkAll(bx) {
 
                         $i = 0;
                         $a = true;
-                        while ($a == true) {
+                        while ($a) {
                             echo "<tr>";
                             # echo "<td class='matrix_item'>" . text($value_matrix[$i]['result_code']) . "</td>";
                             echo "<td class='matrix_item'>" . text($value_matrix[$i]['result_text']) . "</td>";
@@ -487,7 +486,7 @@ function checkAll(bx) {
                                 $z++;
                             }
 
-                            if ($i == $itemcount) {
+                            if ($i === $itemcount) {
                                 $a = false;
                             }
                         }

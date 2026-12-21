@@ -59,7 +59,6 @@ require_once($srcdir . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\IppfCheckoutPermission;
-use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -67,6 +66,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\PaymentProcessing\LinePosting;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\FacilityService;
 
@@ -242,7 +242,7 @@ function load_taxes($patient_id, $encounter): void
     // What's in play here are columns for Qty, Price, the optionals, and Total.
     $rcpt_num_method_columns = 1;
     $rcpt_num_ref_columns = 1;
-    if ($num_optional_columns == 1) {
+    if ($num_optional_columns === 1) {
         $rcpt_num_method_columns = 2;
     } elseif ($num_optional_columns > 1) {
         $rcpt_num_method_columns = 3;
@@ -288,8 +288,6 @@ function pull_tax($lineid, &$aTaxes)
 
 /**
  * Output HTML for a receipt line item.
- *
- * @param string &$aTotals
  */
 function ippfReceiptDetailLine(
     string $code_type,
@@ -1676,18 +1674,14 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
                 if ($method !== '' && $refno !== '') {
                     $method .= " $refno";
                 }
+                // Store an absent method as an empty memo, as arPostPayment() did.
+                $method ??= '';
                 $session_id = 0; // Is this OK?
-                SLEOB::arPostPayment(
-                    $patient_id,
-                    $encounter_id,
-                    $session_id,
-                    $amount,
-                    '',
-                    0,
-                    $method,
-                    '',
-                    $postdate
-                );
+                $postUser = $session->get('authUserID');
+                if ((!is_int($patient_id) && !is_string($patient_id)) || !is_string($method) || (!is_int($postUser) && !is_string($postUser))) {
+                    throw new \UnexpectedValueException('A checkout payment needs a patient id, a method string and a signed-in user id');
+                }
+                (new Recorder())->recordActivity(LinePosting::payment($patient_id, $encounter_id, $session_id, $amount, '', 0, $method, '', $postUser, $postdate));
             }
         }
     }
@@ -2746,16 +2740,16 @@ if (!$current_irnumber) {
 foreach ($aCellHTML as $ix => $html) {
     echo "    var html = \"$html\";\n";
     echo "    cell = row.insertCell(row.cells.length);\n";
-    if ($ix == 0) {
+    if ($ix === 0) {
         echo "    cell.colSpan = $form_num_type_columns;\n";
     }
-    if ($ix == 1) {
+    if ($ix === 1) {
         echo "    cell.colSpan = $form_num_method_columns;\n";
     }
-    if ($ix == 2) {
+    if ($ix === 2) {
         echo "    cell.colSpan = $form_num_ref_columns;\n";
     }
-    if ($ix == 3) {
+    if ($ix === 3) {
         echo "    cell.colSpan = $form_num_amount_columns;\n";
     }
     echo "    cell.innerHTML = html.replace(/%d/, paylino);\n";

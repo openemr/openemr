@@ -24,17 +24,19 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Utils\PaginationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Icd10\Icd10DxCodeForms;
 
 
 // gacl control
 $thisauthview = AclMain::aclCheckCore('admin', 'superbill', false, 'view');
 $thisauthwrite = AclMain::aclCheckCore('admin', 'superbill', false, 'write');
 
-if (!($thisauthwrite || $thisauthview)) {
+if (!$thisauthwrite && !$thisauthview) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/superbill: Codes", xl("Codes"));
 }
 // For revenue codes
@@ -73,8 +75,27 @@ if (isset($mode) && $thisauthwrite) {
     $code_id = empty($_POST['code_id']) ? '' : $_POST['code_id'] + 0;
     $code = $_POST['code'];
     $code_type = $_POST['code_type'];
-    $code_text = $_POST['code_text'];
     $modifier = $_POST['modifier'];
+    // Save an ICD-10 "I10." as "I10" so it joins to the cleaned formatted_dx_code.
+    $icd10_type = $code_types['ICD10']['id'] ?? null;
+    $is_icd10 = is_numeric($code_type) && is_numeric($icd10_type) && $code_type == $icd10_type;
+    $is_save = $mode == "add" || $mode == "modify_complete";
+    if ($is_icd10 && $is_save && is_string($code)) {
+        $code = Icd10DxCodeForms::savedCode(
+            $code,
+            function (string $undotted) use ($code_type, $modifier, $code_id): bool {
+                $count = QueryUtils::fetchSingleValue(
+                    'SELECT COUNT(*) AS `count` FROM `codes` WHERE `code_type` = ? AND `code` = ? AND `modifier` = ? AND `id` != ?',
+                    'count',
+                    [$code_type, $undotted, $modifier, $code_id === '' ? 0 : $code_id],
+                );
+                return is_numeric($count) && $count > 0;
+            },
+        );
+    }
+    // The code this request saves, for the history record.
+    $saved_code = $code;
+    $code_text = $_POST['code_text'];
     $superbill = $_POST['form_superbill'];
     $related_code = $_POST['related_code'];
     $cyp_factor = is_numeric($_POST['cyp_factor']) ? $_POST['cyp_factor'] + 0 : 0;
@@ -94,9 +115,18 @@ if (isset($mode) && $thisauthwrite) {
         sqlStatement("DELETE FROM codes WHERE id = ?", [$code_id]);
         $code_id = 0;
     } elseif ($mode == "add" || $mode == "modify_complete") { // this covers both adding and modifying
+        // A stored "I10." and a submitted "I10" are the same ICD-10 code, so a new
+        // entry, or an edit that changes the code, type or modifier, checks both forms.
+        // An unchanged edit checks only exact duplicates, so either entry of a pair
+        // the upgrade kept stays editable.
+        $stored = $code_id === '' ? null : QueryUtils::querySingleRow('SELECT `code`, `code_type`, `modifier` FROM `codes` WHERE `id` = ?', [$code_id]);
+        $unchanged = is_array($stored) && $stored['code'] === $code && $stored['modifier'] === $modifier
+            && is_numeric($stored['code_type']) && is_numeric($code_type) && $stored['code_type'] == $code_type;
+        $dup_codes = ($is_icd10 && is_string($code) && !$unchanged) ? Icd10DxCodeForms::matchValues($code) : [$code];
+        $dup_code_sql = implode(', ', array_map(fn($value): string => sprintf("'%s'", ffescape($value)), $dup_codes));
         $crow = sqlQuery("SELECT COUNT(*) AS count FROM codes WHERE " .
             "code_type = '" . ffescape($code_type) . "' AND " .
-            "code = '" . ffescape($code) . "' AND " .
+            "code IN (" . $dup_code_sql . ") AND " .
             "modifier = '" . ffescape($modifier) . "' AND " .
             "id != '" . add_escape_custom($code_id) . "'");
         if ($crow['count']) {
@@ -188,12 +218,13 @@ if (isset($mode) && $thisauthwrite) {
 
     // If codes history is enabled in the billing globals save data to codes history table
     if (
-        OEGlobalsBag::getInstance()->getBoolean('save_codes_history') && $alertmsg == '' &&
+        OEGlobalsBag::getInstance()->getBoolean('save_codes_history') && $alertmsg === '' &&
         (in_array($mode, ["add", "modify_complete", "delete"]))
     ) {
         $action_type = empty($_POST['code_id']) ? 'new' : $mode;
         $action_type = ($action_type == 'add') ? 'update' : $action_type;
-        $code = $_POST['code'];
+        // A deletion records the code as it was stored; a save records what it saved.
+        $code = $mode == "delete" ? $_POST['code'] : $saved_code;
         $code_type = $_POST['code_type'];
         $code_text = $_POST['code_text'];
         $modifier = $_POST['modifier'];

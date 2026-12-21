@@ -117,7 +117,7 @@ class InstallerController extends AbstractActionController
         $dp = opendir($dir_path);
         $inDirLaminas = [];
         for ($i = 0; false != ($file_name = readdir($dp)); $i++) {
-            if ($file_name != "." && $file_name != ".." && (!in_array($file_name, $coreModules)) && is_dir($dir_path . "/" . $file_name)) {
+            if ($file_name !== "." && $file_name !== ".." && (!in_array($file_name, $coreModules)) && is_dir($dir_path . "/" . $file_name)) {
                 $inDirLaminas[$i] = $file_name;
             }
         }
@@ -395,9 +395,7 @@ class InstallerController extends AbstractActionController
         } else {
             $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("No Hooks enabled for this Module")];
         }
-
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
     public function configureAction(): ViewModel
@@ -500,8 +498,7 @@ class InstallerController extends AbstractActionController
 
         $data = [];
         $returnArr = ['modeId' => $moduleId];
-        $return = new JsonModel($returnArr);
-        return $return;
+        return new JsonModel($returnArr);
     }
 
     public function DeleteAclAction(): JsonModel
@@ -517,8 +514,7 @@ class InstallerController extends AbstractActionController
         $request = $this->getRequest();
         $this->InstallerTable->DeleteAcl($request->getPost());
         $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("Deleted Successfully")];
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
     public function DeleteHooksAction(): JsonModel
@@ -534,8 +530,7 @@ class InstallerController extends AbstractActionController
         $request = $this->getRequest();
         $this->InstallerTable->DeleteHooks($request->getPost());
         $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("Deleted Successfully")];
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
     public function nickNameAction(): never
@@ -572,8 +567,7 @@ class InstallerController extends AbstractActionController
             $v_minor = '0';
             $v_patch = '0';
             include_once($version_of_module);
-            $version = $v_major . "." . $v_minor . "." . $v_patch;
-            return $version;
+            return $v_major . "." . $v_minor . "." . $v_patch;
         }
         return false;
     }
@@ -762,7 +756,7 @@ class InstallerController extends AbstractActionController
                     $div[] = $string;
                     $add_query_string++;
                 }
-                if (count($matches[1]) == (count($div ?? []) - $add_ended_divs) && (!$prev_html_tag && !$curr_html_tag)) {
+                if (count($matches[1]) === count($div ?? []) - $add_ended_divs && (!$prev_html_tag && !$curr_html_tag)) {
                     $div[] = "</div>";
                 }
                 $k++;
@@ -799,8 +793,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Enable Module
-     *
      * @return bool
      */
     public function EnableModule(int $modId)
@@ -815,8 +807,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Disable Module
-     *
      * @return bool
      */
     public function DisableModule(int $modId)
@@ -838,8 +828,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Install Module
-     *
      * @return bool
      */
     public function InstallModule(int $modId, $mod_enc_menu = '', $mod_nick_name = '')
@@ -877,14 +865,12 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Unregister Module
-     *
      * @return bool
      */
     public function UnregisterModule(int $modId): bool|string
     {
         $resp = $this->InstallerTable->unRegister($modId);
-        if ($resp == 'failure') {
+        if ($resp === 'failure') {
             $status = $this->listenerObject->z_xlt("ERROR") . ':' . $this->listenerObject->z_xlt("Failed to unregister module.");
         } else {
             $status = $this->listenerObject->z_xlt("Success");
