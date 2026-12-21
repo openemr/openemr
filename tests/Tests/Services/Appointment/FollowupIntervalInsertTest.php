@@ -147,29 +147,27 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertSame(AppointmentSharing::PUBLIC, AppointmentSharing::of($sharing($new)));
     }
 
-    public function testACopyIsSharedAsItsSourceAndARestrictedOneKeepsItsAuthor(): void
+    public function testACopyIsInsertedSharedAsItsSourceAndARestrictedOneForItsAuthor(): void
     {
         CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'duplicate']));
-        $row = static fn(int $eventId): array|false => QueryUtils::querySingleRow(
-            'SELECT pc_sharing, pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?',
-            [$eventId]
-        );
-        foreach ([0 => '7', 1 => 'copier', 2 => '7', 3 => 'copier'] as $sharing => $author) {
+        foreach ([0 => '7', 1 => null, 2 => '7', 3 => null] as $sharing => $author) {
             $source = self::insert([]);
             QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = '7' WHERE pc_eid = ?", [$sharing, $source]);
-            $copy = self::insert([]);
-            QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_informant = 'copier' WHERE pc_eid = ?", [$copy]);
 
-            AppointmentSharing::copyAudience($source, $copy);
+            $copy = AppointmentSharing::copyOf($source);
+            $this->assertSame(['sharing' => $sharing, 'informant' => $author], $copy, "sharing $sharing");
 
-            $this->assertEquals(['pc_sharing' => $sharing, 'pc_informant' => $author], $row($copy), "sharing $sharing");
+            // Inserted so from the start: never public, nor the copier's, in between.
+            $copyId = self::insert(['sharing' => $copy['sharing']], $copy['informant']);
+            $this->assertEquals(
+                ['pc_sharing' => $sharing, 'pc_informant' => $author ?? ''],
+                QueryUtils::querySingleRow('SELECT pc_sharing, COALESCE(pc_informant, \'\') AS pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?', [$copyId]),
+                "sharing $sharing"
+            );
         }
 
-        // A new appointment has no source: it stays public and the user's.
-        $new = self::insert([]);
-        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_informant = 'copier' WHERE pc_eid = ?", [$new]);
-        AppointmentSharing::copyAudience(0, $new);
-        $this->assertEquals(['pc_sharing' => AppointmentSharing::PUBLIC, 'pc_informant' => 'copier'], $row($new));
+        // Its source deleted since the dialog opened: none to copy, so the dialog refuses it.
+        $this->assertNull(AppointmentSharing::copyOf(PHP_INT_MAX));
     }
 
     public function testTheFieldOffersTheActiveFollowUpsInOrder(): void
@@ -332,7 +330,7 @@ class FollowupIntervalInsertTest extends TestCase
     /**
      * @param array<string, int|string|array<string, string>|null> $extra
      */
-    private static function insert(array $extra): int
+    private static function insert(array $extra, ?string $informant = null): int
     {
         return InsertEvent([
             'form_category' => 5,
@@ -352,7 +350,7 @@ class FollowupIntervalInsertTest extends TestCase
             'facility' => 0,
             'billing_facility' => 0,
             ...$extra,
-        ]);
+        ], 'general', $informant);
     }
 
     /**

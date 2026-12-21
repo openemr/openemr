@@ -62,12 +62,12 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     private const SAME_PATIENT = "CAST(COALESCE(NULLIF(`e`.`pc_pid`, ''), '0') AS SIGNED) = ?";
 
     /**
-     * The appointment `e` was last updated now, by the user (pc_time, pc_informant), as the
-     * dialog records a save, unless it is private or busy-only: its author is who may see its
-     * details, so a move or a line changed from the box neither hands them to the user nor
-     * shows the author as having made the change ("Last update by"). Bound with the user.
+     * The appointment `e` was last updated now (pc_time, which FHIR's _lastUpdated reads), and
+     * takes the user as its author (pc_informant), as the dialog records a save, unless it is
+     * private or busy-only: its author is who may see its details, so a move or a line changed
+     * from the box doesn't hand them to the user. Bound with the user.
      */
-    private const AUTHOR = '`e`.`pc_time` = IF(`e`.`pc_sharing` IN (1, 3), NOW(), `e`.`pc_time`),'
+    private const AUTHOR = '`e`.`pc_time` = NOW(),'
         . ' `e`.`pc_informant` = IF(`e`.`pc_sharing` IN (1, 3), ?, `e`.`pc_informant`)';
 
     /**

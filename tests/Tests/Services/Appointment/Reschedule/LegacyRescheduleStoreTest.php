@@ -245,11 +245,11 @@ final class LegacyRescheduleStoreTest extends TestCase
         );
 
         $this->assertTrue($this->store->moveTimed($this->found('timed'), $this->slot('19:15')));
-        // Its last update stays the author's, so "Last update by" doesn't name them with the mover's time.
-        $this->assertEquals(
-            ['pc_informant' => 'other', 'pc_time' => '2030-01-02 03:04:05'],
-            QueryUtils::querySingleRow('SELECT pc_informant, pc_time FROM openemr_postcalendar_events WHERE pc_eid = ?', [$this->eids['timed']])
-        );
+        // Its author stays; its update time moves on, as FHIR's _lastUpdated reads it.
+        $row = QueryUtils::querySingleRow('SELECT pc_informant, pc_time FROM openemr_postcalendar_events WHERE pc_eid = ?', [$this->eids['timed']]);
+        $this->assertIsArray($row);
+        $this->assertSame('other', $row['pc_informant']);
+        $this->assertNotEquals('2030-01-02 03:04:05', $row['pc_time']);
 
         // A public one is the mover's, as a dialog save makes it.
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = 1 WHERE pc_eid = ?', [$this->eids['timed']]);

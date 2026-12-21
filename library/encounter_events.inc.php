@@ -290,13 +290,12 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): vo
         $args['billing_facility'] = $origEvent['pc_billing_location'];
         // The checked-in day is still the same appointment: shared as it is, seen by whom it is, with its text.
         $args['sharing'] = $origEvent['pc_sharing'];
-        $args['informant'] = $origEvent['pc_informant'];
         $args['form_comments'] = $origEvent['pc_hometext'];
         $args['followup_interval'] = $origEvent['pc_followup_interval'];
         // Exclude the day from the series (unless it was saved meanwhile) and add it checked in: both or neither.
         QueryUtils::inTransaction(static function () use ($eid, $origEvent, $oldRecurrspec, $args): void {
             if (RecurringCheckIn::excludeDay(is_numeric($eid) ? (int) $eid : 0, $origEvent, serialize($oldRecurrspec))) {
-                InsertEvent($args, 'payment');
+                InsertEvent($args, 'payment', is_string($origEvent['pc_informant'] ?? null) ? $origEvent['pc_informant'] : null);
             }
         });
 }
@@ -332,8 +331,9 @@ function check_event_exist($eid)
 // $args is mainly filled with content from the POST http var
 /**
  * @param array<mixed> $args
+ * @param ?string      $informant the author (pc_informant): the user making it when null
  */
-function InsertEvent($args, $from = 'general'): int
+function InsertEvent($args, $from = 'general', ?string $informant = null): int
 {
     $pc_recurrtype = '0';
     if (!empty($args['form_repeat']) || !empty($args['days_every_week'])) {
@@ -358,7 +358,7 @@ function InsertEvent($args, $from = 'general'): int
             "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_room,pc_followup_interval " .
             ") VALUES (?,?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,NULLIF(?, ''))",
             [$args['form_category'],($args['new_multiple_value'] ?? ''),$args['form_provider'],$form_pid,$form_gid,
-            $args['form_title'],$args['form_comments'],$session->get('authUserID'),$args['event_date'],
+            $args['form_title'],$args['form_comments'],$informant ?? $session->get('authUserID'),$args['event_date'],
             fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
             $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'],
             $args['locationspec'],AppointmentSharing::of($args['sharing'] ?? null),(int)$args['facility'],(int)$args['billing_facility'],$form_room,array_key_exists('followup_interval', $args) ? $args['followup_interval'] : FollowupInterval::posted(CurrentRequest::get()->request)]
@@ -389,7 +389,7 @@ function InsertEvent($args, $from = 'general'): int
             (int)$args['billing_facility'],
             $args['form_comments'],
             $args['followup_interval'],
-            $args['informant'] ?? null]
+            $informant]
         );
     }
     throw new \InvalidArgumentException('InsertEvent() inserts a general or a payment appointment');

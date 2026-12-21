@@ -45,24 +45,28 @@ final class AppointmentSharing
     }
 
     /**
-     * Shares a copy of a stored appointment (Create Duplicate) as its source is shared, and
-     * when that is private or busy-only, gives it the source's author too: so the same people
-     * see the copy's details, rather than whoever made it. Nothing when there is no source (a
-     * new appointment, which stays public).
+     * Who may see a copy of a stored appointment (Create Duplicate): its source's sharing, and
+     * when that is private or busy-only, its source's author too, so the copy is inserted for
+     * the same people rather than for whoever made it (informant null: the user making it).
+     * Null when the source is gone.
+     *
+     * @return ?array{sharing: int, informant: ?string}
      */
-    public static function copyAudience(int $sourceId, int $copyId): void
+    public static function copyOf(int $sourceId): ?array
     {
-        QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            UPDATE openemr_postcalendar_events AS c
-            INNER JOIN openemr_postcalendar_events AS s ON s.pc_eid = ?
-            SET
-                c.pc_sharing = s.pc_sharing,
-                c.pc_informant = IF(s.pc_sharing IN (1, 3), c.pc_informant, s.pc_informant)
-            WHERE c.pc_eid = ?
-            SQL,
-            [$sourceId, $copyId]
+        $row = QueryUtils::querySingleRow(
+            'SELECT pc_sharing, pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?',
+            [$sourceId]
         );
+        if (!is_array($row)) {
+            return null;
+        }
+        $sharing = self::of($row['pc_sharing'] ?? null);
+        $informant = $row['pc_informant'] ?? null;
+        return [
+            'sharing' => $sharing,
+            'informant' => self::isShared($sharing) || !is_string($informant) ? null : $informant,
+        ];
     }
 
     /** One of the four values, or null when it is none of them. */
