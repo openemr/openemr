@@ -645,6 +645,7 @@ if (!empty($_POST['form_refresh'])) {
 
           // Compute reporting key: insurance company name or payment method.
             $rowmethod = '';
+            $rowreference = '';
             if ($form_report_by == '1') {
                 if (empty($row['payer_id'])) {
                     // 'ar_session' is not capturing payer_id when entering payments through invoice or era posting,
@@ -657,10 +658,11 @@ if (!empty($_POST['form_refresh'])) {
                         $rowmethod = xl('Unnamed insurance company');
                     } else {
                         $insuranceService ??= new InsuranceService();
-                        $companyName = trim(PoliciesOnDay::read($insuranceService, $row['pid'], $row['date'])->companyName($payerLevel));
-                        // The same label as a payment with no company, so an empty name isn't bucketed as
+                        $companyName = PoliciesOnDay::read($insuranceService, $row['pid'], $row['date'])->companyName($payerLevel);
+                        // The name as stored, like payments that carry a payer_id, so one company gets one heading.
+                        // A blank name gets the same label as a payment with no company, so it isn't bucketed as
                         // "Patient" or "Unknown" downstream.
-                        $rowmethod = $companyName !== '' ? $companyName : xl('Unnamed insurance company');
+                        $rowmethod = trim($companyName) !== '' ? $companyName : xl('Unnamed insurance company');
                     }
                 } else {
                     $rowmethod = $row['name'];
@@ -677,7 +679,7 @@ if (!empty($_POST['form_refresh'])) {
             receiptsByMethodLineItem(
                 $row['pid'],
                 $row['encounter'],
-                ($rowreference ?? ''),
+                $rowreference,
                 $thedate,
                 $rowmethod,
                 $row['pay_amount'],
