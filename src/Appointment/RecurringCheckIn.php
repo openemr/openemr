@@ -28,7 +28,7 @@ final class RecurringCheckIn
      * Writes the series' new repeat settings (with the day excluded) if the series is still as
      * read: the same patient and repeat settings, and the same values the checked-in appointment
      * copies from it (provider, category, title, times, facilities, provider group, sharing,
-     * author, comment and follow-up), byte for byte. False when the series changed or is gone, and the caller adds no
+     * author, comment and follow-up) and the dates the day must fall within (see hasDay()), byte for byte. False when the series changed or is gone, and the caller adds no
      * checked-in appointment.
      *
      * @param int          $eventId       the series (pc_eid)
@@ -61,6 +61,8 @@ final class RecurringCheckIn
                 AND BINARY pc_startTime <=> BINARY ?
                 AND BINARY pc_endTime <=> BINARY ?
                 AND BINARY pc_multiple <=> BINARY ?
+                AND BINARY pc_eventDate <=> BINARY ?
+                AND BINARY pc_endDate <=> BINARY ?
             MYSQL,
             [
                 $newRecurrspec,
@@ -83,6 +85,8 @@ final class RecurringCheckIn
                 self::seen($seen, 'pc_startTime'),
                 self::seen($seen, 'pc_endTime'),
                 self::seen($seen, 'pc_multiple'),
+                self::seen($seen, 'pc_eventDate'),
+                self::seen($seen, 'pc_endDate'),
             ]
         );
         return QueryUtils::affectedRows() === 1;

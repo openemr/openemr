@@ -94,7 +94,8 @@ final class LegacyRescheduleStoreTest extends TestCase
     }
 
     /**
-     * A single appointment on DATE; a patient (pid set) is on a Visit List unless visitList is 0.
+     * A single public appointment on DATE, as the dialog saves one; a patient (pid set) is on a
+     * Visit List unless visitList is 0.
      *
      * @param array{visitList?: int, seq?: ?int, stop?: int} $options
      */
@@ -104,8 +105,8 @@ final class LegacyRescheduleStoreTest extends TestCase
         return QueryUtils::sqlInsert(
             'INSERT INTO openemr_postcalendar_events (uuid, pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_eventDate, pc_endDate,'
             . ' pc_duration, pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime, pc_eventstatus, pc_facility, pc_apptstatus,'
-            . ' pc_visit_list, pc_visit_seq, pc_visit_stop)'
-            . ' VALUES (UNHEX(REPLACE(UUID(), \'-\', \'\')), ?, 0, ?, ?, ?, NOW(), ?, NULL, ?, 0, \'\', ?, ADDTIME(?, SEC_TO_TIME(?)), 1, 3, \'-\', ?, ?, ?)',
+            . ' pc_visit_list, pc_visit_seq, pc_visit_stop, pc_sharing)'
+            . ' VALUES (UNHEX(REPLACE(UUID(), \'-\', \'\')), ?, 0, ?, ?, ?, NOW(), ?, NULL, ?, 0, \'\', ?, ADDTIME(?, SEC_TO_TIME(?)), 1, 3, \'-\', ?, ?, ?, 1)',
             [
                 $categoryId,
                 (string) $providerId,
@@ -216,6 +217,40 @@ final class LegacyRescheduleStoreTest extends TestCase
         $this->assertTrue($hidden(0, null), 'private, no author');
         $this->assertFalse($hidden(0, 'test'), 'private, the user\'s own');
         $this->assertFalse($hidden(2, 'test'), 'busy-only, the user\'s own');
+    }
+
+    public function testALineIsNotChangedOnceItsDetailsAreHiddenFromTheUser(): void
+    {
+        $found = $this->found('timed');
+        // Made someone else's private appointment after the box read it.
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE openemr_postcalendar_events SET pc_sharing = 0, pc_informant = 'other' WHERE pc_eid = ?",
+            [$this->eids['timed']]
+        );
+
+        $this->assertFalse($this->store->change($found, ChangeField::FollowupInterval, '', '4 wks'));
+        $this->assertFalse($this->store->change($found, ChangeField::Comment, '', 'Call first'));
+        $this->assertNull(QueryUtils::fetchSingleValue('SELECT pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_followup_interval', [$this->eids['timed']]));
+
+        // The user's own private appointment changes, and stays theirs.
+        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_informant = 'test' WHERE pc_eid = ?", [$this->eids['timed']]);
+        $this->assertTrue($this->store->change($found, ChangeField::FollowupInterval, '', '4 wks'));
+    }
+
+    public function testAMoveLeavesAPrivateOrBusyOnlyAppointmentWithItsAuthor(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE openemr_postcalendar_events SET pc_sharing = 2, pc_informant = 'other' WHERE pc_eid = ?",
+            [$this->eids['timed']]
+        );
+
+        $this->assertTrue($this->store->moveTimed($this->found('timed'), $this->slot('19:15')));
+        $this->assertSame('other', QueryUtils::fetchSingleValue('SELECT pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_informant', [$this->eids['timed']]));
+
+        // A public one is the mover's, as a dialog save makes it.
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = 1 WHERE pc_eid = ?', [$this->eids['timed']]);
+        $this->assertTrue($this->store->moveTimed($this->found('timed'), $this->slot('20:00')));
+        $this->assertSame('test', QueryUtils::fetchSingleValue('SELECT pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_informant', [$this->eids['timed']]));
     }
 
     public function testAnAppointmentOnTheFlowBoardKeepsItsTrackingWhenItsTimeIsChanged(): void

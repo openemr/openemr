@@ -178,7 +178,9 @@ function InsertEventFull()
     global $new_multiple_value,$provider,$event_date,$duration,$recurrspec,$starttime,$endtime,$locationspec;
     // Set after the posted keys, so none of them can stand in for it; a Duplicate without the field keeps its source's.
     $followupForm = FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'));
-    $followup = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
+    // A duplicate is shared as its source, so it keeps the source's follow-up; a new appointment is public.
+    $sharing = AppointmentSharing::ofStored(CurrentRequest::get()->query->getInt('eid'));
+    $followup = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'), true);
     // =======================================
     // multi providers case
     // =======================================
@@ -201,7 +203,7 @@ function InsertEventFull()
             $args['endtime'] = $endtime;
             $args['locationspec'] = $locationspec;
             $args['followup_interval'] = $followup;
-            $args['sharing'] = AppointmentSharing::PUBLIC; // a new appointment or a duplicate, whatever was posted
+            $args['sharing'] = $sharing; // whatever was posted
             $pc_eid_temp = InsertEvent($args);
             if ($pc_eid == null) {
                 $pc_eid = $pc_eid_temp;
@@ -226,7 +228,7 @@ function InsertEventFull()
     $args['endtime'] = $endtime;
     $args['locationspec'] = $locationspec;
     $args['followup_interval'] = $followup;
-    $args['sharing'] = AppointmentSharing::PUBLIC; // a new appointment or a duplicate, whatever was posted
+    $args['sharing'] = $sharing; // whatever was posted
     return InsertEvent($args);
 }
 

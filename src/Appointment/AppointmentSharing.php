@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment;
 
+use OpenEMR\Common\Database\QueryUtils;
+
 final class AppointmentSharing
 {
     /** What a new appointment is unless it replaces part of one: public. */
@@ -40,6 +42,19 @@ final class AppointmentSharing
     public static function isShared(mixed $sharing): bool
     {
         return in_array(self::parse($sharing), [1, 3], true);
+    }
+
+    /**
+     * The stored appointment's sharing, so a copy of it (Create Duplicate) is shared as it is;
+     * public when there is none (a new appointment).
+     */
+    public static function ofStored(int $eventId): int
+    {
+        return self::of(QueryUtils::fetchSingleValue(
+            'SELECT pc_sharing FROM openemr_postcalendar_events WHERE pc_eid = ?',
+            'pc_sharing',
+            [$eventId]
+        ));
     }
 
     /** One of the four values, or null when it is none of them. */

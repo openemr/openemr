@@ -147,6 +147,15 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertSame(AppointmentSharing::PUBLIC, AppointmentSharing::of($sharing($new)));
     }
 
+    public function testACopyIsSharedAsItsSourceAndANewAppointmentIsPublic(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save']));
+        foreach ([0, 1, 2, 3] as $sharing) {
+            $this->assertSame($sharing, AppointmentSharing::ofStored(self::insert(['sharing' => $sharing])), "sharing $sharing");
+        }
+        $this->assertSame(AppointmentSharing::PUBLIC, AppointmentSharing::ofStored(0));
+    }
+
     public function testTheFieldOffersTheActiveFollowUpsInOrder(): void
     {
         // Rows of its own, so options a site has added or turned off don't matter.
@@ -280,6 +289,10 @@ class FollowupIntervalInsertTest extends TestCase
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_aid = ?, pc_multiple = 999999 WHERE pc_eid = ?', [$read['pc_aid'], $series]);
         $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_multiple = ? WHERE pc_eid = ?', [$read['pc_multiple'], $series]);
+        // Ended by a Future save after the check-in read it.
+        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_endDate = '2026-12-20' WHERE pc_eid = ?", [$series]);
+        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_endDate = ? WHERE pc_eid = ?', [$read['pc_endDate'], $series]);
 
         // As it was read: the day is excluded.
         QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ?', [$recurrspec, $series]);
