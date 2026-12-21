@@ -18,6 +18,8 @@
  */
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once("../../globals.php");
@@ -53,14 +55,14 @@ if ($iDisplayStart >= 0 && $iDisplayLength >= 0) {
     $limit = "LIMIT ? OFFSET ?";
     $limitBinds = [$iDisplayLength, $iDisplayStart];
 }
-$searchTerm = (string) (filter_input(INPUT_GET, 'sSearch') ?? '');
+$searchTerm = InputString::of(CurrentRequest::get()->query, 'sSearch') ?? '';
 
 // What we are picking from: codes, fields, lists or groups
-$what = (string) (filter_input(INPUT_GET, 'what') ?? '');
-$codetype = (string) (filter_input(INPUT_GET, 'codetype') ?? '');
-$inactive = (string) (filter_input(INPUT_GET, 'inactive') ?? '');
-$source = (string) (filter_input(INPUT_GET, 'source') ?? '');
-$layoutIdIn = (string) (filter_input(INPUT_GET, 'layout_id') ?? '');
+$what = InputString::of(CurrentRequest::get()->query, 'what') ?? '';
+$codetype = InputString::of(CurrentRequest::get()->query, 'codetype') ?? '';
+$inactive = InputString::of(CurrentRequest::get()->query, 'inactive') ?? '';
+$source = InputString::of(CurrentRequest::get()->query, 'source') ?? '';
+$layoutIdIn = InputString::of(CurrentRequest::get()->query, 'layout_id') ?? '';
 $layout_id = '';
 
 if ($what === 'codes') {

@@ -12,14 +12,16 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+
 require_once("../interface/globals.php");
 require_once("qrda_category1_functions.php");
 require_once("qrda_category1.inc.php");
 require_once("qrda_functions.php");
-
-use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"], session: $session)) {
@@ -32,8 +34,8 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 }
 
 $reportID = filter_input(INPUT_POST, 'reportID', FILTER_VALIDATE_INT);
-$ruleID = filter_input(INPUT_POST, 'ruleID') ?: '';  // validated later by its presence in $criteriaPatients
-$fileName = filter_input(INPUT_GET, 'fileName') ?: '';  // validated later by check_file_dir_name()
+$ruleID = InputString::of(CurrentRequest::get()->request, 'ruleID') ?: '';  // validated later by its presence in $criteriaPatients
+$fileName = InputString::of(CurrentRequest::get()->query, 'fileName') ?: '';  // validated later by check_file_dir_name()
 $provider_id = filter_input(INPUT_POST, 'provider_id', FILTER_VALIDATE_INT);
 
 if ($reportID === null || $reportID === false) {
@@ -42,7 +44,7 @@ if ($reportID === null || $reportID === false) {
 }
 
 if ($fileName) {
-    $fileList = explode(",", (string) $fileName);
+    $fileList = explode(",", $fileName);
     // if ( strpos($fileName,",") !== FALSE ) {
     if (count($fileList) > 1) {
         // Multiple files, zip them together

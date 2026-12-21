@@ -14,17 +14,19 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-$depth = '../../../';
-require_once($depth . 'interface/globals.php');
-require_once("content_parser.php");
-
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+$depth = '../../../';
+require_once($depth . 'interface/globals.php');
+require_once("content_parser.php");
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: CAMOS Note Generator", xl("CAMOS Note Generator"));
@@ -119,12 +121,12 @@ title='<?php echo xla('yyyy-mm-dd last date of this event'); ?>' />
 }
 
 if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_html') || (filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
-    if (!CsrfUtils::verifyCsrfToken(filter_input(INPUT_POST, 'csrf_token_form') ?: '', session: $session)) {
+    if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?: '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
 
     // note we are trimming variables before sending through this function
-    $output = getFormData(trim(filter_input(INPUT_POST, 'start') ?: ''), trim(filter_input(INPUT_POST, 'end') ?: ''), trim(filter_input(INPUT_POST, 'lname') ?: ''), trim(filter_input(INPUT_POST, 'fname') ?: ''));
+    $output = getFormData(trim(InputString::of(CurrentRequest::get()->request, 'start') ?: ''), trim(InputString::of(CurrentRequest::get()->request, 'end') ?: ''), trim(InputString::of(CurrentRequest::get()->request, 'lname') ?: ''), trim(InputString::of(CurrentRequest::get()->request, 'fname') ?: ''));
     ksort($output);
 
     if (filter_input(INPUT_POST, 'submit_html')) { // print as html

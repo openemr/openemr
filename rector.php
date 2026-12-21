@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 use OpenEMR\Rector\Rules\CatchExceptionToThrowableRector;
 use OpenEMR\Rector\Rules\ConsolidateImportsRector;
+use OpenEMR\Rector\Rules\FilterInputToRequestRector;
 use OpenEMR\Rector\Rules\IfElseIfChainToMatchRector;
 use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
@@ -206,6 +207,7 @@ return RectorConfig::configure()
         CatchExceptionToThrowableRector::class,
         ClosureReturnTypeRector::class,
         ConsolidateImportsRector::class,
+        FilterInputToRequestRector::class,
         IfElseIfChainToMatchRector::class,
         KnownMagicClassMethodTypeRector::class,
         NarrowObjectReturnTypeRector::class,

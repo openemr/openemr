@@ -14,15 +14,18 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+require_once(__DIR__ . "/../../globals.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -56,13 +59,13 @@ $quote_search = ["\r","\n"];
 $quote_replace = ["\\r","\\n"];
 $quote_search_content = ["\r","\n"];
 $quote_replace_content = ["\\r","\\n"];
-$category = str_replace($quote_search, $quote_replace, filter_input(INPUT_POST, 'change_category') ?: '');
-$subcategory = str_replace($quote_search, $quote_replace, filter_input(INPUT_POST, 'change_subcategory') ?: '');
-$item = str_replace($quote_search, $quote_replace, filter_input(INPUT_POST, 'change_item') ?: '');
-$content = str_replace($quote_search_content, $quote_replace_content, filter_input(INPUT_POST, 'textarea_content') ?: '');
-$preselect_category = filter_input(INPUT_POST, 'hidden_category') ?: '';
-$preselect_subcategory = filter_input(INPUT_POST, 'hidden_subcategory') ?: '';
-$preselect_item = filter_input(INPUT_POST, 'hidden_item') ?: '';
+$category = str_replace($quote_search, $quote_replace, InputString::of(CurrentRequest::get()->request, 'change_category') ?: '');
+$subcategory = str_replace($quote_search, $quote_replace, InputString::of(CurrentRequest::get()->request, 'change_subcategory') ?: '');
+$item = str_replace($quote_search, $quote_replace, InputString::of(CurrentRequest::get()->request, 'change_item') ?: '');
+$content = str_replace($quote_search_content, $quote_replace_content, InputString::of(CurrentRequest::get()->request, 'textarea_content') ?: '');
+$preselect_category = InputString::of(CurrentRequest::get()->request, 'hidden_category') ?: '';
+$preselect_subcategory = InputString::of(CurrentRequest::get()->request, 'hidden_subcategory') ?: '';
+$preselect_item = InputString::of(CurrentRequest::get()->request, 'hidden_item') ?: '';
 
 // Cache escaped table names to avoid repeated SHOW TABLES lookups.
 // escape_table_name() on literals is needed for case-insensitive matching
@@ -73,8 +76,8 @@ $tbl_camos_subcategory = escape_table_name("form_CAMOS_subcategory");
 $tbl_camos_item = escape_table_name("form_CAMOS_item");
 
 // handle changes to database
-$hidden_mode = filter_input(INPUT_POST, 'hidden_mode') ?: '';
-$hidden_selection = filter_input(INPUT_POST, 'hidden_selection') ?: '';
+$hidden_mode = InputString::of(CurrentRequest::get()->request, 'hidden_mode') ?: '';
+$hidden_selection = InputString::of(CurrentRequest::get()->request, 'hidden_selection') ?: '';
 if ($hidden_mode !== '') {
     if (!AclMain::aclCheckCore('camos', 'administer', '', 'write')) {
         AccessDeniedHelper::denyWithTemplate("ACL check failed for camos/administer: CAMOS template administration", xl("CAMOS"));
@@ -83,16 +86,16 @@ if ($hidden_mode !== '') {
 }
 if (str_starts_with($hidden_mode, 'add')) {
     if ($hidden_selection == 'change_category') {
-        $preselect_category_override = filter_input(INPUT_POST, 'change_category') ?: '';
+        $preselect_category_override = InputString::of(CurrentRequest::get()->request, 'change_category') ?: '';
         QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_category} (user, category) VALUES (?, ?)", [$session->get('authUser'), $category]);
     } elseif ($hidden_selection == 'change_subcategory') {
-        $preselect_subcategory_override = filter_input(INPUT_POST, 'change_subcategory') ?: '';
+        $preselect_subcategory_override = InputString::of(CurrentRequest::get()->request, 'change_subcategory') ?: '';
         $category_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
         if ($category_id !== null && $category_id !== false && $category_id >= 0) {
             QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_subcategory} (user, subcategory, category_id) VALUES (?, ?, ?)", [$session->get('authUser'), $subcategory, $category_id]);
         }
     } elseif ($hidden_selection == 'change_item') {
-        $preselect_item_override = filter_input(INPUT_POST, 'change_item') ?: '';
+        $preselect_item_override = InputString::of(CurrentRequest::get()->request, 'change_item') ?: '';
         $category_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
         $subcategory_id = filter_input(INPUT_POST, 'hidden_subcategory', FILTER_VALIDATE_INT);
         if ($category_id !== null && $category_id !== false && $category_id >= 0
@@ -154,15 +157,15 @@ if (str_starts_with($hidden_mode, 'add')) {
     $to_alter_table = '';
     $to_alter_column = '';
     if ($hidden_selection == 'change_category') {
-        $to_alter_id = filter_input(INPUT_POST, 'hidden_category') ?: '';
+        $to_alter_id = InputString::of(CurrentRequest::get()->request, 'hidden_category') ?: '';
         $to_alter_table = 'form_CAMOS_category';
         $to_alter_column = 'category';
     } elseif ($hidden_selection == 'change_subcategory') {
-        $to_alter_id = filter_input(INPUT_POST, 'hidden_subcategory') ?: '';
+        $to_alter_id = InputString::of(CurrentRequest::get()->request, 'hidden_subcategory') ?: '';
         $to_alter_table = 'form_CAMOS_subcategory';
         $to_alter_column = 'subcategory';
     } elseif ($hidden_selection == 'change_item') {
-        $to_alter_id = filter_input(INPUT_POST, 'hidden_item') ?: '';
+        $to_alter_id = InputString::of(CurrentRequest::get()->request, 'hidden_item') ?: '';
         $to_alter_table = 'form_CAMOS_item';
         $to_alter_column = 'item';
     }
@@ -454,7 +457,7 @@ function select_word(mode, mystring, myselect) { //take a string and select it i
     $clone_data2 = '';
     $clone_data_array = [];
 if (str_starts_with($hidden_mode, 'clone')) {
-    $clone_category = filter_input(INPUT_POST, 'category') ?: '';
+    $clone_category = InputString::of(CurrentRequest::get()->request, 'category') ?: '';
     $clone_conditions = [];
     $clone_params = [];
     if ($clone_category !== '') {
@@ -462,19 +465,19 @@ if (str_starts_with($hidden_mode, 'clone')) {
         $clone_params[] = $clone_category;
     }
 
-    $clone_subcategory = filter_input(INPUT_POST, 'subcategory') ?: '';
+    $clone_subcategory = InputString::of(CurrentRequest::get()->request, 'subcategory') ?: '';
     if ($clone_subcategory !== '') {
         $clone_conditions[] = "subcategory LIKE ?";
         $clone_params[] = $clone_subcategory;
     }
 
-    $clone_item = filter_input(INPUT_POST, 'item') ?: '';
+    $clone_item = InputString::of(CurrentRequest::get()->request, 'item') ?: '';
     if ($clone_item !== '') {
         $clone_conditions[] = "item LIKE ?";
         $clone_params[] = $clone_item;
     }
 
-    $clone_search = trim(filter_input(INPUT_POST, 'clone_others_search') ?: '');
+    $clone_search = trim(InputString::of(CurrentRequest::get()->request, 'clone_others_search') ?: '');
 
     $name_data_flag = false; // flag to see if we are going to use patient names in search result of clone others.
     $show_phone_flag = false; // if we do show patient names, flag to see if we show phone numbers too
@@ -1196,7 +1199,7 @@ if (myAuth() === 1) {// root user only can see administration option
 <div id='id_textarea_content' style="display:inline">
     <textarea name='textarea_content' cols='<?php echo attr((string) $textarea_cols); ?>' rows='<?php echo attr((string) $textarea_rows); ?>' onFocus="content_focus()" onBlur="content_blur()" onDblClick="specialSelect(this,'/*','*/')" tabindex='2'></textarea>
     <br/>
-<input type='text' size='35' name='clone_others_search' value='<?php echo attr(filter_input(INPUT_POST, 'clone_others_search') ?: ''); ?>' tabindex='1' onKeyPress="processEnter(event,'clone_others_search')"/>
+<input type='text' size='35' name='clone_others_search' value='<?php echo attr(InputString::of(CurrentRequest::get()->request, 'clone_others_search') ?: ''); ?>' tabindex='1' onKeyPress="processEnter(event,'clone_others_search')"/>
 <input type='button' name='clone_others_search_button' value='<?php echo xla('Search'); ?>' onClick="js_button('clone others', 'clone others')"/>
 <input type='button' name='clone_others_selected_search_button' value='<?php echo xla('Search Selected'); ?>' onClick="js_button('clone others selected', 'clone others selected')"/>
 <?php
