@@ -146,6 +146,7 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Handles CRUD operations for OAUTH2 Trusted Users
+     *
      * @var TrustedUserService
      */
     private TrustedUserService $trustedUserService;
@@ -360,7 +361,7 @@ class AuthorizationController implements LoggerAwareInterface
                 if ($data->has($key)) {
                     if (in_array($key, ['contacts', 'redirect_uris', 'request_uris', 'post_logout_redirect_uris', 'response_types', 'default_acr_values'])) {
                         $params[$key] = implode('|', $data->all($key));
-                    } elseif (in_array($key, ['dsi_source_attributes'])) {
+                    } elseif ($key == 'dsi_source_attributes') {
                         $params[$key] = $data->all($key);
                     } elseif ($key === 'jwks') {
                         $payload = $data->all();
@@ -563,6 +564,7 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Verifies that the scope string only has approved scopes for the system.
+     *
      * @param $scopeString string the space separated scope string
      * @throws OAuthServerException
      */
@@ -884,6 +886,7 @@ class AuthorizationController implements LoggerAwareInterface
      * TODO: @adunsulag is there a better way to handle skipping the refresh token on the authorization grant?
      * Due to the way the server is created and the fact we have to skip the refresh token when an offline_scope is passed
      * for authorization_grant/password_grant.  We ignore offline_scope for custom_credentials
+     *
      * @param bool $includeAuthGrantRefreshToken Whether the authorization server should issue a refresh token for an authorization grant.
      * @throws Exception
      */
@@ -971,6 +974,7 @@ class AuthorizationController implements LoggerAwareInterface
             $grant->setRefreshTokenTTL(new DateInterval(self::GRANT_TYPE_REFRESH_TOKEN_TTL));
             // Set the JWT authentication service on the grant
             $grant->setJWTAuthenticationService($jwtAuthService);
+            $grant->setLogger($this->logger);
             $authServer->enableGrantType(
                 $grant,
                 new DateInterval(self::GRANT_TYPE_ACCESS_TOKEN_TTL) // The new access token will expire after 1 hour
@@ -1466,7 +1470,7 @@ class AuthorizationController implements LoggerAwareInterface
         return $this->getSmartAuthController()->dispatchRoute($end_point, $request);
     }
 
-    private function verifyLogin(string|int|float|bool|null $username, string|int|float|bool|null $password, string|int|float|bool|null $email = '', string $type = 'api'): bool
+    private function verifyLogin(string|int|float|bool|null $username, #[\SensitiveParameter] string|int|float|bool|null $password, string|int|float|bool|null $email = '', string $type = 'api'): bool
     {
         $session = $this->session;
         $auth = new AuthUtils($type);
@@ -2207,7 +2211,7 @@ class AuthorizationController implements LoggerAwareInterface
     /**
      * Given a password grant response, save the trusted user information to the database so password grant users
      * can proceed.
-     * @param ResponseInterface $result
+     *
      * @throws \JsonException
      */
     private function saveTrustedUserForPasswordGrant(HttpRestRequest $request, ResponseInterface $result): void

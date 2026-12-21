@@ -135,7 +135,7 @@ class CcdaUserPreferencesTransformer
      * given an array of user preferences per document type we search through the given document and determine from
      * the templateId what type of document we are dealing with.  We can then grab our sorted section array values
      * that have been set by the user.
-     * @param \DOMXPath $xpath
+     *
      * @param array $sortedSections
      */
     private function getDocumentSortPreferencesForCcda(\DOMXPath &$xpath, $sortedSections)

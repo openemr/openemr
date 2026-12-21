@@ -20,8 +20,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Goal Service CRUD Tests
- *
  * Goals are stored in form_care_plan with care_plan_type='goal'. FHIR Goal has no
  * encounter field, so writes require an `encounter-associatedEncounter` FHIR extension
  * pointing at an existing encounter.

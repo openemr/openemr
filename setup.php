@@ -1173,6 +1173,11 @@ STP2TBLBOT;
                         $error_step2_message .=  "$error - Please pick a proper 'Initial User Last Name'.<br />\n";
                     }
 
+                    if (! $installer->validate_site_source()) {
+                        $pass_step2_validation = false;
+                        $error_step2_message .= "$error - " . text($installer->error_message) . "<br />\n";
+                    }
+
                     if (!$pass_step2_validation) {
                         $session->set('bootstrapStateInSetup', 2);
                         echo $error_step2_message . '<br />';

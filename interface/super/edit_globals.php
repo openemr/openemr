@@ -41,6 +41,7 @@ use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\EncryptedGlobalValue;
 use OpenEMR\Services\Globals\GlobalSetting;
+use OpenEMR\Services\Globals\UserSettingsService;
 use Ramsey\Uuid\Uuid;
 
 // Set up crypto object
@@ -212,10 +213,10 @@ function checkBackgroundServices(): void
                             CurrentRequest::get()->request->getString(EncryptedGlobalValue::undecryptableFieldName($i))
                         );
                         if (!$keepUndecryptable) {
-                            setUserSetting($label, $fldvalue, $authUserID, false);
+                            UserSettingsService::setUserSetting($label, $fldvalue, $authUserID, false);
                         }
                         if (($_POST["toggle_$i"] ?? '') == "YES") {
-                            removeUserSetting($label);
+                            UserSettingsService::removeUserSetting($label);
                         }
 
                         ++$i;

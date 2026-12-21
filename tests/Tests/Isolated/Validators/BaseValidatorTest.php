@@ -291,10 +291,7 @@ class BaseValidatorTestStub extends BaseValidator
     public function validateCode($code, $table, $valueset): bool
     {
         // Simulate database lookup - return true for 'valid_code', false for others
-        if ($code === 'valid_code') {
-            return true;
-        }
-        return false;
+        return $code === 'valid_code';
     }
 }
 

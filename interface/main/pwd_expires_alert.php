@@ -16,6 +16,7 @@ require_once("../globals.php");
 
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -29,7 +30,10 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-$result = privQuery("select `last_update_password` from `users_secure` where `id` = ?", [$session->get('authUserID')]);
+$result = QueryUtils::querySingleRow("select `last_update_password` from `users_secure` where `id` = ?", [$session->get('authUserID')], log: false);
+if (!is_array($result)) {
+    throw new \RuntimeException('No users_secure row for the signed-in user.');
+}
 $current_date = date("Y-m-d");
 $pwd_expires = date("Y-m-d", strtotime($result['last_update_password'] . "+" . OEGlobalsBag::getInstance()->getInt('password_expiration_days') . " days"));
 $grace_time = date("Y-m-d", strtotime($pwd_expires . "+" . OEGlobalsBag::getInstance()->getInt('password_grace_time') . " days"));

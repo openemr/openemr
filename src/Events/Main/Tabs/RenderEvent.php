@@ -4,6 +4,7 @@
  * RenderEvent is used to launch different rendering action points that developers can output their own HTML content
  * during the main tabs page.  It allows HTML content to be rendered that will stick around through every sub tab content
  * frame.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

@@ -170,7 +170,7 @@ abstract class BaseForm
 
     public function getEncounterFormDataForSave(): array
     {
-        $array = [
+        return [
             'date' => $this->getDate()->format("Y-m-d H:i:s")
             ,'encounter' => $this->getEncounter()
             ,'form_name' => $this->getFormName()
@@ -182,7 +182,6 @@ abstract class BaseForm
             ,'formdir' => $this->getFormdir()
             ,'therapy_group_id' => $this->getTherapyGroupId()
         ];
-        return $array;
     }
 
     abstract public function getFormTableDataForSave();

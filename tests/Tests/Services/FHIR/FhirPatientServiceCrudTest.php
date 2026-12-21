@@ -17,8 +17,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Patient Service Crud Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>
@@ -43,7 +41,7 @@ final class FhirPatientServiceCrudTest extends TestCase
         $fixture = (array) $this->fixtureManager->getSingleFhirPatientFixture();
         $this->fhirPatientFixture = FhirPatientSerializer::deserialize($fixture);
         $this->fhirPatientService = new FhirPatientService();
-        $this->fhirPatientService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirPatientService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void

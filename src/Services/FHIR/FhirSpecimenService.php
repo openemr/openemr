@@ -481,9 +481,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
         return $fhirProvenance;
     }
 
-    /**
-     * Get patient context search field
-     */
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
     {
         return new FhirSearchParameterDefinition(

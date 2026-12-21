@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Daily Summary Report. (/interface/reports/daily_summary_report.php)
+ * Daily Summary Report. (/interface/reports/daily_summary_report.php)
  *
  *  This report shows date wise numbers of the Appointments Scheduled,
  *  New Patients, Visited patients, Total Charges, Total Co-pay and Balance amount for the selected facility & providers wise.

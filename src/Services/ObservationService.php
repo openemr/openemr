@@ -21,7 +21,6 @@ namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\ReasonStatusCodes;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
@@ -32,8 +31,6 @@ use RuntimeException;
 
 class ObservationService extends BaseService
 {
-    use SystemLoggerAwareTrait;
-
     const TABLE_NAME = 'form_observation';
     const FORM_NAME = "Observation Form";
     const FORM_DIR = "observation";

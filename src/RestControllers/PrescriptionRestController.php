@@ -176,6 +176,7 @@ class PrescriptionRestController
 
     /**
      * Fetches a single prescription resource by id.
+     *
      * @param $uuid- The prescription uuid identifier in string format.
      */
     #[OA\Get(

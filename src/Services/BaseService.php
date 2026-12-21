@@ -109,6 +109,7 @@ class BaseService implements BaseServiceInterface
 
     /**
      * Return the fields that should be used in a standard select clause.  Can be overwritten by inheriting classes
+     *
      * @param string $alias if the field should be prefixed with a table alias
      * @param string $columnPrefix prefix to add to each field, used if there is a possibility of column name conflicts in select statement, prefix's can only be ascii alphabetic and the underscore characters
      */
@@ -494,6 +495,7 @@ class BaseService implements BaseServiceInterface
 
     /**
      * Allows any mapping data conversion or other properties needed by a service to be returned.
+     *
      * @param array<string, mixed> $row The record returned from the database
      * @return array<string, mixed>
      */

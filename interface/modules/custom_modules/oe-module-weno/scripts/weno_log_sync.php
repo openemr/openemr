@@ -65,8 +65,6 @@ function downloadWenoPharmacy(): void
 }
 
 /**
- * Download Weno Prescription log.
- *
  * @throws Exception
  */
 function downloadWenoPrescriptionLog(): void

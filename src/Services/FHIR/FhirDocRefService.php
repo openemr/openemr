@@ -12,7 +12,7 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreateCCDAEvent;
@@ -30,13 +30,15 @@ use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 // TODO: @adunsulag look at putting this into its own operations folder
 class FhirDocRefService
 {
     use ResourceServiceSearchTrait;
     use PatientSearchTrait;
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private $resourceSearchParameters;
 
@@ -70,7 +72,7 @@ class FhirDocRefService
      */
     public function getAll($searchParams, $puuidBind): ProcessingResult
     {
-        $this->getSystemLogger()->debug("FhirDocRefService::getAll called", ['searchParams' => $searchParams]);
+        $this->getLogger()->debug("FhirDocRefService::getAll called", ['searchParams' => $searchParams]);
         $fhirSearchResult = new ProcessingResult();
         $oeSearchParameters = $this->createOpenEMRSearchParameters($searchParams, $puuidBind);
         $type = $oeSearchParameters['type'] ?? $this->createDefaultType();
@@ -100,11 +102,7 @@ class FhirDocRefService
 
     private function isValidType(TokenSearchField $type): bool
     {
-
-        if ($type->hasCodeValue(self::LOINC_CCD_CLINICAL_SUMMARY_OF_CARE)) {
-            return true;
-        }
-        return false;
+        return $type->hasCodeValue(self::LOINC_CCD_CLINICAL_SUMMARY_OF_CARE);
     }
 
     /**
@@ -139,17 +137,16 @@ class FhirDocRefService
         $patientService = new PatientService();
         $patient = $patientService->search([$field => $newSearchField])->getData() ?? null;
         if (empty($patient)) {
-            $this->getSystemLogger()->error("Failed to find patient with uuid {uuids}", ['uuids' => $searchPatient->getValues()]);
+            $this->getLogger()->error("Failed to find patient with uuid {uuids}", ['uuids' => $searchPatient->getValues()]);
             throw new SearchFieldException($field, "Invalid argument");
         }
-
-        $patient = $patient[0];
-        return $patient;
+        return $patient[0];
     }
 
     /**
      * At some point we could return an already generated CCD, but we generate a CCD that covers the patient's entire
      * medical history as their most current
+     *
      * @param array<ISearchField> $oeSearchParameters
      * @throws \Exception
      */
@@ -245,5 +242,10 @@ class FhirDocRefService
             throw new \Exception("Fhir DocumentReference resource could not be found for uuid");
         }
         return $result->getData()[0];
+    }
+
+    private function getLogger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

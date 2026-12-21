@@ -20,6 +20,7 @@
 
 namespace OpenEMR\Common\Auth;
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -132,7 +133,7 @@ class AuthHash
         }
     }
 
-    public function passwordHash(&$password): string
+    public function passwordHash(#[\SensitiveParameter] &$password): string
     {
         // Process SHA512HASH algo separately, since uses crypt
         if ($this->algo == "SHA512HASH") {
@@ -184,7 +185,7 @@ class AuthHash
     //  to provide the execution timing debugging feature to allow
     //  tuning of the hashing (can turn the debugging feature on
     //  at Administration->Globals->Security->Debug Hash Verification Time).
-    public static function passwordVerify(&$password, $hash): bool
+    public static function passwordVerify(#[\SensitiveParameter] &$password, $hash): bool
     {
         if (empty($password) || empty($hash)) {
             ServiceContainer::getLogger()->error("Call to passwordVerify is missing password or hash");
@@ -241,12 +242,9 @@ class AuthHash
         //   password_get_info() call can not identify older bcrypt hashes)
         //  (note also need to preg_match for /^\$6\$rounds=/ to support the SHA512HASH hashing option)
         $hash_info = password_get_info($hash);
-        if (empty($hash_info['algo']) && empty(preg_match('/^\$2a\$05\$/', (string) $hash)) && empty(preg_match('/^\$6\$rounds=/', (string) $hash))) {
-            // Invalid hash
-            return false;
-        }
-
-        // Valid hash
-        return true;
+        // Valid when password_get_info() or one of the legacy prefix checks recognizes the hash
+        return $hash_info['algo'] !== null
+            || Preg::isMatch('/^\$2a\$05\$/', (string) $hash)
+            || Preg::isMatch('/^\$6\$rounds=/', (string) $hash);
     }
 }

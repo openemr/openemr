@@ -36,6 +36,7 @@ class FhirLocationRestController
 
     /**
      * Queries for a single FHIR location resource by FHIR id
+     *
      * @param $fhirId The FHIR location resource id (uuid)
      * @returns 200 if the operation completes successfully
      */
@@ -103,6 +104,7 @@ class FhirLocationRestController
 
     /**
      * Queries for FHIR location resources using various search parameters.
+     *
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -178,7 +180,6 @@ class FhirLocationRestController
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Location', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 }

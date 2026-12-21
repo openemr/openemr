@@ -227,6 +227,7 @@ class AllergyIntoleranceService extends BaseService
 
     /**
      * Returns a single allergyIntolerance record by uuid.
+     *
      * @param $uuid - The allergyIntolerance uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.

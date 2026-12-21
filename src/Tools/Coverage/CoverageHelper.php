@@ -15,6 +15,7 @@ use function register_shutdown_function;
 
 /**
  * Code Coverage Helper responsible for managing php code coverage for the code base.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>

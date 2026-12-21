@@ -275,7 +275,7 @@ main() {
 
     echo 'Pulling Docker images...'
     # shellcheck disable=SC2310
-    if ! with_retry 4 5 docker compose pull --ignore-buildable; then
+    if ! with_registry_fallback docker compose pull --ignore-buildable; then
         echo 'ERROR: Failed to pull Docker images'
         exit 1
     fi

@@ -1066,10 +1066,11 @@ class Events extends Base
         return $responses;
     }
 
-/**
- * This function will check recurring appt entries in calendar.
- * @return int Number of occurrences split out into standalone appointments
- */
+    /**
+     * This function will check recurring appt entries in calendar.
+     *
+     * @return int Number of occurrences split out into standalone appointments
+     */
     private function addRecurrent($appt, string $interval, $timing, $timing2, string $M_group = "REMINDER"): int
     {
         // get dates in this request
@@ -1166,12 +1167,13 @@ class Events extends Base
         return false;
     }
 
-/**
- *  This function deletes Recalls from MedEx when they are completed and no further processing is
- *   needed. They are in an array = $data.
- * @param array<mixed> $data
- * @return bool
- */
+    /**
+     * This function deletes Recalls from MedEx when they are completed and no further processing is
+     *  needed. They are in an array = $data.
+     *
+     * @param array<mixed> $data
+     * @return bool
+     */
     private function process_deletes($token, array $data)
     {
         $this->curl->setUrl($this->MedEx->getUrl('custom/remRecalls&token=' . $token));
@@ -1187,11 +1189,12 @@ class Events extends Base
         return false;
     }
 
-/**
- *  This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
- * @param list<array<string, mixed>> $appts
- * @return bool
- */
+    /**
+     * This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
+     *
+     * @param list<array<string, mixed>> $appts
+     * @return bool
+     */
     private function process($token, array $appts)
     {
         if (empty($appts)) {
@@ -1520,8 +1523,8 @@ class Events extends Base
 }
 
 /**
- *  Process updates and message replies received from MedEx.
- *  Lets MedEx know if we did anything manually to a queued event.
+ * Process updates and message replies received from MedEx.
+ * Lets MedEx know if we did anything manually to a queued event.
  */
 class Callback extends Base
 {
@@ -2405,12 +2408,13 @@ class Display extends Base
         return $process;
     }
 
-/**
- *  This function looks at a single recall and assesses its status.
- * @param string $events
- * @return mixed
- * @internal param string $possibleModalities
- */
+    /**
+     * This function looks at a single recall and assesses its status.
+     *
+     * @param string $events
+     * @return mixed
+     * @internal param string $possibleModalities
+     */
     public function show_progress_recall($recall, $events = '')
     {
         global $logged_in;
@@ -2541,7 +2545,7 @@ class Display extends Base
                     continue;   // but something has happened since it was scheduled.
                 }
 
-                ($event['E_timing'] < '3') ? ($interval = '-') : ($interval = '+');// this is only scheduled, 3 and 4 are for past appointments...
+                $interval = ($event['E_timing'] < '3') ? ('-') : ('+');// this is only scheduled, 3 and 4 are for past appointments...
                 $show['campaign'][$event['C_UID']] = $event;
                 $show['campaign'][$event['C_UID']]['icon'] = $this->get_icon($event['M_type'], "SCHEDULED");
 
@@ -3045,9 +3049,9 @@ class Display extends Base
             <?php
     }
 
-/**
- *  This function displays a bootstrap responsive pop-up window containing an image of a phone with a record of our messaging activity.
- */
+    /**
+     * This function displays a bootstrap responsive pop-up window containing an image of a phone with a record of our messaging activity.
+     */
 
     public function SMS_bot($logged_in): bool
     {
@@ -3099,10 +3103,11 @@ class Display extends Base
         return $response;
     }
 
-/**
- * This function synchronizes a patient demographic data with MedEx
- * @return mixed
- */
+    /**
+     * This function synchronizes a patient demographic data with MedEx
+     *
+     * @return mixed
+     */
     public function syncPat($pid, $logged_in)
     {
         if ($pid == 'pat_list') {

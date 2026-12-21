@@ -2,6 +2,7 @@
 
 /**
  * FhirSearchWhereClauseBuilder.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -47,7 +48,7 @@ class FhirSearchWhereClauseBuilder
         }
         $where = '';
 
-        if (! (empty($whereClauses['or']) && empty($whereClauses['and']) )) {
+        if (!empty($whereClauses['or']) || !empty($whereClauses['and'])) {
             $where = " WHERE ";
             $andClauses = [];
             foreach ($whereClauses['and'] as $clause) {

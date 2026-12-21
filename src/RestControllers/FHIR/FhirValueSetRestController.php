@@ -32,6 +32,7 @@ class FhirValueSetRestController
 
     /**
      * Queries for a single FHIR ValueSet resource by FHIR id
+     *
      * @param $fhirId The FHIR ValueSet resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -120,6 +121,7 @@ class FhirValueSetRestController
 
     /**
      * Queries for FHIR ValueSet resources using various search parameters.
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
@@ -196,7 +198,6 @@ class FhirValueSetRestController
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('ValueSet', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 }

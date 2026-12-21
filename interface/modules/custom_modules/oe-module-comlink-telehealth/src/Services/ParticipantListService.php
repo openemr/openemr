@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Services;
 
 use Exception;
@@ -30,6 +36,7 @@ class ParticipantListService
 
     /**
      * TODO: @adunsulag need to refactor this function and the one in the TeleHealthParticipantInvitationMailerService to its own class
+     *
      * @param $session
      * @param $thirdPartyLaunchAction
      * @return string
