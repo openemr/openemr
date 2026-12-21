@@ -37,7 +37,11 @@ final class AuditChainReader
      */
     public static function failures(string $start, string $end): array
     {
-        $found = QueryUtils::querySingleRow("SHOW TABLES LIKE 'log_chain_anchor'", [], false);
+        try {
+            $found = QueryUtils::querySingleRow("SHOW TABLES LIKE 'log_chain_anchor'", [], false);
+        } catch (SqlQueryException $failure) {
+            return self::reported($failure);
+        }
         if (!is_array($found)) {
             return [new AuditChainFailureItem(AuditChainFailure::Upgrade)];
         }
@@ -54,27 +58,29 @@ final class AuditChainReader
         try {
             return self::check(new AuditChainDatabaseRows(), $start, $end, $key);
         } catch (SqlQueryException $failure) {
-            if (self::kindForQueryFailure($failure) === AuditChainFailure::Read) {
-                ServiceContainer::getLogger()->error('The audit chain could not be read', [
-                    'exception' => $failure,
-                ]);
-            }
-
-            return [new AuditChainFailureItem(self::kindForQueryFailure($failure))];
+            return self::reported($failure);
         }
     }
 
     /**
      * A missing table or column is an upgrade. Any other SQL failure is a read error.
+     *
+     * Driver numbers are the exception code, or a standalone token in the
+     * text. A number buried in an account name is not a missing table.
      */
     public static function kindForQueryFailure(SqlQueryException $failure): AuditChainFailure
     {
+        $code = $failure->getCode();
+        if ($code === 1146 || $code === 1054) {
+            return AuditChainFailure::Upgrade;
+        }
+
         $text = strtolower($failure->sqlError . ' ' . $failure->getMessage());
         if (
             str_contains($text, '42s02')
             || str_contains($text, '42s22')
-            || str_contains($text, '1146')
-            || str_contains($text, '1054')
+            || self::hasStandaloneCode($text, '1146')
+            || self::hasStandaloneCode($text, '1054')
             || str_contains($text, "doesn't exist")
             || str_contains($text, 'unknown column')
             || str_contains($text, 'base table or view not found')
@@ -83,6 +89,37 @@ final class AuditChainReader
         }
 
         return AuditChainFailure::Read;
+    }
+
+    /**
+     * @return list<AuditChainFailureItem>
+     */
+    private static function reported(SqlQueryException $failure): array
+    {
+        if (self::kindForQueryFailure($failure) === AuditChainFailure::Read) {
+            ServiceContainer::getLogger()->error('The audit chain could not be read', [
+                'exception' => $failure,
+            ]);
+        }
+
+        return [new AuditChainFailureItem(self::kindForQueryFailure($failure))];
+    }
+
+    private static function hasStandaloneCode(string $text, string $code): bool
+    {
+        $length = strlen($code);
+        $offset = 0;
+        while (($at = strpos($text, $code, $offset)) !== false) {
+            $before = $at === 0 ? '' : $text[$at - 1];
+            $afterAt = $at + $length;
+            $after = $afterAt >= strlen($text) ? '' : $text[$afterAt];
+            if (($before === '' || !ctype_alnum($before)) && ($after === '' || !ctype_alnum($after))) {
+                return true;
+            }
+            $offset = $at + 1;
+        }
+
+        return false;
     }
 
     /**
