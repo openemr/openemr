@@ -40,9 +40,15 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $this->savedAgeDisplayFormat = $globals->has('age_display_format') ? $globals->getString('age_display_format') : null;
         $globals->set('age_display_format', '0');
 
-        $existing = QueryUtils::fetchRecords('SELECT pid FROM patient_data WHERE pid = ? LIMIT 1', [self::PID]);
-        if ($existing !== []) {
-            $this->markTestSkipped('PID ' . self::PID . ' belongs to an existing patient in this database.');
+        // The loader reads each of these tables by PID, so a row in any of them would leak into the results.
+        foreach (['patient_data', 'form_encounter', 'forms', 'form_vitals'] as $table) {
+            $existing = QueryUtils::fetchRecords(
+                'SELECT pid FROM ' . QueryUtils::escapeTableName($table) . ' WHERE pid = ? LIMIT 1',
+                [self::PID],
+            );
+            if ($existing !== []) {
+                $this->markTestSkipped('PID ' . self::PID . ' already has rows in ' . $table . ' in this database.');
+            }
         }
     }
 
