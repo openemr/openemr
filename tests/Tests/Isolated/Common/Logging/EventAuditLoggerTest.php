@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Logging;
 
+use Doctrine\DBAL\Exception\InvalidArgumentException;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Logging\Audit\Event;
 use OpenEMR\Common\Logging\Audit\SinkInterface;
@@ -27,7 +28,6 @@ use OpenEMR\Common\Logging\EventCategory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Doctrine\DBAL\Exception\InvalidArgumentException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -612,10 +612,14 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(['patient-record-select', 'patient-record-update'], $events);
     }
 
+    /**
+     * @param list<EventCategory> $types
+     */
     private function loggerWith(
         SinkInterface&MockObject $sink,
         AuditQueryDetail $detail,
         bool $forceBreakglass,
+        array $types = [EventCategory::PatientRecord],
     ): EventAuditLogger {
         return new EventAuditLogger(
             sink: $sink,
@@ -625,7 +629,7 @@ final class EventAuditLoggerTest extends TestCase
                 forceBreakglass: $forceBreakglass,
                 queryEvents: true,
                 httpRequestEvents: false,
-                enabledEventTypes: [EventCategory::PatientRecord],
+                enabledEventTypes: $types,
                 queryDetail: $detail,
             ),
             breakglassChecker: $this->breakglassChecker,
@@ -769,8 +773,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('patient-record-select', $captured[0]->event);
         $comments = base64_decode($captured[0]->comments, true);
         self::assertIsString($comments);
-        self::assertStringContainsString('tables=form_echo', $comments);
-        self::assertStringNotContainsString('tables=users', $comments);
+        self::assertStringContainsString('tables=form_echo,users', $comments);
     }
 
     /**
@@ -805,8 +808,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
         $comments = base64_decode($captured[0]->comments, true);
         self::assertIsString($comments);
-        self::assertStringContainsString('tables=patient_data', $comments);
-        self::assertStringNotContainsString('tables=users', $comments);
+        self::assertStringContainsString('tables=patient_data,users', $comments);
     }
 
     /**
@@ -841,8 +843,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
         $comments = base64_decode($captured[0]->comments, true);
         self::assertIsString($comments);
-        self::assertStringContainsString('tables=patient_data', $comments);
-        self::assertStringNotContainsString('tables=users', $comments);
+        self::assertStringContainsString('tables=patient_data,users', $comments);
     }
 
     /**
@@ -876,8 +877,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('patient-record-select', $captured[0]->event);
         $comments = base64_decode($captured[0]->comments, true);
         self::assertIsString($comments);
-        self::assertStringContainsString('tables=patient_data', $comments);
-        self::assertStringNotContainsString('tables=users', $comments);
+        self::assertStringContainsString('tables=patient_data,users', $comments);
     }
 
     public function testAUnionReadOfTheChartIsNotDropped(): void
@@ -1023,9 +1023,49 @@ final class EventAuditLoggerTest extends TestCase
                 default => null,
             });
 
-        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger = $this->loggerWith(
+            $sink,
+            AuditQueryDetail::Request,
+            false,
+            [EventCategory::PatientRecord, EventCategory::Order],
+        );
         $logger->auditSQLEvent('SELECT id FROM users /* JOIN prescriptions */', true);
         $logger->flushPendingQuerySummary();
+    }
+
+    /**
+     * A real prescription join is an order read. A comment is not.
+     */
+    public function testARealPrescriptionJoinIsAnOrderRead(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith(
+            $sink,
+            AuditQueryDetail::Request,
+            false,
+            [EventCategory::PatientRecord, EventCategory::Order],
+        );
+        $logger->auditSQLEvent(
+            'SELECT id FROM users u JOIN prescriptions p ON p.provider_id = u.id',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertSame('order-select', $captured[0]->event);
     }
 
     public function testAChainColumnNameDoesNotSkipAPatientRead(): void
@@ -1394,5 +1434,129 @@ final class EventAuditLoggerTest extends TestCase
             'UPDATE users u JOIN patient_data p ON p.providerID = u.id SET u.username = \'x\' WHERE p.pid = 9',
             true,
         );
+    }
+
+    /**
+     * A line comment ends at the newline, so the join is still a read.
+     */
+    public function testALineCommentDoesNotHideTheNextJoin(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            "SELECT p.* FROM patient_data p -- chart\nJOIN insurance_data i ON i.pid = p.pid",
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertSame('patient-record-select', $captured[0]->event);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString('tables=patient_data,insurance_data', $comments);
+    }
+
+    /**
+     * A WHERE subquery is part of the summary. The category stays on the outer table.
+     */
+    public function testAWhereSubqueryIsNamedWithoutReplacingTheCategory(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'SELECT * FROM lists WHERE pid IN (SELECT pid FROM form_encounter WHERE pid = 1)',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertSame('patient-record-select', $captured[0]->event);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString('tables=lists,form_encounter', $comments);
+    }
+
+    /**
+     * SET names the chart, even when users is the first joined table.
+     */
+    public function testAnUpdateAssignsTheChartWhenUsersIsJoinedFirst(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            "UPDATE users u JOIN patient_data p ON p.providerID = u.id SET p.fname = 'a' WHERE p.pid = 9",
+            true,
+        );
+
+        self::assertSame('patient-record-update', $captured[0]->event);
+    }
+
+    /**
+     * An unrecognized statement is its own row. It is not held until shutdown.
+     */
+    public function testAnUnrecognizedStatementIsNotASelectSummary(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent('OPTIMIZE TABLE form_vitals', true);
+
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString('OPTIMIZE TABLE form_vitals', $comments);
+        self::assertStringNotContainsString('user action', $comments);
     }
 }
