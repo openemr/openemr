@@ -4216,15 +4216,11 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                               <td class="bold top"><?php echo xlt('Phone'); ?>:</td>
                                               <td>
                                                   <span id="pcp_phone"><?php echo text($pcp_data['phonew1'] ?? ''); ?></span>
-                                                  <span id="pcp_phonew2"><?php if ($pcp_data['phonew2'] ?? '') {
-                                                        echo "<br />" . text($pcp_data['phonew2']);} ?>
-                                                  </span>
+                                                  <span id="pcp_phonew2" class="d-block"><?php echo text($pcp_data['phonew2'] ?? ''); ?></span>
                                               </td>
                                               <td>
                                                   <span id="ref_phone"><?php echo text($ref_data['phonew1'] ?? ''); ?></span>
-                                                  <span id="ref_phonew2"><?php if ($pcp_data['phonew2'] ?? null) {
-                                                        echo "<br />" . text($pcp_data['phonew2']);} ?>
-                                                  </span>
+                                                  <span id="ref_phonew2" class="d-block"><?php echo text($ref_data['phonew2'] ?? ''); ?></span>
                                               </td>
                                           </tr>
                                           <tr>

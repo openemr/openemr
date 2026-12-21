@@ -49,6 +49,7 @@ use OpenEMR\Forms\EyeMag\FeeSheetLine;
 use OpenEMR\Forms\EyeMag\ImpPlanStore;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
 use OpenEMR\Forms\EyeMag\ProviderAddress;
+use OpenEMR\Forms\EyeMag\ProviderPhone;
 use OpenEMR\Forms\EyeMag\SqlFragment;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Pdf\Config_Mpdf;
@@ -524,6 +525,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $DOCS['pcp']['address'] = ProviderAddress::format($DOC1);
             $DOCS['pcp']['fax']     = $DOC1['fax'];
             $DOCS['pcp']['phone']   = $DOC1['phonew1'];
+            $DOCS['pcp']['phone2']  = ProviderPhone::alternate($DOC1);
             // does the fax already exist?
             $query = "SELECT * FROM form_taskman WHERE TO_ID=? AND PATIENT_ID=? AND ENC_ID=?";
             $FAX_PCP = sqlQuery($query, [$_REQUEST['pcp'], $pid, $encounter]);
@@ -559,6 +561,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $DOCS['ref']['address'] = ProviderAddress::format($DOC2);
             $DOCS['ref']['fax'] = $DOC2['fax'];
             $DOCS['ref']['phone'] = $DOC2['phonew1'];
+            $DOCS['ref']['phonew2'] = ProviderPhone::alternate($DOC2);
 
             // does the fax already exist?
             $query = "SELECT * FROM form_taskman WHERE TO_ID=? AND PATIENT_ID=? AND ENC_ID=?";
