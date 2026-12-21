@@ -1604,7 +1604,8 @@ margin: 2px 0 2px 2px;">
             $k = '1';
             foreach ($PRIOR_IMPPLAN_items as $item) {
                 echo "<div class='IMPPLAN_class' style='clear:both;margin:10px;'>";
-                echo "  <span>$k. " . text($item['title']) . "</span><span class='float-right'>" . $item['code'] . "</span><br />";
+                $code = is_string($item['code'] ?? null) ? $item['code'] : '';
+                echo "  <span>$k. " . text($item['title']) . "</span><span class='float-right'>" . text($code) . "</span><br />";
                 echo '  <div class="fake-textarea-disabled-4">' . nl2br(text($item['plan'])) . '</div>';
                 echo '</div>';
                 $i++;
