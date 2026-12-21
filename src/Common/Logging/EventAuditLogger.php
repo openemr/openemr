@@ -1106,7 +1106,7 @@ class EventAuditLogger implements AuditLoggerInterface
             if ($usingAt === null) {
                 return null;
             }
-            if (!self::followedByOpenParen($sql, $usingAt + 5)) {
+            if (!self::followedByOpenParen($sql, $usingAt + 5) || !self::usingIsJoinCondition($sql, $usingAt)) {
                 return $usingAt;
             }
             $cursor = $usingAt + 5;
@@ -1118,6 +1118,59 @@ class EventAuditLogger implements AuditLoggerInterface
     /**
      * True when the next character outside a comment or a string is '('.
      */
+    /**
+     * JOIN ... USING (columns) is a column list.
+     * DELETE ... USING (table JOIN table) is the delete clause.
+     */
+    private static function usingIsJoinCondition(string $sql, int $usingAt): bool
+    {
+        $joinWords = ['join', 'straight_join', 'inner', 'left', 'right', 'cross', 'outer'];
+        $last = '';
+        $i = 0;
+        $depth = 0;
+        while ($i < $usingAt) {
+            $skipped = self::skipSqlNoise($sql, $i);
+            if ($skipped !== $i) {
+                $i = $skipped;
+                continue;
+            }
+            $ch = $sql[$i];
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                continue;
+            }
+            if ($ch === ')') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+                $i++;
+                continue;
+            }
+            if ($depth !== 0) {
+                $i++;
+                continue;
+            }
+            if ($ch === ',') {
+                $last = ',';
+                $i++;
+                continue;
+            }
+            $ident = self::readIdent($sql, $i);
+            if ($ident === null) {
+                $i++;
+                continue;
+            }
+            $word = strtolower($ident[0]);
+            if (in_array($word, $joinWords, true) || $word === 'from' || $word === 'using') {
+                $last = $word;
+            }
+            $i = $ident[1];
+        }
+
+        return in_array($last, $joinWords, true);
+    }
+
     private static function followedByOpenParen(string $sql, int $i): bool
     {
         $length = strlen($sql);
