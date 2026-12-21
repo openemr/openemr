@@ -51,8 +51,8 @@ use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Events\Billing\ManualEraArchivedEvent;
+use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\UserSettingsService;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -71,6 +71,7 @@ $alertmsg = '';
 $eraEncounters = [];
 $eraname = '';
 $eracount = 0;
+$reviewed = null;
 $g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
 $posting_adj_disable = UserSettingsService::prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
 
@@ -500,10 +501,9 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                             $alertmsg .= "but not yet processed. ";
                                         }
                                     }
-                                    $reviewed = ManualEraUpload::archiveParsed($tmp_name, $parseResult ?? null, $eracount, $erafullname, $edihname);
+                                    $reviewed = ManualEraUpload::archiveParsed($tmp_name, is_string($parseResult ?? null) ? $parseResult : null, $eracount, $erafullname, $edihname);
                                     if ($reviewed !== null) {
-                                        $digest = $reviewed['digest'];
-                                        $event = new ManualEraArchivedEvent($eraname, $digest, $eracount);
+                                        $event = new ManualEraArchivedEvent($eraname, $reviewed['digest'], $eracount);
                                         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($event, ManualEraArchivedEvent::EVENT_NAME);
                                         $eraEncounters = $event->getInvoiceMatches() ?? $eraEncounters;
                                     } else {
@@ -589,7 +589,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                         </table>
                     </div><!--End of table-responsive div-->
                 </fieldset>
-                <?php if ($eracount && $eraname !== '') {
+                <?php if ($reviewed !== null) {
                     // The posting window looks for an earlier posting of a check, and of each claim
                     // payment, under the insurance company it is opened for: unattended posting and
                     // the ERA worklist post for one, so this page asks for it too. The company
@@ -597,13 +597,13 @@ if ($searchRequest->getString('form_search') === 'Search') {
                     $eraPayer = (new RemittancePayer(
                         new RemittanceReader(),
                         new EngineCheckPoster(OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'))
-                    ))->forFile($reviewed['path'] ?? OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/era/' . $eraname . '.edi');
+                    ))->forFile($reviewed['path']);
                     $eraPayers = (new WorklistRepository())->insuranceCompanies($eraPayer > 0 ? [$eraPayer] : []);
                     echo ServiceContainer::getTwig()->render('billing/era_process.html.twig', [
                         'payers' => $eraPayers,
                         'chosen' => $eraPayer,
                         'eraname' => $eraname,
-                        'archiveDigest' => isset($reviewed['path']) ? $digest : null,
+                        'archiveDigest' => $reviewed['digest'],
                         'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
                     ]);
                 } ?>

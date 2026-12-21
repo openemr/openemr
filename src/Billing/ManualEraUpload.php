@@ -13,6 +13,7 @@ final class ManualEraUpload
 {
     /**
      * Keep partial parses out of both archives and the manual check selector.
+     *
      * @return array{path:string, stream:resource, digest:string}|null
      */
     public static function archiveParsed(string $upload, ?string $parseResult, int $claimCount, string $original, ?string $history): ?array

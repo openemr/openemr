@@ -14,6 +14,37 @@ use PHPUnit\Framework\TestCase;
 
 final class ManualEraUploadTest extends TestCase
 {
+    public function testOnlyCompleteParsedUploadsArePublished(): void
+    {
+        $upload = tempnam(sys_get_temp_dir(), 'era-upload-');
+        self::assertIsString($upload);
+        $original = $upload . '.edi';
+        $history = $upload . '.history';
+        try {
+            file_put_contents($upload, 'complete remittance');
+            self::assertNull(ManualEraUpload::archiveParsed($upload, 'incomplete', 1, $original, $history));
+            self::assertNull(ManualEraUpload::archiveParsed($upload, '', 0, $original, $history));
+            self::assertFileDoesNotExist($original);
+            self::assertFileDoesNotExist($history);
+            $review = ManualEraUpload::archiveParsed($upload, '', 1, $original, $history);
+            self::assertNotNull($review);
+            try {
+                self::assertSame(hash_file('sha256', $upload), $review['digest']);
+                foreach ([$original, $history, $review['path']] as $file) {
+                    self::assertSame('complete remittance', file_get_contents($file));
+                }
+            } finally {
+                fclose($review['stream']);
+            }
+        } finally {
+            foreach ([$original, $history, $upload] as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+        }
+    }
+
     public function testHistoryCollisionKeepsNewUploadOutOfPostingArchive(): void
     {
         $upload = tempnam(sys_get_temp_dir(), 'era-upload-');
