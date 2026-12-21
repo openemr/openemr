@@ -8,7 +8,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//INCLUDES, DO ANY ACTIONS, THEN GET OUR DATA
+// INCLUDES, DO ANY ACTIONS, THEN GET OUR DATA
 require_once("../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -67,7 +67,7 @@ if (!empty($_GET['method']) && ($_GET['method'] == "enable")) {
 
 $bigdata = getRegistered("%") or $bigdata = false;
 
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 
 <html>
@@ -103,13 +103,13 @@ $bigdata = getRegistered("%") or $bigdata = false;
             }
             ?>
 
-            <?php //ERROR REPORTING
+            <?php // ERROR REPORTING
             if (!empty($err)) {
                 echo "<span>" . text($err) . "</span>\n";
             }
             ?>
 
-            <?php //REGISTERED SECTION ?>
+            <?php // REGISTERED SECTION ?>
             <span class="font-weight-bold"><?php echo xlt('Registered');?></span>
             <form method="post" action ='./forms_admin.php'>
                 <span class="font-italic">
@@ -190,14 +190,14 @@ $bigdata = getRegistered("%") or $bigdata = false;
                                 ?>
                             </tr>
                                 <?php
-                            } //end of foreach
+                            } // end of foreach
                         }
                         ?>
                     </table>
                 </div>
                 <hr>
 
-                <?php  //UNREGISTERED SECTION ?>
+                <?php  // UNREGISTERED SECTION ?>
                 <span class="font-weight-bold"><?php echo xlt('Unregistered'); ?></span>
                 <div class="table-responsive mt-3">
                     <table class="table table-striped table-sm">
@@ -260,7 +260,7 @@ $bigdata = getRegistered("%") or $bigdata = false;
                             </tr>
                             <?php
                             flush();
-                        }//end of foreach
+                        }// end of foreach
                         ?>
                     </table>
                 </div>

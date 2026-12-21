@@ -29,13 +29,13 @@ use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
+use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 use Symfony\Component\HttpFoundation\Request;
@@ -45,7 +45,7 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * Tolerance applied to the access token's iat/nbf/exp claims, to absorb host clock skew
@@ -74,7 +74,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     public function __construct(private EventAuditLogger $auditLogger, ?LoggerInterface $logger = null)
     {
         if ($logger) {
-            $this->setSystemLogger($logger);
+            $this->setLogger($logger);
         }
     }
 
@@ -127,7 +127,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
     /**
      * @param callable $factory (string) :=> UuidUserAccount
-     * @return void
      */
     public function setUuidUserAccountFactory(callable $factory): void
     {
@@ -164,8 +163,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     }
 
     /**
-     * @param HttpRestRequest $request
-     * @return bool
      * @throws OAuthServerException
      */
     public function authorizeRequest(HttpRestRequest $request): bool
@@ -184,10 +181,10 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         $tokenId = $attributes['oauth_access_token_id'];
         // ensure user uuid and token id are populated
         if (empty($userId) || empty($tokenId)) {
-            $this->getSystemLogger()->error("OpenEMR Error - userid or tokenid not available, so forced exit", ['attributes' => $attributes]);
+            $this->logger()->error("OpenEMR Error - userid or tokenid not available, so forced exit", ['attributes' => $attributes]);
             throw new HttpException(400, "OpenEMR Error: userid or tokenid not available, so forced exit. Please ensure that the access token is valid and contains the necessary attributes.");
         }
-        $logger = $this->getSystemLogger();
+        $logger = $this->logger();
 
         // now verify the token has not been revoked in the database
         if ($repository->isAccessTokenRevokedInDatabase($tokenId)) {
@@ -237,7 +234,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             // TODO: @adunsulag need to verify this logic
             // user is not logged on to server with an active session.
             // too me this is easier than revoking tokens or using phantom tokens.
-            $this->getSystemLogger()->debug(
+            $this->logger()->debug(
                 "invalid Trusted User.  Refresh Token revoked or logged out",
                 ['clientId' => $clientId, 'userId' => $userId]
             );
@@ -247,7 +244,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         // TODO: @adunsulag this seems redundant since the access token should already be verified on the expiration date
         // we should look at removing this and see if it causes any issues
         if (!$this->authenticateUserToken($request, $repository, $tokenId, $clientId, $userId)) {
-            $this->getSystemLogger()->error("dispatch.php api call with invalid token");
+            $this->logger()->error("dispatch.php api call with invalid token");
             throw new UnauthorizedHttpException("Bearer", "OpenEMR Error: API call failed due to invalid token or expired token.");
         }
         $uuidToUser = $this->getUuidUserAccountFactory()($userId);
@@ -255,7 +252,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         $userRole = $uuidToUser->getUserRole();
         if (empty($user)) {
             // unable to identify the users user role
-            $this->getSystemLogger()->error("OpenEMR Error - api user account could not be identified, so forced exit", [
+            $this->logger()->error("OpenEMR Error - api user account could not be identified, so forced exit", [
                 'userId' => $userId,
                 'userRole' => $uuidToUser->getUserRole()]);
             // TODO: @adunsulag shouldn't this be 500? if token is valid but user isn't found, seems like a system error as it never should happen
@@ -263,7 +260,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         }
         if (empty($userRole)) {
             // unable to identify the users user role
-            $this->getSystemLogger()->error("OpenEMR Error - api user role for user could not be identified, so forced exit");
+            $this->logger()->error("OpenEMR Error - api user role for user could not be identified, so forced exit");
             // TODO: @adunsulag shouldn't this be 500? if token is valid but user role isn't found, seems like a system error as it never should happen
             throw new HttpException(400);
         }
@@ -315,7 +312,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             if (!empty($user['pid'])) {
                 $request->setPatientUuidString($userId);
             } else {
-                $this->getSystemLogger()->error("OpenEMR Error - api patient user role but no patient id found");
+                $this->logger()->error("OpenEMR Error - api patient user role but no patient id found");
                 throw new HttpException(401, "OpenEMR Error: API call failed due to invalid patient user id.");
             }
         }
@@ -355,20 +352,20 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             $session->set('authProvider', $authProvider);
             if (empty($session->get('authUser')) || empty($session->get('authUserID')) || empty($session->get('authProvider'))) {
                 // this should never happen
-                $this->getSystemLogger()->error("OpenEMR Error: api failed because unable to set critical users session variables");
+                $this->logger()->error("OpenEMR Error: api failed because unable to set critical users session variables");
                 throw new HttpException(401);
             }
-            $this->getSystemLogger()->debug("BearerTokenAuthorizationStrategy::setupSessionForUserRole request setup for user role", ['authUserID' => $user['id'], 'authUser' => $user['username']]);
+            $this->logger()->debug("BearerTokenAuthorizationStrategy::setupSessionForUserRole request setup for user role", ['authUserID' => $user['id'], 'authUser' => $user['username']]);
             if (
                 $request->requestHasScopeEntity(ScopeEntity::createFromString(SmartLaunchController::CLIENT_APP_STANDALONE_LAUNCH_SCOPE))
                 || $request->requestHasScopeEntity(ScopeEntity::createFromString(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE))
             ) {
-                $this->getSystemLogger()->debug("BearerTokenAuthorizationStrategy::setupSessionForUserRole api is userRole populating token context for request due to smart launch scope");
+                $this->logger()->debug("BearerTokenAuthorizationStrategy::setupSessionForUserRole api is userRole populating token context for request due to smart launch scope");
                 $this->populateTokenContextForRequest($request);
             }
         } elseif ($userRole == 'patient') {
             $session->set('pid', $user['pid'] ?? null);
-            $this->getSystemLogger()->debug("dispatch.php request setup for patient role", ['patient' => $session->get('pid')]);
+            $this->logger()->debug("dispatch.php request setup for patient role", ['patient' => $session->get('pid')]);
         } elseif ($userRole === 'system') {
             $session->set('authUser', $user["username"] ?? null);
             $session->set('authUserID', $user["id"] ?? null);
@@ -378,13 +375,13 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
                 || $session->get('authUser') != \OpenEMR\Services\UserService::SYSTEM_USER_USERNAME
                 || empty($session->get('authUserID'))
             ) {
-                $this->getSystemLogger()->error("OpenEMR Error: api failed because unable to set critical users session variables");
+                $this->logger()->error("OpenEMR Error: api failed because unable to set critical users session variables");
                 throw new HttpException(401);
             }
         }
     }
 
-    private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, $clientId, $userId): bool
+    private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, string $clientId, $userId): bool
     {
         $ips = $request->getClientIps();
         $ip = [
@@ -394,7 +391,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         // check for token
         $authTokenExpiration = $accessTokenRepo->getTokenExpiration($tokenId, $clientId, $userId);
         if (empty($authTokenExpiration)) {
-            $this->getSystemLogger()->debug("dispatch.php api call with missing token", [
+            $this->logger()->debug("dispatch.php api call with missing token", [
                 'clientId' => $clientId,
                 'userId' => $userId,
                 'ip' => $ip['ip_string']
@@ -406,7 +403,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         $currentDateTime = date("Y-m-d H:i:s");
         $expiryDateTime = date("Y-m-d H:i:s", strtotime($authTokenExpiration));
         if ($expiryDateTime <= $currentDateTime) {
-            $this->getSystemLogger()->debug("dispatch.php api call with expired token", [
+            $this->logger()->debug("dispatch.php api call with expired token", [
                 'clientId' => $clientId,
                 'userId' => $userId,
                 'ip' => $ip['ip_string']
@@ -417,7 +414,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
         // Token authentication passed
         $this->auditLogger->newEvent('api', '', '', 1, "API success: " . $ip['ip_string'] . ". Token successfully used for client[" . $clientId . "] and user " . $userId . ".");
-        $this->getSystemLogger()->debug("dispatch.php api call with valid token", [
+        $this->logger()->debug("dispatch.php api call with valid token", [
             'clientId' => $clientId,
             'userId' => $userId,
             'ip' => $ip['ip_string']
@@ -466,7 +463,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             // four are indistinguishable in the log as well as in the response, so record it --
             // the client still gets only the generic message.
             $previous = $exception->getPrevious();
-            $this->getSystemLogger()->error("RestConfig->verifyAccessToken() OAuthServerException", [
+            $this->logger()->error("RestConfig->verifyAccessToken() OAuthServerException", [
                 "message" => $exception->getMessage(),
                 "hint" => $exception->getHint(),
                 "cause" => $previous instanceof \Throwable ? $previous->getMessage() : null,
@@ -481,19 +478,19 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             throw new HttpException(401, $exception->getMessage(), $exception);
         } catch (\Throwable $exception) {
             if ($exception instanceof LogicException) {
-                $this->getSystemLogger()->error(
+                $this->logger()->error(
                     "BearerTokenAuthorizationStrategy::verifyAccessToken() LogicException, likely oauth2 public key is missing, corrupted, or misconfigured",
                     ["message" => $exception->getMessage()]
                 );
                 throw new HttpException(500, "Server Error", $exception);
-            } else {
-                $this->getSystemLogger()->error(
-                    "BearerTokenAuthorizationStrategy::verifyAccessToken() Exception",
-                    ["message" => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
-                );
-                // do NOT reveal what happened at the server level if we have a server exception
-                throw new HttpException(500, "Server Error", $exception);
             }
+
+            $this->logger()->error(
+                "BearerTokenAuthorizationStrategy::verifyAccessToken() Exception",
+                ["message" => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
+            );
+            // do NOT reveal what happened at the server level if we have a server exception
+            throw new HttpException(500, "Server Error", $exception);
         }
 
         return $raw;
@@ -510,7 +507,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             (self::is_api_request($resource) && !in_array('api:oemr', $oauthScopes)) ||
             (self::is_portal_request($resource) && !in_array('api:port', $oauthScopes))
         ) {
-            $this->getSystemLogger()->error("API call with token that does not cover the requested route");
+            $this->logger()->error("API call with token that does not cover the requested route");
             throw new HttpException(403, "OpenEMR Error: API call failed due to insufficient permissions for the requested resource.");
         }
         // ensure user role has access to the resource
@@ -518,15 +515,15 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         //   users has access to oemr and fhir
         //   patient has access to port and fhir
         if ($userRole == 'users' && (self::is_api_request($resource) || self::is_fhir_request($resource))) {
-            $this->getSystemLogger()->debug("dispatch.php valid role and user has access to api/fhir resource", ['resource' => $resource]);
+            $this->logger()->debug("dispatch.php valid role and user has access to api/fhir resource", ['resource' => $resource]);
             // good to go
         } elseif ($userRole == 'patient' && (self::is_portal_request($resource) || self::is_fhir_request($resource))) {
-            $this->getSystemLogger()->debug("dispatch.php valid role and patient has access portal resource", ['resource' => $resource]);
+            $this->logger()->debug("dispatch.php valid role and patient has access portal resource", ['resource' => $resource]);
             // good to go
         } elseif ($userRole === 'system' && (self::is_fhir_request($resource))) {
-            $this->getSystemLogger()->debug("dispatch.php valid role and system has access to api/fhir resource", ['resource' => $resource]);
+            $this->logger()->debug("dispatch.php valid role and system has access to api/fhir resource", ['resource' => $resource]);
         } else {
-            $this->getSystemLogger()->error("OpenEMR Error: api failed because user role does not have access to the resource", ['resource' => $resource, 'userRole' => $userRole]);
+            $this->logger()->error("OpenEMR Error: api failed because user role does not have access to the resource", ['resource' => $resource, 'userRole' => $userRole]);
             throw new HttpException(403, "OpenEMR Error: API call failed due to insufficient permissions for the requested resource.");
         }
         return true;
@@ -573,8 +570,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     /**
      * Grabs all of the context information for the request's access token and populates any context variables the
      * request needs (such as patient binding information).  Returns the populated request
-     * @param HttpRestRequest $restRequest
-     * @return HttpRestRequest
      */
     public function populateTokenContextForRequest(HttpRestRequest $restRequest): HttpRestRequest
     {
@@ -588,11 +583,11 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             if ($this->checkUserHasAccessToPatient($restRequest->getRequestUserUUIDString(), $patientUuid)) {
                 $restRequest->setPatientUuidString($patientUuid);
             } else {
-                $this->getSystemLogger()->error("OpenEMR Error: api had patient launch scope but user did not have access to patient uuid."
+                $this->logger()->error("OpenEMR Error: api had patient launch scope but user did not have access to patient uuid."
                     . " Resources restricted with patient scopes will not return results");
             }
         } else {
-            $this->getSystemLogger()->error("OpenEMR Error: api had patient launch scope but no patient was set in the "
+            $this->logger()->error("OpenEMR Error: api had patient launch scope but no patient was set in the "
                 . " session cache.  Resources restricted with patient scopes will not return results");
         }
         return $restRequest;
@@ -608,7 +603,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         try {
             return json_decode($context, true);
         } catch (\Throwable $exception) {
-            $this->auditLogger()->error("OpenEMR Error: failed to decode token context json", ['exception' => $exception->getMessage()
+            $this->logger()->error("OpenEMR Error: failed to decode token context json", ['exception' => $exception->getMessage()
                 , 'tokenId' => $restRequest->getAccessTokenId()]);
         }
         return [];
@@ -645,20 +640,19 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     protected function checkUserHasAccessToPatient($userId, $patientUuid): bool
     {
         // Return false on missing/malformed inputs. Route audit lines through
-        // `auditLogger()` (inline lazy init, avoiding the deprecated
-        // `getSystemLogger()`) rather than the null-safe `$this->logger?->error(...)`
+        // `logger()` (inline lazy init) rather than the null-safe `$this->logger?->error(...)`
         // — these are audit-critical rejection paths, and a null-logger
         // edge case (test misconfiguration or DI hiccup in production) must
         // not silently drop the audit line.
         if (!is_string($userId) || $userId === '' || !UuidRegistry::isValidStringUUID($userId)) {
-            $this->auditLogger()->error(
+            $this->logger()->error(
                 "OpenEMR Error: checkUserHasAccessToPatient rejected — user id missing or not a valid UUID",
                 ['userIdType' => gettype($userId)]
             );
             return false;
         }
         if (!is_string($patientUuid) || $patientUuid === '' || !UuidRegistry::isValidStringUUID($patientUuid)) {
-            $this->auditLogger()->error(
+            $this->logger()->error(
                 "OpenEMR Error: checkUserHasAccessToPatient rejected — patient uuid missing or not a valid UUID",
                 ['patientUuidType' => gettype($patientUuid)]
             );
@@ -668,7 +662,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         // Resolve the user record. We need `username` for AclMain::aclCheckCore.
         $user = $this->getUserService()->getUserByUUID($userId);
         if (!is_array($user)) {
-            $this->auditLogger()->error(
+            $this->logger()->error(
                 "OpenEMR Error: checkUserHasAccessToPatient rejected — user uuid did not resolve to a user record",
                 ['userId' => $userId]
             );
@@ -676,7 +670,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         }
         $username = $user['username'] ?? null;
         if (!is_string($username) || $username === '') {
-            $this->auditLogger()->error(
+            $this->logger()->error(
                 "OpenEMR Error: checkUserHasAccessToPatient rejected — resolved user record has no username",
                 ['userId' => $userId]
             );
@@ -686,7 +680,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         // Resolve the patient to confirm the UUID is a real patient row.
         $patient = $this->findPatientByUuid($patientUuid);
         if ($patient === null) {
-            $this->auditLogger()->error(
+            $this->logger()->error(
                 "OpenEMR Error: checkUserHasAccessToPatient rejected — patient uuid did not resolve to a patient record",
                 ['patientUuid' => $patientUuid]
             );
@@ -694,7 +688,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         }
         $pid = $patient['pid'] ?? null;
         if (!is_numeric($pid) || (int) $pid <= 0) {
-            $this->auditLogger()->error(
+            $this->logger()->error(
                 "OpenEMR Error: checkUserHasAccessToPatient rejected — resolved patient record has no pid",
                 ['patientUuid' => $patientUuid]
             );
@@ -705,8 +699,8 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     }
 
     /**
-     * Resolve a logger for audit-log lines emitted from audit-critical
-     * rejection paths. Uses the injected `$this->logger` when present, otherwise
+     * Resolve the logger, including for audit-log lines emitted from
+     * audit-critical rejection paths. Uses the injected `$this->logger` when present, otherwise
      * lazily falls back to `ServiceContainer::getLogger()` (which itself
      * returns a `SystemLogger` in production and a `NullLogger` under PHPUnit,
      * respecting the project's forbidden-instantiation rule).
@@ -715,7 +709,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
      * lines that must not be silently dropped in a null-logger edge case (test
      * misconfiguration or DI hiccup in production).
      */
-    private function auditLogger(): LoggerInterface
+    private function logger(): LoggerInterface
     {
         return $this->logger ??= ServiceContainer::getLogger();
     }

@@ -25,16 +25,14 @@ function edih_php_inivals()
     $ival['maxfuploads'] = ini_get('max_file_uploads');
     $ival['postmaxsize'] = ini_get('post_max_size');
     $ival['tmpdir'] = $td;
-    $json = json_encode($ival);
     //
-    return $json;
+    return json_encode($ival);
 }
 
 /**
  * display the log file selected
  *
  * @uses csv_log_html()
- * @return string
  */
 function edih_disp_log(): string
 {
@@ -42,9 +40,7 @@ function edih_disp_log(): string
     if (isset($_GET['log_select'])) {
         $lfn = filter_input(INPUT_GET, 'log_select', FILTER_UNSAFE_RAW);
     }
-
-    $str_html = csv_log_html($lfn);
-    return $str_html;
+    return csv_log_html($lfn);
 }
 
 function edih_disp_logfiles()
@@ -72,7 +68,6 @@ function edih_disp_logfiles()
  * read or write simple notes to a text file
  *
  * @uses csv_notes_file()
- * @return string
  */
 function edih_user_notes(): string
 {
@@ -88,7 +83,7 @@ function edih_user_notes(): string
         if ($putnt == 'yes') {
             $notetext = trim((string) $_POST['txtnotes']);
             $filtered = filter_var($notetext, FILTER_UNSAFE_RAW);
-            //echo $filtered .PHP_EOL;
+            // echo $filtered .PHP_EOL;
             $str_html = csv_notes_file($filtered, false);
         }
     } else {
@@ -104,12 +99,10 @@ function edih_user_notes(): string
  * Restore an existing archive
  *
  * @uses edih_archive_restore()
- *
- * @return string
  */
 function edih_disp_archive_restore(): string
 {
-    //name="archrestore_sel" { archrestore: 'yes', archfile: archf };
+    // name="archrestore_sel" { archrestore: 'yes', archfile: archf };
     $fn = (isset($_POST['archrestore_sel'])) ? filter_input(INPUT_POST, 'archrestore_sel', FILTER_UNSAFE_RAW) : '';
     $fn = is_string($fn) ? basename($fn) : '';
     if (strlen($fn)) {
@@ -125,8 +118,6 @@ function edih_disp_archive_restore(): string
  * Create a report on edi files and csv tables
  *
  * @uses edih_archive_report()
- *
- * @return string
  */
 function edih_disp_archive_report(): string
 {
@@ -148,8 +139,6 @@ function edih_disp_archive_report(): string
  * Archive of old edi files
  *
  * @uses edih_archive_main()
- *
- * @return string
  */
 function edih_disp_archive(): string
 {
@@ -242,12 +231,12 @@ function edih_disp_file_process(): string
             $dirct = count($upload_ar);
             if ($htm) {
                 $dtl = ($er) ? "(claims: errors only)" : "(claims: all)";
-                //$hvals = csv_table_header($tp, 'file');
-                //$col_ct = count($hvals);
-                ////csv_table_header(
-                //$str_html .= "<table class='$tp' cols=$col_ct><caption>$tp Files Summary $dtl</caption>".PHP_EOL;
-                //$str_html .= csv_thead_html($tp, 'file');
-                //$str_html .= "<tbody>".PHP_EOL;
+                // $hvals = csv_table_header($tp, 'file');
+                // $col_ct = count($hvals);
+                // //csv_table_header(
+                // $str_html .= "<table class='$tp' cols=$col_ct><caption>$tp Files Summary $dtl</caption>".PHP_EOL;
+                // $str_html .= csv_thead_html($tp, 'file');
+                // $str_html .= "<tbody>".PHP_EOL;
                 $str_html .= "<h2 class='prcs'>" . text($tp) . " " . text($dirct) . " files " . text($dtl) . "</h2>" . PHP_EOL;
                 $str_html .= "<dl class='" . attr($tp) . "'>" . PHP_EOL;
             }
@@ -262,7 +251,7 @@ function edih_disp_file_process(): string
                 }
             }
 
-            //$str_html .= ($htm) ? "</tbody>".PHP_EOL."</table>".PHP_EOL : "";
+            // $str_html .= ($htm) ? "</tbody>".PHP_EOL."</table>".PHP_EOL : "";
             $str_html .= ($htm) ? "</dl>" . PHP_EOL : "";
         } else {
             $str_html .= "<p>No new " . text($tp) . " files</p>";
@@ -278,7 +267,6 @@ function edih_disp_file_process(): string
  *
  * @uses edih_upload_files()
  * @uses edih_sort_upload()
- * @return string
  */
 function edih_disp_file_upload(): string
 {
@@ -318,7 +306,6 @@ function edih_disp_denied_claims(): string
  * @uses csv_file_by_enctr()
  * @uses csv_file_by_controlnum()
  * @uses ibr_batch_get_st_block()
- * @return string
  */
 function edih_disp_x12trans(): string
 {
@@ -369,8 +356,8 @@ function edih_disp_x12trans(): string
     $summary = isset($_GET['summary']) ? filter_input(INPUT_GET, 'summary', FILTER_UNSAFE_RAW) : false;
     //
     // debug
-    //$str_htm .= "<p>edih_disp_x12trans values: <br />".PHP_EOL;
-    //$str_htm .= "qs $qs fmt $fmt fn $fn ft $ft icn $icn rsptype $rsptype clm01 $clm01 trace $trace bht03 $bht03 err $err summary $summary</p>".PHP_EOL;
+    // $str_htm .= "<p>edih_disp_x12trans values: <br />".PHP_EOL;
+    // $str_htm .= "qs $qs fmt $fmt fn $fn ft $ft icn $icn rsptype $rsptype clm01 $clm01 trace $trace bht03 $bht03 err $err summary $summary</p>".PHP_EOL;
     //
     if ($ft) {
         $ft = csv_file_type($ft);
@@ -387,15 +374,15 @@ function edih_disp_x12trans(): string
                     $str_htm .= "<p>Did not find " . text($trace) . " in the " . text($rsptype) . " claims table.</p>";
                 }
 
-                //$fnar = csv_file_by_enctr($trace, $rsptype, $srchtype='ptidn' );
-                //if (is_array($fnar) && count($fnar)) {
-                    //foreach($fnar as $fa) {
-                        //$fname = $fa['FileName'];
-                        //$str_htm .= edih_display_text($fname, $rsptype, $trace, $err);
-                    //}
-                //} else {
-                    //$str_htm .= "<p>Did not find $trace in the $rsptype claims table.</p>";
-                //}
+                // $fnar = csv_file_by_enctr($trace, $rsptype, $srchtype='ptidn' );
+                // if (is_array($fnar) && count($fnar)) {
+                    // foreach($fnar as $fa) {
+                        // $fname = $fa['FileName'];
+                        // $str_htm .= edih_display_text($fname, $rsptype, $trace, $err);
+                    // }
+                // } else {
+                    // $str_htm .= "<p>Did not find $trace in the $rsptype claims table.</p>";
+                // }
             }
         } elseif ($ft == 'f837') {
             // either transaction or file
@@ -416,12 +403,12 @@ function edih_disp_x12trans(): string
                 if ($trace && $rsptype) {
                     // 270|276|278|837 claim or request segments
                     // here the 'trace' is from trace or clm01
-                    //$fnar = csv_file_by_enctr($trace, $rsptype, $srchtype='ptidn' );
-                    //if (is_array($fnar) && count($fnar)) {
-                        //foreach($fnar as $fa) {
-                            //$fname = $fa['FileName'];
-                            //$str_htm .= edih_display_text($fname, $rsptype, $trace);
-                        //}
+                    // $fnar = csv_file_by_enctr($trace, $rsptype, $srchtype='ptidn' );
+                    // if (is_array($fnar) && count($fnar)) {
+                        // foreach($fnar as $fa) {
+                            // $fname = $fa['FileName'];
+                            // $str_htm .= edih_display_text($fname, $rsptype, $trace);
+                        // }
                     $fname = csv_file_by_trace($trace, $ft, $rsptype);
                     if ($fname) {
                         $str_htm .= edih_display_text($fname, $rsptype, $trace);
@@ -506,8 +493,6 @@ function edih_disp_x12trans(): string
  * @uses edih_277_transaction_html()
  * @uses edih_835_html_page()
  * @uses edih_display_text()
- *
- * @return string
  */
 function edih_disp_x12file(): string
 {
@@ -541,18 +526,18 @@ function edih_disp_x12file(): string
                 csv_edihist_log("edih_disp_x12file: rejected file $fn comment: $cmt");
                 //
                 return $str_htm;
-            } else {
-                $fnar = reset($f_array);  // type filename array
-                $ft = key($f_array);                // type
-                $fn1 = $f_array[$ft][0];   //$upldir.DS.
-                $fn = csv_check_filepath($fn1);
-                csv_edihist_log("edih_disp_x12file: submitted POST $format $ft $fn1 $fnupl");
-                //
-                if (!$fn) {
-                    $str_htm .= "<p>Path error for " . text($fn1) . "</p>" . PHP_EOL;
-                    csv_edihist_log("edih_disp_x12file: Path error for $fn1");
-                    return $str_htm;
-                }
+            }
+
+            $fnar = reset($f_array);  // type filename array
+            $ft = key($f_array);                // type
+            $fn1 = $f_array[$ft][0];   // $upldir.DS.
+            $fn = csv_check_filepath($fn1);
+            csv_edihist_log("edih_disp_x12file: submitted POST $format $ft $fn1 $fnupl");
+            //
+            if (!$fn) {
+                $str_htm .= "<p>Path error for " . text($fn1) . "</p>" . PHP_EOL;
+                csv_edihist_log("edih_disp_x12file: Path error for $fn1");
+                return $str_htm;
             }
         } else {
             $str_htm .= "<p>File not accepted " . text($fnupl) . "</p>" . PHP_EOL;
@@ -628,22 +613,22 @@ function edih_disp_x12file(): string
     // 'HP'=>'835', 'FA'=>'999', 'HC'=>'837');
     if ($ft == 'f271' || $ft == 'f270') {
         $str_htm .= edih_271_html($fn);
-        //$str_htm .= "</body>".PHP_EOL."</html>".PHP_EOL;
+        // $str_htm .= "</body>".PHP_EOL."</html>".PHP_EOL;
     } elseif ($ft == 'f276' || $ft == 'f277') {
         $str_htm .= edih_277_html($fn);
-        //$str_htm .= "</body>".PHP_EOL."</html>".PHP_EOL;
+        // $str_htm .= "</body>".PHP_EOL."</html>".PHP_EOL;
     } elseif ($ft == 'f278') {
         $str_htm .= edih_278_html($fn);
-        //$str_htm .= "</body>".PHP_EOL."</html>".PHP_EOL;
+        // $str_htm .= "</body>".PHP_EOL."</html>".PHP_EOL;
     } elseif ($ft == 'f835') {
         $str_htm = edih_835_html($fn, $trace);
-        //$str_htm .= "</body>".PHP_EOL."</html>".PHP_EOL;
+        // $str_htm .= "</body>".PHP_EOL."</html>".PHP_EOL;
     } else {
         // no html format for this type
         // object is created in edih_display_text function
         // edih_display_text($filepath, $filetype='', $claimid='', $trace=false, $err_info='')
         $str_htm .= edih_display_text($fn, $ft);
-        //$str_htm .= "</body>".PHP_EOL."</html>".PHP_EOL;
+        // $str_htm .= "</body>".PHP_EOL."</html>".PHP_EOL;
     }
 
     //
@@ -691,18 +676,16 @@ function edih_disp_csvtable()
         // here we have an error and must quit
         $str_html = "<p>Error in CSV table name </p>" . PHP_EOL;
         return $str_html;
-    } else {
-        $tp_ar = explode('_', $csvfile);
-        $tbl_type = ($tp_ar[0] == 'claims') ? 'claim' : 'file';
-        $f_type = strval($tp_ar[1]);
-        if (ctype_digit($f_type)) {
-            $f_type = 'f' . $f_type;
-        }
     }
 
-    $str_html = edih_csv_to_html($f_type, $tbl_type, $prd, $dts, $dte);
+    $tp_ar = explode('_', $csvfile);
+    $tbl_type = ($tp_ar[0] == 'claims') ? 'claim' : 'file';
+    $f_type = strval($tp_ar[1]);
+    if (ctype_digit($f_type)) {
+        $f_type = 'f' . $f_type;
+    }
     //
-    return $str_html;
+    return edih_csv_to_html($f_type, $tbl_type, $prd, $dts, $dte);
 }
 
 
@@ -724,8 +707,6 @@ function edih_disp_clmhist(): string
  * function to check whether an era payment has been processed and applied
  *
  * @uses sqlQuery()
- *
- * @return string
  */
 function edih_disp_era_processed(): string
 {

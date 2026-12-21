@@ -121,9 +121,9 @@ trait PatientView
             return false;
         } elseif (empty($gender_elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $gender_elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $gender_elements[0]->dataElementCodes[0]['code'];
     }
 
     public function birthdate()
@@ -134,9 +134,9 @@ trait PatientView
         );
         if (empty($birthdate_elements)) {
             return "None";
-        } else {
-            return $birthdate_elements[0]['expiredDateTime'];
         }
+
+        return $birthdate_elements[0]['expiredDateTime'];
     }
 
     public function expiration()
@@ -147,9 +147,9 @@ trait PatientView
         );
         if (empty($elements)) {
             return "None";
-        } else {
-            return $elements[0]['expiredDatetime'];
         }
+
+        return $elements[0]['expiredDatetime'];
     }
 
     public function race()
@@ -162,9 +162,9 @@ trait PatientView
             return false;
         } elseif (empty($elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $elements[0]->dataElementCodes[0]['code'];
     }
 
     public function ethnic_group()
@@ -177,9 +177,9 @@ trait PatientView
             return false;
         } elseif (empty($elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $elements[0]->dataElementCodes[0]['code'];
     }
 
     public function payer()
@@ -192,16 +192,14 @@ trait PatientView
             return false;
         } elseif (empty($elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $elements[0]->dataElementCodes[0]['code'];
     }
 
     /**
      * Given a list of ids and an oid to filter on, return all of the ids that match this filter
      *
-     * @param  $ids
-     * @param  $oid
      * @return array|null
      */
     private function get_ids_for_oids($ids, $oid)

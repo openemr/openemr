@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PrescriptionServiceIsolatedTest
- *
  * Coverage for the data-layer behavior of the prescription service. The
  * route-level ACL correction (see PrescriptionRouteAclEnforcementIsolatedTest)
  * is one part; two additional gaps sit here:
@@ -45,7 +43,7 @@ use ReflectionClass;
 
 #[Group('isolated')]
 #[Group('security')]
-class PrescriptionServiceIsolatedTest extends TestCase
+final class PrescriptionServiceIsolatedTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

@@ -42,7 +42,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   (404) for an unknown one, not OperationOutcome -- same shape as every other FHIR read-one
  *   route in this codebase.
  */
-class GroupFhirApiTest extends TestCase
+final class GroupFhirApiTest extends TestCase
 {
     private const ENDPOINT = "/apis/default/fhir/Group";
 

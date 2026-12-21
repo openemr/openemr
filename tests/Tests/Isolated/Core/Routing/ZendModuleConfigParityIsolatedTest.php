@@ -31,7 +31,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 #[Group('isolated')]
 #[Group('core')]
-class ZendModuleConfigParityIsolatedTest extends TestCase
+final class ZendModuleConfigParityIsolatedTest extends TestCase
 {
     private const CORE_MODULES = ['Laminas\\Router', 'Laminas\\Validator', 'Laminas\\Form'];
 

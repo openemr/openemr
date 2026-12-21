@@ -20,7 +20,7 @@ use OpenEMR\Services\CodeTypesService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class BillingCodeTypeTest extends TestCase
+final class BillingCodeTypeTest extends TestCase
 {
     #[DataProvider('editOptionEProvider')]
     public function testEditOptionEClassFollowsTheEOption(?string $editOptions, bool $expectMultiple): void

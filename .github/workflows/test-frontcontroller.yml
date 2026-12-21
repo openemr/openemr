@@ -30,7 +30,8 @@ jobs:
     services:
       # Future: Matrix here too?
       database:
-        image: mysql:8
+        # See integration-tests.yml for why this image comes from mirror.gcr.io.
+        image: mirror.gcr.io/library/mysql:8
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_USER: ci

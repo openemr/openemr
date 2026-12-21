@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-class BillingProcessorAuditPatientTest extends TestCase
+final class BillingProcessorAuditPatientTest extends TestCase
 {
     /** Synthetic ids, clear of the demo data. */
     private const OPEN_CHART_PID = 99990041;

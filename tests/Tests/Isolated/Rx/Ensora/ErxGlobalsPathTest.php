@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
 
-class ErxGlobalsPathTest extends TestCase
+final class ErxGlobalsPathTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

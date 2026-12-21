@@ -61,9 +61,9 @@ function getIdealYSteps($a): int
         return 20;
     } elseif ($a > 50) {
         return 10;
-    } else {
-        return 5;
     }
+
+    return 5;
 }
 
 function graphsGetValues($name)
@@ -104,7 +104,7 @@ function graphsGetValues($name)
     return $values;
 }
 
-//Customizations (such as titles and conversions)
+// Customizations (such as titles and conversions)
 if ($is_lbf) {
     $titleGraph = $title;
     if ($name == 'bp_systolic' || $name == 'bp_diastolic') {
@@ -244,7 +244,7 @@ while ($row = sqlFetchArray($values)) {
 }
 
 if ($isBP) {
-  //set up the other blood pressure line
+  // set up the other blood pressure line
     $valueKeyAlt = $is_lbf ? 'field_value' : $name_alt;
     while ($row = sqlFetchArray($values_alt)) {
         if ($row[$valueKeyAlt]) {

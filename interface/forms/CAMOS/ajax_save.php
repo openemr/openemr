@@ -44,7 +44,7 @@ if ($encounter === 0) {
     $encounter = (int) date("Ymd");
 }
 
-if (preg_match("/^[\s\\r\\n\\\\r\\\\n]*$/", $field_names['content']) == 0) { //make sure blanks do not get submitted
+if (preg_match("/^[\s\\r\\n\\\\r\\\\n]*$/", $field_names['content']) == 0) { // make sure blanks do not get submitted
   // Replace the placeholders before saving the form. This was changed in version 4.0. Previous to this, placeholders
   //   were submitted into the database and converted when viewing. All new notes will now have placeholders converted
   //   before being submitted to the database. Will also continue to support placeholder conversion on report
@@ -55,9 +55,9 @@ if (preg_match("/^[\s\\r\\n\\\\r\\\\n]*$/", $field_names['content']) == 0) { //m
     (new FormService())->addForm($encounter, $CAMOS_form_name, $newid, "CAMOS", $pid, $userauthorized);
 }
 
-//deal with embedded camos submissions here
+// deal with embedded camos submissions here
 foreach ($camos_array as $val) {
-    if (preg_match("/^[\s\\r\\n\\\\r\\\\n]*$/", $val['content']) == 0) { //make sure blanks not submitted
+    if (preg_match("/^[\s\\r\\n\\\\r\\\\n]*$/", $val['content']) == 0) { // make sure blanks not submitted
         foreach ($val as $k => $v) {
             // Replace the placeholders before saving the form. This was changed in version 4.0. Previous to this, placeholders
             //   were submitted into the database and converted when viewing. All new notes will now have placeholders converted

@@ -2,6 +2,7 @@
 
 /**
  * TrustedUserServiceTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -18,7 +19,7 @@ use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class TrustedUserServiceTest extends TestCase
+final class TrustedUserServiceTest extends TestCase
 {
     const TRUSTED_CLIENT_TAG = '-trusted-user-test';
 

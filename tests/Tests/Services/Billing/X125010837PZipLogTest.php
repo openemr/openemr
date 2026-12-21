@@ -25,7 +25,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class X125010837PZipLogTest extends TestCase
+final class X125010837PZipLogTest extends TestCase
 {
     private int $pid = 0;
 

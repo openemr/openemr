@@ -5,11 +5,6 @@
  *
  * Original code from phpGACL - Generic Access Control List
  *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Lesser General Public
- * License as published by the Free Software Foundation; either
- * version 2.1 of the License, or (at your option) any later version.
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Mike Benoit <ipso@snappymail.ca>
@@ -30,12 +25,9 @@ class GaclApi extends Gacl {
      */
 
     /**
-     * showarray()
-     *
      * Dump all contents of an array in HTML (kinda)
      *
      * @param mixed $array
-     *
      */
     public function showarray($array) {
         echo "<br /><pre>\n";
@@ -44,8 +36,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * count_all()
-     *
      * Recursively counts elements in an array and sub-arrays.
      *
      * This is different from count($arg, COUNT_RECURSIVE)
@@ -73,31 +63,25 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_version()
-     *
      * Grabs phpGACL version from the database.
      *
      * @return string Version of phpGACL
      */
     public function get_version() {
         $query = "select value from ".$this->_db_table_prefix."phpgacl where name = 'version'";
-        $version = $this->db->GetOne($query);
 
-        return $version;
+        return $this->db->GetOne($query);
     }
 
     /**
-     * get_schema_version()
-     *
      * Grabs phpGACL schema version from the database.
      *
      * @return string Schema Version
      */
     public function get_schema_version() {
         $query = "select value from ".$this->_db_table_prefix."phpgacl where name = 'schema_version'";
-        $version = $this->db->GetOne($query);
 
-        return $version;
+        return $this->db->GetOne($query);
     }
 
     /*
@@ -107,8 +91,6 @@ class GaclApi extends Gacl {
      */
 
     /**
-     * consolidated_edit_acl()
-     *
      * Add's an ACL but checks to see if it can consolidate it with another one first.
      *
      * This ONLY works with ACO's and ARO's. Groups, and AXO are excluded.
@@ -158,27 +140,27 @@ class GaclApi extends Gacl {
             return false;
         }
 
-        //See if a current ACL exists with the current objects, excluding return value
+        // See if a current ACL exists with the current objects, excluding return value
         $current_acl_ids = $this->search_acl($aco_section_value, $aco_value, $aro_section_value, $aro_value, FALSE, FALSE, FALSE, FALSE, FALSE);
-        //showarray($current_acl_ids);
+        // showarray($current_acl_ids);
 
         if (is_array($current_acl_ids)) {
             $this->debug_text("add_consolidated_acl(): Found current ACL_IDs, counting ACOs");
 
             foreach ($current_acl_ids as $current_acl_id) {
-                //Check to make sure these ACLs only have a single ACO mapped to them.
+                // Check to make sure these ACLs only have a single ACO mapped to them.
                 $current_acl_array = &$this->get_acl($current_acl_id);
                 if (!is_array($current_acl_array)) {
                     continue;
                 }
 
-                //showarray($current_acl_array);
+                // showarray($current_acl_array);
                 $this->debug_text("add_consolidated_acl(): Current Count: ".$this->count_all($current_acl_array['aco'])."");
 
                 if ( $this->count_all($current_acl_array['aco']) == 1) {
                     $this->debug_text("add_consolidated_acl(): ACL ID: $current_acl_id has 1 ACO.");
 
-                    //Test to see if the return values match, if they do, no need removing or appending ARO. Just return true.
+                    // Test to see if the return values match, if they do, no need removing or appending ARO. Just return true.
                     if ($current_acl_array['return_value'] == $return_value) {
                         $this->debug_text("add_consolidated_acl(): ACL ID: $current_acl_id has 1 ACO, and the same return value. No need to modify.");
                         return true;
@@ -190,16 +172,16 @@ class GaclApi extends Gacl {
             }
         }
 
-        //showarray($acl_ids);
+        // showarray($acl_ids);
         $acl_ids_count = count($acl_ids);
 
-        //If acl_id's turns up more then one ACL, lets remove the ARO from all of them in hopes to
-        //eliminate any conflicts.
+        // If acl_id's turns up more then one ACL, lets remove the ARO from all of them in hopes to
+        // eliminate any conflicts.
         if (is_array($acl_ids) AND $acl_ids_count > 0) {
             $this->debug_text("add_consolidated_acl(): Removing specified ARO from existing ACL.");
 
             foreach ($acl_ids as $acl_id) {
-                //Remove ARO from current ACLs, so we don't create conflicting ACLs later on.
+                // Remove ARO from current ACLs, so we don't create conflicting ACLs later on.
                 if (!$this->shift_acl($acl_id, [$aro_section_value => [$aro_value]] ) ) {
                     $this->debug_text("add_consolidated_acl(): Error removing specified ARO from ACL ID: $acl_id");
                     return false;
@@ -208,24 +190,24 @@ class GaclApi extends Gacl {
         } else {
             $this->debug_text("add_consolidated_acl(): Didn't find any current ACLs with a single ACO. ");
         }
-        //unset($acl_ids);
+        // unset($acl_ids);
         $acl_ids = [];
         unset($acl_ids_count);
 
-        //At this point there should be no conflicting ACLs, searching for an existing ACL with the new values.
+        // At this point there should be no conflicting ACLs, searching for an existing ACL with the new values.
         $new_acl_ids = $this->search_acl($aco_section_value, $aco_value, FALSE, FALSE, NULL, NULL, NULL, NULL, $return_value);
-        //showarray($new_acl_ids);
+        // showarray($new_acl_ids);
 
         if (is_array($new_acl_ids)) {
             $this->debug_text("add_consolidated_acl(): Found new ACL_IDs, counting ACOs");
 
             foreach ($new_acl_ids as $new_acl_id) {
-                //Check to make sure these ACLs only have a single ACO mapped to them.
+                // Check to make sure these ACLs only have a single ACO mapped to them.
                 $new_acl_array = &$this->get_acl($new_acl_id);
                 if (!is_array($new_acl_array)) {
                     continue;
                 }
-                //showarray($new_acl_array);
+                // showarray($new_acl_array);
                 $this->debug_text("add_consolidated_acl(): New Count: ".$this->count_all($new_acl_array['aco'])."");
                 if ( $this->count_all($new_acl_array['aco']) == 1) {
 
@@ -236,7 +218,7 @@ class GaclApi extends Gacl {
             }
         }
 
-        //showarray($acl_ids);
+        // showarray($acl_ids);
         $acl_ids_count = count($acl_ids);
 
         if (is_array($acl_ids) AND $acl_ids_count == 1) {
@@ -280,8 +262,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * search_acl()
-     *
      * Searches for ACL's with specified objects mapped to them.
      *
      * NULL values are included in the search, if you want to ignore
@@ -378,8 +358,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * append_acl()
-     *
      * Appends objects on to a specific ACL.
      *
      * @return bool TRUE if successful, FALSE otherwise.
@@ -401,7 +379,7 @@ class GaclApi extends Gacl {
             return false;
         }
 
-        //Grab ACL data.
+        // Grab ACL data.
         $get_acl = $this->get_acl($acl_id);
         if (!is_array($get_acl)) {
             $this->debug_text("append_acl(): No ACL found for that ID! ACL_ID: $acl_id");
@@ -409,7 +387,7 @@ class GaclApi extends Gacl {
         }
         $acl_array = &$get_acl;
 
-        //Append each object type separately.
+        // Append each object type separately.
         if (is_array($aro_array) AND count($aro_array) > 0) {
             $this->debug_text("append_acl(): Appending ARO's");
 
@@ -423,7 +401,7 @@ class GaclApi extends Gacl {
                         } else {
                             $this->debug_text("append_acl(): Duplicate ARO, ignoring... ");
                         }
-                    } else { //Array is empty so add this aro value.
+                    } else { // Array is empty so add this aro value.
                         $acl_array['aro'][$aro_section_value][] = $aro_value;
                         $update = 1;
                     }
@@ -493,18 +471,16 @@ class GaclApi extends Gacl {
 
         if ($update == 1) {
             $this->debug_text("append_acl(): Update flag set, updating ACL.");
-            //function edit_acl($acl_id, $aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL) {
+            // function edit_acl($acl_id, $aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL) {
             return $this->edit_acl($acl_id, $acl_array['aco'], $acl_array['aro'], $acl_array['aro_groups'], $acl_array['axo'], $acl_array['axo_groups'], $acl_array['allow'], $acl_array['enabled'], $acl_array['return_value'], $acl_array['note']);
         }
 
-        //Return true if everything is duplicate and no ACL id updated.
+        // Return true if everything is duplicate and no ACL id updated.
         $this->debug_text("append_acl(): Update flag not set, NOT updating ACL.");
         return true;
     }
 
     /**
-     * shift_acl()
-     *
      * Opposite of append_acl(). Removes objects from a specific ACL. (named after PHP's array_shift())
      *
      * @return bool TRUE if successful, FALSE otherwise.
@@ -526,7 +502,7 @@ class GaclApi extends Gacl {
             return false;
         }
 
-        //Grab ACL data.
+        // Grab ACL data.
         $get_acl = $this->get_acl($acl_id);
         if (!is_array($get_acl)) {
             $this->debug_text("shift_acl(): No ACL found for that ID! ACL_ID: $acl_id");
@@ -534,8 +510,8 @@ class GaclApi extends Gacl {
         }
         $acl_array = &$get_acl;
 
-        //showarray($acl_array);
-        //Remove each object type separately.
+        // showarray($acl_array);
+        // Remove each object type separately.
         if (is_array($aro_array) AND count($aro_array) > 0) {
             $this->debug_text("shift_acl(): Removing ARO's");
 
@@ -543,7 +519,7 @@ class GaclApi extends Gacl {
                 foreach ($aro_value_array as $aro_value) {
                     $this->debug_text("shift_acl(): ARO Section Value: $aro_section_value ARO VALUE: $aro_value");
 
-                    //Only search if aro array contains data.
+                    // Only search if aro array contains data.
                     if ( count($acl_array['aro'][$aro_section_value]) != 0 ) {
                         $aro_key = array_search($aro_value, $acl_array['aro'][$aro_section_value]);
 
@@ -633,8 +609,8 @@ class GaclApi extends Gacl {
         }
 
         if ($update == 1) {
-            //We know something was changed, so lets see if no ACO's or no ARO's are left assigned to this ACL, if so, delete the ACL completely.
-            //$this->showarray($acl_array);
+            // We know something was changed, so lets see if no ACO's or no ARO's are left assigned to this ACL, if so, delete the ACL completely.
+            // $this->showarray($acl_array);
             $this->debug_text("shift_acl(): ACOs: ". $this->count_all($acl_array['aco']) ." AROs: ".$this->count_all($acl_array['aro'])."");
 
             if ( $this->count_all($acl_array['aco']) == 0
@@ -653,14 +629,12 @@ class GaclApi extends Gacl {
             return $this->edit_acl($acl_id, $acl_array['aco'], $acl_array['aro'], $acl_array['aro_groups'], $acl_array['axo'], $acl_array['axo_groups'], $acl_array['allow'], $acl_array['enabled'], $acl_array['return_value'], $acl_array['note']);
         }
 
-        //Return true if everything is duplicate and no ACL id updated.
+        // Return true if everything is duplicate and no ACL id updated.
         $this->debug_text("shift_acl(): Update flag not set, NOT updating ACL.");
         return true;
     }
 
     /**
-     * get_acl()
-     *
      * Grabs ACL data.
      *
      * @return array<string, mixed>|false FALSE if not found, or Associative Array with the following items:
@@ -687,7 +661,7 @@ class GaclApi extends Gacl {
             return false;
         }
 
-        //Grab ACL information
+        // Grab ACL information
         $query = "select id, allow, enabled, return_value, note from ".$this->_db_table_prefix."acl where id = " . $this->db->Quote($acl_id);
         $acl_row = $this->db->GetRow($query);
 
@@ -699,7 +673,7 @@ class GaclApi extends Gacl {
 
         [$retarr['acl_id'], $retarr['allow'], $retarr['enabled'], $retarr['return_value'], $retarr['note']] = $acl_row;
 
-        //Grab selected ACO's
+        // Grab selected ACO's
         $query = "select distinct a.section_value, a.value, c.name, b.name from ".$this->_db_table_prefix."aco_map a, ".$this->_db_table_prefix."aco b, ".$this->_db_table_prefix."aco_sections c
 							where ( a.section_value=b.section_value AND a.value = b.value) AND b.section_value=c.value AND a.acl_id = " . $this->db->Quote($acl_id);
         $rs = $this->db->Execute($query);
@@ -713,9 +687,9 @@ class GaclApi extends Gacl {
             $retarr['aco'][$section_value][] = $value;
 
         }
-        //showarray($aco);
+        // showarray($aco);
 
-        //Grab selected ARO's
+        // Grab selected ARO's
         $query = "select distinct a.section_value, a.value, c.name, b.name from ".$this->_db_table_prefix."aro_map a, ".$this->_db_table_prefix."aro b, ".$this->_db_table_prefix."aro_sections c
 							where ( a.section_value=b.section_value AND a.value = b.value) AND b.section_value=c.value AND a.acl_id = " . $this->db->Quote($acl_id);
         $rs = $this->db->Execute($query);
@@ -729,9 +703,9 @@ class GaclApi extends Gacl {
             $retarr['aro'][$section_value][] = $value;
 
         }
-        //showarray($options_aro);
+        // showarray($options_aro);
 
-        //Grab selected AXO's
+        // Grab selected AXO's
         $query = "select distinct a.section_value, a.value, c.name, b.name from ".$this->_db_table_prefix."axo_map a, ".$this->_db_table_prefix."axo b, ".$this->_db_table_prefix."axo_sections c
 							where ( a.section_value=b.section_value AND a.value = b.value) AND b.section_value=c.value AND a.acl_id = " . $this->db->Quote($acl_id);
         $rs = $this->db->Execute($query);
@@ -745,26 +719,24 @@ class GaclApi extends Gacl {
             $retarr['axo'][$section_value][] = $value;
 
         }
-        //showarray($options_aro);
+        // showarray($options_aro);
 
-        //Grab selected ARO groups.
+        // Grab selected ARO groups.
         $retarr['aro_groups'] = [];
         $query = "select distinct group_id from ".$this->_db_table_prefix."aro_groups_map where  acl_id = " . $this->db->Quote($acl_id);
         $retarr['aro_groups'] = $this->db->GetCol($query);
-        //showarray($selected_groups);
+        // showarray($selected_groups);
 
-        //Grab selected AXO groups.
+        // Grab selected AXO groups.
         $retarr['axo_groups'] = [];
         $query = "select distinct group_id from ".$this->_db_table_prefix."axo_groups_map where  acl_id = " . $this->db->Quote($acl_id);
         $retarr['axo_groups'] = $this->db->GetCol($query);
-        //showarray($selected_groups);
+        // showarray($selected_groups);
 
         return $retarr;
     }
 
     /**
-     * is_conflicting_acl()
-     *
      * Checks for conflicts when adding a specific ACL.
      *
      * @return bool Returns true if conflict is found.
@@ -775,11 +747,10 @@ class GaclApi extends Gacl {
      * @param array $axo_array Associative array, item={Section Value}, key={Array of Object Values} i.e. ["<Section Value>" => ["<Value 1>", "<Value 2>", "<Value 3>"], ...]
      * @param array $axo_group_ids Array of Group IDs
      * @param array $ignore_acl_ids Array of ACL IDs to ignore from the result set.
-     *
      */
     public function is_conflicting_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $ignore_acl_ids=NULL): bool {
-        //Check for potential conflicts. Ignore groups, as groups will almost always have "conflicting" ACLs.
-        //That's part of inheritance.
+        // Check for potential conflicts. Ignore groups, as groups will almost always have "conflicting" ACLs.
+        // That's part of inheritance.
 
         if (!is_array($aco_array)) {
             $this->debug_text('is_conflicting_acl(): Invalid ACO Array.');
@@ -801,23 +772,23 @@ class GaclApi extends Gacl {
 			LEFT JOIN	'. $this->_db_table_prefix .'axo_groups xg ON xg.id=axg.group_id
 			';
 
-        //ACO
+        // ACO
         foreach ($aco_array as $aco_section_value => $aco_value_array) {
             $this->debug_text("is_conflicting_acl(): ACO Section Value: $aco_section_value ACO VALUE: " . implode(',', $aco_value_array));
-            //$this->showarray($aco_array);
+            // $this->showarray($aco_array);
 
             if (!is_array($aco_value_array)) {
                 $this->debug_text('is_conflicting_acl(): Invalid Format for ACO Array item. Skipping...');
                 continue;
                 // return TRUE;
             }
-            //Move the below line in to the LEFT JOIN above for PostgreSQL sake.
-            //'ac1' => 'ac.acl_id=a.id',
+            // Move the below line in to the LEFT JOIN above for PostgreSQL sake.
+            // 'ac1' => 'ac.acl_id=a.id',
             $where_query = [
                 'ac2' => '(ac.section_value=' . $this->db->Quote($aco_section_value) . ' AND ac.value IN (\'' . implode('\',\'', array_map(add_escape_custom(...), $aco_value_array)) . '\'))'
             ];
 
-            //ARO
+            // ARO
             foreach ($aro_array as $aro_section_value => $aro_value_array) {
                 $this->debug_text("is_conflicting_acl(): ARO Section Value: $aro_section_value ARO VALUE: $aro_value_array");
 
@@ -829,8 +800,8 @@ class GaclApi extends Gacl {
 
                 $this->debug_text("is_conflicting_acl(): Search: ACO Section: $aco_section_value ACO Value: $aco_value_array ARO Section: $aro_section_value ARO Value: $aro_value_array");
 
-                //Move the below line in to the LEFT JOIN above for PostgreSQL sake.
-                //$where_query['ar1'] = 'ar.acl_id=a.id';
+                // Move the below line in to the LEFT JOIN above for PostgreSQL sake.
+                // $where_query['ar1'] = 'ar.acl_id=a.id';
 
                 $where_query['ar2'] = '(ar.section_value=' . $this->db->Quote($aro_section_value) . ' AND ar.value IN (' . implode('\',\'', array_map(add_escape_custom(...), $aro_value_array)) . '\'))';
 
@@ -846,7 +817,7 @@ class GaclApi extends Gacl {
 
                         $this->debug_text("is_conflicting_acl(): Search: ACO Section: $aco_section_value ACO Value: $aco_value_array ARO Section: $aro_section_value ARO Value: $aro_value_array AXO Section: $axo_section_value AXO Value: $axo_value_array");
 
-                        //$where_query['ax1'] = 'ax.acl_id=x.id';
+                        // $where_query['ax1'] = 'ax.acl_id=x.id';
                         $where_query['ax1'] = 'ax.acl_id=a.id';
                         $where_query['ax2'] = '(ax.section_value='. $this->db->Quote($axo_section_value) .' AND ax.value IN (' . implode('\',\'', array_map(add_escape_custom(...), $axo_value_array)) . '\'))';
 
@@ -898,8 +869,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * add_acl()
-     *
      * Add's an ACL. ACO_IDS, ARO_IDS, GROUP_IDS must all be arrays.
      *
      * @return bool Return ACL ID of new ACL if successful, FALSE otherwise.
@@ -915,7 +884,6 @@ class GaclApi extends Gacl {
      * @param string $note Note
      * @param string $section_value ACL Section Value
      * @param int $acl_id ACL ID # Specific Request
-
      */
     public function add_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL, $section_value=NULL, $acl_id=FALSE ) {
 
@@ -945,7 +913,7 @@ class GaclApi extends Gacl {
             return false;
         }
 
-        //Unique the group arrays. Later one we unique ACO/ARO/AXO arrays.
+        // Unique the group arrays. Later one we unique ACO/ARO/AXO arrays.
         if (is_array($aro_group_ids)) {
             $aro_group_ids = array_unique($aro_group_ids);
         }
@@ -953,13 +921,13 @@ class GaclApi extends Gacl {
             $axo_group_ids = array_unique($axo_group_ids);
         }
 
-        //Check for conflicting ACLs.
+        // Check for conflicting ACLs.
         if ($this->is_conflicting_acl($aco_array,$aro_array,$aro_group_ids,$axo_array,$axo_group_ids,[$acl_id])) {
             $this->debug_text("add_acl(): Detected possible ACL conflict, not adding ACL!");
             return false;
         }
 
-        //Edit ACL if acl_id is set. This is simply if we're being called by edit_acl().
+        // Edit ACL if acl_id is set. This is simply if we're being called by edit_acl().
         if ($this->get_acl($acl_id) == FALSE) {
             if ( empty($section_value) ) {
                 $section_value='system';
@@ -977,26 +945,26 @@ class GaclApi extends Gacl {
                     if ( empty($section_value) ) {
                         $this->debug_text("add_acl(): No valid acl section found.");
                         return false;
-                    } else {
-                        $this->debug_text("add_acl(): Using default section value: $section_value.");
                     }
+
+                    $this->debug_text("add_acl(): Using default section value: $section_value.");
                 }
             }
 
-            //ACL not specified, so create acl_id
+            // ACL not specified, so create acl_id
             if (empty($acl_id)) {
-                //Create ACL row first, so we have the acl_id
+                // Create ACL row first, so we have the acl_id
                 $acl_id = $this->db->GenID($this->_db_table_prefix.'acl_seq',10);
 
-                //Double check the ACL ID was generated.
+                // Double check the ACL ID was generated.
                 if (empty($acl_id)) {
                     $this->debug_text("add_acl(): ACL_ID generation failed!");
                     return false;
                 }
             }
 
-            //Begin transaction _after_ GenID. Because on the first run, if GenID has to create the sequence,
-            //the transaction will fail.
+            // Begin transaction _after_ GenID. Because on the first run, if GenID has to create the sequence,
+            // the transaction will fail.
             $this->db->BeginTrans();
 
             $query = 'INSERT INTO '.$this->_db_table_prefix.'acl (id,section_value,allow,enabled,return_value,note,updated_date) VALUES('. $this->db->Quote($acl_id) .','. $this->db->Quote($section_value) .','. $this->db->Quote($allow) .','. $this->db->Quote($enabled) .','. $this->db->Quote($return_value) .', '. $this->db->Quote($note) .','. time() .')';
@@ -1009,7 +977,7 @@ class GaclApi extends Gacl {
 
             $this->db->BeginTrans();
 
-            //Update ACL row, and remove all mappings so they can be re-inserted.
+            // Update ACL row, and remove all mappings so they can be re-inserted.
             $query  = '
 				UPDATE	'. $this->_db_table_prefix .'acl
 				SET             ' . $section_sql . '
@@ -1023,7 +991,7 @@ class GaclApi extends Gacl {
 
             if ($result) {
                 $this->debug_text("Update completed without error, delete mappings...");
-                //Delete all mappings so they can be re-inserted.
+                // Delete all mappings so they can be re-inserted.
                 foreach (['aco_map', 'aro_map', 'axo_map', 'aro_groups_map', 'axo_groups_map'] as $map) {
                     $query = 'DELETE FROM '. $this->_db_table_prefix . $map .' WHERE acl_id='. $this->db->Quote($acl_id);
                     $rs = $this->db->Execute($query);
@@ -1118,13 +1086,11 @@ class GaclApi extends Gacl {
 
         $this->db->CommitTrans();
 
-        //Return only the ID in the first row.
+        // Return only the ID in the first row.
         return $acl_id;
     }
 
     /**
-     * edit_acl()
-     *
      * Edit's an ACL, ACO_IDS, ARO_IDS, GROUP_IDS must all be arrays.
      *
      * @return bool Return TRUE if successful, FALSE otherwise.
@@ -1167,18 +1133,16 @@ class GaclApi extends Gacl {
             $enabled=0;
         }
 
-        //if ($this->add_acl($aco_array, $aro_array, $group_ids, $allow, $enabled, $acl_id)) {
+        // if ($this->add_acl($aco_array, $aro_array, $group_ids, $allow, $enabled, $acl_id)) {
         if ($this->add_acl($aco_array, $aro_array, $aro_group_ids, $axo_array, $axo_group_ids, $allow, $enabled, $return_value, $note, $section_value, $acl_id)) {
             return true;
-        } else {
-            $this->debug_text("edit_acl(): error in add_acl()");
-            return false;
         }
+
+        $this->debug_text("edit_acl(): error in add_acl()");
+        return false;
     }
 
     /**
-     * del_acl()
-     *
      * Deletes a given ACL
      *
      * @return bool Returns TRUE if successful, FALSE otherwise.
@@ -1233,8 +1197,6 @@ class GaclApi extends Gacl {
      */
 
     /**
-     * sort_groups()
-     *
      * Grabs all the groups from the database doing preliminary grouping by parent
      *
      * @return array Returns 2-Dimensional array: $array[<parent_id>][<group_id>] = <group_name>
@@ -1248,7 +1210,7 @@ class GaclApi extends Gacl {
             default => $this->_db_table_prefix .'aro_groups',
         };
 
-        //Grab all groups from the database.
+        // Grab all groups from the database.
         $query  = 'SELECT id, parent_id, name FROM '. $table .' ORDER BY parent_id, name';
         $rs = $this->db->Execute($query);
 
@@ -1274,8 +1236,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * format_groups()
-     *
      * Takes the array returned by sort_groups() and formats for human
      * consumption. Recursively calls itself to produce the desired output.
      *
@@ -1296,11 +1256,11 @@ class GaclApi extends Gacl {
             $formatted_groups =  [];
         }
 
-        //$this->showarray($formatted_groups);
+        // $this->showarray($formatted_groups);
 
         if (isset($sorted_groups[$root_id])) {
-            //$last_id = end( array_keys($sorted_groups[$root_id]));
-            //PHP5 compatibility
+            // $last_id = end( array_keys($sorted_groups[$root_id]));
+            // PHP5 compatibility
             $keys = array_keys($sorted_groups[$root_id]);
             $last_id = end($keys);
             unset($keys);
@@ -1352,24 +1312,22 @@ class GaclApi extends Gacl {
                  * Recurse if we can.
                  */
 
-                //if (isset($sorted_groups[$id]) AND count($sorted_groups[$id]) > 0) {
+                // if (isset($sorted_groups[$id]) AND count($sorted_groups[$id]) > 0) {
                 if (isset($sorted_groups[$id]) ) {
-                    //$this->debug_text("format_groups(): Recursing! Level: $level");
+                    // $this->debug_text("format_groups(): Recursing! Level: $level");
                     $formatted_groups = $this->format_groups($sorted_groups, $type, $id, $next, $formatted_groups);
                 } else {
-                    //$this->debug_text("format_groups(): Found last branch!");
+                    // $this->debug_text("format_groups(): Found last branch!");
                 }
             }
         }
 
-        //$this->debug_text("format_groups(): Returning final array.");
+        // $this->debug_text("format_groups(): Returning final array.");
 
         return $formatted_groups;
     }
 
     /**
-     * get_group_id()
-     *
      * Gets the group_id given the name or value.
      *
      * Will only return one group id, so if there are duplicate names, it will return false.
@@ -1424,13 +1382,11 @@ class GaclApi extends Gacl {
 
         $row = $rs->FetchRow();
 
-        //Return the ID.
+        // Return the ID.
         return $row[0];
     }
 
     /**
-     * get_group_children()
-     *
      * Gets a groups child IDs
      *
      * @return array Array of Child ID's of the referenced group
@@ -1461,7 +1417,7 @@ class GaclApi extends Gacl {
 				SELECT		g1.id
 				FROM		'. $table .' g1';
 
-        //FIXME-mikeb: Why is group_id in quotes?
+        // FIXME-mikeb: Why is group_id in quotes?
         match (strtoupper((string) $recurse)) {
             'RECURSE' => $query .= '
 				LEFT JOIN 	'. $table .' g2 ON g2.lft<g1.lft AND g2.rgt>g1.rgt
@@ -1477,8 +1433,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_group_data()
-     *
      * Gets the group data given the GROUP_ID.
      *
      * @return array Returns numerically indexed array with the following columns:
@@ -1513,7 +1467,7 @@ class GaclApi extends Gacl {
         }
 
         $query  = 'SELECT id, parent_id, value, name, lft, rgt FROM '. $table .' WHERE id='. $this->db->Quote($group_id);
-        //$rs = $this->db->Execute($query);
+        // $rs = $this->db->Execute($query);
         $row = $this->db->GetRow($query);
 
         if ($row) {
@@ -1525,8 +1479,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_group_parent_id()
-     *
      * Grabs the parent_id of a given group
      *
      * @return int Parent ID of the Group
@@ -1570,14 +1522,12 @@ class GaclApi extends Gacl {
 
         $row = $rs->FetchRow();
 
-        //Return the ID.
+        // Return the ID.
         return $row[0];
     }
 
 
     /**
-     * get_root_group_id ()
-     *
      * Grabs the id of the root group for the specified tree
      *
      * @return int Root Group ID #
@@ -1650,8 +1600,6 @@ class GaclApi extends Gacl {
     /** REMOVED **/
 
     /**
-     * add_group()
-     *
      * Inserts a group, defaults to be on the "root" branch.
      *
      * Since v3.3.x you can only create one group with Parent_ID=0
@@ -1688,8 +1636,8 @@ class GaclApi extends Gacl {
             return false;
         }
 
-        //This has to be outside the transaction, because the first time it is run, it will say the sequence
-        //doesn't exist. Then try to create it, but the transaction will already by aborted by then.
+        // This has to be outside the transaction, because the first time it is run, it will say the sequence
+        // doesn't exist. Then try to create it, but the transaction will already by aborted by then.
         $insert_id = $this->db->GenID($this->_db_table_prefix.$group_type.'_groups_id_seq',10);
         if ( $value === '' ) {
             $value = $insert_id;
@@ -1779,15 +1727,12 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_group_objects()
-     *
      * Gets all objects assigned to a group.
      *
      * If $option == 'RECURSE' it will get all objects in child groups as well.
      * defaults to omit child groups.
      *
      * @return array Associative array, item={Section Value}, key={Array of Object Values} i.e. ["<Section Value>" => ["<Value 1>", "<Value 2>", "<Value 3>"], ...]
-
      *
      * @param int $group_id Group ID #
      * @param string $group_type Group Type, either 'ARO' or 'AXO'
@@ -1845,7 +1790,7 @@ class GaclApi extends Gacl {
 
         $retarr = [];
 
-        //format return array.
+        // format return array.
         while ($row = $rs->FetchRow()) {
             $section = &$row[0];
             $value = &$row[1];
@@ -1857,8 +1802,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * add_group_object()
-     *
      * Assigns an Object to a group
      *
      * @return bool Returns TRUE if successful, FALSE otherwise.
@@ -1921,10 +1864,10 @@ class GaclApi extends Gacl {
             return FALSE;
         }
 
-        //Group_ID == Member
+        // Group_ID == Member
         if ($row[1] == $row[2]) {
             $this->debug_text('add_group_object(): Object: ('. $object_section_value .' -> '. $object_value .') is already a member of Group: ('. $group_id .')');
-            //Object is already assigned to group. Return true.
+            // Object is already assigned to group. Return true.
             return TRUE;
         }
 
@@ -1944,8 +1887,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * del_group_object()
-     *
      * Removes an Object from a group.
      *
      * @return bool Returns TRUE if successful, FALSE otherwise
@@ -1997,8 +1938,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * edit_group()
-     *
      * Edits a group
      *
      * @returns bool Returns TRUE if successful, FALSE otherwise
@@ -2051,8 +1990,8 @@ class GaclApi extends Gacl {
                 return FALSE;
             }
 
-            //Make sure we don't re-parent to our own children.
-            //Grab all children of this group_id.
+            // Make sure we don't re-parent to our own children.
+            // Grab all children of this group_id.
             $children_ids = $this->get_group_children($group_id, $group_type, 'RECURSE');
             if (is_array($children_ids)) {
                 if (@in_array($parent_id, $children_ids) ) {
@@ -2118,8 +2057,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * rebuild_tree ()
-     *
      * rebuilds the group tree for the given type
      *
      * @return bool Returns TRUE if successful, FALSE otherwise
@@ -2166,8 +2103,6 @@ class GaclApi extends Gacl {
         return TRUE;
     }
     /**
-     * _rebuild_tree ()
-     *
      * Utility recursive function called by rebuild_tree()
      *
      * @return int Returns right value of this node + 1
@@ -2218,8 +2153,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * del_group()
-     *
      * deletes a given group
      *
      * @return bool Returns TRUE if successful, FALSE otherwise.
@@ -2461,8 +2394,6 @@ class GaclApi extends Gacl {
      */
 
     /**
-     * get_object()
-     *
      * Grabs all Objects's in the database, or specific to a section_value
      *
      * @return ADORecordSet  Returns recordset directly, with object ID only selected:
@@ -2524,8 +2455,6 @@ class GaclApi extends Gacl {
         return $rs;
     }
     /**
-     * get_ungrouped_objects()
-     *
      * Grabs ID's of all Objects (ARO's and AXO's only) in the database not assigned to a Group.
      *
      * This function is useful for applications that synchronize user databases with an outside source.
@@ -2588,8 +2517,6 @@ class GaclApi extends Gacl {
 
 
     /**
-     * get_objects ()
-     *
      * Grabs all Objects in the database, or specific to a section_value
      *
      * @return array Returns objects in format suitable for add_acl and is_conflicting_acl
@@ -2654,8 +2581,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_object_data()
-     *
      * Gets all data pertaining to a specific Object.
      *
      * @return array Returns 2-Dimensional array of rows with columns = ( section_value, value, order_value, name, hidden )
@@ -2708,8 +2633,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_object_id()
-     *
      * Gets the object_id given the section_value AND value of the object.
      *
      * @return int Object ID #
@@ -2775,13 +2698,11 @@ class GaclApi extends Gacl {
 
         $row = $rs->FetchRow();
 
-        //Return the ID.
+        // Return the ID.
         return $row[0];
     }
 
     /**
-     * get_object_section_value()
-     *
      * Gets the object_section_value given object id
      *
      * @return string Object Section Value
@@ -2843,13 +2764,11 @@ class GaclApi extends Gacl {
 
         $row = $rs->FetchRow();
 
-        //Return the ID.
+        // Return the ID.
         return $row[0];
     }
 
     /**
-     * get_object_groups()
-     *
      * Gets all groups an object is a member of.
      *
      * If $option == 'RECURSE' it will get all ancestor groups.
@@ -2916,8 +2835,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * add_object()
-     *
      * Inserts a new object
      *
      * @return int Returns the ID # of the new object if successful, FALSE otherwise
@@ -3001,7 +2918,7 @@ class GaclApi extends Gacl {
         $row = $rs->FetchRow();
 
         if ($row[0] == 1) {
-            //Object is already created.
+            // Object is already created.
             return true;
         }
 
@@ -3019,8 +2936,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * edit_object()
-     *
      * Edits a given Object
      *
      * @return bool Returns TRUE if successful, FALSE otherwise
@@ -3078,7 +2993,7 @@ class GaclApi extends Gacl {
 
         $this->db->BeginTrans();
 
-        //Get old value in case it changed, before we do the update.
+        // Get old value in case it changed, before we do the update.
         $query = 'SELECT value, section_value FROM '. $table .' WHERE id='. $this->db->Quote($object_id);
         $old = $this->db->GetRow($query);
 
@@ -3126,8 +3041,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * del_object()
-     *
      * Deletes a given Object and, if instructed to do so, erase all referencing objects
      *
      * ERASE feature by: Martino Piccinato
@@ -3218,7 +3131,7 @@ class GaclApi extends Gacl {
             }
 
             if (!empty($acl_ids)) {
-                //There are acls actually referencing the object
+                // There are acls actually referencing the object
 
                 if ($object_type == 'aco') {
                     // I know it's extremely dangerous but
@@ -3311,21 +3224,21 @@ class GaclApi extends Gacl {
             $this->debug_text("del_object(): Can't delete the object as it is being referenced by GROUPs (" . implode('', (array)$groups_ids) . ") or ACLs (" . implode(",", (array)$acl_ids) . ")");
             $this->db->RollbackTrans();
             return false;
-        } else {
-            // The Object is NOT referenced anywhere, delete it
-
-            $query = "DELETE FROM $table WHERE id=" . $this->db->Quote($object_id);
-            $rs = $this->db->Execute($query);
-
-            if ( !is_object($rs) ) {
-                $this->debug_db('edit_object');
-                $this->db->RollbackTrans();
-                return false;
-            }
-
-            $this->db->CommitTrans();
-            return true;
         }
+
+        // The Object is NOT referenced anywhere, delete it
+
+        $query = "DELETE FROM $table WHERE id=" . $this->db->Quote($object_id);
+        $rs = $this->db->Execute($query);
+
+        if ( !is_object($rs) ) {
+            $this->debug_db('edit_object');
+            $this->db->RollbackTrans();
+            return false;
+        }
+
+        $this->db->CommitTrans();
+        return true;
 
         $this->db->RollbackTrans();
         return false;
@@ -3338,8 +3251,6 @@ class GaclApi extends Gacl {
      */
 
     /**
-     * get_object_section_section_id()
-     *
      * Gets the object_section_id given the name AND/OR value of the section.
      *
      * Will only return one section id, so if there are duplicate names it will return false.
@@ -3349,7 +3260,6 @@ class GaclApi extends Gacl {
      * @param string $name Object Name
      * @param string $value Object Value
      * @param string $object_type Object Type, either 'ACO', 'ARO', 'AXO', or 'ACL'
-     *
      */
     public function get_object_section_section_id($name = NULL, $value = NULL, $object_type = NULL) {
         $this->debug_text("get_object_section_section_id(): Value: $value Name: $name Object Type: $object_type");
@@ -3419,8 +3329,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * add_object_section()
-     *
      * Inserts an object Section
      *
      * @return int Object Section ID of new section
@@ -3480,15 +3388,13 @@ class GaclApi extends Gacl {
         if (!is_object($rs)) {
             $this->debug_db('add_object_section');
             return false;
-        } else {
-            $this->debug_text("add_object_section(): Added object_section as ID: $insert_id");
-            return $insert_id;
         }
+
+        $this->debug_text("add_object_section(): Added object_section as ID: $insert_id");
+        return $insert_id;
     }
 
     /**
-     * edit_object_section()
-     *
      * Edits a given Object Section
      *
      * @return bool Returns TRUE if successful, FALSE otherwise
@@ -3555,7 +3461,7 @@ class GaclApi extends Gacl {
 
         $this->db->BeginTrans();
 
-        //Get old value in case it changed, before we do the update.
+        // Get old value in case it changed, before we do the update.
         $query = "select value from $object_sections_table where id=" . $this->db->Quote($object_section_id);
         $old_value = $this->db->GetOne($query);
 
@@ -3573,60 +3479,58 @@ class GaclApi extends Gacl {
             $this->db->RollbackTrans();
 
             return false;
-        } else {
-            $this->debug_text("edit_object_section(): Modified aco_section ID: $object_section_id");
+        }
 
-            if ($old_value != $value) {
-                $this->debug_text("edit_object_section(): Value Changed, update other tables.");
+        $this->debug_text("edit_object_section(): Modified aco_section ID: $object_section_id");
 
-                $query = "update $table set
+        if ($old_value != $value) {
+            $this->debug_text("edit_object_section(): Value Changed, update other tables.");
+
+            $query = "update $table set
 																section_value=" . $this->db->Quote($value) . "
 													where section_value = " . $this->db->Quote($old_value);
+            $rs = $this->db->Execute($query);
+
+            if (!is_object($rs)) {
+                $this->debug_db('edit_object_section');
+
+                $this->db->RollbackTrans();
+
+                return false;
+            }
+
+            if (!empty($object_map_table)) {
+                $query = "update $object_map_table set
+																		section_value=" . $this->db->Quote($value) . "
+															where section_value = " . $this->db->Quote($old_value);
                 $rs = $this->db->Execute($query);
 
-                if (!is_object($rs)) {
+                if ( !is_object($rs) ) {
                     $this->debug_db('edit_object_section');
 
                     $this->db->RollbackTrans();
 
                     return false;
-                } else {
-                    if (!empty($object_map_table)) {
-                        $query = "update $object_map_table set
-																		section_value=" . $this->db->Quote($value) . "
-															where section_value = " . $this->db->Quote($old_value);
-                        $rs = $this->db->Execute($query);
-
-                        if ( !is_object($rs) ) {
-                            $this->debug_db('edit_object_section');
-
-                            $this->db->RollbackTrans();
-
-                            return false;
-                        } else {
-                            $this->debug_text("edit_object_section(): Modified ojbect_map value: $value");
-
-                            $this->db->CommitTrans();
-                            return true;
-                        }
-                    } else {
-                        //ACL sections, have no mapping table. Return true.
-
-                        $this->db->CommitTrans();
-
-                        return true;
-                    }
                 }
+
+                $this->debug_text("edit_object_section(): Modified ojbect_map value: $value");
+
+                $this->db->CommitTrans();
+                return true;
             }
 
+            // ACL sections, have no mapping table. Return true.
+
             $this->db->CommitTrans();
+
             return true;
         }
+
+        $this->db->CommitTrans();
+        return true;
     }
 
     /**
-     * del_object_section()
-     *
      * Deletes a given Object Section and, if explicitly asked, all the section objects
      *
      * ERASE feature by: Martino Piccinato
@@ -3700,28 +3604,26 @@ class GaclApi extends Gacl {
 
             return false;
 
-        } else {
-            // The section is empty (or emptied by this method)
-
-            $query = "DELETE FROM $object_sections_table where id=" . $this->db->Quote($object_section_id);
-            $rs = $this->db->Execute($query);
-
-            if (!is_object($rs)) {
-                $this->debug_db('del_object_section');
-                return false;
-            } else {
-                $this->debug_text("del_object_section(): deleted section ID: $object_section_id Value: $section_value");
-                return true;
-            }
-
         }
+
+        // The section is empty (or emptied by this method)
+
+        $query = "DELETE FROM $object_sections_table where id=" . $this->db->Quote($object_section_id);
+        $rs = $this->db->Execute($query);
+
+        if (!is_object($rs)) {
+            $this->debug_db('del_object_section');
+            return false;
+        }
+
+        $this->debug_text("del_object_section(): deleted section ID: $object_section_id Value: $section_value");
+        return true;
+
 
         return false;
     }
 
     /**
-     * get_section_data()
-     *
      * Gets the section data given the Section Value
      *
      * @return array Returns numerically indexed array with the following columns:
@@ -3777,12 +3679,9 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * clear_database()
-     *
      * Deletes all data from the phpGACL tables. USE WITH CAUTION.
      *
      * @return bool Returns TRUE if successful, FALSE otherwise
-     *
      */
     public function clear_database(): bool{
 

@@ -23,7 +23,7 @@ use OpenEMR\Services\Cda\CdaTemplateImportDispose;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-class CdaImportPatientMatchTest extends TestCase
+final class CdaImportPatientMatchTest extends TestCase
 {
     // Synthetic patients; no patient_data rows are needed, and every row made here is removed.
     private const PID = 990631;

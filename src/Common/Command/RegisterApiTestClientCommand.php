@@ -10,10 +10,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Command;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
-//use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
+// use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
@@ -43,8 +45,6 @@ class RegisterApiTestClientCommand extends Command
     }
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
-     * @param InputInterface $input
-     * @param OutputInterface $output
      */
     public function execute(InputInterface $input, OutputInterface $output): int
     {
@@ -81,35 +81,35 @@ class RegisterApiTestClientCommand extends Command
             if (!$saved) {
                 $symfonyStyler->error("Error registering test client. Failed to insert client into database. Please check the logs for more details.");
                 return Command::FAILURE;
-            } else {
-                $client = $clientRepository->getClientEntity($clientId);
-                if (empty($client)) {
-                    $symfonyStyler->error("Error registering test client. Please check the logs for more details.");
-                    return Command::FAILURE;
-                }
-                $clientRepository->saveIsEnabled($client, true);
-                $symfonyStyler->success("Client registered successfully.");
-                $symfonyStyler->table([
-                    'Client ID',
-                    'Client Secret',
-                    'Registration Access Token',
-                    'Registration Client URI Path',
-                    'Redirect URIs',
-                    'Grant Types',
-                    'DSI Type'
-                ], [
-                    [
-                        $clientId,
-                        $info['client_secret'],
-                        $info['registration_access_token'],
-                        $info['registration_client_uri_path'],
-                        implode(", ", $info['redirect_uris']),
-                        $info['grant_types'],
-                        $info['dsi_type']
-                    ]
-                ]);
-                $symfonyStyler->info("Scopes: " . $info['scope']);
             }
+
+            $client = $clientRepository->getClientEntity($clientId);
+            if (empty($client)) {
+                $symfonyStyler->error("Error registering test client. Please check the logs for more details.");
+                return Command::FAILURE;
+            }
+            $clientRepository->saveIsEnabled($client, true);
+            $symfonyStyler->success("Client registered successfully.");
+            $symfonyStyler->table([
+                'Client ID',
+                'Client Secret',
+                'Registration Access Token',
+                'Registration Client URI Path',
+                'Redirect URIs',
+                'Grant Types',
+                'DSI Type'
+            ], [
+                [
+                    $clientId,
+                    $info['client_secret'],
+                    $info['registration_access_token'],
+                    $info['registration_client_uri_path'],
+                    implode(", ", $info['redirect_uris']),
+                    $info['grant_types'],
+                    $info['dsi_type']
+                ]
+            ]);
+            $symfonyStyler->info("Scopes: " . $info['scope']);
             return Command::SUCCESS;
         } catch (\Throwable $e) {
             $symfonyStyler->error("Error creating : " . $e->getMessage());

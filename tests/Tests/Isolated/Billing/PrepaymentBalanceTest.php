@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  * narrowing in PrepaymentBalance::fromRow() and the footer arithmetic, neither
  * of which needs a database.
  */
-class PrepaymentBalanceTest extends TestCase
+final class PrepaymentBalanceTest extends TestCase
 {
     /**
      * @param array<string, mixed> $overrides

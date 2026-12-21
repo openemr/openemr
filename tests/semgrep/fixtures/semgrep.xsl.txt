@@ -1,0 +1,10 @@
+<!-- Test cases for the XSL rules in /semgrep.yaml. semgrep.php.txt explains
+     the annotations and how to run them. -->
+<xsl:template match="text">
+  <!-- ruleid: openemr-xsl-disable-output-escaping -->
+  <xsl:value-of select="." disable-output-escaping="yes"/>
+  <!-- ok: openemr-xsl-disable-output-escaping -->
+  <xsl:value-of select="." disable-output-escaping="no"/>
+  <!-- ok: openemr-xsl-disable-output-escaping -->
+  <xsl:value-of select="."/>
+</xsl:template>

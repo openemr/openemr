@@ -234,7 +234,7 @@ $check_sum = isset($_GET['check_sum']);
                 continue;
             }
 
-            //translate comments
+            // translate comments
             $patterns =  ['/^success/','/^failure/','/ encounter/'];
             $replace =  [ xl('success'), xl('failure'), sprintf(' %s', xl('encounter'))];
 
@@ -311,7 +311,7 @@ $check_sum = isset($_GET['check_sum']);
                 $trans_comments = preg_replace($patterns, $replace, trim(is_string($iter["comments"]) ? $iter["comments"] : ''));
             }
 
-            //Alter Checksum value records only display here
+            // Alter Checksum value records only display here
             if ($dispCheck) {
                 $dispArr[] = $icnt++;
                 ?>

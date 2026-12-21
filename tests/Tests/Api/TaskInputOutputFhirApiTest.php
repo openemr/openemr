@@ -32,7 +32,7 @@ use OpenEMR\Tests\Fixtures\ProcedureOrderFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class TaskInputOutputFhirApiTest extends TestCase
+final class TaskInputOutputFhirApiTest extends TestCase
 {
     private const SDC_TEMP = 'http://hl7.org/fhir/uv/sdc/CodeSystem/temp';
     private const SDOHCC_TEMP = 'http://hl7.org/fhir/us/sdoh-clinicalcare/CodeSystem/SDOHCC-CodeSystemTemporaryCodes';

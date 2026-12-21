@@ -31,7 +31,6 @@ class DashboardContextAdminService
      * Get all context definitions (system + custom)
      *
      * @param bool $includeSystem Include built-in system contexts
-     * @return array
      */
     public function getAllContexts(bool $includeSystem = true): array
     {
@@ -451,9 +450,6 @@ class DashboardContextAdminService
         return $defaults;
     }
 
-    /**
-     * Set default context for a facility
-     */
     public function setFacilityDefaultContext(int $facilityId, string $contextKey, int $setBy): bool
     {
         $existing = QueryUtils::querySingleRow(

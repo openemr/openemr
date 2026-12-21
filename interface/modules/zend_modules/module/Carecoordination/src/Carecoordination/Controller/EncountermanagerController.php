@@ -223,8 +223,7 @@ class EncountermanagerController extends AbstractActionController
 
         $facilityService = new FacilityService();
         $billingLocations = $facilityService->getAllBillingLocations();
-
-        $index = new ViewModel([
+        return new ViewModel([
             'details' => $details,
             'form_data' => $params,
             'current_measures' => $measures,
@@ -235,7 +234,6 @@ class EncountermanagerController extends AbstractActionController
             'providers' => $practitioners,
             'billing_facilities' => $billingLocations
         ]);
-        return $index;
     }
 
     /**
@@ -478,12 +476,12 @@ class EncountermanagerController extends AbstractActionController
             $view = new ViewModel();
             $view->setTerminal(true);
             return $view;
-        } else {
-            // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
-            $view = new JsonModel();
-            $view->setTerminal(true);
-            return $view;
         }
+
+        // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
+        $view = new JsonModel();
+        $view->setTerminal(true);
+        return $view;
     }
 
     // note this gets called from the frontend javascript (see public/js/application/sendTo.js::send()
@@ -593,7 +591,6 @@ class EncountermanagerController extends AbstractActionController
      * Recursively delete a directory and all its contents.
      *
      * @param string $dir Directory path to delete
-     * @return void
      */
     private function deleteDirectory(string $dir): void
     {
@@ -620,7 +617,6 @@ class EncountermanagerController extends AbstractActionController
      *
      * @param string $sourceDir   Directory to zip (contents included recursively)
      * @param string $zipFilePath Full path to resulting .zip file
-     * @return void
      */
     private function zipDirectory(string $sourceDir, string $zipFilePath): void
     {

@@ -3,6 +3,7 @@
 /**
  * ExportException thrown when the system experiences an error during the export operations.  It tracks the last resource
  * identifier that was successfully exported so the system can attempt to retry or resume operation at a later point
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -20,7 +21,6 @@ class ExportException extends \Exception
      * @param string $message
      * @param int $code
      * @param string $lastExportedId The last FHIR resource id that was exported by the system.
-     * @param ?Throwable $previous
      */
     public function __construct(
         $message = "",

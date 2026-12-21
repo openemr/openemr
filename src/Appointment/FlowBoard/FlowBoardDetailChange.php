@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FlowBoardDetailChange
- *
  * Changes an appointment's visit type or provider from the Flow Board. A new visit type also
  * becomes the appointment's title, as in the appointment dialog, since the board shows the
  * title; the appointment keeps its time and length. A Visit List patient belongs to its

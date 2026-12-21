@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AllergyConditionRouteParameterTest
- *
  * Validates that per-patient allergy and condition REST API routes
  * pass UUID-based search keys (puuid, allergy_uuid, condition_uuid)
  * instead of legacy table-column references (lists.pid, lists.id).
@@ -27,7 +25,7 @@ namespace OpenEMR\Tests\Isolated\RestRoutes;
 
 use PHPUnit\Framework\TestCase;
 
-class AllergyConditionRouteParameterTest extends TestCase
+final class AllergyConditionRouteParameterTest extends TestCase
 {
     private string $routeContent = '';
 
@@ -53,7 +51,7 @@ class AllergyConditionRouteParameterTest extends TestCase
         $content = $this->routeContent;
 
         // Find the per-patient allergy list route
-        $pattern = '/GET \/api\/patient\/:puuid\/allergy".*?getAll\(\[([^\]]+)\]\)/s';
+        $pattern = '/GET \/api\/patient\/:puuid\/allergy"[^}]*?getAll\(\$request, \[([^\]]+)\]\)/s';
         $this->assertMatchesRegularExpression($pattern, $content, 'Per-patient allergy list route not found');
 
         $this->assertSame(1, preg_match($pattern, $content, $matches));
@@ -72,7 +70,7 @@ class AllergyConditionRouteParameterTest extends TestCase
         $content = $this->routeContent;
 
         // Find the per-patient single allergy route
-        $pattern = '/GET \/api\/patient\/:puuid\/allergy\/:auuid".*?getAll\(\[([^\]]+)\]\)/s';
+        $pattern = '/GET \/api\/patient\/:puuid\/allergy\/:auuid"[^}]*?getAll\(\$request, \[([^\]]+)\]\)/s';
         $this->assertMatchesRegularExpression($pattern, $content, 'Per-patient single allergy route not found');
 
         $this->assertSame(1, preg_match($pattern, $content, $matches));

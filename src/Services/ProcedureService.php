@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ProcedureService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -316,9 +314,8 @@ class ProcedureService extends BaseService
         $sql .= " ORDER BY porder.procedure_order_id";
         $sqlBindArray = $whereClause->getBoundValues();
         $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
-        $processingResult = $this->hydrateSearchResultsFromQueryResource($statementResults);
 
-        return $processingResult;
+        return $this->hydrateSearchResultsFromQueryResource($statementResults);
     }
 
     /**
@@ -551,8 +548,6 @@ class ProcedureService extends BaseService
     }
 
     /**
-     * @param $search
-     * @param $isAndCondition
      * @return void
      */
     public function searchProcedureReports($search, $isAndCondition)
@@ -654,11 +649,11 @@ class ProcedureService extends BaseService
             $whereClauses = [];
             foreach ($search as $fieldName => $fieldValue) {
                 if ($fieldName === 'patient.uuid') {
-                    array_push($whereClauses, 'patient.uuid = ?');
+                    $whereClauses[] = 'patient.uuid = ?';
                 } else {
-                    array_push($whereClauses, 'porder.' . $fieldName . ' = ?');
+                    $whereClauses[] = 'porder.' . $fieldName . ' = ?';
                 }
-                array_push($sqlBindArray, $fieldValue);
+                $sqlBindArray[] = $fieldValue;
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';
             $sql .= ' AND ' . implode(' ' . $sqlCondition . ' ', $whereClauses);
@@ -792,14 +787,6 @@ class ProcedureService extends BaseService
         return $processingResult;
     }
 
-    /**
-     * Returns a single procedure record by id.
-     *
-     * @param $uuid      - The procedure uuid identifier in string format.
-     * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
-     * @return ProcessingResult which contains validation messages, internal error messages, and the data
-     *                   payload.
-     */
     /**
      * Inserts a new FHIR-shaped order: one procedure_order row plus N procedure_order_code
      * rows (one per FHIR ServiceRequest.code coding or a single row if only one code).
@@ -1091,6 +1078,14 @@ class ProcedureService extends BaseService
         ]);
     }
 
+    /**
+     * Returns a single procedure record by id.
+     *
+     * @param $uuid      - The procedure uuid identifier in string format.
+     * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
+     * @return ProcessingResult which contains validation messages, internal error messages, and the data
+     *                   payload.
+     */
     public function getOne($uuid, $puuidBind = null): ProcessingResult
     {
         $processingResult = new ProcessingResult();
@@ -1234,16 +1229,13 @@ class ProcedureService extends BaseService
         return $processingResult;
     }
 
-    /**
-     * @param $data
-     */
     public function addDiagnosis($data): array
     {
         $diagnosisArray = [];
         $dataArray = explode(";", (string) $data);
         foreach ($dataArray as $diagnosis) {
             $diagnosisSplit = explode(":", $diagnosis);
-            array_push($diagnosisArray, $diagnosisSplit);
+            $diagnosisArray[] = $diagnosisSplit;
         }
         return $diagnosisArray;
     }

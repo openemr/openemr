@@ -14,9 +14,9 @@
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\Billing\EraPosting\LineControlNumbers;
 use OpenEMR\Billing\EraPosting\UnseparatedClaimId;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\PaymentProcessing\Recorder;
 
 class SLEOB
 {
@@ -66,31 +66,13 @@ class SLEOB
     }
 
     /**
-     * The line item control numbers (REF*6R) of a claim: from the service lines as
-     * ParseERA::parseERA() has them, or as a caller listed them.
+     * The normalized billing-id candidates from a caller, or from raw ParseERA service lines.
      *
-     * @return list<string>
+     * @return list<int>
      */
     private static function lineControlNumbers(mixed $out): array
     {
-        if (!is_array($out)) {
-            return [];
-        }
-        $numbers = [];
-        $listed = $out['line_control_numbers'] ?? [];
-        foreach (is_array($listed) ? $listed : [] as $number) {
-            if (is_string($number) && $number !== '') {
-                $numbers[] = $number;
-            }
-        }
-        $lines = $out['svc'] ?? [];
-        foreach (is_array($lines) ? $lines : [] as $line) {
-            $number = is_array($line) ? ($line['line_ctrl'] ?? null) : null;
-            if (is_string($number) && $number !== '') {
-                $numbers[] = $number;
-            }
-        }
-        return $numbers;
+        return LineControlNumbers::fromEra($out);
     }
 
     // This gets a posting session ID.  If the payer ID is not 0 and a matching
@@ -119,7 +101,7 @@ class SLEOB
             ") VALUES ( ?, ?, ?, ?, ?, ? )", [$payer_id, $session->get('authUserID'), $reference, $check_date, $deposit_date, $pay_total]);
     }
 
-    //writing the check details to Session Table on ERA proxcessing
+    // writing the check details to Session Table on ERA proxcessing
     public static function arPostSession($payer_id, $check_number, $check_date, $pay_total, $post_to_date, $deposit_date, $debug)
     {
         $query = "INSERT INTO ar_session( " .
@@ -129,63 +111,8 @@ class SLEOB
             echo text($query) . "<br />\n";
         } else {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $sessionId = sqlInsert($query, [$payer_id, $session->get('authUserID'), 'ePay - ' . $check_number, $check_date, $pay_total, $post_to_date, $deposit_date]);
-            return $sessionId;
+            return sqlInsert($query, [$payer_id, $session->get('authUserID'), 'ePay - ' . $check_number, $check_date, $pay_total, $post_to_date, $deposit_date]);
         }
-    }
-
-    /**
-     * Post a payment, new style.
-     *
-     * @param string $patient_id
-     * @param string $encounter_id
-     * @param string $session_id
-     * @param string $amount
-     * @param string $code
-     * @param string $payer_type
-     * @param string $memo,
-     * @param string $codetype
-     * @param ?string $date,
-     * @param ?string $payer_claim_number
-     * @deprecated Use \OpenEMR\PaymentProcessing\Recorder::recordActivity directly
-     */
-    public static function arPostPayment(
-        $patient_id,
-        $encounter_id,
-        $session_id,
-        $amount,
-        $code,
-        $payer_type,
-        $memo,
-        $codetype = '',
-        $date = null,
-        $payer_claim_number = null
-    ): void {
-        $codeonly = $code;
-        $modifier = '';
-        $tmp = strpos((string) $code, ':');
-        if ($tmp) {
-            $codeonly = substr((string) $code, 0, $tmp);
-            $modifier = substr((string) $code, $tmp + 1);
-        }
-
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $recorder = new Recorder();
-        $recorder->recordActivity([
-            'patientId' => $patient_id,
-            'encounterId' => $encounter_id,
-            'codeType' => $codetype,
-            'code' => $codeonly,
-            'modifier' => $modifier,
-            'payerType' => $payer_type,
-            'postDate' => $date,
-            'postUser' => $session->get('authUserID'),
-            'sessionId' => $session_id,
-            'memo' => $memo,
-            'payAmount' => $amount,
-            'adjustmentAmount' => '0.0',
-            'payerClaimNumber' => $payer_claim_number,
-        ]);
     }
 
     // Post a charge.  This is called only from sl_eob_process.php where
@@ -235,48 +162,6 @@ class SLEOB
             '',
             ''
         );
-    }
-
-    /**
-     * Post an adjustment, new style.
-     *
-     * @param string $patient_id
-     * @param string $encounter_id
-     * @param string $session_id
-     * @param string $amount
-     * @param string $code
-     * @param string $payer_type
-     * @param string $reason
-     * @param string $codetype
-     * @param ?string $payer_claim_number
-     * @deprecated Use \OpenEMR\PaymentProcessing\Recorder::recordActivity directly
-     */
-    public static function arPostAdjustment($patient_id, $encounter_id, $session_id, $amount, $code, $payer_type, $reason, $codetype = '', $payer_claim_number = null)
-    {
-        $codeonly = $code;
-        $modifier = '';
-        $tmp = strpos((string) $code, ':');
-        if ($tmp) {
-            $codeonly = substr((string) $code, 0, $tmp);
-            $modifier = substr((string) $code, $tmp + 1);
-        }
-
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $recorder = new Recorder();
-        $recorder->recordActivity([
-            'patientId' => $patient_id,
-            'encounterId' => $encounter_id,
-            'codeType' => $codetype,
-            'code' => $codeonly,
-            'modifier' => $modifier,
-            'payerType' => $payer_type,
-            'postUser' => $session->get('authUserID'),
-            'sessionId' => $session_id,
-            'payAmount' => '0.0',
-            'adjustmentAmount' => $amount,
-            'memo' => $reason,
-            'payerClaimNumber' => $payer_claim_number,
-        ]);
     }
 
     public static function arGetPayerID($patient_id, $date_of_service, $payer_type)
@@ -329,7 +214,7 @@ class SLEOB
     public static function arSetupSecondary($patient_id, $encounter_id, $debug, $crossover = 0): bool
     {
         if ($crossover == 1) {
-            //if claim forwarded setting a new status
+            // if claim forwarded setting a new status
             $status = 6;
         } else {
             $status = 1;

@@ -42,9 +42,6 @@ class QrdaReportService
         $this->effectiveDateEnd = trim(OEGlobalsBag::getInstance()->getString('cqm_performance_period') ?? '2022') . '-12-31 23:59:59';
     }
 
-    /**
-     * @param $scope
-     */
     public function fetchCurrentMeasures($scope = 'active'): array
     {
         $measures = [];
@@ -58,9 +55,6 @@ class QrdaReportService
         return $measures;
     }
 
-    /**
-     * @param  $measures
-     */
     public function resolveMeasuresPath($measures): array
     {
         $resolved = [];
@@ -88,7 +82,6 @@ class QrdaReportService
     }
 
     /**
-     * @param       $pid
      * @param array $measures
      */
     public function generateCategoryIXml($pid, $measures = []): string
@@ -100,15 +93,10 @@ class QrdaReportService
         $request = $pid ? new QdmRequestOne($pid) : new QdmRequestAll();
 
         $exportService = new ExportCat1Service($this->builder, $request);
-        $xml = $exportService->export($measures, $options);
 
-        return $xml;
+        return $exportService->export($measures, $options);
     }
 
-    /**
-     * @param $pid
-     * @param $measures
-     */
     public function qualifyPatientMeasure($pid, $measures): bool
     {
         $request = $pid ? new QdmRequestOne($pid) : new QdmRequestAll();
@@ -124,10 +112,6 @@ class QrdaReportService
         return true;
     }
 
-    /**
-     * @param $pid
-     * @param $measures
-     */
     public function generateCategoryIIIXml($pid, $measures): string
     {
         if (empty($pid)) {

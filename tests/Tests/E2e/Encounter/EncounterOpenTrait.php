@@ -1,8 +1,6 @@
 <?php
 
 /**
- * EncounterOpenTrait
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>

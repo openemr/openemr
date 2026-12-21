@@ -67,9 +67,9 @@ class C_FormPainMap extends C_AbstractClickmap
     {
         if ($form_id != "") {
             return new FormPainMap($form_id);
-        } else {
-            return new FormPainMap();
         }
+
+        return new FormPainMap();
     }
 
     /**

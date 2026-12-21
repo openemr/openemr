@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Events\Core;
 use OpenEMR\Events\Core\TemplatePageEvent;
 use PHPUnit\Framework\TestCase;
 
-class TemplatePageEventTest extends TestCase
+final class TemplatePageEventTest extends TestCase
 {
     public function testConstructorStoresTemplate(): void
     {

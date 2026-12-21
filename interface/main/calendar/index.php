@@ -107,7 +107,7 @@ if (isset($_POST['pc_username'])) {
     $sessionSetArray['pc_username'] = $_POST['pc_username'];
 }
 
-//(CHEMED) Facility filter
+// (CHEMED) Facility filter
 if (isset($_POST['all_users'])) {
     $sessionSetArray['pc_username'] = $_POST['all_users'];
 }

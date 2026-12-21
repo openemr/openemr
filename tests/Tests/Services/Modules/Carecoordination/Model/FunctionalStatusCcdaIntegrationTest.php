@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * Functional Status Observation (4.67) and Self Care Activities (4.128) as two
  * separate member observations, with 4.128 not nested inside 4.67.
  */
-class FunctionalStatusCcdaIntegrationTest extends TestCase
+final class FunctionalStatusCcdaIntegrationTest extends TestCase
 {
     private FunctionalStatusFixtureManager $fixtures;
 

@@ -64,7 +64,7 @@ class Module
                 AccessDeniedHelper::deny('Prescription templates module: patients/rx');
             }
             $controller = $e->getTarget();
-            //$controller->layout()->setVariable('status', null);
+            // $controller->layout()->setVariable('status', null);
             $controller->layout('PrescriptionTemplate/layout/layout');
         }, 100);
     }

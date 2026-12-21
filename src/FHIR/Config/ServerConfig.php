@@ -48,7 +48,6 @@ class ServerConfig
 
     /**
      * Returns the URL for the server's fhir endpoint.  This is often used for the audience or issuer URL as well.
-     * @return string
      */
     public function getFhirUrl(): string
     {
@@ -75,71 +74,44 @@ class ServerConfig
         return $this->oauthAddress . $this->webRoot . "/FHIR_README.md#3rd-party-smart-apps";
     }
 
-    /**
-     * @return string
-     */
     public function getSiteId(): string
     {
         return $this->siteId;
     }
 
-    /**
-     * @param string $siteId
-     * @return ServerConfig
-     */
     public function setSiteId(string $siteId): ServerConfig
     {
         $this->siteId = $siteId;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getOauthAddress(): string
     {
         return $this->oauthAddress;
     }
 
-    /**
-     * @param string $oauthAddress
-     * @return ServerConfig
-     */
     public function setOauthAddress(string $oauthAddress): ServerConfig
     {
         $this->oauthAddress = $oauthAddress;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getWebRoot(): string
     {
         return $this->webRoot;
     }
 
-    /**
-     * @param string $webRoot
-     * @return ServerConfig
-     */
     public function setWebRoot(string $webRoot): ServerConfig
     {
         $this->webRoot = $webRoot;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getWebServerRoot(): string
     {
         return $this->webServerRoot;
     }
 
-    /**
-     * @param string $webServerRoot
-     */
     public function setWebServerRoot(string $webServerRoot): void
     {
         $this->webServerRoot = $webServerRoot;

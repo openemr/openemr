@@ -32,10 +32,10 @@ if (!AclMain::aclCheckCore('patients', 'disclosure')) {
 $authWrite = AclMain::aclCheckCore('patients', 'disclosure', '', 'write');
 $authAddonly = AclMain::aclCheckCore('patients', 'disclosure', '', 'addonly');
 
-//retrieve the user name
+// retrieve the user name
 $res = sqlQuery("select username from users where username=?", [$session->get("authUser")]);
 $uname = $res["username"];
-//if the mode variable is set to disclosure, retrieve the values from 'disclosure_form ' in record_disclosure.php to store it in database.
+// if the mode variable is set to disclosure, retrieve the values from 'disclosure_form ' in record_disclosure.php to store it in database.
 if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
@@ -49,14 +49,14 @@ if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
             echo xlt('Not Authorized');
             exit;
         }
-        //update the recorded disclosure in the extended_log table.
+        // update the recorded disclosure in the extended_log table.
         EventAuditLogger::getInstance()->updateRecordedDisclosure($dates, $event, $recipient_name, $disclosure_desc, $disclosure_id);
     } else {
         if (!$authWrite && !$authAddonly) {
             echo xlt('Not Authorized');
             exit;
         }
-        //insert the disclosure records in the extended_log table.
+        // insert the disclosure records in the extended_log table.
         EventAuditLogger::getInstance()->recordDisclosure($dates, $event, $pid, $recipient_name, $disclosure_desc, $uname);
     }
     // added ajax submit to record_disclosure thus an exit() 12/19/17
@@ -72,7 +72,7 @@ if (isset($_GET['deletelid'])) {
     }
 
     $deletelid = $_GET['deletelid'];
-    //function to delete the recorded disclosures
+    // function to delete the recorded disclosures
     EventAuditLogger::getInstance()->deleteDisclosure($deletelid);
 }
 

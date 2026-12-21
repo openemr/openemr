@@ -22,7 +22,7 @@ use OpenEMR\Cqm\Qdm\BaseTypes\Interval;
 use OpenEMR\Cqm\Qdm\BaseTypes\Quantity;
 use PHPUnit\Framework\TestCase;
 
-class AbstractTypeTest extends TestCase
+final class AbstractTypeTest extends TestCase
 {
     public function testConstructorWithEmptyArray(): void
     {

@@ -54,7 +54,7 @@ class Kernel
     /**
      * Setup the initial container
      */
-    private function prepareContainer()
+    private function prepareContainer(): void
     {
         if (!$this->container) {
             $builder = new ContainerBuilder(new ParameterBag());
@@ -195,8 +195,6 @@ class Kernel
 
     /**
      * Return true if the environment variable OPENEMR__ENVIRONMENT is set to dev.
-     *
-     * @return bool
      */
     public function isDev(): bool
     {
@@ -205,8 +203,6 @@ class Kernel
 
     /**
      * Get the Service Container
-     *
-     * @return ContainerInterface
      */
     public function getContainer(): ContainerInterface
     {
@@ -218,7 +214,6 @@ class Kernel
     }
 
     /**
-     * @return EventDispatcherInterface
      * @throws \Exception
      */
     public function getEventDispatcher(): EventDispatcherInterface

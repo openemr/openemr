@@ -37,7 +37,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class ReferralTaskFhirApiTest extends TestCase
+final class ReferralTaskFhirApiTest extends TestCase
 {
     private const FHIR_URL = '/apis/default/fhir/';
 

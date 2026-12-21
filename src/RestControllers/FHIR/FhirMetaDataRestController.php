@@ -1,7 +1,6 @@
 <?php
 
 /**
- * FhirMetaDataRestController
  * TODO: @adunsulag we should probably rename this to be FhirCapabilityStatementRestController
  *
  * @package   OpenEMR
@@ -141,7 +140,6 @@ class FhirMetaDataRestController
 
     /**
      * Creates the Security Capability Statement and returns it.
-     * @return FHIRCapabilityStatementSecurity
      */
     private function getRestSecurity(): FHIRCapabilityStatementSecurity
     {
@@ -165,7 +163,6 @@ class FhirMetaDataRestController
 
     /**
      * Adds all of the FHIR REST Extensions needed for things such as SMART on FHIR
-     * @param FHIRCapabilityStatementSecurity $statement
      */
     private function addOauthSecurityExtensions(FHIRCapabilityStatementSecurity $statement): void
     {

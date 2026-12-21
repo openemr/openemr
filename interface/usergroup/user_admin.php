@@ -70,8 +70,8 @@ $iter = $result[0];
 <?php    $use_validate_js = 1;?>
 <?php  require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php"); ?>
 <?php
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
 $collectthis = collectValidationPageRules("/interface/usergroup/user_admin.php");
 $collectthis = empty($collectthis) ? "undefined" : json_sanitize($collectthis["user_form"]["rules"]);
 ?>
@@ -272,7 +272,7 @@ function toggle_password() {
             if ($acl_name[$i] == "Emergency Login") {
                 $bg_name = $acl_name[$i];
             }
-            //check if user member on group with superuser rule
+            // check if user member on group with superuser rule
             if (AclExtended::isGroupIncludeSuperuser($acl_name[$i])) {
                 $selected_user_is_superuser = true;
             }
