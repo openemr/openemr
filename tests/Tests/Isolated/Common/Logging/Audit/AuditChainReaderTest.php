@@ -367,6 +367,46 @@ class AuditChainReaderTest extends TestCase
         self::assertSame($stored, AuditChain::digestForDisplay($stored, ['other']));
     }
 
+public function testADeletedLogRowIsNotThePreviousLink(): void
+    {
+        $orphan = AuditChain::link(AuditChain::genesis(), '2', '', self::KEY);
+        $rowChain = AuditChain::link($orphan, '3', '', self::KEY);
+        $rows = new class ($orphan, $rowChain) implements AuditChainRows {
+            public function __construct(private string $orphan, private string $rowChain)
+            {
+            }
+
+            public function one(string $sql, array $params): ?array
+            {
+                if (str_contains($sql, 'MIN(c.log_id)')) {
+                    return ['min_id' => '3', 'max_id' => '3'];
+                }
+                if (str_contains($sql, 'log_id <')) {
+                    return str_contains($sql, 'INNER JOIN log') ? null : ['chain' => $this->orphan];
+                }
+                if (str_contains($sql, 'log_chain_anchor')) {
+                    return ['log_id' => '3', 'chain' => $this->rowChain];
+                }
+                if (str_contains($sql, 'log_id = ?')) {
+                    return ['chain' => $this->rowChain];
+                }
+
+                return null;
+            }
+
+            public function many(string $sql, array $params): array
+            {
+                if (str_contains($sql, 'c.log_id >= ?') || str_contains($sql, 'c.log_id > ?')) {
+                    return [['log_id' => '3', 'checksum' => '', 'chain' => $this->rowChain]];
+                }
+
+                return [];
+            }
+        };
+
+        $this->assertContains(AuditChainFailure::Break, $this->readerKinds($rows));
+    }
+
     /**
      * @return list<AuditChainFailure>
      */
