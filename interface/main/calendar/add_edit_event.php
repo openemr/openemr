@@ -45,6 +45,7 @@ use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\DayOfWeek;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -61,6 +62,9 @@ if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+if (CurrentRequest::get()->isMethod('POST')) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
+}
 
 /* Things that might be passed by our opener. */
 $eid           = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0; // only for existing events
@@ -1097,6 +1101,7 @@ $addEditEventConfig = [
     'webRoot' => OEGlobalsBag::getInstance()->getWebRoot(),
     'eid' => $eid,
     'userId' => $userid,
+    'csrfToken' => CsrfUtils::collectCsrfToken($session),
     'visitList' => $visitListMode,
     'visitListBlock' => $visitListForm->blockWarning,
     'visitListPastBlock' => $visitListForm->pastBlock,
