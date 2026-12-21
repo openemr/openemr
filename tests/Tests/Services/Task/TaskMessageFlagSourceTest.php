@@ -240,6 +240,31 @@ final class TaskMessageFlagSourceTest extends TestCase
     }
 
     /**
+     * patient_access_onsite.portal_username has no unique key. A message from a username two
+     * patients share is found once, without a patient, rather than once per patient or for a guess.
+     */
+    #[Test]
+    public function aMessageFromAUsernameTwoPatientsShareIsFoundOnceWithoutAPatient(): void
+    {
+        $fixture = $this->fixtures->getPatientFixtures()[1] ?? null;
+        self::assertIsArray($fixture);
+        $other = QueryUtils::fetchSingleValue('SELECT pid FROM patient_data WHERE pubpid = ?', 'pid', [$fixture['pubpid']]);
+        self::assertIsNumeric($other);
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_access_onsite WHERE pid = ?', [$other]);
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO patient_access_onsite (pid, portal_username, portal_login_username) VALUES (?, ?, ?)',
+            [$other, self::PORTAL_USER, self::PORTAL_USER . '-other']
+        );
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::PortalMessage, true, 'front_desk'));
+        $toStaff = $this->mail('admin', self::PORTAL_USER, 'admin');
+
+        $found = $this->found(TaskSourceKind::PortalMessage);
+
+        self::assertSame(['portal-message:' . $toStaff], array_keys($found));
+        self::assertNull($found['portal-message:' . $toStaff]->patientId);
+    }
+
+    /**
      * An answer ticked to open a task is found once, with what to do; set again while its task is
      * open, it isn't found again; changed to another answer, its task closes. A flag limited to
      * some users is never offered or found.

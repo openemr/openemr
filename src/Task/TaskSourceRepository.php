@@ -181,15 +181,20 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     /**
      * Portal messages patients sent to staff after the cursor that staff haven't opened: the staff
      * member's own copy (owner and recipient both them), with that person when they are an active user.
+     * One row per message. patient_access_onsite.portal_username has no unique key, so a username two
+     * patients share names no one patient: the task is opened without one rather than for a guess.
      */
     private const NEW_PORTAL_MESSAGES = <<<'SQL'
         SELECT
             m.id,
-            pao.pid,
+            (
+                SELECT IF(COUNT(DISTINCT pao.pid) = 1, MIN(pao.pid), NULL)
+                FROM patient_access_onsite AS pao
+                WHERE pao.portal_username = m.sender_id
+            ) AS pid,
             u.id AS user_id,
             m.title
         FROM onsite_mail AS m
-        INNER JOIN patient_access_onsite AS pao ON m.sender_id = pao.portal_username
         LEFT JOIN
             users AS u
             ON
@@ -201,6 +206,10 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             AND m.owner = m.recipient_id
             AND m.deleted = 0
             AND m.message_status = 'New'
+            AND EXISTS (
+                SELECT 1 FROM patient_access_onsite AS sender
+                WHERE sender.portal_username = m.sender_id
+            )
             AND NOT EXISTS (
                 SELECT 1 FROM task AS t
                 WHERE t.source = CONCAT('portal-message:', m.id)
