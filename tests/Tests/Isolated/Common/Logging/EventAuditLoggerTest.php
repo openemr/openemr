@@ -1547,6 +1547,24 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
     }
 
+    public function testASelectListInsideADerivedTableIsNotTheBillingTable(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->never())->method('record');
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'SELECT u.id FROM users u JOIN (SELECT id, billing FROM helper) h ON h.id = u.id',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+    }
+
     public function testACommaInsideAFunctionIsNotTheBillingTable(): void
     {
         $sink = $this->createMock(SinkInterface::class);
