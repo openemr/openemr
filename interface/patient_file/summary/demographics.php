@@ -70,6 +70,7 @@ use OpenEMR\Patient\Cards\DemographicsViewCard;
 use OpenEMR\Patient\Cards\InsuranceViewCard;
 use OpenEMR\Patient\Cards\PatientFlagsViewCard;
 use OpenEMR\Patient\Cards\PortalCard;
+use OpenEMR\Patient\Cards\PrescriptionCardRow;
 use OpenEMR\Patient\Cards\RecallCardRenderer;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
 use OpenEMR\Reminder\BirthdayReminder;
@@ -1259,16 +1260,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs['btnClass'] = "iframe";
                     }
 
-                    $cwd = getcwd();
-                    chdir("../../../");
-                    $c = new Controller();
-                    // This is a hacky way to get a Smarty template from the controller and injecting it into
-                    // a Twig template. This reduces the amount of refactoring that is required but ideally the
-                    // Smarty template should be upgraded to Twig
-                    ob_start();
-                    echo $c->dispatch(['controller' => 'prescription', 'action' => 'fragment', 'patient_id' => $pid]);
-                    $viewArgs['content'] = ob_get_contents();
-                    ob_end_clean();
+                    $viewArgs['prescriptions'] = PrescriptionCardRow::forActive(Prescription::prescriptions_factory($pid));
 
                     echo "<div class='col m-0 p-0 mx-1'>";
                     echo $t->render('patient/card/rx.html.twig', $viewArgs); // render core prescription card
