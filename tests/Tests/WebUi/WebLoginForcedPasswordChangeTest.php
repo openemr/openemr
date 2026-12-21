@@ -195,6 +195,17 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
             'A refused reset should not set the requirement ticked with it'
         );
 
+        // A new password with no administrator password is an incomplete reset, not a checkbox-only save.
+        $this->saveUser($this->admin, $this->username, [
+            'force_new_password' => true,
+            'adminPass' => '',
+            'clearPass' => self::NEW_PASSWORD,
+        ]);
+        $this->assertFalse(
+            $this->forceBoxIsTicked($this->admin, $this->username),
+            'An incomplete reset should not set the requirement ticked with it'
+        );
+
         $login = $this->signIn($this->buildHttp(allowRedirects: false), $this->username, self::FIRST_PASSWORD);
         $this->assertStringContainsString(
             '/interface/main/tabs/main.php',

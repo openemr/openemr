@@ -26,6 +26,7 @@
 $allowedDuringPasswordChange = true;
 require_once("../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -49,16 +50,16 @@ $authUtilsUpdatePassword = new AuthUtils();
 $authUserID = $session->get('authUserID');
 $success = $authUtilsUpdatePassword->updatePassword($authUserID, $authUserID, $curPass, $newPass);
 if ($success) {
-    $successMessage = text(xl('Password change successful'));
+    $signInUrl = null;
     if (PasswordChangeGate::isHeld($session)) {
         // The required change is made: end the held session, so the user signs in
         // again with the new password. Destroying the session ends the hold with it.
         // The link names the site, which the destroyed session no longer holds.
         $siteId = $session->get('site_id');
         authCloseSession();
-        $successMessage .= ' <a href="../logout.php?site=' . attr_url(is_string($siteId) ? $siteId : '') . '" target="_top">' . text(xl('Sign in with your new password')) . '</a>';
+        $signInUrl = '../logout.php?site=' . urlencode(is_string($siteId) ? $siteId : '');
     }
-    echo "<div class='alert alert-success'>" . $successMessage . "</div>";
+    echo ServiceContainer::getTwig()->render('super/user/password_change_success.html.twig', ['signInUrl' => $signInUrl]);
 } else {
     // If updatePassword fails the error message is returned
     echo "<div class='alert alert-danger'>" . text($authUtilsUpdatePassword->getErrorMessage()) . "</div>";

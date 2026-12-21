@@ -276,7 +276,9 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         }
 
         $userAdminPost = CurrentRequest::get()->request;
-        $withReset = $userAdminPost->getString('adminPass') !== '' && $userAdminPost->getString('clearPass') !== '';
+        // A new password counts as a reset even without the administrator's password, so updatePassword() refuses
+        // it and the checkbox isn't saved on its own.
+        $withReset = $userAdminPost->getString('clearPass') !== '';
         $requiredChoice = ForcedPasswordChange::editUserChoice(
             $userAdminPost->getString('force_new_password_shown'),
             $userAdminPost->getString('force_new_password'),
