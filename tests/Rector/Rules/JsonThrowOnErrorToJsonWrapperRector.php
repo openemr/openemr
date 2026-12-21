@@ -10,8 +10,8 @@
  * - json_decode($s, false, $d, JSON_THROW_ON_ERROR)       → Json::decodeObjects($s, $d)
  *
  * Calls it can't express exactly are left alone: extra decode flags, a non-default
- * encode depth, JSON_PARTIAL_OUTPUT_ON_ERROR, encode flag terms other than JSON_*
- * constants, named or unpacked arguments, and
+ * encode depth, JSON_PARTIAL_OUTPUT_ON_ERROR, encode flag terms other than PHP's own
+ * JSON_* constants, named or unpacked arguments, and
  * decode input not known to be a string (a null there would become a TypeError).
  *
  * @package   OpenEMR
@@ -42,6 +42,26 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 final class JsonThrowOnErrorToJsonWrapperRector extends AbstractRector
 {
     private const DEFAULT_DEPTH = 512;
+
+    /**
+     * PHP's own json_encode() flags, minus JSON_PARTIAL_OUTPUT_ON_ERROR, which the wrapper drops.
+     * Matching by exact name keeps out user constants that alias the partial-output bit.
+     */
+    private const SUPPORTED_ENCODE_FLAGS = [
+        'JSON_FORCE_OBJECT',
+        'JSON_HEX_AMP',
+        'JSON_HEX_APOS',
+        'JSON_HEX_QUOT',
+        'JSON_HEX_TAG',
+        'JSON_INVALID_UTF8_IGNORE',
+        'JSON_INVALID_UTF8_SUBSTITUTE',
+        'JSON_NUMERIC_CHECK',
+        'JSON_PRESERVE_ZERO_FRACTION',
+        'JSON_PRETTY_PRINT',
+        'JSON_UNESCAPED_LINE_TERMINATORS',
+        'JSON_UNESCAPED_SLASHES',
+        'JSON_UNESCAPED_UNICODE',
+    ];
 
     public function getRuleDefinition(): RuleDefinition
     {
@@ -205,8 +225,7 @@ CODE_SAMPLE
             if (!$term instanceof ConstFetch) {
                 return false;
             }
-            $name = $term->name->toString();
-            if (!str_starts_with($name, 'JSON_') || $name === 'JSON_PARTIAL_OUTPUT_ON_ERROR') {
+            if (!in_array($term->name->toString(), self::SUPPORTED_ENCODE_FLAGS, true)) {
                 return false;
             }
         }

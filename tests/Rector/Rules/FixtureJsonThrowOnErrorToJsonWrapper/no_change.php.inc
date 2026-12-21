@@ -18,6 +18,8 @@ function leaveAlone(array $data, string $text, ?string $maybe, bool $assoc, int 
         json_encode($data, JSON_THROW_ON_ERROR | $flags),
         // A non-int term works in the bitwise OR but not in the wrapper's int parameter.
         json_encode($data, JSON_THROW_ON_ERROR | '128'),
+        // A user constant could alias JSON_PARTIAL_OUTPUT_ON_ERROR, whatever its name.
+        json_encode($data, JSON_THROW_ON_ERROR | JSON_CUSTOM),
         // The wrapper takes no extra decode flags.
         json_decode($text, true, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING),
         // The wrapper always decodes arrays at depth 512.
