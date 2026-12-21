@@ -26,7 +26,7 @@ enum BarcodeType
     public function canEncode(string $text): bool
     {
         return match ($this) {
-            self::Code128B => Preg::isMatch('/^[\x20-\x7F]*\z/', $text),
+            self::Code128B => Preg::isMatch('/^[\x20-\x7E]*\z/', $text),
         };
     }
 

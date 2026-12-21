@@ -132,6 +132,7 @@ final class SvgBarcodeRendererTest extends TestCase
             'empty' => ['', true],
             'accented letter' => ['café', false],
             'trailing newline' => ['482913' . PHP_EOL, false],
+            'delete control character' => ['48' . chr(127) . '13', false],
         ];
     }
 
