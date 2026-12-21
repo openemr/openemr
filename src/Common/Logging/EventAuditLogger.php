@@ -577,10 +577,12 @@ class EventAuditLogger implements AuditLoggerInterface
         /* Determine the query type (select, update, insert, delete). */
         $classified = self::sqlFromOuterVerb($statement);
         $querytype = "select";
-        $querytypes = ["select", "update", "insert", "delete", "replace"];
+        $knownVerb = false;
+        $querytypes = ["select", "update", "insert", "delete", "replace", "alter"];
         foreach ($querytypes as $qtype) {
             if (stripos($classified, $qtype) === 0) {
                 $querytype = $qtype;
+                $knownVerb = true;
                 break;
             }
         }
@@ -705,7 +707,8 @@ class EventAuditLogger implements AuditLoggerInterface
         $breakglass = $this->config->forceBreakglass
             && $this->breakglassChecker->isBreakglassUser($user);
         if (
-            $querytype === 'select'
+            $knownVerb
+            && $querytype === 'select'
             && $this->config->queryDetail === AuditQueryDetail::Request
             && !$breakglass
         ) {
@@ -724,7 +727,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $user,
                 $groupName,
             );
-            foreach (self::outerReadTables($truncated_sql) as $readTable) {
+            foreach (self::outerReadTables($scanSql, true) as $readTable) {
                 if ($readTable !== $matchedTable) {
                     $this->pendingSelects->addReadTable($readTable);
                 }
@@ -931,7 +934,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $afterWith = true;
                 continue;
             }
-            if (in_array($word, ['select', 'update', 'insert', 'delete', 'replace'], true)) {
+            if (in_array($word, ['select', 'update', 'insert', 'delete', 'replace', 'alter'], true)) {
                 return substr($sql, $start);
             }
         }
