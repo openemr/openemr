@@ -29,6 +29,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\MiscBillingOptions;
 use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
@@ -85,10 +86,13 @@ if (!$encounter) { // comes from globals.php
 // only one misc billing form per encounter so grab if exists
 $formid = $request->query->getInt('id');
 if (empty($formid)) {
-    $mboquery = sqlquery("SELECT `id` FROM `form_misc_billing_options` WHERE
-                          `encounter` = ?", [$encounter]);
-    if (!empty($mboquery['id'])) {
-        $formid = (int) $mboquery['id'];
+    $mboId = QueryUtils::fetchSingleValue(
+        "SELECT `id` FROM `form_misc_billing_options` WHERE `encounter` = ?",
+        "id",
+        [$encounter]
+    );
+    if (is_numeric($mboId)) {
+        $formid = (int) $mboId;
     }
 }
 $fetched = $formid ? formFetch("form_misc_billing_options", $formid) : [];
