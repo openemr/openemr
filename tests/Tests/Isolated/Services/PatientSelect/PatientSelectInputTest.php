@@ -16,8 +16,8 @@ namespace OpenEMR\Tests\Isolated\Services\PatientSelect;
 
 use OpenEMR\Services\PatientSelect\PatientSelectInput;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 final class PatientSelectInputTest extends TestCase
 {
@@ -112,7 +112,15 @@ final class PatientSelectInputTest extends TestCase
 
     public function testNonIntegerOffsetIsABadRequest(): void
     {
-        $this->expectException(BadRequestException::class);
+        $this->expectException(BadRequestHttpException::class);
         PatientSelectInput::fromRequest(new Request(query: ['fstart' => 'abc']));
+    }
+
+    public function testArrayPopupFieldIsABadRequest(): void
+    {
+        $input = PatientSelectInput::fromRequest(new Request(query: ['popup' => '1', 'fname' => ['x']]));
+
+        $this->expectException(BadRequestHttpException::class);
+        $input->field('fname');
     }
 }

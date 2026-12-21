@@ -16,8 +16,8 @@ namespace OpenEMR\Tests\Isolated\Documents;
 
 use OpenEMR\Documents\DocumentSelectInput;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 final class DocumentSelectInputTest extends TestCase
 {
@@ -59,7 +59,13 @@ final class DocumentSelectInputTest extends TestCase
 
     public function testNonIntegerPidIsABadRequest(): void
     {
-        $this->expectException(BadRequestException::class);
+        $this->expectException(BadRequestHttpException::class);
         DocumentSelectInput::fromRequest(new Request(query: ['pid' => 'abc']));
+    }
+
+    public function testArraySearchTermIsABadRequest(): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+        DocumentSelectInput::fromRequest(new Request(query: ['searchparm' => ['x']]));
     }
 }

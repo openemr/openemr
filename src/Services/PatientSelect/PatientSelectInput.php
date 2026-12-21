@@ -19,8 +19,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\PatientSelect;
 
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 final readonly class PatientSelectInput
 {
@@ -46,9 +48,19 @@ final readonly class PatientSelectInput
     }
 
     /**
-     * @throws \Symfony\Component\HttpFoundation\Exception\BadRequestException when an integer field is not an integer
+     * @throws BadRequestHttpException when an integer field is not an integer or a field is not a string
      */
     public static function fromRequest(Request $request): self
+    {
+        try {
+            return self::parse($request);
+        } catch (BadRequestException $e) {
+            // Answer malformed input with a 400; the global handler turns anything else into a 500.
+            throw new BadRequestHttpException($e->getMessage(), $e);
+        }
+    }
+
+    private static function parse(Request $request): self
     {
         $input = $request->getRealMethod() === 'POST' ? $request->request : $request->query;
         return new self(
@@ -69,10 +81,19 @@ final readonly class PatientSelectInput
         );
     }
 
-    /** The trimmed value of a demographics layout field used as popup search criteria. */
+    /**
+     * The trimmed value of a demographics layout field used as popup search criteria.
+     *
+     * @throws BadRequestHttpException when the field is not a string
+     */
     public function field(string $fieldId): string
     {
-        return trim($this->input->getString($fieldId));
+        try {
+            $value = $this->input->getString($fieldId);
+        } catch (BadRequestException $e) {
+            throw new BadRequestHttpException($e->getMessage(), $e);
+        }
+        return trim($value);
     }
 
     /**

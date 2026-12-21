@@ -19,7 +19,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Documents;
 
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 final readonly class DocumentSelectInput
 {
@@ -35,9 +37,19 @@ final readonly class DocumentSelectInput
     }
 
     /**
-     * @throws \Symfony\Component\HttpFoundation\Exception\BadRequestException when `pid` is not an integer
+     * @throws BadRequestHttpException when `pid` is not an integer or a field is not a string
      */
     public static function fromRequest(Request $request): self
+    {
+        try {
+            return self::parse($request);
+        } catch (BadRequestException $e) {
+            // Answer malformed input with a 400; the global handler turns anything else into a 500.
+            throw new BadRequestHttpException($e->getMessage(), $e);
+        }
+    }
+
+    private static function parse(Request $request): self
     {
         $input = $request->getRealMethod() === 'POST' ? $request->request : $request->query;
         return new self(
