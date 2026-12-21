@@ -429,7 +429,7 @@ final class PatientAllergyConditionApiTest extends TestCase
      * DELETE /api/patient/:puuid/allergy/:auuid — hard-deletes the row from
      * `lists` (AllergyIntoleranceService::delete runs a `DELETE FROM lists
      * WHERE pid = ? AND uuid = ? AND type = 'allergy'`). After the delete,
-     * the single-GET returns an empty-data response (handleProcessingResult
+     * the single-GET returns an empty-data response (createProcessingResultResponse
      * flattens zero records to `data: []`), locking that shape too.
      */
     public function testDeleteAllergyRemovesRecord(): void
@@ -688,7 +688,7 @@ final class PatientAllergyConditionApiTest extends TestCase
     /**
      * GET /api/allergy/:auuid — unknown UUID returns 404 with empty data.
      * AllergyIntoleranceRestController::getOne calls
-     * handleProcessingResult(..., 404) when zero rows match.
+     * createProcessingResultResponse(..., 404) when zero rows match.
      */
     public function testGetAllergyTopLevelSingleNotFound(): void
     {
