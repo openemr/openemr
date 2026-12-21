@@ -9,15 +9,17 @@
    @author    David Eschelbacher <psoas@tampabay.rr.com>
    @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
-{# Shown whenever the appointment has an update time; a row saved by no user (a holiday import) has no name. #}
-{% if time|trim is not empty %}
+{# Shown when the appointment has an update time or a name: a holiday import has a time but no
+   name, a group attendance row a name but no time. The labels are ones the catalog translates. #}
+{% set name = informant|trim %}
+{% set when = time|trim %}
+{% if name is not empty or when is not empty %}
 <label><p class='text'>
-{%- if informant|trim is empty -%}
-{{ 'Last update on'|xlt }} {{ time|text }}
-{%- elseif owned -%}
-{{ 'Last update on'|xlt }} {{ time|text }}; {{ 'Owner'|xlt }}: {{ informant|text }}
+{%- if name is empty or owned -%}
+{%- if when is not empty %}{{ 'Last Update'|xlt }} {{ 'on'|xlt }} {{ when|text }}{% endif -%}
+{%- if name is not empty %}{% if when is not empty %}; {% endif %}{{ 'Owner'|xlt }}: {{ name|text }}{% endif -%}
 {%- else -%}
-{{ 'Last update by'|xlt }} {{ informant|text }} {{ 'on'|xlt }} {{ time|text }}
+{{ 'Last update by'|xlt }} {{ name|text }}{% if when is not empty %} {{ 'on'|xlt }} {{ when|text }}{% endif %}
 {%- endif -%}
 </p></label>
 {% endif %}
