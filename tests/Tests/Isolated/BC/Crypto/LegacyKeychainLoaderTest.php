@@ -49,7 +49,7 @@ final class LegacyKeychainLoaderTest extends TestCase
         $filesystem = new Filesystem();
         foreach (['sevena', 'sevenb'] as $name) {
             $path = "{$this->storageDir}/{$name}";
-            $filesystem->dumpFile($path, chunk_split($filesystem->readFile($path), 16, "\r\n"));
+            $filesystem->dumpFile($path, chunk_split($filesystem->readFile($path), 16, chr(13) . chr(10)));
         }
 
         $second = LegacyKeychainLoader::loadWithEngines($filesystemStorage, $databaseStorage, $this->storageDir);

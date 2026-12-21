@@ -188,7 +188,7 @@ final class LegacyKeychainLoader
 
         // A key file edited by hand can pick up line breaks, which base64_decode()
         // skipped in strict mode and Base64::decode() rejects.
-        $data = str_replace(["\t", "\n", "\r", " "], "", $data);
+        $data = str_replace([chr(9), chr(10), chr(13), ' '], '', $data);
         try {
             return Message::parse($data);
         } catch (Throwable) {

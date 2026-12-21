@@ -102,7 +102,7 @@ final class UploadErrorsTest extends TestCase
     {
         $e = $this->errors();
         $e->decryptionFailed('secret.pdf');
-        $this->assertSame("Unable to decrypt the file with the given passphrase, so did not upload secret.pdf.\n", $e->text());
+        $this->assertSame('Unable to decrypt the file with the given passphrase, so did not upload secret.pdf.' . chr(10), $e->text());
     }
 
     public function testTheTranslationFunctionIsUsed(): void

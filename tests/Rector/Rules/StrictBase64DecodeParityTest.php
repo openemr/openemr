@@ -75,7 +75,7 @@ final class StrictBase64DecodeParityTest extends TestCase
             'three bytes' => ['YWJj', 'abc'],
             'unpadded, one byte' => ['YQ', 'a'],
             'unpadded, two bytes' => ['YWI', 'ab'],
-            'plus and slash' => ['ab+/', "\x69\xbf\xbf"],
+            'plus and slash' => ['ab+/', 'i' . chr(0xBF) . chr(0xBF)],
         ];
     }
 
@@ -95,8 +95,8 @@ final class StrictBase64DecodeParityTest extends TestCase
             'only padding' => ['===='],
             'url-safe alphabet' => ['ab-_'],
             'punctuation' => ['YW!j'],
-            'NUL byte' => ["YW\0Jj"],
-            'non-ASCII byte' => ["YW\xC3\xA9Jj"],
+            'NUL byte' => ['YW' . chr(0) . 'Jj'],
+            'non-ASCII byte' => ['YW' . chr(0xC3) . chr(0xA9) . 'Jj'],
             'data URI prefix' => ['data:image/png;base64,iVBORw0KGgo='],
         ];
     }
@@ -112,9 +112,9 @@ final class StrictBase64DecodeParityTest extends TestCase
             'space inside' => ['YW Jj', 'abc'],
             'leading space' => [' YWJj', 'abc'],
             'trailing space' => ['YWJj ', 'abc'],
-            'trailing newline' => ["YWJj\n", 'abc'],
-            'CRLF line break' => ["YWJj\r\nZGVm", 'abcdef'],
-            'tab' => ["YW\tJj", 'abc'],
+            'trailing newline' => ['YWJj' . chr(10), 'abc'],
+            'CRLF line break' => ['YWJj' . chr(13) . chr(10) . 'ZGVm', 'abcdef'],
+            'tab' => ['YW' . chr(9) . 'Jj', 'abc'],
             'non-zero trailing bits, padded' => ['YR==', 'a'],
             'non-zero trailing bits, unpadded' => ['YR', 'a'],
         ];

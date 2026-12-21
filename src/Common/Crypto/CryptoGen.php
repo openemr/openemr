@@ -456,7 +456,7 @@ class CryptoGen implements CryptoInterface
         // skipped in strict mode and Base64::decode() rejects.
         $key = $keyVersion->usesLegacyStorage()
             ? \OpenEMR\Common\Utils\LenientBase64::decode(rtrim($fileContents))
-            : $this->decryptStandard(str_replace(["\t", "\n", "\r", " "], "", $fileContents), keySource: KeySource::Database); // @phpstan-ignore method.deprecated (permitted for internal use)
+            : $this->decryptStandard(str_replace([chr(9), chr(10), chr(13), ' '], '', $fileContents), keySource: KeySource::Database); // @phpstan-ignore method.deprecated (permitted for internal use)
         if (!empty($key)) {
             return $key;
         }

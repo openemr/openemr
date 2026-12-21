@@ -91,7 +91,7 @@ final class CryptoGenMalformedBase64Test extends TestCase
         };
         $driveKey = str_repeat('k', 32);
         $encrypted = $cryptoGen->encryptForFilesystem($driveKey);
-        $cryptoGen->driveKeyFile = substr($encrypted, 0, 3) . chunk_split(substr($encrypted, 3), 16, "\r\n");
+        $cryptoGen->driveKeyFile = substr($encrypted, 0, 3) . chunk_split(substr($encrypted, 3), 16, chr(13) . chr(10));
 
         self::assertSame($driveKey, $cryptoGen->driveKey());
     }
