@@ -776,20 +776,32 @@ class EventAuditLogger implements AuditLoggerInterface
             } else {
                 $header = $fromAt === null ? $sql : substr($sql, 0, $fromAt);
             }
+            $aliasSql = '';
+            if ($fromAt !== null) {
+                $aliasFrom = ($usingAt !== null && $usingAt > $fromAt) ? $usingAt + 5 : $fromAt + 4;
+                $aliasSql = substr($sql, $aliasFrom);
+                $whereAt = self::keywordIndex($aliasSql, 'where');
+                if ($whereAt !== null) {
+                    $aliasSql = substr($aliasSql, 0, $whereAt);
+                }
+            }
+            // The name before FROM may be an alias of a joined form.
+            $aliases = $aliasSql === '' ? [] : self::updateAliases('UPDATE ' . $aliasSql);
             $security = '';
             foreach (self::wordsAtDepthZero($header) as $word) {
                 if ($word === 'delete' || $word === 'from' || $word === 'using' || $word === ',' || $word === '.') {
                     continue;
                 }
-                $category = self::LOG_TABLES[$word] ?? null;
+                $table = $aliases[$word] ?? $word;
+                $category = self::LOG_TABLES[$table] ?? null;
                 if ($category === EventCategory::SecurityAdministration) {
                     if ($security === '') {
-                        $security = $word;
+                        $security = $table;
                     }
                     continue;
                 }
-                if ($category !== null || str_starts_with($word, 'form_')) {
-                    return $word;
+                if ($category !== null || str_starts_with($table, 'form_')) {
+                    return $table;
                 }
             }
             if ($security !== '') {
