@@ -239,6 +239,14 @@ final class CryptoTest extends TestCase
         self::assertTrue($this->crypto->cryptCheckStandard($ciphertext));
     }
 
+    public function testMalformedPayloadIsRecognizedAndFailsDecryption(): void
+    {
+        $malformed = '007' . 'not base64!';
+
+        self::assertTrue($this->crypto->cryptCheckStandard($malformed));
+        self::assertFalse($this->crypto->decryptStandard($malformed));
+    }
+
     public function testCryptCheckStandardReturnsTrueForFreshlyEncryptedData(): void
     {
         $encrypted = $this->crypto->encryptStandard('test data');
