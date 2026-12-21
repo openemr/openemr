@@ -25,9 +25,11 @@ final class LenientBase64
      * Never fails. Drops every byte outside the base64 alphabet (whitespace
      * included), ignores misplaced padding, and drops a trailing partial
      * quantum, so malformed input decodes to wrong bytes rather than an error.
+     * Null decodes to an empty string, as base64_decode(null) did, because
+     * untyped legacy callers can pass a missing field.
      */
-    public static function decode(string $encoded): string
+    public static function decode(?string $encoded): string
     {
-        return base64_decode($encoded);
+        return $encoded === null ? '' : base64_decode($encoded);
     }
 }

@@ -26,6 +26,11 @@ final class LenientBase64Test extends TestCase
         self::assertSame($expected, LenientBase64::decode($encoded));
     }
 
+    public function testNullDecodesToEmptyString(): void
+    {
+        self::assertSame('', LenientBase64::decode(null));
+    }
+
     /**
      * @return array<string, array{string, string}>
      *
