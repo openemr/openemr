@@ -166,10 +166,15 @@ function InsertEventFull()
     // Set after the posted keys, so none of them can stand in for it; a Duplicate without the field keeps its source's.
     $followupForm = FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'));
     // A duplicate is inserted shared as its source, for the same people, so it keeps the
-    // source's follow-up; a new appointment (no source) is public and the user's.
+    // source's follow-up, both from one read of it; a new appointment (no source) is public and the user's.
     $source = CurrentRequest::get()->query->getInt('eid');
-    $copy = AppointmentSharing::copyOf($source) ?? ['sharing' => AppointmentSharing::PUBLIC, 'informant' => null];
-    $followup = FollowupInterval::kept($followupForm, $source, true);
+    $sourceRow = $source > 0 ? FollowupInterval::stored($source) : null;
+    if ($source > 0 && $sourceRow === null) {
+        (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The appointment to duplicate no longer exists.')])))->send();
+        exit();
+    }
+    $copy = $sourceRow === null ? ['sharing' => AppointmentSharing::PUBLIC, 'informant' => null] : AppointmentSharing::copyFrom($sourceRow);
+    $followup = FollowupInterval::keptFrom($followupForm, $sourceRow, true);
     // =======================================
     // multi providers case
     // =======================================
@@ -310,11 +315,6 @@ function setEventDate($start_date, $recurrence)
 // (the facility fix-up below included), not cut.
 // While Show Appointment Follow-up is off the form has no follow-up, so saves keep the stored one.
 $followupForm = FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'));
-// A duplicate of an appointment deleted since the dialog opened would have no one's sharing to take.
-if (CurrentRequest::get()->request->getString('form_action') === 'duplicate' && AppointmentSharing::copyOf(CurrentRequest::get()->query->getInt('eid')) === null) {
-    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The appointment to duplicate no longer exists.')])))->send();
-    exit();
-}
 if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong($followupForm)) {
     (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
     exit();

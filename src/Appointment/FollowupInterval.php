@@ -93,15 +93,24 @@ final class FollowupInterval
      */
     public static function kept(ParameterBag $post, int $eventId, bool $keepsSharing = false): ?string
     {
+        return self::keptFrom($post, self::stored($eventId), $keepsSharing);
+    }
+
+    /**
+     * As kept(), from the stored appointment as already read (see stored()), so a caller that
+     * also takes its sharing (a duplicate) takes both from one read of it.
+     *
+     * @param ParameterBag  $post         the editor's posted form
+     * @param ?array<mixed> $row          the stored appointment, null when there is none
+     * @param bool          $keepsSharing the new row is shared as the stored appointment is
+     */
+    public static function keptFrom(ParameterBag $post, ?array $row, bool $keepsSharing = false): ?string
+    {
         $posted = self::posted($post);
         if ($posted !== null) {
             return $posted;
         }
-        $row = QueryUtils::querySingleRow(
-            'SELECT pc_pid, pc_sharing, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
-            [$eventId]
-        );
-        if (!is_array($row) || !is_string($row['pc_followup_interval'] ?? null)) {
+        if ($row === null || !is_string($row['pc_followup_interval'] ?? null)) {
             return null;
         }
         if (!$keepsSharing && !AppointmentSharing::isShared($row['pc_sharing'] ?? null)) {
@@ -110,6 +119,21 @@ final class FollowupInterval
         // No patient is stored as '', NULL or 0, and posted as '' or 0.
         $storedPid = is_numeric($row['pc_pid'] ?? null) ? (int) $row['pc_pid'] : 0;
         return $storedPid === self::postedPatientId($post) ? $row['pc_followup_interval'] : '';
+    }
+
+    /**
+     * The stored appointment's patient, sharing, author and follow-up, which kept() and a
+     * duplicate's sharing (AppointmentSharing::copyFrom()) read; null when it is gone.
+     *
+     * @return ?array<mixed>
+     */
+    public static function stored(int $eventId): ?array
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT pc_pid, pc_sharing, pc_informant, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
+            [$eventId]
+        );
+        return is_array($row) ? $row : null;
     }
 
     /**

@@ -154,7 +154,9 @@ class FollowupIntervalInsertTest extends TestCase
             $source = self::insert([]);
             QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = '7' WHERE pc_eid = ?", [$sharing, $source]);
 
-            $copy = AppointmentSharing::copyOf($source);
+            $read = FollowupInterval::stored($source);
+            $this->assertNotNull($read);
+            $copy = AppointmentSharing::copyFrom($read);
             $this->assertSame(['sharing' => $sharing, 'informant' => $author], $copy, "sharing $sharing");
 
             // Inserted so from the start: never public, nor the copier's, in between.
@@ -167,7 +169,7 @@ class FollowupIntervalInsertTest extends TestCase
         }
 
         // Its source deleted since the dialog opened: none to copy, so the dialog refuses it.
-        $this->assertNull(AppointmentSharing::copyOf(PHP_INT_MAX));
+        $this->assertNull(FollowupInterval::stored(PHP_INT_MAX));
     }
 
     public function testTheFieldOffersTheActiveFollowUpsInOrder(): void

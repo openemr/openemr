@@ -18,8 +18,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment;
 
-use OpenEMR\Common\Database\QueryUtils;
-
 final class AppointmentSharing
 {
     /** What a new appointment is unless it replaces part of one: public. */
@@ -48,21 +46,15 @@ final class AppointmentSharing
      * Who may see a copy of a stored appointment (Create Duplicate): its source's sharing, and
      * when that is private or busy-only, its source's author too, so the copy is inserted for
      * the same people rather than for whoever made it (informant null: the user making it).
-     * Null when the source is gone.
      *
-     * @return ?array{sharing: int, informant: ?string}
+     * @param array<mixed> $source the source as read (pc_sharing, pc_informant), as
+     *                             FollowupInterval::stored() reads it
+     * @return array{sharing: int, informant: ?string}
      */
-    public static function copyOf(int $sourceId): ?array
+    public static function copyFrom(array $source): array
     {
-        $row = QueryUtils::querySingleRow(
-            'SELECT pc_sharing, pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?',
-            [$sourceId]
-        );
-        if (!is_array($row)) {
-            return null;
-        }
-        $sharing = self::of($row['pc_sharing'] ?? null);
-        $informant = $row['pc_informant'] ?? null;
+        $sharing = self::of($source['pc_sharing'] ?? null);
+        $informant = $source['pc_informant'] ?? null;
         return [
             'sharing' => $sharing,
             'informant' => self::isShared($sharing) || !is_string($informant) ? null : $informant,
