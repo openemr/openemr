@@ -425,16 +425,16 @@
         },
         {
             "name": "claimrevolution/oe-module-claimrev-connect",
-            "version": "v2.2.1",
+            "version": "v2.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/claimrevolution/oe-module-claimrev-connect.git",
-                "reference": "718549952fb6b970cbfcfdc7f30723dc19991b1f"
+                "reference": "72de4b5dea2b0f4178768507eeed0ccc4681f488"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/claimrevolution/oe-module-claimrev-connect/zipball/718549952fb6b970cbfcfdc7f30723dc19991b1f",
-                "reference": "718549952fb6b970cbfcfdc7f30723dc19991b1f",
+                "url": "https://api.github.com/repos/claimrevolution/oe-module-claimrev-connect/zipball/72de4b5dea2b0f4178768507eeed0ccc4681f488",
+                "reference": "72de4b5dea2b0f4178768507eeed0ccc4681f488",
                 "shasum": ""
             },
             "require": {
@@ -474,9 +474,9 @@
             ],
             "support": {
                 "issues": "https://github.com/claimrevolution/oe-module-claimrev-connect/issues",
-                "source": "https://github.com/claimrevolution/oe-module-claimrev-connect/tree/v2.2.1"
+                "source": "https://github.com/claimrevolution/oe-module-claimrev-connect/tree/v2.3.0"
             },
-            "time": "2026-10-20T21:32:59+00:00"
+            "time": "2026-12-14T20:28:51+00:00"
         },
         {
             "name": "claimrevolution/oe-module-dorn",
@@ -2959,16 +2959,16 @@
         },
         {
             "name": "knplabs/knp-snappy",
-            "version": "v1.7.4",
+            "version": "v1.7.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KnpLabs/snappy.git",
-                "reference": "0a043eb02a6e127b5b3856b1f97581205e1ee03e"
+                "reference": "ff51742b24addf7ae44f53e46719120efca04cc9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KnpLabs/snappy/zipball/0a043eb02a6e127b5b3856b1f97581205e1ee03e",
-                "reference": "0a043eb02a6e127b5b3856b1f97581205e1ee03e",
+                "url": "https://api.github.com/repos/KnpLabs/snappy/zipball/ff51742b24addf7ae44f53e46719120efca04cc9",
+                "reference": "ff51742b24addf7ae44f53e46719120efca04cc9",
                 "shasum": ""
             },
             "require": {
@@ -3020,9 +3020,9 @@
             ],
             "support": {
                 "issues": "https://github.com/KnpLabs/snappy/issues",
-                "source": "https://github.com/KnpLabs/snappy/tree/v1.7.4"
+                "source": "https://github.com/KnpLabs/snappy/tree/v1.7.5"
             },
-            "time": "2026-11-30T13:47:30+00:00"
+            "time": "2026-12-13T02:37:31+00:00"
         },
         {
             "name": "laminas/laminas-code",
@@ -5764,16 +5764,16 @@
         },
         {
             "name": "moneyphp/money",
-            "version": "v4.10.0",
+            "version": "v4.10.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/moneyphp/money.git",
-                "reference": "8b7d0557d5583999f656cce22f0a177d3d040039"
+                "reference": "bb4fb84b5c1183e9c9a1c801d8d90ba7104e7e7a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/moneyphp/money/zipball/8b7d0557d5583999f656cce22f0a177d3d040039",
-                "reference": "8b7d0557d5583999f656cce22f0a177d3d040039",
+                "url": "https://api.github.com/repos/moneyphp/money/zipball/bb4fb84b5c1183e9c9a1c801d8d90ba7104e7e7a",
+                "reference": "bb4fb84b5c1183e9c9a1c801d8d90ba7104e7e7a",
                 "shasum": ""
             },
             "require": {
@@ -5847,9 +5847,9 @@
             ],
             "support": {
                 "issues": "https://github.com/moneyphp/money/issues",
-                "source": "https://github.com/moneyphp/money/tree/v4.10.0"
+                "source": "https://github.com/moneyphp/money/tree/v4.10.1"
             },
-            "time": "2026-11-23T19:18:31+00:00"
+            "time": "2026-12-16T21:02:13+00:00"
         },
         {
             "name": "monolog/monolog",
@@ -7537,16 +7537,16 @@
         },
         {
             "name": "phpoffice/phpspreadsheet",
-            "version": "5.12.0",
+            "version": "5.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPOffice/PhpSpreadsheet.git",
-                "reference": "f03bcf6cbcae3a719b9b56c32077379b5cde2190"
+                "reference": "5b1987f100a008392e774da82413fb08c9ff13dd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPOffice/PhpSpreadsheet/zipball/f03bcf6cbcae3a719b9b56c32077379b5cde2190",
-                "reference": "f03bcf6cbcae3a719b9b56c32077379b5cde2190",
+                "url": "https://api.github.com/repos/PHPOffice/PhpSpreadsheet/zipball/5b1987f100a008392e774da82413fb08c9ff13dd",
+                "reference": "5b1987f100a008392e774da82413fb08c9ff13dd",
                 "shasum": ""
             },
             "require": {
@@ -7581,13 +7581,14 @@
                 "friendsofphp/php-cs-fixer": "^3.2",
                 "mitoteam/jpgraph": "^10.5",
                 "mpdf/mpdf": "^8.1.1",
+                "phpbench/phpbench": "^1.7",
                 "phpcompatibility/php-compatibility": "^9.3",
                 "phpstan/phpstan": "^1.1 || ^2.0",
                 "phpstan/phpstan-deprecation-rules": "^1.0 || ^2.0",
                 "phpstan/phpstan-phpunit": "^1.0 || ^2.0",
                 "phpunit/phpunit": "^10.5 || ^11.0",
                 "squizlabs/php_codesniffer": "^3.7",
-                "tecnickcom/tcpdf": ">=6.8.0 <7.0.0"
+                "tecnickcom/tcpdf": "^6.8 || ^7.0"
             },
             "suggest": {
                 "dompdf/dompdf": "Option for rendering PDF with PDF Writer",
@@ -7644,9 +7645,9 @@
             ],
             "support": {
                 "issues": "https://github.com/PHPOffice/PhpSpreadsheet/issues",
-                "source": "https://github.com/PHPOffice/PhpSpreadsheet/tree/5.12.0"
+                "source": "https://github.com/PHPOffice/PhpSpreadsheet/tree/5.13.0"
             },
-            "time": "2026-11-22T06:48:07+00:00"
+            "time": "2026-12-14T06:20:14+00:00"
         },
         {
             "name": "phpoffice/wmf",
