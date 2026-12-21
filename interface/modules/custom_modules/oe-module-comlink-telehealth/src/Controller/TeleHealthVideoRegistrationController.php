@@ -34,6 +34,7 @@ class TeleHealthVideoRegistrationController
 {
     /**
      * Repository for saving / retrieving telehealth user settings.
+     *
      * @var TeleHealthUserRepository
      */
     private $userRepository;
@@ -225,6 +226,7 @@ class TeleHealthVideoRegistrationController
     /**
      * Returns if a registration should be created for the given provider id.  This does not answer whether a registration
      * exists, but whether the user passes the criteria for creating a registration record regardless of whether it exists or not.
+     *
      * @return bool
      */
     public function shouldCreateRegistrationForProvider($providerId)
@@ -234,6 +236,7 @@ class TeleHealthVideoRegistrationController
 
     /**
      * Provisions a new user with the Comlink video api system
+     *
      * @return false|int returns false if the user fails to add, otherwise returns the integer id of the provisioned user
      */
     public function addNewUser(UserVideoRegistrationRequest $request)
@@ -243,6 +246,7 @@ class TeleHealthVideoRegistrationController
 
     /**
      * Updates an existing provisioned user with the Comlink video api system.  Everything but username can be changed
+     *
      * @return false|int returns false if the user fails to update, otherwise returns the integer id of the updated user
      */
     public function updateUser(UserVideoRegistrationRequest $request)

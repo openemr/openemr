@@ -32,6 +32,7 @@ class FhirMedicationRequestRestController
 
     /**
      * Queries for a single FHIR medication resource by FHIR id
+     *
      * @param $fhirId The FHIR medication resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -122,6 +123,7 @@ class FhirMedicationRequestRestController
      * Queries for FHIR medication resources using various search parameters.
      * Search parameters include:
      * - patient (puuid)
+     *
      * @param array<string, mixed> $searchParams
      * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
@@ -222,6 +224,7 @@ class FhirMedicationRequestRestController
         $bundleSearchResult = $this->fhirService->createBundle('Medication', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR MedicationRequest resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -229,7 +232,6 @@ class FhirMedicationRequestRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/MedicationRequest',
         description: 'Creates a new MedicationRequest resource. Note: FHIR R4 allows medication via either `medicationCodeableConcept` (inline coding) or `medicationReference` (link to a Medication resource). OpenEMR only handles the `medicationCodeableConcept` path; a `medicationReference` is rejected rather than dropped. Use medicationCodeableConcept with an RxNorm coding for round-trip compatibility.',

@@ -38,6 +38,14 @@ final class ForbiddenInstantiationsRuleTest extends RuleTestCase
         $this->analyse([__DIR__ . '/../Common/Twig/TwigContainerIsolatedTest.php'], []);
     }
 
+    /**
+     * Direct construction must remain permitted in the SystemLogger test, since the container hands tests a NullLogger.
+     */
+    public function testAllowsSystemLoggerTest(): void
+    {
+        $this->analyse([__DIR__ . '/../Common/Logging/SystemLoggerTest.php'], []);
+    }
+
     public function testFlagsPhpMailerAndLeavesOtherInstantiationsAlone(): void
     {
         $this->analyse(

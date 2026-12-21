@@ -2,6 +2,7 @@
 
 /**
  * HttpRestRequest represents the current OpenEMR api request
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -29,12 +30,14 @@ class HttpRestRequest extends Request implements Stringable
 {
     /**
      * The Resource that is being requested in this http rest call.
+     *
      * @var string|null
      */
     private ?string $resource = null;
 
     /**
      * The FHIR operation that this request represents.  FHIR operations are prefixed with a $ ie $export
+     *
      * @var string|null
      */
     private ?string $operation = null;
@@ -46,6 +49,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * The binary string of the request user uuid
+     *
      * @var string|null
      */
     private ?string $requestUserUUID = null;
@@ -106,6 +110,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * The kind of REST api request this object represents
+     *
      * @var string|null
      */
     private ?string $apiType = null;
@@ -166,6 +171,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Returns the raw request body if this is a POST or PUT request
+     *
      * @return false|null|string|resource
      */
     public function getRequestBody(): mixed
@@ -213,6 +219,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Return an array of HTTP request headers
+     *
      * @return array|string[][]
      */
     public function getHeaders(): array
@@ -222,6 +229,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Retrieve the value of the passed in request's HTTP header.  Returns an empty array if the header is not found
+     *
      * @param $headerName string the name of the header value to retrieve.
      * @return string[]
      */
@@ -232,6 +240,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Checks if the current HTTP request has the passed in header
+     *
      * @param string $headerName The name of the header to check
      * @return bool true if the header exists, false otherwise.
      */
@@ -262,6 +271,7 @@ class HttpRestRequest extends Request implements Stringable
     /**
      * Sets the operation name for this request if this request represents a FHIR operation.
      * Operations are prefixed with a $
+     *
      * @param string|null $operation The operation name
      */
     public function setOperation(?string $operation): void
@@ -299,6 +309,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Returns an array of ScopeEntity objects that represent the access token scopes for this request.
+     *
      * @return ScopeEntity[]
      */
     public function getAccessTokenScopeEntityList(): array
@@ -496,6 +507,7 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Returns the scope context (patient,user,system) that is used for the given resource as parsed from the request scopes
+     *
      * @param $resource string|null The resource to check (IE Patient, AllergyIntolerance, etc).
      * @return string|null The context or null if the resource does not exist in the scopes.
      */
@@ -775,11 +787,6 @@ class HttpRestRequest extends Request implements Stringable
     }
 
     /**
-     * Returns the required endpoint scope necessary for the current request to be authorized.  This can be useful
-     * to do additional access checks based on the scope required for the request.
-     * @return ScopeEntity The required endpoint scope necessary for the current request to be authorized
-     */
-    /**
      * Whether the scope check recorded the scope this request needed. It is recorded for every
      * request authorized by an access token; requests the scope check skips (the in-EHR local
      * API, and routes marked skipAuthorization) have none.
@@ -789,6 +796,12 @@ class HttpRestRequest extends Request implements Stringable
         return isset($this->requiredEndpointScope);
     }
 
+    /**
+     * Returns the required endpoint scope necessary for the current request to be authorized.  This can be useful
+     * to do additional access checks based on the scope required for the request.
+     *
+     * @return ScopeEntity The required endpoint scope necessary for the current request to be authorized
+     */
     public function getRequestRequiredScope(): ScopeEntity {
         return $this->requiredEndpointScope;
     }

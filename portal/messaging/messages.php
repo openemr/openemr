@@ -19,6 +19,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Messaging\SendSmsEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -69,7 +70,7 @@ $isEmail = !empty($globalsBag->get('oe_enable_email') ?? 0);
 $showSMS = $isSMS && IS_DASHBOARD;
 $dashuser = [];
 if (IS_DASHBOARD) {
-    $dashuser = getUserIDInfo($session->get('authUserID'));
+    $dashuser = UserSettingsService::getUserIDInfo($session->get('authUserID'));
 }
 
 function getAuthPortalUsers(): array

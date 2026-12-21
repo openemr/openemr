@@ -14,7 +14,7 @@ namespace OpenEMR\Events\PatientDemographics;
 use Symfony\Contracts\EventDispatcher\Event;
 
 /**
- *  Event object for restricting access to users viewing patients' demographics screen
+ * Event object for restricting access to users viewing patients' demographics screen
  *
  * @package OpenEMR\Events
  * @subpackage PatientDemographics

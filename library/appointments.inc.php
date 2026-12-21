@@ -3,8 +3,8 @@
 /**
  * RM - allow multiple providers to have been chosen
  *
- *
  * Holds library functions (and hashes) used by the appointment reporting module
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
@@ -12,7 +12,7 @@
  * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2023 Ian Jardine <https://github.com/epsdky>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 require_once(__DIR__ . "/encounter_events.inc.php");
 require_once(__DIR__ . "/../interface/main/calendar/modules/PostCalendar/pnincludes/Date/Calc.php");

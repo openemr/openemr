@@ -30,17 +30,6 @@ function oeFormatShortDate($date = 'today', bool $showYear = true)
 
 
 /**
- * Returns the formatted time string according the global time format
- * 0 - Time format 24 hr
- * 1 - Time format 12 hr
- *@deprecated use DateFormatterUtils::oeFormatTime()
- */
-function oeFormatTime($time, $format = "global", bool $seconds = false): string
-{
-    return DateFormatterUtils::oeFormatTime($time, $format, $seconds);
-}
-
-/**
  * Returns the complete formatted datetime string according the global date and time format
  */
 function oeTimestampFormatDateTime($timestamp): string
@@ -68,6 +57,7 @@ function oeTimestampFormatDateTime($timestamp): string
 
 /**
  * Format short date from time.
+ *
  * @return string
  */
 function oeFormatSDFT($time)
@@ -77,6 +67,7 @@ function oeFormatSDFT($time)
 
 /**
  * Format the body of a patient note.
+ *
  * @param string $note
  * @return string
  */
@@ -106,6 +97,7 @@ function oeFormatClientID($id)
 }
 /**
  * note this function is implemented in the javascript side in the js/xl/formatting.js file
+ *
  * @param string $mode
  */
 function DateFormatRead($mode = 'legacy'): string

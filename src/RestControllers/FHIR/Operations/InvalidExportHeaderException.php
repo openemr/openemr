@@ -2,6 +2,7 @@
 
 /**
  * InvalidExportHeaderException.php  Class InvalidExportHeaderException Represents an invalid export header per Bulk FHIR Spect
+ *
  * @see https://hl7.org/fhir/uv/bulkdata/export/index.html#headers
  *
  * @package openemr

@@ -53,6 +53,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Events\Billing\ManualEraArchivedEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 require_once("../globals.php");
@@ -71,7 +72,7 @@ $eraEncounters = [];
 $eraname = '';
 $eracount = 0;
 $g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
-$posting_adj_disable = prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
+$posting_adj_disable = UserSettingsService::prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -499,24 +500,16 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                             $alertmsg .= "but not yet processed. ";
                                         }
                                     }
-                                    $reviewed = null;
-                                    $completeUpload = ($parseResult ?? null) === '' && $eracount > 0;
-                                    $digest = $completeUpload ? hash_file('sha256', $tmp_name) : false;
-                                    $archived = rename($tmp_name, $erafullname);
-                                    if ($edihname !== null) {
-                                        copy($erafullname, $edihname);
-                                    }
-                                    if ($archived && is_string($digest)) {
-                                        $reviewed = ManualEraUpload::openReviewedCopy($erafullname, $digest);
-                                        if ($reviewed !== null) {
-                                            $event = new ManualEraArchivedEvent($eraname, $digest, $eracount);
-                                            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($event, ManualEraArchivedEvent::EVENT_NAME);
-                                            $eraEncounters = $event->getInvoiceMatches() ?? $eraEncounters;
-                                        }
-                                    }
-                                    if ($completeUpload && $reviewed === null) {
+                                    $reviewed = ManualEraUpload::archiveParsed($tmp_name, $parseResult ?? null, $eracount, $erafullname, $edihname);
+                                    if ($reviewed !== null) {
+                                        $digest = $reviewed['digest'];
+                                        $event = new ManualEraArchivedEvent($eraname, $digest, $eracount);
+                                        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($event, ManualEraArchivedEvent::EVENT_NAME);
+                                        $eraEncounters = $event->getInvoiceMatches() ?? $eraEncounters;
+                                    } else {
                                         $alertmsg .= xl("Unable to verify the uploaded remittance.") . " ";
                                         $eraname = '';
+                                        $eraEncounters = [];
                                     }
                                 }
                             } // End 835 upload

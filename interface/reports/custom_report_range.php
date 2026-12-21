@@ -260,7 +260,7 @@ if (empty($form_patient)) {
 <div id="superbill_results">
 
 <?php
-if (!(empty($_POST['start']) || empty($_POST['end']))) {
+if (!empty($_POST['start']) && !empty($_POST['end'])) {
     $facility = $facilityService->getPrimaryBillingLocation();
     ?>
 <p>

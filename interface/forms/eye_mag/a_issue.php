@@ -35,6 +35,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\IssueQuickPick;
+use OpenEMR\Services\CodeTypesService;
 
 $form_folder = "eye_mag";
 require_once('../../globals.php');
@@ -447,11 +448,11 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             <?php
             if ((($irow['type'] ?? '') == 'PMH') || (($irow['type'] ?? '') == 'POH')) {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             } else {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             }
             ?>

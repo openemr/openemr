@@ -18,6 +18,7 @@ require_once(__DIR__ . "/../globals.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\Globals\UserSettingsService;
 use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -47,7 +48,7 @@ $isUserSettingKeyAllowed = static function (mixed $key) use ($allowList): bool {
 if ((isset($_POST['mode']) && ( $_POST['mode'] == 1 || $_POST['mode'] == 0 )) && ( str_ends_with((string) $_POST['target'], "_expand") )) {
     $expandTarget = $_POST['target'];
     if ($isUserSettingKeyAllowed($expandTarget)) {
-        setUserSetting($expandTarget, $_POST['mode']);
+        UserSettingsService::setUserSetting($expandTarget, $_POST['mode']);
     }
 }
 
@@ -55,7 +56,7 @@ if ((isset($_POST['mode']) && ( $_POST['mode'] == 1 || $_POST['mode'] == 0 )) &&
 if ((isset($_POST['lab'])) && (isset($_POST['val']))) {
     $labKey = $_POST['lab'];
     if ($isUserSettingKeyAllowed($labKey)) {
-        setUserSetting($labKey, $_POST['val']);
+        UserSettingsService::setUserSetting($labKey, $_POST['val']);
     }
 }
 
@@ -63,7 +64,7 @@ if ((isset($_POST['lab'])) && (isset($_POST['val']))) {
 if ((isset($_POST['target'])) && (isset($_POST['setting']))) {
     $genericTarget = $_POST['target'];
     if ($isUserSettingKeyAllowed($genericTarget)) {
-        setUserSetting($genericTarget, $_POST['setting']);
+        UserSettingsService::setUserSetting($genericTarget, $_POST['setting']);
     }
 }
 

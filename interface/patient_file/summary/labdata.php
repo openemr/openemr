@@ -3,7 +3,6 @@
 /**
  * How to present clinical parameter.
  *
- *
  * this script needs $pid to run...
  *
  * if you copy this file to another place,

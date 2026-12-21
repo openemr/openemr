@@ -50,6 +50,7 @@ class ConditionRestController
 
     /**
      * Fetches a single condition resource by id.
+     *
      * @param $uuid - The condition uuid identifier in string format.
      */
     #[OA\Get(

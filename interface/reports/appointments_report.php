@@ -47,6 +47,7 @@ use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Reports\Appointments\AppointmentsReportFormatter;
 use OpenEMR\Services\SpreadSheetService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\BC\ServiceContainer;
 
@@ -583,7 +584,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                 ?>
             </td>
 
-            <td class="detail"><?php echo text(oeFormatTime($appointment['pc_startTime'])) ?>
+            <td class="detail"><?php echo text(DateFormatterUtils::oeFormatTime($appointment['pc_startTime'])) ?>
             </td>
 
             <td class="detail">&nbsp;<?php echo text($appointment['fname'] . " " . $appointment['lname']) ?>

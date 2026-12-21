@@ -79,6 +79,7 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Checks if the patient in the given report date had access during the beginDate, endDate
+     *
      * @param AmcPatient $patient The patient we are checking for patient access
      * @param $beginDate The report start date (if none is provided this is the patient's DOB).
      * @param $endDate The report end date
@@ -123,6 +124,7 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the itemized data results as a hashmap of action_id => 0|1 where 0 is failed and 1 is passed
+     *
      * @return array
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData

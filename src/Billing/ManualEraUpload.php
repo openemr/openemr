@@ -12,6 +12,59 @@ namespace OpenEMR\Billing;
 final class ManualEraUpload
 {
     /**
+     * Keep partial parses out of both archives and the manual check selector.
+     * @return array{path:string, stream:resource, digest:string}|null
+     */
+    public static function archiveParsed(string $upload, ?string $parseResult, int $claimCount, string $original, ?string $history): ?array
+    {
+        if ($parseResult !== '' || $claimCount < 1) {
+            return null;
+        }
+        $digest = hash_file('sha256', $upload);
+        if (!is_string($digest) || is_link($original) || (file_exists($original)
+            && (!is_file($original) || hash_file('sha256', $original) !== $digest))) {
+            return null;
+        }
+        $copy = self::openReviewedCopy($upload, $digest);
+        if ($copy === null) {
+            return null;
+        }
+        if (($history !== null && !self::archiveReviewedCopy($copy['path'], $history, $digest))
+            || !self::archiveReviewedCopy($copy['path'], $original, $digest)) {
+            fclose($copy['stream']);
+            return null;
+        }
+        return $copy + ['digest' => $digest];
+    }
+
+    /** Publish complete verified bytes without replacing a different remittance. */
+    public static function archiveReviewedCopy(string $source, string $destination, string $digest): bool
+    {
+        if (is_link($destination)) {
+            return false;
+        }
+        if (is_file($destination)) {
+            return hash_file('sha256', $destination) === $digest;
+        }
+        $directory = dirname($destination);
+        $staging = tempnam($directory, '.era-');
+        if ($staging === false) {
+            return false;
+        }
+        try {
+            if (dirname($staging) !== realpath($directory) || !copy($source, $staging)
+                || hash_file('sha256', $staging) !== $digest) {
+                return false;
+            }
+            // link() cannot replace an existing name. A concurrent identical upload is safe.
+            return link($staging, $destination)
+                || (!is_link($destination) && is_file($destination) && hash_file('sha256', $destination) === $digest);
+        } finally {
+            unlink($staging);
+        }
+    }
+
+    /**
      * Keep a private copy open while the native parsers reopen its pathname.
      *
      * @return array{path: string, stream: resource}|null Keep the handle until parsing finishes.

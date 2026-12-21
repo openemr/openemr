@@ -20,11 +20,11 @@ use InsuranceCompany;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\ValidationUtils;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PatientService;
-use OpenEMR\Services\PhoneNumberService;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\UserTaxonomyService;
 
@@ -1604,7 +1604,8 @@ class Claim
             $ptphone = $this->patient_data['phone_cell'];
         }
 
-        return PhoneNumberService::toNationalDigits((string) $ptphone) ?? '';
+        $parsed = PhoneNumber::tryParse((string) $ptphone);
+        return $parsed?->isPossible() ? ($parsed->getNationalDigits() ?? '') : '';
     }
 
     public function patientDOB()
@@ -1662,11 +1663,6 @@ class Claim
     }
 
     /**
-     * Returns the procedure code, followed by ":modifier" if there is one.
-     *
-     * @return string
-     */
-    /**
      * The service line's billing.id, sent as the line item control number (REF*6R, loop 2400)
      * so that an 835 can name the line it pays.
      *
@@ -1684,6 +1680,11 @@ class Claim
         return '';
     }
 
+    /**
+     * Returns the procedure code, followed by ":modifier" if there is one.
+     *
+     * @return string
+     */
     public function cptKey($prockey): string
     {
         $tmp = $this->cptModifier($prockey);
@@ -2269,6 +2270,7 @@ class Claim
     /**
      * Returns an array of unique diagnoses.  Periods are stripped by default
      * Option to keep periods is to support HCFA 1500 02/12 version
+     *
      * @return string[]
      */
     public function diagArray($strip_periods = true): array
@@ -2328,6 +2330,7 @@ class Claim
 
     /**
      * Compute array of 1-relative diagArray indices for the given procedure.
+     *
      * @return int[]
      */
     public function diagIndexArray($prockey): array

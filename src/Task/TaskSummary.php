@@ -141,7 +141,7 @@ final readonly class TaskSummary
      */
     public function mayReassign(): bool
     {
-        return !($this->isReferralTask() && $this->focusIsReferral);
+        return !$this->isReferralTask() || !$this->focusIsReferral;
     }
 
     /**

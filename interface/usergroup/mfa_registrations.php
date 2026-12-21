@@ -21,6 +21,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 function writeRow($method, $name, $allowEdit = false): void
@@ -45,7 +46,7 @@ function writeRow($method, $name, $allowEdit = false): void
 }
 
 $userid = $session->get('authUserID');
-$user_name = getUserIDInfo($userid);
+$user_name = UserSettingsService::getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 $message = '';
 if (!empty($_POST['form_delete_method'])) {

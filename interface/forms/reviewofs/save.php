@@ -21,6 +21,7 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -39,7 +40,7 @@ EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'reviewofs');
 
 if ($_GET["mode"] == "new") {
     $newid = formSubmit("form_reviewofs", $_POST, $formId, $userauthorized);
-    addForm($encounter, "Review of Systems Checks", $newid, "reviewofs", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "Review of Systems Checks", $newid, "reviewofs", $pid, $userauthorized);
 } elseif ($_GET["mode"] == "update") {
     EncounterFormAccess::requirePositiveFormId($formId, 'reviewofs');
     sqlStatement(

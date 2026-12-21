@@ -17,6 +17,7 @@ require_once(__DIR__ . '/../interface/forms/fee_sheet/codes.php');
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 $celltypes = [
  '0' => 'Unused',
@@ -159,7 +160,7 @@ if ($_POST['bn_save_form'] || $_POST['bn_save_template']) {
                 ]
             );
             sqlStatement("UNLOCK TABLES");
-            addForm(
+            (new FormService())->addForm(
                 $thisenc,
                 $spreadsheet_title,
                 $formid,

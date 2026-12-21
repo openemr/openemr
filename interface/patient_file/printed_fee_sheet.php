@@ -27,6 +27,8 @@ require_once($srcdir . "/appointments.inc.php");
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 
 $facilityService = new FacilityService();
@@ -379,7 +381,7 @@ foreach ($pid_list as $pid) {
         // Get the patient's name and chart number.
         $patdata = getPatientData($pid);
         // Get the referring providers info
-        $referDoc = getUserIDInfo($patdata['ref_providerID']);
+        $referDoc = UserSettingsService::getUserIDInfo($patdata['ref_providerID']);
     }
 
 // This tracks our position in the $SBCODES array.
@@ -390,7 +392,7 @@ foreach ($pid_list as $pid) {
         $html .= '<table style="width: 100%"><tr>' .
             '<td>' . xlt('Patient') . ': <span style="font-weight: bold;">' . text($patdata['fname'] ?? '') . ' ' . text($patdata['mname'] ?? '') . ' ' . text($patdata['lname'] ?? '') . '</span></td>' .
             '<td>' . xlt('DOB') . ': <span style="font-weight: bold;">' . text(oeFormatShortDate($patdata['DOB'] ?? '')) . '</span></td>' .
-            '<td>' . xlt('Date of Service') . ': <span style="font-weight: bold;">' . text(oeFormatShortDate($appointment[0]['pc_eventDate'] ?? '')) . ' ' . text(oeFormatTime($appointment[0]['pc_startTime'] ?? '')) . '</span></td>' .
+            '<td>' . xlt('Date of Service') . ': <span style="font-weight: bold;">' . text(oeFormatShortDate($appointment[0]['pc_eventDate'] ?? '')) . ' ' . text(DateFormatterUtils::oeFormatTime($appointment[0]['pc_startTime'] ?? '')) . '</span></td>' .
             '<td>' . xlt('Ref Prov') . ': <span style="font-weight: bold;">' . text($referDoc['fname'] ?? '') . ' ' . text($referDoc['lname'] ?? '') . '</span></td>' .
             '</tr></table>';
         $html .= "

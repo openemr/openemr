@@ -7,6 +7,7 @@ use OpenEMR\RestControllers\FacilityRestController;
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ServerBag;
 
@@ -171,6 +172,7 @@ final class FacilityRestControllerTest extends TestCase
         $restRequest->server = $this->createMock(ServerBag::class);
         $restRequest->server->method('get')->with('REDIRECT_URL')->willReturn('http://localhost/');
         $restRequest->query = new InputBag();
+        $restRequest->attributes = new ParameterBag();
 
         $response = $this->facilityController->getAll($restRequest, ["facility_npi" => "0123456789"]);
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());

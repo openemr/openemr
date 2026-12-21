@@ -149,6 +149,7 @@ class ListService
 
     /**
      * Returns the list option record that was found
+     *
      * @param array $search
      * @return array Record
      */
@@ -163,6 +164,7 @@ class ListService
 
     /**
      * Retrieves a list option for a given list by the code value
+     *
      * @param string $code The exact code(s) to match.  This must match the string precisely and fuzzy matching is not currently supported.
      * @return array|null
      */
