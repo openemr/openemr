@@ -23,6 +23,7 @@ namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryPagination;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
@@ -218,10 +219,30 @@ class TaskService extends BaseService implements TaskStore
      * @template T
      * @param callable(): T $action
      * @return T
+     *
+     * When $action returns but the transaction can't be committed, this throws SqlQueryException, so
+     * callers handle it as they do any database refusal; what $action throws passes through as is.
+     * (Not a @throws tag: that would hide what $action throws from the callers' catches.)
      */
     public function atomically(callable $action): mixed
     {
-        return QueryUtils::inOuterTransaction($action);
+        $returned = false;
+        try {
+            return QueryUtils::inOuterTransaction(
+                /** @return T */
+                static function () use ($action, &$returned): mixed {
+                    $result = $action();
+                    $returned = true;
+                    return $result;
+                }
+            );
+        } catch (\RuntimeException $e) {
+            if (!$returned || $e instanceof SqlQueryException) {
+                throw $e;
+            }
+            // inOuterTransaction() signals a failed commit with a plain RuntimeException.
+            throw new SqlQueryException('COMMIT', 'The task transaction could not be committed', 0, $e);
+        }
     }
 
     /**

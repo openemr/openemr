@@ -49,6 +49,9 @@ interface TaskStore
      * @template T
      * @param callable(): T $action
      * @return T
+     *
+     * When $action returns but the transaction can't be committed, this throws SqlQueryException;
+     * what $action throws passes through as is.
      */
     public function atomically(callable $action): mixed;
 }
