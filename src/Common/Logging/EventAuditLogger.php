@@ -628,6 +628,19 @@ class EventAuditLogger implements AuditLoggerInterface
             ? $writeTarget
             : self::outerFromTable($classified);
         $resolvedPrimary = self::cteTables($primaryTable, $cteSources);
+        if ($writeTarget === '') {
+            $expanded = [];
+            foreach (self::outerReadTables($classified) as $table) {
+                foreach (self::cteTables($table, $cteSources) as $resolved) {
+                    if (!in_array($resolved, $expanded, true)) {
+                        $expanded[] = $resolved;
+                    }
+                }
+            }
+            if ($expanded !== []) {
+                $resolvedPrimary = $expanded;
+            }
+        }
         if ($resolvedPrimary !== [] && $resolvedPrimary !== [strtolower($primaryTable)]) {
             $primaryTable = self::clinicalResolvedTable($resolvedPrimary);
         }
