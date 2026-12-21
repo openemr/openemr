@@ -44,8 +44,9 @@ function gad7_report($pid, $encounter, $cols, $id): void
                 print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text((is_int($value) || is_string($value)) ? ($str_difficulty_values[$value] ?? '') : '') . "</span></td>";
             } else {
                 print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text((is_int($value) || is_string($value)) ? ($labels->values[$value] ?? '') : '') . "</span></td>";
-                if (is_numeric($value)) {
-                    $gad7_total += $value;
+                // only count supported integer scores (0-3); anything else (1e30, 2.5, -5) is ignored
+                if ((is_int($value) || is_string($value)) && isset($labels->values[$value])) {
+                    $gad7_total += (int)$value;
                 }
             }
             $count++;
