@@ -9,19 +9,24 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Daniel Pflieger <daniel@mi-squared.com> <daniel@growlingflea.com>
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@mi-squared.com> <daniel@growlingflea.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../globals.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\ForcedPasswordChange;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -351,13 +356,18 @@ if ($iter["calendar"]) {
 if (!$iter["authorized"]) {
     echo " disabled";
 } ?> /></span>
-<span class=text><?php echo xlt('Portal'); ?>:
-<input type="checkbox" name="portal_user" <?php
-if ($iter["portal_user"]) {
-    echo " checked";
-} ?> /></span>
-<span class='text'><?php echo xlt('Active'); ?>:
-    <input type="checkbox" name="active"<?php echo ($iter["active"]) ? " checked" : ""; ?>/></span>
+<?php
+// LDAP users keep their password in the directory, so an administrator cannot require a new one here.
+$showForcePasswordChange = !AuthUtils::useActiveDirectory($iter['username']);
+$editedUserId = $iter['id'];
+echo ServiceContainer::getTwig()->render('super/user/account_flags.html.twig', [
+    'portalUser' => is_numeric($iter['portal_user']) && (int) $iter['portal_user'] !== 0,
+    'active' => is_numeric($iter['active']) && (int) $iter['active'] !== 0,
+    'showForcePasswordChange' => $showForcePasswordChange,
+    'forcePasswordChange' => $showForcePasswordChange && is_numeric($editedUserId)
+        && ForcedPasswordChange::isRequired((int) $editedUserId),
+]);
+?>
 </TD>
 </TR>
 

@@ -15,6 +15,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// A user held for a required password change (PasswordChangeGate) is sent here, and
+// has the page on its own, with no tab shell to call top.restoreSession() on
+$allowedDuringPasswordChange = true;
 require_once("../globals.php");
 
 use OpenEMR\Common\Auth\AuthUtils;
@@ -46,7 +49,7 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 var webroot=<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot()); ?>;
 function update_password()
 {
-    top.restoreSession();
+    if (typeof top.restoreSession === 'function') top.restoreSession();
     // Not Empty
     // Strong if required
     // Matches

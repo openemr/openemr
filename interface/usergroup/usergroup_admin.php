@@ -28,6 +28,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\ForcedPasswordChange;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -282,6 +283,10 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 $alertmsg .= $authUtilsUpdatePassword->getErrorMessage();
             }
         }
+
+        // After the reset above, which clears the flag, so a tick in the same save survives it.
+        $userAdminPost = CurrentRequest::get()->request;
+        ForcedPasswordChange::setRequired($userAdminPost->getInt('id'), $userAdminPost->getString('force_new_password') === '1');
 
         $tqvar  = (!empty($_POST["authorized"])) ? 1 : 0;
         $actvar = (!empty($_POST["active"]))     ? 1 : 0;

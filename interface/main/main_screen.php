@@ -24,6 +24,8 @@ $sessionAllowWrite = true;
 $resumesPendingMfaLogin = true;
 // It decides whether a user is held at MFA enrollment (force_mfa), so it must run while one is
 $allowedDuringMfaEnrollment = true;
+// It decides the same for a required password change
+$allowedDuringPasswordChange = true;
 require_once('../globals.php');
 
 use OpenEMR\BC\ServiceContainer;
@@ -31,9 +33,11 @@ use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\LoginFacility;
+use OpenEMR\Common\Auth\LoginPasswordStatus;
 use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
+use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -320,7 +324,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '        <h2>' . xlt('TOTP Verification') . '</h2>';
                 echo '    </div>';
                 echo '</div>';
-                if ($errormsg && $errortype === "TOTP") {
+                if ($errormsg && $errortype == "TOTP") {
                     echo '<div class="row"><div class="col-sm-12"><div class="alert alert-danger alert-msg">' . text($errormsg) . '</div></div></div>';
                 }
 
@@ -362,7 +366,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '        <h2>' . xlt('U2F Key Verification') . '</h2>';
                 echo '    </div>';
                 echo '</div>';
-                if ($errormsg && $errortype === "U2F") {
+                if ($errormsg && $errortype == "U2F") {
                     echo '<div class="row"><div class="col-sm-12"><div class="alert alert-danger  alert-msg">' . text($errormsg) . '</div></div></div>';
                 }
                 echo '<div class="row">';
@@ -456,27 +460,17 @@ SessionTracker::setupSessionDatabaseTracker();
 
 $session->set("encounter", '');
 
-// Fetch the password expiration date (note LDAP skips this)
-$is_expired = false;
-if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('password_expiration_days') != 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days')))) {
-    $result = QueryUtils::querySingleRow("select `last_update_password` from `users_secure` where `id` = ?", [$session->get('authUserID')], log: false);
-    $current_date = date('Y-m-d');
-    if (!empty($result['last_update_password'])) {
-        $pwd_last_update = $result['last_update_password'];
-    } else {
-        error_log("OpenEMR ERROR: there is a problem with recording of last_update_password entry in users_secure table");
-        $pwd_last_update = $current_date;
-    }
-
-    // Display the password expiration message (will show during the grace time)
-    $pwd_alert_date = date('Y-m-d', strtotime($pwd_last_update . '+' . OEGlobalsBag::getInstance()->getInt('password_expiration_days') . ' days'));
-
-    if (empty(strtotime($pwd_alert_date))) {
-        error_log("OpenEMR ERROR: there is a problem when trying to check if user's password is expired");
-    } elseif (strtotime($current_date) >= strtotime($pwd_alert_date)) {
-        $is_expired = true;
-    }
-}
+// LDAP users keep their password in the directory, so neither expiry nor a required change applies.
+$authUserIdForPassword = $session->get('authUserID');
+$passwordStatus = AuthUtils::useActiveDirectory() || !is_numeric($authUserIdForPassword)
+    ? LoginPasswordStatus::none()
+    : LoginPasswordStatus::forUser(
+        (int) $authUserIdForPassword,
+        OEGlobalsBag::getInstance()->getInt('password_expiration_days'),
+        ServiceContainer::getClock()->now(),
+        ServiceContainer::getLogger(),
+    );
+$is_expired = $passwordStatus->expired;
 
 // When the site requires MFA (force_mfa global), a user with no registered
 // second factor is held at TOTP enrollment: auth.inc.php sends every other page
@@ -498,6 +492,13 @@ if ($forceMfa && $mfaUtils->mustEnrollMfa(true)) {
     exit();
 }
 MfaEnrollmentGate::release($session);
+
+// An administrator required a new password: hold the user at the change form until they choose one.
+PasswordChangeGate::holdIfRequired($session, $passwordStatus);
+if (PasswordChangeGate::isHeld($session)) {
+    header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . PasswordChangeGate::CHANGE_PATH);
+    exit();
+}
 
 $listSvc = new ListService();
 $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);

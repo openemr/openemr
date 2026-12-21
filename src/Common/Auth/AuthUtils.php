@@ -794,6 +794,8 @@ class AuthUtils
             $updateSQL .= ", `login_fail_counter` = 0";
             $updateSQL .= ", `last_login_fail` = null";
             $updateSQL .= ", `auto_block_emailed` = 0";
+            // A new password meets any change an administrator required.
+            $updateSQL .= ", `force_new_password` = 0";
             $updateSQL .= ", `password` = ?";
             $updateParams[] = $newHash;
             if (OEGlobalsBag::getInstance()->get('password_history') != 0) {

@@ -22,9 +22,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// A user held for a required password change (PasswordChangeGate) posts here
+$allowedDuringPasswordChange = true;
 require_once("../globals.php");
 
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
@@ -46,7 +49,14 @@ $authUtilsUpdatePassword = new AuthUtils();
 $authUserID = $session->get('authUserID');
 $success = $authUtilsUpdatePassword->updatePassword($authUserID, $authUserID, $curPass, $newPass);
 if ($success) {
-    echo "<div class='alert alert-success'>" . xlt("Password change successful") . "</div>";
+    $successMessage = text(xl('Password change successful'));
+    if (PasswordChangeGate::isHeld($session)) {
+        // The required change is made: end the held session, so the user signs in
+        // again with the new password. Destroying the session ends the hold with it.
+        authCloseSession();
+        $successMessage .= ' <a href="../logout.php" target="_top">' . text(xl('Sign in with your new password')) . '</a>';
+    }
+    echo "<div class='alert alert-success'>" . $successMessage . "</div>";
 } else {
     // If updatePassword fails the error message is returned
     echo "<div class='alert alert-danger'>" . text($authUtilsUpdatePassword->getErrorMessage()) . "</div>";

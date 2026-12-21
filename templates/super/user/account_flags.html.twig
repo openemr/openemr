@@ -1,0 +1,17 @@
+{#
+The Portal, Active and Force Password Change checkboxes on the Edit User form.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+<span class="text">{{ 'Portal'|xlt }}:
+<input type="checkbox" name="portal_user"{% if portalUser %} checked{% endif %} /></span>
+<span class="text">{{ 'Active'|xlt }}:
+    <input type="checkbox" name="active"{% if active %} checked{% endif %} /></span>
+{% if showForcePasswordChange %}
+<span class="text" title="{{ 'Require this user to choose a new password at their next sign-in'|xla }}">{{ 'Force Password Change'|xlt }}:
+    <input type="checkbox" name="force_new_password" value="1"{% if forcePasswordChange %} checked{% endif %} /></span>
+{% endif %}
