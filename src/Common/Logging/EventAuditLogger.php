@@ -1406,6 +1406,8 @@ class EventAuditLogger implements AuditLoggerInterface
         $inFrom = false;
         $expectTable = false;
         $tables = [];
+        // FROM inside a function call is not a table. FROM inside a nested SELECT is.
+        $inQuery = [true];
         while ($i < $length) {
             $ch = $sql[$i];
             if ($ch === "'" || $ch === '"') {
@@ -1457,18 +1459,15 @@ class EventAuditLogger implements AuditLoggerInterface
                 $inner = self::skipSpace($sql, $i + 1);
                 $peek = self::readIdent($sql, $inner);
                 $innerVerb = $peek === null ? '' : strtolower($peek[0]);
-                if (!in_array($innerVerb, ['select', 'with'], true)) {
-                    $i = self::balancedEnd($sql, $i);
-                    $expectTable = false;
-                    continue;
-                }
                 $depth++;
+                $inQuery[$depth] = in_array($innerVerb, ['select', 'with'], true);
                 $i++;
                 $expectTable = false;
                 continue;
             }
             if ($ch === ')') {
                 if ($depth > 0) {
+                    unset($inQuery[$depth]);
                     $depth--;
                 }
                 $i++;
@@ -1492,12 +1491,12 @@ class EventAuditLogger implements AuditLoggerInterface
                     $i++;
                 }
                 $word = strtolower(substr($sql, $start, $i - $start));
-                if ($word === 'from') {
+                if ($word === 'from' && ($inQuery[$depth] ?? false)) {
                     $inFrom = true;
                     $expectTable = true;
                     continue;
                 }
-                if ($word === 'join' || $word === 'straight_join') {
+                if (($word === 'join' || $word === 'straight_join') && ($inQuery[$depth] ?? false)) {
                     $expectTable = true;
                     continue;
                 }
