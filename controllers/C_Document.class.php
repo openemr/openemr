@@ -719,7 +719,7 @@ class C_Document extends Controller
             header('Pragma: public');
             if ($doEncryption) {
                 $passwordCrypto = new PasswordBasedCrypto(KeyVersion::CURRENT);
-                $ciphertext = $passwordCrypto->encrypt((string) $filetext, (string) $passphrase);
+                $ciphertext = $passwordCrypto->encrypt($filetext, (string) $passphrase);
                 header('Content-Disposition: attachment; filename="' . "/encrypted_aes_" . $d->get_name() . '"');
                 header("Content-Type: application/octet-stream");
                 header("Content-Length: " . strlen($ciphertext));
