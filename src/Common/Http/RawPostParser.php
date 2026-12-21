@@ -26,9 +26,9 @@
  * get fresh state per test method. Inject at the controller boundary; do not
  * call from inside services.
  *
- * `fromGlobals()` reads `CONTENT_TYPE` and `CONTENT_LENGTH` from the server
- * bag of `CurrentRequest::get()`, a transitional seam for the legacy scripts
- * that call it.
+ * `fromGlobals()` reads the `Content-Type` and `Content-Length` headers from
+ * `CurrentRequest::get()`, a transitional seam for the legacy scripts that
+ * call it.
  *
  * Limitation: the merge step uses `array_replace_recursive`, which does not
  * append-merge bracket-bare auto-indexed arrays (`foo[]=1&foo[]=2`). Rather
@@ -46,6 +46,8 @@
 declare(strict_types=1);
 
 namespace OpenEMR\Common\Http;
+
+use OpenEMR\Common\Utils\ValidationUtils;
 
 final class RawPostParser
 {
@@ -87,20 +89,21 @@ final class RawPostParser
 
     /**
      * Factory using the request's Content-Type / Content-Length headers and
-     * the default php://input stream — the production path. Tests should
-     * construct directly.
+     * the default php://input stream — the production path. Tests of the
+     * parsing itself should construct directly.
      */
     public static function fromGlobals(): self
     {
         // The body itself must stay raw: the whole point of this class is
         // that $_POST, and therefore $request->request, is already truncated.
-        // PHP normalizes the headers to CONTENT_TYPE and CONTENT_LENGTH.
-        $server = CurrentRequest::get()->server;
-        $contentLength = $server->filter('CONTENT_LENGTH', null, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
+        $headers = CurrentRequest::get()->headers;
+        // Ignore a malformed Content-Length rather than guess at it. A length
+        // of 0 can never flag truncation, so treating it as absent is safe.
+        $contentLength = ValidationUtils::parsePositiveInt($headers->get('Content-Length'));
         return new self(
             new RawRequestBodyReader(),
-            $server->getString('CONTENT_TYPE'),
-            is_int($contentLength) ? $contentLength : null,
+            $headers->get('Content-Type') ?? '',
+            $contentLength,
         );
     }
 
