@@ -112,6 +112,7 @@ rules:
       # JSON encoding - safe for HTML context (encodes special chars)
   - pattern: json_encode(...)
   - pattern: OpenEMR\Common\Utils\Json::encode(...)
+  - pattern: \OpenEMR\Common\Utils\Json::encode(...)
       # CSRF token - returns 40-char hex substring of HMAC-SHA256 (src/Common/Csrf/CsrfUtils.php)
   - pattern: CsrfUtils::collectCsrfToken(...)
   metadata:
