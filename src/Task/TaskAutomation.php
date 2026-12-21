@@ -55,6 +55,20 @@ final readonly class TaskAutomation
         $opened = 0;
         $closed = 0;
         foreach ($this->sources->sourceSetups() as $setup) {
+            // Tasks opened before a source was turned off still close when their work is done. Closing
+            // comes first: a flag answered back just before its old task closed is then found as new
+            // below, since the answer's task that kept it from opening is gone.
+            foreach ($this->sources->resolvedSourceTasks($setup->kind, self::BATCH) as $resolved) {
+                try {
+                    $ending = $this->endingNow($setup->kind, $resolved);
+                    if ($ending !== null) {
+                        $closed += $this->manager->closeFor($resolved['uuid'], $ending['status'], $ending['reason']) ? 1 : 0;
+                    }
+                } catch (SqlQueryException $e) {
+                    // Held past the lock wait, say: it stays open, so the next run tries again.
+                    $this->logger->warning('Tasks: a task whose work was done could not be closed', ['task' => $resolved['uuid'], 'exception' => $e]);
+                }
+            }
             // The queue as Lists names it now: a rename that only changes case keeps the source going.
             $queue = $setup->queue === null ? null : $this->sources->activeQueue($setup->queue);
             if ($setup->enabled && $setup->queue !== null && $queue === null) {
@@ -65,18 +79,6 @@ final readonly class TaskAutomation
                 $opened += $this->open($active);
                 if ($setup->kind === TaskSourceKind::PatientFlag && ($setup->leadDays ?? 0) > 0) {
                     $opened += $this->renew($active);
-                }
-            }
-            // Tasks opened before a source was turned off still close when their work is done.
-            foreach ($this->sources->resolvedSourceTasks($setup->kind, self::BATCH) as $resolved) {
-                try {
-                    $ending = $this->endingNow($setup->kind, $resolved);
-                    if ($ending !== null) {
-                        $closed += $this->manager->closeFor($resolved['uuid'], $ending['status'], $ending['reason']) ? 1 : 0;
-                    }
-                } catch (SqlQueryException $e) {
-                    // Held past the lock wait, say: it stays open, so the next run tries again.
-                    $this->logger->warning('Tasks: a task whose work was done could not be closed', ['task' => $resolved['uuid'], 'exception' => $e]);
                 }
             }
         }
@@ -103,15 +105,16 @@ final readonly class TaskAutomation
             $setup = array_find($this->sources->sourceSetups(), static fn(TaskSourceSetup $s): bool => $s->kind === TaskSourceKind::PatientFlag);
             // Turned off, or its queue retired: no task opens, but tasks opened before still close.
             $queue = $setup !== null && $setup->enabled && $setup->queue !== null ? $this->sources->activeQueue($setup->queue) : null;
-            $record = $queue === null ? null : $this->sources->flagAnswerRecord($patientId, $flagDefinitionId);
-            if ($record !== null) {
-                $this->manager->createFor($this->newTask($record, null, new TaskSourceSetup(TaskSourceKind::PatientFlag, true, $queue)), $record->key);
-            }
+            // Closed first, as in run(): the answer's task opens once its stale one is gone.
             foreach ($this->sources->resolvedSourceTasks(TaskSourceKind::PatientFlag, self::BATCH) as $resolved) {
                 $ending = $this->endingNow(TaskSourceKind::PatientFlag, $resolved);
                 if ($ending !== null) {
                     $this->manager->closeFor($resolved['uuid'], $ending['status'], $ending['reason']);
                 }
+            }
+            $record = $queue === null ? null : $this->sources->flagAnswerRecord($patientId, $flagDefinitionId);
+            if ($record !== null) {
+                $this->manager->createFor($this->newTask($record, null, new TaskSourceSetup(TaskSourceKind::PatientFlag, true, $queue)), $record->key);
             }
         } catch (\DomainException | SqlQueryException $e) {
             $this->logger->warning('Tasks: a patient flag change could not be acted on now; the next sweep looks again', ['pid' => $patientId, 'exception' => $e]);

@@ -563,10 +563,42 @@ final class TaskAutomationTest extends TestCase
     {
         $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'records')]);
         $this->sources->method('flagAnswerRecord')->willThrowException(new SqlQueryException('', 'Lock wait timeout'));
-        $this->sources->expects(self::never())->method('resolvedSourceTasks');
+        $this->sources->method('resolvedSourceTasks')->willReturn([]);
         $this->tasks->expects(self::never())->method('insert');
 
         $this->automation->flagChanged(7, 2);
+    }
+
+    /**
+     * A flag answered back while its old task was being closed: the answer's task, which the old
+     * one kept from opening, opens in the same pass, since closing comes before looking for answers.
+     */
+    #[Test]
+    public function aFlagChangeClosesStaleTasksBeforeLookingForTheAnswer(): void
+    {
+        $order = [];
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'records')]);
+        $this->sources->method('activeQueue')->willReturn('records');
+        $this->sources->method('resolvedSourceTasks')->willReturnCallback(static function () use (&$order): array {
+            $order[] = 'close';
+            return [];
+        });
+        $this->sources->method('flagAnswerRecord')->willReturnCallback(static function () use (&$order): null {
+            $order[] = 'open';
+            return null;
+        });
+
+        $this->automation->flagChanged(7, 2);
+        self::assertSame(['close', 'open'], $order);
+
+        $order = [];
+        $this->sources->method('newSourceRecords')->willReturnCallback(static function () use (&$order): array {
+            $order[] = 'open';
+            return [];
+        });
+        $this->sources->method('abnormalRoutineResultTasks')->willReturn([]);
+        $this->automation->run();
+        self::assertSame(['close', 'open'], $order);
     }
 
     /** A source whose queue was retired opens nothing and leaves its cursor, so what arrived waits for a new queue. */
