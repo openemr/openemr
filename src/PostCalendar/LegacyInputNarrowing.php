@@ -137,21 +137,21 @@ final class LegacyInputNarrowing
      * Mirror the appointment editor's duration exceptions. Return null for a
      * timed appointment with a missing or out-of-range duration.
      */
-    public static function durationMinutes(ParameterBag $post): int|float|null
+    public static function durationMinutes(ParameterBag $post): ?int
     {
         if (!in_array($post->getString('form_allday'), ['', '0'], true)) {
             return 24 * 60;
         }
 
         $value = $post->all()['form_duration'] ?? null;
-        $minutes = is_numeric($value) ? abs($value + 0) : 0;
-        if (!is_finite($minutes) || $minutes > self::MAX_DURATION_MINUTES) {
+        $minutes = is_numeric($value) ? (float) $value : 0.0;
+        if (!is_finite($minutes) || $minutes < 0 || $minutes > self::MAX_DURATION_MINUTES || floor($minutes) !== $minutes) {
             return null;
         }
 
         // In Office (2), Out of Office (3) and Visit List patients can have no duration.
         if ($minutes > 0 || in_array($post->getString('form_category'), ['2', '3'], true) || $post->getString('form_visit_list') === '1') {
-            return $minutes;
+            return (int) $minutes;
         }
         return null;
     }

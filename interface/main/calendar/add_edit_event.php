@@ -121,7 +121,7 @@ $post = CurrentRequest::get()->request;
 if (in_array($post->getString('form_action'), ['save', 'duplicate'], true)) {
     $duration = LegacyInputNarrowing::durationMinutes($post);
     if ($duration === null) {
-        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Duration must be positive and no longer than seven days.'));
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Enter a positive whole number of minutes, up to seven days.'));
     }
 }
 $endtime = '';
@@ -1118,7 +1118,7 @@ $addEditEventConfig = [
             'onlyInteger' => true,
             'greaterThan' => 0,
             'lessThanOrEqualTo' => LegacyInputNarrowing::MAX_DURATION_MINUTES,
-            'message' => xl('Duration must be positive and no longer than seven days.'),
+            'message' => xl('Enter a positive whole number of minutes, up to seven days.'),
         ],
         'presence' => [
             'allowEmpty' => false,

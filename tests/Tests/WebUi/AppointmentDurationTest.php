@@ -22,6 +22,8 @@ final class AppointmentDurationTest extends TestCase
 
     #[TestWith([''])]
     #[TestWith(['10081'])]
+    #[TestWith(['-15'])]
+    #[TestWith(['2.5'])]
     public function testInvalidTimedDurationIsRejectedBeforeTheDialogCloses(string $duration): void
     {
         $this->requireWebserver();

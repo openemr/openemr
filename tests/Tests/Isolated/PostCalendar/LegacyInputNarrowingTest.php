@@ -276,7 +276,7 @@ final class LegacyInputNarrowingTest extends TestCase
     {
         $appointment = ['form_category' => '5', 'form_allday' => '0'];
         self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag($appointment)));
-        foreach (['', '  ', 'unknown', '0', '0.0', '1e999'] as $value) {
+        foreach (['', '  ', 'unknown', '0', '0.0', '1e999', '-15', '2.5', '-2.5'] as $value) {
             self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag($appointment + ['form_duration' => $value])));
         }
     }
@@ -309,12 +309,10 @@ final class LegacyInputNarrowingTest extends TestCase
         self::assertSame(1440, LegacyInputNarrowing::durationMinutes(new InputBag(['form_allday' => '1'])));
     }
 
-    public function testEventDurationKeepsAbsoluteMinutesFromTheForm(): void
+    public function testEventDurationKeepsWholeMinutesFromTheForm(): void
     {
         self::assertSame(30, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '30'])));
-        self::assertSame(15, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '-15'])));
         self::assertSame(5, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '05'])));
-        self::assertSame(2.5, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '-2.5'])));
     }
 
     public function testIntValuePassesThroughInt(): void
