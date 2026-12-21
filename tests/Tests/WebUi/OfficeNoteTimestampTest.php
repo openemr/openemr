@@ -25,6 +25,25 @@ final class OfficeNoteTimestampTest extends TestCase
     {
         $this->requireWebserver();
         [$admin, $token] = $this->signIn('admin', 'pass');
+        $settings = new Crawler((string) $admin->get($this->baseUrl . '/interface/super/edit_globals.php')->getBody());
+        $selected = static function (string $label) use ($settings): string {
+            $value = $settings->filterXPath(
+                '//div[contains(@class, "form-group")][div[normalize-space(.) = "' . $label . '"]]//select/option[@selected]'
+            )->attr('value');
+            self::assertIsString($value, $label);
+            return $value;
+        };
+        $dateFormat = match ($selected('Date Display Format')) {
+            '0' => 'Y-m-d',
+            '1' => 'm/d/Y',
+            '2' => 'd/m/Y',
+            default => self::fail('Unknown date display format'),
+        };
+        $timeFormat = match ($selected('Time Display Format')) {
+            '0' => 'H:i',
+            '1' => 'g:i a',
+            default => self::fail('Unknown time display format'),
+        };
         $body = 'Office note ' . self::letters();
         $url = $this->baseUrl . '/interface/main/onotes/office_comments_full.php';
         $fields = ['csrf_token_form' => $token, 'offset' => '0', 'active' => '1'];
@@ -42,13 +61,11 @@ final class OfficeNoteTimestampTest extends TestCase
             self::assertMatchesRegularExpression('/^toggleForm[0-9]+$/', $id ?? '');
             $noteId = substr((string)$id, strlen('toggleForm'));
             $timestamp = $row->filterXPath('//td')->eq(1)->text();
-            // The HTTP request can cross a minute boundary. Allow each site display format.
+            // The POST can span several minutes. Only the site's configured format is valid.
             $expected = [];
-            foreach ([$before, $after] as $instant) {
-                foreach (['Y-m-d', 'm/d/Y', 'd/m/Y'] as $dateFormat) {
-                    $expected[] = $instant->format($dateFormat . ' H:i') . ' (admin)';
-                    $expected[] = $instant->format($dateFormat . ' g:i a') . ' (admin)';
-                }
+            $last = intdiv($after->getTimestamp(), 60);
+            for ($minute = intdiv($before->getTimestamp(), 60); $minute <= $last; ++$minute) {
+                $expected[] = $before->setTimestamp($minute * 60)->format($dateFormat . ' ' . $timeFormat) . ' (admin)';
             }
             self::assertContains($timestamp, $expected);
 
