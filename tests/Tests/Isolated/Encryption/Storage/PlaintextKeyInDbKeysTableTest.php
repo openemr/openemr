@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Tests for PlaintextKeyInDbKeysTable
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>

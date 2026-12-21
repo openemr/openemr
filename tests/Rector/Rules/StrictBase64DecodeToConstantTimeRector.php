@@ -24,7 +24,6 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\CallLike;
-use PhpParser\Node\Expr\Cast\String_ as StringCast;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\FuncCall;
@@ -37,10 +36,12 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Param;
+use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\StaticVar;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Catch_;
+use PhpParser\Node\Stmt\Declare_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Finally_;
 use PhpParser\Node\Stmt\Global_;
@@ -63,7 +64,10 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  * except that it throws RangeException where the built-in returns false,
  * and also on whitespace and non-zero trailing bits, which the built-in
  * accepts. So the rule converts a call only where its false result is
- * guarded (the guard becomes the catch), asserted away, or cast to string.
+ * guarded (the guard becomes the catch) or asserted away. It leaves a
+ * (string) cast alone, because the cast turns a failed decode into '', and
+ * in a file without strict_types skips an argument that may be null, which
+ * the built-in decodes to '' there and Base64::decode() rejects.
  * Files whose input can carry whitespace go in this rule's skip list.
  *
  * @see \OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRectorTest
@@ -115,14 +119,11 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return [...NodeGroup::STMTS_AWARE, StringCast::class];
+        return NodeGroup::STMTS_AWARE;
     }
 
     public function refactor(Node $node): ?Node
     {
-        if ($node instanceof StringCast) {
-            return $node->expr instanceof FuncCall ? $this->convertCall($node->expr) : null;
-        }
         if (!property_exists($node, 'stmts') || !is_array($node->stmts)) {
             return null;
         }
@@ -411,6 +412,27 @@ CODE_SAMPLE
     }
 
     /**
+     * Under strict_types, base64_decode(null) already throws TypeError, as
+     * Base64::decode() does, so only a weak-mode file needs the null check.
+     */
+    private function declaresStrictTypes(): bool
+    {
+        foreach ($this->betterNodeFinder->findInstanceOf($this->getFile()->getNewStmts(), Declare_::class) as $stmt) {
+            foreach ($stmt->declares as $declare) {
+                if (
+                    $declare->key->toString() === 'strict_types'
+                    && $declare->value instanceof Int_
+                    && $declare->value->value === 1
+                ) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The encoded-string argument of `base64_decode($s, true)` (positional or
      * named `strict: true`), or null when the call is anything else.
      */
@@ -442,6 +464,9 @@ CODE_SAMPLE
             || !$strict->value instanceof ConstFetch
             || !$this->isName($strict->value, 'true')
         ) {
+            return null;
+        }
+        if (!$this->declaresStrictTypes() && !$this->getType($string->value)->isNull()->no()) {
             return null;
         }
 
