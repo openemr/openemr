@@ -258,6 +258,25 @@ class AuditChainReaderTest extends TestCase
         $this->assertSame([], $this->readerKinds($rows));
     }
 
+    public function testAVersionFourRowAfterTheFirstLinkIsMissing(): void
+    {
+        $chain = AuditChain::link(AuditChain::genesis(), '10', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
+                'MIN(log_id)' => ['min_id' => '10'],
+                'log_chain_anchor' => ['log_id' => '10', 'chain' => $chain],
+                'WHERE log_id = ?' => ['chain' => $chain],
+            ],
+            [
+                'c.log_id >= ?' => [['log_id' => '10', 'checksum' => '', 'chain' => $chain]],
+                'c.version <> 6' => [['log_id' => '11']],
+            ],
+        );
+
+        $this->assertContains(AuditChainFailure::Missing, $this->readerKinds($rows));
+    }
+
     public function testAVersionSixRowIsMissingWhenNoLinkExists(): void
     {
         $rows = new ScriptedChainRows(
