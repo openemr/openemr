@@ -584,6 +584,14 @@ where the user who saved it will see it. A log line alone looks like a bug.
 **Let exceptions propagate.** Only catch when the caller can meaningfully
 recover. Do not catch-log-continue — it hides failures from callers.
 
+**Telling listeners about a committed write.** Dispatch the event after the
+outermost commit, through `OpenEMR\Events\FailOpenEventDispatch`. It calls each
+listener on its own, logs a listener's `\RuntimeException` with the listener's
+name, and returns the failures, so the caller can report the write as saved
+with a listener's failure instead of failed. A `\LogicException` or `\Error`
+from a listener still propagates. It throws a `\LogicException` if a
+transaction is open, because the write may not commit.
+
 **Never expose `$e->getMessage()` in user-facing output.** Exception messages
 may contain internal details (SQL, file paths). Log the exception and return a
 generic message to the user.

@@ -23,6 +23,7 @@ namespace OpenEMR\Task;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\FailOpenEventDispatch;
 use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Services\TaskService;
 use Psr\Clock\ClockInterface;
@@ -100,15 +101,14 @@ final readonly class TaskSweep
                 continue;
             }
             $count++;
-            try {
-                $this->dispatcher->dispatch(
-                    new TaskChangedEvent($task->uuid, $task->patientId, $task->status->value, $fields['status'] ?? $task->status->value, null),
-                    TaskChangedEvent::EVENT_NAME
-                );
-            } catch (\RuntimeException $e) {
-                // The escalation is saved; a listener that fails is logged, and the sweep goes on.
-                $this->logger->error('Task sweep: a listener failed after a task was escalated', ['task' => $task->uuid, 'exception' => $e]);
-            }
+            // The escalation is saved; a listener that fails is logged, and the sweep goes on.
+            FailOpenEventDispatch::dispatch(
+                $this->dispatcher,
+                $this->logger,
+                new TaskChangedEvent($task->uuid, $task->patientId, $task->status->value, $fields['status'] ?? $task->status->value, null),
+                TaskChangedEvent::EVENT_NAME,
+                ['component' => 'tasks', 'task' => $task->uuid],
+            );
         }
         return $count;
     }
