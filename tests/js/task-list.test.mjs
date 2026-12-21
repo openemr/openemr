@@ -1020,7 +1020,10 @@ describe('tasks card', () => {
         const frame = { location: { href: 'http://localhost/openemr/interface/main/tasks/tasks.php?new=1' }, openNewTaskForm };
         const order = [];
         const activateTabByName = jest.fn(() => order.push('forward'));
-        openNewTaskForm.mockImplementation(() => order.push('form'));
+        openNewTaskForm.mockImplementation(() => {
+            order.push('form');
+            return true;
+        });
         const win = fakeWindow({ navigateTab: jest.fn(), activateTabByName, frames: { [TASKS_TAB]: frame } });
         win.location.href = 'http://localhost/openemr/interface/patient_file/summary/demographics.php';
 
@@ -1040,6 +1043,20 @@ describe('tasks card', () => {
 
         openTasksTab('/interface/main/tasks/tasks.php', '/openemr', win);
         expect(openNewTaskForm).toHaveBeenCalledTimes(2);
+    });
+
+    test("New task loads a fresh form when the Tasks tab's form was switched to another patient", () => {
+        const frame = {
+            location: { href: 'http://localhost/openemr/interface/main/tasks/tasks.php?pid=5&new=1' },
+            openNewTaskForm: jest.fn(() => false),
+        };
+        const win = fakeWindow({ navigateTab: jest.fn(), activateTabByName: jest.fn(), frames: { [TASKS_TAB]: frame } });
+        win.location.href = 'http://localhost/openemr/interface/patient_file/summary/demographics.php';
+
+        openTasksTab('/interface/main/tasks/tasks.php?pid=5&new=1', '/openemr', win);
+
+        expect(frame.openNewTaskForm).toHaveBeenCalledTimes(1);
+        expect(win.top.navigateTab).toHaveBeenCalledWith('/openemr/interface/main/tasks/tasks.php?pid=5&new=1', TASKS_TAB, expect.any(Function));
     });
 
     test("a task's arrow shows its details, then hides them", () => {
@@ -1094,9 +1111,18 @@ describe('new task form', () => {
         expect(collapse).toHaveBeenCalledWith('show');
 
         document.getElementById('task-new').classList.add('show');
-        openNewTaskForm(document, win);
+        expect(openNewTaskForm(document, win)).toBe(true);
         expect(collapse).toHaveBeenCalledTimes(1);
         expect(document.activeElement.id).toBe('task-description');
+    });
+
+    test('a form switched to another patient than the page was opened for is left for a fresh one', () => {
+        const collapse = jest.fn();
+        const win = { jQuery: jest.fn(() => ({ collapse })) };
+        document.body.innerHTML = '<div id="task-new" class="collapse"><form><input type="hidden" id="task-pid" value="9" data-start="5"><textarea></textarea></form></div>';
+
+        expect(openNewTaskForm(document, win)).toBe(false);
+        expect(collapse).not.toHaveBeenCalled();
     });
 
     test('with no templates it starts at the description, past read-only fields', () => {

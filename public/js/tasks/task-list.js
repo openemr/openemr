@@ -872,15 +872,18 @@ async function refreshFrom(root, win, url, init, options = {}) {
 
 /**
  * Opens the new task form and puts the cursor in its first field. Already open, Bootstrap sends no
- * shown event, so the field is focused here.
+ * shown event, so the field is focused here. A form whose patient was changed from the one the
+ * page was opened for is left alone, so the caller can load a fresh one for its own patient.
  *
  * @param {Document} doc the task list
  * @param {Window} win its window
+ * @returns {boolean} whether the form was opened for the patient the page was opened for
  */
 export function openNewTaskForm(doc, win) {
     const form = doc.getElementById('task-new');
-    if (!form) {
-        return;
+    const pid = doc.getElementById('task-pid');
+    if (!form || (pid && pid.value !== (pid.dataset.start ?? ''))) {
+        return false;
     }
     if (form.classList.contains('show')) {
         focusFirstField(form);
@@ -888,6 +891,7 @@ export function openNewTaskForm(doc, win) {
         // The shown listener initTaskList() adds puts the cursor in it.
         win.jQuery(form).collapse('show');
     }
+    return true;
 }
 
 /**

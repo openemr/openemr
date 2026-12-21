@@ -28,8 +28,18 @@ export function openTasksTab(path, webroot, win) {
     // A New task link opens the form and puts the cursor in it once the tab is forward (a hidden
     // tab can't take focus): in a Tasks tab already on the list, even after the user closed the
     // form; in one sent to the list, once it has loaded with its form open.
+    // A form there whose patient was changed isn't this dashboard's: a fresh one is loaded instead.
     const newTask = /[?&]new=1(?:&|$)/.test(path);
-    if (!openInTab(url, TASKS_TAB, win, newTask ? () => showNewTaskForm(win) : undefined)) {
+    const afterShown = (reused) => {
+        if (!showNewTaskForm(win) && reused) {
+            win.top.navigateTab(url, TASKS_TAB, () => {
+                if (typeof win.top.activateTabByName === 'function') {
+                    win.top.activateTabByName(TASKS_TAB, true);
+                }
+            });
+        }
+    };
+    if (!openInTab(url, TASKS_TAB, win, newTask ? afterShown : undefined)) {
         win.location.href = url;
     }
 }
@@ -39,20 +49,22 @@ export function openTasksTab(path, webroot, win) {
  * openNewTaskForm(); nothing when the tab isn't showing the task list (yet).
  *
  * @param {Window} win the dashboard's window
+ * @returns {boolean} whether the form was opened for the patient its page was opened for
  */
 export function showNewTaskForm(win) {
     try {
         const frame = win.top && win.top.frames ? win.top.frames[TASKS_TAB] : undefined;
         if (frame && typeof frame.openNewTaskForm === 'function') {
-            frame.openNewTaskForm();
+            return frame.openNewTaskForm() === true;
         }
     } catch (e) {
         // A tab still loading another origin's page can't be reached; the page it loads opens the form.
         if (e instanceof TypeError || (e && e.name === 'SecurityError')) {
-            return;
+            return false;
         }
         throw e;
     }
+    return false;
 }
 
 /**
