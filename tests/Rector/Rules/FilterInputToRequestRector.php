@@ -30,6 +30,8 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassLike;
+use PhpParser\Node\Stmt\Namespace_;
+use PhpParser\NodeFinder;
 use Rector\Rector\AbstractRector;
 use Rector\StaticTypeMapper\ValueObject\Type\AliasedObjectType;
 use Rector\StaticTypeMapper\ValueObject\Type\FullyQualifiedObjectType;
@@ -217,16 +219,22 @@ CODE_SAMPLE
         if ($fileNode === null) {
             return false;
         }
+        // With several namespace blocks Rector reports only the root's imports,
+        // so the checks below could not see them all.
+        if ($fileNode->isNamespaced() && !$fileNode->getNamespace() instanceof Namespace_) {
+            return false;
+        }
         $wanted = new FullyQualifiedObjectType($className);
-        $topLevel = $fileNode->getNamespace()?->stmts ?? $fileNode->stmts;
-        foreach ($topLevel as $stmt) {
-            if (
-                $stmt instanceof ClassLike
-                && $stmt->name instanceof Identifier
-                && strcasecmp($stmt->name->toString(), $wanted->getShortName()) === 0
-            ) {
-                return false;
-            }
+        // PHP rejects a conflicting declaration anywhere in the file, even in
+        // an if block or a function body that never runs.
+        $declared = (new NodeFinder())->findFirst(
+            $fileNode->stmts,
+            static fn (Node $node): bool => $node instanceof ClassLike
+                && $node->name instanceof Identifier
+                && strcasecmp($node->name->toString(), $wanted->getShortName()) === 0,
+        );
+        if ($declared !== null) {
+            return false;
         }
         foreach ($fileNode->resolveUsedImportTypes() as $import) {
             $importedClass = $import instanceof AliasedObjectType
