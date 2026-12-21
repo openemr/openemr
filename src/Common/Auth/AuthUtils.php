@@ -477,6 +477,13 @@ class AuthUtils
                 // Store the rehash only over the hash just verified, so a password
                 // changed since then (a required change, say) isn't put back.
                 QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `password` = ? WHERE `id` = ? AND `password` = ?", [$newHash, $userSecure['id'], $userSecure['password']], noLog: true);
+                if (QueryUtils::affectedRows() !== 1) {
+                    // The password changed after it was verified, so this sign-in used a superseded one.
+                    EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user password changed during sign-in");
+                    $this->clearFromMemory($password);
+                    $this->clearFromMemory($newHash);
+                    return false;
+                }
             }
         }
 

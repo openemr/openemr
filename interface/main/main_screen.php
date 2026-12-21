@@ -472,6 +472,11 @@ $passwordStatus = AuthUtils::useActiveDirectory() || !is_numeric($authUserIdForP
     );
 $is_expired = $passwordStatus->expired;
 
+// An administrator required a new password: hold the user at the change form until they choose one.
+// Record the hold before the MFA enrollment exit below, so it still applies if force_mfa is turned
+// off while the user waits at enrollment. LoginHold sends a user held for both to enrollment first.
+PasswordChangeGate::holdIfRequired($session, $passwordStatus);
+
 // When the site requires MFA (force_mfa global), a user with no registered
 // second factor is held at TOTP enrollment: auth.inc.php sends every other page
 // there until a factor is registered. A user who already has a second factor
@@ -493,8 +498,6 @@ if ($forceMfa && $mfaUtils->mustEnrollMfa(true)) {
 }
 MfaEnrollmentGate::release($session);
 
-// An administrator required a new password: hold the user at the change form until they choose one.
-PasswordChangeGate::holdIfRequired($session, $passwordStatus);
 if (PasswordChangeGate::isHeld($session)) {
     header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . PasswordChangeGate::CHANGE_PATH);
     exit();

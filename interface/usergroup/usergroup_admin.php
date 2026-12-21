@@ -279,7 +279,7 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         $userAdminPost = CurrentRequest::get()->request;
         $editedUserId = $userAdminPost->getInt('id');
         $requiredBeforeSave = ForcedPasswordChange::isRequired($editedUserId);
-        ForcedPasswordChange::saveFromEditUser(
+        $requiredWritten = ForcedPasswordChange::saveFromEditUser(
             $editedUserId,
             $userAdminPost->getString('force_new_password_shown'),
             $userAdminPost->getString('force_new_password'),
@@ -290,8 +290,8 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
             $authUtilsUpdatePassword = new AuthUtils();
             $success = $authUtilsUpdatePassword->updatePassword($session->get('authUserID'), $_POST['id'], $_POST['adminPass'], $_POST['clearPass']);
             if (!$success) {
-                // A refused reset leaves the password as it was, so leave the requirement as it was too.
-                ForcedPasswordChange::setRequired($editedUserId, $requiredBeforeSave);
+                // A refused reset leaves the password as it was, so undo this save's requirement write too.
+                ForcedPasswordChange::undoAfterRefusedReset($editedUserId, $requiredWritten, $requiredBeforeSave);
                 error_log(errorLogEscape($authUtilsUpdatePassword->getErrorMessage()));
                 $alertmsg .= $authUtilsUpdatePassword->getErrorMessage();
             }
