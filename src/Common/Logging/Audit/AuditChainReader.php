@@ -177,6 +177,7 @@ final class AuditChainReader
         if ($minId !== '' && $maxId !== '') {
             $earlier = $rows->one(
                 'SELECT c.chain FROM log_comment_encrypt c'
+                . ' INNER JOIN log l ON l.id = c.log_id'
                 . ' WHERE c.chain IS NOT NULL AND c.chain != \'\''
                 . ' AND c.log_id < ?'
                 . ' ORDER BY c.log_id DESC LIMIT 1',
@@ -390,6 +391,7 @@ final class AuditChainReader
     {
         $earlier = $rows->one(
             'SELECT c.chain FROM log_comment_encrypt c'
+            . ' INNER JOIN log l ON l.id = c.log_id'
             . " WHERE c.chain IS NOT NULL AND c.chain != ''"
             . ' AND c.log_id < ?'
             . ' ORDER BY c.log_id DESC LIMIT 1',
