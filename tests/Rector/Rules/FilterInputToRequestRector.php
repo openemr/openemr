@@ -249,6 +249,9 @@ CODE_SAMPLE
         return true;
     }
 
+    /**
+     * @param class-string $className
+     */
     private function queueImport(string $className): void
     {
         $fileNode = $this->getFile()->getFileNode();
