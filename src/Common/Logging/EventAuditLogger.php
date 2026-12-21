@@ -742,11 +742,18 @@ class EventAuditLogger implements AuditLoggerInterface
     {
         $sql = ltrim($sql);
         if (Preg::match('/^update\b/i', $sql) === 1) {
+            $security = '';
             foreach (self::assignedUpdateTables($sql) as $table) {
                 $category = self::LOG_TABLES[$table] ?? null;
                 if ($category !== EventCategory::SecurityAdministration) {
                     return $table;
                 }
+                if ($security === '') {
+                    $security = $table;
+                }
+            }
+            if ($security !== '') {
+                return $security;
             }
         }
         if (Preg::match(
@@ -1394,15 +1401,26 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         $summary = $this->pendingSelects->consume(AuditRequestLabel::fromServer()->label);
-        $this->recordLogItem(
-            $summary->success,
-            $summary->event,
-            $summary->user,
-            $summary->group,
-            $summary->comments,
-            $summary->patientId,
-            $summary->category,
-        );
+        try {
+            $this->recordLogItem(
+                $summary->success,
+                $summary->event,
+                $summary->user,
+                $summary->group,
+                $summary->comments,
+                $summary->patientId,
+                $summary->category,
+            );
+        } catch (DbalException $exception) {
+            $this->failureLogger?->error('The query summary could not be written', [
+                'event' => $summary->event,
+                'user' => $summary->user,
+                'group' => $summary->group,
+                'comments' => $summary->comments,
+                'patientId' => $summary->patientId,
+                'exception' => $exception,
+            ]);
+        }
     }
 
     private function armQueryFlush(): void
