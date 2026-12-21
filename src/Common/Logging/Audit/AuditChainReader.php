@@ -354,7 +354,7 @@ final class AuditChainReader
         $firstId = self::scalar(is_array($first) ? ($first['min_id'] ?? null) : null);
         $afterFirstLink = $firstId === ''
             ? '1 = 0'
-            : "l.id >= ? AND (c.log_id IS NULL OR ((c.chain IS NULL OR c.chain = '') AND (c.version IS NULL OR c.version <> 4) AND c.version <> 6))";
+            : "l.id >= ? AND (c.log_id IS NULL OR ((c.chain IS NULL OR c.chain = '') AND (c.version IS NULL OR c.version <> 6)))";
         $params = $firstId === '' ? [$start, $end] : [$start, $end, $firstId];
         $gaps = $rows->many(
             'SELECT l.id AS log_id FROM log l'
