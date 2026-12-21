@@ -1,7 +1,12 @@
 <?php
 
 /**
+ * Verify service pricing during Fee Sheet refresh.
+ *
  * @package OpenEMR
+ * @link https://www.open-emr.org
+ * @author OpenEMR contributors
+ * @copyright Copyright (c) 2026 OpenEMR contributors
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -33,6 +38,14 @@ final class FeeSheetRefreshPriceTest extends TestCase
         };
         $line = ['price' => 'X', 'units' => '2', 'pricelevel' => 'standard', 'code_type' => 'CPT4', 'code' => '12345'];
         self::assertSame([2, 8.5], FeeSheetRefreshPrice::calculate($line, ['fee' => 1], $lookup));
+    }
+
+    public function testInvalidPricesRemainUnpriced(): void
+    {
+        foreach (['', 'abc', '4abc', null, []] as $price) {
+            self::assertSame([1, null], FeeSheetRefreshPrice::calculate(['price' => $price], ['fee' => 1], self::unexpectedLookup(...)));
+        }
+        self::assertSame([1, 0.0], FeeSheetRefreshPrice::calculate(['price' => '0'], ['fee' => 1], self::unexpectedLookup(...)));
     }
 
     private static function unexpectedLookup(): never

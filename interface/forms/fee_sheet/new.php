@@ -266,7 +266,11 @@ function echoServiceLines(): void
                         if (!AclMain::aclCheckCore('acct', 'disc')) {
                             echo " readonly";
                         }
-                        echo "></td>\n";
+                        echo ">";
+                        if (!empty($li['invalid_price'])) {
+                            echo "<small class='text-danger'>" . xlt('Enter a numeric price.') . "</small>";
+                        }
+                        echo "</td>\n";
                     } else {
                         echo "  <td class='billcell' style='display:none'>" .
                             "<input type='text' name='bill[$lino][price]' " .
@@ -1453,7 +1457,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             $code_types[$iter['code_type']] ?? [],
                                             $fs->getPrice(...)
                                         );
-                                        $fee = formatMoneyNumber($fee);
+                                        $invalidPrice = $fee === null;
+                                        $fee = $invalidPrice ? null : formatMoneyNumber($fee);
 
                                         //the date is passed as $ndc_info, since this variable is not applicable in the case of copay.
                                         $ndc_info = '';
@@ -1480,6 +1485,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 'pricelevel'  => $iter['pricelevel'] ?? null,
                                             ]
                                         );
+                                        if ($invalidPrice) {
+                                            $row = array_key_last($fs->serviceitems);
+                                            $fs->serviceitems[$row]['invalid_price'] = true;
+                                            $fs->serviceitems[$row]['price'] = is_scalar($iter['price'] ?? null) ? (string) $iter['price'] : '';
+                                        }
                                     }
                                 }
 
