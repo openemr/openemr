@@ -21,7 +21,7 @@
 
 import { jest } from '@jest/globals';
 import {
-    applyDrafts, applyTemplate, chartPath, focusFirstField, dayAfter, practiceToday, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
+    applyDrafts, applyTemplate, chartPath, focusFirstField, dayAfter, practiceToday, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, openNewTaskForm, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
 } from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
 import { openInTab } from '../../public/js/tasks/open-tab.js';
@@ -999,22 +999,31 @@ describe('tasks card', () => {
         expect(navigateTab).toHaveBeenCalledWith('/openemr/interface/main/tasks/tasks.php?new=1', TASKS_TAB, expect.any(Function));
     });
 
-    test('New task opens the form in a Tasks tab already on the list, even after it was closed', () => {
-        const collapse = jest.fn();
-        const form = document.createElement('div');
-        const frame = {
-            location: { href: 'http://localhost/openemr/interface/main/tasks/tasks.php?new=1' },
-            document: { getElementById: (id) => (id === 'task-new' ? form : null) },
-            jQuery: jest.fn(() => ({ collapse })),
-        };
-        const win = fakeWindow({ navigateTab: jest.fn(), activateTabByName: jest.fn(), frames: { [TASKS_TAB]: frame } });
+    test('New task opens the form once the Tasks tab is forward: a tab already on the list at once, one sent there once loaded', () => {
+        const openNewTaskForm = jest.fn();
+        const frame = { location: { href: 'http://localhost/openemr/interface/main/tasks/tasks.php?new=1' }, openNewTaskForm };
+        const order = [];
+        const activateTabByName = jest.fn(() => order.push('forward'));
+        openNewTaskForm.mockImplementation(() => order.push('form'));
+        const win = fakeWindow({ navigateTab: jest.fn(), activateTabByName, frames: { [TASKS_TAB]: frame } });
         win.location.href = 'http://localhost/openemr/interface/patient_file/summary/demographics.php';
 
         openTasksTab('/interface/main/tasks/tasks.php?new=1', '/openemr', win);
-
         expect(win.top.navigateTab).not.toHaveBeenCalled();
-        expect(frame.jQuery).toHaveBeenCalledWith(form);
-        expect(collapse).toHaveBeenCalledWith('show');
+        expect(order).toEqual(['forward', 'form']);
+
+        let loaded;
+        win.top.navigateTab = jest.fn((url, name, after) => {
+            loaded = after;
+        });
+        frame.location.href = 'http://localhost/openemr/interface/main/tasks/tasks.php';
+        openTasksTab('/interface/main/tasks/tasks.php?scope=all&new=1', '/openemr', win);
+        expect(openNewTaskForm).toHaveBeenCalledTimes(1);
+        loaded();
+        expect(openNewTaskForm).toHaveBeenCalledTimes(2);
+
+        openTasksTab('/interface/main/tasks/tasks.php', '/openemr', win);
+        expect(openNewTaskForm).toHaveBeenCalledTimes(2);
     });
 
     test("a task's arrow shows its details, then hides them", () => {
@@ -1057,6 +1066,20 @@ describe('new task form', () => {
 
         initTaskList(document, fakeWindow());
 
+        expect(document.activeElement.id).toBe('task-description');
+    });
+
+    test('asked to open, a closed form is opened and an open one gets the cursor, since Bootstrap sends no shown event for it', () => {
+        const collapse = jest.fn();
+        const win = { jQuery: jest.fn(() => ({ collapse })) };
+        document.body.innerHTML = '<div id="task-new" class="collapse"><form><textarea id="task-description"></textarea></form></div>';
+
+        openNewTaskForm(document, win);
+        expect(collapse).toHaveBeenCalledWith('show');
+
+        document.getElementById('task-new').classList.add('show');
+        openNewTaskForm(document, win);
+        expect(collapse).toHaveBeenCalledTimes(1);
         expect(document.activeElement.id).toBe('task-description');
     });
 

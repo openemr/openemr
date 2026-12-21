@@ -25,28 +25,26 @@ export const TASKS_TAB = 'tsk';
  */
 export function openTasksTab(path, webroot, win) {
     const url = webroot + path;
-    if (!openInTab(url, TASKS_TAB, win)) {
+    // A New task link opens the form and puts the cursor in it once the tab is forward (a hidden
+    // tab can't take focus): in a Tasks tab already on the list, even after the user closed the
+    // form; in one sent to the list, once it has loaded with its form open.
+    const newTask = /[?&]new=1(?:&|$)/.test(path);
+    if (!openInTab(url, TASKS_TAB, win, newTask ? () => showNewTaskForm(win) : undefined)) {
         win.location.href = url;
-        return;
-    }
-    // A Tasks tab already on this page is brought forward as it is, so a New task link opens the
-    // form there too, even after the user closed it.
-    if (/[?&]new=1(?:&|$)/.test(path)) {
-        showNewTaskForm(win);
     }
 }
 
 /**
- * Opens the new task form in the Tasks tab, when that tab is showing the task list.
+ * Opens the new task form in the Tasks tab and puts the cursor in it, through the task list's own
+ * openNewTaskForm(); nothing when the tab isn't showing the task list (yet).
  *
  * @param {Window} win the dashboard's window
  */
 export function showNewTaskForm(win) {
     try {
         const frame = win.top && win.top.frames ? win.top.frames[TASKS_TAB] : undefined;
-        const form = frame && frame.document ? frame.document.getElementById('task-new') : null;
-        if (form && typeof frame.jQuery === 'function') {
-            frame.jQuery(form).collapse('show');
+        if (frame && typeof frame.openNewTaskForm === 'function') {
+            frame.openNewTaskForm();
         }
     } catch (e) {
         // A tab still loading another origin's page can't be reached; the page it loads opens the form.

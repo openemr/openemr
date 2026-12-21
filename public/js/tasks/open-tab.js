@@ -16,9 +16,12 @@
  * @param {string} url the page to open
  * @param {string} name the tab's name, as the menu names it (por for the portal dashboard, say)
  * @param {Window} win the page's window
+ * @param {(reused: boolean) => void} [afterShown] called once the tab is forward: reused true when
+ *   it already showed the page, false once the page it was sent to has loaded (or, for a tab just
+ *   made, right away, before its page loads)
  * @returns {boolean} whether it opened in a tab; false outside the tabbed layout
  */
-export function openInTab(url, name, win) {
+export function openInTab(url, name, win, afterShown) {
     const top = win.top;
     if (!top || typeof top.navigateTab !== 'function') {
         return false;
@@ -30,11 +33,17 @@ export function openInTab(url, name, win) {
     // user has open there, such as a portal message they are still writing.
     if (showsPage(top, name, url, win) && typeof top.activateTabByName === 'function') {
         top.activateTabByName(name, true);
+        if (afterShown) {
+            afterShown(true);
+        }
         return true;
     }
     top.navigateTab(url, name, () => {
         if (typeof top.activateTabByName === 'function') {
             top.activateTabByName(name, true);
+        }
+        if (afterShown) {
+            afterShown(false);
         }
     });
     return true;

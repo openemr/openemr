@@ -871,6 +871,26 @@ async function refreshFrom(root, win, url, init, options = {}) {
 }
 
 /**
+ * Opens the new task form and puts the cursor in its first field. Already open, Bootstrap sends no
+ * shown event, so the field is focused here.
+ *
+ * @param {Document} doc the task list
+ * @param {Window} win its window
+ */
+export function openNewTaskForm(doc, win) {
+    const form = doc.getElementById('task-new');
+    if (!form) {
+        return;
+    }
+    if (form.classList.contains('show')) {
+        focusFirstField(form);
+    } else if (typeof win.jQuery === 'function') {
+        // The shown listener initTaskList() adds puts the cursor in it.
+        win.jQuery(form).collapse('show');
+    }
+}
+
+/**
  * Wires up the task list in this document. Handlers sit on #task-list itself, so they keep
  * working when a refresh puts a new list inside it.
  *
@@ -882,6 +902,8 @@ export function initTaskList(doc, win) {
     if (!root) {
         return;
     }
+    // For the dashboard's New task link, which reaches this page across the tabs (tasks-card.js).
+    win.openNewTaskForm = () => openNewTaskForm(doc, win);
     const webroot = root.dataset.webroot || '';
 
     // Links to a result, the portal dashboard or the app submissions open in their own tab.
