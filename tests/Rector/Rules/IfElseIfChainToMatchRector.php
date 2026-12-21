@@ -40,6 +40,7 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Return_;
+use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
@@ -115,6 +116,12 @@ CODE_SAMPLE
             return null;
         }
         [$kind, $target, $defaultExpr] = $elseBody;
+        if ($kind === 'return' && $this->mayReturnByReference($node)) {
+            return null;
+        }
+        if ($target instanceof Expr && !$this->isPlainTarget($target)) {
+            return null;
+        }
 
         $subject = null;
         $seenValues = [];
@@ -294,27 +301,68 @@ CODE_SAMPLE
     }
 
     /**
-     * Allow only subjects that read a value without side effects, because the
-     * chain evaluates the subject once per condition and the match once.
+     * Allow only subjects that read a value without running code, because the
+     * chain reads the subject once per condition and the match reads it once.
+     * A property read can call __get() or a hook, and an offset read on an
+     * object calls offsetGet(), so an offset read needs a native array base.
      */
     private function isSubject(Expr $expr): bool
     {
         if ($expr instanceof Variable) {
             return is_string($expr->name);
         }
-        if ($expr instanceof PropertyFetch) {
-            return $expr->name instanceof Identifier && $this->isSubject($expr->var);
-        }
         if ($expr instanceof StaticPropertyFetch) {
             return $expr->class instanceof Name && $expr->name instanceof Node\VarLikeIdentifier;
         }
         if ($expr instanceof ArrayDimFetch) {
-            return $expr->dim instanceof Expr
-                && ($this->isLiteral($expr->dim) || $expr->dim instanceof Variable)
-                && $this->isSubject($expr->var);
+            return $this->isPlainDim($expr->dim)
+                && $this->isSubject($expr->var)
+                && $this->nodeTypeResolver->getNativeType($expr->var)->isArray()->yes();
         }
 
         return false;
+    }
+
+    /**
+     * Allow only assignment targets whose evaluation has no side effects, so
+     * moving the subject read ahead of them cannot change which arm runs.
+     */
+    private function isPlainTarget(Expr $expr): bool
+    {
+        if ($expr instanceof Variable) {
+            return is_string($expr->name);
+        }
+        if ($expr instanceof PropertyFetch) {
+            return $expr->name instanceof Identifier
+                && $expr->var instanceof Variable
+                && is_string($expr->var->name);
+        }
+        if ($expr instanceof ArrayDimFetch) {
+            return $this->isPlainDim($expr->dim) && $this->isPlainTarget($expr->var);
+        }
+
+        return false;
+    }
+
+    private function isPlainDim(?Expr $dim): bool
+    {
+        return $dim instanceof Expr
+            && ($this->isLiteral($dim) || ($dim instanceof Variable && is_string($dim->name)));
+    }
+
+    /**
+     * A function that returns by reference returns the selected variable from
+     * each branch, and `return match` would return a copy instead.
+     */
+    private function mayReturnByReference(If_ $node): bool
+    {
+        $scope = ScopeFetcher::fetch($node);
+        if ($scope->isInAnonymousFunction()) {
+            return true;
+        }
+        $function = $scope->getFunction();
+
+        return $function !== null && !$function->returnsByReference()->no();
     }
 
     /**
