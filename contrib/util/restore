@@ -187,8 +187,8 @@ fi
 sqlconf_value() {
   local value
   value=$(grep "^[$]$1" sites/"${SITEID}"/sqlconf.php)
-  value=$(cut -d \' -f 2 <<< "${value}")
-  cut -d \" -f 2 <<< "${value}"
+  value=$(cut -d "'" -f 2 <<< "${value}")
+  cut -d '"' -f 2 <<< "${value}"
 }
 
 # Get various parameters from the extracted files.

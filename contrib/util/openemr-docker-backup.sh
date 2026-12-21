@@ -196,9 +196,9 @@ cd "${COMPOSE_DIR}"
 
 # Verify the services exist and are running before we do anything.
 # A failed listing leaves it empty, so every service then reads as not running.
-RUNNING_SERVICES="$(${COMPOSE} ps --status running --services 2>/dev/null)" || RUNNING_SERVICES=""
+running_services="$(${COMPOSE} ps --status running --services 2>/dev/null)" || running_services=""
 for svc in "${DB_SERVICE}" "${APP_SERVICE}"; do
-    if ! grep -qx "${svc}" <<< "${RUNNING_SERVICES}"; then
+    if ! grep -qx "${svc}" <<< "${running_services}"; then
         fail "compose service '${svc}' is not running in ${COMPOSE_DIR}"
     fi
 done
