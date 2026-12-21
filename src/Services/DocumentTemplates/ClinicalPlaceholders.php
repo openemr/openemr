@@ -31,19 +31,18 @@ final readonly class ClinicalPlaceholders
 
     /**
      * Formats raw values as form_vitals stores them, in pounds and inches.
-     * $age takes an int because PatientService::getPatientAgeDisplay() returns whole years as one, despite its docblock.
      *
      * @param array<mixed> $vitals row with weight, height and BMI columns
      * @param array<mixed> $provider users row with title, fname, mname, lname and specialty columns
      */
-    public static function fromRecords(int|string $age, array $vitals, array $provider, bool $metric): self
+    public static function fromRecords(string $age, array $vitals, array $provider, bool $metric): self
     {
         $weight = self::positiveNumber($vitals['weight'] ?? null);
         $height = self::positiveNumber($vitals['height'] ?? null);
         $bmi = self::positiveNumber($vitals['BMI'] ?? null);
 
         return new self(
-            (string) $age,
+            $age,
             match (true) {
                 $weight === null => '',
                 $metric => self::measure($weight * self::KG_PER_LB, xl('kg')),
@@ -62,13 +61,11 @@ final readonly class ClinicalPlaceholders
 
     /**
      * Joins the non-empty string columns of a database row with single spaces.
-     * Takes the row as legacy query helpers return it, which may be false or null.
+     *
+     * @param array<mixed> $row
      */
-    public static function joinNonEmpty(mixed $row, string ...$columns): string
+    public static function joinNonEmpty(array $row, string ...$columns): string
     {
-        if (!is_array($row)) {
-            return '';
-        }
         $parts = [];
         foreach ($columns as $column) {
             $value = $row[$column] ?? null;

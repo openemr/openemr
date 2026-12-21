@@ -128,6 +128,7 @@ function doSubs($s)
     global $groupLevel, $groupCount, $itemSeparator, $pid, $encounter, $ext;
 
     $nextLocation = 0;
+    $patientRow   = is_array($ptrow) ? $ptrow : [];
     $clinical     = null;
     $groupLevel   = 0;
     $groupCount   = 0;
@@ -136,7 +137,7 @@ function doSubs($s)
         $nextLocation = $keyLocation + 1;
 
         if (keySearch($s, '{PatientName}')) {
-            $tmp = ClinicalPlaceholders::joinNonEmpty($ptrow, 'fname', 'mname', 'lname');
+            $tmp = ClinicalPlaceholders::joinNonEmpty($patientRow, 'fname', 'mname', 'lname');
             $s = keyReplace($s, dataFixup($tmp, xl('Name')));
         } elseif (keySearch($s, '{PatientID}')) {
             $s = keyReplace($s, dataFixup($ptrow['pubpid'], xl('Chart ID')));
@@ -187,7 +188,7 @@ function doSubs($s)
 
             $s = keyReplace($s, dataFixup($cc, xl('Chief Complaint')));
         } elseif (keySearch($s, '{ReferringDOC}')) {
-            $tmp = ClinicalPlaceholders::joinNonEmpty($ptrow, 'ur_fname', 'ur_mname', 'ur_lname');
+            $tmp = ClinicalPlaceholders::joinNonEmpty($patientRow, 'ur_fname', 'ur_mname', 'ur_lname');
             $s = keyReplace($s, dataFixup($tmp, xl('Referer')));
         } elseif (keySearch($s, '{Allergies}')) {
             $tmp = generate_plaintext_field(['data_type' => '24','list_id' => ''], '');

@@ -55,7 +55,8 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $this->assertSame('22.2', $values->value(ClinicalPlaceholder::PatientBMI));
         $this->assertSame('Dr. Pat Q Primary', $values->value(ClinicalPlaceholder::ProviderName));
         $this->assertSame('Family Medicine', $values->value(ClinicalPlaceholder::ProviderSpecialty));
-        $this->assertNotSame('', $values->value(ClinicalPlaceholder::PatientAge));
+        // PatientService::getPatientAge() returns whole years as an int.
+        $this->assertMatchesRegularExpression('/^\d+$/', $values->value(ClinicalPlaceholder::PatientAge));
     }
 
     public function testPrefersEncounterProvider(): void

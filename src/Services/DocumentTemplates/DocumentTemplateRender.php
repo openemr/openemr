@@ -58,6 +58,7 @@ class DocumentTemplateRender
     private readonly mixed $encounter;
     public $version;
     private readonly DocumentTemplateService $templateService;
+    private readonly ClinicalPlaceholderLoader $clinicalLoader;
     private readonly LoggerInterface $logger;
 
     /**
@@ -75,6 +76,7 @@ class DocumentTemplateRender
         $this->encounter = $encounter ?: OEGlobalsBag::getInstance()->get('encounter');
         $this->version = (string) (new VersionService())->getSoftwareVersion();
         $this->templateService = new DocumentTemplateService();
+        $this->clinicalLoader = new ClinicalPlaceholderLoader();
         $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
@@ -357,7 +359,7 @@ class DocumentTemplateRender
                 $sigfld .= '</span>';
                 $s = $this->keyReplace($s, $sigfld);
             } elseif ($this->keySearch($s, '{PatientName}')) {
-                $tmp = ClinicalPlaceholders::joinNonEmpty($this->ptrow, 'fname', 'mname', 'lname');
+                $tmp = ClinicalPlaceholders::joinNonEmpty($this->patientRow(), 'fname', 'mname', 'lname');
                 $s = $this->keyReplace($s, $this->dataFixup($tmp, xl('Name')));
             } elseif ($this->keySearch($s, '{PatientID}')) {
                 $s = $this->keyReplace($s, $this->dataFixup($this->ptrow['pubpid'], xl('Chart ID')));
@@ -402,7 +404,7 @@ class DocumentTemplateRender
                 }
                 $s = $this->keyReplace($s, $this->dataFixup($cc, xl('Chief Complaint')));
             } elseif ($this->keySearch($s, '{ReferringDOC}')) {
-                $tmp = ClinicalPlaceholders::joinNonEmpty($this->ptrow, 'ur_fname', 'ur_mname', 'ur_lname');
+                $tmp = ClinicalPlaceholders::joinNonEmpty($this->patientRow(), 'ur_fname', 'ur_mname', 'ur_lname');
                 $s = $this->keyReplace($s, $this->dataFixup($tmp, xl('Referer')));
             } elseif ($this->keySearch($s, '{Allergies}')) {
                 $tmp = generate_plaintext_field([
@@ -416,7 +418,7 @@ class DocumentTemplateRender
                 $s = $this->keyReplace($s, $this->dataFixup($this->getIssues('medical_problem'), xl('Problem List')));
             } elseif (($placeholder = ClinicalPlaceholder::at($s, $this->keyLocation)) !== null) {
                 $this->keyLength = strlen($placeholder->value);
-                $this->clinical ??= (new ClinicalPlaceholderLoader())->load(
+                $this->clinical ??= $this->clinicalLoader->load(
                     $this->pidInt,
                     is_numeric($this->encounter) ? (int) $this->encounter : 0,
                 );
@@ -530,6 +532,14 @@ class DocumentTemplateRender
         } // End if { character found.
 
         return $s;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function patientRow(): array
+    {
+        return is_array($this->ptrow) ? $this->ptrow : [];
     }
 
     /**

@@ -102,7 +102,7 @@ final class ClinicalPlaceholdersTest extends TestCase
 
     public function testFormatsAgeAndProvider(): void
     {
-        $values = ClinicalPlaceholders::fromRecords(42, self::VITALS, self::PROVIDER, false);
+        $values = ClinicalPlaceholders::fromRecords('42', self::VITALS, self::PROVIDER, false);
 
         $this->assertSame('42', $values->value(ClinicalPlaceholder::PatientAge));
         $this->assertSame('Dr. Jane Doe', $values->value(ClinicalPlaceholder::ProviderName));

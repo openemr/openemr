@@ -8,9 +8,11 @@
  * @author    Victor Kofia <victor.kofia@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2017 Victor Kofia <victor.kofia@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -777,18 +779,29 @@ class PatientService extends BaseService
      * @param ?string $asOfYMD
      * @return string suitable for displaying patient's age based on preferences
      */
-    public function getPatientAgeDisplay($dobYMD, $asOfYMD = null)
+    public function getPatientAgeDisplay($dobYMD, $asOfYMD = null): string
     {
         if (OEGlobalsBag::getInstance()->get('age_display_format') == '1') {
             $ageYMD = $this->getPatientAgeYMD($dobYMD, $asOfYMD);
             if (OEGlobalsBag::getInstance()->has('age_display_limit') && $ageYMD['age'] <= OEGlobalsBag::getInstance()->getInt('age_display_limit')) {
-                return $ageYMD['ageinYMD'];
+                return self::ageText($ageYMD['ageinYMD']);
             }
 
-            return $this->getPatientAge($dobYMD, $asOfYMD);
+            return self::ageText($this->getPatientAge($dobYMD, $asOfYMD));
         }
 
-        return $this->getPatientAge($dobYMD, $asOfYMD);
+        return self::ageText($this->getPatientAge($dobYMD, $asOfYMD));
+    }
+
+    /**
+     * getPatientAge() returns whole years as an int; display callers need text.
+     */
+    private static function ageText(mixed $age): string
+    {
+        if (is_int($age)) {
+            return (string) $age;
+        }
+        return is_string($age) ? $age : '';
     }
 
     // Returns Age
