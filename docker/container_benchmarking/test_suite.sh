@@ -10,6 +10,7 @@
 # ============================================================================
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 # ============================================================================
 # CONFIGURATION
@@ -194,9 +195,10 @@ wait_for_http() {
     local url="$1"
     local max_wait="${2:-120}"
     local waited=0
+    local http_code
 
     while [[ "${waited}" -lt "${max_wait}" ]]; do
-        if curl -sfL -o /dev/null -w "%{http_code}" "${url}" | grep -q "200\|302"; then
+        if http_code=$(curl -sfL -o /dev/null -w "%{http_code}" "${url}") && grep -q "200\|302" <<< "${http_code}"; then
             return 0
         fi
         sleep 2
@@ -886,8 +888,10 @@ EOF
 
     # Check that leader has authority (check logs for "docker-leader" or check if it created the completion marker)
     # The leader should have created the docker-completed marker
+    local leader_logs
+    leader_logs=$(docker logs "${leader_name}" 2>&1 || true)
     local leader_authority
-    if docker logs "${leader_name}" 2>&1 | grep -q "docker-leader\|AUTHORITY=yes\|this instance is the leader"; then
+    if grep -q "docker-leader\|AUTHORITY=yes\|this instance is the leader" <<< "${leader_logs}"; then
         leader_authority="1"
     elif [[ "${completed_marker}" = "1" ]]; then
         # If completion marker exists, leader must have had authority
@@ -1348,8 +1352,10 @@ EOF
     fi
 
     # Check if XDebug is configured
+    local php_modules
+    php_modules=$(docker exec "${container_name}" php -m 2>/dev/null || true)
     local xdebug_configured
-    xdebug_configured=$(docker exec "${container_name}" php -m 2>/dev/null | grep -q xdebug && echo "1" || echo "0")
+    xdebug_configured=$(grep -q xdebug <<< "${php_modules}" && echo "1" || echo "0")
 
     # Check if opcache is disabled (XDebug and opcache are incompatible) - use correct php.ini path
     local php_ini_path
@@ -1771,14 +1777,14 @@ EOF
     all_logs=$(docker logs "${container_name}" 2>&1 || echo "")
 
     local upgrade_started
-    upgrade_started=$(echo "${all_logs}" | grep -q "Starting OpenEMR upgrade process\|Upgrade detected" && echo "1" || echo "0")
+    upgrade_started=$(grep -q "Starting OpenEMR upgrade process\|Upgrade detected" <<< "${all_logs}" && echo "1" || echo "0")
 
     local upgrade_completed
-    upgrade_completed=$(echo "${all_logs}" | grep -q "OpenEMR upgrade completed successfully" && echo "1" || echo "0")
+    upgrade_completed=$(grep -q "OpenEMR upgrade completed successfully" <<< "${all_logs}" && echo "1" || echo "0")
 
     # Also check for upgrade script execution messages
     local upgrade_scripts_run
-    upgrade_scripts_run=$(echo "${all_logs}" | grep -q "Processing fsupgrade-.*\.sh upgrade script" && echo "1" || echo "0")
+    upgrade_scripts_run=$(grep -q "Processing fsupgrade-.*\.sh upgrade script" <<< "${all_logs}" && echo "1" || echo "0")
 
     # Step 6: Verify version marker was updated
     log_info "Step 5: Verifying version marker was updated..."

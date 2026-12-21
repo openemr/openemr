@@ -8,6 +8,7 @@
 # ============================================================================
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 RESULTS_DIR="${RESULTS_DIR:-./results}"
 OUTPUT_CSV="${OUTPUT_CSV:-${RESULTS_DIR}/benchmark_results.csv}"

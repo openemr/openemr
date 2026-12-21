@@ -7,6 +7,7 @@
 # ============================================================================
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 RESULTS_DIR="${RESULTS_DIR:-./results}"
 

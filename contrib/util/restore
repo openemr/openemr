@@ -183,13 +183,18 @@ if [[ -z "${SITEID}" ]]; then
   exit 1
 fi
 
+# Print the quoted value of the named variable from the extracted sqlconf.php.
+sqlconf_value() {
+  local value
+  value=$(grep "^[$]$1" sites/"${SITEID}"/sqlconf.php)
+  value=$(cut -d \' -f 2 <<< "${value}")
+  cut -d \" -f 2 <<< "${value}"
+}
+
 # Get various parameters from the extracted files.
-# shellcheck disable=SC2016
-OEDBNAME=$(grep '^\$dbase' sites/"${SITEID}"/sqlconf.php | cut -d \' -f 2 | cut -d \" -f 2)
-# shellcheck disable=SC2016
-OEDBUSER=$(grep '^\$login' sites/"${SITEID}"/sqlconf.php | cut -d \' -f 2 | cut -d \" -f 2)
-# shellcheck disable=SC2016
-OEDBPASS=$(grep '^\$pass'  sites/"${SITEID}"/sqlconf.php | cut -d \' -f 2 | cut -d \" -f 2)
+OEDBNAME=$(sqlconf_value dbase)
+OEDBUSER=$(sqlconf_value login)
+OEDBPASS=$(sqlconf_value pass)
 
 dlg_yesno "Do you want to specify site ID, locations or database names for the restore?"
 
@@ -329,9 +334,9 @@ if [[ "${CHANGES}" -gt 0 ]]; then
   dlg_info "Modifying ${OEDIR}/sites/${SITEID}/sqlconf.php ..."
   cd "${OEDIR}"/sites/"${SITEID}" || exit
   mv sqlconf.php sqlconf.php.old
-  sed "s^dbase\s*=\s*['\"].*['\"]^dbase\t= '${OEDBNAME}'^" sqlconf.php.old | \
-  sed "s^login\s*=\s*['\"].*['\"]^login\t= '${OEDBUSER}'^"                 | \
-  sed "s^pass\s*=\s*['\"].*['\"]^pass\t= '${OEDBPASS}'^" > sqlconf.php
+  sed -e "s^dbase\s*=\s*['\"].*['\"]^dbase\t= '${OEDBNAME}'^" \
+      -e "s^login\s*=\s*['\"].*['\"]^login\t= '${OEDBUSER}'^" \
+      -e "s^pass\s*=\s*['\"].*['\"]^pass\t= '${OEDBPASS}'^" sqlconf.php.old > sqlconf.php
 fi
 
 dlg_msg "All done."
