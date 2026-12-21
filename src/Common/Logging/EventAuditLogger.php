@@ -1584,7 +1584,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $end = strpos($sql, '`', $i + 1);
                 $ident = $end === false ? substr($sql, $i + 1) : substr($sql, $i + 1, $end - $i - 1);
                 $i = $end === false ? $length : $end + 1;
-                if (($anyDepth || $depth === 0) && $expectTable && $ident !== '') {
+                if (($anyDepth || !self::insideHiddenParen($depth, $joinListAt)) && $expectTable && $ident !== '') {
                     $afterDot = self::indexAfterQualifierDot($sql, $i, $length);
                     if ($afterDot !== null) {
                         $i = $afterDot;
