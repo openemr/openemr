@@ -658,6 +658,8 @@ class EventAuditLogger implements AuditLoggerInterface
             $matchedTable = $primaryTable;
             $eventCategory = EventCategory::PatientRecord;
             $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
+        } elseif ($querytype !== 'select' && $writeTarget !== '') {
+            // A write keeps the target it assigns. A joined table is not that target.
         } else {
             // An unaudited outer table must not hide a chart read in a subquery.
             // A write keeps its own target, so a subquery there is not the delete.
