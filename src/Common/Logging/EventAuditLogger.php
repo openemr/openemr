@@ -884,6 +884,11 @@ class EventAuditLogger implements AuditLoggerInterface
                 $i++;
                 continue;
             }
+            if ($word === ',') {
+                $expectTable = true;
+                $i++;
+                continue;
+            }
             if ($word === '.' || !$expectTable || in_array($word, $stop, true)) {
                 $i++;
                 continue;
@@ -909,6 +914,7 @@ class EventAuditLogger implements AuditLoggerInterface
             if (
                 $i < $count
                 && $words[$i] !== '.'
+                && $words[$i] !== ','
                 && !in_array($words[$i], array_merge($stop, $joinWords), true)
             ) {
                 $aliases[$words[$i]] = $table;
@@ -949,9 +955,9 @@ class EventAuditLogger implements AuditLoggerInterface
                 $i++;
                 continue;
             }
-            if ($ch === '.') {
+            if ($ch === '.' || $ch === ',') {
                 if ($depth === 0) {
-                    $words[] = '.';
+                    $words[] = $ch;
                 }
                 $i++;
                 continue;
