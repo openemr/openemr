@@ -95,4 +95,33 @@ final class CryptoGenMalformedBase64Test extends TestCase
 
         self::assertSame($driveKey, $cryptoGen->driveKey());
     }
+
+    public function testThrowsWhenTheDriveKeyFileCannotBeRead(): void
+    {
+        $cryptoGen = new class ($this->createStub(LoggerInterface::class)) extends CryptoGen {
+            public function __construct(LoggerInterface $logger)
+            {
+                parent::__construct($logger, sys_get_temp_dir(), false, true);
+            }
+
+            public function driveKey(): string
+            {
+                return $this->collectCryptoKey(KeyVersion::CURRENT, 'a', KeySource::Drive);
+            }
+
+            protected function fileExists(string $filename): bool
+            {
+                return true;
+            }
+
+            protected function fileGetContents(string $filename, bool $use_include_path = false, $context = null, int $offset = 0, ?int $length = null): false
+            {
+                return false;
+            }
+        };
+
+        $this->expectException(CryptoGenException::class);
+        $this->expectExceptionMessage('Key in drive could not be read');
+        $cryptoGen->driveKey();
+    }
 }

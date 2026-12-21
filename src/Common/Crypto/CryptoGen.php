@@ -448,7 +448,7 @@ class CryptoGen implements CryptoInterface
         if (!$this->fileExists($keyPath)) {
             return $this->createDriveKey($label, $keyVersion);
         }
-        $fileContents = $this->fileGetContents($keyPath);
+        $fileContents = $this->readKeyFile($keyPath);
         // A key file edited by hand can pick up line breaks.
         $key = $keyVersion->usesLegacyStorage()
             ? \OpenEMR\Common\Utils\LenientBase64::decode(rtrim($fileContents))
@@ -483,7 +483,7 @@ class CryptoGen implements CryptoInterface
         // round trip to be sure the newly created key is correctly stored, encoded and encrypted
         // this shouldn't cause a performance problem because new keys aren't created too frequently.
         if ($this->fileExists($keyPath)) {
-            $storedFileContents = $this->fileGetContents($keyPath);
+            $storedFileContents = $this->readKeyFile($keyPath);
             $storedKey = $keyVersion->usesLegacyStorage()
                 ? \OpenEMR\Common\Utils\LenientBase64::decode(rtrim($storedFileContents))
                 : $this->decryptStandard($storedFileContents, keySource: KeySource::Database); // @phpstan-ignore method.deprecated (permitted for internal use)
@@ -677,12 +677,19 @@ class CryptoGen implements CryptoInterface
      * @param resource|null $context          Optional context
      * @param int           $offset           Optional offset to start reading from
      * @param int|null      $length           Optional maximum length to read
-     * @return string The file contents
-     * @throws CryptoGenException if the file cannot be read
+     * @return string|false The file contents or false on failure
      */
-    protected function fileGetContents(string $filename, bool $use_include_path = false, $context = null, int $offset = 0, ?int $length = null): string
+    protected function fileGetContents(string $filename, bool $use_include_path = false, $context = null, int $offset = 0, ?int $length = null): string|false
     {
-        $contents = file_get_contents($filename, $use_include_path, $context, $offset, $length);
+        return file_get_contents($filename, $use_include_path, $context, $offset, $length);
+    }
+
+    /**
+     * @throws CryptoGenException if the key file cannot be read
+     */
+    private function readKeyFile(string $keyPath): string
+    {
+        $contents = $this->fileGetContents($keyPath);
         if ($contents === false) {
             throw new CryptoGenException('OpenEMR Error: Key in drive could not be read - Exiting.');
         }
