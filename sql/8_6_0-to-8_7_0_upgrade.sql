@@ -677,6 +677,7 @@ WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 -- updatable so the chain can advance. If the triggers are not created,
 -- the application guard only sees statements on the audited connection.
 -- ExecuteNoLog does not go through that guard.
+-- v_database 608. Master is already at 605, and 606 and 607 are taken.
 -- An upgrade that starts at 8.6.0 does not run the earlier file.
 -- The guards skip a column, index, or table that already exists.
 #IfMissingColumn log_comment_encrypt chain
