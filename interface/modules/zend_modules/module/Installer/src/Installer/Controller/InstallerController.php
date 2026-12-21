@@ -117,7 +117,7 @@ class InstallerController extends AbstractActionController
         $dp = opendir($dir_path);
         $inDirLaminas = [];
         for ($i = 0; false != ($file_name = readdir($dp)); $i++) {
-            if ($file_name != "." && $file_name != ".." && (!in_array($file_name, $coreModules)) && is_dir($dir_path . "/" . $file_name)) {
+            if ($file_name !== "." && $file_name !== ".." && (!in_array($file_name, $coreModules)) && is_dir($dir_path . "/" . $file_name)) {
                 $inDirLaminas[$i] = $file_name;
             }
         }
@@ -756,7 +756,7 @@ class InstallerController extends AbstractActionController
                     $div[] = $string;
                     $add_query_string++;
                 }
-                if (count($matches[1]) == (count($div ?? []) - $add_ended_divs) && (!$prev_html_tag && !$curr_html_tag)) {
+                if (count($matches[1]) === count($div ?? []) - $add_ended_divs && (!$prev_html_tag && !$curr_html_tag)) {
                     $div[] = "</div>";
                 }
                 $k++;
@@ -870,7 +870,7 @@ class InstallerController extends AbstractActionController
     public function UnregisterModule(int $modId): bool|string
     {
         $resp = $this->InstallerTable->unRegister($modId);
-        if ($resp == 'failure') {
+        if ($resp === 'failure') {
             $status = $this->listenerObject->z_xlt("ERROR") . ':' . $this->listenerObject->z_xlt("Failed to unregister module.");
         } else {
             $status = $this->listenerObject->z_xlt("Success");

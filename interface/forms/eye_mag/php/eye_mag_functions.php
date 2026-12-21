@@ -2989,12 +2989,12 @@ function display_QP($zone, $provider_id)
         }
         ?><br />
         <?php
-        if (($number_rows ?? null) == 19) {  ?>
+        if (($number_rows ?? null) === 19) {  ?>
           </div>
           <div class="QP_block_outer borderShadow text_clinical" ><?php
         }
 
-        if (($number_rows ?? null) == 38) {
+        if (($number_rows ?? null) === 38) {
             break;
         }
     } // end QP section items
@@ -3974,7 +3974,7 @@ function start_your_engines($FIELDS)
                 }
             }
 
-            if ($within_array == "yes") {
+            if ($within_array === "yes") {
                 continue;
             }
 
@@ -3989,7 +3989,7 @@ function start_your_engines($FIELDS)
                 $side2 = "L";
             }
 
-            if (($amihere['codes'] > '') && ($option_values == "")) { // did the user define a code for this term in list Eye_Coding_Terms?
+            if (($amihere['codes'] > '') && ($option_values === "")) { // did the user define a code for this term in list Eye_Coding_Terms?
                 // If so process - we are primed and don't need the carburetor for the Builder
                 // eg ICD10:H02.891
                 if (stripos((string) $amihere['codes'], ":") !== false) {
@@ -4019,7 +4019,7 @@ function start_your_engines($FIELDS)
                     foreach ($options as $option) {
                         // if it has mass, try to execute it.
                         $term_now = "";
-                        if ($option == "DM") {
+                        if ($option === "DM") {
                             // This option is run for 3 conditions at present:
                             // CSME/NVD/NVE per eye.  It is the same every time so only do it once, per eye.
                             // Did we already code this?  If so move on.
@@ -4040,7 +4040,7 @@ function start_your_engines($FIELDS)
                                 }
                             }
 
-                            if ($within_array == "yes") {
+                            if ($within_array === "yes") {
                                 if (stripos((string) $DM_code, "1")) {
                                     $DM_text = "Type 1 diabetes mellitus";
                                     $label = "DM 1";
@@ -4056,12 +4056,12 @@ function start_your_engines($FIELDS)
                             }
 
                             // is there CSME
-                            if ($side == "right eye") {
+                            if ($side === "right eye") {
                                 $location  = "ODMACULA";
                                 $location1 = "ODDISC";
                                 $location2 = "ODVESSELS";
                                 $location3 = "ODPERIPH";
-                            } elseif ($side == "left eye") {
+                            } elseif ($side === "left eye") {
                                 $location  = "OSMACULA";
                                 $location1 = "OSDISC";
                                 $location2 = "OSVESSELS";
@@ -4136,7 +4136,7 @@ function start_your_engines($FIELDS)
                                         // does this code already exist for the other eye (right eye is always first)?
                                         // if so, change OD to OU and skip adding this code.
                                         // or is there a code for both eyes?
-                                        if ($side1 == "OS") {
+                                        if ($side1 === "OS") {
                                             $count = '0';
                                             for ($i = 0; $i < count($codes_found[$sub_term] ?? []); $i++) {
                                                 $swap = "OD";
@@ -4152,10 +4152,10 @@ function start_your_engines($FIELDS)
                                     }
                                 }
                             }
-                        } elseif ($option == "RVO") {
+                        } elseif ($option === "RVO") {
                             // is there a CRVO or BRVO associated?
                             // check Clinical fields for these terms
-                            $location = $side == "right eye" ? "ODVESSELS" : "OSVESSELS";
+                            $location = $side === "right eye" ? "ODVESSELS" : "OSVESSELS";
 
                             if ($hit_RVO[$location] == '1') {
                                 continue;
@@ -4202,7 +4202,7 @@ function start_your_engines($FIELDS)
                                     }
                                 }
                             }
-                        } elseif ($option == "IOL") {
+                        } elseif ($option === "IOL") {
                             // are they within 3 months of cataract surgery on this eye?  Yag?
                             // search the same side Lens field for term IOL, ? procedure this eye in last 3 months?
                             // search surgery_issue_list or even search the billng engine
@@ -4227,7 +4227,7 @@ function start_your_engines($FIELDS)
                                             $hit_IOL = '1';
                                         }
 
-                                        if ($side1 == "OS") {
+                                        if ($side1 === "OS") {
                                             $count = '0';
                                             for ($i = 0; $i < count($codes_found[$sub_term] ?? []); $i++) {
                                                 $swap = "OD";
@@ -4476,7 +4476,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
             $j =  $i - 1;
             if ($visit['ODIOPTARGET'] > '') {
                 $ODIOPTARGETS[$i] = $visit['ODIOPTARGET'];
-            } elseif ($i == 0) { // this should be set on in view/page load.  Keep for reports though...
+            } elseif ($i === 0) { // this should be set on in view/page load.  Keep for reports though...
                 $ODIOPTARGETS[$i] = $ODIOPTARGET;
             } elseif (!$ODIOPTARGETS[$j]) {
                 $ODIOPTARGETS[$i] = $ODIOPTARGET;
@@ -4486,7 +4486,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
 
             if ($visit['OSIOPTARGET'] > '') {
                 $OSIOPTARGETS[$i] = $visit['OSIOPTARGET'];
-            } elseif ($i == 0) {
+            } elseif ($i === 0) {
                 $OSIOPTARGETS[$i] = $OSIOPTARGET;
             } elseif (!$OSIOPTARGETS[$j]) {
                 $OSIOPTARGETS[$i] = $OSIOPTARGET;
@@ -4824,7 +4824,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
                         if (!empty($GONIO[$i]['list'])) {
                             $GONIO = rtrim(((string) $GONIO[$i]['list']), ",");
                         }
-                        if ($count == 0) {
+                        if ($count === 0) {
                             $gonios = "<tr><td colspan='3' class='GFS_td_1' style='text-align:center;'>" . xlt('Not documented') . "</td></tr>";
                         }
                         ?>

@@ -251,7 +251,7 @@ while ($myrow = sqlFetchArray($query)) {
     $query2  = sqlStatement($spell, [$formid ,$thistime]);
 
     // <table> heading line
-    if ($shownameflag == 1) {
+    if ($shownameflag === 1) {
         echo "<tr><th class='time'>" . xlt('Time') . "</th>";
         while ($myrow2 = sqlFetchArray($query2)) {
             echo "<th class='item'>" . text($myrow2['the_name']) . "</th>";

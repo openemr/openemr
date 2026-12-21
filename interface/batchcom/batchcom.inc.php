@@ -21,14 +21,14 @@ function check_date_format($date): bool
         return true;
     }
     $ymd = explode('-', (string) $date);
-    return (count($ymd) == 3) && ($ymd[0] > 1900) && checkdate($ymd[1], $ymd[2], $ymd[0]);
+    return (count($ymd) === 3) && ($ymd[0] > 1900) && checkdate($ymd[1], $ymd[2], $ymd[0]);
 }
 
 function check_age($age): bool
 {
     $age = trim((string) $age);
     $pat = "/^([0-9]+)$/";
-    return preg_match($pat, $age) or $age == '';
+    return preg_match($pat, $age) or $age === '';
 }
 
 function check_select($select, $array): bool

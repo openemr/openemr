@@ -140,7 +140,7 @@ if ($mode == "PostPayments" || $mode == "FinishPayments") {
     if ($_REQUEST['global_amount'] == 'yes') {
         sqlStatement("update ar_session set global_amount=? where session_id =?", [(isset($_POST["HidUnappliedAmount"]) ? trim((string) $_POST["HidUnappliedAmount"]) : ''), $payment_id]);
     }
-    if ($mode == "FinishPayments") {
+    if ($mode === "FinishPayments") {
         // @todo This is not useful. Gonna let fall through to form init.
         header("Location: edit_payment.php?payment_id=" . $payment_id . "&ParentPage=new_payment");
         die();

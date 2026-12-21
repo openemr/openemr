@@ -41,20 +41,20 @@ function genColumn($ix)
     for ($imax = count($SBCODES); $ix < $imax; ++$ix) {
         $a = explode('|', (string) $SBCODES[$ix], 2);
         $cmd = trim($a[0]);
-        if ($cmd == '*C') { // column break
+        if ($cmd === '*C') { // column break
             return++$ix;
         }
 
-        if ($cmd == '*B') { // Borderless and empty
+        if ($cmd === '*B') { // Borderless and empty
             $html .= " <tr><td colspan='5' class='fscode' style='border-width:0 1px 0 0;padding-top:1px;' nowrap>&nbsp;</td></tr>\n";
-        } elseif ($cmd == '*G') {
+        } elseif ($cmd === '*G') {
             $title = text($a[1]);
             if (!$title) {
                 $title = '&nbsp;';
             }
 
             $html .= " <tr><td colspan='5' align='center' class='fsgroup' style='vertical-align:middle' nowrap>$title</td></tr>\n";
-        } elseif ($cmd == '*H') {
+        } elseif ($cmd === '*H') {
             $title = text($a[1]);
             if (!$title) {
                 $title = '&nbsp;';
@@ -409,7 +409,7 @@ foreach ($pid_list as $pid) {
 
         $cindex = genColumn($cindex); // Column 1
 
-        if ($pages == 0) { // if this is the last page
+        if ($pages === 0) { // if this is the last page
             $html .= "<tr>
 <td colspan='3' valign='top' class='fshead' style='height:" . $lheight * 2 . "pt'>";
             $html .= xlt('Patient') . ": ";
@@ -493,7 +493,7 @@ foreach ($pid_list as $pid) {
                             $icobj = new InsuranceCompany($row['provider']);
                             $adobj = $icobj->get_address();
                             $insco_name = trim((string) $icobj->get_name());
-                            if ($instype != 'primary') {
+                            if ($instype !== 'primary') {
                                 $html .= ",";
                             }
 
@@ -558,7 +558,7 @@ foreach ($pid_list as $pid) {
 
         $cindex = genColumn($cindex); // Column 2
 
-        if ($pages == 0) { // if this is the last page
+        if ($pages === 0) { // if this is the last page
             $html .= "<tr>
 <td colspan='4' valign='top' class='fshead' style='height:" . $lheight * 8 . "pt'>";
             $html .= xlt('Notes');
@@ -580,7 +580,7 @@ foreach ($pid_list as $pid) {
 
         $cindex = genColumn($cindex); // Column 3
 
-        if ($pages == 0) { // if this is the last page
+        if ($pages === 0) { // if this is the last page
             $html .= "<tr>
 <td valign='top' colspan='4' class='fshead' style='height:" . $lheight * 6 . "pt;border-width:0 1px 0 0'>
 &nbsp;

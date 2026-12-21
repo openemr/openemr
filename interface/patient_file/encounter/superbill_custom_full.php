@@ -218,7 +218,7 @@ if (isset($mode) && $thisauthwrite) {
 
     // If codes history is enabled in the billing globals save data to codes history table
     if (
-        OEGlobalsBag::getInstance()->getBoolean('save_codes_history') && $alertmsg == '' &&
+        OEGlobalsBag::getInstance()->getBoolean('save_codes_history') && $alertmsg === '' &&
         (in_array($mode, ["add", "modify_complete", "delete"]))
     ) {
         $action_type = empty($_POST['code_id']) ? 'new' : $mode;

@@ -120,7 +120,7 @@ if (array_key_exists('search_logs', $_POST)) {
         while (false !== ($file = readdir($handle))) {
             $file_as_in_folder = 'erx_error-' . $start_date . '.log';
 
-            if ($file != '.' && $file != '..' && $file_as_in_folder == $file) {
+            if ($file !== '.' && $file !== '..' && $file_as_in_folder == $file) {
                 $check_for_file = 1;
                 $fd = fopen($error_log_path . '/' . $file, 'r');
                 $bat_content = fread($fd, filesize($error_log_path . '/' . $file));
@@ -132,7 +132,7 @@ if (array_key_exists('search_logs', $_POST)) {
         }
     }
 
-    if ($check_for_file == 0) {
+    if ($check_for_file === 0) {
         echo xlt('No log file exist for the selected date') . ': ' . text($start_date);
     }
 }

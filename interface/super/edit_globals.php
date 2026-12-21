@@ -534,7 +534,7 @@ function checkBackgroundServices(): void
                                         echo " <div class='tab w-100 h-auto" . ($i ? "" : " current") . "' style='font-size: 0.9rem'>\n";
 
                                         echo '<div class="striped">';
-                                        $addendum = $grpname == 'Appearance' ? ' (*' . xl("need to logout/login after changing these settings") . ')' : '';
+                                        $addendum = $grpname === 'Appearance' ? ' (*' . xl("need to logout/login after changing these settings") . ')' : '';
                                         // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
                                         $tabHeading = xlt($grpnameStr);
                                         $addendumHtml = text($addendum);
@@ -834,8 +834,8 @@ function checkBackgroundServices(): void
                                                                 $patternStyle = 'style_';
                                                             }
                                                             if (
-                                                                $tfname == 'style_blue.css' ||
-                                                                $tfname == 'style_pdf.css' ||
+                                                                $tfname === 'style_blue.css' ||
+                                                                $tfname === 'style_pdf.css' ||
                                                                 !preg_match("/^" . $patternStyle . ".*\.css$/", $tfname)
                                                             ) {
                                                                 continue;
@@ -882,11 +882,11 @@ function checkBackgroundServices(): void
                                                         }
 
                                                         echo ">";
-                                                        if ($h == 0) {
+                                                        if ($h === 0) {
                                                             echo "12 AM";
                                                         } elseif ($h < 12) {
                                                             echo "$h AM";
-                                                        } elseif ($h == 12) {
+                                                        } elseif ($h === 12) {
                                                             echo "12 PM";
                                                         } else {
                                                             echo ($h - 12) . " PM";
@@ -946,7 +946,7 @@ function checkBackgroundServices(): void
     </div>
     <?php
     $post_srch_desc = $_POST['srch_desc'] ?? '';
-    if (!empty($post_srch_desc) && $srch_item == 0) {
+    if (!empty($post_srch_desc) && $srch_item === 0) {
         echo "<script>alert(" . js_escape($post_srch_desc . " - " . xl('search term was not found, please try another search')) . ");</script>";
     }
     ?>

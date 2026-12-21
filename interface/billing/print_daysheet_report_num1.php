@@ -144,7 +144,7 @@ if (!isset($_GET["mode"])) {
                         $the_first_time = 0;
                     }
 
-                    if ($totals_only != 1) {
+                    if ($totals_only !== 1) {
                         if ($old_pid != $iter['pid'] and ($iter['code_type'] != 'payment_info')) {
                             if ($old_pid === $new_old_pid) {
                                 $line_total = 0;
@@ -364,7 +364,7 @@ if (!isset($_GET["mode"])) {
                 // TEST TO SEE IF THERE IS INFORMATION IN THE VARIABLES THEN ADD TO AN ARRAY FOR PRINTING
             $user_info = ['user' => [], 'fee' => [], 'inspay' => [], 'insadj' => [], 'insref' => [], 'patadj' => [], 'patpay' => [], 'patref' => []];
             $provider_info = ['user' => [], 'fee' => [], 'inspay' => [], 'insadj' => [], 'insref' => [], 'patadj' => [], 'patpay' => [], 'patref' => []];
-            if ($run_provider != 1) {
+            if ($run_provider !== 1) {
                 foreach ($daySheetTotals->userTotals as $slot) {
                     $user_info['user'][$k] = $slot->key;
                     $user_info['fee'][$k]  = $slot->fee;
@@ -402,7 +402,7 @@ if (!isset($_GET["mode"])) {
             <?php } ?>
 
 
-            <?php if ($run_provider != 1) { ?>
+            <?php if ($run_provider !== 1) { ?>
                 <table class='table table-borderless'>
                     <tr>
                         <br />

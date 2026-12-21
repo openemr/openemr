@@ -721,7 +721,7 @@ $globalsBag->set('Emergency_Login_email', $globalsBag->getString('Emergency_Logi
 // EMAIL SETTINGS
 $globalsBag->set('SMTP_Auth', !empty($globalsBag->getString('SMTP_USER')));
 
-if (($ignoreAuth_onsite_portal === true) && ($globalsBag->getInt('portal_onsite_two_enable', 0) == 1)) {
+if (($ignoreAuth_onsite_portal === true) && ($globalsBag->getInt('portal_onsite_two_enable', 0) === 1)) {
     $ignoreAuth = true;
 }
 

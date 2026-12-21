@@ -258,7 +258,7 @@ while ($frow = sqlFetchArray($fres)) {
     }
 
   // Handle a data category (group) change.
-    if (strcmp((string) $this_group, (string) $last_group) != 0) {
+    if (strcmp((string) $this_group, (string) $last_group) !== 0) {
         demographics_end_group();
 
         // if (strlen($last_group) > 0) echo "<br />\n";
@@ -290,7 +290,7 @@ while ($frow = sqlFetchArray($fres)) {
         echo "  <tr>";
     }
 
-    if ($item_count == 0 && $titlecols == 0) {
+    if ($item_count === 0 && $titlecols == 0) {
         $titlecols = 1;
     }
 

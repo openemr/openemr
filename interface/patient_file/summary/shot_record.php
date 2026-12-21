@@ -248,7 +248,7 @@ function printHTML($res, $res2, $data, $title): void
                 echo "<tr>";
                 foreach ($rowData as $value) {
                     // shading of cells
-                    if ($j == 0) {
+                    if ($j === 0) {
                         echo "<td>";
                     } elseif ($j % 2) {
                         echo "<td class ='odd'>";
