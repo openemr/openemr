@@ -19,7 +19,6 @@ namespace OpenEMR\Common\Barcode;
 use Com\Tecnick\Barcode\Barcode as TecnickBarcode;
 use Composer\Pcre\Preg;
 use Mpdf\Barcode;
-use Mpdf\Barcode\Code11;
 use Mpdf\Barcode\Code128;
 use Mpdf\Barcode\Code39;
 use Mpdf\Barcode\Code93;
@@ -181,7 +180,8 @@ enum BarcodeType
             self::Ean8 => BarcodeGeometry::fromBarcode(new EanUpc($text, 8, 7, 7, 0.33, 21.64)),
             self::Ean13 => BarcodeGeometry::fromBarcode(new EanUpc($text, 13, 11, 7, 0.33, 25.93)),
             self::UpcA => BarcodeGeometry::fromBarcode(new EanUpc($text, 12, 9, 9, 0.33, 25.91)),
-            self::Code11 => BarcodeGeometry::fromBarcode(new Code11($text, 2)),
+            // mPDF writes a K check digit of 10 as "10" and then drops the stop character
+            self::Code11 => self::tecnick('CODE11', $text, 10, 0),
             self::Code39 => BarcodeGeometry::fromBarcode(new Code39($text, 2)),
             self::Code93 => BarcodeGeometry::fromBarcode(new Code93($text)),
             // mPDF decodes character references such as &#65; before encoding; escaping

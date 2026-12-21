@@ -204,6 +204,25 @@ final class BarcodeTypeTest extends TestCase
         $this->assertSame([$start . $eight . $zero . $two . $stop], array_map(static fn(string $row): string => trim($row, '0'), $rows));
     }
 
+    /**
+     * 00000000007 has C = 7 and K = 10, which Code 11 writes as "-". mPDF
+     * wrote "10" instead and dropped the stop character.
+     */
+    public function testDrawsCode11CheckDigitTenAsADash(): void
+    {
+        // Each character is followed by a narrow space
+        $start = '10110010';
+        $zero = '1010110';
+        $seven = '10100110';
+        $dash = '1011010';
+        $stop = '1011001';
+        $expected = $start . str_repeat($zero, 10) . $seven . $seven . $dash . $stop;
+
+        $rows = self::modules(BarcodeType::Code11->encode('00000000007'));
+
+        $this->assertSame([$expected], array_map(static fn(string $row): string => trim($row, '0'), $rows));
+    }
+
     public function testDrawsTheDataMatrixTheRetiredLibraryDrew(): void
     {
         $this->assertSame([
