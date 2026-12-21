@@ -666,8 +666,9 @@ final readonly class TaskManager implements TaskCommands
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusUuid : null,
             recurrence: $closed->recurrence,
             // Worked out from the closed task, so a copy of a task from before the day was kept, or
-            // one whose due date was moved, doesn't take the shortened day it lands on.
-            recurrenceDay: $closed->recurrence->seriesDay($closed->due, $closed->recurrenceDay),
+            // one whose due date was moved, doesn't take the shortened day it lands on. A task with no
+            // due date repeats from now, so its series is on today's day, not the copy's shortened one.
+            recurrenceDay: $closed->recurrence->seriesDay($closed->due ?? $this->clock->now(), $closed->recurrenceDay),
         ), $requester];
     }
 

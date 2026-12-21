@@ -803,6 +803,39 @@ final class TaskManagerTest extends TestCase
     }
 
     /**
+     * A monthly task with no due date repeats from now: closed on January 30, its copy is due on
+     * February 28 but its series is on the 30th, so the copy after it is due on March 30.
+     */
+    #[Test]
+    public function aMonthlyTaskWithNoDueDateKeepsTheDayItWasClosedOn(): void
+    {
+        $closed = fn(TaskStatus $status, int $version): TaskSummary => new TaskSummary(
+            self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, $version, TaskRecurrence::Monthly,
+        );
+        $this->list->method('task')->willReturnOnConsecutiveCalls($closed(TaskStatus::InProgress, 3), $closed(TaskStatus::Completed, 4));
+        $this->tasks->method('update')->willReturn(true);
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(self::callback(static function (array $fields): bool {
+                self::assertSame(['2027-02-28 10:00:00', '30'], [$fields['due_date'], $fields['recurrence_day']]);
+                return true;
+            }))
+            ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+        $manager = new TaskManager($this->tasks, $this->list, new EventDispatcher(), new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2027-01-30 10:00:00');
+            }
+        }, new NullLogger());
+
+        $manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null);
+        self::assertSame(
+            '2027-03-30',
+            TaskRecurrence::Monthly->nextDue(new \DateTimeImmutable('2027-02-28 10:00:00'), new \DateTimeImmutable('2027-03-01 09:00:00'), 30)->format('Y-m-d'),
+        );
+    }
+
+    /**
      * Closing a repeating task makes the next copy, keyed to it, then takes the repeat off it at
      * the version the close left.
      */
@@ -854,7 +887,12 @@ final class TaskManagerTest extends TestCase
     #[Test]
     public function aCloseIsSavedWhenTheNextCopyCannotBeMade(): void
     {
-        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1, patientId: 99, recurrence: TaskRecurrence::Weekly));
+        // Read to close it, then as the close committed it, so the repeat reaches the patient check.
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::Accepted, 'Practitioner', 1, patientId: 99, recurrence: TaskRecurrence::Weekly),
+            $this->stored(TaskStatus::Completed, 'Practitioner', 1, patientId: 99, recurrence: TaskRecurrence::Weekly, version: 4),
+        );
+        $this->list->expects(self::atLeastOnce())->method('patientName')->with(99)->willReturn(null);
         $this->tasks->expects(self::once())->method('update')
             ->with(self::TASK, ['status' => 'completed', 'status_reason' => null], 1, 3, null, null, null)
             ->willReturn(true);
