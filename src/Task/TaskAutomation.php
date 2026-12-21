@@ -267,15 +267,15 @@ final readonly class TaskAutomation
     /**
      * How a task found dealt with ends, just before it is closed; null to leave it open. A patient's
      * flag can change again after the tasks to close were read: answered back, its task stays open;
-     * cleared, a renewal ends as changed, not renewed. Other sources only move on, so they aren't
-     * read again.
+     * cleared, a renewal ends as changed, not renewed. A portal message read and then deleted ends
+     * as deleted. Results and requests only move on, so they aren't read again.
      *
      * @param array{uuid: string, status: TaskStatus, reason: TaskAutoReason} $resolved
      * @return ?array{status: TaskStatus, reason: TaskAutoReason}
      */
     private function endingNow(TaskSourceKind $kind, array $resolved): ?array
     {
-        return $kind === TaskSourceKind::PatientFlag
+        return $kind === TaskSourceKind::PatientFlag || $kind === TaskSourceKind::PortalMessage
             ? $this->sources->currentEnding($kind, $resolved['uuid'])
             : ['status' => $resolved['status'], 'reason' => $resolved['reason']];
     }

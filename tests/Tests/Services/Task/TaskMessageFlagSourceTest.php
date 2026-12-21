@@ -247,6 +247,12 @@ final class TaskMessageFlagSourceTest extends TestCase
             $read => [TaskStatus::Completed, TaskAutoReason::MessageHandled],
             $deleted => [TaskStatus::Cancelled, TaskAutoReason::MessageDeleted],
         ], $this->ended(TaskSourceKind::PortalMessage));
+        QueryUtils::sqlStatementThrowException('UPDATE onsite_mail SET deleted = 1 WHERE id = ?', [$toStaff]);
+        self::assertEquals(
+            ['status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::MessageDeleted],
+            $this->sources->currentEnding(TaskSourceKind::PortalMessage, $read),
+            'read, then deleted before the close: deleted'
+        );
     }
 
     /**

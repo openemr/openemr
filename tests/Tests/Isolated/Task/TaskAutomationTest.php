@@ -508,6 +508,25 @@ final class TaskAutomationTest extends TestCase
         self::assertSame(1, $this->automation->run()['closed']);
     }
 
+    /** A portal message found handled but deleted before its task is closed ends as deleted. */
+    #[Test]
+    public function aPortalMessageDeletedAfterItWasReadClosesAsDeleted(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PortalMessage, false, 'records')]);
+        $this->sources->method('abnormalRoutineResultTasks')->willReturn([]);
+        $this->sources->method('resolvedSourceTasks')->willReturn([
+            ['uuid' => self::TASK, 'status' => TaskStatus::Completed, 'reason' => TaskAutoReason::MessageHandled],
+        ]);
+        $this->sources->method('currentEnding')->with(TaskSourceKind::PortalMessage, self::TASK)
+            ->willReturn(['status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::MessageDeleted]);
+        $this->list->method('task')->willReturn(self::open());
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['status' => 'cancelled', 'status_reason' => null], null, 2, null, null, 'openemr:message-deleted')
+            ->willReturn(true);
+
+        self::assertSame(1, $this->automation->run()['closed']);
+    }
+
     /** The subscriber passes a saved flag change on while tasks are on, and ignores it while they're off. */
     #[Test]
     public function theSubscriberActsOnAFlagChangeOnlyWhileTasksAreOn(): void
