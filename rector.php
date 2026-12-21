@@ -15,8 +15,10 @@ declare(strict_types=1);
 use OpenEMR\Rector\Rules\CatchExceptionToThrowableRector;
 use OpenEMR\Rector\Rules\ConsolidateImportsRector;
 use OpenEMR\Rector\Rules\IfElseIfChainToMatchRector;
+use OpenEMR\Rector\Rules\JsonThrowOnErrorToJsonWrapperRector;
 use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
+use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
@@ -97,6 +99,10 @@ return RectorConfig::configure()
         ArrowFunctionDelegatingCallToFirstClassCallableRector::class => [
             __DIR__ . '/config',
         ],
+        // The wrapper itself must keep calling the built-in functions.
+        JsonThrowOnErrorToJsonWrapperRector::class => [
+            __DIR__ . '/src/Common/Utils/Json.php',
+        ],
         // Rector infers `: int` return types on the two arrow functions in
         // ObservationController::saveObservation that walk untyped `mixed`
         // sub-observation arrays: `fn($sub) => $sub['id'] ?? 0`. Adding the
@@ -140,6 +146,14 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Services/Billing/MiscBillingOptionsTest.php',
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
             __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
+        ],
+        // Base64::decode() throws on whitespace that strict base64_decode()
+        // skips. Key files can be provisioned by hand with a trailing newline,
+        // and the fax content is a request parameter, so these need a
+        // decision about whitespace, not a mechanical rewrite.
+        StrictBase64DecodeToConstantTimeRector::class => [
+            __DIR__ . '/interface/modules/custom_modules/oe-module-faxsms/src/Controller/FaxDocumentDisposalTrait.php',
+            __DIR__ . '/src/Encryption/Storage/PlaintextKeyOnDisk.php',
         ],
         // The container compiler inlines these closures, see above.
         ClosureReturnTypeRector::class => [
@@ -207,10 +221,12 @@ return RectorConfig::configure()
         ClosureReturnTypeRector::class,
         ConsolidateImportsRector::class,
         IfElseIfChainToMatchRector::class,
+        JsonThrowOnErrorToJsonWrapperRector::class,
         KnownMagicClassMethodTypeRector::class,
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
         RemoveUselessDocblockSummaryRector::class,
+        StrictBase64DecodeToConstantTimeRector::class,
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
     ])
@@ -222,6 +238,7 @@ return RectorConfig::configure()
     )
     ->withDeadCodeLevel(30)
     ->withCodeQualityLevel(24)
+    ->withCodingStyleLevel(0)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels

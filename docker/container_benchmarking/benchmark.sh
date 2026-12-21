@@ -509,7 +509,7 @@ main() {
                 # Check for common error patterns
                 local mysql_logs
                 mysql_logs=$(docker compose -p "${PROJECT_NAME}" logs "${service_name}" 2>&1 || echo "")
-                if echo "${mysql_logs}" | grep -qi "No space left on device"; then
+                if grep -qi "No space left on device" <<< "${mysql_logs}"; then
                     log_error "${display_name} failed due to insufficient disk space"
                     log_info "Disk space:"
                     df -h . | head -2 || true

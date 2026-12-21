@@ -11,6 +11,7 @@ namespace OpenEMR\RestControllers\FHIR\Operations;
 use OpenApi\Attributes as OA;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationDefinition;
 use OpenEMR\FHIR\R4\FHIRElement\FHIROperationKind;
 use OpenEMR\FHIR\R4\FHIRElement\FHIROperationParameterUse;
@@ -58,7 +59,7 @@ class FhirOperationDefinitionRestController
 
         $bundleSearchResult = $this->fhirService->createBundle('OperationDefinition', $resources, false);
         $response = $this->createResponseForCode(StatusCode::OK);
-        $response->getBody()->write(json_encode($bundleSearchResult, JSON_THROW_ON_ERROR));
+        $response->getBody()->write(Json::encode($bundleSearchResult));
         return $response;
     }
 

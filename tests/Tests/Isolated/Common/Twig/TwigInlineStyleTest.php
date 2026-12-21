@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -46,7 +47,7 @@ final class TwigInlineStyleTest extends TestCase
         self::assertFileExists(self::BASELINE);
         $json = file_get_contents(self::BASELINE);
         self::assertIsString($json);
-        $baseline = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $baseline = Json::decode($json);
         self::assertIsArray($baseline);
         $expected = [];
         foreach ($baseline as $path => $count) {

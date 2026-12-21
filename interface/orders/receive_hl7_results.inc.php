@@ -330,7 +330,7 @@ function rhl7MimeType($fileext): string
 function rhl7DecodeData($enctype, &$src)
 {
     if ($enctype == 'Base64') {
-        return base64_decode($src);
+        return \OpenEMR\Common\Utils\LenientBase64::decode($src);
     }
 
     if ($enctype == 'A') {

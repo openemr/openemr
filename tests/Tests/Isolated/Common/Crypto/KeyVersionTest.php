@@ -136,6 +136,19 @@ final class KeyVersionTest extends TestCase
         KeyVersion::fromPrefix('000data');
     }
 
+    public function testTryFromPrefixReturnsTheVersion(): void
+    {
+        $this->assertSame(KeyVersion::SEVEN, KeyVersion::tryFromPrefix('007encrypted_data'));
+    }
+
+    public function testTryFromPrefixReturnsNullWhenThePrefixNamesNoVersion(): void
+    {
+        $this->assertNull(KeyVersion::tryFromPrefix('01'));
+        $this->assertNull(KeyVersion::tryFromPrefix('abc123'));
+        $this->assertNull(KeyVersion::tryFromPrefix('999data'));
+        $this->assertNull(KeyVersion::tryFromPrefix('000data'));
+    }
+
     public function testRoundTripStringConversion(): void
     {
         foreach (KeyVersion::cases() as $version) {

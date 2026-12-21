@@ -27,6 +27,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -319,7 +320,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         </nav>
         <div class="row">
             <div class="col-sm-12">
-                <form id="era_payments_form" action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline" data-validation-messages="<?php echo attr(json_encode(['chooseFile' => xl('Please Choose a file'), 'selectInsurance' => xl('Select Insurance, by typing'), 'takeInsurance' => xl('Take Insurance, from Drop Down')], JSON_THROW_ON_ERROR)); ?>">
+                <form id="era_payments_form" action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline" data-validation-messages="<?php echo attr(Json::encode(['chooseFile' => xl('Please Choose a file'), 'selectInsurance' => xl('Select Insurance, by typing'), 'takeInsurance' => xl('Take Insurance, from Drop Down')])); ?>">
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <fieldset>
                         <div class="jumbotron py-4">

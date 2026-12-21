@@ -291,7 +291,7 @@ class FhirOperationExportRestController
         if (!is_string($jobUuidString) || $jobUuidString === '') {
             $response = $this->createResponseForCode(StatusCode::BAD_REQUEST);
             $operationOutcome = $this->createOperationOutcomeError(xlt("The 'job' query parameter is required"));
-            $response->getBody()->write(json_encode($operationOutcome, JSON_THROW_ON_ERROR));
+            $response->getBody()->write(Json::encode($operationOutcome));
             return $response;
         }
 
@@ -373,7 +373,7 @@ class FhirOperationExportRestController
         if (!is_string($jobUuidString) || $jobUuidString === '') {
             $response = $this->createResponseForCode(StatusCode::BAD_REQUEST);
             $operationOutcome = $this->createOperationOutcomeError(xlt("The 'job' query parameter is required"));
-            $response->getBody()->write(json_encode($operationOutcome, JSON_THROW_ON_ERROR));
+            $response->getBody()->write(Json::encode($operationOutcome));
             return $response;
         }
         // if a request is completed do we want to allow the operation to be deleted ie remove the trace of the export?

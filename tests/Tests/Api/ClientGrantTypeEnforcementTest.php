@@ -272,8 +272,7 @@ final class ClientGrantTypeEnforcementTest extends TestCase
     {
         $parts = explode('.', $accessToken);
         $this->assertCount(3, $parts, 'access token should be a JWT');
-        $payload = base64_decode(strtr($parts[1], '-_', '+/'), true);
-        $this->assertIsString($payload);
+        $payload = \ParagonIE\ConstantTime\Base64::decode(strtr($parts[1], '-_', '+/'), true);
         $claims = json_decode($payload, true);
         $this->assertIsArray($claims);
         $scopes = $claims['scopes'] ?? null;

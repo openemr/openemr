@@ -239,6 +239,14 @@ final class CryptoTest extends TestCase
         self::assertTrue($this->crypto->cryptCheckStandard($ciphertext));
     }
 
+    public function testMalformedPayloadIsRecognizedAndFailsDecryption(): void
+    {
+        $malformed = '007' . 'not base64!';
+
+        self::assertTrue($this->crypto->cryptCheckStandard($malformed));
+        self::assertFalse($this->crypto->decryptStandard($malformed));
+    }
+
     public function testCryptCheckStandardReturnsTrueForFreshlyEncryptedData(): void
     {
         $encrypted = $this->crypto->encryptStandard('test data');
@@ -303,8 +311,7 @@ final class CryptoTest extends TestCase
         // This guarantees corruption regardless of the random encryption output.
         $prefix = substr($encrypted, 0, 3);
         $base64Part = substr($encrypted, 3);
-        $binary = base64_decode($base64Part, true);
-        self::assertIsString($binary);
+        $binary = \ParagonIE\ConstantTime\Base64::decode($base64Part, true);
         $binary[10] = chr(ord($binary[10]) ^ 0x01);
         $tampered = $prefix . base64_encode($binary);
 
@@ -393,8 +400,7 @@ final class CryptoTest extends TestCase
 
         $prefix = substr($encrypted, 0, 3);
         $base64Part = substr($encrypted, 3);
-        $binary = base64_decode($base64Part, true);
-        self::assertIsString($binary);
+        $binary = \ParagonIE\ConstantTime\Base64::decode($base64Part, true);
         $binary[10] = chr(ord($binary[10]) ^ 0x01);
         $tampered = $prefix . base64_encode($binary);
 

@@ -158,7 +158,7 @@ class ThumbnailGenerator
             return false;
         }
 
-        $resource = $this->thumb_obj->create_thumbnail(null, base64_decode((string) $resp->data));
+        $resource = $this->thumb_obj->create_thumbnail(null, \OpenEMR\Common\Utils\LenientBase64::decode((string) $resp->data));
         if (!$resource) {
             return false;
         }

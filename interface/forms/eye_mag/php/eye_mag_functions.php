@@ -23,8 +23,10 @@ use OpenEMR\Forms\EyeMag\BaseDrawing;
 use OpenEMR\Forms\EyeMag\CopyForward;
 use OpenEMR\Forms\EyeMag\CopyMode;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
+use OpenEMR\Forms\EyeMag\ImpPlanCode;
 use OpenEMR\Forms\EyeMag\PmsfhLineCount;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
+use OpenEMR\Forms\EyeMag\QuickPickLink;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Services\FacilityService;
 
@@ -1604,7 +1606,7 @@ margin: 2px 0 2px 2px;">
             $k = '1';
             foreach ($PRIOR_IMPPLAN_items as $item) {
                 echo "<div class='IMPPLAN_class' style='clear:both;margin:10px;'>";
-                echo "  <span>$k. " . text($item['title']) . "</span><span class='float-right'>" . $item['code'] . "</span><br />";
+                echo "  <span>$k. " . text($item['title']) . "</span><span class='float-right'>" . ImpPlanCode::html($item['code'] ?? null) . "</span><br />";
                 echo '  <div class="fake-textarea-disabled-4">' . nl2br(text($item['plan'])) . '</div>';
                 echo '</div>';
                 $i++;
@@ -2926,16 +2928,19 @@ function display_QP($zone, $provider_id)
             sqlStatement($SQL_INSERT, ["Eye_QP_" . $zone . "_" . $provider_id,$QP['option_id'],$QP['title'],$QP['seq'],$QP['mapping'],$QP['notes'],$QP['codes'],$QP['activity'],$QP['subtype']]);
         }
 
-        $here[$QP['title']][$QP['subtype']]['notes']    = $QP['notes'];     // the text to fill into form
-        $here[$QP['title']][$QP['subtype']]['codes']    = $QP['codes'];     // the code if attached.
-        $here[$QP['title']][$QP['subtype']]['mapping']  = $QP['mapping'];   // the fieldname without laterality eg CONJ
-        $here[$QP['title']][$QP['subtype']]['activity'] = $QP['activity'];  // 1 to replace, 2 to append
+        // PHP turns a null array key into '', so these fallbacks keep the old grouping.
+        $qpTitle = is_string($QP['title']) ? $QP['title'] : '';
+        $qpSubtype = is_string($QP['subtype']) ? $QP['subtype'] : '';
+        $here[$qpTitle][$qpSubtype]['notes']    = is_string($QP['notes']) ? $QP['notes'] : '';     // the text to fill into form
+        $here[$qpTitle][$qpSubtype]['codes']    = $QP['codes'];     // the code if attached.
+        $here[$qpTitle][$qpSubtype]['mapping']  = is_string($QP['mapping']) ? $QP['mapping'] : '';   // the fieldname without laterality eg CONJ
+        $here[$qpTitle][$qpSubtype]['activity'] = $QP['activity'];  // 1 to replace, 2 to append
     }
 
     foreach ($here as $title => $values) { // start QP section items
-        $titleShort = (strlen((string) $title) > 19) ? substr((string) $title, 0, 16) . '...' : (string) $title;
+        $titleShort = (strlen($title) > 19) ? substr($title, 0, 16) . '...' : $title;
         $title_show = text($titleShort);
-        if (preg_match('/clear field/', (string) $title)) {
+        if (preg_match('/clear field/', $title)) {
             $title_show = "<em><strong>" . text($titleShort) . "</strong></em>";
         }
 
@@ -2953,9 +2958,9 @@ function display_QP($zone, $provider_id)
             }
             ?>
             <span>
-                <a class="underline QP" onclick="fill_QP_field('<?php echo attr($zone); ?>','OD','<?php echo attr($values['OD']['mapping']); ?>','<?php echo attr($values['OD']['notes']); ?>','<?php echo attr($action); ?>');"><?php echo xlt('OD{{right eye}}'); ?></a> |
-                <a class="underline QP" onclick="fill_QP_field('<?php echo attr($zone); ?>','OS','<?php echo attr($values['OS']['mapping']); ?>','<?php echo attr($values['OS']['notes']); ?>','<?php echo attr($action); ?>');"><?php echo xlt('OS{{left eye}}'); ?></a> |
-                <a class="underline QP" onclick="fill_QP_2fields('<?php echo attr($zone); ?>','OU','<?php echo attr($values['OU']['mapping']); ?>','<?php echo attr($values['OU']['notes']); ?>','<?php echo attr($action); ?>');"><?php echo xlt('OU{{both eyes}}'); ?></a>
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'OD', $values['OD']['mapping'], $values['OD']['notes'], $action); ?>"><?php echo xlt('OD{{right eye}}'); ?></a> |
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'OS', $values['OS']['mapping'] ?? '', $values['OS']['notes'] ?? '', $action); ?>"><?php echo xlt('OS{{left eye}}'); ?></a> |
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'OU', $values['OU']['mapping'] ?? '', $values['OU']['notes'] ?? '', $action); ?>"><?php echo xlt('OU{{both eyes}}'); ?></a>
             </span>
             &nbsp;
             <?php
@@ -2973,9 +2978,9 @@ function display_QP($zone, $provider_id)
             }
             ?>
             <span>
-                <a class="underline QP" onclick="fill_QP_field('<?php echo attr($zone); ?>','R','<?php echo attr($values['R']['mapping']); ?>','<?php echo attr($values['R']['notes']); ?>','<?php echo attr($action); ?>');"><?php echo xlt('R{{right side}}'); ?></a> |
-                <a class="underline QP" onclick="fill_QP_field('<?php echo attr($zone); ?>','L','<?php echo attr($values['L']['mapping'] ?? ''); ?>','<?php echo attr($values['L']['notes'] ?? ''); ?>','<?php echo attr($action); ?>');"><?php echo xlt('L{{left side}}'); ?></a> |
-                <a class="underline QP" onclick="fill_QP_2fields('<?php echo attr($zone); ?>','B','<?php echo attr($values['B']['mapping']); ?>','<?php echo attr($values['B']['notes']); ?>','<?php echo attr($action); ?>');"><?php echo xlt('B{{both sides}}'); ?></a>
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'R', $values['R']['mapping'], $values['R']['notes'], $action); ?>"><?php echo xlt('R{{right side}}'); ?></a> |
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'L', $values['L']['mapping'] ?? '', $values['L']['notes'] ?? '', $action); ?>"><?php echo xlt('L{{left side}}'); ?></a> |
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'B', $values['B']['mapping'] ?? '', $values['B']['notes'] ?? '', $action); ?>"><?php echo xlt('B{{both sides}}'); ?></a>
             </span>
             &nbsp;
             <?php

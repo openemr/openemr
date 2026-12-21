@@ -226,9 +226,7 @@ final class MicrosoftOAuthTokenProviderTest extends TestCase
 
     private static function decode(string $oauth64): string
     {
-        $decoded = base64_decode($oauth64, true);
-        self::assertIsString($decoded);
-        return $decoded;
+        return \ParagonIE\ConstantTime\Base64::decode($oauth64, true);
     }
 
     private function provider(Response|ClientExceptionInterface ...$answers): MicrosoftOAuthTokenProvider

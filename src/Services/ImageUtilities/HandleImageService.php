@@ -211,7 +211,7 @@ class HandleImageService
     {
         try {
             $imagick = new Imagick();
-            $imageRaw = base64_decode((string) $imageContent); // Decode base64 image data (if needed)
+            $imageRaw = \OpenEMR\Common\Utils\LenientBase64::decode((string) $imageContent); // Decode base64 image data (if needed)
             $imagick->readImageBlob($imageRaw); // Load image using Imagick from binary data
             $imagick->setFirstIterator(); // Set iterator to first page
             $imagick->setImageFormat('pdf');
