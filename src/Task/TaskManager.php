@@ -661,13 +661,16 @@ final readonly class TaskManager implements TaskCommands
         // read from the close itself, so a copy the sweep makes later, with no one acting, still
         // goes back to them, and one edited since doesn't go to whoever edited it.
         $closing = $this->list->closing($closed->uuid);
+        // When it was closed, read once, so the copy's due date and its series day agree on the day
+        // even when there is no close to read and midnight passes between them.
+        $closedAt = $closing->at ?? $this->clock->now();
         $requester = $closed->requesterUserId === null ? null : $this->list->actor($closed->requesterUserId);
         $requester ??= $closing?->byUserId === null ? null : $this->list->actor($closing->byUserId);
         return [new NewTask(
             $closed->description,
             $closed->patientId,
             $priority,
-            $this->nextDueOf($closed, $closing?->at) ?? throw new \DomainException('The next one would be due past the year 9999'),
+            $this->nextDueOf($closed, $closedAt) ?? throw new \DomainException('The next one would be due past the year 9999'),
             // Someone who has left can't be given the next one, nor can a queue since retired.
             $owner?->userId,
             $queue === null ? null : $this->activeQueue($queue),
@@ -680,7 +683,7 @@ final readonly class TaskManager implements TaskCommands
             // due date is on the day it was closed, as that day's number (April 30 is the 30th, not
             // month-end), not the copy's shortened one.
             recurrenceDay: $closed->due === null
-                ? self::noDueDay($closed->recurrence, $closing->at ?? $this->clock->now())
+                ? self::noDueDay($closed->recurrence, $closedAt)
                 : $closed->recurrence->seriesDay($closed->due, $closed->recurrenceDay),
         ), $requester];
     }
