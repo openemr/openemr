@@ -306,10 +306,10 @@ CODE_SAMPLE
     /**
      * Whether anything in the assignment other than base64_decode() itself
      * could throw: a call outside PURE_FUNCTIONS, `new`, `throw`, include,
-     * eval, `clone`, a property read (__get()), or an offset read on
-     * something that may not be an array (offsetGet()). The try block wraps
-     * the whole statement, so such a throw would land in the catch meant for
-     * the decoder.
+     * eval, `clone`, a property read (__get()), or an offset read that is not
+     * known to hit a present array key (offsetGet(), or null). The try block
+     * wraps the whole statement, so such a throw would land in the catch meant
+     * for the decoder.
      */
     private function mayThrowBesidesDecoder(Stmt $stmt): bool
     {
@@ -318,7 +318,7 @@ CODE_SAMPLE
             fn(Node $node): bool => match (true) {
                 $node instanceof FuncCall => !$this->isName($node, 'base64_decode')
                     && !$this->isNames($node, self::PURE_FUNCTIONS),
-                $node instanceof ArrayDimFetch => !$this->getType($node->var)->isArray()->yes(),
+                $node instanceof ArrayDimFetch => !$this->isPresentArrayOffset($node),
                 default => $node instanceof CallLike
                     || $node instanceof PropertyFetch
                     || $node instanceof NullsafePropertyFetch
@@ -330,6 +330,21 @@ CODE_SAMPLE
         );
 
         return $found !== null;
+    }
+
+    /**
+     * Whether the offset read is on a value known to be an array that is
+     * known to hold the key, so it can neither call offsetGet() nor yield
+     * null for a missing key.
+     */
+    private function isPresentArrayOffset(ArrayDimFetch $fetch): bool
+    {
+        if (!$fetch->dim instanceof Expr) {
+            return false;
+        }
+        $type = $this->getType($fetch->var);
+
+        return $type->isArray()->yes() && $type->hasOffsetValueType($this->getType($fetch->dim))->yes();
     }
 
     private function convertCall(FuncCall $call): ?StaticCall

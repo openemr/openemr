@@ -3,12 +3,17 @@
 namespace OpenEMR\Tests\Rector\Fixture;
 
 /**
- * @param array<string, string> $row
+ * @param array{value: string} $row
+ * @param array<string, string> $map
  */
-function decodeRow(array $row, \ArrayAccess $bag): ?string
+function decodeRow(array $row, array $map, \ArrayAccess $bag): ?string
 {
     $raw = base64_decode($row['value'], true);
     if ($raw === false) {
+        return null;
+    }
+    $mapped = base64_decode($map['value'], true);
+    if ($mapped === false) {
         return null;
     }
     $other = base64_decode($bag['value'], true);
@@ -16,7 +21,7 @@ function decodeRow(array $row, \ArrayAccess $bag): ?string
         return null;
     }
 
-    return $raw . $other;
+    return $raw . $mapped . $other;
 }
 -----
 <?php
@@ -24,13 +29,18 @@ function decodeRow(array $row, \ArrayAccess $bag): ?string
 namespace OpenEMR\Tests\Rector\Fixture;
 
 /**
- * @param array<string, string> $row
+ * @param array{value: string} $row
+ * @param array<string, string> $map
  */
-function decodeRow(array $row, \ArrayAccess $bag): ?string
+function decodeRow(array $row, array $map, \ArrayAccess $bag): ?string
 {
     try {
         $raw = \ParagonIE\ConstantTime\Base64::decode($row['value'], true);
     } catch (\RangeException) {
+        return null;
+    }
+    $mapped = base64_decode($map['value'], true);
+    if ($mapped === false) {
         return null;
     }
     $other = base64_decode($bag['value'], true);
@@ -38,5 +48,5 @@ function decodeRow(array $row, \ArrayAccess $bag): ?string
         return null;
     }
 
-    return $raw . $other;
+    return $raw . $mapped . $other;
 }
