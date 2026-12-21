@@ -41,6 +41,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 final readonly class OidcSessionRefreshEndpoint
@@ -104,7 +105,7 @@ final readonly class OidcSessionRefreshEndpoint
     public function handle(SessionInterface $session, ?string $csrfToken, ?string $idToken): JsonResponse
     {
         if (($this->isSessionExpired)()) {
-            return new JsonResponse(['error' => 'session_expired'], 401);
+            return new JsonResponse(['error' => 'session_expired'], Response::HTTP_UNAUTHORIZED);
         }
 
         $result = $this->handler->handle($session, $csrfToken, $idToken);
