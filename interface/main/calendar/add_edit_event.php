@@ -121,7 +121,7 @@ $post = CurrentRequest::get()->request;
 if (in_array($post->getString('form_action'), ['save', 'duplicate'], true)) {
     $duration = LegacyInputNarrowing::durationMinutes($post);
     if ($duration === null) {
-        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Enter a positive whole number of minutes, up to seven days.'));
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Enter a positive whole number of minutes.'));
     }
 }
 $endtime = '';
@@ -370,15 +370,21 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         }
     }
 
-        $starttime = "$tmph:$tmpm:00";
-        //
-        $tmpm += $duration;
-    while ($tmpm >= 60) {
+    $starttime = "$tmph:$tmpm:00";
+    // Carry minutes in constant time, including for long API appointments.
+    $tmph += intdiv($duration, 60);
+    $tmpm += $duration % 60;
+    if ($tmpm >= 60) {
         $tmpm -= 60;
         ++$tmph;
     }
 
-        $endtime = "$tmph:$tmpm:00";
+    // Preserve existing extended hours while they fit SQL TIME. Beyond that,
+    // use the API's clock time and retain the full duration in pc_duration.
+    if ($tmph > 838) {
+        $tmph %= 24;
+    }
+    $endtime = "$tmph:$tmpm:00";
 
         // Set up working variables related to repeated events.
         $my_recurrtype = 0;
@@ -1114,11 +1120,15 @@ var mypcc = <?php echo OEGlobalsBag::getInstance()->getInt('phone_country_code')
 $addEditEventConfig = [
     'durations' => $durationsJson,
     'durationRules' => [
+        'format' => [
+            'pattern' => '^[0-9]+(?:[.]0+)?$',
+            'message' => xl('Enter a positive whole number of minutes.'),
+        ],
         'numericality' => [
             'onlyInteger' => true,
             'greaterThan' => 0,
-            'lessThanOrEqualTo' => LegacyInputNarrowing::MAX_DURATION_MINUTES,
-            'message' => xl('Enter a positive whole number of minutes, up to seven days.'),
+            'lessThanOrEqualTo' => intdiv(PHP_INT_MAX, 60),
+            'message' => xl('Enter a positive whole number of minutes.'),
         ],
         'presence' => [
             'allowEmpty' => false,

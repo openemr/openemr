@@ -281,16 +281,26 @@ final class LegacyInputNarrowingTest extends TestCase
         }
     }
 
-    public function testTimedDurationStopsAtSevenDaysBeforeMinuteCarry(): void
+    public function testLongAppointmentsFitTheStoredDurationInSeconds(): void
     {
-        self::assertSame(10080, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '10080'])));
-        foreach (['10081', '-10081', '10080.1', '1e20'] as $value) {
+        $max = intdiv(PHP_INT_MAX, 60);
+        foreach ([10080, 10081, 11520, $max] as $minutes) {
+            self::assertSame($minutes, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => (string) $minutes])));
+        }
+        foreach ([(string) ($max + 1), (string) PHP_INT_MAX, '1e20'] as $value) {
             self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => $value])));
         }
         self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag([
             'form_category' => '2',
-            'form_duration' => '10081',
+            'form_duration' => (string) PHP_INT_MAX,
         ])));
+    }
+
+    public function testFractionalMinutesAreRejectedBeforeNumericConversion(): void
+    {
+        foreach (['2.0000000000000001', '15.00000000000000001'] as $value) {
+            self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => $value])));
+        }
     }
 
     public function testVisitListPatientAndOfficeMarkersMayHaveNoDuration(): void

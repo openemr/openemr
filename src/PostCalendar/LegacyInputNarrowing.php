@@ -28,9 +28,6 @@ use Symfony\Component\HttpFoundation\ParameterBag;
 
 final class LegacyInputNarrowing
 {
-    // Bound the appointment editor's minute-carry loop to one week.
-    public const int MAX_DURATION_MINUTES = 7 * 24 * 60;
-
     /**
      * Narrow a mixed value to a list of associative-array rows. Drops
      * non-array entries; re-keys preserved keys to strings.
@@ -143,15 +140,24 @@ final class LegacyInputNarrowing
             return 24 * 60;
         }
 
-        $value = $post->all()['form_duration'] ?? null;
-        $minutes = is_numeric($value) ? (float) $value : 0.0;
-        if (!is_finite($minutes) || $minutes < 0 || $minutes > self::MAX_DURATION_MINUTES || floor($minutes) !== $minutes) {
+        // Check the submitted digits before conversion can round a fraction away.
+        $value = $post->all()['form_duration'] ?? '';
+        if (!is_string($value) && !is_int($value)) {
+            return null;
+        }
+        $raw = trim((string) $value);
+        if ($raw !== '' && !preg_match('/^[0-9]+(?:[.]0+)?$/D', $raw)) {
+            return null;
+        }
+        $minutes = (int) explode('.', $raw, 2)[0];
+        // pc_duration stores seconds in a signed BIGINT, including API appointments.
+        if ($minutes > intdiv(PHP_INT_MAX, 60)) {
             return null;
         }
 
         // In Office (2), Out of Office (3) and Visit List patients can have no duration.
         if ($minutes > 0 || in_array($post->getString('form_category'), ['2', '3'], true) || $post->getString('form_visit_list') === '1') {
-            return (int) $minutes;
+            return $minutes;
         }
         return null;
     }

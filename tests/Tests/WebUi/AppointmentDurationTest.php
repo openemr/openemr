@@ -21,10 +21,13 @@ final class AppointmentDurationTest extends TestCase
     use SensitiveEncounterFixtureTrait;
 
     #[TestWith([''])]
-    #[TestWith(['10081'])]
+    #[TestWith(['9223372036854775807'])]
+    #[TestWith(['2.0000000000000001'])]
     #[TestWith(['-15'])]
     #[TestWith(['2.5'])]
-    public function testInvalidTimedDurationIsRejectedBeforeTheDialogCloses(string $duration): void
+    #[TestWith(['11520', 200])] // Eight days, as supported by the Appointment API.
+    #[TestWith(['60125', 200])] // End hour exceeds the range of SQL TIME.
+    public function testTimedDurationOnSaveAndDuplicate(string $duration, int $expectedStatus = 400): void
     {
         $this->requireWebserver();
         [$admin, $token] = $this->signIn('admin', 'pass');
@@ -42,8 +45,8 @@ final class AppointmentDurationTest extends TestCase
         foreach (['save', 'duplicate'] as $action) {
             $fields['form_action'] = $action;
             $response = $admin->post($form->getUri(), ['form_params' => $fields]);
-            self::assertSame(400, $response->getStatusCode(), $action);
-            self::assertStringNotContainsString('dlgclose()', (string) $response->getBody());
+            self::assertSame($expectedStatus, $response->getStatusCode(), $action);
+            self::assertSame($expectedStatus === 200, str_contains((string) $response->getBody(), 'dlgclose()'), $action);
         }
     }
 }
