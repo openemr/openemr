@@ -53,18 +53,19 @@ class EventAuditLogger implements AuditLoggerInterface
         $sinks = [];
         $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
 
-        $enableAtna = $bag->getBoolean('enable_atna_audit');
+        $atnaFromEnv = self::envFlag('ATNA_ENABLED');
+        $enableAtna = $bag->getBoolean('enable_atna_audit') || $atnaFromEnv;
         if ($enableAtna) {
             $writer = new Audit\Atna\TcpWriter(
-                host: $bag->getString('atna_audit_host'),
-                port: $bag->getInt('atna_audit_port'),
-                localCert: $bag->getString('atna_audit_localcert'),
-                caCert: $bag->getString('atna_audit_cacert'),
+                host: $atnaFromEnv ? self::envString('ATNA_AUDIT_HOST') : $bag->getString('atna_audit_host'),
+                port: $atnaFromEnv ? self::envInt('ATNA_AUDIT_PORT', 6514) : $bag->getInt('atna_audit_port'),
+                localCert: $atnaFromEnv ? self::envString('ATNA_AUDIT_LOCALCERT') : $bag->getString('atna_audit_localcert'),
+                caCert: $atnaFromEnv ? self::envString('ATNA_AUDIT_CACERT') : $bag->getString('atna_audit_cacert'),
             );
             $atnaSink = new Audit\AtnaSink(
                 clock: ServiceContainer::getClock(),
                 writer: $writer,
-                host: $bag->getString('atna_audit_host'),
+                host: $atnaFromEnv ? self::envString('ATNA_AUDIT_HOST') : $bag->getString('atna_audit_host'),
                 serverName: $_SERVER['SERVER_NAME'] ?? '',
                 serverAddress: $_SERVER['SERVER_ADDR'] ?? '',
             );
@@ -104,6 +105,8 @@ class EventAuditLogger implements AuditLoggerInterface
     private SelectRequestSummary $pendingSelects;
 
     private bool $queryFlushArmed = false;
+
+    private bool $writingSummary = false;
 
     public function __construct(
         private readonly Audit\SinkInterface $sink,
@@ -613,9 +616,14 @@ class EventAuditLogger implements AuditLoggerInterface
         $writeTarget = $querytype === 'select' ? '' : self::mutationTarget($classified);
         // The substring search above flattens newlines. The table scan
         // keeps them, so a line comment ends before the next JOIN.
+        $cteSources = self::cteSources($statement);
         $primaryTable = $writeTarget !== ''
             ? $writeTarget
             : self::outerFromTable($classified);
+        $resolvedPrimary = self::cteTables($primaryTable, $cteSources);
+        if ($resolvedPrimary !== [] && $resolvedPrimary !== [strtolower($primaryTable)]) {
+            $primaryTable = $resolvedPrimary[0];
+        }
         // The table after FROM is the read. A joined users row must not
         // replace an unknown form table, and a known table named there
         // wins over a table that only appears later in the statement.
@@ -701,8 +709,10 @@ class EventAuditLogger implements AuditLoggerInterface
                 $groupName,
             );
             foreach (self::outerReadTables($classified, true) as $readTable) {
-                if ($readTable !== $matchedTable) {
-                    $this->pendingSelects->addReadTable($readTable);
+                foreach (self::cteTables($readTable, $cteSources) as $realTable) {
+                    if ($realTable !== $matchedTable) {
+                        $this->pendingSelects->addReadTable($realTable);
+                    }
                 }
             }
             $this->armQueryFlush();
@@ -1095,6 +1105,170 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
+     * The same logger, writing through a different sink. The copy keeps this
+     * request's session and settings and starts its own select summary.
+     */
+    public function withSink(Audit\SinkInterface $sink): self
+    {
+        return new self(
+            sink: $sink,
+            session: $this->session,
+            config: $this->config,
+            breakglassChecker: $this->breakglassChecker,
+            clock: $this->clock,
+            failureLogger: $this->failureLogger,
+        );
+    }
+
+    private static function envFlag(string $name): bool
+    {
+        $value = getenv($name);
+        if (!is_string($value)) {
+            return false;
+        }
+        return in_array(strtolower($value), ['1', 'true', 'yes', 'on'], true);
+    }
+
+    private static function envString(string $name): string
+    {
+        $value = getenv($name);
+        return is_string($value) ? $value : '';
+    }
+
+    private static function envInt(string $name, int $default): int
+    {
+        $value = getenv($name);
+        if (!is_string($value) || !ctype_digit($value)) {
+            return $default;
+        }
+        return (int) $value;
+    }
+
+    /**
+     * Depth-zero common-table names and the tables each body reads.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function cteSources(string $sql): array
+    {
+        $i = self::skipSpace($sql, 0);
+        $intro = self::readIdent($sql, $i);
+        if ($intro === null || strtolower($intro[0]) !== 'with') {
+            return [];
+        }
+        $i = self::skipSpace($sql, $intro[1]);
+        $recursive = self::readIdent($sql, $i);
+        if ($recursive !== null && strtolower($recursive[0]) === 'recursive') {
+            $i = self::skipSpace($sql, $recursive[1]);
+        }
+        $sources = [];
+        $length = strlen($sql);
+        while ($i < $length) {
+            $name = self::readIdent($sql, $i);
+            if ($name === null) {
+                break;
+            }
+            $lower = strtolower($name[0]);
+            if (in_array($lower, ['select', 'update', 'insert', 'delete', 'replace', 'alter'], true)) {
+                break;
+            }
+            $i = self::skipSpace($sql, $name[1]);
+            if ($i < $length && $sql[$i] === '(') {
+                $i = self::skipSpace($sql, self::balancedEnd($sql, $i));
+            }
+            $as = self::readIdent($sql, $i);
+            if ($as === null || strtolower($as[0]) !== 'as') {
+                break;
+            }
+            $i = self::skipSpace($sql, $as[1]);
+            if ($i >= $length || $sql[$i] !== '(') {
+                break;
+            }
+            $bodyEnd = self::balancedEnd($sql, $i);
+            $body = substr($sql, $i + 1, max(0, $bodyEnd - $i - 2));
+            $sources[$lower] = self::outerReadTables($body, true);
+            $i = self::skipSpace($sql, $bodyEnd);
+            if ($i < $length && $sql[$i] === ',') {
+                $i = self::skipSpace($sql, $i + 1);
+                continue;
+            }
+            break;
+        }
+
+        return $sources;
+    }
+
+    /**
+     * @param array<string, list<string>> $sources
+     * @param array<string, true> $seen
+     * @return list<string>
+     */
+    private static function cteTables(string $name, array $sources, array $seen = []): array
+    {
+        $key = strtolower($name);
+        if ($key === '' || !array_key_exists($key, $sources)) {
+            return $key === '' ? [] : [$key];
+        }
+        if (isset($seen[$key])) {
+            return [];
+        }
+        $seen[$key] = true;
+        $tables = [];
+        foreach ($sources[$key] as $source) {
+            foreach (self::cteTables($source, $sources, $seen) as $table) {
+                if (!in_array($table, $tables, true)) {
+                    $tables[] = $table;
+                }
+            }
+        }
+
+        return $tables;
+    }
+
+    private static function skipSpace(string $sql, int $i): int
+    {
+        $length = strlen($sql);
+        while ($i < $length) {
+            $skipped = self::skipSqlNoise($sql, $i);
+            if ($skipped !== $i) {
+                $i = $skipped;
+                continue;
+            }
+            if (!ctype_space($sql[$i])) {
+                break;
+            }
+            $i++;
+        }
+
+        return $i;
+    }
+
+    private static function balancedEnd(string $sql, int $open): int
+    {
+        $length = strlen($sql);
+        $depth = 0;
+        $i = $open;
+        while ($i < $length) {
+            $skipped = self::skipSqlNoise($sql, $i);
+            if ($skipped !== $i) {
+                $i = $skipped;
+                continue;
+            }
+            if ($sql[$i] === '(') {
+                $depth++;
+            } elseif ($sql[$i] === ')') {
+                $depth--;
+                if ($depth === 0) {
+                    return $i + 1;
+                }
+            }
+            $i++;
+        }
+
+        return $length;
+    }
+
+    /**
      * The statement from its outer verb. A leading comment or a WITH
      * clause is not the verb, so a following write is not labeled a read.
      */
@@ -1389,11 +1563,12 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function flushPendingQuerySummary(): void
     {
-        if ($this->pendingSelects->isEmpty()) {
+        if ($this->writingSummary || $this->pendingSelects->isEmpty()) {
             return;
         }
 
-        $summary = $this->pendingSelects->consume(AuditRequestLabel::fromServer()->label);
+        $summary = $this->pendingSelects->snapshot(AuditRequestLabel::fromServer()->label);
+        $this->writingSummary = true;
         try {
             $this->recordLogItem(
                 $summary->success,
@@ -1404,6 +1579,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $summary->patientId,
                 $summary->category,
             );
+            $this->pendingSelects->discard();
         } catch (DbalException $exception) {
             $this->failureLogger?->error('The query summary could not be written', [
                 'event' => $summary->event,
@@ -1413,6 +1589,8 @@ class EventAuditLogger implements AuditLoggerInterface
                 'patientId' => $summary->patientId,
                 'exception' => $exception,
             ]);
+        } finally {
+            $this->writingSummary = false;
         }
     }
 

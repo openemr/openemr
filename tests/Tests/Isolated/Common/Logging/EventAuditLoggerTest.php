@@ -1333,7 +1333,17 @@ final class EventAuditLoggerTest extends TestCase
             ->method('record')
             ->willThrowException(new InvalidArgumentException('insert failed'));
         $failure = $this->createMock(LoggerInterface::class);
-        $failure->expects($this->once())->method('error');
+        $failure->expects($this->once())->method('error')->with(
+            'Committed audit write failed',
+            self::callback(static function (array $context): bool {
+                return ($context['event'] ?? null) === 'update'
+                    && ($context['user'] ?? null) === 'drwho'
+                    && ($context['group'] ?? null) === 'default'
+                    && ($context['success'] ?? null) === 1
+                    && ($context['comments'] ?? null) === 'saved row'
+                    && ($context['exception'] ?? null) instanceof InvalidArgumentException;
+            }),
+        );
         $logger = new EventAuditLogger(
             sink: $sink,
             session: $this->session,
@@ -1373,6 +1383,38 @@ final class EventAuditLoggerTest extends TestCase
         );
 
         self::assertSame('patient-record-update', $captured[0]->event);
+    }
+
+
+    public function testACommonTableExpressionReadKeepsTheChart(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'WITH chart AS (SELECT pid FROM patient_data) SELECT pid FROM chart',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString('tables=patient_data', $comments);
     }
 
     /**
