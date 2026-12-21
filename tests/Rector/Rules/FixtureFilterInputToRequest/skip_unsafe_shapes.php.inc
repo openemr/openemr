@@ -11,5 +11,7 @@ $dynamic = filter_input(INPUT_GET, $key) ?? '';
 $named = filter_input(type: INPUT_GET, var_name: 'named') ?? '';
 // A full ternary tests the call; it does not use it as the value.
 $full = filter_input(INPUT_GET, 'full') ? 'yes' : 'no';
+// A first-class callable is a Closure, not a read.
+$reader = filter_input(...) ?? null;
 
 ?>

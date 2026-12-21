@@ -30,6 +30,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use Rector\Rector\AbstractRector;
+use Rector\StaticTypeMapper\ValueObject\Type\AliasedObjectType;
 use Rector\StaticTypeMapper\ValueObject\Type\FullyQualifiedObjectType;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
@@ -124,8 +125,12 @@ CODE_SAMPLE
             return null;
         }
 
+        // getArgs() asserts the call is not a first-class callable, so check first.
+        if ($expr->isFirstClassCallable()) {
+            return null;
+        }
         $args = $expr->getArgs();
-        if ($expr->isFirstClassCallable() || count($args) !== count($expr->args)) {
+        if (count($args) !== count($expr->args)) {
             return null;
         }
         foreach ($args as $arg) {
@@ -136,6 +141,10 @@ CODE_SAMPLE
 
         $bag = $this->bagFor($args);
         if ($bag === null || !$args[1]->value instanceof String_) {
+            return null;
+        }
+
+        if (!$this->shortNameIsFree(CurrentRequest::class) || !$this->shortNameIsFree(InputString::class)) {
             return null;
         }
 
@@ -196,6 +205,31 @@ CODE_SAMPLE
     /**
      * @param class-string $className
      */
+    /**
+     * Whether the rewrite can name $className by its short name: no import
+     * binds that short name to another class, and the file does not import
+     * the class under an alias, which would leave the short name unbound.
+     */
+    private function shortNameIsFree(string $className): bool
+    {
+        $fileNode = $this->getFile()->getFileNode();
+        if ($fileNode === null) {
+            return false;
+        }
+        $wanted = new FullyQualifiedObjectType($className);
+        foreach ($fileNode->resolveUsedImportTypes() as $import) {
+            $importedClass = $import instanceof AliasedObjectType
+                ? $import->getFullyQualifiedName()
+                : $import->getClassName();
+            $sameClass = strcasecmp($importedClass, $className) === 0;
+            $sameShortName = strcasecmp($import->getShortName(), $wanted->getShortName()) === 0;
+            if ($sameClass !== $sameShortName) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private function queueImport(string $className): void
     {
         $fileNode = $this->getFile()->getFileNode();
