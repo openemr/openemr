@@ -1,8 +1,6 @@
 <?php
 
 /**
- * LegacyFlowBoardStore
- *
  * FlowBoardStore over the patient tracker service and the calendar's encounter helper, as
  * the old status popup used them. The caller loads library/encounter_events.inc.php.
  *

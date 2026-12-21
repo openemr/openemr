@@ -1,8 +1,6 @@
 <?php
 
 /**
- * EncounterMenuEvent
- *
  * This event is used to hook into the encounter menu (in forms.php).
  *
  * @package    OpenEMR
@@ -12,6 +10,8 @@
  * @copyright  Copyright (c) 2021-2023 Robert Down <robertdown@live.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Events\Encounter;
 

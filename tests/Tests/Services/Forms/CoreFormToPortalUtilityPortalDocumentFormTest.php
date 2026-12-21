@@ -19,7 +19,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use PHPUnit\Framework\TestCase;
 
-class CoreFormToPortalUtilityPortalDocumentFormTest extends TestCase
+final class CoreFormToPortalUtilityPortalDocumentFormTest extends TestCase
 {
     /** Patient ids and a form id no fixture uses. */
     private const PID = 990081;

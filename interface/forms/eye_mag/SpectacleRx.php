@@ -137,7 +137,7 @@ $query = "select  *,form_encounter.date as encounter_date
 $RXTYPE ??= '';
 $encounter ??= '';
 
-if (($_REQUEST['mode'] ?? '') == "update") {  //store any changed fields in dispense table
+if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dispense table
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $table_name = "form_eye_mag_dispense";
     // Confirm the target dispense row belongs to the session patient before
@@ -162,7 +162,7 @@ if (($_REQUEST['mode'] ?? '') == "update") {  //store any changed fields in disp
 
     if (sqlNumRows($dispense_fields) > 0) {
         while ($row = sqlFetchArray($dispense_fields)) {
-            //exclude critical columns/fields, define below as needed
+            // exclude critical columns/fields, define below as needed
             if (
                 in_array($row['Field'], ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'date'])
             ) {
@@ -186,7 +186,7 @@ if (($_REQUEST['mode'] ?? '') == "update") {  //store any changed fields in disp
     sqlStatement($query, [$_REQUEST['delete_id'], $pid]);
     echo xlt('Prescription successfully removed.');
     exit;
-} elseif ($_REQUEST['RXTYPE'] ?? '') {  //store any changed fields
+} elseif ($_REQUEST['RXTYPE'] ?? '') {  // store any changed fields
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Scope the dispense mutation to the session patient (see remove branch above).
     $query = "UPDATE form_eye_mag_dispense set RXTYPE=? where id=? AND pid=?";
@@ -300,7 +300,7 @@ if ($refType !== null) {
         $OSMIDADD = $wearing['OSMIDADD'] ?? null;
         $OSADD2 = $wearing['OSADD'] ?? null;
 
-        //do LT and Lens materials
+        // do LT and Lens materials
     } else {
         // Every refraction stores the same eight measurements on the joined
         // record under its own column prefix, so the method picks the columns
@@ -342,13 +342,13 @@ if ($refType !== null) {
         }
     }
 
-    //Since we selected the Print Icon, we must be dispensing this - add to dispensed table now
+    // Since we selected the Print Icon, we must be dispensing this - add to dispensed table now
     $table_name      = "form_eye_mag_dispense";
     $dispense_fields = QueryUtils::listTableFields($table_name);
     $fields          = [];
 
     if (count($dispense_fields) > 0) {
-        //exclude critical columns/fields, define below as needed
+        // exclude critical columns/fields, define below as needed
         $reserved = ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'RXTYPE', 'REFDATE', 'date'];
         foreach ($dispense_fields as $dispense_field) {
             if (in_array($dispense_field, $reserved, true)) {

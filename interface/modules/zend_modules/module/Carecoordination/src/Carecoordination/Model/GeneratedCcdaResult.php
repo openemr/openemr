@@ -36,60 +36,39 @@ class GeneratedCcdaResult
         return $this->id;
     }
 
-    /**
-     * @return GeneratedCcdaResult
-     */
     public function setId(int $id): GeneratedCcdaResult
     {
         $this->id = $id;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getUuid(): string
     {
         return $this->uuid;
     }
 
-    /**
-     * @return GeneratedCcdaResult
-     */
     public function setUuid(string $uuid): GeneratedCcdaResult
     {
         $this->uuid = $uuid;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getContent(): string
     {
         return $this->content;
     }
 
-    /**
-     * @return GeneratedCcdaResult
-     */
     public function setContent(string $content): GeneratedCcdaResult
     {
         $this->content = $content;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getFilename(): string
     {
         return $this->filename;
     }
 
-    /**
-     * @return GeneratedCcdaResult
-     */
     public function setFilename(string $filename): GeneratedCcdaResult
     {
         $this->filename = $filename;

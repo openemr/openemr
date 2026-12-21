@@ -26,7 +26,7 @@ use Twig\Token;
 
 #[Group('isolated')]
 #[Group('twig')]
-class TwigInlineStyleTest extends TestCase
+final class TwigInlineStyleTest extends TestCase
 {
     private const BASELINE = __DIR__ . '/fixtures/inline-style-baseline.json';
 

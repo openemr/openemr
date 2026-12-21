@@ -238,7 +238,7 @@ class EhiExporter
             }
             $job->addJobTask($jobTask);
         };
-        if ($job->getStatus() != 'failed') {
+        if ($job->getStatus() !== 'failed') {
             $job->setStatus('completed');
         }
         return $this->jobService->update($job);
@@ -351,7 +351,7 @@ class EhiExporter
         return $updatedJobTask;
     }
 
-    private function getXmlNode(string $path)
+    private function getXmlNode(string $path): \SimpleXMLElement
     {
         $contents = file_get_contents($path);
         if ($contents === false) {
@@ -430,6 +430,9 @@ class EhiExporter
             }
 
             $keyDefinitions = $exportState->getKeyDataForTable($tableDefinition);
+            if ($tableDefinition->table === null) {
+                throw new \RuntimeException('Export table definition has no table name');
+            }
             // write out the csv file
             $this->writeCsvFile($jobTask, $records, $tableDefinition->table, $exportState->getTempSysDir(), $tableDefinition->getColumnNames());
             $exportState->addExportResultTable($tableDefinition->table, count($records));
@@ -528,7 +531,7 @@ class EhiExporter
         return $document;
     }
 
-    private function clearResultFilesForJob(EhiExportJobTask $jobTask, ExportState $state)
+    private function clearResultFilesForJob(EhiExportJobTask $jobTask, ExportState $state): void
     {
         $tempDir = $state->getTempSysDir();
         // grab list of files in the directory
@@ -593,7 +596,7 @@ class EhiExporter
         return $document;
     }
 
-    private function exportCustomTables(EhiExportJobTask $jobTask, Models\ExportState $state)
+    private function exportCustomTables(EhiExportJobTask $jobTask, Models\ExportState $state): void
     {
         // if we have to do anything custom that is different than our custom table definition
     }
@@ -604,10 +607,10 @@ class EhiExporter
         if ($this->isNonUniqueKey($definition)) {
             return false;
         }
-        if ($definition->keyType == 'parent') {
+        if ($definition->keyType === 'parent') {
             return true; // we process parent keys as we want to traverse all of the data
         }
-        if ($definition->keyType == 'child') {
+        if ($definition->keyType === 'child') {
             $tableName = $definition->localTable;
             // TODO: @adunsulag need to test and make sure we get eligibility_verification AND benefit_eligibility as part of our export here.
             $parentTraversalTables = self::PARENT_FK_TABLES_TRAVERSAL;
@@ -623,11 +626,11 @@ class EhiExporter
         // are filled out from the code properly)
         // the only form that misbehaves this way is the form_clinical_notes which has no pid column and needs to be
         // handled separately, we'll grab it like we do the esignatures.
-        if ($definition->foreignKeyTable == 'forms' && $definition->foreignKeyColumn == 'form_id') {
+        if ($definition->foreignKeyTable === 'forms' && $definition->foreignKeyColumn === 'form_id') {
             return true;
         }
         // procedure_order_seq is not a unique key and we grab the records already with procedure_order_id in these cases
-        if ($definition->foreignKeyTable == 'procedure_order_code' && $definition->foreignKeyColumn == 'procedure_order_seq') {
+        if ($definition->foreignKeyTable === 'procedure_order_code' && $definition->foreignKeyColumn === 'procedure_order_seq') {
             return true;
         }
     }
@@ -637,7 +640,7 @@ class EhiExporter
         $additionalAssets = ['form_painmap'];
         return in_array($tableName, $additionalAssets);
     }
-    private function exportAdditionalAssets(\ZipArchive $zip, $tableName)
+    private function exportAdditionalAssets(\ZipArchive $zip, $tableName): void
     {
         $additionalAssets = [
             'form_painmap' => [
@@ -656,7 +659,11 @@ class EhiExporter
         }
     }
 
-    private function writeCsvFile($jobTask, &$records, $tableName, $outputLocation, array $overrideHeaderColumns = []): int
+    /**
+     * @param array<mixed> $records
+     * @param array<string> $overrideHeaderColumns
+     */
+    private function writeCsvFile(EhiExportJobTask $jobTask, array $records, string $tableName, string $outputLocation, array $overrideHeaderColumns = []): int
     {
         $uuidDefinition = UuidRegistry::getUuidTableDefinitionForTable($tableName);
         $convertUuid = !empty($uuidDefinition);
@@ -671,10 +678,9 @@ class EhiExporter
         $csvFile = fopen("php://memory", 'r+');
         fputcsv($csvFile, $columns);
         $recordCount = 0;
-        $csvTable = is_string($tableName) ? $tableName : '';
         foreach ($records as $record) {
             if (is_array($record)) {
-                $record = self::csvRecord($csvTable, $record, $convertUuid);
+                $record = self::csvRecord($tableName, $record, $convertUuid);
             }
             fputcsv($csvFile, $record);
             $recordCount++;
@@ -717,7 +723,7 @@ class EhiExporter
         return $record;
     }
 
-    private function addPatientDocuments(ExportState $exportState, ExportResult $exportedResult, \ZipArchive $zip, array $patientPids)
+    private function addPatientDocuments(ExportState $exportState, ExportResult $exportedResult, \ZipArchive $zip, array $patientPids): void
     {
         $tableDef = $exportState->getTableDefinitionForTable('documents');
         $documentRecords = $tableDef->getRecords();
@@ -773,7 +779,7 @@ class EhiExporter
         ];
     }
 
-    private function addDocumentationReadme(\ZipArchive $zip)
+    private function addDocumentationReadme(\ZipArchive $zip): void
     {
         $readmeContents = $this->twig->render(Bootstrap::MODULE_NAME . '/README.text.twig', [
             'webBaseUrl' => OEGlobalsBag::getInstance()->get('site_addr_oath') . OEGlobalsBag::getInstance()->getWebRoot()
@@ -839,7 +845,7 @@ class EhiExporter
             throw new \InvalidArgumentException("Invalid job id.  This should never happen and indicates there is a system error");
         }
         $task->ehiExportJob = $job;
-        if ($task->getStatus() == 'completed') {
+        if ($task->getStatus() === 'completed') {
             // if the task is already complete we are just going to return it.
             return $task;
         }

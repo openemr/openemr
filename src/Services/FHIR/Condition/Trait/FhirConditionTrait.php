@@ -72,8 +72,7 @@ trait FhirConditionTrait
     }
     /**
      * Populate the category field of the Condition resource.
-     * @param array $dataRecord
-     * @param FHIRCondition $conditionResource
+     *
      * @param FhirConditionCategory $conditionCategory
      * @return void
      */
@@ -195,9 +194,7 @@ trait FhirConditionTrait
 
 
     /**
-     *  AI Generated
-     * @param $dataRecord
-     * @param FHIRCondition $conditionResource
+     * AI Generated
      */
     protected function populateRecordedDate($dataRecord, FHIRCondition $conditionResource): void
     {

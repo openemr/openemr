@@ -1,8 +1,6 @@
 <?php
 
 /**
- * CalendarSlot
- *
  * Where an appointment is on the calendar's day and week grids: a date, a start time and a
  * provider. A drag moves an appointment from one slot to another.
  *

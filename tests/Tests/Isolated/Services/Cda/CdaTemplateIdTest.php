@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class CdaTemplateIdTest extends TestCase
+final class CdaTemplateIdTest extends TestCase
 {
     /**
      * @param list<string> $expected

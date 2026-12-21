@@ -19,7 +19,7 @@ use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\EncounterValidator;
 use PHPUnit\Framework\TestCase;
 
-class EncounterValidatorTest extends TestCase
+final class EncounterValidatorTest extends TestCase
 {
     private EncounterValidatorStub $validator;
 

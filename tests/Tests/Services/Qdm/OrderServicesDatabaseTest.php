@@ -33,7 +33,7 @@ use OpenEMR\Services\Qdm\Services\ProcedureService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class OrderServicesDatabaseTest extends TestCase
+final class OrderServicesDatabaseTest extends TestCase
 {
     // Synthetic patients; no patient_data rows are needed, and every row made here is removed.
     private const PID = 990618;

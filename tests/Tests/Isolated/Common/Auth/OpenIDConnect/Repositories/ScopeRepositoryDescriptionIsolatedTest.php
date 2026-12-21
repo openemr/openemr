@@ -19,7 +19,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
-class ScopeRepositoryDescriptionIsolatedTest extends TestCase
+final class ScopeRepositoryDescriptionIsolatedTest extends TestCase
 {
     protected function setUp(): void
     {

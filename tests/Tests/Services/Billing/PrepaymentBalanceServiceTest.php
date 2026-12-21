@@ -25,7 +25,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PrepaymentBalanceServiceTest extends TestCase
+final class PrepaymentBalanceServiceTest extends TestCase
 {
     private PrepaymentBalanceService $service;
 

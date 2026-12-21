@@ -37,7 +37,7 @@ final readonly class UnseparatedClaimId
 
     /**
      * @param string       $claimId            CLP01 with no space or hyphen in it
-     * @param list<string> $lineControlNumbers REF*6R of the claim's service lines, as the payer returned them
+     * @param list<int> $lineControlNumbers normalized billing-id candidates above 999
      */
     public static function resolve(string $claimId, string $lastName, string $firstName, array $lineControlNumbers): self
     {
@@ -57,7 +57,7 @@ final readonly class UnseparatedClaimId
             [$lastName, $firstName]
         );
         foreach ($patients as $pid) {
-            if (!is_int($pid) && !(is_string($pid) && ctype_digit($pid))) {
+            if (!is_int($pid) && (!is_string($pid) || !ctype_digit($pid))) {
                 continue;
             }
             $prefix = (string) $pid;
@@ -83,17 +83,16 @@ final readonly class UnseparatedClaimId
      * pid followed by its encounter is the claim id. Numbers that name no charge, or charges
      * of more than one encounter, or an encounter the claim id does not spell, decide nothing.
      *
-     * @param list<string> $lineControlNumbers
+     * @param list<int> $lineControlNumbers normalized billing-id candidates above 999
      */
     private static function fromLineControlNumbers(string $claimId, array $lineControlNumbers): ?self
     {
-        $ids = array_values(array_unique(array_filter($lineControlNumbers, ctype_digit(...))));
-        if ($ids === []) {
+        if ($lineControlNumbers === []) {
             return null;
         }
         $rows = QueryUtils::fetchRecords(
-            'SELECT DISTINCT pid, encounter FROM billing WHERE id IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')',
-            $ids
+            'SELECT DISTINCT pid, encounter FROM billing WHERE id IN (' . implode(', ', array_fill(0, count($lineControlNumbers), '?')) . ')',
+            $lineControlNumbers
         );
         if (count($rows) !== 1) {
             return null;

@@ -22,7 +22,6 @@
  * @copyright 2022 Discover and Change, Inc.
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 use OpenEMR\Common\Database\QueryUtils;
@@ -36,7 +35,7 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_PATIENT_OPT_OUT = 'patient_opt_out';
     const ACTION_DETAILS_KEY_MISSING_CREDENTIALS = 'missing_creds';
 
-    private $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct()
     {
@@ -80,6 +79,7 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Checks if the patient in the given report date had access during the beginDate, endDate
+     *
      * @param AmcPatient $patient The patient we are checking for patient access
      * @param $beginDate The report start date (if none is provided this is the patient's DOB).
      * @param $endDate The report end date
@@ -124,6 +124,7 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the itemized data results as a hashmap of action_id => 0|1 where 0 is failed and 1 is passed
+     *
      * @return array
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData
@@ -133,7 +134,6 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

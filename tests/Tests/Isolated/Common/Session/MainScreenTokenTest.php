@@ -19,7 +19,7 @@ use OpenEMR\Common\Session\MainScreenTokenDecision;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class MainScreenTokenTest extends TestCase
+final class MainScreenTokenTest extends TestCase
 {
     private const TOKEN = 'abcdefghijklmnopqrstuvwxyz012345';
 

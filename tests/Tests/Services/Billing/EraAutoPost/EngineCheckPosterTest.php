@@ -36,7 +36,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 
-class EngineCheckPosterTest extends TestCase
+final class EngineCheckPosterTest extends TestCase
 {
     /** Synthetic ids, clear of the demo data. */
     private const PID = 99990051;

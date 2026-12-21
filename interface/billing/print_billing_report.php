@@ -26,15 +26,15 @@ $patient_data_array ??= [];
 $employer_data_array ??= [];
 $insurance_data_array ??= [];
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob or acct/bill: Billing Manager", xl("Billing Manager"));
 }
 
-//how many columns to use when displaying information
+// how many columns to use when displaying information
 $COLS = 6;
 
-//global variables:
+// global variables:
 if (!isset($_GET["mode"])) {
     $from_date = !isset($_GET["from_date"]) ? date("Y-m-d") : $_GET["from_date"];
 
@@ -155,7 +155,7 @@ if ($ret = BillingReport::getBillsBetweenReport($code_type)) {
 
         print "<td width='100'><span class='text'>" . text($iter["code_type"]) . ": </span></td><td width='100'><span class='text'>" . text($iter["code"]) . "</span></td><td width='100'><span class='small'>(" . text(date("Y-m-d", strtotime((string) $iter["date"]))) . ")</span></td>\n";
         $res_count++;
-        if ($res_count == $N) {
+        if ($res_count === $N) {
             print "</tr><tr>\n";
             $res_count = 0;
         }

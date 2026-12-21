@@ -1,14 +1,14 @@
 <?php
 
 /**
- * RestControllerHelper
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018 Matthew Vita <matthewvita48@gmail.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -18,6 +18,7 @@ use Http\Message\Encoding\GzipEncodeStream;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\RestApiExtend\RestApiResourceServiceEvent;
 use OpenEMR\FHIR\Config\ServerConfig;
@@ -111,9 +112,6 @@ class RestControllerHelper
         return $psrFactory->createResponse($status)->withBody($psrFactory->createStream(json_encode($httpResponseBody)));
     }
 
-    /**
-     * @return ResponseInterface
-     */
     public static function getNotFoundResponse(): ResponseInterface
     {
         $psrFactory = new Psr17Factory();
@@ -240,7 +238,7 @@ class RestControllerHelper
                     413
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 413, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_REQUEST_ENTITY_TOO_LARGE, ['Content-Type' => 'application/json']);
         }
 
         // Read from the request object, not php://input. HttpRestRequest can be constructed with
@@ -261,7 +259,7 @@ class RestControllerHelper
                     400
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 400, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_BAD_REQUEST, ['Content-Type' => 'application/json']);
         }
 
         // Check actual size after read (Content-Length may be absent or spoofed)
@@ -274,7 +272,7 @@ class RestControllerHelper
                     413
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 413, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_REQUEST_ENTITY_TOO_LARGE, ['Content-Type' => 'application/json']);
         }
 
         $decoded = json_decode($rawBody, true);
@@ -288,7 +286,7 @@ class RestControllerHelper
                     400
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 400, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_BAD_REQUEST, ['Content-Type' => 'application/json']);
         }
 
         if (!is_array($decoded)) {
@@ -300,7 +298,7 @@ class RestControllerHelper
                     400
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 400, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_BAD_REQUEST, ['Content-Type' => 'application/json']);
         }
 
         // Re-key so the declared array<string, mixed> return is provable rather
@@ -328,7 +326,6 @@ class RestControllerHelper
     }
 
     /**
-     * @param  string $preferHeaderValue
      * @return 'minimal'|'representation'|'OperationOutcome'
      */
     public static function getReturnTypeFromPrefer(string $preferHeaderValue): string
@@ -344,9 +341,6 @@ class RestControllerHelper
     /**
      * Configures the HTTP status code and payload returned within a response.
      *
-     * @param $serviceResult
-     * @param $customRespPayload
-     * @param int $idealStatusCode
      * @return Response
      */
     public static function responseHandler($serviceResult, $customRespPayload = null, int $idealStatusCode = Response::HTTP_OK)
@@ -368,7 +362,6 @@ class RestControllerHelper
     {
         if (property_exists($validationResult, 'isValid') && !$validationResult->isValid()) {
             http_response_code(400);
-            $validationMessages = null;
             if (property_exists($validationResult, 'getValidationMessages')) {
                 $validationMessages = $validationResult->getValidationMessages();
             } else {
@@ -387,65 +380,16 @@ class RestControllerHelper
      * - validationErrors
      * - internalErrors
      * - data
+     * - links
      *
      * The response data key conveys the data payload for a response. The payload is either a "top level" array for a
      * single result, or an array for multiple results.
      *
-     * @param  $processingResult         - The service processing result.
-     * @param  $successStatusCode        - The HTTP status code to return for a successful operation that completes without error.
-     * @param  int|null $successStatusCode HTTP status used when the result is valid.
-     * @param  bool $isMultipleResultResponse - Indicates if the response contains multiple results.
-     * @return array[]
-     * @deprecated use createProcessingResultResponse() instead.
+     * @param HttpRestRequest $request The request; its query and REDIRECT_URL build the pagination links.
+     * @param ProcessingResult $processingResult The service processing result.
+     * @param int $successStatusCode HTTP status used when the result is valid.
+     * @param bool $isMultipleResultResponse Whether the response contains multiple results.
      */
-    public static function handleProcessingResult(ProcessingResult $processingResult, ?int $successStatusCode, bool $isMultipleResultResponse = false): array
-    {
-        $httpResponseBody = [
-            "validationErrors" => [],
-            "internalErrors" => [],
-            "data" => [],
-            "links" => []
-        ];
-        if (!$processingResult->isValid()) {
-            http_response_code(400);
-            $httpResponseBody["validationErrors"] = $processingResult->getValidationMessages();
-            ServiceContainer::getLogger()->debug("RestControllerHelper::handleProcessingResult() 400 error", ['validationErrors' => $processingResult->getValidationMessages()]);
-        } elseif ($processingResult->hasInternalErrors()) {
-            http_response_code(500);
-            $httpResponseBody["internalErrors"] = $processingResult->getInternalErrors();
-            ServiceContainer::getLogger()->debug("RestControllerHelper::handleProcessingResult() 500 error", ['internalErrors' => $processingResult->getValidationMessages()]);
-        } else {
-            http_response_code($successStatusCode ?? 0);
-            $dataResult = $processingResult->getData();
-            $recordsCount = count($dataResult);
-            ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() Records found", ['count' => $recordsCount]);
-
-            if (!$isMultipleResultResponse) {
-                $dataResult = ($recordsCount === 0) ? [] : $dataResult[0];
-            } else {
-                $pagination = $processingResult->getPagination();
-                // if site_addr_oauth is not set then we set it to be empty so we can handle relative urls
-                $bundleUrl = (OEGlobalsBag::getInstance()->get('site_addr_oath') ?? '') . ($_SERVER['REDIRECT_URL'] ?? '');
-                $getParams = $_GET;
-                // cleanup _limit and _offset
-                unset($getParams['_limit']);
-                unset($getParams['_offset']);
-                // cleanup a mod_rewrite piece so the URL is nicer.
-                if (isset($getParams['_REWRITE_COMMAND'])) {
-                    unset($getParams['_REWRITE_COMMAND']);
-                }
-                $queryParams = http_build_query($getParams);
-
-                $pagination->setSearchUri($bundleUrl . '?' . $queryParams);
-                $httpResponseBody['links'] = $processingResult->getPagination()->getLinks();
-            }
-
-            $httpResponseBody["data"] = $dataResult;
-        }
-
-        return $httpResponseBody;
-    }
-
     public static function createProcessingResultResponse(HttpRestRequest $request, ProcessingResult $processingResult, $successStatusCode = Response::HTTP_OK, $isMultipleResultResponse = false): ResponseInterface
     {
         $httpResponseBody = [
@@ -458,11 +402,11 @@ class RestControllerHelper
         if (!$processingResult->isValid()) {
             $statusCode = Response::HTTP_BAD_REQUEST;
             $httpResponseBody["validationErrors"] = $processingResult->getValidationMessages();
-            ServiceContainer::getLogger()->debug("RestControllerHelper::handleProcessingResult() 400 error", ['validationErrors' => $processingResult->getValidationMessages()]);
+            ServiceContainer::getLogger()->debug("RestControllerHelper::createProcessingResultResponse() 400 error", ['validationErrors' => $processingResult->getValidationMessages()]);
         } elseif ($processingResult->hasInternalErrors()) {
             $statusCode = Response::HTTP_INTERNAL_SERVER_ERROR;
             $httpResponseBody["internalErrors"] = $processingResult->getInternalErrors();
-            ServiceContainer::getLogger()->debug("RestControllerHelper::handleProcessingResult() 500 error", ['internalErrors' => $processingResult->getValidationMessages()]);
+            ServiceContainer::getLogger()->debug("RestControllerHelper::createProcessingResultResponse() 500 error", ['internalErrors' => $processingResult->getValidationMessages()]);
         } else {
             $dataResult = $processingResult->getData();
             $recordsCount = count($dataResult);
@@ -482,6 +426,12 @@ class RestControllerHelper
                 if (isset($getParams['_REWRITE_COMMAND'])) {
                     unset($getParams['_REWRITE_COMMAND']);
                 }
+                // SiteSetupListener writes the site into $_GET after the request copied the
+                // query, so take it from the attribute the listener also sets.
+                $siteId = $request->attributes->get('siteId');
+                if (is_string($siteId)) {
+                    $getParams['site'] = $siteId;
+                }
                 $queryParams = http_build_query($getParams);
 
                 $pagination->setSearchUri($bundleUrl . '?' . $queryParams);
@@ -491,11 +441,12 @@ class RestControllerHelper
             $httpResponseBody["data"] = $dataResult;
         }
         // TODO: Do we want to use JsonResponse here? makes it hard to interoperate with other PSR-7 implementations if we go w/ symfony internally
+        // Encode with JsonResponse's options so this PSR-7 response escapes the same
+        // characters as the Symfony responses the rest of the API returns.
         $psrFactory = new Psr17Factory();
-        $response = $psrFactory->createResponse($statusCode)
+        return $psrFactory->createResponse($statusCode)
             ->withHeader("Content-Type", "application/json")
-            ->withBody($psrFactory->createStream(json_encode($httpResponseBody)));
-        return $response;
+            ->withBody($psrFactory->createStream(Json::encode($httpResponseBody, JsonResponse::DEFAULT_ENCODING_OPTIONS)));
     }
 
     /**
@@ -549,7 +500,6 @@ class RestControllerHelper
      *
      * @param        $processingResult  - The service processing result.
      * @param        $successStatusCode - The HTTP status code to return for a successful operation that completes without error.
-     * @return Response
      */
     public static function handleFhirProcessingResult(ProcessingResult $processingResult, $successStatusCode): Response
     {
@@ -596,11 +546,11 @@ class RestControllerHelper
             // a 404 rather than the correlated 500 it is.
             ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() 404 records not found");
             return new JsonResponse([], Response::HTTP_NOT_FOUND);
-        } else {
-            $dataResult = $processingResult->getData();
-            ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() Records found", ['count' => count($dataResult)]);
-            return new JsonResponse($dataResult[0], $successStatusCode);
         }
+
+        $dataResult = $processingResult->getData();
+        ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() Records found", ['count' => count($dataResult)]);
+        return new JsonResponse($dataResult[0], $successStatusCode);
     }
 
     public function setSearchParams($resource, FHIRCapabilityStatementResource $capResource, $service)
@@ -674,13 +624,11 @@ class RestControllerHelper
 
         // first check to make sure the operation is not already defined
         // such as $bulkdata-status when we have both a POST and a DELETE rest route to the same operation
-        if (!empty($capResource->getOperation())) {
-            foreach ($capResource->getOperation() as $existingOperation) {
-                // this doesn't handle the $export operations
-                // TODO: is there a better way to handle all operations and not just things such as $bulkdata-status?
-                if ($existingOperation->getName() == $operation) {
-                    return; // already exists so let's skip adding this operation
-                }
+        foreach ($capResource->getOperation() as $existingOperation) {
+            // this doesn't handle the $export operations
+            // TODO: is there a better way to handle all operations and not just things such as $bulkdata-status?
+            if ($existingOperation->getName() == $operation) {
+                return; // already exists so let's skip adding this operation
             }
         }
 
@@ -833,6 +781,7 @@ class RestControllerHelper
     /**
      * Given a payload, returns a JsonResponse or Response object based on the type of the payload.  If the payload type is not supported,
      * a TypeError is thrown.
+     *
      * @param $payload The payload to convert into a response.
      * @throws \TypeError if the payload is not a supported type
      * @return JsonResponse|Response
@@ -856,9 +805,6 @@ class RestControllerHelper
     /**
      * Given a resource we've pulled from our rest route definitions figure out the type from our valueset
      * for the resource type: http://hl7.org/fhir/2021Mar/valueset-resource-types.html
-     *
-     * @param  string $resource
-     * @return string
      */
     private static function getResourceTypeForResource(string $resource): string
     {

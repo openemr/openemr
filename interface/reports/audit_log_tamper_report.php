@@ -180,7 +180,7 @@ $check_sum = isset($_GET['check_sum']);
 </FORM>
 
 
-<?php if ($start_date && $end_date && $err_message != 1) { ?>
+<?php if ($start_date && $end_date && $err_message !== 1) { ?>
 <div id="logview">
 <span class="text" id="display_tamper" style="display:none;"><?php echo xlt('Following rows in the audit log have been tampered'); ?></span>
 <table>
@@ -207,13 +207,13 @@ $check_sum = isset($_GET['check_sum']);
     $tevent = "";
     $gev = "";
     $getevent = "";
-    if ($eventname != "" && $type_event != "") {
+    if ($eventname != "" && $type_event !== "") {
         $getevent = $eventname . "-" . $type_event;
     }
 
-    if (($eventname == "") && ($type_event != "")) {
+    if (($eventname == "") && ($type_event !== "")) {
         $tevent = $type_event;
-    } elseif ($type_event == "" && $eventname != "") {
+    } elseif ($type_event === "" && $eventname != "") {
         $gev = $eventname;
     } elseif ($eventname == "") {
         $gev = "";
@@ -234,7 +234,7 @@ $check_sum = isset($_GET['check_sum']);
                 continue;
             }
 
-            //translate comments
+            // translate comments
             $patterns =  ['/^success/','/^failure/','/ encounter/'];
             $replace =  [ xl('success'), xl('failure'), sprintf(' %s', xl('encounter'))];
 
@@ -311,7 +311,7 @@ $check_sum = isset($_GET['check_sum']);
                 $trans_comments = preg_replace($patterns, $replace, trim(is_string($iter["comments"]) ? $iter["comments"] : ''));
             }
 
-            //Alter Checksum value records only display here
+            // Alter Checksum value records only display here
             if ($dispCheck) {
                 $dispArr[] = $icnt++;
                 ?>
@@ -343,7 +343,7 @@ $check_sum = isset($_GET['check_sum']);
         }
     }
 
-    if (count($dispArr) == 0) {?>
+    if (count($dispArr) === 0) {?>
      <TR class="oneresult">
                 <?php
                 $colspan = 4;

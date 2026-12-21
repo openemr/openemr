@@ -352,7 +352,7 @@ function srchDone(pid){
 <body class="body_top">
 
 <?php
-/*Get the constraint from the DB-> LBF forms accordinf the form_id*/
+/* Get the constraint from the DB-> LBF forms accordinf the form_id */
 $constraints = LBF_Validation::generate_validate_constraints("DEM");
 ?>
 <script> var constraints = <?php echo $constraints; ?>; </script>
@@ -456,18 +456,18 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                         }
 
                         // Handle a data category (group) change.
-                        if (strcmp((string) $this_group, (string) $last_group) != 0) {
+                        if (strcmp((string) $this_group, (string) $last_group) !== 0) {
                             if (!$SHORT_FORM) {
                                 comprehensive_end_group();
                                 $group_seq++;    // ID for DIV tags
                                 $group_name = $grparr[$this_group]['grp_title'];
 
                                 $group_seq_attr = attr($group_seq);
-                                $checked = ($display_style == 'block') ? "show" : "";
+                                $checked = ($display_style === 'block') ? "show" : "";
                                 $group_name_xl = text(xl_layout_label($group_name));
                                 $onclick = attr_js("div_" . $group_seq);
                                 $init_open = $grparr[$this_group]['grp_init_open'];
-                                if ($checked != "show") {
+                                if ($checked !== "show") {
                                     $checked = ($init_open == 1) ? $checked . " show" : $checked;
                                 }
                                 echo <<<HTML
@@ -481,7 +481,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                                         <div class="container-xl card-body">
                                 HTML;
                                 $display_style = 'none';
-                            } elseif (strlen((string) $last_group) == 0) {
+                            } elseif (strlen((string) $last_group) === 0) {
                                 echo " <div class='container-xl'>\n";
                             }
                             $CPR = empty($grparr[$this_group]['grp_columns']) ? $TOPCPR : $grparr[$this_group]['grp_columns'];
@@ -494,7 +494,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                             echo "<div class='form-group row'>";
                         }
 
-                        if ($item_count == 0 && $titlecols == 0) {
+                        if ($item_count === 0 && $titlecols == 0) {
                             $titlecols = 1;
                         }
 
@@ -739,8 +739,8 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                           <label class='col-form-label col-md-1 mb-2 required'><?php echo xlt('Accept Assignment'); ?>:</label>
                           <div class="col-md-5 mb-2">
                             <select class='form-control' name='i<?php echo attr($i); ?>accept_assignment'>
-                                <option value="TRUE" <?php echo (strtoupper($result3["accept_assignment"] ?? '') == "TRUE") ? "selected" : ""; ?>><?php echo xlt('YES'); ?></option>
-                                <option value="FALSE" <?php echo (strtoupper($result3["accept_assignment"] ?? '') == "FALSE") ? "selected" : ""; ?>><?php echo xlt('NO'); ?></option>
+                                <option value="TRUE" <?php echo (strtoupper($result3["accept_assignment"] ?? '') === "TRUE") ? "selected" : ""; ?>><?php echo xlt('YES'); ?></option>
+                                <option value="FALSE" <?php echo (strtoupper($result3["accept_assignment"] ?? '') === "FALSE") ? "selected" : ""; ?>><?php echo xlt('NO'); ?></option>
                             </select>
                           </div>
                         </div>
@@ -986,12 +986,12 @@ function srcConfirmSave() {
 }
 
 </script>
-<?php /*Include the validation script and rules for this form*/
+<?php /* Include the validation script and rules for this form */
 $form_id = "DEM";
 ?>
 
 <?php
-//LBF forms use the new validation depending on the global value
+// LBF forms use the new validation depending on the global value
 $use_validate_js = OEGlobalsBag::getInstance()->getBoolean('new_validate');
 include_once("$srcdir/validation/validation_script.js.php");?>
 <script>

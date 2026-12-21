@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class FeeSheetPostedLineTest extends TestCase
+final class FeeSheetPostedLineTest extends TestCase
 {
     public function testTheSameServiceLineIsUsed(): void
     {

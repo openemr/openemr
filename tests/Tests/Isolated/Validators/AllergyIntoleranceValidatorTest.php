@@ -19,7 +19,7 @@ use OpenEMR\Validators\AllergyIntoleranceValidator;
 use OpenEMR\Validators\BaseValidator;
 use PHPUnit\Framework\TestCase;
 
-class AllergyIntoleranceValidatorTest extends TestCase
+final class AllergyIntoleranceValidatorTest extends TestCase
 {
     private AllergyIntoleranceValidatorStub $validator;
 

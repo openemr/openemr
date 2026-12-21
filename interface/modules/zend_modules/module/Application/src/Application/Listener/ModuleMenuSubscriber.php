@@ -21,7 +21,6 @@ use OpenEMR\Menu\MenuEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * Class ModuleMenuSubscriber
  * @package Application\Listener
  *
  * Listens to OpenEMR menu events and adds menu items to the menu structure based upon which modules
@@ -36,7 +35,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
     {
     }
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             MenuEvent::MENU_UPDATE => 'onMenuUpdate',
@@ -80,7 +79,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
      * Load modules created by modules system  This was originally in the core codebase but has been moved into the
      * module system as it really deals with module code.
      */
-    private function updateModulesModulesMenu(&$menu_list)
+    private function updateModulesModulesMenu(&$menu_list): void
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // TODO: there's a lot of globals here.. these really need to be injected or extracted
@@ -91,9 +90,6 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                 $module_hooks =  sqlStatement("SELECT msh.*,ms.obj_name,ms.menu_name,ms.path,m.mod_ui_name,m.type, m.mod_relative_link FROM modules_hooks_settings AS msh LEFT OUTER JOIN modules_settings AS ms ON
                                     obj_name=enabled_hooks AND ms.mod_id=msh.mod_id LEFT OUTER JOIN modules AS m ON m.mod_id=ms.mod_id
                                     WHERE m.mod_id = ? AND fld_type=3 AND mod_active=1 AND sql_run=1 AND attached_to='modules' ORDER BY m.mod_id", [$modulerow['mod_id']]);
-
-                $modulePath = "";
-                $added      = "";
                 if ($modulerow['type'] == 0) {
                     $modulePath = OEGlobalsBag::getInstance()->get('customModDir');
                     $added      = "";
@@ -117,7 +113,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     $newEntry->url = $relative_link;
                     $newEntry->requirement = 0;
                     $newEntry->target = 'mod';
-                    array_push($menu_list->children, $newEntry);
+                    $menu_list->children[] = $newEntry;
                 } else {
                     // module with hooks in module section
                     $newEntry = new \stdClass();
@@ -135,7 +131,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                         $relative_link = "/interface/modules/" . $modulePath . "/" . $hookrow['mod_relative_link'] . $hookrow['path'];
                         $mod_nick_name = $hookrow['menu_name'] ?: 'NoName';
 
-                        if ($jid == 0 || ($modid != $hookrow['mod_id'])) {
+                        if ($jid === 0 || ($modid != $hookrow['mod_id'])) {
                             $subEntry = new \stdClass();
                             $subEntry->requirement = 0;
                             $subEntry->target = 'mod';
@@ -148,7 +144,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                         $jid++;
                     }
 
-                    array_push($menu_list->children, $newEntry);
+                    $menu_list->children[] = $newEntry;
                 }
             }
         }
@@ -156,9 +152,10 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
 
     /**
      * load reports created by modules system
+     *
      * @param $menu_list  A tree of stdClass objects that represent a menu.
      */
-    private function updateModulesReportsMenu(&$menu_list)
+    private function updateModulesReportsMenu(&$menu_list): void
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -179,8 +176,8 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     $modulePath = OEGlobalsBag::getInstance()->get('zendModDir');
                 }
 
-                if ($jid == 0 || ($modid != $hookrow['mod_id'])) {
-                    //create new label
+                if ($jid === 0 || ($modid != $hookrow['mod_id'])) {
+                    // create new label
                     $newEntry = new \stdClass();
                     $newEntry->requirement = 0;
                     $newEntry->icon = "fa-caret-right";

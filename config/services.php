@@ -80,7 +80,7 @@ return [
     Installer::class => fn (TC $c): Installer => new Installer([], $c->get(LoggerInterface::class)),
 
     Level::class => fn (TC $c): Level => Level::fromName($c->get('LOG_LEVEL')),
-    Logger::class => function (TC $c) {
+    Logger::class => function (TC $c): Logger {
         // Duplicated from setup in SystemLogger (for now)
         $logger = new Logger('OpenEMR');
         $handler = new ErrorLogHandler(ErrorLogHandler::OPERATING_SYSTEM, $c->get(Level::class));

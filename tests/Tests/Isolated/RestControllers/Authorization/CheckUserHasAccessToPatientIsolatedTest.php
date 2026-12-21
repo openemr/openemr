@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
-class CheckUserHasAccessToPatientIsolatedTest extends TestCase
+final class CheckUserHasAccessToPatientIsolatedTest extends TestCase
 {
     private const VALID_USER_UUID = '11111111-1111-4111-a111-111111111111';
     private const VALID_PATIENT_UUID = '22222222-2222-4222-a222-222222222222';
@@ -74,11 +74,6 @@ class CheckUserHasAccessToPatientIsolatedTest extends TestCase
                 EventAuditLogger $auditLogger,
                 private readonly ?array $patientRecord,
                 private readonly bool $aclVerdict,
-                /**
-                 * By-ref writes here surface in the enclosing test scope; PHPStan's
-                 * "never read" check does not model the reference back-channel.
-                 * @phpstan-ignore property.onlyWritten
-                 */
                 private ?array &$aclCallCaptureRef,
             ) {
                 parent::__construct($auditLogger);

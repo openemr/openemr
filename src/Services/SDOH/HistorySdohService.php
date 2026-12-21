@@ -11,7 +11,6 @@
  */
 
 /**
- * HistorySdohService
  * Centralized helpers used by history_sdoh form, widget, list, and save.
  *
  * This file has been enhanced with assistance from ChatGPT to ensure code quality and maintainability.
@@ -559,7 +558,7 @@ class HistorySdohService extends BaseService
             return $map[$v] ?? $v;
         };
 
-        //$needsGoal = fn($status): bool => $norm($status) !== '' && $norm($status) !== 'unknown';
+        // $needsGoal = fn($status): bool => $norm($status) !== '' && $norm($status) !== 'unknown';
         $needsGoal = fn($status): bool => in_array($status, ['present', 'at_risk', 'yes', 'often', 'always'], true);
 
         $when = $info['assessment_date'] ?? $info['sdoh_assessment_date'] ?? $info['updated_at'] ?? null;
@@ -1157,9 +1156,6 @@ class HistorySdohService extends BaseService
         return $out;
     }
 
-    /**
-     * @param int $pid
-     */
     public function getCurrentGoalsResource(int $pid): ?array
     {
         $goals = sqlQuery(

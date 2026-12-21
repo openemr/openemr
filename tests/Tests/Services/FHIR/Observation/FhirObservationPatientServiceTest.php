@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  * 2. Retrieving and converting them via FhirObservationPatientService
  * 3. Validating against US Core profiles for occupation and sexual orientation observations
  */
-class FhirObservationPatientServiceTest extends TestCase
+final class FhirObservationPatientServiceTest extends TestCase
 {
     private FhirObservationPatientService $fhirService;
     private PatientService $patientService;
@@ -42,7 +42,7 @@ class FhirObservationPatientServiceTest extends TestCase
         $mockLogger = $this->createMock(LoggerInterface::class);
         // AI GENERATED CODE - START: Service initialization
         $this->fhirService = new FhirObservationPatientService();
-        $this->fhirService->setSystemLogger($mockLogger);
+        $this->fhirService->setLogger($mockLogger);
         $this->patientService = new PatientService();
         $this->patientService->setLogger($mockLogger);
         // AI GENERATED CODE - END
@@ -173,6 +173,7 @@ class FhirObservationPatientServiceTest extends TestCase
     /**
      * AI GENERATED CODE - START
      * Update patient data with specific field values
+     *
      * @param array $fieldValues - Field values to update
      * @return bool Success of update operation
      * AI GENERATED CODE - END

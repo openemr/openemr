@@ -59,14 +59,14 @@ final readonly class SqlSinkResolver
      * @var array<string, true>
      */
     private const STATIC_METHODS = [
-        'OpenEMR\Common\Database\QueryUtils::fetchRecords' => true,
-        'OpenEMR\Common\Database\QueryUtils::fetchRecordsNoLog' => true,
-        'OpenEMR\Common\Database\QueryUtils::fetchSingleValue' => true,
-        'OpenEMR\Common\Database\QueryUtils::fetchTableColumn' => true,
-        'OpenEMR\Common\Database\QueryUtils::fetchTableColumnAssoc' => true,
-        'OpenEMR\Common\Database\QueryUtils::querySingleRow' => true,
-        'OpenEMR\Common\Database\QueryUtils::sqlInsert' => true,
-        'OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException' => true,
+        \OpenEMR\Common\Database\QueryUtils::class . '::fetchRecords' => true,
+        \OpenEMR\Common\Database\QueryUtils::class . '::fetchRecordsNoLog' => true,
+        \OpenEMR\Common\Database\QueryUtils::class . '::fetchSingleValue' => true,
+        \OpenEMR\Common\Database\QueryUtils::class . '::fetchTableColumn' => true,
+        \OpenEMR\Common\Database\QueryUtils::class . '::fetchTableColumnAssoc' => true,
+        \OpenEMR\Common\Database\QueryUtils::class . '::querySingleRow' => true,
+        \OpenEMR\Common\Database\QueryUtils::class . '::sqlInsert' => true,
+        \OpenEMR\Common\Database\QueryUtils::class . '::sqlStatementThrowException' => true,
     ];
 
     /**

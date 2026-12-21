@@ -30,7 +30,7 @@ use OpenEMR\Common\Crypto\KeySource;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use PHPUnit\Framework\TestCase;
 
-class EhrLaunchPatientContextTest extends TestCase
+final class EhrLaunchPatientContextTest extends TestCase
 {
     protected function setUp(): void
     {

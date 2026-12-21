@@ -66,12 +66,21 @@ class DateFormatterUtils
         return $date->format('Y-m-d');
     }
 
+    /**
+     * Format a MySQL DATETIME for display, leaving missing or invalid timestamps blank.
+     */
+    public static function formatDbDateTime(?string $value, ?ParameterBag $globals = null): string
+    {
+        if ($value === null || strlen($value) !== 19 || self::dbDateToYmd($value) === null) {
+            return '';
+        }
+
+        return self::oeFormatDateTime($value, globals: $globals);
+    }
+
     public static function isNotEmptyDateTimeString(?string $dateString): bool
     {
-        return $dateString !== null
-            && $dateString !== ''
-            && $dateString !== '0000-00-00 00:00:00'
-            && $dateString !== '1970-01-01 00:00:00';
+        return !in_array($dateString, [null, '', '0000-00-00 00:00:00', '1970-01-01 00:00:00'], true);
     }
 
     /**
@@ -120,7 +129,6 @@ class DateFormatterUtils
      * format of Y-m-d, d/m/Y, or m/d/Y depending on the global settings to be parsed correctly.
      * If an empty string is passed in then the current date is returned as a DateTime object.
      *
-     * @param string $DateValue
      * @param bool $includeSeconds Whether seconds are included in the time portion
      * @param ?ParameterBag $globals Optional globals bag for testing
      * @return bool|DateTime false if the date could not be parsed

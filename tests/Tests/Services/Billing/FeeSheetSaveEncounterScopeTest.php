@@ -26,7 +26,7 @@ use ReflectionClass;
 
 require_once __DIR__ . '/../../../../library/FeeSheet.class.php';
 
-class FeeSheetSaveEncounterScopeTest extends TestCase
+final class FeeSheetSaveEncounterScopeTest extends TestCase
 {
     // Not a real patient or encounter, so the test owns its billing rows.
     private const PID = 987650;

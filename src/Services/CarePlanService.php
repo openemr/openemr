@@ -18,6 +18,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\Search\BasicSearchField;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\ReferenceSearchField;
@@ -63,7 +64,7 @@ class CarePlanService extends BaseService
 
     public function __construct($carePlanType = self::TYPE_PLAN_OF_CARE)
     {
-        if (in_array($carePlanType, self::CARE_PLAN_TYPES) !== false) {
+        if (in_array($carePlanType, self::CARE_PLAN_TYPES)) {
             $this->carePlanType = $carePlanType;
         } else {
             throw new \InvalidArgumentException("Invalid care plan type of " . $carePlanType);
@@ -274,7 +275,7 @@ class CarePlanService extends BaseService
                 $recordIndex = $recordsByKey[$key];
 
                 // DON'T concatenate - just add as new array element
-                array_push($orderedRecords[$recordIndex]['details'], $resultRecord['details'][0]);
+                $orderedRecords[$recordIndex]['details'][] = $resultRecord['details'][0];
             }
         }
         foreach ($orderedRecords as $record) {
@@ -289,12 +290,16 @@ class CarePlanService extends BaseService
      * and the connected encounter uuid.
      *
      * @param TokenSearchField $fieldUUID The uuid search field with the 1..* values to search on
-     * @param                  $search    Hashmap of search operators
+     * @param array<string, ISearchField> $search Hashmap of search operators
      */
-    private function populateSurrogateSearchFieldsForUUID(TokenSearchField $fieldUUID, &$search)
+    private function populateSurrogateSearchFieldsForUUID(TokenSearchField $fieldUUID, array &$search): void
     {
+        // Keep any caller-supplied predicate and append the surrogate-key values to it.
         $formId = $search['form_id'] ?? new TokenSearchField('form_id', []);
         $encounter = $search['encounter'] ?? new ReferenceSearchField('euuid', [], true);
+        if (!$formId instanceof BasicSearchField || !$encounter instanceof BasicSearchField) {
+            throw new \InvalidArgumentException('form_id and encounter search fields must be basic search fields');
+        }
 
         // need to deparse our uuid into something else we can use
         foreach ($fieldUUID->getValues() as $value) {
@@ -352,11 +357,10 @@ class CarePlanService extends BaseService
             $delimiter = self::SURROGATE_KEY_SEPARATOR_V1;
         }
         $parts = explode($delimiter, (string)$key);
-        $key = [
+        return [
             "euuid" => $parts[0] ?? "",
             "form_id" => $parts[1] ?? ""
         ];
-        return $key;
     }
 
     /**

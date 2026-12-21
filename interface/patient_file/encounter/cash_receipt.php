@@ -21,10 +21,22 @@ require_once($srcdir . "/report.inc.php");
 require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Filesystem\SafeIncludeResolver;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+// Coding for any encounter, or for the user's own encounter with the narrower permission (as in diagnosis.php)
+if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
+    $encounterOwner = QueryUtils::querySingleRow("SELECT user FROM forms WHERE encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
+    $ownEncounter = is_array($encounterOwner) && ($encounterOwner['user'] ?? null) === $session->get('authUser');
+    if (!$ownEncounter || !AclMain::aclCheckCore('encounters', 'coding')) {
+        AccessDeniedHelper::deny('Coding not authorized');
+    }
+}
 
 
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
@@ -79,9 +91,9 @@ if ($date_result = sqlQuery("select date from form_encounter where encounter=? a
 </table>
 <br /><br />
 <?php
- //$provider = getProviderName($titleres['providerID']);
+ // $provider = getProviderName($titleres['providerID']);
 
- //print "Provider: " . $provider  . "<br />";
+ // print "Provider: " . $provider  . "<br />";
 
  $formsBaseDir = OEGlobalsBag::getInstance()->getKernel()->getIncludeRoot() . "/forms";
  $inclookupres = sqlStatement("select distinct formdir from forms where pid=?", [$pid]);
@@ -101,7 +113,7 @@ while ($result = sqlFetchArray($inclookupres)) {
 
  $printed = false;
 
-//borrowed from diagnosis.php
+// borrowed from diagnosis.php
 
 ?>
 <table class="table-bordered" cellpadding="5">
@@ -111,14 +123,14 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
         $total = 0.0;
     $copay = 0.0;
 
-//test
+// test
 //  foreach ($result as $key => $val) {
 //      print "<h2>$key</h2>";
 //      foreach($val as $key2 => $val2) {
 //          print "<p> $key2 = $val2 </p>\n";
 //      }
 //  }
-//end test
+// end test
 
     $counter = 0;
     foreach ($result as $iter) {
@@ -148,7 +160,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
             $counter = 0;
             foreach ($js as $j) {
                 if (!empty($j)) {
-                    if ($counter == 0) {
+                    if ($counter === 0) {
                         $billing_html[$iter["code_type"]] .= " (<b>" . text($j) . "</b>)";
                     } else {
                         $billing_html[$iter["code_type"]] .= " (" . text($j) . ")";
@@ -177,16 +189,16 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
     $val = $billing_html[$key];
         print $val;
     $balance = $total - $copay;
-    if ($balance != 0.00) {
+    if ($balance !== 0.00) {
         print "<tr><td>" . xlt('balance') . "</td><td></td><td>" . xlt('Please pay this amount') . ":</td><td>" . text(oeFormatMoney($balance)) . "</td></tr>\n";
     }
 }
 ?>
 </tr></table>
 <?php
-//if ($balance != 0.00) {
+// if ($balance != 0.00) {
 //  print "<p>Note: The balance recorded above only reflects the encounter described by this statement.  It does not reflect the balance of the entire account.  A negative number in the balance field indicates a credit due to overpayment</p>";
-//}
+// }
 ?>
 
 </body>

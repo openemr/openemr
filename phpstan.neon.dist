@@ -40,7 +40,6 @@ parameters:
     - src/FHIR/R4/PHPFHIRParserMap.php
   paths:
   - Documentation
-  - _rest_routes.inc.php
   - acl_upgrade.php
   - admin.php
   - apis
@@ -66,6 +65,8 @@ parameters:
   - src
   - templates
   - tests
+  - tools/event-catalog/bin
+  - tools/event-catalog/src
   - tools/release/bin
   - tools/release/src
   - version.php

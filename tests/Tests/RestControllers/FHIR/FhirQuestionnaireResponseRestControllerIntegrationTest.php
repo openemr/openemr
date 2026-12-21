@@ -27,7 +27,7 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class FhirQuestionnaireResponseRestControllerIntegrationTest extends TestCase
+final class FhirQuestionnaireResponseRestControllerIntegrationTest extends TestCase
 {
     private readonly SessionInterface $session;
     private string $questionnaireTemplate;
@@ -127,8 +127,6 @@ class FhirQuestionnaireResponseRestControllerIntegrationTest extends TestCase
         $this->assertEquals($questionnaireResponseUuid, $jsonBundle['entry'][0]['resource']['id']);
     }
     /**
-     * @param string $name
-     * @return string
      * @throws Exception
      */
     private function createQuestionnaireWithName(string $name): string

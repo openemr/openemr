@@ -59,10 +59,7 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
      */
     const PROCEDURE_ORDER_TEST_TYPE = "laboratory_test";
 
-    /**
-     * @var ProcedureService
-     */
-    private $service;
+    private ProcedureService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure';
 
@@ -317,9 +314,9 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
 
         if ($encode) {
             return json_encode($procedureResource);
-        } else {
-            return $procedureResource;
         }
+
+        return $procedureResource;
     }
 
     /**
@@ -343,14 +340,11 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
 
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
-    /**
-     * @param string|null $hint
-     */
     private function normalizeProcedureCodingSystem(?string $hint): ?string
     {
         if (!$hint) {

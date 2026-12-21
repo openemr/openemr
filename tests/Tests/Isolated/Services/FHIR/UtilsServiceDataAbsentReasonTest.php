@@ -23,7 +23,7 @@ use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\TestCase;
 
-class UtilsServiceDataAbsentReasonTest extends TestCase
+final class UtilsServiceDataAbsentReasonTest extends TestCase
 {
     private const DATA_ABSENT_REASON = [
         'valueCode' => 'unknown',

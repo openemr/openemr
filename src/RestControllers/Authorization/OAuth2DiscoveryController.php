@@ -136,6 +136,6 @@ class OAuth2DiscoveryController
 TEMPLATE;
 
         $request->getSession()->invalidate();
-        return new JsonResponse($discovery, 200, [], true);
+        return new JsonResponse($discovery, Response::HTTP_OK, [], true);
     }
 }

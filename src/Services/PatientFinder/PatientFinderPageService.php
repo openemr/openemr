@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderPageService
- *
  * Maps the shared column registry into the plain column data the Patient Finder
  * page (dynamic_finder.php) needs: each column's key, (already translated)
  * title, initial sort direction, and whether it renders as a link (the Name

@@ -2,6 +2,7 @@
 
 /**
  * FhirObservationSocialHistoryService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -69,10 +70,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     const USCGI_PROFILE_SMOKING_STATUS = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus';
 
-    /**
-     * @var SocialHistoryService
-     */
-    private $service;
+    private SocialHistoryService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -92,7 +90,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     public function supportsCode($code): bool
     {
-        return array_search($code, array_keys(self::COLUMN_MAPPINGS)) !== false;
+        return in_array($code, array_keys(self::COLUMN_MAPPINGS));
     }
 
 
@@ -118,6 +116,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -179,7 +178,10 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         return $processingResult;
     }
 
-    private function parseSocialHistoryIntoObservationRecords(ProcessingResult $processingResult, $record, $observationCodesToReturn): void
+    /**
+     * @param array<mixed> $observationCodesToReturn
+     */
+    private function parseSocialHistoryIntoObservationRecords(ProcessingResult $processingResult, $record, array $observationCodesToReturn): void
     {
         $uuidMappings = $this->getUuidMappings(UuidRegistry::uuidToBytes($record['uuid']));
         // convert each record into it's own openEMR record array
@@ -264,9 +266,9 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition

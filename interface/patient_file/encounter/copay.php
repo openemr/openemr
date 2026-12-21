@@ -16,9 +16,16 @@ require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+// The copay list is part of the coding screens (coding.php)
+if (!AclMain::aclCheckCore('encounters', 'coding_a') && !AclMain::aclCheckCore('encounters', 'coding')) {
+    AccessDeniedHelper::deny('Coding not authorized');
+}
 
 
 // This may be more appropriate to move to the library
@@ -30,7 +37,7 @@ function getInsuranceCompanies($pid): array
     $prevtype = '';
     $all = [];
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
-        if (strcmp((string) $row['type'], (string) $prevtype) == 0) {
+        if (strcmp((string) $row['type'], (string) $prevtype) === 0) {
             continue;
         }
 
@@ -41,7 +48,7 @@ function getInsuranceCompanies($pid): array
     return $all;
 }
 
-//the number of rows to display before resetting and starting a new column:
+// the number of rows to display before resetting and starting a new column:
 $N = 10
 ?>
 <html>
@@ -91,7 +98,7 @@ if ($ret = getInsuranceCompanies($pid)) {
     echo "<select name='insurance_company'>\n";
     foreach ($ret as $iter) {
         $plan_name = trim((string) $iter['plan_name']);
-        if ($plan_name != '') {
+        if ($plan_name !== '') {
             echo "<option value='"
             . attr($plan_name)
             . "'>" . text($plan_name) . "\n";

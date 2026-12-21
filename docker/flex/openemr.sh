@@ -920,7 +920,7 @@ if [[ "${NEED_COMPOSER_BUILD}" = "true" ]] || [[ "${NEED_NPM_BUILD}" = "true" ]]
         if [[ -d public ]]; then
             chown -R apache:1000 public
         fi
-        flex_timing 'npm install (root) start (includes napa postinstall)'
+        flex_timing 'npm install (root) start (includes asset postinstall)'
         [[ "${AUTHORITY}" = "yes" ]] && update_leader_heartbeat
         npm install
         [[ "${AUTHORITY}" = "yes" ]] && update_leader_heartbeat
@@ -964,7 +964,7 @@ if [[ "${NEED_COMPOSER_BUILD}" = "true" ]] || [[ "${NEED_NPM_BUILD}" = "true" ]]
 fi
 
 # Two-pass kcov-wrapper.sh sets FLEX_BUILD_ONLY=yes on its first pass so the
-# heavy build (composer + npm + napa + webpack + phing) runs OUTSIDE kcov.
+# heavy build (composer + npm + webpack + phing) runs OUTSIDE kcov.
 # It then re-invokes openemr.sh under kcov with FORCE_NO_BUILD_MODE=yes so
 # the build block above short-circuits. Avoids kcov's ptrace following
 # webpack's worker tree (openemr-devops#797).
@@ -1146,7 +1146,7 @@ if [[ "${AUTHORITY}" = "yes" ]] &&
         # This section only runs once after above configuration since auto_configure.php gets removed after this script
         echo "Setting file/dir permissions to 400/500 (optimized batch operations)"
 
-        PERM_START=$(date +%s.%N 2>/dev/null || date +%s)
+        PERM_START=$(current_time_us)
 
         # Optimized: Set all directories to 500 (batch operation using {} +)
         # Exclude sites/default/documents as it needs different permissions
@@ -1164,14 +1164,10 @@ if [[ "${AUTHORITY}" = "yes" ]] &&
             find sites/default/documents -not -perm 700 -exec chmod 700 {} + 2>/dev/null || true
         fi
 
-        PERM_END=$(date +%s.%N 2>/dev/null || date +%s)
-        PERM_DURATION=0
-        if command -v python3 >/dev/null 2>&1; then
-            PERM_DURATION=$(python3 -c "print(round(${PERM_END} - ${PERM_START}, 2))" 2>/dev/null || echo "0")
-        else
-            PERM_DURATION=$((PERM_END - PERM_START))
-        fi
-        if [[ "${PERM_DURATION}" != "0" ]]; then
+        PERM_END=$(current_time_us)
+        perm_duration_us=$(elapsed_time_us "${PERM_START}" "${PERM_END}")
+        if (( perm_duration_us >= 5000 )); then
+            PERM_DURATION=$(format_elapsed_seconds "${perm_duration_us}")
             echo "[TIMING] File permissions took ${PERM_DURATION}s"
         fi
 

@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
 
-class QuestionnaireAvailabilityIsolatedTest extends TestCase
+final class QuestionnaireAvailabilityIsolatedTest extends TestCase
 {
     /**
      * @return array{string, list<scalar>}

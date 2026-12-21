@@ -22,7 +22,7 @@ use OpenEMR\Cqm\PhpCqmCalculation;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PhpEngineParityTest extends TestCase
+final class PhpEngineParityTest extends TestCase
 {
     #[DataProvider('fixtureProvider')]
     public function testPhpEngineMatchesCqmExecution(string $path): void

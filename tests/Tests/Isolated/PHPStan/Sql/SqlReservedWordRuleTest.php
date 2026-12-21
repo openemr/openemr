@@ -18,7 +18,6 @@ use OpenEMR\PHPStan\Rules\Sql\ReservedWordRegistry;
 use OpenEMR\PHPStan\Rules\Sql\SchemaColumnRegistry;
 use OpenEMR\PHPStan\Rules\Sql\SqlReservedWordRule;
 use OpenEMR\PHPStan\Rules\Sql\SqlSinkResolver;
-use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -26,7 +25,7 @@ use PHPStan\Testing\RuleTestCase;
  */
 final class SqlReservedWordRuleTest extends RuleTestCase
 {
-    protected function getRule(): Rule
+    protected function getRule(): SqlReservedWordRule
     {
         return new SqlReservedWordRule(
             new ReservedWordRegistry(),

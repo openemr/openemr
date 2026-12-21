@@ -15,6 +15,7 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthHash;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -41,7 +42,7 @@ require_once(__DIR__ . "/../lib/appsql.class.php");
 
 
 $logit = new ApplicationTable();
-//exit if portal is turned off
+// exit if portal is turned off
 if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
     echo xlt('Patient Portal is turned off');
     exit;
@@ -61,7 +62,10 @@ DEFINE("COL_POR_PWD_STAT", "portal_pwd_status");
 
 $sql = "SELECT " . implode(",", [COL_ID, COL_PID, COL_POR_PWD, COL_POR_USER, COL_POR_LOGINUSER, COL_POR_PWD_STAT]) .
     " FROM " . TBL_PAT_ACC_ON . " WHERE pid = ?";
-$auth = privQuery($sql, [$session->get('pid')]);
+$auth = QueryUtils::querySingleRow($sql, [$session->get('pid')], log: false);
+if (!is_array($auth)) {
+    throw new \RuntimeException('No portal credentials for the signed-in patient.');
+}
 $password = trim($_POST['pass_current'] ?? '');
 unset($_POST['pass_current']);
 
@@ -101,7 +105,7 @@ if (isset($_POST['submit'])) {
         if (!empty($updateFields)) {
             $sqlUpdatePwd = $sql . implode(",", $updateFields) . " WHERE " . COL_ID . "=?";
             $bind[] = $auth[COL_ID];
-            privStatement($sqlUpdatePwd, $bind);
+            QueryUtils::sqlStatementThrowException($sqlUpdatePwd, $bind, noLog: true);
         }
         $isSaved = true;
     }

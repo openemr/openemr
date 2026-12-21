@@ -60,8 +60,6 @@ class CdaValidateDocuments
     }
 
     /**
-     * @param $document
-     * @param $type
      * @throws Exception
      */
     public function validateDocument($document, $type): array
@@ -77,9 +75,7 @@ class CdaValidateDocuments
             $schema_results = $this->validateSchematron($documentXml, $schemaType);
         }
 
-        $totals = array_merge($xsd, $schema_results);
-
-        return $totals;
+        return array_merge($xsd, $schema_results);
     }
 
     /**
@@ -370,8 +366,6 @@ class CdaValidateDocuments
     }
 
     /**
-     * @param $docId
-     * @param $log
      * @return void
      */
     public function saveValidationLog($docId, $log)

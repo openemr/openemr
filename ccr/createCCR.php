@@ -20,7 +20,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPMailer\PHPMailer\PHPMailer;
 
 // check if using the patient portal
-//(if so, then use the portal authorization)
+// (if so, then use the portal authorization)
 $notPatientPortal = false;
 if (isset($_GET['portal_auth'])) {
     $landingpage = "../portal/index.php";
@@ -77,56 +77,56 @@ function createCCR($action, $raw = "no", $requested_by = ""): void
        $e_ccr = $ccr->createElementNS('urn:astm-org:CCR', 'ContinuityOfCareRecord');
        $ccr->appendChild($e_ccr);
 
-       /////////////// Header
+       // ///////////// Header
 
        require_once("createCCRHeader.php");
        $e_Body = $ccr->createElement('Body');
        $e_ccr->appendChild($e_Body);
 
-       /////////////// Problems
+       // ///////////// Problems
 
        $e_Problems = $ccr->createElement('Problems');
        require_once("createCCRProblem.php");
        $e_Body->appendChild($e_Problems);
 
-       /////////////// Alerts
+       // ///////////// Alerts
 
        $e_Alerts = $ccr->createElement('Alerts');
        require_once("createCCRAlerts.php");
        $e_Body->appendChild($e_Alerts);
 
-       ////////////////// Medication
+       // //////////////// Medication
 
        $e_Medications = $ccr->createElement('Medications');
        require_once("createCCRMedication.php");
        $e_Body->appendChild($e_Medications);
 
-       ///////////////// Immunization
+       // /////////////// Immunization
 
        $e_Immunizations = $ccr->createElement('Immunizations');
        require_once("createCCRImmunization.php");
        $e_Body->appendChild($e_Immunizations);
 
 
-       /////////////////// Results
+       // ///////////////// Results
 
        $e_Results = $ccr->createElement('Results');
        require_once("createCCRResult.php");
        $e_Body->appendChild($e_Results);
 
 
-       /////////////////// Procedures
+       // ///////////////// Procedures
 
-       //$e_Procedures = $ccr->createElement('Procedures');
-       //require_once("createCCRProcedure.php");
-       //$e_Body->appendChild($e_Procedures);
+       // $e_Procedures = $ccr->createElement('Procedures');
+       // require_once("createCCRProcedure.php");
+       // $e_Body->appendChild($e_Procedures);
 
-       //////////////////// Footer
+       // ////////////////// Footer
 
        // $e_VitalSigns = $ccr->createElement('VitalSigns');
        // $e_Body->appendChild($e_VitalSigns);
 
-       /////////////// Actors
+       // ///////////// Actors
 
        $e_Actors = $ccr->createElement('Actors');
        require_once("createCCRActor.php");
@@ -197,10 +197,10 @@ function gnrtCCR($ccr, $raw = "no", $requested_by = ""): void
             unlink($zipName);
             unlink($xmlName);
                 exit(0);
-        } else {
-                    displayError(xl("ERROR: Unable to Create Zip Archive."));
-                    return;
         }
+
+        displayError(xl("ERROR: Unable to Create Zip Archive."));
+        return;
     } elseif (str_starts_with((string) $raw, "send")) {
         $recipient = trim(stripslashes(substr((string) $raw, 5)));
         $ccd_out = $ccr->saveXml();
@@ -296,10 +296,10 @@ function viewCCD($ccr, $raw = "no", $requested_by = ""): void
             unlink($zipName);
             unlink($xmlName);
             exit(0);
-        } else {
-            displayError(xl("ERROR: Unable to Create Zip Archive."));
-            return;
         }
+
+        displayError(xl("ERROR: Unable to Create Zip Archive."));
+        return;
     }
 
     if (str_starts_with((string) $raw, "send")) {

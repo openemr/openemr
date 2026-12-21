@@ -71,11 +71,11 @@ if (!$errmsg) {
         if (!str_starts_with((string) $result, '[2]')) { // Definition Exists
             if (!str_starts_with((string) $result, '[1]')) { // Empty Definition
                 if ($result) {
-                    array_push($changed, $result);
+                    $changed[] = $result;
                     if (str_starts_with((string) $result, '[3]')) {
-                        array_push($updated, substr((string) $result, 3));
+                        $updated[] = substr((string) $result, 3);
                     } elseif (str_starts_with((string) $result, '[5]')) {
-                        array_push($created, substr((string) $result, 3));
+                        $created[] = substr((string) $result, 3);
                     }
                 }
             } else {

@@ -34,7 +34,7 @@ use OpenEMR\Services\Qdm\Services\ReferralOrderService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ReferralLoopServicesTest extends TestCase
+final class ReferralLoopServicesTest extends TestCase
 {
     private const MEASURE = __DIR__ . '/../../../../../vendor/openemr/oe-cqm-parsers/2026_reporting_period/json_measures/CMS50v14';
 

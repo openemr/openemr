@@ -118,7 +118,7 @@ if (!empty($_POST['bn_upload'])) {
                     ++$codecount;
                 }
             }
-            if ($codecount == 0) {
+            if ($codecount === 0) {
                 echo "<p style='color:red'>" . xlt('No matches for') . " '" . text($tmp) . "'.</p>\n";
             }
         } // end while

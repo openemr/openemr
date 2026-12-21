@@ -28,6 +28,7 @@ use ESign\Api;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\MainScreenToken;
 use OpenEMR\Common\Session\MainScreenTokenDecision;
@@ -530,7 +531,7 @@ $twig = ServiceContainer::getTwig();
                     }
                 }
                 // Always send reminder count text to model
-                app_view_model.application_data.user().messages(data.reminderText);
+                showUserWorkCounts(app_view_model.application_data.user(), data);
             }).catch(function (error) {
                 console.log('Request failed', error);
             });
@@ -743,12 +744,13 @@ $twig = ServiceContainer::getTwig();
     $disp_mainBox = '';
     $app1 = $session->get('app1');
     if (!empty($app1)) {
-        $rs = sqlquery(
-            "SELECT title app_url FROM list_options WHERE activity=1 AND list_id=? AND option_id=?",
+        $appUrl = QueryUtils::fetchSingleValue(
+            'SELECT title app_url FROM list_options WHERE activity=1 AND list_id=? AND option_id=?',
+            'app_url',
             ['apps', $app1]
         );
-        if ($rs['app_url'] != "main/main_screen.php") {
-            echo '<iframe name="app1" src="../../' . attr($rs['app_url']) . '"
+        if (is_string($appUrl) && $appUrl !== 'main/main_screen.php') {
+            echo '<iframe name="app1" src="../../' . attr($appUrl) . '"
             style="position: absolute; left: 0; top: 0; height: 100%; width: 100%; border: none;" />';
             $disp_mainBox = 'style="display: none;"';
         }

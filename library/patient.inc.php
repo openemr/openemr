@@ -26,7 +26,6 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\Insurance\CoverageDay;
 use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
@@ -38,6 +37,8 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Services\SocialHistoryService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
+// To prevent sql injection on this function, if a variable is used for $given parameter, then
+// it needs to be escaped via whitelisting prior to using this function.
 /**
  * Get a patient's demographic data.
  *
@@ -48,8 +49,6 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
  *               If no subsection was given, returns everything, with the
  *               date of birth as the last field.
  */
-// To prevent sql injection on this function, if a variable is used for $given parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
 function getPatientData($pid, $given = "*, DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS")
 {
     $sql = "select $given from patient_data where pid=? order by date DESC limit 0,1";
@@ -137,7 +136,7 @@ function getFacility($facid = 0)
     }
 
     if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
-        //facility is saved in sessions
+        // facility is saved in sessions
         $facility  = $facilityService->getById($session->get('facilityId'));
     } else {
         if ($facid == 0) {
@@ -213,25 +212,25 @@ function genFacilityTitle($repname = '', $facid = 0, $logo = ""): string
 }
 
 /**
-
-returns all facilities or just the id for the first one
-(FACILITY FILTERING (lemonsoftware))
-
-@param string $first if 'first' return first facility ordered by id
-@return array | int for 'first' case
-*/
+ *
+ * returns all facilities or just the id for the first one
+ * (FACILITY FILTERING (lemonsoftware))
+ *
+ * @param string $first if 'first' return first facility ordered by id
+ * @return array | int for 'first' case
+ */
 function getFacilities($first = '')
 {
     $fres = (new FacilityService())->getAllFacility();
 
     if ($first == 'first') {
         return $fres[0]['id'];
-    } else {
-        return $fres;
     }
+
+    return $fres;
 }
 
-//(CHEMED) facility filter
+// (CHEMED) facility filter
 function getProviderInfo($providerID = "%", $providers_only = true, $facility = '')
 {
     $param1 = "";
@@ -242,7 +241,7 @@ function getProviderInfo($providerID = "%", $providers_only = true, $facility = 
     }
 
     //--------------------------------
-    //(CHEMED) facility filter
+    // (CHEMED) facility filter
     $param2 = "";
     $sqlBindArray = [];
     if ($facility) {
@@ -415,20 +414,6 @@ function getInsuranceNameByDate(
     return $row['provider_name'];
 }
 
-/**
- * To prevent sql injection on this function, if a variable is used for $given parameter, then
- * it needs to be escaped via whitelisting prior to using this function.
- * @deprecated use EmployerService->getMostRecentEmployerData()
- * @param $pid
- * @param $given
- * @return array|false
- */
-function getEmployerData($pid, $given = "*")
-{
-    $employerService = new EmployerService();
-    return $employerService->getMostRecentEmployerData($pid, $given);
-}
-
 // Generate a consistent header and footer, used for printed patient reports
 function genPatientHeaderFooter($pid, $DOS = null): string
 {
@@ -468,6 +453,8 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
     }
 }
 
+// To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
+// it needs to be escaped via whitelisting prior to using this function.
 /**
  * Allow the last name to be followed by a comma and some part of a first name(can
  *   also place middle name after the first name with a space separating them)
@@ -480,14 +467,13 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
  *   searches for the substring anywhere in the name. This applies to either
  *   last name, first name, and middle name.
  * Also allows first name followed by middle and/or last name when separated by spaces.
+ *
  * @param string $term
  * @param string $given
  * @param string $orderby
- * @param string $limit
- * @param string $start
+ * @param int|string $limit row count, or "all" for no limit
+ * @param int|string $start row offset
  */
-// To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
 function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, providerID, DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0"): array
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -500,30 +486,30 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
     }
 
     // Debugging section below
-    //if(array_key_exists('first',$names)) {
+    // if(array_key_exists('first',$names)) {
     //    error_log("first name search term :".$names['first']);
-    //}
-    //if(array_key_exists('middle',$names)) {
+    // }
+    // if(array_key_exists('middle',$names)) {
     //    error_log("middle name search term :".$names['middle']);
-    //}
-    //if(array_key_exists('last',$names)) {
+    // }
+    // if(array_key_exists('last',$names)) {
     //    error_log("last name search term :".$names['last']);
-    //}
+    // }
     // Debugging section above
 
     $sqlBindArray = [];
     if (array_key_exists('last', $names) && $names['last'] == '') {
         // Do not search last name
         $where = "fname LIKE ? ";
-        array_push($sqlBindArray, $names['first']);
+        $sqlBindArray[] = $names['first'];
         if (($names['middle'] ?? '') !== '') {
             $where .= "AND mname LIKE ? ";
-            array_push($sqlBindArray, $names['middle']);
+            $sqlBindArray[] = $names['middle'];
         }
     } elseif (array_key_exists('first', $names) && $names['first'] == '') {
         // Do not search first name or middle name
         $where = "lname LIKE ? ";
-        array_push($sqlBindArray, $names['last']);
+        $sqlBindArray[] = $names['last'];
     } elseif (empty($names['first']) && !empty($names['last'])) {
         // Search both first name and last name with same term
         $names['first'] = $names['last'];
@@ -543,7 +529,7 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
             $where .= " AND ( patient_data." . $restrictCol .
                 " = ( SELECT facility_id FROM users WHERE username = ?) OR patient_data." .
                 $restrictCol . " = '' ) ";
-            array_push($sqlBindArray, $session->get("authUser"));
+            $sqlBindArray[] = $session->get("authUser");
         }
     }
 
@@ -573,6 +559,7 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
  * then split up the string if a comma or space exists. Return an array having
  * from 1 to 3 elements, named first, middle, and last.
  * See above getPatientLnames() function for details on how the splitting occurs.
+ *
  * @param string $term
  * @return array
  */
@@ -623,14 +610,14 @@ function getPatientId($pid = "%", $given = "pid, id, lname, fname, mname, provid
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $sqlBindArray = [];
     $where = "pubpid LIKE ? ";
-    array_push($sqlBindArray, $pid . "%");
+    $sqlBindArray[] = $pid . "%";
     if (!empty(OEGlobalsBag::getInstance()->getString('pt_restrict_field')) && OEGlobalsBag::getInstance()->getBoolean('pt_restrict_by_id')) {
         if ($session->get("authUser") != 'admin' || OEGlobalsBag::getInstance()->getBoolean('pt_restrict_admin')) {
             $restrictCol = escape_sql_column_name(OEGlobalsBag::getInstance()->getString('pt_restrict_field'), ['patient_data']);
             $where .= "AND ( patient_data." . $restrictCol .
                     " = ( SELECT facility_id FROM users WHERE username = ?) OR patient_data." .
                     $restrictCol . " = '' ) ";
-            array_push($sqlBindArray, $session->get("authUser"));
+            $sqlBindArray[] = $session->get("authUser");
         }
     }
 
@@ -726,10 +713,10 @@ function getByPatientDemographicsFilter(
 
         if ($val == 'pid') {
             $where .= " " . escape_sql_column_name($val, ['patient_data']) . " = ? ";
-                array_push($sqlBindArray, $searchTerm);
+                $sqlBindArray[] = $searchTerm;
         } else {
             $where .= " " . escape_sql_column_name($val, ['patient_data']) . " like ? ";
-                array_push($sqlBindArray, $searchTerm . "%");
+                $sqlBindArray[] = $searchTerm . "%";
         }
 
         $i++;
@@ -751,7 +738,7 @@ function getByPatientDemographicsFilter(
         "b.code_type != 'COPAY' AND " .
         "b.code LIKE ? " .
         ") > 0";
-        array_push($sqlBindArray, $search_service_code);
+        $sqlBindArray[] = $search_service_code;
     }
 
     $sql = "SELECT $given FROM patient_data WHERE $where ORDER BY $orderby";
@@ -900,9 +887,7 @@ function getPatientNameFirstLast($pid): string
     if (empty($patientData[0]['lname'])) {
         return "";
     }
-
-    $patientName =  $patientData[0]['fname'] . " " . $patientData[0]['lname'];
-    return $patientName;
+    return $patientData[0]['fname'] . " " . $patientData[0]['lname'];
 }
 
 /* find patient data by DOB */
@@ -913,14 +898,14 @@ function getPatientDOB($DOB = "%", $given = "pid, id, lname, fname, mname", $ord
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $sqlBindArray = [];
     $where = "DOB like ? ";
-    array_push($sqlBindArray, $DOB . "%");
+    $sqlBindArray[] = $DOB . "%";
     if (!empty(OEGlobalsBag::getInstance()->getString('pt_restrict_field'))) {
         if ($session->get("authUser") != 'admin' || OEGlobalsBag::getInstance()->getBoolean('pt_restrict_admin')) {
             $restrictCol = escape_sql_column_name(OEGlobalsBag::getInstance()->getString('pt_restrict_field'), ['patient_data']);
             $where .= "AND ( patient_data." . $restrictCol .
                     " = ( SELECT facility_id FROM users WHERE username = ?) OR patient_data." .
                     $restrictCol . " = '' ) ";
-            array_push($sqlBindArray, $session->get("authUser"));
+            $sqlBindArray[] = $session->get("authUser");
         }
     }
 
@@ -951,7 +936,7 @@ function getPatientSSN($ss = "%", $given = "pid, id, lname, fname, mname, provid
 {
     $sqlBindArray = [];
     $where = "ss LIKE ?";
-    array_push($sqlBindArray, $ss . "%");
+    $sqlBindArray[] = $ss . "%";
     $sql = "SELECT $given FROM patient_data WHERE $where ORDER BY $orderby";
     // Snapshot the WHERE binds; the count query has no pagination placeholders.
     $countBindArray = $sqlBindArray;
@@ -971,7 +956,7 @@ function getPatientSSN($ss = "%", $given = "pid, id, lname, fname, mname, provid
     return $returnval;
 }
 
-//(CHEMED) Search by phone number
+// (CHEMED) Search by phone number
 // To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
 // it needs to be escaped via whitelisting prior to using this function.
 function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, providerID", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0")
@@ -979,7 +964,7 @@ function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, p
     $phone = preg_replace("/[[:punct:]]/", "", (string) $phone);
     $sqlBindArray = [];
     $where = "REPLACE(REPLACE(phone_home, '-', ''), ' ', '') REGEXP ?";
-    array_push($sqlBindArray, $phone);
+    $sqlBindArray[] = $phone;
     $sql = "SELECT $given FROM patient_data WHERE $where ORDER BY $orderby";
     // Snapshot the WHERE binds; the count query has no pagination placeholders.
     $countBindArray = $sqlBindArray;
@@ -999,7 +984,7 @@ function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, p
     return $returnval;
 }
 
-//----------------------input functions
+// ----------------------input functions
 function newPatientData(
     $db_id = "",
     $title = "",
@@ -1129,9 +1114,9 @@ function pdValueOrNull($key, $value): string
         Utilities::isDateEmpty($value)
     ) {
         return "NULL";
-    } else {
-        return "'" . add_escape_custom($value) . "'";
     }
+
+    return "'" . add_escape_custom($value) . "'";
 }
 
 /**
@@ -1142,8 +1127,6 @@ function pdValueOrNull($key, $value): string
  *
  * If successful, returns the pid of the patient
  *
- * @param $pid
- * @param $new
  * @param bool $create
  * @return mixed
  */
@@ -1191,22 +1174,6 @@ function newEmployerData(
             state = ?, country = ?, pid = ?, date = NOW()",
         [$name, $street, $postal_code, $city, $state, $country, $pid]
     );
-}
-
-/**
- * Create or update employer data from an array.
- *
- * @param $pid
- * @param $new
- * @param $create
- * @param array|null $patientData
- * @deprecated Use EmployerService->updateEmployerData() instead.
- * @return void
- */
-function updateEmployerData($pid, $new, $create = false, ?array $patientData = null): void
-{
-    $employerService = new EmployerService();
-    $employerService->updateEmployerData($pid, $new, $create, $patientData);
 }
 
 // This updates or adds the given insurance data info, while retaining any
@@ -1346,11 +1313,11 @@ function updateInsuranceData($id, $new): void
     $sql = "UPDATE insurance_data SET ";
     foreach ($use as $key => $value) {
         $sql .= "`" . $key . "` = ?, ";
-        array_push($sqlBindArray, $value);
+        $sqlBindArray[] = $value;
     }
 
     $sql = substr($sql, 0, -2) . " WHERE id = ?";
-    array_push($sqlBindArray, $id);
+    $sqlBindArray[] = $id;
 
     sqlStatement($sql, $sqlBindArray);
 }
@@ -1449,10 +1416,9 @@ function getPatientAgeInDays($dobYMD, $nowYMD = null)
     // do the date math
     $dobtime = strtotime($dobYear . "-" . $dobMonth . "-" . $dobDay);
     $nowtime = strtotime($nowYear . "-" . $nowMonth . "-" . $nowDay);
-    $timediff = $nowtime - $dobtime;
-    $age = $timediff / 86400; // 24 hours * 3600 seconds/hour  = 86400 seconds
+    $timediff = $nowtime - $dobtime; // 24 hours * 3600 seconds/hour  = 86400 seconds
 
-    return $age;
+    return $timediff / 86400;
 }
 /**
  * Returns a string to be used to display a patient's age
@@ -1468,8 +1434,7 @@ function getPatientAgeDisplay($dobYMD, $asOfYMD = null)
 }
 function dateToDB($date): string
 {
-    $date = substr((string) $date, 6, 4) . "-" . substr((string) $date, 3, 2) . "-" . substr((string) $date, 0, 2);
-    return $date;
+    return substr((string) $date, 6, 4) . "-" . substr((string) $date, 3, 2) . "-" . substr((string) $date, 0, 2);
 }
 
 /**
@@ -1646,15 +1611,15 @@ function is_patient_deceased($pid, $date = '')
     if (empty($results)) {
         // Patient is alive, so return false
         return false;
-    } else {
-        // Patient is dead, so return the number of days patient has been deceased.
-        //  Don't let it be zero days or else will confuse calls to this function.
-        if ($results['days_deceased'] === 0) {
-            $results['days_deceased'] = 1;
-        }
-
-        return $results;
     }
+
+    // Patient is dead, so return the number of days patient has been deceased.
+    //  Don't let it be zero days or else will confuse calls to this function.
+    if ($results['days_deceased'] === 0) {
+        $results['days_deceased'] = 1;
+    }
+
+    return $results;
 }
 
 /**
@@ -1679,7 +1644,7 @@ function get_unallocated_payment_id($pid)
     $res = sqlQuery($query, [$pid]);
     if ($res['session_id']) {
         return $res['session_id'];
-    } else {
-        return '';
     }
+
+    return '';
 }

@@ -60,8 +60,6 @@ class TelemetryService
      * Checks if telemetry is enabled based on the product registration table.
      * I don't know why I didn't use telemetry_enabled in the product_registration table.
      * Uses DatabaseQueryTrait for better testability.
-     *
-     * @return int
      */
     public function isTelemetryEnabled(): int
     {
@@ -125,15 +123,15 @@ class TelemetryService
                 'eventTarget' => $eventTarget,
             ]);
             return json_encode(["success" => true]);
-        } else {
-            $this->logger->error("Telemetry Event failed to save", [
-                'eventType' => $eventType,
-                'eventLabel' => $eventLabel,
-                'eventUrl' => $eventUrl,
-                'eventTarget' => $eventTarget,
-            ]);
-            return json_encode(["error" => "Database insertion/update failed"]);
         }
+
+        $this->logger->error("Telemetry Event failed to save", [
+            'eventType' => $eventType,
+            'eventLabel' => $eventLabel,
+            'eventUrl' => $eventUrl,
+            'eventTarget' => $eventTarget,
+        ]);
+        return json_encode(["error" => "Database insertion/update failed"]);
     }
 
     /**
@@ -297,8 +295,6 @@ class TelemetryService
      * A stubbable wrapper around GeoTelemetry instantiation.
      *
      * @codeCoverageIgnore
-     *
-     * @return GeoTelemetryInterface
      */
     protected function createGeoTelemetry(): GeoTelemetryInterface
     {

@@ -71,7 +71,7 @@ function deleteProcedure()
         return ['success' => false, 'error' => 'Missing required parameters'];
     }
 
-    return QueryUtils::inTransaction(function () use ($orderId, $orderSeq) {
+    return QueryUtils::inTransaction(function () use ($orderId, $orderSeq): array {
         // Delete procedure answers (QOE)
         sqlStatement(
             "DELETE FROM procedure_answers

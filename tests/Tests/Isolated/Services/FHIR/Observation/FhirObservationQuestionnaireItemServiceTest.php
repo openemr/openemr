@@ -29,7 +29,7 @@ use OpenEMR\Services\Search\SearchFieldType;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-class FhirObservationQuestionnaireItemServiceTest extends TestCase
+final class FhirObservationQuestionnaireItemServiceTest extends TestCase
 {
     private FhirObservationQuestionnaireItemService $fhirService;
     private MockObject&CodeTypesService $codeTypesService;

@@ -20,17 +20,18 @@ use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ServerBag;
 
-class PatientRestControllerTest extends TestCase
+final class PatientRestControllerTest extends TestCase
 {
     const PATIENT_API_URL = "/apis/api/patient";
 
     /** @var array<string, string> */
     private array $patientData;
     private PatientRestController $patientController;
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
     protected function setUp(): void
     {
@@ -163,6 +164,7 @@ class PatientRestControllerTest extends TestCase
         $restRequest->server = $this->createMock(ServerBag::class);
         $restRequest->server->method('get')->with('REDIRECT_URL')->willReturn('http://localhost/');
         $restRequest->query = new InputBag();
+        $restRequest->attributes = new ParameterBag();
         $response = $this->patientController->getAll($restRequest, ["postal_code" => "90210"], new SearchQueryConfig());
 
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());

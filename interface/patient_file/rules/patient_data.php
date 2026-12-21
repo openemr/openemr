@@ -215,7 +215,7 @@ $res = sqlStatement("SELECT `id`, `date`, `complete`, `result` " .
 <br />
 <div>
 <?php
-if (sqlNumRows($res) >= 1) { //display table ?>
+if (sqlNumRows($res) >= 1) { // display table ?>
   <table class="showborder" cellspacing="0px" cellpadding="2px">
     <tr class='showborder_head'>
       <th>&nbsp;</th>
@@ -250,7 +250,7 @@ if (sqlNumRows($res) >= 1) { //display table ?>
         echo "</tr>";
     } ?>
   </table>
-<?php } else { //no entries
+<?php } else { // no entries
     echo "<p>" . xlt('No previous entries.') . "</p>";
 } ?>
 </div>

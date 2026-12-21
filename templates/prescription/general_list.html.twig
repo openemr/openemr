@@ -248,16 +248,16 @@ $(function () {
                     {% if rx_zend_pdf_template %}
                         <a target="_blank" id="multiprint" href="{{webroot}}/{{baseModDir}}{{zendModDir}}/public/prescription-pdf-template/{{ rx_zend_pdf_action}}?id={% if printm is not empty%}{{printm|attr_url}}{% endif %}" onclick="top.restoreSession()" class="btn btn-primary btn-sm">{{'Download'|xlt}} ({{'PDF'|xlt}})</a>
                     {% else %}
-                        <a id="multiprint" href="{{CONTROLLER}}prescription&multiprint&id={% if printm is not empty%}{{printm|attr_url}}{% endif %}" onclick="top.restoreSession()" class="btn btn-primary btn-sm btn-download">{{'Download'|xlt}} ({{'PDF'|xlt}})</a>
+                        <a id="multiprint" href="{{ (CONTROLLER ~ 'prescription&multiprint&id=' ~ (printm is not empty ? printm|url_encode : ''))|safe_href }}" onclick="top.restoreSession()" class="btn btn-primary btn-sm btn-download">{{'Download'|xlt}} ({{'PDF'|xlt}})</a>
                     {% endif %}
                     {% if rx_zend_html_template %}
                         <a target="_blank" id="multiprintcss" href="{{webroot}}/{{baseModDir}}{{zendModDir}}/public/prescription-html-template/{{rx_zend_html_action}}?id={% if printm is not empty%}{{printm|attr_url}}{% endif %}" onclick="top.restoreSession()" class="btn btn-primary btn-sm">{{'View Printable Version'|xlt}} ({{'HTML'|xlt}})</a>
                     {% else %}
                     <!-- TajEmo work by CB 2012/06/14 02:16:32 PM target="_script" opens better -->
-                        <a target="_script" id="multiprintcss" href="{{CONTROLLER}}prescription&multiprintcss&id={% if printm is not empty%}{{printm|attr_url}}{% endif %}" onclick="top.restoreSession()" class="btn btn-primary btn-sm btn-print">{{'View Printable Version'|xlt}} ({{'HTML'|xlt}})</a>
+                        <a target="_script" id="multiprintcss" href="{{ (CONTROLLER ~ 'prescription&multiprintcss&id=' ~ (printm is not empty ? printm|url_encode : ''))|safe_href }}" onclick="top.restoreSession()" class="btn btn-primary btn-sm btn-print">{{'View Printable Version'|xlt}} ({{'HTML'|xlt}})</a>
                     {% endif %}
                     {%if rx_use_fax_template%}
-                        <a id="multiprintToFax" href="{{CONTROLLER}}prescription&multiprintfax&id={% if printm is not empty%}{{printm|attr_url}}{% endif %}"
+                        <a id="multiprintToFax" href="{{ (CONTROLLER ~ 'prescription&multiprintfax&id=' ~ (printm is not empty ? printm|url_encode : ''))|safe_href }}"
                            {% if faxSignatureMissing %}data-signature-missing="true"{% endif %}
                            onclick="top.restoreSession()" class="btn btn-primary btn-sm btn-download">{{'Download'|xlt}} ({{'Fax'|xlt}})</a>
                     {% endif %}
@@ -290,7 +290,7 @@ $(function () {
                     </div>
                     <div class="card-body">
                         {# Note this will call the send_action_process, there is no corresponding send_action method #}
-                        <form id="sendPrescriptionForm" name="send_prescription" method="post" action="{{TOP_ACTION}}send">
+                        <form id="sendPrescriptionForm" name="send_prescription" method="post" action="{{ (TOP_ACTION ~ 'send')|safe_href }}">
                             <div class="row">
                                 <div class="col-6">
                                     <div class="form-group">
@@ -446,7 +446,7 @@ $(function () {
                 <hr />
             </div>
             <div class="col-12 d-flex justify-content-end">
-                <a href="{{ CONTROLLER }}prescription&edit&id=0&pid={{  pid|attr_url }}" class="btn-primary btn-sm  mr-3" id="addButton">{{ "Add"|xlt }}</a>
+                <a href="{{ (CONTROLLER ~ 'prescription&edit&id=0&pid=' ~ pid|url_encode)|safe_href }}" class="btn-primary btn-sm  mr-3" id="addButton">{{ "Add"|xlt }}</a>
                 <a href="#" class="btn-secondary btn-sm quitButton">{{ "Quit"|xlt }}</a>
             </div>
         </div>
