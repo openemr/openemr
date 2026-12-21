@@ -551,6 +551,37 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('patient-record-select', $captured[1]->event);
     }
 
+    public function testRequestModeSeparatesASessionPatientChange(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(2))
+            ->method("record")
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $pid = "4";
+        $this->session->method("get")
+            ->willReturnCallback(function (string $key) use (&$pid): ?string {
+                return match ($key) {
+                    "authUser" => "drwho",
+                    "authProvider" => "default",
+                    "pid" => $pid,
+                    default => null,
+                };
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent("SELECT id FROM patient_data WHERE pid = ?", true, [4]);
+        $pid = "9";
+        $logger->auditSQLEvent("SELECT id FROM forms WHERE pid = ?", true, [9]);
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(2, $captured);
+        self::assertSame(4, $captured[0]->patientId);
+        self::assertSame(9, $captured[1]->patientId);
+    }
+
     public function testStatementModeStillRecordsEachSelect(): void
     {
         $sink = $this->createMock(SinkInterface::class);

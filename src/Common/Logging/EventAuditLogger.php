@@ -696,8 +696,19 @@ class EventAuditLogger implements AuditLoggerInterface
             $patientId = $pid > 0 ? $pid : null;
             $groupForSelect = $this->session->get('authProvider');
             $groupName = is_string($groupForSelect) ? $groupForSelect : '';
-            if (!$this->pendingSelects->isEmpty() && $this->pendingSelects->user() !== $user) {
-                $this->flushPendingQuerySummary();
+            if (!$this->pendingSelects->isEmpty()) {
+                $pendingPatient = $this->pendingSelects->patientId();
+                $patientChanged = $pendingPatient !== null
+                    && $patientId !== null
+                    && $pendingPatient !== $patientId;
+                if ($patientChanged || $this->pendingSelects->user() !== $user) {
+                    $this->flushPendingQuerySummary();
+                    // A failed write is already in the failure log. Keeping it
+                    // would attach the next patient to that summary.
+                    if (!$this->pendingSelects->isEmpty()) {
+                        $this->pendingSelects->discard();
+                    }
+                }
             }
             $this->pendingSelects->add(
                 $matchedTable,
