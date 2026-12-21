@@ -32,7 +32,7 @@ final class FollowupInterval
      * stored follow-up as it does when the form has no such field, whatever was posted.
      *
      * @param ParameterBag $post  the editor's posted form
-     * @param bool         $shown whether the dialog shows the field (the setting is on)
+     * @param bool         $shown whether the dialog shows the field (shownFor())
      */
     public static function form(ParameterBag $post, bool $shown): ParameterBag
     {
@@ -42,6 +42,25 @@ final class FollowupInterval
         $form = $post->all();
         unset($form['form_followup_interval']);
         return new ParameterBag($form);
+    }
+
+    /**
+     * Whether the dialog shows the field for an appointment, and so takes a posted follow-up
+     * for it: the setting is on, and the appointment is new (no id) or one whose details the
+     * user may see (AppointmentSharing::seenBy()), so no one outside a private or busy-only
+     * appointment's audience reads or changes its follow-up. A gone one has none to show.
+     *
+     * @param bool   $enabled Show Appointment Follow-up (gbl_appt_followup_interval)
+     * @param int    $eventId the appointment, 0 when new
+     * @param string $userId  the user, as pc_informant records them
+     */
+    public static function shownFor(bool $enabled, int $eventId, string $userId): bool
+    {
+        if (!$enabled || $eventId <= 0) {
+            return $enabled;
+        }
+        $row = self::stored($eventId);
+        return $row !== null && AppointmentSharing::seenBy($row['pc_sharing'] ?? null, $row['pc_informant'] ?? null, $userId);
     }
 
     /**

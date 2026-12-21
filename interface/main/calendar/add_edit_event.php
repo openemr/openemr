@@ -164,7 +164,12 @@ function InsertEventFull()
 {
     global $new_multiple_value,$provider,$event_date,$duration,$recurrspec,$starttime,$endtime,$locationspec;
     // Set after the posted keys, so none of them can stand in for it; a Duplicate without the field keeps its source's.
-    $followupForm = FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'));
+    $userId = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
+    $followupForm = FollowupInterval::form(CurrentRequest::get()->request, FollowupInterval::shownFor(
+        OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+        CurrentRequest::get()->query->getInt('eid'),
+        is_scalar($userId) ? (string) $userId : ''
+    ));
     // A duplicate is inserted shared as its source, for the same people, so it keeps the
     // source's follow-up, both from one read of it; a new appointment (no source) is public and the user's.
     $source = CurrentRequest::get()->query->getInt('eid');
@@ -313,8 +318,15 @@ function setEventDate($start_date, $recurrence)
 
 // A follow-up longer than the field allows is refused before anything is saved
 // (the facility fix-up below included), not cut.
-// While Show Appointment Follow-up is off the form has no follow-up, so saves keep the stored one.
-$followupForm = FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'));
+// While Show Appointment Follow-up is off, or for an appointment the user can't see the details of,
+// the form has no follow-up, so saves keep the stored one.
+// Whether this appointment shows the follow-up field, and so takes a posted one (FollowupInterval::shownFor()).
+$followupShown = FollowupInterval::shownFor(
+    OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+    CurrentRequest::get()->query->getInt('eid'),
+    is_scalar($session->get('authUserID')) ? (string) $session->get('authUserID') : ''
+);
+$followupForm = FollowupInterval::form(CurrentRequest::get()->request, $followupShown);
 if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong($followupForm)) {
     (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
     exit();
@@ -1646,9 +1658,8 @@ if (empty($_GET['prov'])) { ?>
 <?php
 echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
     'comments' => $hometext,
-    // Left off (so a save keeps it) for a private or busy-only appointment the user can't see the details of.
-    'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval')
-        && (!$eid || AppointmentSharing::seenBy($row['pc_sharing'] ?? null, $row['pc_informant'] ?? null, is_scalar($session->get('authUserID')) ? (string) $session->get('authUserID') : '')),
+    // Left off (and not taken on save) for a private or busy-only appointment the user can't see the details of.
+    'showFollowupInterval' => $cattype === 0 && $followupShown,
     'followupInterval' => $row['pc_followup_interval'] ?? null,
     'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
     'followupChoices' => FollowupInterval::choices(),

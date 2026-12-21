@@ -243,6 +243,31 @@ class FollowupIntervalInsertTest extends TestCase
         }
     }
 
+    public function testTheFieldIsShownAndTakenOnlyForAnAppointmentWhoseDetailsTheUserSees(): void
+    {
+        $eventId = self::insert([]);
+        $setSharing = static fn(int $sharing): mixed => QueryUtils::sqlStatementThrowException(
+            "UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = '7' WHERE pc_eid = ?",
+            [$sharing, $eventId]
+        );
+
+        $this->assertTrue(FollowupInterval::shownFor(true, 0, '8'), 'a new appointment');
+        $this->assertFalse(FollowupInterval::shownFor(false, 0, '8'), 'the setting off');
+        $setSharing(1);
+        $this->assertTrue(FollowupInterval::shownFor(true, $eventId, '8'), 'public, someone else\'s');
+        $this->assertFalse(FollowupInterval::shownFor(false, $eventId, '8'), 'the setting off');
+        $setSharing(0);
+        $this->assertTrue(FollowupInterval::shownFor(true, $eventId, '7'), 'private, their own');
+        $this->assertFalse(FollowupInterval::shownFor(true, $eventId, '8'), 'private, someone else\'s');
+        $setSharing(2);
+        $this->assertFalse(FollowupInterval::shownFor(true, $eventId, '8'), 'busy-only, someone else\'s');
+        $this->assertFalse(FollowupInterval::shownFor(true, PHP_INT_MAX, '7'), 'gone');
+
+        // Not shown, so not taken: a save keeps the stored follow-up whatever was posted.
+        $post = FollowupInterval::form(new \Symfony\Component\HttpFoundation\ParameterBag(['form_followup_interval' => 'changed']), false);
+        $this->assertFalse($post->has('form_followup_interval'));
+    }
+
     public function testAPaymentCheckInForAnotherPatientDoesNotSplitTheSeries(): void
     {
         CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
