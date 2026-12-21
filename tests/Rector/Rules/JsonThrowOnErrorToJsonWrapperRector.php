@@ -10,7 +10,8 @@
  * - json_decode($s, false, $d, JSON_THROW_ON_ERROR)       → Json::decodeObjects($s, $d)
  *
  * Calls it can't express exactly are left alone: extra decode flags, a non-default
- * encode depth, JSON_PARTIAL_OUTPUT_ON_ERROR, named or unpacked arguments, and
+ * encode depth, JSON_PARTIAL_OUTPUT_ON_ERROR, encode flag terms other than JSON_*
+ * constants, named or unpacked arguments, and
  * decode input not known to be a string (a null there would become a TypeError).
  *
  * @package   OpenEMR
@@ -104,7 +105,9 @@ CODE_SAMPLE
             return null;
         }
         $otherFlags = $this->flagsWithoutThrow($args[1]);
-        if ($otherFlags === null || in_array('JSON_PARTIAL_OUTPUT_ON_ERROR', $this->constNames($otherFlags), true)) {
+        // Accept only flags the rule can read: a variable could hold JSON_PARTIAL_OUTPUT_ON_ERROR,
+        // which the wrapper drops, and a non-int term would become a TypeError in the int parameter.
+        if ($otherFlags === null || !$this->areSupportedEncodeFlags($otherFlags)) {
             return null;
         }
         $newArgs = [$args[0]];
@@ -195,17 +198,19 @@ CODE_SAMPLE
 
     /**
      * @param list<Expr> $terms
-     * @return list<string>
      */
-    private function constNames(array $terms): array
+    private function areSupportedEncodeFlags(array $terms): bool
     {
-        $names = [];
         foreach ($terms as $term) {
-            if ($term instanceof ConstFetch) {
-                $names[] = $term->name->toString();
+            if (!$term instanceof ConstFetch) {
+                return false;
+            }
+            $name = $term->name->toString();
+            if (!str_starts_with($name, 'JSON_') || $name === 'JSON_PARTIAL_OUTPUT_ON_ERROR') {
+                return false;
             }
         }
-        return $names;
+        return true;
     }
 
     private function isThrowFlag(Expr $expr): bool
