@@ -100,7 +100,7 @@ class AuditChainCheckerTest extends TestCase
             $keyFile = $directory . '/documents/logs_and_misc/audit-chain.key';
             $mode = fileperms($keyFile);
             self::assertIsInt($mode);
-            self::assertSame(0004, $mode & 0004);
+            self::assertSame(0, $mode & 0004);
             $directoryMode = fileperms($directory . '/documents/logs_and_misc');
             self::assertIsInt($directoryMode);
             self::assertSame(0001, $directoryMode & 0001);
