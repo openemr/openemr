@@ -48,9 +48,12 @@ class SelectRequestSummaryTest extends TestCase
 
         $row = $summary->consume('cli job');
 
+        $names = [];
+        for ($name = 1; $name <= 30; $name++) {
+            $names[] = 'table_' . $name;
+        }
         self::assertStringContainsString('selects=31', $row->comments);
-        self::assertStringContainsString('tables=table_1,', $row->comments);
-        self::assertStringEndsWith(',...', $row->comments);
+        self::assertStringContainsString('tables=' . implode(',', $names) . ',...', $row->comments);
         self::assertStringNotContainsString('table_31', $row->comments);
     }
 

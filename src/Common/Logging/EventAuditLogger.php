@@ -567,10 +567,12 @@ class EventAuditLogger implements AuditLoggerInterface
         /* Determine the query type (select, update, insert, delete). */
         $classified = self::sqlFromOuterVerb($statement);
         $querytype = "select";
+        $knownVerb = false;
         $querytypes = ["select", "update", "insert", "delete", "replace", "alter"];
         foreach ($querytypes as $qtype) {
             if (stripos($classified, $qtype) === 0) {
                 $querytype = $qtype;
+                $knownVerb = true;
                 break;
             }
         }
@@ -616,9 +618,11 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         $writeTarget = $querytype === 'select' ? '' : self::mutationTarget($classified);
+        // The substring search above flattens newlines. The table scan
+        // keeps them, so a line comment ends before the next JOIN.
         $primaryTable = $writeTarget !== ''
             ? $writeTarget
-            : self::outerFromTable($truncated_sql);
+            : self::outerFromTable($classified);
         // The table after FROM is the read. A joined users row must not
         // replace an unknown form table, and a known table named there
         // wins over a table that only appears later in the statement.
@@ -629,7 +633,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $matchedTable = $primaryTable;
             $eventCategory = self::LOG_TABLES[$primaryTable];
             if ($querytype === 'select' && $eventCategory === EventCategory::SecurityAdministration) {
-                $joined = $this->joinedClinicalTable($truncated_sql) ?? self::clinicalTableInAnyBranch($statement);
+                $joined = $this->joinedClinicalTable($classified) ?? self::clinicalTableInAnyBranch($statement);
                 if ($joined !== null) {
                     $matchedTable = $joined;
                     $eventCategory = self::LOG_TABLES[$joined] ?? EventCategory::PatientRecord;
@@ -683,7 +687,8 @@ class EventAuditLogger implements AuditLoggerInterface
         $breakglass = $this->config->forceBreakglass
             && $this->breakglassChecker->isBreakglassUser($user);
         if (
-            $querytype === 'select'
+            $knownVerb
+            && $querytype === 'select'
             && $this->config->queryDetail === AuditQueryDetail::Request
             && !$breakglass
         ) {
@@ -702,7 +707,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $user,
                 $groupName,
             );
-            foreach (self::outerReadTables($truncated_sql) as $readTable) {
+            foreach (self::outerReadTables($classified, true) as $readTable) {
                 if ($readTable !== $matchedTable) {
                     $this->pendingSelects->addReadTable($readTable);
                 }
@@ -730,10 +735,20 @@ class EventAuditLogger implements AuditLoggerInterface
      * security table.
      */
     /**
-     * The table a write changes. A joined table is not that target.
+     * The table a write changes. A joined UPDATE uses the table its
+     * SET clause assigns, so the first joined table is not the target.
      */
     private static function mutationTarget(string $sql): string
     {
+        $sql = ltrim($sql);
+        if (Preg::match('/^update\b/i', $sql) === 1) {
+            foreach (self::assignedUpdateTables($sql) as $table) {
+                $category = self::LOG_TABLES[$table] ?? null;
+                if ($category !== EventCategory::SecurityAdministration) {
+                    return $table;
+                }
+            }
+        }
         if (Preg::match(
             '/^(?:update|insert|replace|delete)(?:\s+(?:low_priority|delayed|ignore|quick))*\s+(?:into\s+|from\s+)?(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
             ltrim($sql),
@@ -747,6 +762,336 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         return strtolower($target);
+    }
+
+
+    /**
+     * Tables named by a joined UPDATE's assignments, in SET order.
+     * An unqualified column belongs to the first table.
+     *
+     * @return list<string>
+     */
+    private static function assignedUpdateTables(string $sql): array
+    {
+        $setAt = self::keywordIndex($sql, 'set');
+        if ($setAt === null) {
+            return [];
+        }
+        $aliases = self::updateAliases(substr($sql, 0, $setAt));
+        $first = $aliases[''] ?? '';
+        if ($first === '') {
+            return [];
+        }
+        $body = substr($sql, $setAt + 3);
+        $whereAt = self::keywordIndex($body, 'where');
+        if ($whereAt !== null) {
+            $body = substr($body, 0, $whereAt);
+        }
+
+        $tables = [];
+        $length = strlen($body);
+        $i = 0;
+        while ($i < $length) {
+            $skipped = self::skipSqlNoise($body, $i);
+            if ($skipped !== $i) {
+                $i = $skipped;
+                continue;
+            }
+            $ident = self::readIdent($body, $i);
+            if ($ident === null) {
+                $i++;
+                continue;
+            }
+            [$name, $i] = $ident;
+            $j = $i;
+            while ($j < $length && ctype_space($body[$j])) {
+                $j++;
+            }
+            if ($j < $length && $body[$j] === '.') {
+                $j++;
+                while ($j < $length && ctype_space($body[$j])) {
+                    $j++;
+                }
+                $column = self::readIdent($body, $j);
+                if ($column === null) {
+                    $i = $j;
+                    continue;
+                }
+                $i = $column[1];
+                $key = strtolower($name);
+                $tables[] = $aliases[$key] ?? $key;
+            } else {
+                $tables[] = $first;
+            }
+            $i = self::skipAssignmentValue($body, $i);
+        }
+
+        return $tables;
+    }
+
+    /**
+     * Alias map for an UPDATE header. The empty key is the first table.
+     *
+     * @return array<string, string>
+     */
+    private static function updateAliases(string $header): array
+    {
+        $words = self::wordsAtDepthZero($header);
+        $aliases = [];
+        $first = '';
+        $expectTable = false;
+        $count = count($words);
+        $i = 0;
+        $joinWords = ['join', 'inner', 'left', 'right', 'cross', 'outer', 'straight_join'];
+        $modifiers = ['low_priority', 'delayed', 'ignore', 'quick'];
+        $stop = ['set', 'where', 'on', 'using'];
+        while ($i < $count) {
+            $word = $words[$i];
+            if ($word === 'update' || in_array($word, $joinWords, true)) {
+                $expectTable = true;
+                $i++;
+                continue;
+            }
+            if (in_array($word, $modifiers, true)) {
+                $i++;
+                continue;
+            }
+            if ($word === '.' || !$expectTable || in_array($word, $stop, true)) {
+                $i++;
+                continue;
+            }
+            $table = $word;
+            $i++;
+            if ($i < $count && $words[$i] === '.') {
+                $i++;
+                if ($i < $count) {
+                    $table = $words[$i];
+                    $i++;
+                }
+            }
+            if ($first === '') {
+                $first = $table;
+                $aliases[''] = $table;
+            }
+            $aliases[$table] = $table;
+            $expectTable = false;
+            if ($i < $count && $words[$i] === 'as') {
+                $i++;
+            }
+            if (
+                $i < $count
+                && $words[$i] !== '.'
+                && !in_array($words[$i], array_merge($stop, $joinWords), true)
+            ) {
+                $aliases[$words[$i]] = $table;
+                $i++;
+            }
+        }
+
+        return $aliases;
+    }
+
+    /**
+     * Words and dots outside parentheses, strings, and comments.
+     *
+     * @return list<string>
+     */
+    private static function wordsAtDepthZero(string $sql): array
+    {
+        $words = [];
+        $length = strlen($sql);
+        $i = 0;
+        $depth = 0;
+        while ($i < $length) {
+            $skipped = self::skipSqlNoise($sql, $i);
+            if ($skipped !== $i) {
+                $i = $skipped;
+                continue;
+            }
+            $ch = $sql[$i];
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                continue;
+            }
+            if ($ch === ')') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+                $i++;
+                continue;
+            }
+            if ($ch === '.') {
+                if ($depth === 0) {
+                    $words[] = '.';
+                }
+                $i++;
+                continue;
+            }
+            $ident = self::readIdent($sql, $i);
+            if ($ident === null) {
+                $i++;
+                continue;
+            }
+            if ($depth === 0) {
+                $words[] = strtolower($ident[0]);
+            }
+            $i = $ident[1];
+        }
+
+        return $words;
+    }
+
+    /**
+     * Index of a whole word at parenthesis depth zero.
+     */
+    private static function keywordIndex(string $sql, string $keyword): ?int
+    {
+        $length = strlen($sql);
+        $i = 0;
+        $depth = 0;
+        while ($i < $length) {
+            $skipped = self::skipSqlNoise($sql, $i);
+            if ($skipped !== $i) {
+                $i = $skipped;
+                continue;
+            }
+            $ch = $sql[$i];
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                continue;
+            }
+            if ($ch === ')') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+                $i++;
+                continue;
+            }
+            $ident = self::readIdent($sql, $i);
+            if ($ident === null) {
+                $i++;
+                continue;
+            }
+            if ($depth === 0 && strtolower($ident[0]) === $keyword) {
+                return $i;
+            }
+            $i = $ident[1];
+        }
+
+        return null;
+    }
+
+    /**
+     * Move past a quoted string, a backtick name, or a comment.
+     * The index is unchanged when none of those starts here.
+     */
+    private static function skipSqlNoise(string $sql, int $i): int
+    {
+        $length = strlen($sql);
+        if ($i >= $length) {
+            return $i;
+        }
+        $ch = $sql[$i];
+        if ($ch === "'" || $ch === '"') {
+            $i++;
+            while ($i < $length) {
+                $inner = $sql[$i];
+                if ($inner === '\\' && ($i + 1) < $length) {
+                    $i += 2;
+                    continue;
+                }
+                $i++;
+                if ($inner === $ch) {
+                    break;
+                }
+            }
+            return $i;
+        }
+        if ($ch === '`') {
+            $end = strpos($sql, '`', $i + 1);
+            return $end === false ? $length : $end + 1;
+        }
+        if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
+            $end = strpos($sql, '*/', $i + 2);
+            return $end === false ? $length : $end + 2;
+        }
+        if (
+            $ch === '#'
+            || ($ch === '-' && ($i + 1) < $length && $sql[$i + 1] === '-'
+                && (($i + 2) >= $length || ctype_space($sql[$i + 2])))
+        ) {
+            $end = strpos($sql, "\n", $i);
+            return $end === false ? $length : $end + 1;
+        }
+
+        return $i;
+    }
+
+    /**
+     * An identifier at this index, and the index after it.
+     *
+     * @return array{0: string, 1: int}|null
+     */
+    private static function readIdent(string $sql, int $i): ?array
+    {
+        $length = strlen($sql);
+        if ($i >= $length) {
+            return null;
+        }
+        if ($sql[$i] === '`') {
+            $end = strpos($sql, '`', $i + 1);
+            if ($end === false) {
+                return [substr($sql, $i + 1), $length];
+            }
+            return [substr($sql, $i + 1, $end - $i - 1), $end + 1];
+        }
+        if (!(ctype_alpha($sql[$i]) || $sql[$i] === '_')) {
+            return null;
+        }
+        $start = $i;
+        $i++;
+        while ($i < $length && (ctype_alnum($sql[$i]) || $sql[$i] === '_')) {
+            $i++;
+        }
+
+        return [substr($sql, $start, $i - $start), $i];
+    }
+
+    /**
+     * The index of the next assignment, after this assignment's value.
+     */
+    private static function skipAssignmentValue(string $sql, int $i): int
+    {
+        $length = strlen($sql);
+        $depth = 0;
+        while ($i < $length) {
+            $skipped = self::skipSqlNoise($sql, $i);
+            if ($skipped !== $i) {
+                $i = $skipped;
+                continue;
+            }
+            $ch = $sql[$i];
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                continue;
+            }
+            if ($ch === ')') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+                $i++;
+                continue;
+            }
+            if ($ch === ',' && $depth === 0) {
+                return $i + 1;
+            }
+            $i++;
+        }
+
+        return $i;
     }
 
     /**
