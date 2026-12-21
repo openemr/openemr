@@ -1438,6 +1438,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $depth = 0;
         $afterWith = false;
         $wrapped = true;
+        $beforeParen = '';
         while ($i < $length) {
             $ch = $sql[$i];
             if (ctype_space($ch)) {
@@ -1475,6 +1476,11 @@ class EventAuditLogger implements AuditLoggerInterface
                 continue;
             }
             if ($ch === '(') {
+                // WITH cte AS (...) (SELECT ...) wraps the statement.
+                // The parenthesis after AS is the common-table body.
+                if ($depth === 0 && $afterWith && $beforeParen !== 'as') {
+                    $wrapped = true;
+                }
                 $depth++;
                 $i++;
                 continue;
@@ -1482,6 +1488,9 @@ class EventAuditLogger implements AuditLoggerInterface
             if ($ch === ')') {
                 if ($depth > 0) {
                     $depth--;
+                }
+                if ($depth === 0) {
+                    $beforeParen = '';
                 }
                 $i++;
                 continue;
@@ -1499,6 +1508,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $word = strtolower(substr($sql, $start, $i - $start));
             if ($depth === 0) {
                 $wrapped = false;
+                $beforeParen = $word;
             }
             if (!$afterWith && $word === 'with') {
                 $afterWith = true;

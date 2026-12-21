@@ -1547,6 +1547,31 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
     }
 
+    public function testAWrappedUnionAfterACommonTableIsOneSummary(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $sql = 'WITH p AS (SELECT pid FROM patient_data) (SELECT pid FROM p LIMIT 1) UNION (SELECT pid FROM p LIMIT 1)';
+        $logger->auditSQLEvent($sql, true);
+        $logger->auditSQLEvent($sql, true);
+        self::assertSame([], $captured);
+        $logger->flushPendingQuerySummary();
+        self::assertSame('patient-record-select', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
     public function testADeleteOfAFormAliasStaysOnThePatient(): void
     {
         $captured = [];
