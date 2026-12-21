@@ -1302,6 +1302,108 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('patient-record-update', $captured[0]->event);
     }
 
+    public function testABacktickAssignmentStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            "UPDATE `users` u JOIN `patient_data` p ON p.providerID = u.id SET `p`.`fname` = 'a' WHERE p.pid = 9",
+            true,
+        );
+        self::assertSame('patient-record-update', $captured[0]->event);
+    }
+
+    public function testAStraightJoinReadStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'SELECT u.id FROM users u STRAIGHT_JOIN patient_data p ON p.providerID = u.id WHERE p.pid = 4',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+    }
+
+    public function testAParenthesizedUnionIsOneChartRead(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            '(SELECT id FROM users WHERE id = 1 LIMIT 1) UNION (SELECT pid FROM patient_data WHERE pid = 4 LIMIT 1)',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+    }
+
+    public function testExtractDoesNotReplaceTheChartTable(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'WITH ages AS (SELECT EXTRACT(YEAR FROM dob) AS y FROM patient_data) SELECT y FROM ages',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString('tables=patient_data', $comments);
+        self::assertStringNotContainsString('tables=dob', $comments);
+    }
+
     /**
      * ALTER is a schema change, not a chart read held until shutdown.
      */
