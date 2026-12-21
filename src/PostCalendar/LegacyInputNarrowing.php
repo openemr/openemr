@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\PostCalendar;
 
+use Composer\Pcre\Preg;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
 final class LegacyInputNarrowing
@@ -146,7 +147,7 @@ final class LegacyInputNarrowing
             return null;
         }
         $raw = trim((string) $value);
-        if ($raw !== '' && !preg_match('/^[0-9]+(?:[.]0+)?$/D', $raw)) {
+        if ($raw !== '' && !Preg::isMatch('/^[0-9]+(?:[.]0+)?$/D', $raw)) {
             return null;
         }
         $minutes = (int) explode('.', $raw, 2)[0];
