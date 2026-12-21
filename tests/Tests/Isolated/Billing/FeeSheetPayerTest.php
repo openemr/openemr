@@ -28,13 +28,13 @@ final class FeeSheetPayerTest extends TestCase
      */
     #[Test]
     #[DataProvider('cases')]
-    public function takesThePayerOfThePrimaryRow(array $rows, ?string $expected): void
+    public function takesThePayerOfThePrimaryRow(array $rows, ?int $expected): void
     {
         self::assertSame($expected, FeeSheetPayer::fromEffectiveInsurances($rows));
     }
 
     /**
-     * @return array<string, array{list<array<mixed>>, ?string}>
+     * @return array<string, array{list<array<mixed>>, ?int}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
@@ -42,18 +42,18 @@ final class FeeSheetPayerTest extends TestCase
     {
         return [
             'no policy in force' => [[], null],
-            'primary company' => [[['type' => 'primary', 'provider' => '101']], '101'],
-            'integer company' => [[['type' => 'primary', 'provider' => 101]], '101'],
+            'primary company' => [[['type' => 'primary', 'provider' => '101']], 101],
+            'integer company' => [[['type' => 'primary', 'provider' => 101]], 101],
             'only the primary counts' => [
                 [['type' => 'primary', 'provider' => '101'], ['type' => 'secondary', 'provider' => '202']],
-                '101',
+                101,
             ],
             'blank company' => [[['type' => 'primary', 'provider' => '']], null],
             'zero company' => [[['type' => 'primary', 'provider' => '0']], null],
             'null company' => [[['type' => 'primary', 'provider' => null]], null],
             'missing company' => [[['type' => 'primary']], null],
             'company that is not a whole number' => [[['type' => 'primary', 'provider' => 'Acme']], null],
-            'padded company' => [[['type' => 'primary', 'provider' => ' 101 ']], '101'],
+            'padded company' => [[['type' => 'primary', 'provider' => ' 101 ']], 101],
         ];
     }
 }

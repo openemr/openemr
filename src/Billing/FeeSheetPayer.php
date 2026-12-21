@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
+
 final class FeeSheetPayer
 {
     /**
@@ -26,7 +28,7 @@ final class FeeSheetPayer
      * @param mixed      $pid       the patient id (getEffectiveInsurances() reads whole numbers only and gives no policies otherwise)
      * @param string     $visitDate the day of the visit: Y-m-d, or a DATETIME
      */
-    public static function forVisit(mixed $pid, string $visitDate): ?string
+    public static function forVisit(mixed $pid, string $visitDate): ?int
     {
         return self::fromEffectiveInsurances(getEffectiveInsurances($pid, $visitDate));
     }
@@ -34,20 +36,8 @@ final class FeeSheetPayer
     /**
      * @param list<array<mixed>> $effectiveInsurances rows as getEffectiveInsurances() returns them, primary first
      */
-    public static function fromEffectiveInsurances(array $effectiveInsurances): ?string
+    public static function fromEffectiveInsurances(array $effectiveInsurances): ?int
     {
-        $primary = $effectiveInsurances[0] ?? null;
-        if (!is_array($primary)) {
-            return null;
-        }
-        $provider = $primary['provider'] ?? null;
-        if (!is_int($provider) && !is_string($provider)) {
-            return null;
-        }
-        $provider = trim((string) $provider);
-        if ($provider === '' || !ctype_digit($provider) || (int) $provider === 0) {
-            return null;
-        }
-        return $provider;
+        return EffectiveInsuranceRule::storedId($effectiveInsurances[0]['provider'] ?? null);
     }
 }

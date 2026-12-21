@@ -94,7 +94,7 @@ final class FeeSheetPayerTest extends TestCase
      */
     #[Test]
     #[DataProvider('cases')]
-    public function choosesThePayerInForceOnTheVisitDate(array $policies, string $visitDate, ?string $expected): void
+    public function choosesThePayerInForceOnTheVisitDate(array $policies, string $visitDate, ?int $expected): void
     {
         foreach ($policies as [$type, $provider, $start, $end]) {
             $this->addPolicy($type, $provider, $start, $end);
@@ -103,7 +103,7 @@ final class FeeSheetPayerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{list<array{string, ?string, ?string, ?string}>, string, ?string}>
+     * @return array<string, array{list<array{string, ?string, ?string, ?string}>, string, ?int}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
@@ -114,15 +114,15 @@ final class FeeSheetPayerTest extends TestCase
             ['primary', '202', '2026-07-01', null],
         ];
         return [
-            'visit in the older of two primaries' => [$two, '2026-05-15', '101'],
-            'visit in the newer of two primaries' => [$two, '2026-12-18', '202'],
+            'visit in the older of two primaries' => [$two, '2026-05-15', 101],
+            'visit in the newer of two primaries' => [$two, '2026-12-18', 202],
             'visit before every policy' => [$two, '2025-01-01', null],
-            'visit time of day is ignored' => [$two, '2026-05-15 13:45:00', '101'],
-            'a 0000-00-00 end is open' => [[['primary', '101', '2026-01-01', '0000-00-00']], '2026-05-15', '101'],
+            'visit time of day is ignored' => [$two, '2026-05-15 13:45:00', 101],
+            'a 0000-00-00 end is open' => [[['primary', '101', '2026-01-01', '0000-00-00']], '2026-05-15', 101],
             'a newer primary with a 0000-00-00 end wins over an older open one' => [
                 [['primary', '101', '2024-01-01', null], ['primary', '202', '2025-01-01', '0000-00-00']],
                 '2025-06-01',
-                '202',
+                202,
             ],
             'a dated row with no company is no insurance that day' => [
                 [['primary', '101', '2026-01-01', null], ['primary', '', '2026-03-01', null]],
