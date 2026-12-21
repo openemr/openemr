@@ -279,16 +279,17 @@ repos:
 
   - id: sql-file-lint
     name: SQL files (sqruff)
-    # Checks the .sql files under sql/ against sql/.sqruff, failing only on the
-    # lines changed since HEAD, or since --from-ref when prek is given one. It
-    # fixes nothing: sqruff fix would rewrite every line of a file. Like
+    # Checks the .sql files under sql/, and the form and module SQL under
+    # interface/forms/ and interface/modules/, against sql/.sqruff, failing only
+    # on the lines changed since HEAD, or since --from-ref when prek is given
+    # one. It fixes nothing: sqruff fix would rewrite every line of a file. Like
     # sql-lint, it uses language: python only to install sqruff's binary wheel;
     # keep the two pins the same.
     entry: php bin/console --skip-globals openemr:sql-file-lint
     language: python
     additional_dependencies:
     - sqruff==0.44.0
-    files: ^sql/.*\.sql$
+    files: ^(sql|interface/forms|interface/modules)/.*\.sql$
 
   - id: composer-validate
     name: Validate composer.json
