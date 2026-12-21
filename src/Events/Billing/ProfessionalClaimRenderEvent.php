@@ -54,12 +54,19 @@ final class ProfessionalClaimRenderEvent extends Event
             $claim->patient_data = array_replace($claim->patient_data, $this->patientText);
         }
         $employerChanged = false;
+        if (!is_array($claim->payers)) {
+            return false;
+        }
         foreach ($claim->payers as &$payer) {
+            if (!is_array($payer) || !is_array($payer['data'] ?? null)) {
+                continue;
+            }
             $policy = $payer['data']['id'] ?? null;
-            if ($policy !== null && isset($this->subscriberText[$policy])) {
+            if ((is_int($policy) || is_string($policy)) && isset($this->subscriberText[$policy])) {
                 $fields = $this->subscriberText[$policy];
                 foreach ($fields as $field => $change) {
-                    if ((string) ($payer['data'][$field] ?? '') !== $change['expected']) {
+                    $source = $payer['data'][$field] ?? '';
+                    if (!is_scalar($source) || (string) $source !== $change['expected']) {
                         continue 2;
                     }
                 }

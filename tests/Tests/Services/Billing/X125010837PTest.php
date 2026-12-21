@@ -517,7 +517,7 @@ final class X125010837PTest extends TestCase
         // A distinct billing location must not supply the service facility's certificate.
         $billingFacility = self::FACILITY + 1;
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO facility (id, name, domain_identifier, street, city, state, postal_code, facility_npi) SELECT ?, ?, ?, street, city, state, postal_code, facility_npi FROM facility WHERE id = ?',
+            'INSERT INTO facility (id, name, domain_identifier, street, city, state, postal_code, facility_npi, federal_ein) SELECT ?, ?, ?, street, city, state, postal_code, facility_npi, federal_ein FROM facility WHERE id = ?',
             [$billingFacility, 'TEST BILLING LOCATION', '99D1234567', self::FACILITY]
         );
         $policyId = QueryUtils::fetchSingleValue(
