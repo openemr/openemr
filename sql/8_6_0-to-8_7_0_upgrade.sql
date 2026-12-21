@@ -582,6 +582,7 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
 #EndIf
 
+-- v_database 608. Master is already at 605, and 606 and 607 are taken.
 -- An upgrade that starts at 8.6.0 does not run the earlier file.
 -- The guards skip a column, index, or table that already exists.
 #IfMissingColumn log_comment_encrypt chain
