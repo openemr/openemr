@@ -166,7 +166,7 @@ final class AuditChainReader
             . ' FROM log_comment_encrypt c'
             . ' INNER JOIN log l ON l.id = c.log_id'
             . " WHERE (c.version = 5 OR (c.chain IS NOT NULL AND c.chain <> ''))"
-            . ' AND l.date >= ? AND l.date <= ?',
+            . ' AND ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)',
             $bounds,
         );
 
@@ -377,7 +377,7 @@ final class AuditChainReader
         $gaps = $rows->many(
             'SELECT l.id AS log_id FROM log l'
             . ' LEFT JOIN log_comment_encrypt c ON c.log_id = l.id'
-            . ' WHERE l.date >= ? AND l.date <= ?'
+            . ' WHERE ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)'
             . " AND (c.version = 6 OR (c.version = 5 AND (c.chain IS NULL OR c.chain = '')) OR (" . $afterFirstLink . "))"
             . ' ORDER BY l.id ASC LIMIT ' . (string) $limit,
             $params,
