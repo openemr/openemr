@@ -87,7 +87,8 @@ if (array_intersect(['pc_reschedule', 'pc_change', 'pc_move'], CurrentRequest::g
         $globals->getInt('schedule_end'),
         $globals->getInt('calendar_interval'),
         $limitFacilities && is_numeric($rescheduleUser) ? (int) $rescheduleUser : null,
-        new VisitListService()
+        new VisitListService(),
+        $globals->getBoolean('gbl_appt_confirmation')
     );
     (new RescheduleEndpoint(
         new AppointmentReschedule($rescheduleStore, $scheduleCheck, $appointmentSet, $requestClock),

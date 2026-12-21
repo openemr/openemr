@@ -3,7 +3,8 @@
 /**
  * The hover box's choices, as the appointment dialog offers them: start times through the
  * calendar's day at its interval, active calendar providers, active service facilities (the
- * user's own when the calendar is limited to them), and active appointment categories.
+ * user's own when the calendar is limited to them), active appointment categories, statuses and
+ * confirmations.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -17,6 +18,8 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use OpenEMR\Appointment\Confirmation\ConfirmationChoices;
+use OpenEMR\Appointment\Confirmation\ConfirmationLabel;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
 
@@ -27,6 +30,8 @@ final readonly class LegacyChangeChoices implements ChangeChoices
      * @param int      $dayEnd          the hour it ends (schedule_end)
      * @param int      $interval        minutes between start times (calendar_interval)
      * @param ?int     $facilityUserId  limit facilities to this user's, or null for all
+     * @param bool     $withConfirmations whether confirmations are recorded (gbl_appt_confirmation):
+     *                                    without it there is nothing to pick, so none is saved
      */
     public function __construct(
         private bool $twelveHour,
@@ -35,6 +40,7 @@ final readonly class LegacyChangeChoices implements ChangeChoices
         private int $interval,
         private ?int $facilityUserId,
         private VisitListService $visitLists,
+        private bool $withConfirmations = false,
     ) {
     }
 
@@ -48,6 +54,7 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             ChangeField::Facility => $this->facilities(),
             ChangeField::Category => self::categories(),
             ChangeField::Status => self::statuses(),
+            ChangeField::Confirmation => $this->withConfirmations ? self::confirmations() : [],
             // Typed, not picked.
             ChangeField::Comment => [],
         };
@@ -177,6 +184,22 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             $code = self::text($row['option_id'] ?? null);
             $title = xl_list_label(self::text($row['title'] ?? null));
             $options[] = new ChangeOption($code, $title, $code === '-' ? '' : $title);
+        }
+        return $options;
+    }
+
+    /**
+     * Not contacted yet, then the confirmations in use, in the list's order, each with its code
+     * and name (L/M – Left message).
+     *
+     * @return list<ChangeOption>
+     */
+    private static function confirmations(): array
+    {
+        $options = [new ChangeOption('', xl('Not contacted'), '')];
+        foreach (ConfirmationChoices::active() as $code => $title) {
+            $label = ConfirmationLabel::of($code, $title);
+            $options[] = new ChangeOption($code, $label, $label);
         }
         return $options;
     }

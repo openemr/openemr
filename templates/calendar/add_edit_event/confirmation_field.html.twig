@@ -1,0 +1,19 @@
+{# The appointment dialog's Confirmation field: whether the patient confirmed the appointment,
+   from the Appointment Confirmation list, beside its status.
+
+   Input: field (the posted name), current (the code it has, '' for not contacted yet),
+          choices (list of {value, label}: not contacted first, then code and name)
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<div class="col-sm form-group">
+    <label for="{{ field|attr }}">{{ 'Confirmation'|xlt }}:</label>
+    <select class="form-control form-control-sm" name="{{ field|attr }}" id="{{ field|attr }}" title="{{ 'Whether the patient confirmed the appointment'|xla }}">
+        {% for choice in choices %}
+            <option value="{{ choice.value|attr }}"{% if choice.value == current %} selected{% endif %}>{{ choice.label|text }}</option>
+        {% endfor %}
+    </select>
+</div>

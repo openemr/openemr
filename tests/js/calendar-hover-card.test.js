@@ -28,7 +28,7 @@ const hoverCard = new Function(
 
 const LABELS = {
     visitList: 'Visit List', order: 'Order #', stop: 'Stop #', date: 'Date', time: 'Time', provider: 'Provider',
-    facility: 'Facility', category: 'Category', status: 'Status', phoneCell: 'Mobile Phone',
+    facility: 'Facility', category: 'Category', status: 'Status', confirmation: 'Confirmation', phoneCell: 'Mobile Phone',
     comment: 'Comment', patients: 'Patients'
 };
 const TEXT = { edit: 'Edit Appointment', editBlock: 'Edit Block', openPatient: 'Open patient', openGroup: 'Open group', details: 'Details' };
@@ -1140,6 +1140,57 @@ describe('Changing a line', () => {
         expect(button(card, 'undo')).toBeNull();
     });
 
+    test('a confirmation is set from not contacted, and undone back to it', async () => {
+        const confirmations = {
+            current: '',
+            options: [
+                { value: '', label: 'Not contacted', text: '' },
+                { value: 'Y', label: 'Y – Confirmed', text: 'Y – Confirmed' },
+                { value: 'L/M', label: 'L/M – Left message', text: 'L/M – Left message' }
+            ]
+        };
+        const { api, card, calls } = setUpEditing({ options: confirmations });
+        const patient = Object.assign({}, PATIENT, { change: Object.assign({}, PATIENT.change, { confirmation: '' }) });
+        document.getElementById('appt').setAttribute('data-hover', JSON.stringify(patient));
+        api.show(document.getElementById('appt'), { x: 10, y: 10 });
+        expect(line(card, 'confirmation').textContent).toBe('—');
+        line(card, 'confirmation').click();
+        await settle();
+        expect(calls.options).toEqual([{ eid: 60, field: 'confirmation' }]);
+        card.querySelectorAll('.pc-hover-choice')[2].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 60, field: 'confirmation', expect: '', value: 'L/M', anyway: false, sure: false }]);
+        expect(line(card, 'confirmation').textContent).toBe('L/M – Left message');
+        button(card, 'undo').click();
+        await settle();
+        expect(calls.changes[1]).toEqual({ eid: 60, field: 'confirmation', expect: 'L/M', value: '', anyway: true, sure: false });
+        expect(line(card, 'confirmation').textContent).toBe('—');
+    });
+
+    test('a box with no confirmation to change has no Confirmation line', () => {
+        const { card } = setUpEditing();
+        expect(line(card, 'confirmation')).toBeNull();
+    });
+
+    test('a move clears the confirmation, and its undo says so even with no status', async () => {
+        const { api, card } = setUpEditing();
+        const patient = Object.assign({}, PATIENT, {
+            fields: Object.assign({}, PATIENT.fields, { status: '', confirmation: 'Y – Confirmed' }),
+            change: Object.assign({}, PATIENT.change, { status: '-', confirmation: 'Y' })
+        });
+        document.getElementById('appt').setAttribute('data-hover', JSON.stringify(patient));
+        api.show(document.getElementById('appt'), { x: 10, y: 10 });
+        expect(line(card, 'confirmation').textContent).toBe('Y – Confirmed');
+        button(card, 'reschedule').click();
+        card.querySelector('[data-date="2026-03-16"]').click();
+        button(card, 'rs-move').click();
+        await settle();
+
+        expect(line(card, 'confirmation').textContent).toBe('—');
+        expect(button(card, 'undo').title).toBe('Undo the move (the status and confirmation are not put back)');
+    });
+
     test('a Visit List patient\'s Stop # can be cleared, and an empty one shows a dash', async () => {
         const stops = {
             current: '2',
@@ -1260,7 +1311,7 @@ describe('Undo', () => {
         await settle();
 
         // The move cleared its status ('@'), which undo doesn't put back.
-        expect(button(card, 'undo').title).toBe('Undo the move (the status is not put back)');
+        expect(button(card, 'undo').title).toBe('Undo the move (the status and confirmation are not put back)');
         button(card, 'undo').click();
         await settle();
         expect(calls.moves[1]).toEqual({ eid: 60, from: '2026-03-16', to: '2026-03-09', anyway: true, sure: false });
@@ -1416,7 +1467,7 @@ describe('After the calendar redraws', () => {
         await settle();
         expect(line(card, 'status').textContent).toBe('—');
         // Undo puts the date back, not the status.
-        expect(button(card, 'undo').title).toBe('Undo the move (the status is not put back)');
+        expect(button(card, 'undo').title).toBe('Undo the move (the status and confirmation are not put back)');
 
         button(card, 'edit').click();
         expect(edits).toEqual([['appt', { moved: true }]]);

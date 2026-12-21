@@ -46,6 +46,12 @@ enum ChangeField: string
     case Comment = 'comment';
 
     /**
+     * Whether the patient confirmed the appointment (pc_confirmation, list_options apptconfirm
+     * option_id); it may be cleared (not contacted yet).
+     */
+    case Confirmation = 'confirmation';
+
+    /**
      * Whether the value is picked from a list (ChangeChoices); otherwise it is typed.
      */
     public function isPicked(): bool
@@ -54,10 +60,11 @@ enum ChangeField: string
     }
 
     /**
-     * Whether the line may be empty, before or after: a comment, or a Stop # (none).
+     * Whether the line may be empty, before or after: a comment, a Stop # (none), or a
+     * confirmation (not contacted yet).
      */
     public function mayBeEmpty(): bool
     {
-        return $this === self::Comment || $this === self::Stop;
+        return in_array($this, [self::Comment, self::Stop, self::Confirmation], true);
     }
 }

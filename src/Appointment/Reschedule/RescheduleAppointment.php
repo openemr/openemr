@@ -35,6 +35,8 @@ final readonly class RescheduleAppointment
      *                          for a block, a patient on it
      * @param ?int   $sequence  a Visit List patient's Order # (pc_visit_seq), null when it has none
      * @param ?int   $stop      a Visit List patient's Stop # (pc_visit_stop), null when it has none
+     * @param string $confirmation whether the patient confirmed it (apptconfirm option_id), '' when
+     *                             not contacted yet
      */
     public function __construct(
         public int $eventId,
@@ -56,6 +58,7 @@ final readonly class RescheduleAppointment
         public bool $seen = false,
         public ?int $sequence = null,
         public ?int $stop = null,
+        public string $confirmation = '',
     ) {
     }
 
@@ -87,6 +90,7 @@ final readonly class RescheduleAppointment
             seen: $this->seen,
             sequence: $onVisitList ? $this->sequence : null,
             stop: $onVisitList ? $this->stop : null,
+            confirmation: $this->confirmation,
         );
     }
 
@@ -115,6 +119,7 @@ final readonly class RescheduleAppointment
             ChangeField::Category => (string) $this->categoryId,
             ChangeField::Status => $this->status,
             ChangeField::Comment => $this->comment,
+            ChangeField::Confirmation => $this->confirmation,
         };
     }
 }

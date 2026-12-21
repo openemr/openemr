@@ -31,6 +31,7 @@ final class FakeChangeChoices implements ChangeChoices
             ChangeField::Category => [new ChangeOption('5', 'Office Visit', 'Office Visit'), new ChangeOption('9', 'Established Patient', 'Established Patient')],
             ChangeField::Status => [new ChangeOption('-', '- None', ''), new ChangeOption('@', '@ Arrived', '@ Arrived')],
             ChangeField::Comment => [],
+            ChangeField::Confirmation => [new ChangeOption('', 'Not contacted', ''), new ChangeOption('Y', 'Y – Confirmed', 'Y – Confirmed'), new ChangeOption('L/M', 'L/M – Left message', 'L/M – Left message')],
             ChangeField::Order => [new ChangeOption('1', '#1', '1'), new ChangeOption('2', '#2', '2'), new ChangeOption('3', '#3', '3')],
         };
     }

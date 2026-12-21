@@ -48,6 +48,7 @@ final class AppointmentChangeTest extends TestCase
             'status' => [ChangeField::Status, '-', '@'],
             'comment' => [ChangeField::Comment, 'Call first', 'Gate code 4411'],
             'a cleared comment' => [ChangeField::Comment, 'Call first', ''],
+            'a confirmation' => [ChangeField::Confirmation, '', 'L/M'],
         ];
     }
 
@@ -187,6 +188,11 @@ final class AppointmentChangeTest extends TestCase
             'the same comment, but for spaces' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call first', '  Call first ', RescheduleResult::Unchanged],
             'a comment too long' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call first', str_repeat('a', 1001), RescheduleResult::TooLong],
             'the comment of a repeating appointment' => [FakeRescheduleStore::single(repeats: true), ChangeField::Comment, 'Call first', 'x', RescheduleResult::Repeating],
+            'a confirmation not in use' => [FakeRescheduleStore::single(), ChangeField::Confirmation, '', 'X', RescheduleResult::UnknownChoice],
+            'a confirmation changed since' => [FakeRescheduleStore::single(confirmation: 'L/M'), ChangeField::Confirmation, '', 'Y', RescheduleResult::Changed],
+            'the same confirmation' => [FakeRescheduleStore::single(confirmation: 'Y'), ChangeField::Confirmation, 'Y', 'Y', RescheduleResult::Unchanged],
+            'a block\'s confirmation' => [FakeRescheduleStore::single(patientId: 0, isBlock: true), ChangeField::Confirmation, '', 'Y', RescheduleResult::NotChangeable],
+            'the confirmation of a repeating appointment' => [FakeRescheduleStore::single(repeats: true), ChangeField::Confirmation, '', 'Y', RescheduleResult::Repeating],
             'the place of a patient on no list' => [FakeRescheduleStore::single(), ChangeField::Order, '', '1', RescheduleResult::NotChangeable],
             'the place of a block' => [FakeRescheduleStore::single(patientId: 0, isBlock: true), ChangeField::Order, '', '1', RescheduleResult::NotChangeable],
             'a place changed since' => [FakeRescheduleStore::single(onVisitList: true, sequence: 2), ChangeField::Order, '3', '1', RescheduleResult::Changed],

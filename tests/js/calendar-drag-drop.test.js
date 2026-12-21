@@ -578,7 +578,16 @@ describe('pcSetUpDragDrop', () => {
         setUp();
         drag($('appt'), [110, 145], [250, 200]);
         await flush();
-        expect(toastButton('Undo (the status is not put back)')).toBeDefined();
+        expect(toastButton('Undo (the status and confirmation are not put back)')).toBeDefined();
+    });
+
+    test('Undo of a move to another date says a confirmation is not put back either', async () => {
+        const $ = grid(Object.assign({}, APPOINTMENT, { change: Object.assign({}, APPOINTMENT.change, { status: '-', confirmation: 'L/M' }) }));
+        $('dana').setAttribute('date', '20261212');
+        setUp();
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        expect(toastButton('Undo (the status and confirmation are not put back)')).toBeDefined();
     });
 
     test('a click whose mouse moves at once is still a click', () => {

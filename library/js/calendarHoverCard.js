@@ -35,7 +35,7 @@
 // The order of a box's lines, by field key. A field with no label is shown as a note.
 var PC_HOVER_FIELDS = [
     'visitList', 'order', 'stop', 'date', 'time', 'provider', 'facility', 'category', 'status',
-    'room', 'comment', 'born', 'address', 'phoneCell', 'phoneHome', 'patients', 'repeats'
+    'confirmation', 'room', 'comment', 'born', 'address', 'phoneCell', 'phoneHome', 'patients', 'repeats'
 ];
 
 // The patient's own lines; a rule sets them apart from the appointment's lines above them.
@@ -43,7 +43,7 @@ var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
 
 // The lines a changeable appointment's box can change, besides the date. Each is picked from
 // a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
-var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'comment'];
+var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'confirmation', 'comment'];
 var PC_HOVER_TYPED = ['comment'];
 
 /**
@@ -134,6 +134,14 @@ function pcHoverCardChangeable(data, key, config) {
     return key !== 'time' || data.change.time !== '';
 }
 
+/**
+ * Whether moving the appointment to another date clears something an undo doesn't put back: its
+ * status or its confirmation.
+ */
+function pcHoverMoveClears(change) {
+    return !!change && ((!!change.status && change.status !== '-') || !!change.confirmation);
+}
+
 function pcHoverIcon(doc, name) {
     var icon = doc.createElement('i');
     icon.className = 'fa fa-' + name;
@@ -204,9 +212,10 @@ function pcBuildHoverCard(card, data, config, state) {
     heading.textContent = data.heading || '';
     header.appendChild(heading);
     if (state && state.canUndo) {
-        // A move cleared the status, which an undo doesn't put back: the button says so.
+        // A move cleared the status or confirmation, which an undo doesn't put back: the button
+        // says so.
         var undoLabel = state.undoClearsStatus
-            ? text.undoMove || 'Undo the move (the status is not put back)'
+            ? text.undoMove || 'Undo the move (the status and confirmation are not put back)'
             : text.undo || 'Undo last change';
         header.appendChild(pcHoverIconButton(doc, 'undo', undoLabel, 'rotate-left'));
     }
@@ -1011,11 +1020,15 @@ function pcSetUpHoverCards(root, config) {
             // The preset dates were counted from the old date; Other date still works.
             data.reschedule.from = value;
             data.reschedule.options = [];
-            // A move starts it again with no status, which shows as none; a redrawn grid that
-            // still has the appointment brings the calendar's own value.
+            // A move starts it again with no status or confirmation, which show as none; a
+            // redrawn grid that still has the appointment brings the calendar's own values.
             if (data.change && Object.prototype.hasOwnProperty.call(data.change, 'status')) {
                 data.change.status = '-';
                 data.fields.status = '';
+            }
+            if (data.change && Object.prototype.hasOwnProperty.call(data.change, 'confirmation')) {
+                data.change.confirmation = '';
+                data.fields.confirmation = '';
             }
         } else {
             data.change[field] = value;
@@ -1164,8 +1177,8 @@ function pcSetUpHoverCards(root, config) {
             field: 'date',
             before: seenLine('date'),
             after: {value: date, text: dateText},
-            // A move starts the appointment again with no status ('-').
-            clearsStatus: !!(shown.change && shown.change.status && shown.change.status !== '-')
+            // A move starts the appointment again with no status ('-') and no confirmation ('').
+            clearsStatus: pcHoverMoveClears(shown.change)
         };
     };
 
