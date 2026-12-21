@@ -175,6 +175,34 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
         $this->assertStringContainsString(self::CHANGE_PATH, $login->getHeaderLine('Location'));
     }
 
+    #[Test]
+    public function testARefusedResetLeavesTheRequirementAsItWas(): void
+    {
+        $this->admin = $this->buildHttp();
+        $this->signIn($this->admin, 'admin', 'pass');
+        $username = 'fpc' . bin2hex(random_bytes(4));
+        $this->createUser($this->admin, $username);
+        $this->username = $username;
+
+        // The administrator's own password is wrong, so the reset is refused.
+        $this->saveUser($this->admin, $this->username, [
+            'force_new_password' => true,
+            'adminPass' => 'not-the-admin-password',
+            'clearPass' => self::NEW_PASSWORD,
+        ]);
+        $this->assertFalse(
+            $this->forceBoxIsTicked($this->admin, $this->username),
+            'A refused reset should not set the requirement ticked with it'
+        );
+
+        $login = $this->signIn($this->buildHttp(allowRedirects: false), $this->username, self::FIRST_PASSWORD);
+        $this->assertStringContainsString(
+            '/interface/main/tabs/main.php',
+            $login->getHeaderLine('Location'),
+            'The old password should still sign in, with no hold'
+        );
+    }
+
     private function signIn(Client $http, string $username, string $password): ResponseInterface
     {
         return $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [

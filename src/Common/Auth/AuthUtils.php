@@ -474,8 +474,9 @@ class AuthUtils
             if ($this->authHashAuth->passwordNeedsRehash($userSecure['password'])) {
                 // Hash needs updating, so create a new hash, and replace the old one
                 $newHash = $this->rehashPassword($username, $password);
-                // store the rehash
-                QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `password` = ? WHERE `id` = ?", [$newHash, $userSecure['id']], noLog: true);
+                // Store the rehash only over the hash just verified, so a password
+                // changed since then (a required change, say) isn't put back.
+                QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `password` = ? WHERE `id` = ? AND `password` = ?", [$newHash, $userSecure['id'], $userSecure['password']], noLog: true);
             }
         }
 
