@@ -54267,11 +54267,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/RestControllers/RestControllerHelper.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$code of method OpenEMR\\\\Common\\\\Http\\\\Psr17Factory\\:\\:createResponse\\(\\) expects int, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/RestControllerHelper.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$content of method OpenEMR\\\\Common\\\\Http\\\\Psr17Factory\\:\\:createStream\\(\\) expects string, string\\|false given\\.$#',
     'count' => 5,
     'path' => __DIR__ . '/../../src/RestControllers/RestControllerHelper.php',
@@ -54318,7 +54313,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$value of function count expects array\\|Countable, mixed given\\.$#',
-    'count' => 5,
+    'count' => 4,
     'path' => __DIR__ . '/../../src/RestControllers/RestControllerHelper.php',
 ];
 $ignoreErrors[] = [
