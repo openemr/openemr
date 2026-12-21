@@ -262,6 +262,11 @@ class FollowupIntervalInsertTest extends TestCase
         $setSharing(2);
         $this->assertFalse(FollowupInterval::shownFor(true, $eventId, '8'), 'busy-only, someone else\'s');
         $this->assertFalse(FollowupInterval::shownFor(true, PHP_INT_MAX, '7'), 'gone');
+        // As read once: a new one (no row), and a row seen or not.
+        $this->assertTrue(FollowupInterval::shownForRow(true, null, '8'), 'new, as read');
+        $this->assertTrue(FollowupInterval::shownForRow(true, ['pc_sharing' => '0', 'pc_informant' => '7'], '7'), 'private, their own, as read');
+        $this->assertFalse(FollowupInterval::shownForRow(true, ['pc_sharing' => '0', 'pc_informant' => '7'], '8'), 'private, someone else\'s, as read');
+        $this->assertFalse(FollowupInterval::shownForRow(false, null, '8'), 'the setting off, as read');
 
         // Not shown, so not taken: a save keeps the stored follow-up whatever was posted.
         $post = FollowupInterval::form(new \Symfony\Component\HttpFoundation\ParameterBag(['form_followup_interval' => 'changed']), false);

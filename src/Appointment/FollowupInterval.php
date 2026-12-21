@@ -60,7 +60,18 @@ final class FollowupInterval
             return $enabled;
         }
         $row = self::stored($eventId);
-        return $row !== null && AppointmentSharing::seenBy($row['pc_sharing'] ?? null, $row['pc_informant'] ?? null, $userId);
+        return $row !== null && self::shownForRow(true, $row, $userId);
+    }
+
+    /**
+     * As shownFor(), for an appointment already read (stored()), or null for a new one, so a
+     * caller that also uses the row decides from the same read.
+     *
+     * @param ?array<mixed> $row the appointment as read, null when new
+     */
+    public static function shownForRow(bool $enabled, ?array $row, string $userId): bool
+    {
+        return $enabled && ($row === null || AppointmentSharing::seenBy($row['pc_sharing'] ?? null, $row['pc_informant'] ?? null, $userId));
     }
 
     /**

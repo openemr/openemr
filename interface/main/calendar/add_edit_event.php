@@ -164,20 +164,21 @@ function InsertEventFull()
 {
     global $new_multiple_value,$provider,$event_date,$duration,$recurrspec,$starttime,$endtime,$locationspec;
     // Set after the posted keys, so none of them can stand in for it; a Duplicate without the field keeps its source's.
-    $userId = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
-    $followupForm = FollowupInterval::form(CurrentRequest::get()->request, FollowupInterval::shownFor(
-        OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
-        CurrentRequest::get()->query->getInt('eid'),
-        is_scalar($userId) ? (string) $userId : ''
-    ));
     // A duplicate is inserted shared as its source, for the same people, so it keeps the
-    // source's follow-up, both from one read of it; a new appointment (no source) is public and the user's.
+    // source's follow-up; its sharing, its follow-up and whether the user may set one all
+    // come from one read of it. A new appointment (no source) is public and the user's.
     $source = CurrentRequest::get()->query->getInt('eid');
     $sourceRow = $source > 0 ? FollowupInterval::stored($source) : null;
     if ($source > 0 && $sourceRow === null) {
         (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The appointment to duplicate no longer exists.')])))->send();
         exit();
     }
+    $userId = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
+    $followupForm = FollowupInterval::form(CurrentRequest::get()->request, FollowupInterval::shownForRow(
+        OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+        $sourceRow,
+        is_scalar($userId) ? (string) $userId : ''
+    ));
     $copy = $sourceRow === null ? ['sharing' => AppointmentSharing::PUBLIC, 'informant' => null] : AppointmentSharing::copyFrom($sourceRow);
     $followup = FollowupInterval::keptFrom($followupForm, $sourceRow, true);
     // =======================================
@@ -673,7 +674,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 foreach ($_POST['form_provider'] as $provider) {
                     QueryUtils::sqlStatementThrowException(
                         "UPDATE openemr_postcalendar_events SET
-                        pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
+                        pc_followup_interval = NULLIF(COALESCE(IF(pc_sharing <=> ?, ?, NULL), IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
                         pc_catid = ?,
                         pc_pid = ?,
                         pc_title = ?,
@@ -696,7 +697,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         WHERE pc_aid = ? AND pc_multiple = ?",
                         [
                             // Before pc_pid changes: assignments run in order. Without the field,
-                            // the row's own follow-up stays while the patient does.
+                            // the row's own follow-up stays while the patient does. A provider's row
+                            // shared otherwise than the one edited (other readers) keeps its own too.
+                            $row['pc_sharing'],
                             FollowupInterval::posted($followupForm),
                             FollowupInterval::postedPatientId($followupForm),
                             $_POST['form_category'],
@@ -1659,7 +1662,9 @@ if (empty($_GET['prov'])) { ?>
 echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
     'comments' => $hometext,
     // Left off (and not taken on save) for a private or busy-only appointment the user can't see the details of.
-    'showFollowupInterval' => $cattype === 0 && $followupShown,
+    // Decided on the row shown, so a save in between can't show a newer one the user may not see.
+    'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval')
+        && (!$eid || AppointmentSharing::seenBy($row['pc_sharing'] ?? null, $row['pc_informant'] ?? null, is_scalar($session->get('authUserID')) ? (string) $session->get('authUserID') : '')),
     'followupInterval' => $row['pc_followup_interval'] ?? null,
     'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
     'followupChoices' => FollowupInterval::choices(),
