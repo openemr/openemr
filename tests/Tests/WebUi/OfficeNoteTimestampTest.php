@@ -72,7 +72,19 @@ final class OfficeNoteTimestampTest extends TestCase
             // The All view uses a separate query without an activity filter.
             $all = $admin->get($url . '?active=-1&offset=0');
             self::assertSame(200, $all->getStatusCode());
-            $allRow = (new Crawler((string) $all->getBody()))->filterXPath("//tr[td[normalize-space(.)='$body']]");
+            $page = new Crawler((string) $all->getBody(), $url);
+            $noteRow = "//tr[td[normalize-space(.)='$body']]";
+            $allRow = $page->filterXPath($noteRow);
+            // Newer inactive notes can push this row past the first page.
+            $pagination = $page->filterXPath('//ul[contains(@class, "pagination")]')->first();
+            foreach ($pagination->filterXPath('//li/a[number(.) > 1]')->links() as $link) {
+                if ($allRow->count() > 0) {
+                    break;
+                }
+                $next = $admin->get($link->getUri());
+                self::assertSame(200, $next->getStatusCode());
+                $allRow = (new Crawler((string) $next->getBody()))->filterXPath($noteRow);
+            }
             self::assertCount(1, $allRow);
             self::assertSame($timestamp, $allRow->filterXPath('//td')->eq(1)->text());
 
