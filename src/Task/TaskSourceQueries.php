@@ -101,6 +101,11 @@ interface TaskSourceQueries
      */
     public function flagForTask(string $source): ?TaskFlagDetails;
 
-    /** Whether a task resolvedSourceTasks() found dealt with still is, read again just before it is closed. */
-    public function isStillResolved(TaskSourceKind $kind, string $uuid): bool;
+    /**
+     * How a task resolvedSourceTasks() found dealt with ends now, read again just before it is
+     * closed: null when it no longer is.
+     *
+     * @return ?array{status: TaskStatus, reason: TaskAutoReason}
+     */
+    public function currentEnding(TaskSourceKind $kind, string $uuid): ?array;
 }

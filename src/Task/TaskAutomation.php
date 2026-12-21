@@ -69,11 +69,11 @@ final readonly class TaskAutomation
             }
             // Tasks opened before a source was turned off still close when their work is done.
             foreach ($this->sources->resolvedSourceTasks($setup->kind, self::BATCH) as $resolved) {
-                if (!$this->stillResolved($setup->kind, $resolved['uuid'])) {
-                    continue;
-                }
                 try {
-                    $closed += $this->manager->closeFor($resolved['uuid'], $resolved['status'], $resolved['reason']) ? 1 : 0;
+                    $ending = $this->endingNow($setup->kind, $resolved);
+                    if ($ending !== null) {
+                        $closed += $this->manager->closeFor($resolved['uuid'], $ending['status'], $ending['reason']) ? 1 : 0;
+                    }
                 } catch (SqlQueryException $e) {
                     // Held past the lock wait, say: it stays open, so the next run tries again.
                     $this->logger->warning('Tasks: a task whose work was done could not be closed', ['task' => $resolved['uuid'], 'exception' => $e]);
@@ -108,8 +108,9 @@ final readonly class TaskAutomation
                 $this->manager->createFor($this->newTask($record, null, new TaskSourceSetup(TaskSourceKind::PatientFlag, true, $queue)), $record->key);
             }
             foreach ($this->sources->resolvedSourceTasks(TaskSourceKind::PatientFlag, self::BATCH) as $resolved) {
-                if ($this->stillResolved(TaskSourceKind::PatientFlag, $resolved['uuid'])) {
-                    $this->manager->closeFor($resolved['uuid'], $resolved['status'], $resolved['reason']);
+                $ending = $this->endingNow(TaskSourceKind::PatientFlag, $resolved);
+                if ($ending !== null) {
+                    $this->manager->closeFor($resolved['uuid'], $ending['status'], $ending['reason']);
                 }
             }
         } catch (\DomainException | SqlQueryException $e) {
@@ -264,13 +265,19 @@ final readonly class TaskAutomation
     }
 
     /**
-     * Whether a task found dealt with still is, just before it is closed. A patient's flag can be
-     * answered away and back again after the tasks to close were read; read again, the task for the
-     * answer the patient has once more stays open. Other sources only move on, so they aren't read again.
+     * How a task found dealt with ends, just before it is closed; null to leave it open. A patient's
+     * flag can change again after the tasks to close were read: answered back, its task stays open;
+     * cleared, a renewal ends as changed, not renewed. Other sources only move on, so they aren't
+     * read again.
+     *
+     * @param array{uuid: string, status: TaskStatus, reason: TaskAutoReason} $resolved
+     * @return ?array{status: TaskStatus, reason: TaskAutoReason}
      */
-    private function stillResolved(TaskSourceKind $kind, string $uuid): bool
+    private function endingNow(TaskSourceKind $kind, array $resolved): ?array
     {
-        return $kind !== TaskSourceKind::PatientFlag || $this->sources->isStillResolved($kind, $uuid);
+        return $kind === TaskSourceKind::PatientFlag
+            ? $this->sources->currentEnding($kind, $resolved['uuid'])
+            : ['status' => $resolved['status'], 'reason' => $resolved['reason']];
     }
 
     /** @throws \DomainException for a key that isn't a module's */

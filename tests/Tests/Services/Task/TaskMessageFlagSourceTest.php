@@ -320,10 +320,10 @@ final class TaskMessageFlagSourceTest extends TestCase
         $this->answer($definition, $no);
         self::assertSame([], $this->found(TaskSourceKind::PatientFlag), 'No is not ticked');
         self::assertEquals([$task => [TaskStatus::Cancelled, TaskAutoReason::FlagChanged]], $this->ended(TaskSourceKind::PatientFlag));
-        self::assertTrue($this->sources->isStillResolved(TaskSourceKind::PatientFlag, $task));
+        self::assertEquals(['status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged], $this->sources->currentEnding(TaskSourceKind::PatientFlag, $task));
 
         $this->answer($definition, $yes);
-        self::assertFalse($this->sources->isStillResolved(TaskSourceKind::PatientFlag, $task), 'answered back before the close: it stays open');
+        self::assertNull($this->sources->currentEnding(TaskSourceKind::PatientFlag, $task), 'answered back before the close: it stays open');
     }
 
     /**
@@ -355,6 +355,7 @@ final class TaskMessageFlagSourceTest extends TestCase
 
         $this->answer($definition, $yes, date('Y-m-d 12:00:00', strtotime('+200 days')));
         self::assertEquals([$renew => [TaskStatus::Completed, TaskAutoReason::FlagRenewed]], $this->ended(TaskSourceKind::PatientFlag));
+        self::assertEquals(['status' => TaskStatus::Completed, 'reason' => TaskAutoReason::FlagRenewed], $this->sources->currentEnding(TaskSourceKind::PatientFlag, $renew));
 
         QueryUtils::sqlStatementThrowException('UPDATE patient_flag SET expires_at = ? WHERE id = ?', [date('Y-m-d 12:00:00', strtotime('+5 days')), $flagId]);
         self::assertSame([], $this->ended(TaskSourceKind::PatientFlag), 'back on its date');
@@ -362,6 +363,7 @@ final class TaskMessageFlagSourceTest extends TestCase
         self::assertEquals([$renew => [TaskStatus::Cancelled, TaskAutoReason::FlagChanged]], $this->ended(TaskSourceKind::PatientFlag), 'no lapse date: not renewed');
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_flag WHERE id = ?', [$flagId]);
         self::assertEquals([$renew => [TaskStatus::Cancelled, TaskAutoReason::FlagChanged]], $this->ended(TaskSourceKind::PatientFlag));
+        self::assertEquals(['status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged], $this->sources->currentEnding(TaskSourceKind::PatientFlag, $renew), 'cleared: changed, not renewed');
     }
 
     /** Days ahead are kept for patient flags only, and refused out of range. */

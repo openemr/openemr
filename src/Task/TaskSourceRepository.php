@@ -711,10 +711,14 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     }
 
     /**
-     * Whether a task the source's queries found dealt with still is, read again just before it is
-     * closed: a flag answered away and back again meanwhile leaves its task open.
+     * How a task the source's queries found dealt with ends now, read again just before it is
+     * closed: null when it no longer is (a flag answered away and back again meanwhile leaves its
+     * task open), and the current ending otherwise (a renewal whose flag was cleared since is changed,
+     * not renewed).
+     *
+     * @return ?array{status: TaskStatus, reason: TaskAutoReason}
      */
-    public function isStillResolved(TaskSourceKind $kind, string $uuid): bool
+    public function currentEnding(TaskSourceKind $kind, string $uuid): ?array
     {
         $queries = match ($kind) {
             TaskSourceKind::Result => [self::REVIEWED_RESULTS],
@@ -723,16 +727,17 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             TaskSourceKind::PatientFlag => [self::CHANGED_FLAGS, self::RENEWED_FLAGS],
         };
         foreach ($queries as $sql) {
-            $found = QueryUtils::fetchSingleValue(
-                'SELECT COUNT(*) AS n FROM (' . $sql . ') AS resolved WHERE resolved.uuid = ?',
-                'n',
+            // $sql is one of this class's own queries, chosen by the match above; the uuid is bound.
+            $record = QueryUtils::querySingleRow(
+                'SELECT resolved.outcome FROM (' . $sql . ') AS resolved WHERE resolved.uuid = ? LIMIT 1',
                 [UuidRegistry::uuidToBytes($uuid)]
             );
-            if (is_numeric($found) && (int)$found > 0) {
-                return true;
+            if (is_array($record)) {
+                [$status, $reason] = self::ending($kind, is_string($record['outcome'] ?? null) ? $record['outcome'] : '');
+                return ['status' => $status, 'reason' => $reason];
             }
         }
-        return false;
+        return null;
     }
 
     /**

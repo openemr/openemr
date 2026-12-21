@@ -440,7 +440,8 @@ final class TaskAutomationTest extends TestCase
         $this->sources->method('resolvedSourceTasks')->with(TaskSourceKind::PatientFlag)->willReturn([
             ['uuid' => self::TASK, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged],
         ]);
-        $this->sources->method('isStillResolved')->with(TaskSourceKind::PatientFlag, self::TASK)->willReturn(true);
+        $this->sources->method('currentEnding')->with(TaskSourceKind::PatientFlag, self::TASK)
+            ->willReturn(['status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged]);
         $this->list->method('task')->willReturn(self::open());
         $this->tasks->expects(self::once())->method('insert')
             ->with(self::callback(static fn(array $fields): bool => $fields['source'] === 'core/flag:31' && $fields['queue'] === 'records' && $fields['owner_uuid'] === null), 7, null)
@@ -470,11 +471,41 @@ final class TaskAutomationTest extends TestCase
         $this->sources->method('resolvedSourceTasks')->willReturn([
             ['uuid' => self::TASK, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged],
         ]);
-        $this->sources->expects(self::exactly(2))->method('isStillResolved')->with(TaskSourceKind::PatientFlag, self::TASK)->willReturn(false);
+        $this->sources->expects(self::exactly(2))->method('currentEnding')->with(TaskSourceKind::PatientFlag, self::TASK)->willReturn(null);
         $this->tasks->expects(self::never())->method('update');
 
         $this->automation->flagChanged(7, 2);
         $this->automation->run();
+    }
+
+    /**
+     * The sweep closes a flag task as it ends now, not as first read: a renewal whose flag was
+     * cleared since is changed, not renewed. A recheck the database refuses leaves that task open
+     * and the sweep goes on to the next.
+     */
+    #[Test]
+    public function aFlagTaskClosesAsItEndsNowAndARefusedRecheckLetsTheSweepGoOn(): void
+    {
+        $other = '0d2b3c4e-5f60-4718-9a2b-3c4d5e6f7081';
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientFlag, false, 'records', 0)]);
+        $this->sources->method('activeQueue')->willReturn('records');
+        $this->sources->method('abnormalRoutineResultTasks')->willReturn([]);
+        $this->sources->method('resolvedSourceTasks')->willReturn([
+            ['uuid' => $other, 'status' => TaskStatus::Completed, 'reason' => TaskAutoReason::FlagRenewed],
+            ['uuid' => self::TASK, 'status' => TaskStatus::Completed, 'reason' => TaskAutoReason::FlagRenewed],
+        ]);
+        $this->sources->method('currentEnding')->willReturnCallback(static function (TaskSourceKind $kind, string $uuid) use ($other): array {
+            if ($uuid === $other) {
+                throw new SqlQueryException('SELECT', 'Lock wait timeout exceeded');
+            }
+            return ['status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged];
+        });
+        $this->list->method('task')->willReturn(self::open());
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['status' => 'cancelled', 'status_reason' => null], null, 2, null, null, 'openemr:flag-changed')
+            ->willReturn(true);
+
+        self::assertSame(1, $this->automation->run()['closed']);
     }
 
     /** The subscriber passes a saved flag change on while tasks are on, and ignores it while they're off. */
