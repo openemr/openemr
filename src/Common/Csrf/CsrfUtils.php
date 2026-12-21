@@ -81,12 +81,14 @@ class CsrfUtils
         $session ??= SessionWrapperFactory::getInstance()->getActiveSession();
         $request = CurrentRequest::get();
         $bag = match ($inputType) {
-            INPUT_POST => $request->request,
+            // Symfony also parses form-encoded PUT, PATCH and DELETE bodies
+            // into the request bag, but $_POST holds only a real POST's body.
+            INPUT_POST => $request->getRealMethod() === 'POST' ? $request->request : null,
             INPUT_GET => $request->query,
             INPUT_COOKIE => $request->cookies,
             INPUT_SERVER => $request->server,
         };
-        $token = $bag->all()[$key] ?? null;
+        $token = $bag?->all()[$key] ?? null;
         if (!is_string($token) || !self::verifyCsrfToken($token, $session, $subject)) {
             if ($dieOnFail) {
                 self::csrfNotVerified();

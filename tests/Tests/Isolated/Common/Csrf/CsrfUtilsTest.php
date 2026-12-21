@@ -104,7 +104,7 @@ final class CsrfUtilsTest extends TestCase
         CsrfUtils::setupCsrfKey($session);
         $token = CsrfUtils::collectCsrfToken($session);
 
-        CurrentRequest::set(new HttpRestRequest(request: ['csrf_token_form' => $token]));
+        CurrentRequest::set(new HttpRestRequest(request: ['csrf_token_form' => $token], server: ['REQUEST_METHOD' => 'POST']));
         CsrfUtils::checkCsrfInput(INPUT_POST, $session);
 
         CurrentRequest::set(new HttpRestRequest(query: ['csrf_token' => $token]));
@@ -127,7 +127,24 @@ final class CsrfUtilsTest extends TestCase
     {
         $session = $this->createSessionStub();
         CsrfUtils::setupCsrfKey($session);
-        CurrentRequest::set(new HttpRestRequest(request: ['csrf_token_form' => [CsrfUtils::collectCsrfToken($session)]]));
+        CurrentRequest::set(new HttpRestRequest(
+            request: ['csrf_token_form' => [CsrfUtils::collectCsrfToken($session)]],
+            server: ['REQUEST_METHOD' => 'POST'],
+        ));
+
+        $this->expectException(CsrfInvalidException::class);
+        CsrfUtils::checkCsrfInput(INPUT_POST, $session);
+    }
+
+    public function testCheckCsrfInputIgnoresAPostTokenOnANonPostRequest(): void
+    {
+        $session = $this->createSessionStub();
+        CsrfUtils::setupCsrfKey($session);
+        // PHP leaves $_POST empty for a PUT, but Symfony parses its form body into the request bag.
+        CurrentRequest::set(new HttpRestRequest(
+            request: ['csrf_token_form' => CsrfUtils::collectCsrfToken($session)],
+            server: ['REQUEST_METHOD' => 'PUT'],
+        ));
 
         $this->expectException(CsrfInvalidException::class);
         CsrfUtils::checkCsrfInput(INPUT_POST, $session);
