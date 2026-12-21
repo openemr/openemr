@@ -16,6 +16,7 @@ use OpenApi\Attributes as OA;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\ImmunizationService;
+use OpenEMR\Validators\ProcessingResult;
 use Psr\Http\Message\ResponseInterface;
 
 class ImmunizationRestController
@@ -283,12 +284,17 @@ class ImmunizationRestController
     )]
     public function getAll(HttpRestRequest $request, array $search = []): ResponseInterface
     {
-        // Drop array-valued query parameters (e.g. `?field[]=x`): the service matches strings only.
+        // Reject non-string filter values (e.g. `?field[]=x`) rather than drop them:
+        // dropping a filter would widen the search. The service matches strings only.
         $validSearchFields = [];
         foreach ($this->immunizationService->filterData($search, self::WHITELISTED_FIELDS) as $field => $value) {
-            if (is_string($field) && is_string($value)) {
-                $validSearchFields[$field] = $value;
+            if (!is_string($field) || !is_string($value)) {
+                $processingResult = new ProcessingResult();
+                // Do not reflect raw parameter names or values back to the caller.
+                $processingResult->addValidationError('search', 'invalid or unsupported search parameter');
+                return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, true);
             }
+            $validSearchFields[$field] = $value;
         }
         $processingResult = $this->immunizationService->getAll($validSearchFields);
         return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, true);
