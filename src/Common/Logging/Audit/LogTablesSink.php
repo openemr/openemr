@@ -73,6 +73,7 @@ readonly class LogTablesSink implements BatchSink
         $chainKey = $this->resolvedChainKey();
         $previous = '';
         $anchorUpdated = false;
+        $attemptIds = [];
 
         try {
             $this->conn->beginTransaction();
@@ -96,7 +97,7 @@ readonly class LogTablesSink implements BatchSink
             foreach ($events as $event) {
                 $this->conn->executeStatement('SAVEPOINT audit_event');
                 try {
-                    $next = $this->write($event, $previous, $chainKey);
+                    $next = $this->write($event, $previous, $chainKey, $attemptIds);
                     $this->conn->executeStatement('RELEASE SAVEPOINT audit_event');
                     if ($next !== $previous) {
                         $previous = $next;
@@ -126,6 +127,17 @@ readonly class LogTablesSink implements BatchSink
                 if ($this->writeWithoutChain($events)) {
                     return;
                 }
+            }
+            $this->rollBackQuietly();
+            $landed = $this->attemptStored($attemptIds);
+            if ($landed === true || $landed === null) {
+                if ($landed === null) {
+                    $this->logUnclearCommit($failure);
+                }
+                $this->buffer->drain();
+                $this->releaseAuditConnection();
+
+                return;
             }
             $committed = $anchorUpdated ? $this->committedBatch($previous) : false;
             if ($committed !== false) {
@@ -206,12 +218,13 @@ readonly class LogTablesSink implements BatchSink
      */
     private function writeWithoutChain(array $events, string $reason = 'busy'): bool
     {
+        $attemptIds = [];
         try {
             $this->conn->beginTransaction();
             foreach ($events as $event) {
                 $this->conn->executeStatement('SAVEPOINT audit_event');
                 try {
-                    $this->write($event, '', '');
+                    $this->write($event, '', '', $attemptIds);
                     $this->conn->executeStatement('RELEASE SAVEPOINT audit_event');
                 } catch (DbalException $failure) {
                     $this->rollbackEventSavepoint($failure);
@@ -231,8 +244,18 @@ readonly class LogTablesSink implements BatchSink
             $this->releaseAuditConnection();
 
             return true;
-        } catch (DbalException) {
+        } catch (DbalException $failure) {
             $this->rollBackQuietly();
+            $landed = $this->attemptStored($attemptIds);
+            if ($landed === true || $landed === null) {
+                if ($landed === null) {
+                    $this->logUnclearCommit($failure);
+                }
+                $this->buffer->drain();
+                $this->releaseAuditConnection();
+
+                return true;
+            }
 
             return false;
         }
@@ -335,6 +358,33 @@ readonly class LogTablesSink implements BatchSink
     }
 
     /**
+     * True when one id from this unchained attempt is already stored.
+     * Null when the lookup itself fails. An empty attempt is false.
+     *
+     * @param list<string> $attemptIds
+     */
+    private function attemptStored(array $attemptIds): ?bool
+    {
+        if ($attemptIds === []) {
+            return false;
+        }
+        try {
+            if ($this->conn->isTransactionActive()) {
+                return false;
+            }
+            $marks = implode(', ', array_fill(0, count($attemptIds), '?'));
+            $row = $this->conn->fetchAssociative(
+                'SELECT log_id FROM log_comment_encrypt WHERE log_id IN (' . $marks . ') LIMIT 1',
+                $attemptIds,
+            );
+        } catch (DbalException) {
+            return null;
+        }
+
+        return is_array($row);
+    }
+
+    /**
      * True when this batch's last row holds the link just written.
      * A later writer may already have moved the anchor. False when that
      * row is absent. Null when the connection cannot say, which must not
@@ -406,7 +456,10 @@ readonly class LogTablesSink implements BatchSink
         return is_array($row);
     }
 
-    private function write(Event $event, string $previous, string $chainKey): string
+    /**
+     * @param list<string> $attemptIds
+     */
+    private function write(Event $event, string $previous, string $chainKey, array &$attemptIds): string
     {
         $api = $event->api;
 
@@ -463,9 +516,10 @@ readonly class LogTablesSink implements BatchSink
                 'encrypt' => 'No',
                 'checksum' => $checksum,
                 'checksum_api' => $checksumGenerateApi,
-                'version' => '4',
+                'version' => '6',
                 'chain' => null,
             ]);
+            $attemptIds[] = $lastLogId;
             if ($api !== null) {
                 $apiLogData['log_id'] = $lastLogId;
                 $this->conn->insert('api_log', $apiLogData);

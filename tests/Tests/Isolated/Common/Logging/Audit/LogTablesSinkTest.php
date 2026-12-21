@@ -560,7 +560,7 @@ final class LogTablesSinkTest extends TestCase
         $sink->flush();
 
         self::assertIsArray($stored);
-        self::assertSame('4', $stored['version']);
+        self::assertSame('6', $stored['version']);
         self::assertNull($stored['chain']);
         foreach ($statements as $sql) {
             self::assertStringNotContainsString('INSERT INTO log_chain_anchor', $sql);
@@ -745,7 +745,7 @@ final class LogTablesSinkTest extends TestCase
         $sink->flush();
 
         self::assertIsArray($stored);
-        self::assertSame('4', $stored['version']);
+        self::assertSame('6', $stored['version']);
         self::assertNull($stored['chain']);
         self::assertContains('SET SESSION innodb_lock_wait_timeout = 1', $statements);
         foreach ($statements as $sql) {
@@ -790,7 +790,7 @@ final class LogTablesSinkTest extends TestCase
         $sink->flush();
 
         self::assertIsArray($stored);
-        self::assertSame('4', $stored['version']);
+        self::assertSame('6', $stored['version']);
         self::assertNull($stored['chain']);
     }
 

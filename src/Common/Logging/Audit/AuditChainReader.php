@@ -148,7 +148,7 @@ final class AuditChainReader
             'SELECT MIN(c.log_id) AS min_id, MAX(c.log_id) AS max_id'
             . ' FROM log_comment_encrypt c'
             . ' INNER JOIN log l ON l.id = c.log_id'
-            . " WHERE (c.version >= 5 OR (c.chain IS NOT NULL AND c.chain <> ''))"
+            . " WHERE (c.version = 5 OR (c.chain IS NOT NULL AND c.chain <> ''))"
             . ' AND l.date >= ? AND l.date <= ?',
             $bounds,
         );
@@ -194,8 +194,14 @@ final class AuditChainReader
             'SELECT log_id, chain FROM log_chain_anchor WHERE id = 1',
             [],
         );
+        $linked = $rows->one(
+            "SELECT log_id FROM log_comment_encrypt"
+            . " WHERE chain IS NOT NULL AND chain <> '' LIMIT 1",
+            [],
+        );
+        $ledgerHasLink = is_array($linked);
         if (!is_array($anchor)) {
-            if ($minId !== '') {
+            if ($ledgerHasLink) {
                 $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
             }
 
@@ -205,6 +211,10 @@ final class AuditChainReader
         $anchorLogId = self::scalar($anchor['log_id'] ?? null);
         $anchorChain = $anchor['chain'] ?? null;
         if ($anchorLogId === '' || $anchorLogId === '0' || !is_string($anchorChain)) {
+            if ($ledgerHasLink) {
+                $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
+            }
+
             return $failures;
         }
 
@@ -214,6 +224,14 @@ final class AuditChainReader
         );
         $storedChain = is_array($stored) ? ($stored['chain'] ?? null) : null;
         if (AuditChainChecker::anchorDeleted($anchorLogId, $anchorChain, is_string($storedChain) ? $storedChain : null)) {
+            $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
+        }
+        $newer = $rows->one(
+            "SELECT log_id FROM log_comment_encrypt"
+            . " WHERE chain IS NOT NULL AND chain <> '' AND log_id > ? LIMIT 1",
+            [$anchorLogId],
+        );
+        if (is_array($newer)) {
             $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
         }
 
@@ -288,24 +306,26 @@ final class AuditChainReader
             . ' ORDER BY c.log_id ASC LIMIT 1',
             [$end],
         );
-        $previous = AuditChain::genesis();
-        if (is_array($before)) {
-            $beforeId = self::scalar($before['log_id'] ?? null);
-            if ($beforeId !== '') {
-                $earlier = $rows->one(
-                    'SELECT c.chain FROM log_comment_encrypt c'
-                    . " WHERE c.chain IS NOT NULL AND c.chain != ''"
-                    . ' AND c.log_id < ?'
-                    . ' ORDER BY c.log_id DESC LIMIT 1',
-                    [$beforeId],
-                );
-                $earlierChain = is_array($earlier) ? ($earlier['chain'] ?? null) : null;
-                if (is_string($earlierChain) && $earlierChain !== '') {
-                    $previous = $earlierChain;
-                }
+        $beforeId = is_array($before) ? self::scalar($before['log_id'] ?? null) : '';
+        $afterId = is_array($after) ? self::scalar($after['log_id'] ?? null) : '';
+        if ($beforeId !== '' && $afterId !== '') {
+            $low = $beforeId;
+            $high = $afterId;
+            if (self::idIsAfter($low, $high)) {
+                $low = $afterId;
+                $high = $beforeId;
             }
+            $checker = new AuditChainChecker(self::chainBefore($rows, $low), $key);
+            self::walkWindow($rows, $checker, $low, $high);
+
+            return $checker;
         }
-        $checker = new AuditChainChecker($previous, $key);
+
+        $boundId = $beforeId !== '' ? $beforeId : $afterId;
+        $checker = new AuditChainChecker(
+            $boundId === '' ? AuditChain::genesis() : self::chainBefore($rows, $boundId),
+            $key,
+        );
         if (is_array($before)) {
             self::addRow($checker, $before);
         }
@@ -322,26 +342,68 @@ final class AuditChainReader
      */
     private static function noteUnchainedRows(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end): void
     {
+        $limit = $checker->remaining();
+        if ($limit < 1) {
+            return;
+        }
         $first = $rows->one(
             "SELECT MIN(log_id) AS min_id FROM log_comment_encrypt"
             . " WHERE chain IS NOT NULL AND chain <> ''",
             [],
         );
         $firstId = self::scalar(is_array($first) ? ($first['min_id'] ?? null) : null);
-        if ($firstId === '') {
-            return;
-        }
-
+        $afterFirstLink = $firstId === ''
+            ? '1 = 0'
+            : "l.id >= ? AND (c.log_id IS NULL OR ((c.chain IS NULL OR c.chain = '') AND (c.version IS NULL OR c.version <> 4) AND c.version <> 6))";
+        $params = $firstId === '' ? [$start, $end] : [$start, $end, $firstId];
         $gaps = $rows->many(
             'SELECT l.id AS log_id FROM log l'
             . ' LEFT JOIN log_comment_encrypt c ON c.log_id = l.id'
-            . ' WHERE l.id >= ? AND l.date >= ? AND l.date <= ?'
-            . " AND (c.log_id IS NULL OR c.chain IS NULL OR c.chain = '')",
-            [$firstId, $start, $end],
+            . ' WHERE l.date >= ? AND l.date <= ?'
+            . ' AND (c.version = 6 OR (' . $afterFirstLink . '))'
+            . ' ORDER BY l.id ASC LIMIT ' . (string) $limit,
+            $params,
         );
         foreach ($gaps as $gap) {
             $checker->add(self::scalar($gap['log_id'] ?? null), '', null);
         }
+    }
+
+    private static function chainBefore(AuditChainRows $rows, string $logId): string
+    {
+        $earlier = $rows->one(
+            'SELECT c.chain FROM log_comment_encrypt c'
+            . " WHERE c.chain IS NOT NULL AND c.chain != ''"
+            . ' AND c.log_id < ?'
+            . ' ORDER BY c.log_id DESC LIMIT 1',
+            [$logId],
+        );
+        $earlierChain = is_array($earlier) ? ($earlier['chain'] ?? null) : null;
+        if (is_string($earlierChain) && $earlierChain !== '') {
+            return $earlierChain;
+        }
+
+        return AuditChain::genesis();
+    }
+
+    /**
+     * Numeric log ids compare by magnitude. A longer digit string is later.
+     */
+    private static function idIsAfter(string $left, string $right): bool
+    {
+        if (ctype_digit($left) && ctype_digit($right)) {
+            $left = ltrim($left, '0');
+            $right = ltrim($right, '0');
+            $left = $left === '' ? '0' : $left;
+            $right = $right === '' ? '0' : $right;
+            if (strlen($left) !== strlen($right)) {
+                return strlen($left) > strlen($right);
+            }
+
+            return $left > $right;
+        }
+
+        return $left > $right;
     }
 
     /**

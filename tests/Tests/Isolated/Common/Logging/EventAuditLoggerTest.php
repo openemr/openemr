@@ -1334,6 +1334,7 @@ final class EventAuditLoggerTest extends TestCase
 
     public function testAJoinInsideACommentIsNotAPrescription(): void
     {
+        $types = [EventCategory::PatientRecord, EventCategory::Order];
         $sink = $this->createMock(SinkInterface::class);
         $sink->expects($this->never())->method('record');
         $this->session->method('get')
@@ -1344,9 +1345,23 @@ final class EventAuditLoggerTest extends TestCase
                 default => null,
             });
 
-        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, $types);
         $logger->auditSQLEvent('SELECT id FROM users /* JOIN prescriptions */', true);
         $logger->flushPendingQuerySummary();
+
+        $captured = [];
+        $real = $this->createMock(SinkInterface::class);
+        $real->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $joined = $this->loggerWith($real, AuditQueryDetail::Request, false, $types);
+        $joined->auditSQLEvent('SELECT id FROM prescriptions WHERE patient_id = 4', true);
+        $joined->flushPendingQuerySummary();
+
+        self::assertCount(1, $captured);
+        self::assertSame('order-select', $captured[0]->event);
     }
 
     public function testAChainColumnNameDoesNotSkipAPatientRead(): void

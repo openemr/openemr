@@ -114,7 +114,12 @@ class AuditChainReaderTest extends TestCase
                 'l.date < ?' => ['log_id' => '1', 'checksum' => '', 'chain' => $before],
                 'l.date > ?' => ['log_id' => '2', 'checksum' => '', 'chain' => $after],
             ],
-            [],
+            [
+                'c.log_id >= ?' => [
+                    ['log_id' => '1', 'checksum' => '', 'chain' => $before],
+                    ['log_id' => '2', 'checksum' => '', 'chain' => $after],
+                ],
+            ],
         );
 
         $this->assertSame(
@@ -139,7 +144,12 @@ class AuditChainReaderTest extends TestCase
                 'c.log_id < ?' => ['chain' => $first],
                 'l.date > ?' => ['log_id' => '3', 'checksum' => '', 'chain' => $third],
             ],
-            [],
+            [
+                'c.log_id >= ?' => [
+                    ['log_id' => '2', 'checksum' => '', 'chain' => $second],
+                    ['log_id' => '3', 'checksum' => '', 'chain' => $third],
+                ],
+            ],
         );
 
         $this->assertSame([], $this->readerKinds($rows));
@@ -169,6 +179,109 @@ class AuditChainReaderTest extends TestCase
         );
     }
 
+
+    public function testAMissingAnchorIsReportedWhenAnotherDayHasALink(): void
+    {
+        $chain = AuditChain::link(AuditChain::genesis(), '4', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                "chain <> '' LIMIT 1" => ['log_id' => '4'],
+            ],
+            [],
+        );
+
+        $this->assertSame([AuditChainFailure::Anchor], $this->readerKinds($rows));
+        unset($chain);
+    }
+
+    public function testAGenesisAnchorIsReportedWhenALinkExists(): void
+    {
+        $chain = AuditChain::link(AuditChain::genesis(), '4', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => '4', 'max_id' => '4'],
+                'log_chain_anchor' => ['log_id' => '0', 'chain' => AuditChain::genesis()],
+                "chain <> '' LIMIT 1" => ['log_id' => '4'],
+            ],
+            [
+                'c.log_id >= ?' => [['log_id' => '4', 'checksum' => '', 'chain' => $chain]],
+            ],
+        );
+
+        $this->assertContains(AuditChainFailure::Anchor, $this->readerKinds($rows));
+    }
+
+    public function testAnOlderAnchorIsReportedWhenANewerLinkExists(): void
+    {
+        $older = AuditChain::link(AuditChain::genesis(), '4', '', self::KEY);
+        $newer = AuditChain::link($older, '9', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => '4', 'max_id' => '9'],
+                'log_chain_anchor' => ['log_id' => '4', 'chain' => $older],
+                'WHERE log_id = ?' => ['chain' => $older],
+                'log_id > ?' => ['log_id' => '9'],
+            ],
+            [
+                'c.log_id >= ?' => [
+                    ['log_id' => '4', 'checksum' => '', 'chain' => $older],
+                    ['log_id' => '9', 'checksum' => '', 'chain' => $newer],
+                ],
+            ],
+        );
+
+        $this->assertContains(AuditChainFailure::Anchor, $this->readerKinds($rows));
+    }
+
+    public function testAnEmptyWindowWalksTheBoundaryInIdOrder(): void
+    {
+        $low = AuditChain::link(AuditChain::genesis(), '3', '', self::KEY);
+        $mid = AuditChain::link($low, '4', '', self::KEY);
+        $high = AuditChain::link($mid, '5', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'l.date < ?' => ['log_id' => '5', 'checksum' => '', 'chain' => $high],
+                'l.date > ?' => ['log_id' => '3', 'checksum' => '', 'chain' => $low],
+                'c.log_id < ?' => ['chain' => AuditChain::genesis()],
+            ],
+            [
+                'c.log_id >= ?' => [
+                    ['log_id' => '3', 'checksum' => '', 'chain' => $low],
+                    ['log_id' => '4', 'checksum' => '', 'chain' => $mid],
+                    ['log_id' => '5', 'checksum' => '', 'chain' => $high],
+                ],
+            ],
+        );
+
+        $this->assertSame([], $this->readerKinds($rows));
+    }
+
+    public function testAVersionSixRowIsMissingWhenNoLinkExists(): void
+    {
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'MIN(log_id)' => ['min_id' => null],
+            ],
+            [
+                'c.version = 6' => [['log_id' => '8']],
+            ],
+        );
+
+        $this->assertSame([AuditChainFailure::Missing], $this->readerKinds($rows));
+    }
+
+    public function testTheGapReadStopsAfterTheMessageBudget(): void
+    {
+        $checker = new AuditChainChecker(AuditChain::genesis(), self::KEY);
+        self::assertSame(21, $checker->remaining());
+        for ($i = 0; $i < 20; $i++) {
+            $checker->add((string) $i, '', null);
+        }
+        self::assertSame(1, $checker->remaining());
+    }
 
     public function testAPermissionFailureIsNotAnUpgrade(): void
     {
