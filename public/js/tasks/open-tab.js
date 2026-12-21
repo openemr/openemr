@@ -11,6 +11,14 @@
  */
 
 /**
+ * The latest request for each tab, by name: an afterShown callback from an earlier one, still
+ * waiting for its page to load, is dropped once a newer request for the same tab is made.
+ *
+ * @type {Map<string, number>}
+ */
+const requests = new Map();
+
+/**
  * Opens a URL in the named tab of the tabbed layout and brings that tab forward.
  *
  * @param {string} url the page to open
@@ -26,6 +34,13 @@ export function openInTab(url, name, win, afterShown) {
     if (!top || typeof top.navigateTab !== 'function') {
         return false;
     }
+    const request = (requests.get(name) ?? 0) + 1;
+    requests.set(name, request);
+    const shown = (reused) => {
+        if (afterShown && requests.get(name) === request) {
+            afterShown(reused);
+        }
+    };
     if (typeof top.restoreSession === 'function') {
         top.restoreSession();
     }
@@ -33,18 +48,14 @@ export function openInTab(url, name, win, afterShown) {
     // user has open there, such as a portal message they are still writing.
     if (showsPage(top, name, url, win) && typeof top.activateTabByName === 'function') {
         top.activateTabByName(name, true);
-        if (afterShown) {
-            afterShown(true);
-        }
+        shown(true);
         return true;
     }
     top.navigateTab(url, name, () => {
         if (typeof top.activateTabByName === 'function') {
             top.activateTabByName(name, true);
         }
-        if (afterShown) {
-            afterShown(false);
-        }
+        shown(false);
     });
     return true;
 }

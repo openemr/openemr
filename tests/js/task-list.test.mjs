@@ -947,6 +947,22 @@ describe('links to other pages', () => {
         expect(navigateTab).toHaveBeenCalled();
     });
 
+    test("an earlier request's callback, still waiting for its page, is dropped once the same tab is asked for again", () => {
+        let firstLoaded;
+        const navigateTab = jest.fn((url, name, after) => {
+            firstLoaded ??= after;
+        });
+        const win = fakeWindow({ navigateTab, activateTabByName: jest.fn() });
+        const first = jest.fn();
+        const second = jest.fn();
+
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php?new=1', 'tsk', win, first);
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php', 'tsk', win, second);
+        firstLoaded();
+
+        expect(first).not.toHaveBeenCalled();
+    });
+
     test('outside the tabs the link opens as its markup says', () => {
         const win = fakeWindow();
         expect(openInTab('/openemr/portal/patient/provider', 'por', win)).toBe(false);
