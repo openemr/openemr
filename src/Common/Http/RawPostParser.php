@@ -26,9 +26,9 @@
  * get fresh state per test method. Inject at the controller boundary; do not
  * call from inside services.
  *
- * `$_SERVER['CONTENT_TYPE']` and `$_SERVER['CONTENT_LENGTH']` are read
- * intentionally as a transitional pattern at the legacy-script boundary. Do
- * not add further superglobal reads here.
+ * `fromGlobals()` reads `CONTENT_TYPE` and `CONTENT_LENGTH` from the server
+ * bag of `CurrentRequest::get()`, a transitional seam for the legacy scripts
+ * that call it.
  *
  * Limitation: the merge step uses `array_replace_recursive`, which does not
  * append-merge bracket-bare auto-indexed arrays (`foo[]=1&foo[]=2`). Rather
@@ -92,18 +92,14 @@ final class RawPostParser
      */
     public static function fromGlobals(): self
     {
-        // Transitional: these two headers are available on the Request as
-        // $request->headers->get('Content-Type'/'Content-Length'), and this
-        // factory should take a Request rather than reading $_SERVER. Note
-        // the body itself must stay raw — the whole point of this class is
+        // The body itself must stay raw: the whole point of this class is
         // that $_POST, and therefore $request->request, is already truncated.
-        // filter_input() here is legacy, not a pattern to copy. Header is
-        // normalised by PHP to CONTENT_TYPE.
-        $contentType = filter_input(INPUT_SERVER, 'CONTENT_TYPE') ?? '';
-        $contentLength = filter_input(INPUT_SERVER, 'CONTENT_LENGTH', FILTER_VALIDATE_INT);
+        // PHP normalizes the headers to CONTENT_TYPE and CONTENT_LENGTH.
+        $server = CurrentRequest::get()->server;
+        $contentLength = $server->filter('CONTENT_LENGTH', null, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
         return new self(
             new RawRequestBodyReader(),
-            (string) $contentType,
+            $server->getString('CONTENT_TYPE'),
             is_int($contentLength) ? $contentLength : null,
         );
     }

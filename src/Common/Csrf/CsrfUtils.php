@@ -23,6 +23,7 @@
 
 namespace OpenEMR\Common\Csrf;
 
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
@@ -60,9 +61,10 @@ class CsrfUtils
      * Verify the CSRF token from request input and throw on failure.
      *
      * Combines token extraction, type safety, and verification into a single call.
-     * Uses filter_input() to read from the specified superglobal.
+     * Reads the token from the matching bag of CurrentRequest::get(). A token
+     * sent as an array counts as missing.
      *
-     * @param 0|1|2|4|5 $inputType INPUT_POST, INPUT_GET, INPUT_COOKIE, INPUT_SERVER, or INPUT_ENV
+     * @param 0|1|2|5 $inputType INPUT_POST, INPUT_GET, INPUT_COOKIE, or INPUT_SERVER
      * @param ?SessionInterface $session Defaults to the active session from SessionWrapperFactory
      * @param bool $dieOnFail If true, call csrfNotVerified() (sets 403 and
      *                        exits) instead of throwing. Use for legacy call
@@ -77,8 +79,15 @@ class CsrfUtils
         bool $dieOnFail = false,
     ): void {
         $session ??= SessionWrapperFactory::getInstance()->getActiveSession();
-        $token = filter_input($inputType, $key, FILTER_UNSAFE_RAW, FILTER_REQUIRE_SCALAR);
-        if (!self::verifyCsrfToken($token, $session, $subject)) {
+        $request = CurrentRequest::get();
+        $bag = match ($inputType) {
+            INPUT_POST => $request->request,
+            INPUT_GET => $request->query,
+            INPUT_COOKIE => $request->cookies,
+            INPUT_SERVER => $request->server,
+        };
+        $token = $bag->all()[$key] ?? null;
+        if (!is_string($token) || !self::verifyCsrfToken($token, $session, $subject)) {
             if ($dieOnFail) {
                 self::csrfNotVerified();
             }
