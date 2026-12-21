@@ -228,8 +228,9 @@ function todaysEncounter($patient_id, $reason = '')
 }
 //===============================================================================
 // get the original event's repeat specs; $day is the day calendar_arrived() chose the appointment for,
-// $patientId the patient checking in (the split is skipped if the series is no longer theirs)
-function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): void
+// $patientId the patient checking in (the split is skipped if the series is no longer theirs),
+// $attempt how many times the series was found saved meanwhile
+function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null, int $attempt = 0): void
 {
     $origEventRes = sqlStatement("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
     $origEvent = sqlFetchArray($origEventRes);
@@ -291,11 +292,17 @@ function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): vo
         $args['form_comments'] = $origEvent['pc_hometext'];
         $args['followup_interval'] = $origEvent['pc_followup_interval'];
         // Exclude the day from the series (unless it was saved meanwhile) and add it checked in: both or neither.
-        QueryUtils::inTransaction(static function () use ($eid, $origEvent, $oldRecurrspec, $args): void {
-            if (RecurringCheckIn::excludeDay(is_numeric($eid) ? (int) $eid : 0, $origEvent, serialize($oldRecurrspec))) {
-                InsertEvent($args, 'payment', is_string($origEvent['pc_informant'] ?? null) ? $origEvent['pc_informant'] : null);
+        $split = QueryUtils::inTransaction(static function () use ($eid, $origEvent, $oldRecurrspec, $args): bool {
+            if (!RecurringCheckIn::excludeDay(is_numeric($eid) ? (int) $eid : 0, $origEvent, serialize($oldRecurrspec))) {
+                return false;
             }
+            InsertEvent($args, 'payment', is_string($origEvent['pc_informant'] ?? null) ? $origEvent['pc_informant'] : null);
+            return true;
         });
+    // Saved meanwhile (its comment, say): check the day in from the series as it is now.
+    if (!$split && $attempt < 2) {
+        update_event($eid, $day, $patientId, $attempt + 1);
+    }
 }
 //===============================================================================
 // check if event exists
