@@ -800,11 +800,15 @@ class EventAuditLogger implements AuditLoggerInterface
             $security = '';
             foreach (self::assignedUpdateTables($sql) as $table) {
                 $category = self::LOG_TABLES[$table] ?? null;
-                if ($category !== EventCategory::SecurityAdministration) {
-                    return $table;
+                if ($category === EventCategory::SecurityAdministration) {
+                    if ($security === '') {
+                        $security = $table;
+                    }
+                    continue;
                 }
-                if ($security === '') {
-                    $security = $table;
+                // An unaudited helper is not the write. The form assigned beside it is.
+                if ($category !== null || str_starts_with($table, 'form_')) {
+                    return $table;
                 }
             }
             if ($security !== '') {

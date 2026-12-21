@@ -1421,6 +1421,30 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
     }
 
+    public function testAFormUpdateJoinedThroughAHelperStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            "UPDATE users u JOIN helper h ON h.uid = u.id JOIN form_echo f ON f.pid = h.pid SET h.flag = 1, f.note = 'a'",
+            true,
+        );
+        self::assertSame('patient-record-update', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
     public function testACommaUpdateStaysOnThePatient(): void
     {
         $captured = [];
