@@ -20,14 +20,18 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ClosureUse;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Include_;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Throw_;
@@ -301,9 +305,11 @@ CODE_SAMPLE
 
     /**
      * Whether anything in the assignment other than base64_decode() itself
-     * could throw: a call outside PURE_FUNCTIONS, `new`, `throw`, include or
-     * eval. The try block wraps the whole statement, so such a throw would
-     * land in the catch meant for the decoder.
+     * could throw: a call outside PURE_FUNCTIONS, `new`, `throw`, include,
+     * eval, `clone`, a property read (__get()), or an offset read on
+     * something that may not be an array (offsetGet()). The try block wraps
+     * the whole statement, so such a throw would land in the catch meant for
+     * the decoder.
      */
     private function mayThrowBesidesDecoder(Stmt $stmt): bool
     {
@@ -312,7 +318,11 @@ CODE_SAMPLE
             fn(Node $node): bool => match (true) {
                 $node instanceof FuncCall => !$this->isName($node, 'base64_decode')
                     && !$this->isNames($node, self::PURE_FUNCTIONS),
+                $node instanceof ArrayDimFetch => !$this->getType($node->var)->isArray()->yes(),
                 default => $node instanceof CallLike
+                    || $node instanceof PropertyFetch
+                    || $node instanceof NullsafePropertyFetch
+                    || $node instanceof Clone_
                     || $node instanceof Throw_
                     || $node instanceof Include_
                     || $node instanceof Eval_,
