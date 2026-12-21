@@ -16,12 +16,15 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 require_once("../drugs/drugs.inc.php");
 require_once("../../custom/code_types.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Reports\ClinicalReportSortOptions;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
@@ -327,88 +330,14 @@ Search options include diagnosis, procedure, prescription, medical history, and 
                 </table>
                 <table class='text'>
                     <tr>
-                        <!-- Sort by Start -->
-                                                 <td class='col-form-label' width='63'><?php echo xlt('Sort By'); ?>:</td>
-                                                 <td>
-                                                   <table>
-                                                   <tr>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='form_pt_name'<?php
-                                                    if (!empty($_POST['form_pt_name'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Patient Name'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='form_pt_age'<?php
-                                                    if (!empty($_POST['form_pt_age'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Age'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='form_diagnosis_allergy'<?php
-                                                    if (!empty($_POST['form_diagnosis_allergy'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Allergies'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='form_diagnosis_medprb'<?php
-                                                    if (!empty($_POST['form_diagnosis_medprb'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Medical Problems'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='form_drug'<?php
-                                                    if (!empty($_POST['form_drug'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Drug'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='ndc_no'<?php
-                                                    if (!empty($_POST['ndc_no'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('NDC Number'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='lab_results'<?php
-                                                    if (!empty($_POST['lab_results'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Lab Results'); ?>&nbsp;
-                                                  </td>
-                                                   <td>
-                                                  <input type='checkbox' class='form-control' name='communication_check'<?php
-                                                    if (!empty($_POST['communication_check'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Communication'); ?>
-                                                   </td>
-                                                   </tr>
-                                                   </table>
-                                               </td>
-                                        </tr>
-                <!-- Sort by ends -->
+                        <td class='col-form-label' width='63'><?php echo xlt('Sort By'); ?>:</td>
+                        <td>
+                            <?php
+                            ServiceContainer::getTwig()->display('reports/clinical/sort_options.html.twig', [
+                                'selected' => ClinicalReportSortOptions::selectedFields(CurrentRequest::get()),
+                            ]);
+                            ?>
+                        </td>
                     </tr>
                     <tr>
                         <td colspan=3><span id="date_error" style="color: #F00; font-siz: 11px; display: none;"><?php echo xlt('From Date Cannot be Greater than To Date.'); ?></span>&nbsp;</td>
