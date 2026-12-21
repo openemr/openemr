@@ -14,9 +14,22 @@ namespace OpenEMR\Common\Installer;
 
 final class SiteCopySource
 {
-    public static function validationError(string $sourceSiteId): ?string
+    public static function validationError(string $sourceSiteId, string $sitesBase): ?string
     {
-        // An empty ID would copy the entire sites directory into its own child.
-        return $sourceSiteId === '' ? 'A source site is required to create a new site directory.' : null;
+        if ($sourceSiteId === '') {
+            return 'A source site is required to create a new site directory.';
+        }
+
+        // A site ID names one child, never the sites directory or a path through it.
+        if (trim($sourceSiteId, '. ') === '' || strpbrk($sourceSiteId, "/\\") !== false || str_contains($sourceSiteId, "\0")) {
+            return 'Invalid source site ID.';
+        }
+
+        $base = realpath($sitesBase);
+        if ($base !== false && realpath($base . '/' . $sourceSiteId) === $base) {
+            return 'The source site cannot be the sites directory.';
+        }
+
+        return null;
     }
 }

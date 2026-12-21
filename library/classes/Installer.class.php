@@ -712,7 +712,9 @@ class Installer implements InstallerInterface
 
     private function validateCopySource(): bool
     {
-        if (($error = SiteCopySource::validationError($this->source_site_id)) !== null) {
+        $base = OEGlobalsBag::getInstance()->getString('OE_SITES_BASE');
+        $error = SiteCopySource::validationError($this->source_site_id, $base);
+        if ($error !== null) {
             $this->error_message = $error;
             return false;
         }
@@ -1810,23 +1812,37 @@ $config = ' . $configMarker . '; /////////////
      */
     protected function recurse_copy(string $src, string $dst): bool
     {
-        $dir = opendir($src);
-        if (! @mkdir($dst)) {
-            $this->error_message = "unable to create directory: '$dst'";
+        $dir = @opendir($src);
+        if ($dir === false) {
+            $this->error_message = "unable to open directory: '$src'";
             return false;
         }
 
-        while (false !== ($file = readdir($dir))) {
-            if ($file != '.' && $file != '..') {
-                if (is_dir($src . '/' . $file)) {
-                    $this->recurse_copy($src . '/' . $file, $dst . '/' . $file);
-                } else {
-                    copy($src . '/' . $file, $dst . '/' . $file);
+        try {
+            if (!@mkdir($dst)) {
+                $this->error_message = "unable to create directory: '$dst'";
+                return false;
+            }
+
+            while (($file = readdir($dir)) !== false) {
+                if ($file === '.' || $file === '..') {
+                    continue;
+                }
+                $source = $src . '/' . $file;
+                $target = $dst . '/' . $file;
+                if (is_dir($source)) {
+                    if (!$this->recurse_copy($source, $target)) {
+                        return false;
+                    }
+                } elseif (!@copy($source, $target)) {
+                    $this->error_message = "unable to copy file: '$source'";
+                    return false;
                 }
             }
+        } finally {
+            closedir($dir);
         }
 
-        closedir($dir);
         return true;
     }
 

@@ -16,10 +16,12 @@ declare(strict_types=1);
 // Include standard libraries/classes
 require_once __DIR__ . '/../../../../../vendor/autoload.php';
 
+use OpenEMR\Common\Installer\SiteCopySource;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\Filesystem\Filesystem;
 
 class InstallerTest extends TestCase
 {
@@ -2427,10 +2429,15 @@ class InstallerTest extends TestCase
         fclose($mockFileHandle);
     }
 
-    public function testWriteConfigurationFileRejectsMissingSiteWithoutSource(): void
+    #[TestWith([''])]
+    #[TestWith(['.'])]
+    #[TestWith(['..'])]
+    #[TestWith(['default/..'])]
+    #[TestWith(['default\\..'])]
+    public function testWriteConfigurationFileRejectsInvalidSource(string $source): void
     {
         /** @var Installer&MockObject $installer */
-        $installer = $this->createMockInstaller(['site' => 'newsite']);
+        $installer = $this->createMockInstaller(['site' => 'newsite', 'source_site_id' => $source]);
         $installer->method('fileExists')->willReturn(false);
         $installer->expects($this->never())->method('recurse_copy');
         $installer->expects($this->never())->method('touchFile');
@@ -2438,6 +2445,45 @@ class InstallerTest extends TestCase
 
         $this->assertFalse($installer->write_configuration_file());
         $this->assertStringContainsString('source site', $installer->error_message);
+    }
+
+    public function testSourceAliasCannotSelectTheSitesDirectory(): void
+    {
+        $fs = new Filesystem();
+        $base = sys_get_temp_dir() . '/installer-' . bin2hex(random_bytes(8));
+        try {
+            $fs->mkdir($base);
+            if (!@symlink($base, $base . '/alias')) {
+                self::markTestSkipped('Creating a symbolic link is unavailable.');
+            }
+            self::assertNotNull(SiteCopySource::validationError('alias', $base));
+        } finally {
+            $fs->remove($base);
+        }
+    }
+
+    public function testNestedCopyFailureStopsConfigurationWrite(): void
+    {
+        $fs = new Filesystem();
+        $base = sys_get_temp_dir() . '/installer-' . bin2hex(random_bytes(8));
+        $originalBase = $GLOBALS['OE_SITES_BASE'];
+        $originalSite = $GLOBALS['OE_SITE_DIR'];
+        try {
+            $fs->mkdir($base . '/default/nested');
+            if (!@symlink($base . '/missing', $base . '/default/nested/file')) {
+                self::markTestSkipped('Creating a symbolic link is unavailable.');
+            }
+            $GLOBALS['OE_SITES_BASE'] = $base;
+            $GLOBALS['OE_SITE_DIR'] = $base . '/newsite';
+            $this->installer->conffile = $base . '/newsite/sqlconf.php';
+
+            self::assertFalse($this->installer->write_configuration_file());
+            self::assertFileDoesNotExist($this->installer->conffile);
+        } finally {
+            $GLOBALS['OE_SITES_BASE'] = $originalBase;
+            $GLOBALS['OE_SITE_DIR'] = $originalSite;
+            $fs->remove($base);
+        }
     }
 
     public function testWriteConfigurationFileCreatesDirectoryWhenNotExists(): void
