@@ -70,9 +70,10 @@ final readonly class BarcodeGeometry
      * and joins each row's adjacent dark modules into one rectangle.
      *
      * @param list<string> $rows
-     * @param int<0, max> $quietZone modules of light margin on every side
+     * @param int<0, max> $quietColumns modules of light margin left and right
+     * @param int<0, max> $quietRows rows of light margin above and below
      */
-    public static function fromGrid(array $rows, int $quietZone): self
+    public static function fromGrid(array $rows, int $quietColumns, int $quietRows): self
     {
         $columns = 0;
         $rects = [];
@@ -85,12 +86,12 @@ final readonly class BarcodeGeometry
                     continue;
                 }
                 if ($start !== null) {
-                    $rects[] = ['x' => $start + $quietZone, 'y' => $y + $quietZone, 'w' => $x - $start, 'h' => 1];
+                    $rects[] = ['x' => $start + $quietColumns, 'y' => $y + $quietRows, 'w' => $x - $start, 'h' => 1];
                     $start = null;
                 }
             }
         }
-        return new self($columns + 2 * $quietZone, count($rows) + 2 * $quietZone, $rects);
+        return new self($columns + 2 * $quietColumns, count($rows) + 2 * $quietRows, $rects);
     }
 
     /**

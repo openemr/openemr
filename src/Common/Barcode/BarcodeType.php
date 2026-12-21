@@ -1,8 +1,9 @@
 <?php
 
 /**
- * The barcode symbologies OpenEMR draws: linear ones encoded by mPDF's barcode
- * classes, and Data Matrix by tc-lib-barcode.
+ * The barcode symbologies OpenEMR draws: most linear ones encoded by mPDF's
+ * barcode classes, and the rest by tc-lib-barcode where mPDF gets them wrong
+ * or lacks them.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -18,18 +19,16 @@ namespace OpenEMR\Common\Barcode;
 use Com\Tecnick\Barcode\Barcode as TecnickBarcode;
 use Composer\Pcre\Preg;
 use Mpdf\Barcode;
-use Mpdf\Barcode\Codabar;
 use Mpdf\Barcode\Code11;
 use Mpdf\Barcode\Code128;
 use Mpdf\Barcode\Code39;
 use Mpdf\Barcode\Code93;
 use Mpdf\Barcode\EanUpc;
 use Mpdf\Barcode\I25;
-use Mpdf\Barcode\S25;
 
 enum BarcodeType
 {
-    /** Standard 2 of 5 with a check digit; mPDF pads an odd-length value with a leading zero. */
+    /** Standard 2 of 5 with a check digit. */
     case Standard2of5;
     /** Interleaved 2 of 5 with a check digit, padded with a leading zero to an even length. */
     case Interleaved2of5;
@@ -51,7 +50,11 @@ enum BarcodeType
     case Codabar;
     /** MSI without a check digit. */
     case Msi;
-    /** Data Matrix ECC 200, square, drawn by tc-lib-barcode since mPDF has no 2D symbologies. */
+    /**
+     * Data Matrix ECC 200, square, drawn by tc-lib-barcode since mPDF has no 2D symbologies.
+     * The barcode_label_type setting marks it deprecated: Data Matrix labels will be
+     * removed in a future release.
+     */
     case DataMatrix;
 
     /** Code 39 and Code 93 characters, before mPDF uppercases them. */
@@ -147,24 +150,33 @@ enum BarcodeType
         };
     }
 
-    /** Appends the EAN check digit when $digits lacks it, weighting digits 3, 1, 3, ... from the right. */
+    /** Appends the EAN check digit when $digits lacks it. */
     private static function withCheckDigit(string $digits, int $length): string
     {
-        if (strlen($digits) === $length) {
-            return $digits;
-        }
+        return strlen($digits) === $length ? $digits : $digits . self::checkDigit($digits);
+    }
+
+    /**
+     * The modulo 10 check digit EAN, UPC and 2 of 5 share, weighting digits
+     * 3, 1, 3, ... from the right. mPDF and tc-lib-barcode weight 2 of 5
+     * from the left, which is wrong for an even number of digits.
+     */
+    private static function checkDigit(string $digits): string
+    {
         $sum = 0;
         foreach (str_split(strrev($digits)) as $position => $digit) {
             $sum += (int) $digit * ($position % 2 === 0 ? 3 : 1);
         }
-        return $digits . ((10 - $sum % 10) % 10);
+        return (string) ((10 - $sum % 10) % 10);
     }
 
     private function build(string $text): BarcodeGeometry
     {
         return match ($this) {
-            self::Standard2of5 => BarcodeGeometry::fromBarcode(new S25($text, true)),
-            self::Interleaved2of5 => BarcodeGeometry::fromBarcode(new I25($text, 0, 2, true)),
+            // mPDF's S25 draws 8 the same as 0, so tc-lib-barcode draws Standard 2 of 5
+            self::Standard2of5 => self::tecnick('S25', $text . self::checkDigit($text), 10, 0),
+            // mPDF pads to an even length with a leading zero, which the check digit ignores
+            self::Interleaved2of5 => BarcodeGeometry::fromBarcode(new I25($text . self::checkDigit($text), 0, 2, false)),
             // mPDF's own EAN and UPC dimensions, from Mpdf\Barcode::getBarcode()
             self::Ean8 => BarcodeGeometry::fromBarcode(new EanUpc($text, 8, 7, 7, 0.33, 21.64)),
             self::Ean13 => BarcodeGeometry::fromBarcode(new EanUpc($text, 13, 11, 7, 0.33, 25.93)),
@@ -175,17 +187,25 @@ enum BarcodeType
             // mPDF decodes character references such as &#65; before encoding; escaping
             // each & as one it decodes back to & keeps the text literal.
             self::Code128B => BarcodeGeometry::fromBarcode(new Code128(str_replace('&', '&#x26;', $text), 'B')),
-            self::Codabar => BarcodeGeometry::fromBarcode(new Codabar('A' . $text . 'A', 2)),
+            // mPDF's Codabar draws + with five wide elements instead of three; tc-lib-barcode
+            // adds the A start and stop characters itself
+            self::Codabar => self::tecnick('CODABAR', $text, 10, 0),
             // Mpdf\Barcode\Msi documents its code as an int, which would drop leading zeros
             self::Msi => BarcodeGeometry::fromBarcode((new Barcode())->getBarcode($text, 'MSI')),
             // ISO/IEC 16022 asks for a quiet zone one module wide
-            self::DataMatrix => BarcodeGeometry::fromGrid(
-                array_values(array_map(
-                    implode(...),
-                    (new TecnickBarcode())->getBarcodeObj('DATAMATRIX', $text)->getGridArray(),
-                )),
-                1,
-            ),
+            self::DataMatrix => self::tecnick('DATAMATRIX', $text, 1, 1),
         };
+    }
+
+    /**
+     * Draws a symbology with tc-lib-barcode.
+     *
+     * @param int<0, max> $quietColumns modules of light margin left and right
+     * @param int<0, max> $quietRows rows of light margin above and below
+     */
+    private static function tecnick(string $type, string $text, int $quietColumns, int $quietRows): BarcodeGeometry
+    {
+        $grid = (new TecnickBarcode())->getBarcodeObj($type, $text)->getGridArray();
+        return BarcodeGeometry::fromGrid(array_values(array_map(implode(...), $grid)), $quietColumns, $quietRows);
     }
 }

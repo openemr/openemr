@@ -170,17 +170,38 @@ final class BarcodeTypeTest extends TestCase
     public static function retiredLibraryProvider(): array
     {
         return [
-            'std25' => [BarcodeType::Standard2of5, '12345', '110110101110101010111010111010101110111011101010101010111010111011101011101010101010111011101101011'],
             'int25' => [BarcodeType::Interleaved2of5, '12345', '10101101001010110011011010010100110101101001001101'],
+            'int25 even length' => [BarcodeType::Interleaved2of5, '1234', '10101001011011010010011001010110100101101001101101'],
+            'int25 every digit' => [BarcodeType::Interleaved2of5, '0123456789', '10101010110011001011010010101100110110100101001101001100101010010101100110100110100110101101'],
             'code11' => [BarcodeType::Code11, '12-34', '1011001011010110100101101011010110010101011011011010101011001'],
             'code39' => [BarcodeType::Code39, 'AB-12', '100101101101011010100101101011010010110100101011011011010010101101011001010110100101101101'],
             'codabar' => [BarcodeType::Codabar, '12-$:', '101100100101010110010101001011010100110101011001010110101101101011001001'],
+            'codabar every symbol' => [BarcodeType::Codabar, '-$:/.+', '1011001001010100110101011001010110101101101101101011011011011010101101101101011001001'],
+            'codabar every digit' => [BarcodeType::Codabar, '0123456789', '1011001001010101001101010110010101001011011001010101011010010110101001010010101101001011010100110101011010010101011001001'],
             'ean8' => [BarcodeType::Ean8, '1234567', '1010011001001001101111010100011010101001110101000010001001110010101'],
             'ean13' => [BarcodeType::Ean13, '123456789012', '10100100110111101001110101100010000101001000101010100100011101001110010110011011011001001000101'],
             'upc' => [BarcodeType::UpcA, '03600029145', '10100011010111101010111100011010001101000110101010110110011101001100110101110010011101101100101'],
             'code93' => [BarcodeType::Code93, 'ABC-12', '1010111101101010001101001001101000101001011101010010001010001001011011101101001001010111101'],
             'msi' => [BarcodeType::Msi, '12345', '1101001001001101001001101001001001101101001101001001001101001101001'],
         ];
+    }
+
+    /**
+     * The retired library drew the start and stop with two-module wide bars
+     * against three-module ones in the digits; this follows one ratio throughout.
+     */
+    public function testDrawsStandard2of5FromItsDigitPatterns(): void
+    {
+        $start = '1110111010';
+        $eight = '11101010111010';
+        $zero = '10101110111010';
+        // 0 x 3 + 8 x 1 = 8, so the check digit is 2
+        $two = '10111010101110';
+        $stop = '111010111';
+
+        $rows = self::modules(BarcodeType::Standard2of5->encode('80'));
+
+        $this->assertSame([$start . $eight . $zero . $two . $stop], array_map(static fn(string $row): string => trim($row, '0'), $rows));
     }
 
     public function testDrawsTheDataMatrixTheRetiredLibraryDrew(): void
