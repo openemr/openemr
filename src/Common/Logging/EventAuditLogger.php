@@ -775,6 +775,29 @@ class EventAuditLogger implements AuditLoggerInterface
     private static function mutationTarget(string $sql): string
     {
         $sql = ltrim($sql);
+        if (Preg::match('/^delete\b/i', $sql) === 1) {
+            $fromAt = self::keywordIndex($sql, 'from');
+            $header = $fromAt === null ? $sql : substr($sql, 0, $fromAt);
+            $security = '';
+            foreach (self::wordsAtDepthZero($header) as $word) {
+                if ($word === 'delete' || $word === ',' || $word === '.') {
+                    continue;
+                }
+                $category = self::LOG_TABLES[$word] ?? null;
+                if ($category === EventCategory::SecurityAdministration) {
+                    if ($security === '') {
+                        $security = $word;
+                    }
+                    continue;
+                }
+                if ($category !== null || str_starts_with($word, 'form_')) {
+                    return $word;
+                }
+            }
+            if ($security !== '') {
+                return $security;
+            }
+        }
         if (Preg::match('/^update\b/i', $sql) === 1) {
             $security = '';
             foreach (self::assignedUpdateTables($sql) as $table) {
