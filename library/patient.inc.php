@@ -18,6 +18,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
 use OpenEMR\Billing\PatientBalance\PatientBalanceLoader;
@@ -342,8 +343,15 @@ function getInsuranceData($pid, $type = "primary", $given = "insd.*, ic.name as 
     return sqlQuery($sql, [$pid, $type]);
 }
 
+/**
+ * Every policy a patient has at a level, newest first.
+ *
+ * @deprecated since 8.7.0; use InsuranceService::getPoliciesOrganizedByTypeForPatientPid(). Nothing in
+ *             OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 function getInsuranceDataNew($pid, $type = "primary", $given = "insd.*, ic.name as provider_name")
 {
+    Deprecation::emit('getInsuranceDataNew() is deprecated; use InsuranceService::getPoliciesOrganizedByTypeForPatientPid().');
     $sql = "select $given from insurance_data as insd " .
     "left join insurance_companies as ic on ic.id = insd.provider " .
     "where pid = ? and type = ? order by date DESC";
@@ -355,14 +363,25 @@ function getInsuranceDataNew($pid, $type = "primary", $given = "insd.*, ic.name 
     return $insarr;
 }
 
-// To prevent sql injection on this function, if a variable is used for $given parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
+/**
+ * The policy at a level that started most recently on or before a date and hasn't ended by it.
+ *
+ * To prevent sql injection on this function, if a variable is used for $given parameter, then
+ * it needs to be escaped via whitelisting prior to using this function.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\Insurance\PoliciesOnDay::read(), which chooses
+ *             the policy in force as the Billing Manager does (EffectiveInsuranceRule). This query
+ *             reads a 0000-00-00 end as ended, takes whichever undated row the database returns
+ *             first, and counts a company that isn't a number. Scheduled for removal no earlier
+ *             than 8.8.0.
+ */
 function getInsuranceDataByDate(
     $pid,
     $date,
     $type,
     $given = "insd.*, DATE_FORMAT(subscriber_DOB,'%m/%d/%Y') as subscriber_DOB, ic.name as provider_name"
 ) {
+    Deprecation::emit('getInsuranceDataByDate() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read().');
   /*
    This must take the date in the following manner: YYYY-MM-DD.
    This function recalls the insurance value that was most recently entered from the
