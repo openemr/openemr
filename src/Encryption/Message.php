@@ -58,8 +58,9 @@ final readonly class Message
         // `001`-`007`
         $numericKeyId = substr($encodedMessage, 0, 3);
 
-        $ciphertext = base64_decode(substr($encodedMessage, 3), strict: true);
-        if ($ciphertext === false) {
+        try {
+            $ciphertext = \ParagonIE\ConstantTime\Base64::decode(substr($encodedMessage, 3), true);
+        } catch (\RangeException) {
             throw new UnexpectedValueException('Could not parse ciphertext');
         }
 

@@ -220,8 +220,9 @@ class CryptoGen implements CryptoInterface
             return false;
         }
 
-        $raw = base64_decode($sValue, true);
-        if ($raw === false) {
+        try {
+            $raw = \ParagonIE\ConstantTime\Base64::decode($sValue, true);
+        } catch (\RangeException) {
             $this->logger->error('Decryption failed: illegal characters in base64_encoded data');
             return false;
         }
@@ -281,8 +282,9 @@ class CryptoGen implements CryptoInterface
             return false;
         }
 
-        $raw = empty($sValue) ? '' : base64_decode($sValue, true);
-        if ($raw === false) {
+        try {
+            $raw = empty($sValue) ? '' : \ParagonIE\ConstantTime\Base64::decode($sValue, true);
+        } catch (\RangeException) {
             $this->logger->error('Decryption failed: illegal characters in base64_encoded data');
             return false;
         }
@@ -446,10 +448,11 @@ class CryptoGen implements CryptoInterface
         if (!$this->fileExists($keyPath)) {
             return $this->createDriveKey($label, $keyVersion);
         }
-        $fileContents = $this->fileGetContents($keyPath);
+        $fileContents = $this->readKeyFile($keyPath);
+        // A key file edited by hand can pick up line breaks.
         $key = $keyVersion->usesLegacyStorage()
             ? \OpenEMR\Common\Utils\LenientBase64::decode(rtrim($fileContents))
-            : $this->decryptStandard($fileContents, keySource: KeySource::Database); // @phpstan-ignore method.deprecated (permitted for internal use)
+            : $this->decryptStandard(\OpenEMR\Common\Utils\Base64Whitespace::strip($fileContents), keySource: KeySource::Database); // @phpstan-ignore method.deprecated (permitted for internal use)
         if (!empty($key)) {
             return $key;
         }
@@ -480,7 +483,7 @@ class CryptoGen implements CryptoInterface
         // round trip to be sure the newly created key is correctly stored, encoded and encrypted
         // this shouldn't cause a performance problem because new keys aren't created too frequently.
         if ($this->fileExists($keyPath)) {
-            $storedFileContents = $this->fileGetContents($keyPath);
+            $storedFileContents = $this->readKeyFile($keyPath);
             $storedKey = $keyVersion->usesLegacyStorage()
                 ? \OpenEMR\Common\Utils\LenientBase64::decode(rtrim($storedFileContents))
                 : $this->decryptStandard($storedFileContents, keySource: KeySource::Database); // @phpstan-ignore method.deprecated (permitted for internal use)
@@ -679,6 +682,18 @@ class CryptoGen implements CryptoInterface
     protected function fileGetContents(string $filename, bool $use_include_path = false, $context = null, int $offset = 0, ?int $length = null): string|false
     {
         return file_get_contents($filename, $use_include_path, $context, $offset, $length);
+    }
+
+    /**
+     * @throws CryptoGenException if the key file cannot be read
+     */
+    private function readKeyFile(string $keyPath): string
+    {
+        $contents = $this->fileGetContents($keyPath);
+        if ($contents === false) {
+            throw new CryptoGenException('OpenEMR Error: Key in drive could not be read - Exiting.');
+        }
+        return $contents;
     }
 
 

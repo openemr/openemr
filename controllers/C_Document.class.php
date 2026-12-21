@@ -252,8 +252,9 @@ class C_Document extends Controller
 
             foreach ($_FILES['file']['name'] as $key => $value) {
                 $fname = $value;
-                // the type found for the previous file must not carry over to this one
+                // the type and document found for the previous file must not carry over to this one
                 $mimetype = '';
+                $d = null;
                 $nameForError = is_string($fname) ? $fname : '';
                 if ($_FILES['file']['error'][$key] > 0 || empty($fname) || $_FILES['file']['size'][$key] == 0) {
                     $fname = $value;
@@ -287,7 +288,8 @@ class C_Document extends Controller
                             $filetext = $passwordCrypto->decrypt((string) $filetext, (string) $passphrase);
                         } catch (\OpenEMR\Common\Crypto\CryptoGenException) {
                             error_log("OpenEMR Error: Unable to decrypt a document since decryption failed.");
-                            $filetext = "";
+                            $errors->decryptionFailed($nameForError);
+                            continue;
                         }
                     }
                     if ($_POST['destination'] != '') {
