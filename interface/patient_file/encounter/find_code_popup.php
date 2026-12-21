@@ -42,7 +42,7 @@ if (!empty($form_code_type)) {
     $default = $form_code_type;
     // if they've submitted a code type we only want to use those.
     $allowed_codes = [$default];
-} elseif (!empty($allowed_codes) && count($allowed_codes) == 1) {
+} elseif (!empty($allowed_codes) && count($allowed_codes) === 1) {
     $default = $allowed_codes[0];
 } elseif (!empty($_REQUEST['default'])) {
     $default = $_REQUEST['default'];

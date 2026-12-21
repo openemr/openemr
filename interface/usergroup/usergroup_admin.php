@@ -318,7 +318,7 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         if (is_countable($_POST['access_group'])) {
             $bg_count = count($_POST['access_group']);
             for ($i = 0; $i < $bg_count; $i++) {
-                if (($_POST['access_group'][$i] == "Emergency Login") && ($_POST['pre_active'] == 0) && ($actvar == 1)) {
+                if (($_POST['access_group'][$i] == "Emergency Login") && ($_POST['pre_active'] == 0) && ($actvar === 1)) {
                     $show_message = 1;
                 }
             }
@@ -548,12 +548,12 @@ if (isset($_POST["mode"])) {
 
         $doit = 1;
         foreach ($result as $iter) {
-            if ($doit == 1 && $iter["name"] == (trim(($_POST['groupname'] ?? ''))) && $iter["user"] == (trim(($_POST['rumple'] ?? '')))) {
+            if ($doit === 1 && $iter["name"] == (trim(($_POST['groupname'] ?? ''))) && $iter["user"] == (trim(($_POST['rumple'] ?? '')))) {
                 $doit--;
             }
         }
 
-        if ($doit == 1) {
+        if ($doit === 1) {
             sqlStatement(
                 "insert into `groups` set name = ?, user = ?",
                 [
@@ -719,11 +719,11 @@ function resetMfaCounter(username) {
     <div class="row">
         <div class="col-12">
             <?php
-            if ($set_active_msg == 1) {
+            if ($set_active_msg === 1) {
                 echo "<div class='alert alert-danger'>" . xlt('Emergency Login ACL is chosen. The user is still in active state, please de-activate the user and activate the same when required during emergency situations. Visit Administration->Users for activation or de-activation.') . "</div><br />";
             }
 
-            if ($show_message == 1) {
+            if ($show_message === 1) {
                 echo "<div class='alert alert-danger'>" . xlt('The following Emergency Login User is activated:') . " " . "<b>" . text($_GET['fname']) . "</b>" . "</div><br />";
                 echo "<div class='alert alert-danger'>" . xlt('Emergency Login activation email will be circulated only if following settings in the interface/globals.php file are configured:') . " \$GLOBALS['Emergency_Login_email'], \$GLOBALS['Emergency_Login_email_id']</div>";
             }
@@ -741,7 +741,7 @@ function resetMfaCounter(username) {
                             <th><?php echo xlt('MFA'); ?></th>
                             <?php
                             $checkPassExp = false;
-                            if ((OEGlobalsBag::getInstance()->getInt('password_expiration_days') != 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days'))) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_grace_time')))) {
+                            if ((OEGlobalsBag::getInstance()->getInt('password_expiration_days') !== 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days'))) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_grace_time')))) {
                                 $checkPassExp = true;
                                 echo '<th>' . xlt('Password Expiration') . '</th>';
                             }
@@ -836,8 +836,8 @@ function resetMfaCounter(username) {
                                     echo ' ' . '<button type="button" class="btn btn-sm btn-danger ml-1" onclick="resetCounter(' . attr_js($iter["username"]) . ')">' . xlt("Reset Counter") . '</button>';
                                     $autoBlocked = false;
                                     $autoBlockEnd = null;
-                                    if (OEGlobalsBag::getInstance()->getInt('password_max_failed_logins') != 0 && ($queryCounter['login_fail_counter'] > OEGlobalsBag::getInstance()->getInt('password_max_failed_logins'))) {
-                                        if (OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') != 0) {
+                                    if (OEGlobalsBag::getInstance()->getInt('password_max_failed_logins') !== 0 && ($queryCounter['login_fail_counter'] > OEGlobalsBag::getInstance()->getInt('password_max_failed_logins'))) {
+                                        if (OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') !== 0) {
                                             if ($queryCounter['seconds_last_login_fail'] < OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins')) {
                                                 $autoBlocked = true;
                                                 $autoBlockEnd = date('Y-m-d H:i:s', (time() + (OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') - $queryCounter['seconds_last_login_fail'])));

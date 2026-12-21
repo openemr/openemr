@@ -63,20 +63,20 @@ $source = (string) (filter_input(INPUT_GET, 'source') ?? '');
 $layoutIdIn = (string) (filter_input(INPUT_GET, 'layout_id') ?? '');
 $layout_id = '';
 
-if ($what == 'codes') {
-    $prod = $codetype == 'PROD';
+if ($what === 'codes') {
+    $prod = $codetype === 'PROD';
     $ncodetype = $code_types[$codetype]['id'];
     $include_inactive = $inactive !== '';
-} elseif ($what == 'fields') {
+} elseif ($what === 'fields') {
     $source = $source !== '' ? $source : 'D';
-    if ($source == 'D') {
+    if ($source === 'D') {
         $layout_id = 'DEM';
-    } elseif ($source == 'H') {
+    } elseif ($source === 'H') {
         $layout_id = 'HIS';
-    } elseif ($source == 'E') {
+    } elseif ($source === 'E') {
         $layout_id = 'LBF%';
     }
-} elseif ($what == 'groups') {
+} elseif ($what === 'groups') {
     if ($layoutIdIn !== '') {
         $layout_id = $layoutIdIn;
     }
@@ -195,38 +195,38 @@ if (isset($_GET['iSortCol_0'])) {
             $orderby .= $orderby ? ', ' : 'ORDER BY ';
 
             // Note the primary sort column and direction for later logic.
-            if ($i == 0) {
+            if ($i === 0) {
                 $fe_column = $iSortCol;
                 $fe_reverse = $sSortDir == 'DESC';
             }
 
-            if ($what == 'codes') {
-                if ($iSortCol == 0) {
+            if ($what === 'codes') {
+                if ($iSortCol === 0) {
                     // $orderby .= $prod ? "d.drug_id $sSortDir, t.selector $sSortDir" : "c.code $sSortDir";
                     $ordermode = ['code', 'description'];
                 } else {
                     // $orderby .= $prod ? "d.name $sSortDir" : "c.code_text $sSortDir";
                     $ordermode = ['description', 'code'];
                 }
-            } elseif ($what == 'fields') {
-                if ($source == 'V') {
+            } elseif ($what === 'fields') {
+                if ($source === 'V') {
                     // No action needed here.
                 } else {
                     // Remaining sources (D, H, E) come from a layout.
-                    if ($iSortCol == 0) {
+                    if ($iSortCol === 0) {
                         $orderby .= "lo.field_id $sSortDir";
                     } else {
                         $orderby .= "lo.title $sSortDir";
                     }
                 }
-            } elseif ($what == 'lists') {
-                if ($iSortCol == 0) {
+            } elseif ($what === 'lists') {
+                if ($iSortCol === 0) {
                     $orderby .= "li.list_id $sSortDir";
                 } else {
                     $orderby .= "li.option_id $sSortDir";
                 }
-            } elseif ($what == 'groups') {
-                if ($iSortCol == 0) {
+            } elseif ($what === 'groups') {
+                if ($iSortCol === 0) {
                     $orderby .= "code $sSortDir";
                 } else {
                     $orderby .= "description $sSortDir";
@@ -236,12 +236,12 @@ if (isset($_GET['iSortCol_0'])) {
     }
 }
 
-if ($what == 'codes') {
+if ($what === 'codes') {
     // Nothing to do here.
-} elseif ($what == 'fields') {
-    if ($source == 'V') {
+} elseif ($what === 'fields') {
+    if ($source === 'V') {
         // No setup needed.
-    } elseif ($source == 'E') {
+    } elseif ($source === 'E') {
         $sellist = "lo.field_id, " .
             "MIN(lo.group_id    ) AS group_id, "     .
             "MIN(lo.title       ) AS title, "        .
@@ -262,7 +262,7 @@ if ($what == 'codes') {
             $sSearch = add_escape_custom($searchTerm);
             $where2 = "AND (lo.field_id LIKE '%$sSearch%' OR lo.title LIKE '%$sSearch%')";
         }
-    } elseif ($source == 'D' || $source == 'H') {
+    } elseif ($source === 'D' || $source === 'H') {
         $sellist = "lo.*";
         $from = "layout_options AS lo";
         $where1 = "WHERE lo.form_id LIKE '" . add_escape_custom($layout_id) . "' AND lo.uor > 0";
@@ -271,7 +271,7 @@ if ($what == 'codes') {
             $where2 = "AND (lo.field_id LIKE '%$sSearch%' OR lo.title LIKE '%$sSearch%')";
         }
     }
-} elseif ($what == 'lists') {
+} elseif ($what === 'lists') {
     $sellist = "li.option_id AS code, li.title AS description";
     $from = "list_options AS li";
     $where1 = "WHERE li.list_id LIKE 'lists' AND li.activity = 1";
@@ -279,7 +279,7 @@ if ($what == 'codes') {
         $sSearch = add_escape_custom($searchTerm);
         $where2 = "AND (li.list_id LIKE '%$sSearch%' OR li.title LIKE '%$sSearch%')";
     }
-} elseif ($what == 'groups') {
+} elseif ($what === 'groups') {
     $sellist .= "DISTINCT lp.grp_group_id AS code, lp.grp_title AS description";
     $from = "layout_group_properties AS lp";
     $where1 = "WHERE lp.grp_form_id LIKE '" . add_escape_custom($layout_id) . "' AND lp.grp_group_id != ''";
@@ -297,11 +297,11 @@ $iTotal = 0;
 $iFilteredTotal = 0;
 
 $skipTableCount = false;
-if ($what == 'fields' && $source == 'V') {
+if ($what === 'fields' && $source === 'V') {
     $fe_array = feSearchSort($searchTerm, $fe_column, $fe_reverse);
     $iTotal = count($form_encounter_layout);
     $iFilteredTotal = count($fe_array);
-} elseif ($what != 'codes') {
+} elseif ($what !== 'codes') {
     // we don't want to do counts for codes type anymore
 
     // Get total number of rows with no filtering.
@@ -321,7 +321,7 @@ $out = [
     "aaData"               => []
 ];
 
-if ($what == 'fields' && $source == 'V') {
+if ($what === 'fields' && $source === 'V') {
     foreach ($fe_array as $feitem) {
         $arow = ['DT_RowId' => genFieldIdString($feitem)];
         $arow[] = $feitem['field_id'];
@@ -329,7 +329,7 @@ if ($what == 'fields' && $source == 'V') {
         $arow[] = attr((string) $feitem['title']);
         $out['aaData'][] = $arow;
     }
-} elseif ($what == 'codes') {
+} elseif ($what === 'codes') {
     // for an external table with tons of codes for performance reasons we need to force them to search for something
     $externalTableId = $code_types[$codetype]['external'] ?? 0;
     /**
@@ -395,7 +395,7 @@ if ($what == 'fields' && $source == 'V') {
     $res = QueryUtils::fetchRecords($query, $limitBinds);
     foreach ($res as $row) {
         $arow = ['DT_RowId' => genFieldIdString($row)];
-        if ($what == 'fields') {
+        if ($what === 'fields') {
             $arow[] = $row['field_id'];
             // Escape title to prevent XSS - DataTables renders cells via innerHTML
             $arow[] = attr((string) $row['title']);

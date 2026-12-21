@@ -61,7 +61,7 @@ try {
     exit;
 }
 
-if ($result == true) {
+if ($result) {
     $wenoLog->insertWenoLog("Sync Report", "Success");
     http_response_code(200);
 } else {

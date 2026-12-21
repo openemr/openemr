@@ -447,7 +447,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
             $actionLinks = $this->generateActionLinks($id, $record_id, $pid_assumed);
             $detailLink = $this->generateDetailLink($id, $recognizeResult);
 
-            if ($transaction == 0) {
+            if ($transaction === 0) {
                 $faxRow = "<tr>
                 <td>" . text($formattedDate) . "</td>
                 <td>" . text($faxDetails->CallingNumber) . "</td>
@@ -871,9 +871,9 @@ SQL;
             foreach ($val as $k => $v) {
                 foreach ($v as $s) {
                     if (stripos((string)$src->Name, $s) !== false) {
-                        if ($k == "sex") {
+                        if ($k === "sex") {
                             $src->Text = ucfirst((string)$src->Text);
-                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text == 'M' ? 'Male' : ($src->Text == 'F' ? 'Female' : $src->Text)));
+                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text === 'M' ? 'Male' : ($src->Text === 'F' ? 'Female' : $src->Text)));
                         }
                         $rtn[$k] = $src->Text;
                     }

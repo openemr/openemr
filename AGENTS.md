@@ -685,7 +685,8 @@ site. The `InputBag` getters have none of this: `getInt()` returns `int`,
 rather than a sentinel.
 
 Existing `filter_input()` calls are legacy to be converted, not a pattern to
-copy.
+copy. `ForbiddenFunctionsRule` flags `filter_input()`, `filter_input_array()`
+and `filter_has_var()` as `openemr.forbiddenFilterInput`.
 
 ### Null Safety
 

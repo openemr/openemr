@@ -14,6 +14,7 @@ require_once("language.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 // Ensure this script is not called separately
@@ -41,7 +42,7 @@ if (!empty($_POST['add'])) {
     }
 
     $sql = "SELECT * FROM lang_constants WHERE constant_name=? limit 1" ;
-    $res = SqlQuery($sql, [$_POST['constant_name']]);
+    $res = QueryUtils::querySingleRow($sql, [$_POST['constant_name']]);
     if ($res) {
         echo xlt('Data Alike is already in database, please change constant name') . '<br />';
         $err = 'y';

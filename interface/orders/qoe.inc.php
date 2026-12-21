@@ -116,7 +116,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
             $s .= "<option value=''></option>";
             for ($i = 5; $i <= 21; ++$i) {
                 $s .= "<option value='" .  attr($i) . "'";
-                if ($i == $currweeks) {
+                if ($i === $currweeks) {
                     $s .= " selected";
                 }
 
@@ -129,7 +129,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
             $s .= "<option value=''></option>";
             for ($i = 0; $i <= 6; ++$i) {
                 $s .= "<option value='" . attr($i) . "'";
-                if ($i == $currdays) {
+                if ($i === $currdays) {
                     $s .= " selected";
                 }
 

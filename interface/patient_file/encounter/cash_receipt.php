@@ -160,7 +160,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
             $counter = 0;
             foreach ($js as $j) {
                 if (!empty($j)) {
-                    if ($counter == 0) {
+                    if ($counter === 0) {
                         $billing_html[$iter["code_type"]] .= " (<b>" . text($j) . "</b>)";
                     } else {
                         $billing_html[$iter["code_type"]] .= " (" . text($j) . ")";
@@ -189,7 +189,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
     $val = $billing_html[$key];
         print $val;
     $balance = $total - $copay;
-    if ($balance != 0.00) {
+    if ($balance !== 0.00) {
         print "<tr><td>" . xlt('balance') . "</td><td></td><td>" . xlt('Please pay this amount') . ":</td><td>" . text(oeFormatMoney($balance)) . "</td></tr>\n";
     }
 }

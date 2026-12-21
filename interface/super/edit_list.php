@@ -97,9 +97,9 @@ $list_from = (isset($_REQUEST["list_from"]) ? intval($_REQUEST["list_from"]) : 1
 $list_to = (isset($_REQUEST["list_to"]) ? intval($_REQUEST["list_to"]) : 0);
 
 // If we are saving, then save.
-if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
+if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
     $opt = $_POST['opt'];
-    if ($list_id == 'feesheet') {
+    if ($list_id === 'feesheet') {
         // special case for the feesheet list
         sqlStatement("DELETE FROM fee_sheet_options");
         for ($lino = 1; isset($opt["$lino"]['category']); ++$lino) {
@@ -113,7 +113,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
                     ") VALUES ( ?,?,? )", [$category, $option, $codes]);
             }
         }
-    } elseif ($list_id == 'code_types') {
+    } elseif ($list_id === 'code_types') {
         // special case for code types
         sqlStatement("DELETE FROM code_types");
         for ($lino = 1; isset($opt["$lino"]['ct_key']); ++$lino) {
@@ -164,7 +164,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
                 );
             }
         }
-    } elseif ($list_id == 'issue_types') {
+    } elseif ($list_id === 'issue_types') {
         // special case for issue_types
         sqlStatement("DELETE FROM issue_types");
         for ($lino = 1; isset($opt["$lino"]['category']); ++$lino) {
@@ -193,7 +193,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         //
         // collect the option toggle if using the 'immunizations' list
         $ok_map_cvx_codes = 0;
-        if ($list_id == 'immunizations') {
+        if ($list_id === 'immunizations') {
             $ok_map_cvx_codes = $_POST['ok_map_cvx_codes'] ?? 0;
         }
 
@@ -215,7 +215,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
                 //     or you risk corrupting your current immunizations database entries)
                 //   $ok_map_cvx_codes is equal to 1
                 if (
-                    $list_id == 'immunizations' &&
+                    $list_id === 'immunizations' &&
                     is_int($value) &&
                     $value > 0 &&
                     isset($id) &&
@@ -229,18 +229,18 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
                 }
 
                 // Force List Based Form names to start with LBF.
-                if ($list_id == 'lbfnames' && !str_starts_with($id, 'LBF')) {
+                if ($list_id === 'lbfnames' && !str_starts_with($id, 'LBF')) {
                     $id = "LBF$id";
                     $real_id = "LBF$real_id";
                 }
 
                 // Force Transaction Form names to start with LBT.
-                if ($list_id == 'transactions' && !str_starts_with($id, 'LBT')) {
+                if ($list_id === 'transactions' && !str_starts_with($id, 'LBT')) {
                     $id = "LBT$id";
                     $real_id = "LBT$real_id";
                 }
 
-                if ($list_id == 'apptstat' || $list_id == 'groupstat') {
+                if ($list_id === 'apptstat' || $list_id === 'groupstat') {
                     $notes = trim((string) $iter['apptstat_color']) . '|' . trim((string) $iter['apptstat_timealert']);
                 } else {
                     $notes = trim($iter['notes'] ?? '');
@@ -367,7 +367,7 @@ function getCodeDescriptions($codes): string
             $code = $arrcode[1];
         }
         $selector = $arrcode[2];
-        if ($code_type == 'PROD') {
+        if ($code_type === 'PROD') {
             $row = sqlQuery("SELECT name FROM drugs WHERE drug_id = ?", [$code]);
             $desc = "$code:$selector " . $row['name'];
         } else {
