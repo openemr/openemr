@@ -870,6 +870,36 @@ final class TaskManagerTest extends TestCase
     }
 
     /**
+     * A no-due monthly series closed on April 30 is on the 30th, not month-end: its copy is due May
+     * 30, a month from the close, though the sweep makes it days later.
+     */
+    #[Test]
+    public function aNoDueSeriesClosedOnAMonthsLastDayKeepsThatDaysNumber(): void
+    {
+        $closed = new TaskSummary(
+            self::TASK, 'Call the patient', null, TaskStatus::Completed, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 5, TaskRecurrence::Monthly,
+        );
+        $this->list->method('task')->willReturn($closed);
+        $this->list->method('closing')->willReturn(new TaskClosing(new \DateTimeImmutable('2027-04-30 15:00:00'), 2));
+        $this->tasks->method('update')->willReturn(true);
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(self::callback(static function (array $fields): bool {
+                self::assertSame(['2027-05-30 15:00:00', '30'], [$fields['due_date'], $fields['recurrence_day']]);
+                return true;
+            }))
+            ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+        $manager = new TaskManager($this->tasks, $this->list, new EventDispatcher(), new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2027-05-03 08:00:00');
+            }
+        }, new NullLogger());
+
+        self::assertTrue($manager->repeatClosed(self::TASK));
+    }
+
+    /**
      * Closing a repeating task makes the next copy, keyed to it, then takes the repeat off it at
      * the version the close left.
      */

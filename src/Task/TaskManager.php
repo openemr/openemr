@@ -491,6 +491,12 @@ final readonly class TaskManager implements TaskCommands
         return $recurrence !== null && $recurrence->byMonths() && $day !== null ? (string)$day : null;
     }
 
+    /** A no-due series' day: the day of the month it was closed on, for a series repeating by months. */
+    private static function noDueDay(TaskRecurrence $recurrence, \DateTimeImmutable $closedAt): ?int
+    {
+        return $recurrence->byMonths() ? (int)$closedAt->format('j') : null;
+    }
+
     /** The day of the month of a due date, or null for none. */
     private static function dayOf(?\DateTimeImmutable $due): ?int
     {
@@ -661,7 +667,7 @@ final readonly class TaskManager implements TaskCommands
             $closed->description,
             $closed->patientId,
             $priority,
-            $this->nextDueOf($closed) ?? throw new \DomainException('The next one would be due past the year 9999'),
+            $this->nextDueOf($closed, $closing?->at) ?? throw new \DomainException('The next one would be due past the year 9999'),
             // Someone who has left can't be given the next one, nor can a queue since retired.
             $owner?->userId,
             $queue === null ? null : $this->activeQueue($queue),
@@ -671,8 +677,11 @@ final readonly class TaskManager implements TaskCommands
             recurrence: $closed->recurrence,
             // Worked out from the closed task, so a copy of a task from before the day was kept, or
             // one whose due date was moved, doesn't take the shortened day it lands on. A task with no
-            // due date repeats from now, and its series is on the day it was closed, not the copy's shortened one.
-            recurrenceDay: $closed->recurrence->seriesDay($closed->due ?? $closing->at ?? $this->clock->now(), $closed->recurrenceDay),
+            // due date is on the day it was closed, as that day's number (April 30 is the 30th, not
+            // month-end), not the copy's shortened one.
+            recurrenceDay: $closed->due === null
+                ? self::noDueDay($closed->recurrence, $closing->at ?? $this->clock->now())
+                : $closed->recurrence->seriesDay($closed->due, $closed->recurrenceDay),
         ), $requester];
     }
 
@@ -680,12 +689,18 @@ final readonly class TaskManager implements TaskCommands
      * When a repeating task's next copy is due, or null when it has no repeat or that day is past
      * what a datetime column holds (the year 9999), so the series ends there.
      */
-    private function nextDueOf(TaskSummary $task): ?\DateTimeImmutable
+    private function nextDueOf(TaskSummary $task, ?\DateTimeImmutable $closedAt = null): ?\DateTimeImmutable
     {
         if ($task->recurrence === null) {
             return null;
         }
-        $due = $task->recurrence->nextDue($task->due, $this->clock->now(), $task->recurrence->seriesDay($task->due, $task->recurrenceDay));
+        $now = $this->clock->now();
+        // A task with no due date repeats from when it was closed, on that day of the month, so a copy
+        // made later (by the sweep, or just after midnight) is due as one made at the close would be;
+        // still never already overdue.
+        $due = $task->due === null
+            ? $task->recurrence->nextDue($closedAt ?? $now, $now, self::noDueDay($task->recurrence, $closedAt ?? $now))
+            : $task->recurrence->nextDue($task->due, $now, $task->recurrence->seriesDay($task->due, $task->recurrenceDay));
         return (int)$due->format('Y') > 9999 ? null : $due;
     }
 
