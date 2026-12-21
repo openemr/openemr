@@ -84,10 +84,11 @@ final class PatientSelectInputTest extends TestCase
         $this->assertSame(self::CRITERIA, $input->paginationParams());
     }
 
-    public function testServiceCodeComesOnlyFromTheBody(): void
+    public function testServiceCodeFollowsTheRequestMethod(): void
     {
+        // Pagination links carry the code from a posted search in the query string.
         $get = PatientSelectInput::fromRequest(new Request(query: ['search_service_code' => '99213']));
-        $this->assertSame('', $get->searchServiceCode);
+        $this->assertSame('99213', $get->searchServiceCode);
 
         $post = PatientSelectInput::fromRequest(
             Request::create('/patient_select.php', 'POST', ['search_service_code' => ' 99213 '])
@@ -118,9 +119,8 @@ final class PatientSelectInputTest extends TestCase
 
     public function testArrayPopupFieldIsABadRequest(): void
     {
-        $input = PatientSelectInput::fromRequest(new Request(query: ['popup' => '1', 'fname' => ['x']]));
-
+        // fromRequest runs before the page writes output, so it must reject the list itself.
         $this->expectException(BadRequestHttpException::class);
-        $input->field('fname');
+        PatientSelectInput::fromRequest(new Request(query: ['popup' => '1', 'fname' => ['x']]));
     }
 }

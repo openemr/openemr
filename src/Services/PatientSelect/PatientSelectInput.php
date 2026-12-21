@@ -48,7 +48,7 @@ final readonly class PatientSelectInput
     }
 
     /**
-     * @throws BadRequestHttpException when an integer field is not an integer or a field is not a string
+     * @throws BadRequestHttpException when an integer field is not an integer or any value is a list
      */
     public static function fromRequest(Request $request): self
     {
@@ -63,13 +63,19 @@ final readonly class PatientSelectInput
     private static function parse(Request $request): self
     {
         $input = $request->getRealMethod() === 'POST' ? $request->request : $request->query;
+        // Reject list values here, before the page writes output, so the 400 still reaches the client.
+        foreach ($input->all() as $name => $value) {
+            if (is_array($value)) {
+                throw new BadRequestException(sprintf('Parameter "%s" must be a string.', $name));
+            }
+        }
         return new self(
             input: $input,
             fstart: $input->getInt('fstart'),
             popup: $input->getBoolean('popup'),
             message: $request->query->getString('message'),
             fromPage: $input->getString('from_page'),
-            searchServiceCode: trim($request->request->getString('search_service_code')),
+            searchServiceCode: trim($input->getString('search_service_code')),
             reportId: $input->getInt('report_id'),
             itemizedTestId: $input->getInt('itemized_test_id'),
             numeratorLabel: $input->getString('numerator_label'),
@@ -81,19 +87,10 @@ final readonly class PatientSelectInput
         );
     }
 
-    /**
-     * The trimmed value of a demographics layout field used as popup search criteria.
-     *
-     * @throws BadRequestHttpException when the field is not a string
-     */
+    /** The trimmed value of a demographics layout field used as popup search criteria. */
     public function field(string $fieldId): string
     {
-        try {
-            $value = $this->input->getString($fieldId);
-        } catch (BadRequestException $e) {
-            throw new BadRequestHttpException($e->getMessage(), $e);
-        }
-        return trim($value);
+        return trim($this->input->getString($fieldId));
     }
 
     /**
