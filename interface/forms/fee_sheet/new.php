@@ -525,13 +525,12 @@ if ($saveJustification || $saveFeeSheet) {
         $type = $line['code_type'];
         $config = is_array($code_types ?? null) ? ($code_types[$type] ?? null) : null;
         $hasFee = is_array($config) && ($config['fee'] ?? false);
-        if (($line['billed'] ?? false) || ($line['del'] ?? false) || ($type !== 'COPAY' && !$hasFee)) {
+        // A stored copay without an editable price belongs to the payment workflow.
+        if ($type === 'COPAY' && ($line['id'] ?? false) && (!fees_are_used() || !$fs->pricesAuthorized())) {
+            unset($billToSave[$index]);
             continue;
         }
-
-        // With fees disabled the form has no control for changing an existing copay.
-        if ($type === 'COPAY' && ($line['id'] ?? false) && !array_key_exists('price', $line) && !fees_are_used()) {
-            unset($billToSave[$index]);
+        if (($line['billed'] ?? false) || (($line['del'] ?? false) && $type !== 'COPAY') || ($type !== 'COPAY' && !$hasFee)) {
             continue;
         }
 
@@ -959,6 +958,8 @@ function warehouse_changed(sel) {
 }
 
 // Invoked when a line item price level is changed.
+const feeSheetResponseUnavailable = <?php echo xlj('Unable to confirm the save. Reload the fee sheet before continuing.'); ?>;
+
 function pricelevel_changed(sel) {
  var f = document.forms[0];
  var prname = sel.name.replace('pricelevel', 'price');

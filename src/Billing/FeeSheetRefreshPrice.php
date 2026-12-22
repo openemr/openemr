@@ -30,12 +30,12 @@ final class FeeSheetRefreshPrice
     {
         $rawUnits = $line['units'] ?? 1;
         $units = is_scalar($rawUnits) ? ((int) $rawUnits ?: 1) : 1;
-        if (!isset($line['price']) && ($type['diag'] ?? false) && !($type['fee'] ?? false)) {
+        if (!isset($line['price']) && !($type['fee'] ?? false)) {
             return [$units, 0.0];
         }
 
         $price = ($line['price'] ?? null) === 'X'
-            ? $lookup($line['pricelevel'], $line['code_type'], $line['code'])
+            ? $lookup($line['pricelevel'] ?? '', $line['code_type'], $line['code'])
             : ($line['price'] ?? null);
 
         return [$units, is_numeric($price) ? (float) $price * $units : null];

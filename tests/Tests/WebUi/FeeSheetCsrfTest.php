@@ -157,7 +157,7 @@ final class FeeSheetCsrfTest extends TestCase
     /**
      * Posts one new CPT4 line to the fee sheet, with the given action fields.
      *
-     * @param array<string, string> $fields
+     * @param array<string, mixed> $fields
      */
     private function postFeeSheet(array $fields): ResponseInterface
     {
@@ -222,6 +222,33 @@ final class FeeSheetCsrfTest extends TestCase
         $body = (string) $response->getBody();
         $this->assertSame(200, $response->getStatusCode(), 'fee sheet save: ' . $body);
         $this->assertSame(1, $this->billingLines(), 'billing line saved');
+    }
+
+    #[Test]
+    public function invalidPricePreventsSavingAnyLine(): void
+    {
+        $line = ['code_type' => 'CPT4', 'code' => self::CODE, 'units' => '1'];
+        $response = $this->postFeeSheet([
+            'bn_save_stay' => '1', 'csrf_token_form' => $this->token,
+            'bill' => [$line + ['price' => '12'], $line + ['price' => 'abc']],
+        ]);
+        self::assertSame(200, $response->getStatusCode());
+        $page = new Crawler((string) $response->getBody());
+        self::assertSame('Enter a numeric price.', $page->filterXPath('//input[@name="form_alertmsg"]')->attr('value'));
+        self::assertSame(0, $this->billingLines());
+    }
+
+    #[Test]
+    public function deletedUnsavedServiceIgnoresAnInvalidPrice(): void
+    {
+        $response = $this->postFeeSheet([
+            'bn_save_stay' => '1', 'csrf_token_form' => $this->token,
+            'bill' => [['code_type' => 'CPT4', 'code' => self::CODE, 'price' => 'abc', 'del' => '1']],
+        ]);
+        self::assertSame(200, $response->getStatusCode());
+        $page = new Crawler((string) $response->getBody());
+        self::assertSame('', $page->filterXPath('//input[@name="form_alertmsg"]')->attr('value'));
+        self::assertSame(0, $this->billingLines());
     }
 
     #[Test]

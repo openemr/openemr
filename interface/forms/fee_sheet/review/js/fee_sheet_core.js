@@ -149,9 +149,7 @@ function justify_start(evt) {
         const message = response.querySelector('input[name="form_alertmsg"]');
         if (!message || message.value) {
             $("#wait").remove();
-            if (message && message.value) {
-                window.alert(message.value);
-            }
+            window.alert(message ? message.value : feeSheetResponseUnavailable);
             return;
         }
         // now init justify
