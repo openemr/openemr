@@ -327,6 +327,32 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertSame('500 mg daily', $rows[1]['dose']);
     }
 
+    public function testMergeKeepsTheIssueWhenThePrescriptionIsMidnightTheSameDay(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [
+                [
+                    'title' => 'Metformin',
+                    'drug_dosage_instructions' => '500 mg daily',
+                    'begdate' => '2024-01-01',
+                    'comments' => 'from the chart',
+                ],
+            ],
+            [
+                [
+                    'drug' => 'Metformin',
+                    'drug_dosage_instructions' => '500 mg daily',
+                    'start_date' => '2024-01-01 00:00:00',
+                    'note' => 'from the prescription',
+                ],
+            ]
+        );
+        $this->assertCount(1, $rows);
+        $this->assertSame('issue', $rows[0]['source']);
+        $this->assertSame('from the chart', $rows[0]['comments']);
+        $this->assertSame('2024-01-01', $rows[0]['start']);
+    }
+
     /**
      * A prescription dose can be only the strength or only the instructions.
      */
