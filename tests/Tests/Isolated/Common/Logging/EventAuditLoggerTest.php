@@ -1573,6 +1573,40 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
     }
 
+    public function testASchemaQualifiedUsersDeleteIsNotAPatientDelete(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->never())->method('record');
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'DELETE FROM openemr.users USING openemr.users JOIN patient_data ON patient_data.providerID = openemr.users.id WHERE patient_data.pid = 9',
+            true,
+        );
+    }
+
+    public function testAUsersDeleteBesideAScratchTableIsNotAPatientDelete(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->never())->method('record');
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'DELETE FROM u, t USING users u JOIN temp_table t ON t.uid = u.id JOIN patient_data p ON p.providerID = u.id WHERE p.pid = 9',
+            true,
+        );
+    }
+
     public function testANewlineBeforeSetStillRecordsThePatient(): void
     {
         $captured = [];

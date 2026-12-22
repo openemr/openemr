@@ -836,11 +836,11 @@ class EventAuditLogger implements AuditLoggerInterface
                 $other = $table;
             }
         }
-        if ($other !== '') {
-            return $other;
+        if ($security !== '') {
+            return $security;
         }
 
-        return $security;
+        return $other;
     }
 
     /**
@@ -848,7 +848,7 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     private static function deleteTargetKeys(string $sql): array
     {
-        if (Preg::matchAll('/`?([A-Za-z_][A-Za-z0-9_]*)`?/', $sql, $names) < 1) {
+        if (Preg::matchAll('/`?([A-Za-z_][A-Za-z0-9_]*)`?(?!\s*\.)/', $sql, $names) < 1) {
             return [];
         }
         $keys = [];
