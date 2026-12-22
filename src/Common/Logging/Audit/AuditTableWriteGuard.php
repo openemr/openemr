@@ -234,15 +234,65 @@ final class AuditTableWriteGuard
      * MariaDB CREATE OR REPLACE TRIGGER replaces the installed trigger.
      * Replacing an audit trigger removes the guard on that table.
      */
+    /**
+     * Index of the TRIGGER keyword outside a quote or a backtick name.
+     * A definer account may contain the letters of that word.
+     */
+    private static function triggerKeywordAt(string $statement): ?int
+    {
+        $length = strlen($statement);
+        $i = 0;
+        while ($i < $length) {
+            $ch = $statement[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $i++;
+                while ($i < $length) {
+                    if ($statement[$i] === '\\' && ($i + 1) < $length) {
+                        $i += 2;
+                        continue;
+                    }
+                    $done = $statement[$i] === $quote;
+                    $i++;
+                    if ($done) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($ch === '`') {
+                $end = strpos($statement, '`', $i + 1);
+                $i = $end === false ? $length : $end + 1;
+                continue;
+            }
+            $word = substr($statement, $i, 7);
+            $before = $i === 0 ? ' ' : $statement[$i - 1];
+            $after = ($i + 7) < $length ? $statement[$i + 7] : ' ';
+            if (
+                strcasecmp($word, 'trigger') === 0
+                && !ctype_alnum($before)
+                && $before !== '_'
+                && !ctype_alnum($after)
+                && $after !== '_'
+            ) {
+                return $i;
+            }
+            $i++;
+        }
+
+        return null;
+    }
+
     private static function replacesAuditTrigger(string $statement): bool
     {
         if (Preg::match('/^create\s+or\s+replace\b/i', $statement) !== 1) {
             return false;
         }
-        if (Preg::matchWithOffsets('/\btrigger\b/i', $statement, $found) !== 1) {
+        $at = self::triggerKeywordAt($statement);
+        if ($at === null) {
             return false;
         }
-        $after = substr($statement, $found[0][1] + strlen($found[0][0]));
+        $after = substr($statement, $at + strlen('trigger'));
         if (Preg::match(
             '/^\s*(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
             $after,
