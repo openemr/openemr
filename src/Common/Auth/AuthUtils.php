@@ -482,8 +482,8 @@ class AuthUtils
             if ($this->authHashAuth->passwordNeedsRehash($userSecure['password'])) {
                 // Hash needs updating, so create a new hash, and replace the old one
                 $newHash = $this->rehashPassword($username, $password);
-                // Store the rehash only over the hash just verified, so a password
-                // changed since then (a required change, say) isn't put back.
+                // Store the rehash only over the hash just verified, so the update
+                // can't put back a password that changed since (a required change, say).
                 QueryUtils::sqlStatementThrowException('UPDATE `users_secure` SET `password` = ? WHERE `id` = ? AND `password` = ?', [$newHash, $userSecure['id'], $userSecure['password']], noLog: true);
                 if (QueryUtils::affectedRows() !== 1) {
                     // The password changed after it was verified, so this sign-in used a superseded one.
@@ -842,7 +842,7 @@ class AuthUtils
             // The user's own new password meets a change an administrator
             // required. An administrator's reset writes the requirement set
             // with requireNewPasswordAfterReset() in this same statement, so
-            // the password and the requirement are never seen apart.
+            // no reader ever sees the password without its requirement.
             if ($changingOwnPassword) {
                 $updateSQL .= ', `force_new_password` = 0';
             } elseif ($this->requiredAfterReset !== null) {
@@ -1043,11 +1043,6 @@ class AuthUtils
     }
 
     /**
-     * Check if the current or a specified user logs in with LDAP.
-     *
-     * This function is static since requires no class specific defines
-     */
-    /**
      * Whether an OAuth sign-in that confirmPassword() just confirmed must be refused
      * until the user picks a new password. It refuses when a change is required, and
      * when the password changed after it was verified, so the requirement read always
@@ -1077,6 +1072,11 @@ class AuthUtils
             || ForcedPasswordChange::isSet($row['force_new_password'] ?? null);
     }
 
+    /**
+     * Check if the current or a specified user logs in with LDAP.
+     *
+     * This function is static since requires no class specific defines
+     */
     public static function useActiveDirectory($user = ''): bool
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

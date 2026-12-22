@@ -2401,7 +2401,7 @@ class AuthorizationController implements LoggerAwareInterface
     /**
      * @throws OAuthServerException access_denied when the signed-in user must change their password first
      */
-    private function getLoggedInCoreUserUuid(HttpRestRequest $request, AuthorizationRequest $authRequest)
+    private function getLoggedInCoreUserUuid(HttpRestRequest $request, AuthorizationRequest $authRequest): ?string
     {
         // Get the OAuth session ID before we do anything
         $oauthSessionId = $request->cookies->get(SessionUtil::OAUTH_SESSION_ID, '');
@@ -2457,7 +2457,8 @@ class AuthorizationController implements LoggerAwareInterface
             throw $this->launchRefusedForPasswordChange($authRequest);
         }
         $this->restoreOAuthSession($request, $oauthSessionId);
-        return $user['uuid'];
+        $uuid = $user['uuid'] ?? null;
+        return is_string($uuid) ? $uuid : null;
     }
 
     private function launchRefusedForPasswordChange(AuthorizationRequest $authRequest): OAuthServerException

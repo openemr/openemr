@@ -53,7 +53,10 @@ final class ForcedPasswordChangeOAuthTest extends TestCase
             if (getenv('CI') !== false) {
                 self::fail($message . ' — hard failure in CI');
             }
+            // @codeCoverageIgnoreStart
+            // Defensive — a webserver without a Server header is not exercised in normal CI.
             $this->markTestSkipped($message);
+            // @codeCoverageIgnoreEnd
         }
 
         $sql = <<<'SQL'
@@ -68,7 +71,10 @@ final class ForcedPasswordChangeOAuthTest extends TestCase
         $id = is_array($row) ? ($row['id'] ?? null) : null;
         $flag = is_array($row) ? ($row['force_new_password'] ?? null) : null;
         if ((!is_int($id) && !is_string($id)) || (!is_int($flag) && !is_string($flag))) {
+            // @codeCoverageIgnoreStart
+            // Defensive — CI always installs the admin user.
             $this->markTestSkipped('admin user not present in this test environment');
+            // @codeCoverageIgnoreEnd
         }
         $this->adminUserId = $id;
         $this->originalForceNewPassword = $flag;
