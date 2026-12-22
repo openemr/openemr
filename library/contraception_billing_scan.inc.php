@@ -53,13 +53,15 @@ function _contraception_billing_check($code_type, $code, $provider): void
  */
 function contraception_billing_scan($patient_id, $encounter_id, $provider_id = 0): bool
 {
-    Deprecation::emit('contraception_billing_scan() is deprecated; use OpenEMR\Billing\ContraceptionBillingScan::fromDatabase()->forEncounter().');
     global $contraception_billing_code, $contraception_billing_cyp, $contraception_billing_prov;
 
-    // Clear the last visit's result first, as before, so a failed scan leaves nothing stale.
+    // Clear the last visit's result first, as before, so nothing stale is left
+    // if the deprecation notice or the scan throws.
     $contraception_billing_code = '';
     $contraception_billing_cyp  = -1;
     $contraception_billing_prov = 0;
+
+    Deprecation::emit('contraception_billing_scan() is deprecated; use OpenEMR\Billing\ContraceptionBillingScan::fromDatabase()->forEncounter().');
 
     $result = ContraceptionBillingScan::fromDatabase()->forEncounter(
         is_numeric($patient_id) ? (int) $patient_id : 0,
