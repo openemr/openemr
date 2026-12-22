@@ -1528,10 +1528,16 @@ class Events extends Base
  */
 class Callback extends Base
 {
+    /** None, Reminder done, and the statuses MedEx itself sets. */
+    private const REPLACEABLE_APPT_STATUSES = ['-', '*', 'SMS', 'AVM', 'EMAIL', 'CALL'];
+
     public function receive($data = '')
     {
         if ($data == '') {
             $data = $_POST;
+        }
+        if (!is_array($data)) {
+            return ['success' => 'completed'];
         }
         if (empty($data['campaign_uid'])) {
           //  throw new InvalidDataException("There must be a Campaign to update...");
@@ -1555,10 +1561,10 @@ class Callback extends Base
             sqlQuery($sqlINSERT, [$data['pc_eid'],$data['patient_id'], $data['campaign_uid'], $data['M_type'],$data['msg_reply'],$data['msg_extra'],$data['msg_uid']]);
 
             if ($data['msg_reply'] == "CONFIRMED") {
-                $sqlUPDATE = "UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid=?";
-                sqlStatement($sqlUPDATE, [$data['msg_type'],$data['pc_eid']]);
+                $statusChanged = $this->replyMaySetStatus($data['pc_eid'], $data['msg_type']);
                 $query = "SELECT * FROM patient_tracker WHERE eid=?";
-                $tracker = sqlFetchArray(sqlStatement($query, [$data['pc_eid']]));
+                // no Flow Board entry when the office's status was kept
+                $tracker = $statusChanged ? QueryUtils::querySingleRow($query, [$data['pc_eid']]) : false;
                 if (!empty($tracker['id'])) {
                     sqlStatement(
                         "UPDATE `patient_tracker` SET  `lastseq` = ? WHERE eid=?",
@@ -1573,8 +1579,7 @@ class Callback extends Base
                     );
                 }
             } elseif ($data['msg_reply'] == "CALL") {
-                $sqlUPDATE = "UPDATE openemr_postcalendar_events SET pc_apptstatus = 'CALL' WHERE pc_eid=?";
-                sqlQuery($sqlUPDATE, [$data['pc_eid']]);
+                $this->replyMaySetStatus($data['pc_eid'], 'CALL');
                 // this requires attention.  Send up the FLAG!
                 // $this->MedEx->logging->new_message($data);
             } elseif (($data['msg_type'] == "AVM") && ($data['msg_reply'] == "STOP")) {
@@ -1598,6 +1603,36 @@ class Callback extends Base
             $response['success']    = "completed";
         }
         return $response;
+    }
+
+    /**
+     * Sets the appointment status from a patient's reply, unless the office has already
+     * moved the appointment on. Replies can arrive late, in a batch, after the patient has
+     * arrived or canceled; only None, Reminder done and MedEx's own statuses are replaced.
+     *
+     * @return bool whether the status changed
+     */
+    private function replyMaySetStatus(mixed $eid, mixed $status): bool
+    {
+        if (!is_numeric($eid) || !is_string($status) || $status === '') {
+            return false;
+        }
+        // the row stays locked from the read to the update, so staff can't change it in between
+        return QueryUtils::inTransaction(function () use ($eid, $status): bool {
+            $current = QueryUtils::fetchSingleValue(
+                'SELECT pc_apptstatus FROM openemr_postcalendar_events WHERE pc_eid = ? FOR UPDATE',
+                'pc_apptstatus',
+                [$eid]
+            );
+            if (!is_string($current) || $current === $status || !in_array($current, self::REPLACEABLE_APPT_STATUSES, true)) {
+                return false;
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid = ?',
+                [$status, $eid]
+            );
+            return true;
+        });
     }
 }
 
