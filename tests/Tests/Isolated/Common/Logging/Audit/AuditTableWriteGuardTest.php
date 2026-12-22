@@ -126,6 +126,7 @@ class AuditTableWriteGuardTest extends TestCase
             self::assertTrue(AuditTableWriteGuard::rejects('DROP TRIGGER `' . $name . '`'));
             self::assertTrue(AuditTableWriteGuard::rejects('DROP TRIGGER `openemr`.`' . $name . '`'));
             self::assertTrue(AuditTableWriteGuard::rejects('DROP TRIGGER`' . $name . '`'));
+            self::assertTrue(AuditTableWriteGuard::rejects('DROP TRIGGER IF EXISTS`' . $name . '`'));
         }
         self::assertFalse(AuditTableWriteGuard::rejects('DROP TRIGGER IF EXISTS some_other_trigger'));
     }
