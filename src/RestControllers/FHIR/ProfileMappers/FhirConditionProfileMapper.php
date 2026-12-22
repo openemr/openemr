@@ -35,7 +35,7 @@ class FhirConditionProfileMapper
         return $unProfiledResource;
     }
 
-    private function getUsCore3ProfiledResource(FHIRCondition $unProfiledResource)
+    private function getUsCore3ProfiledResource(FHIRCondition $unProfiledResource): FHIRCondition
     {
         if ($unProfiledResource->getEncounter()) {
             $unProfiledResource->getMeta()->addProfile(new FHIRCanonical("http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition-problems-health-concerns|3.0.0"));
