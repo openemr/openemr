@@ -13,7 +13,11 @@ Printable medication list for one patient.
 <title>{{ "Medications"|xlt }}</title>
 </head>
 <body class="body_top">
+{% if patientName %}
 <p><b>{{ "Medications for %s"|xl|format(patientName)|text }}</b></p>
+{% else %}
+<p><b>{{ "Medications"|xlt }}</b></p>
+{% endif %}
 {% if prescriptionsHidden %}
 <p>{{ "(prescriptions not shown)"|xlt }}</p>
 {% endif %}
