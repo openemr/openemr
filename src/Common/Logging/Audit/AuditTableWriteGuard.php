@@ -485,7 +485,14 @@ final class AuditTableWriteGuard
                 continue;
             }
             if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
-                $found = self::commentEnd($sql, $i + 2);
+                $mark = $sql[$i + 2] ?? '';
+                // An ordinary comment does not parse quotes. An executable one does.
+                if ($mark === '!' || $mark === 'M' || $mark === 'm') {
+                    $found = self::commentEnd($sql, $i + 2);
+                } else {
+                    $pos = strpos($sql, '*/', $i + 2);
+                    $found = $pos === false ? null : $pos;
+                }
                 $end = $found ?? false;
                 $commentEnd = $found ?? $length;
                 $innerStart = $i + 2;
