@@ -95,12 +95,18 @@ final class CamosLibraryService
         if ($categoryId === null) {
             return;
         }
-        $subcategoryIds = QueryUtils::fetchTableColumn('SELECT id FROM ' . QueryUtils::escapeTableName('form_CAMOS_subcategory') . ' WHERE category_id = ?', 'id', [$categoryId]);
-        foreach ($subcategoryIds as $subcategoryId) {
-            QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' WHERE subcategory_id = ?', [$subcategoryId]);
-        }
-        QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_subcategory') . ' WHERE category_id = ?', [$categoryId]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_category') . ' WHERE id = ?', [$categoryId]);
+        // One transaction, and the items go by subquery, so a failure leaves
+        // nothing half-deleted and no subcategory is missed between a read and
+        // the deletes.
+        QueryUtils::inTransaction(static function () use ($categoryId): void {
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_item')
+                . ' WHERE subcategory_id IN (SELECT id FROM ' . QueryUtils::escapeTableName('form_CAMOS_subcategory') . ' WHERE category_id = ?)',
+                [$categoryId],
+            );
+            QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_subcategory') . ' WHERE category_id = ?', [$categoryId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_category') . ' WHERE id = ?', [$categoryId]);
+        });
     }
 
     /**
@@ -112,8 +118,10 @@ final class CamosLibraryService
         if ($subcategoryId === null) {
             return;
         }
-        QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' WHERE subcategory_id = ?', [$subcategoryId]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_subcategory') . ' WHERE id = ?', [$subcategoryId]);
+        QueryUtils::inTransaction(static function () use ($subcategoryId): void {
+            QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' WHERE subcategory_id = ?', [$subcategoryId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_subcategory') . ' WHERE id = ?', [$subcategoryId]);
+        });
     }
 
     /**
