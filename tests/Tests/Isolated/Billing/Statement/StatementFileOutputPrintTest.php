@@ -115,6 +115,28 @@ final class StatementFileOutputPrintTest extends TestCase
         }
     }
 
+    public function testAWindowedTextPageKeepsLedgerWhenTheNamedSizeIsUnknownToCezpdf(): void
+    {
+        $had = array_key_exists('pdf_size', $GLOBALS);
+        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        try {
+            OEGlobalsBag::getInstance()->set('pdf_size', 'LEDGER');
+            $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true) . "\014";
+            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
+            $this->assertIsString($pdf);
+            $this->assertStringContainsString('1224.000 792.000', $pdf);
+            $this->assertStringNotContainsString('595.280 841.890', $pdf);
+        } finally {
+            $bag = OEGlobalsBag::getInstance();
+            if (!$had) {
+                $bag->remove('pdf_size');
+                unset($GLOBALS['pdf_size']);
+            } else {
+                $bag->set('pdf_size', $previous);
+            }
+        }
+    }
+
     public function testPrintStripsThePageMarkAndLeavesTheBatchIntact(): void
     {
         $batch = $this->dir . '/batch.txt';

@@ -1464,6 +1464,24 @@ body { margin: 0; padding: 0; }
     /**
      * Courier columns on one sheet. Twelve-point Courier is ten characters an inch.
      */
+    /**
+     * The media box Cezpdf should draw, in points.
+     *
+     * Cezpdf paints A4 when it does not know the paper name. The line
+     * budget already used this measured size, so the page has to match it.
+     *
+     * @return array{0: float, 1: float, 2: float, 3: float}|null
+     */
+    public static function textPaperBox(): ?array
+    {
+        $size = self::pageSizeInches();
+        if ($size === null) {
+            return null;
+        }
+
+        return [0.0, 0.0, $size[0] * 72.0, $size[1] * 72.0];
+    }
+
     public static function textPageColumns(): int
     {
         $size = self::pageSizeInches();
