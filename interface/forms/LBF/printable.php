@@ -116,7 +116,7 @@ if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
 // Html2pdf fails to generate checked checkboxes properly, so write plain HTML
 // if we are doing a visit-specific form to be completed.
 // TODO - now use mPDF, so should test if still need this fix
-$PDF_OUTPUT = ($formid && $isblankform) ? false : true;
+$PDF_OUTPUT = !($formid && $isblankform);
 // $PDF_OUTPUT = false; // debugging
 
 if ($PDF_OUTPUT) {
