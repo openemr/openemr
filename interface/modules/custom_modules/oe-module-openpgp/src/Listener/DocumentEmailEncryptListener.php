@@ -26,21 +26,21 @@ use OpenEMR\Modules\OpenPgp\Transfer\TransferFile;
 use OpenEMR\Modules\OpenPgp\Transfer\TransferPackageBuilder;
 use Psr\Log\LoggerInterface;
 
-final class DocumentEmailEncryptListener
+final readonly class DocumentEmailEncryptListener
 {
     /**
      * @param \Closure(): int $currentUserId
      * @param \Closure(int|string): int $patientIdForDocument
      */
     public function __construct(
-        private readonly OpenPgpModuleSettings $settings,
-        private readonly VerifiedRecipientResolverInterface $recipients,
-        private readonly SiteSigningKeyProviderInterface $siteKeys,
-        private readonly TransferPackageBuilder $builder,
-        private readonly TransferAuditRepositoryInterface $audit,
-        private readonly LoggerInterface $logger,
-        private readonly \Closure $currentUserId,
-        private readonly \Closure $patientIdForDocument,
+        private OpenPgpModuleSettings $settings,
+        private VerifiedRecipientResolverInterface $recipients,
+        private SiteSigningKeyProviderInterface $siteKeys,
+        private TransferPackageBuilder $builder,
+        private TransferAuditRepositoryInterface $audit,
+        private LoggerInterface $logger,
+        private \Closure $currentUserId,
+        private \Closure $patientIdForDocument,
     ) {
     }
 
@@ -134,7 +134,7 @@ final class DocumentEmailEncryptListener
                 $built->manifestJson,
                 $userId,
             ));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             if (!($e instanceof \ErrorException)) {
                 $this->logger->error('OpenPGP transfer audit write failed', ['exception' => $e]);
                 return;

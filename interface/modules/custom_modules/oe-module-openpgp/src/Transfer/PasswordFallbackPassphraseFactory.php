@@ -21,11 +21,11 @@ use OpenEMR\Modules\OpenPgp\Passphrase\PassphraseGenerator;
 use OpenEMR\Modules\OpenPgp\Passphrase\PassphraseLanguageCatalog;
 use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
 
-final class PasswordFallbackPassphraseFactory
+final readonly class PasswordFallbackPassphraseFactory
 {
     public function __construct(
-        private readonly OpenPgpModuleSettings $settings,
-        private readonly PassphraseLanguageCatalog $catalog,
+        private OpenPgpModuleSettings $settings,
+        private PassphraseLanguageCatalog $catalog,
     ) {
     }
 

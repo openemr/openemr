@@ -29,7 +29,7 @@ if (!$settings->isTransferEnabled()) {
 try {
     $response = TransferController::fromGlobals()->handle(CurrentRequest::get());
     $response->send();
-} catch (OpenPgpCryptoException $e) {
+} catch (OpenPgpCryptoException) {
     http_response_code(503);
     echo 'OpenPGP transfer unavailable.';
 }

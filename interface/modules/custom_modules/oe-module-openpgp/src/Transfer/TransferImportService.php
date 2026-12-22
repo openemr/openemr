@@ -20,12 +20,12 @@ use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Key\KeyRegistryInterface;
 use OpenEMR\Modules\OpenPgp\Key\SigningKeyMaterial;
 
-final class TransferImportService
+final readonly class TransferImportService
 {
     public function __construct(
-        private readonly TransferPackageReader $reader,
-        private readonly TransferAuditRepositoryInterface $audit,
-        private readonly KeyRegistryInterface $trustedSigners,
+        private TransferPackageReader $reader,
+        private TransferAuditRepositoryInterface $audit,
+        private KeyRegistryInterface $trustedSigners,
     ) {
     }
 

@@ -147,13 +147,11 @@ final class PatientDocumentBeforeEmailEventTest extends TestCase
             ->method('error')
             ->with(
                 PatientDocumentBeforeEmailEvent::EVENT_NAME . ' listener failed',
-                $this->callback(static function (array $context): bool {
-                    return ($context['event'] ?? null) === PatientDocumentBeforeEmailEvent::EVENT_NAME
-                        && isset($context['listener'])
-                        && is_string($context['listener'])
-                        && str_contains($context['listener'], '{closure}')
-                        && ($context['exception'] ?? null) instanceof \RuntimeException;
-                }),
+                $this->callback(static fn(array $context): bool => ($context['event'] ?? null) === PatientDocumentBeforeEmailEvent::EVENT_NAME
+                    && isset($context['listener'])
+                    && is_string($context['listener'])
+                    && str_contains($context['listener'], '{closure}')
+                    && ($context['exception'] ?? null) instanceof \RuntimeException),
             );
 
         $event = (new PatientDocumentBeforeEmailEventNotifier($dispatcher, $logger))->notify(

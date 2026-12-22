@@ -18,7 +18,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\OpenPgp\Passphrase\PassphraseLanguageCatalog;
 use OpenEMR\Services\Globals\GlobalSetting;
 
-final class OpenPgpModuleSettings
+final readonly class OpenPgpModuleSettings
 {
     public const SECTION = 'OpenPGP';
 
@@ -46,7 +46,7 @@ final class OpenPgpModuleSettings
     public const WEBAUTHN_RP_ID = 'openpgp_webauthn_rp_id';
 
     public function __construct(
-        private readonly OEGlobalsBag $globals,
+        private OEGlobalsBag $globals,
     ) {
     }
 

@@ -20,10 +20,10 @@ namespace OpenEMR\Modules\OpenPgp\Crypto;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use Throwable;
 
-final class GpgBinarySigner implements SignerInterface
+final readonly class GpgBinarySigner implements SignerInterface
 {
     public function __construct(
-        private readonly string $gpgBinary,
+        private string $gpgBinary,
     ) {
     }
 

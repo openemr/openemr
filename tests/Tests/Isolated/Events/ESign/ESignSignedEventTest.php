@@ -47,15 +47,13 @@ final class ESignSignedEventTest extends TestCase
         $dispatcher->expects($this->once())
             ->method('dispatch')
             ->with(
-                $this->callback(static function (ESignSignedEvent $event): bool {
-                    return $event->getSignatureId() === 3
-                        && $event->getTableId() === 9
-                        && $event->getTableName() === 'form_vitals'
-                        && $event->getUserId() === 2
-                        && $event->isLocked() === false
-                        && $event->getAmendment() === null
-                        && $event->getData() === ['x' => 'y'];
-                }),
+                $this->callback(static fn(ESignSignedEvent $event): bool => $event->getSignatureId() === 3
+                    && $event->getTableId() === 9
+                    && $event->getTableName() === 'form_vitals'
+                    && $event->getUserId() === 2
+                    && $event->isLocked() === false
+                    && $event->getAmendment() === null
+                    && $event->getData() === ['x' => 'y']),
                 ESignSignedEvent::EVENT_NAME,
             )
             ->willReturnArgument(0);
@@ -103,14 +101,12 @@ final class ESignSignedEventTest extends TestCase
             ->method('error')
             ->with(
                 ESignSignedEvent::EVENT_NAME . ' listener failed',
-                $this->callback(static function (array $context): bool {
-                    return ($context['signature_id'] ?? null) === 8
-                        && ($context['event'] ?? null) === ESignSignedEvent::EVENT_NAME
-                        && isset($context['listener'])
-                        && is_string($context['listener'])
-                        && str_contains($context['listener'], '{closure}')
-                        && ($context['exception'] ?? null) instanceof \RuntimeException;
-                }),
+                $this->callback(static fn(array $context): bool => ($context['signature_id'] ?? null) === 8
+                    && ($context['event'] ?? null) === ESignSignedEvent::EVENT_NAME
+                    && isset($context['listener'])
+                    && is_string($context['listener'])
+                    && str_contains($context['listener'], '{closure}')
+                    && ($context['exception'] ?? null) instanceof \RuntimeException),
             );
 
         (new ESignSignedEventNotifier($dispatcher, $logger))->notify(

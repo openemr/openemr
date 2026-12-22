@@ -17,10 +17,10 @@ namespace OpenEMR\Modules\OpenPgp\Crypto;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use Symfony\Component\Filesystem\Filesystem;
 
-final class GpgHome
+final readonly class GpgHome
 {
     private function __construct(
-        public readonly string $path,
+        public string $path,
     ) {
     }
 

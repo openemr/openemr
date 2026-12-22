@@ -23,22 +23,22 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
     use OpenEMR\Events\PatientDocuments\DocumentIntegrityCheckEvent;
     use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEvent;
     use OpenEMR\Modules\OpenPgp\Crypto\SignerInterface;
+    use OpenEMR\Modules\OpenPgp\Crypto\VerifierInterface;
     use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
+    use OpenEMR\Modules\OpenPgp\Key\KeyRegistryInterface;
     use OpenEMR\Modules\OpenPgp\Key\SigningKeyMaterial;
     use OpenEMR\Modules\OpenPgp\Key\SiteSigningKeyProviderInterface;
     use OpenEMR\Modules\OpenPgp\Key\UserSigningKeyProviderInterface;
     use OpenEMR\Modules\OpenPgp\Listener\DocumentCreatedListener;
     use OpenEMR\Modules\OpenPgp\Listener\DocumentIntegrityCheckListener;
     use OpenEMR\Modules\OpenPgp\Listener\EsignSignedListener;
+    use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
     use OpenEMR\Modules\OpenPgp\Signature\DocumentSigner;
     use OpenEMR\Modules\OpenPgp\Signature\EsignSigner;
     use OpenEMR\Modules\OpenPgp\Signature\InMemorySignatureRepository;
     use OpenEMR\Modules\OpenPgp\Signature\SignatureTargetType;
     use OpenEMR\Modules\OpenPgp\Signature\SignatureVerifierService;
     use OpenEMR\Modules\OpenPgp\Signature\VerificationStatus;
-    use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
-    use OpenEMR\Modules\OpenPgp\Crypto\VerifierInterface;
-    use OpenEMR\Modules\OpenPgp\Key\KeyRegistryInterface;
     use PHPUnit\Framework\Attributes\Group;
     use PHPUnit\Framework\TestCase;
     use Psr\Log\LoggerInterface;
@@ -206,9 +206,9 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
         }
     }
 
-    final class FixedSiteKeyProvider implements SiteSigningKeyProviderInterface
+    final readonly class FixedSiteKeyProvider implements SiteSigningKeyProviderInterface
     {
-        public function __construct(private readonly ?SigningKeyMaterial $key)
+        public function __construct(private ?SigningKeyMaterial $key)
         {
         }
 
@@ -218,9 +218,9 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
         }
     }
 
-    final class FixedUserKeyProvider implements UserSigningKeyProviderInterface
+    final readonly class FixedUserKeyProvider implements UserSigningKeyProviderInterface
     {
-        public function __construct(private readonly ?SigningKeyMaterial $key)
+        public function __construct(private ?SigningKeyMaterial $key)
         {
         }
 

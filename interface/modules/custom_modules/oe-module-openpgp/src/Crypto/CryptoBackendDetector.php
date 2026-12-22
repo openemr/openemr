@@ -16,11 +16,11 @@ namespace OpenEMR\Modules\OpenPgp\Crypto;
 
 use Symfony\Component\Process\Process;
 
-final class CryptoBackendDetector
+final readonly class CryptoBackendDetector
 {
     public function __construct(
-        private readonly ?string $pathEnv = null,
-        private readonly ?bool $forceAvailable = null,
+        private ?string $pathEnv = null,
+        private ?bool $forceAvailable = null,
     ) {
     }
 

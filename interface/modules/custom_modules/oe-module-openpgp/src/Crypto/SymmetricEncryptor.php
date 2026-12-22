@@ -21,11 +21,11 @@ use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Passphrase\PassphraseEncoding;
 use Throwable;
 
-final class SymmetricEncryptor
+final readonly class SymmetricEncryptor
 {
     public function __construct(
-        private readonly string $gpgBinary,
-        private readonly S2kCapability $s2k = new S2kCapability(),
+        private string $gpgBinary,
+        private S2kCapability $s2k = new S2kCapability(),
     ) {
     }
 

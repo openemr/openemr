@@ -22,14 +22,14 @@ use OpenEMR\Modules\OpenPgp\Key\UserSigningKeyProviderInterface;
 use OpenEMR\Modules\OpenPgp\Signature\EsignSigner;
 use Symfony\Component\HttpFoundation\Request;
 
-final class EsignSignedListener
+final readonly class EsignSignedListener
 {
     public const REQUEST_FIELD = 'openpgp_also_sign';
 
     public function __construct(
-        private readonly EsignSigner $esignSigner,
-        private readonly UserSigningKeyProviderInterface $userKeys,
-        private readonly Request $request,
+        private EsignSigner $esignSigner,
+        private UserSigningKeyProviderInterface $userKeys,
+        private Request $request,
     ) {
     }
 
@@ -43,7 +43,7 @@ final class EsignSignedListener
             return;
         }
         $signatureId = $event->getSignatureId();
-        if (!is_int($signatureId) && !ctype_digit((string) $signatureId)) {
+        if (!is_int($signatureId) && !ctype_digit($signatureId)) {
             return;
         }
         $this->esignSigner->signEsign((int) $signatureId, $userId, $event->getData());

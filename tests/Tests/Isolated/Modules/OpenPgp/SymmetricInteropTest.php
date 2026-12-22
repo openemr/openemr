@@ -122,7 +122,7 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
                 $this->assertNotFalse($data);
                 return $data;
             } finally {
-                array_map('unlink', glob($dir . '/*') ?: []);
+                array_map(unlink(...), glob($dir . '/*') ?: []);
                 @rmdir($dir);
             }
         }

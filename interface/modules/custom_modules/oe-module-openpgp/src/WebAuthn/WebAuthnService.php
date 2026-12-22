@@ -20,18 +20,18 @@ use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Smartcard\ChallengeStoreInterface;
 use OpenEMR\Modules\OpenPgp\Smartcard\LoginChallenge;
 
-final class WebAuthnService
+final readonly class WebAuthnService
 {
     public const PURPOSE = 'webauthn';
     public const PURPOSE_REGISTER = 'webauthn-reg';
     public const TTL_SECONDS = 120;
 
     public function __construct(
-        private readonly ChallengeStoreInterface $challenges,
-        private readonly WebAuthnStoreInterface $credentials,
-        private readonly WebAuthnAssertionVerifier $verifier,
-        private readonly string $rpId,
-        private readonly WebAuthnRegistrationVerifier $registrationVerifier = new WebAuthnRegistrationVerifier(),
+        private ChallengeStoreInterface $challenges,
+        private WebAuthnStoreInterface $credentials,
+        private WebAuthnAssertionVerifier $verifier,
+        private string $rpId,
+        private WebAuthnRegistrationVerifier $registrationVerifier = new WebAuthnRegistrationVerifier(),
     ) {
     }
 

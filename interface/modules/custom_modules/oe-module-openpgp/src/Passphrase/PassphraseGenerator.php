@@ -16,10 +16,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Passphrase;
 
-final class PassphraseGenerator
+final readonly class PassphraseGenerator
 {
     public function __construct(
-        private readonly WordList $wordList,
+        private WordList $wordList,
     ) {
     }
 

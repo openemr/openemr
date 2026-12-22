@@ -20,10 +20,10 @@ use OpenEMR\Modules\OpenPgp\Exception\OpenPgpVerificationException;
 use OpenEMR\Modules\OpenPgp\Exception\VerificationFailureReason;
 use Throwable;
 
-final class CertificationGpgVerifier
+final readonly class CertificationGpgVerifier
 {
     public function __construct(
-        private readonly string $gpgBinary,
+        private string $gpgBinary,
     ) {
     }
 

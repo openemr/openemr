@@ -95,13 +95,11 @@ final class ESignVerifyEventTest extends TestCase
             ->method('error')
             ->with(
                 ESignVerifyEvent::EVENT_NAME . ' listener failed',
-                $this->callback(static function (array $context): bool {
-                    return ($context['event'] ?? null) === ESignVerifyEvent::EVENT_NAME
-                        && isset($context['listener'])
-                        && is_string($context['listener'])
-                        && str_contains($context['listener'], '{closure}')
-                        && ($context['exception'] ?? null) instanceof \RuntimeException;
-                }),
+                $this->callback(static fn(array $context): bool => ($context['event'] ?? null) === ESignVerifyEvent::EVENT_NAME
+                    && isset($context['listener'])
+                    && is_string($context['listener'])
+                    && str_contains($context['listener'], '{closure}')
+                    && ($context['exception'] ?? null) instanceof \RuntimeException),
             );
 
         $result = (new ESignVerifyEventNotifier($dispatcher, $logger))->notify(2, 'form_vitals', true);

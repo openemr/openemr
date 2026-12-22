@@ -42,17 +42,17 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Twig\Loader\FilesystemLoader;
 
-final class TransferController
+final readonly class TransferController
 {
     public function __construct(
-        private readonly OpenPgpModuleSettings $settings,
-        private readonly DbKeyRegistry $keys,
-        private readonly TransferPackageBuilder $builder,
-        private readonly TransferImportService $importer,
-        private readonly PasswordFallbackPassphraseFactory $passwordFallback,
-        private readonly DbTransferAuditRepository $audit,
-        private readonly DbVerifiedRecipientResolver $recipients,
-        private readonly string $moduleRoot,
+        private OpenPgpModuleSettings $settings,
+        private DbKeyRegistry $keys,
+        private TransferPackageBuilder $builder,
+        private TransferImportService $importer,
+        private PasswordFallbackPassphraseFactory $passwordFallback,
+        private DbTransferAuditRepository $audit,
+        private DbVerifiedRecipientResolver $recipients,
+        private string $moduleRoot,
     ) {
     }
 
@@ -290,7 +290,7 @@ final class TransferController
         SessionUtil::setSession('openpgp_import_preview', [
             'sha' => $preview->packageSha3_512,
             'manifest' => $preview->manifest->toJson(),
-            'files' => array_map('base64_encode', $preview->files),
+            'files' => array_map(base64_encode(...), $preview->files),
         ]);
         return [
             'preview' => $preview,
@@ -385,7 +385,7 @@ final class TransferController
                     'application/octet-stream',
                     $data,
                 );
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 if (!($e instanceof \ErrorException)) {
                     ServiceContainer::getLogger()->error('OpenPGP import document store failed', [
                         'path' => $path,

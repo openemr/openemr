@@ -17,12 +17,12 @@ namespace OpenEMR\Modules\OpenPgp\Smartcard;
 use DateTimeImmutable;
 use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
 
-final class CardLockService
+final readonly class CardLockService
 {
     public function __construct(
-        private readonly OpenPgpModuleSettings $settings,
-        private readonly UserSecurityStoreInterface $users,
-        private readonly SessionGate $gate,
+        private OpenPgpModuleSettings $settings,
+        private UserSecurityStoreInterface $users,
+        private SessionGate $gate,
     ) {
     }
 

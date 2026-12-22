@@ -61,7 +61,7 @@ final readonly class TransferManifest
         try {
             /** @var mixed $data */
             $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
+        } catch (\JsonException) {
             throw new OpenPgpCryptoException('OpenPGP operation failed: invalid transfer manifest');
         }
         if (!is_array($data) || !isset($data['files']) || !is_array($data['files'])) {

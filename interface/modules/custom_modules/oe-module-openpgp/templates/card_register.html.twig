@@ -35,7 +35,7 @@
         <input type="hidden" id="webauthn-reg-challenge" value="{{ webauthn_challenge|attr }}">
         <button type="button" class="btn btn-secondary" id="webauthn-register-btn">{{ "Register FIDO2 key"|xlt }}</button>
         <p id="webauthn-register-status"></p>
-        <script src="js/smartcard.js"></script>
+        <script src="js/smartcard.js?v={{ assetVersion|attr_url }}"></script>
     {% endif %}
 </div>
 </body>

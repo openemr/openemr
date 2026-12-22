@@ -20,17 +20,17 @@ namespace OpenEMR\Modules\OpenPgp\Listener;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEvent;
 use OpenEMR\Modules\OpenPgp\Signature\DocumentSigner;
 
-final class DocumentCreatedListener
+final readonly class DocumentCreatedListener
 {
     public function __construct(
-        private readonly DocumentSigner $documentSigner,
+        private DocumentSigner $documentSigner,
     ) {
     }
 
     public function __invoke(PatientDocumentCreatedEvent $event): void
     {
         $documentId = $event->getDocumentId();
-        if (!is_int($documentId) && !ctype_digit((string) $documentId)) {
+        if (!is_int($documentId) && !ctype_digit($documentId)) {
             return;
         }
         $this->documentSigner->signDocument((int) $documentId, $event->getPlaintext());

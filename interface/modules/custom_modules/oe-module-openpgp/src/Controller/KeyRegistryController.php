@@ -30,12 +30,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Twig\Loader\FilesystemLoader;
 
-final class KeyRegistryController
+final readonly class KeyRegistryController
 {
     public function __construct(
-        private readonly DbKeyRegistry $keys,
-        private readonly PublicKeyInspector $inspector,
-        private readonly ClockInterface $clock,
+        private DbKeyRegistry $keys,
+        private PublicKeyInspector $inspector,
+        private ClockInterface $clock,
     ) {
     }
 

@@ -19,15 +19,15 @@ use DateTimeImmutable;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpVerificationException;
 use OpenEMR\Modules\OpenPgp\Exception\VerificationFailureReason;
 
-final class CardLoginService
+final readonly class CardLoginService
 {
     public const PURPOSE = 'card';
     public const TTL_SECONDS = 120;
 
     public function __construct(
-        private readonly ChallengeStoreInterface $challenges,
-        private readonly ChallengeVerifierInterface $verifier,
-        private readonly UserFingerprintLookupInterface $fingerprints,
+        private ChallengeStoreInterface $challenges,
+        private ChallengeVerifierInterface $verifier,
+        private UserFingerprintLookupInterface $fingerprints,
     ) {
     }
 

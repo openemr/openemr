@@ -24,11 +24,11 @@ use OpenEMR\Modules\OpenPgp\Exception\VerificationFailureReason;
 use OpenEMR\Modules\OpenPgp\Key\KeyRegistryInterface;
 use Throwable;
 
-final class GpgBinaryVerifier implements VerifierInterface
+final readonly class GpgBinaryVerifier implements VerifierInterface
 {
     public function __construct(
-        private readonly string $gpgBinary,
-        private readonly ?DateTimeImmutable $clock = null,
+        private string $gpgBinary,
+        private ?DateTimeImmutable $clock = null,
     ) {
     }
 

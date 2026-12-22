@@ -251,20 +251,20 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
                     $gpg,
                 );
                 $this->assertNotNull($built->passphrase);
-                $this->assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+){3}$/', (string) $built->passphrase);
+                $this->assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+){3}$/', $built->passphrase);
 
                 $trusted = new InMemoryKeyRegistry();
                 $trusted->add(new PublicKeyRecord($sender['fingerprint'], $sender['public']));
                 $reader = new TransferPackageReader($cryptor);
                 $parsed = $reader->readWithPassphrase(
                     $built->ciphertext,
-                    (string) $built->passphrase,
+                    $built->passphrase,
                     $trusted,
                     true,
                 );
                 $this->assertSame($payload, $parsed['files']['docs/a.txt']);
 
-                $near = preg_replace('/^[^-]+/', 'zzzzzzzz', (string) $built->passphrase) ?? 'zzzz-zzzz-zzzz-zzzz';
+                $near = preg_replace('/^[^-]+/', 'zzzzzzzz', $built->passphrase) ?? 'zzzz-zzzz-zzzz-zzzz';
                 $this->assertNotSame($built->passphrase, $near);
                 $this->expectException(OpenPgpCryptoException::class);
                 $reader->readWithPassphrase($built->ciphertext, $near, $trusted, true);

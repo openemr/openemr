@@ -54,10 +54,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Twig\Loader\FilesystemLoader;
 
-final class SmartcardController
+final readonly class SmartcardController
 {
     public function __construct(
-        private readonly OpenPgpModuleSettings $settings,
+        private OpenPgpModuleSettings $settings,
     ) {
     }
 
@@ -102,7 +102,7 @@ final class SmartcardController
         return $this->render('card_login.html.twig', [
             'payload' => $challenge->payload,
             'challenge_id' => $challenge->id,
-            'webauthn_challenge' => $webauthnChallenge === null ? '' : $webauthnChallenge->payload,
+            'webauthn_challenge' => $webauthnChallenge->payload ?? '',
             'webauthn_enabled' => $this->settings->isWebAuthnEnabled(),
             'card_login_enabled' => $this->settings->isCardLoginEnabled(),
             'error' => $error,
@@ -192,7 +192,6 @@ final class SmartcardController
         $prefs = $users->get($userId);
         $users->save($prefs->withHeartbeat(null));
         SmartcardRuntime::endSession();
-        return new Response('locked', 401);
     }
 
     public function registerCard(Request $request): Response
@@ -444,7 +443,7 @@ final class SmartcardController
         if ($expiresRaw !== '') {
             try {
                 $expires = new DateTimeImmutable($expiresRaw);
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 throw OpenPgpCryptoException::fromThrowable($e, 'grant expiry');
             }
         }

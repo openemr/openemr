@@ -21,14 +21,14 @@ use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
 use OpenEMR\Modules\OpenPgp\Smartcard\UserFingerprintLookupInterface;
 use OpenEMR\Modules\OpenPgp\Smartcard\UserSecurityStoreInterface;
 
-final class WotAccessService
+final readonly class WotAccessService
 {
     public function __construct(
-        private readonly OpenPgpModuleSettings $settings,
-        private readonly WotStoreInterface $store,
-        private readonly WotPolicyEngine $engine,
-        private readonly UserFingerprintLookupInterface $fingerprints,
-        private readonly UserSecurityStoreInterface $users,
+        private OpenPgpModuleSettings $settings,
+        private WotStoreInterface $store,
+        private WotPolicyEngine $engine,
+        private UserFingerprintLookupInterface $fingerprints,
+        private UserSecurityStoreInterface $users,
     ) {
     }
 

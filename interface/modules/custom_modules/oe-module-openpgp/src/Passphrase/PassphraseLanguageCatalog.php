@@ -20,10 +20,10 @@ namespace OpenEMR\Modules\OpenPgp\Passphrase;
 
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 
-final class PassphraseLanguageCatalog
+final readonly class PassphraseLanguageCatalog
 {
     public function __construct(
-        private readonly string $wordlistsDirectory,
+        private string $wordlistsDirectory,
     ) {
     }
 

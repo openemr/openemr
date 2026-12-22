@@ -20,7 +20,6 @@ use OpenEMR\Events\ESign\ESignVerifyEvent;
 use OpenEMR\Events\PatientDocuments\DocumentIntegrityCheckEvent;
 use OpenEMR\Events\PatientDocuments\PatientDocumentBeforeEmailEvent;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEvent;
-use OpenEMR\Events\PatientDocuments\PatientDocumentEvent;
 use Symfony\Component\EventDispatcher\GenericEvent;
 
 /**

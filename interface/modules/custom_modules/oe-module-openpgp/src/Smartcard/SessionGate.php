@@ -17,7 +17,7 @@ namespace OpenEMR\Modules\OpenPgp\Smartcard;
 use DateTimeImmutable;
 use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
 
-final class SessionGate
+final readonly class SessionGate
 {
     public const SESSION_PASSED = 'openpgp_card_passed';
     public const SESSION_PASSED_USER = 'openpgp_card_passed_user';
@@ -36,7 +36,7 @@ final class SessionGate
     ];
 
     public function __construct(
-        private readonly OpenPgpModuleSettings $settings,
+        private OpenPgpModuleSettings $settings,
     ) {
     }
 

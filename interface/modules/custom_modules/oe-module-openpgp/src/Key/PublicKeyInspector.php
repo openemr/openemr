@@ -17,10 +17,10 @@ namespace OpenEMR\Modules\OpenPgp\Key;
 use OpenEMR\Modules\OpenPgp\Crypto\GpgHome;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 
-final class PublicKeyInspector
+final readonly class PublicKeyInspector
 {
     public function __construct(
-        private readonly string $gpgBinary,
+        private string $gpgBinary,
     ) {
     }
 

@@ -18,13 +18,13 @@ use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Key\KeyRegistryInterface;
 use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
 
-final class SensitiveNoteService
+final readonly class SensitiveNoteService
 {
     public function __construct(
-        private readonly OpenPgpModuleSettings $settings,
-        private readonly KeyRegistryInterface $registry,
-        private readonly NoteEncryptorInterface $encryptor,
-        private readonly SensitiveNoteStoreInterface $store,
+        private OpenPgpModuleSettings $settings,
+        private KeyRegistryInterface $registry,
+        private NoteEncryptorInterface $encryptor,
+        private SensitiveNoteStoreInterface $store,
     ) {
     }
 

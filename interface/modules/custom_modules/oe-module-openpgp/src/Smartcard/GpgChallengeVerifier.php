@@ -23,11 +23,11 @@ use OpenEMR\Modules\OpenPgp\Key\InMemoryKeyRegistry;
 use OpenEMR\Modules\OpenPgp\Key\KeyRegistryInterface;
 use Throwable;
 
-final class GpgChallengeVerifier implements ChallengeVerifierInterface
+final readonly class GpgChallengeVerifier implements ChallengeVerifierInterface
 {
     public function __construct(
-        private readonly string $gpgBinary,
-        private readonly KeyRegistryInterface $registry,
+        private string $gpgBinary,
+        private KeyRegistryInterface $registry,
     ) {
     }
 

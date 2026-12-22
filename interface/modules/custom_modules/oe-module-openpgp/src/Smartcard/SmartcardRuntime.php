@@ -73,7 +73,6 @@ final class SmartcardRuntime
             && basename($script) !== 'logout.php'
         ) {
             self::endSession();
-            return;
         }
 
         if ($gate->shouldRedirectToCardStep(true, $prefs, $passed, $script)) {
@@ -92,7 +91,7 @@ final class SmartcardRuntime
         $users->save($prefs->withHeartbeat(new DateTimeImmutable('now')));
     }
 
-    public static function endSession(): void
+    public static function endSession(): never
     {
         $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
         header('Location: ' . $webRoot . '/interface/logout.php');

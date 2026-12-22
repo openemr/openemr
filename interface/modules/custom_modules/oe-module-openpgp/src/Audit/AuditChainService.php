@@ -14,19 +14,19 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Audit;
 
-final class AuditChainService
+final readonly class AuditChainService
 {
     public const GENESIS = '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000';
 
     public function __construct(
-        private readonly AuditChainStoreInterface $store,
+        private AuditChainStoreInterface $store,
     ) {
     }
 
     public function append(string $payload): AuditChainEntry
     {
         $prev = $this->store->last();
-        $prevHash = $prev === null ? self::GENESIS : $prev->entryHash;
+        $prevHash = $prev->entryHash ?? self::GENESIS;
         $entryHash = $this->hash($prevHash, $payload);
         return $this->store->append($prevHash, $payload, $entryHash);
     }

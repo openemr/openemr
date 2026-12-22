@@ -18,10 +18,10 @@ use OpenEMR\Modules\OpenPgp\Crypto\GpgHome;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use Throwable;
 
-final class GpgNoteEncryptor implements NoteEncryptorInterface
+final readonly class GpgNoteEncryptor implements NoteEncryptorInterface
 {
     public function __construct(
-        private readonly string $gpgBinary,
+        private string $gpgBinary,
     ) {
     }
 
