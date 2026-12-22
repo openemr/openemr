@@ -1,86 +1,64 @@
 <?php
 
 /**
+ * Deprecated global-variable API for the contraceptive method scan; see
+ * OpenEMR\Billing\ContraceptionBillingScan.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2012-2021 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\BC\Deprecation;
+use OpenEMR\Billing\ContraceptionBillingScan;
 
-// These variables are used to compute the service with highest CYP.
-//
+// The deprecated functions below report their result in these variables.
 $contraception_billing_code = '';
 $contraception_billing_cyp  = -1;
 $contraception_billing_prov = 0;
 
-// This is called for each service in the visit to determine the method
-// of the service with highest CYP.
-//
+/**
+ * Folds one service into the highest-CYP method held in the globals above.
+ *
+ * @deprecated Use ContraceptionBillingScan::fromDatabase()->scan(), which returns the result.
+ */
 function _contraception_billing_check($code_type, $code, $provider): void
 {
-    global $code_types;
+    Deprecation::emit('_contraception_billing_check() is deprecated; use OpenEMR\Billing\ContraceptionBillingScan::scan().');
     global $contraception_billing_code, $contraception_billing_cyp, $contraception_billing_prov;
 
-    if ($code_type != 'MA') {
-        return;
-    }
-
-    // The cyp_factor test in this query is to select only MA codes that
-    // are flagged as Initial Consult.
-    $sql = "SELECT related_code FROM codes WHERE " .
-        "code_type = ? AND code = ? AND cyp_factor != 0 LIMIT 1";
-    $codesrow = sqlQuery($sql, [$code_types[$code_type]['id'], $code]);
-
-    if (!empty($codesrow['related_code'])) {
-        $relcodes = explode(';', (string) $codesrow['related_code']);
-        foreach ($relcodes as $relstring) {
-            if ($relstring === '') {
-                continue;
-            }
-            [$reltype, $relcode] = explode(':', $relstring);
-            if ($reltype !== 'IPPFCM') {
-                continue;
-            }
-            $tmprow = sqlQuery(
-                "SELECT cyp_factor FROM codes WHERE " .
-                "code_type = '32' AND code = ? LIMIT 1",
-                [$relcode]
-            );
-            $cyp = 0 + $tmprow['cyp_factor'];
-            if ($cyp > $contraception_billing_cyp) {
-                $contraception_billing_cyp  = $cyp;
-                $contraception_billing_code = $relcode;
-                $contraception_billing_prov = $provider;
-            }
-        }
+    $line = ContraceptionBillingScan::fromDatabase()->scan([
+        ['code_type' => $code_type, 'code' => $code, 'provider_id' => $provider],
+    ]);
+    if ($line->cyp > $contraception_billing_cyp) {
+        $contraception_billing_cyp  = $line->cyp;
+        $contraception_billing_code = $line->methodCode;
+        $contraception_billing_prov = $line->providerId;
     }
 }
 
-// Get the contraceptive method (IPPFCM) code $contraception_billing_code, if any,
-// indicated by an initial-consult contraception service in the visit.  If
-// there is more than one then the code with highest CYP is selected.  This
-// call returns TRUE if one is found, otherwise FALSE.  Also set is the
-// provider of that service, $contraception_billing_prov, and the corresponding
-// CYP value $contraception_billing_cyp.
-//
+/**
+ * Sets $contraception_billing_code, $contraception_billing_cyp and
+ * $contraception_billing_prov for the visit; returns whether a method was found.
+ *
+ * @deprecated Use ContraceptionBillingScan::fromDatabase()->forEncounter(), which returns the result.
+ */
 function contraception_billing_scan($patient_id, $encounter_id, $provider_id = 0): bool
 {
+    Deprecation::emit('contraception_billing_scan() is deprecated; use OpenEMR\Billing\ContraceptionBillingScan::fromDatabase()->forEncounter().');
     global $contraception_billing_code, $contraception_billing_cyp, $contraception_billing_prov;
 
-    $contraception_billing_code = '';
-    $contraception_billing_cyp  = -1;
-    $contraception_billing_prov = 0;
-
-    $billresult = BillingUtilities::getBillingByEncounter($patient_id, $encounter_id, "*");
-    foreach ($billresult as $iter) {
-        _contraception_billing_check($iter["code_type"], trim((string) $iter["code"]), $iter['provider_id']);
-    }
-    // If no provider at the line level, use the encounter's default provider.
-    if (empty($contraception_billing_prov)) {
-        $contraception_billing_prov = 0 + $provider_id;
-    }
-    return !empty($contraception_billing_code);
+    $result = ContraceptionBillingScan::fromDatabase()->forEncounter(
+        is_numeric($patient_id) ? (int) $patient_id : 0,
+        is_numeric($encounter_id) ? (int) $encounter_id : 0,
+        is_numeric($provider_id) ? (int) $provider_id : 0,
+    );
+    $contraception_billing_code = $result->methodCode;
+    $contraception_billing_cyp  = $result->cyp;
+    $contraception_billing_prov = $result->providerId;
+    return $result->found();
 }
