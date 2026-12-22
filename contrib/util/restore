@@ -14,13 +14,14 @@
 # Xdialog is supported if available... dialog support is also in
 # here but is disabled, as it was found to be ugly and clumsy.
 
-shopt -euo pipefail
+set -euo pipefail
+shopt -s inherit_errexit
 
 DLGCMD=""
 NOBUTTONS=""
 DEFAULTNO=""
 LEFT=""
-if [[ -n "${DISPLAY}" ]] && command -v Xdialog 2> /dev/null; then
+if [[ -n "${DISPLAY:-}" ]] && command -v Xdialog 2> /dev/null; then
   DLGCMD="Xdialog"
   NOBUTTONS="--no-buttons"
   DEFAULTNO="--default-no"
@@ -31,14 +32,14 @@ dlg_msg() {
   if [[ -n "${DLGCMD}" ]]; then
     local MSG="$1"
     shift
-    while [[ -n "$1" ]]; do
+    while [[ -n "${1:-}" ]]; do
       MSG="${MSG}\n$1"
       shift
     done
     ${DLGCMD} --title 'OpenEMR Restore' "${LEFT}" --msgbox "${MSG}" 0 0
     return 0
   fi
-  while [[ -n "$1" ]]; do
+  while [[ -n "${1:-}" ]]; do
     echo "$1"
     shift
   done
@@ -58,8 +59,8 @@ dlg_info() {
 dlg_fselect() {
   if [[ -n "${DLGCMD}" ]]; then
     exec 3>&1
-    RESULT=$(${DLGCMD} --title 'OpenEMR Restore' --backtitle "$1" "${NOBUTTONS}" --fselect "${HOME}"/ 0 70 2>&1 1>&3)
-    CODE=$?
+    CODE=0
+    RESULT=$(${DLGCMD} --title 'OpenEMR Restore' --backtitle "$1" "${NOBUTTONS}" --fselect "${HOME}"/ 0 70 2>&1 1>&3) || CODE=$?
     exec 3>&-
     if [[ "${CODE}" -eq 0 ]]; then
       return 0
@@ -75,12 +76,12 @@ dlg_yesno() {
   if [[ -n "${DLGCMD}" ]]; then
     local MSG="$1"
     shift
-    while [[ -n "$1" ]]; do
+    while [[ -n "${1:-}" ]]; do
       MSG="${MSG}\n$1"
       shift
     done
-    ${DLGCMD} --title 'OpenEMR Restore' "${DEFAULTNO}" "${LEFT}" --yesno "${MSG}" 0 0
-    CODE=$?
+    CODE=0
+    ${DLGCMD} --title 'OpenEMR Restore' "${DEFAULTNO}" "${LEFT}" --yesno "${MSG}" 0 0 || CODE=$?
     exec 3>&-
     if [[ "${CODE}" -eq 0 ]]; then
       RESULT="1"
@@ -92,20 +93,24 @@ dlg_yesno() {
     return 0
   fi
   echo " "
-  while [[ -n "$2" ]]; do
+  while [[ -n "${2:-}" ]]; do
     echo "$1"
     shift
   done
   read -r -e -p "$1 [N/y] " RESULT
-  RESULT=$(expr "${RESULT}" : "[yY]")
+  if [[ "${RESULT}" = [yY]* ]]; then
+    RESULT=1
+  else
+    RESULT=0
+  fi
   return 0
 }
 
 dlg_input() {
   if [[ -n "${DLGCMD}" ]]; then
     exec 3>&1
-    RESULT=$(${DLGCMD} --title 'OpenEMR Restore' "${LEFT}" --inputbox "$1" 0 0 2>&1 1>&3)
-    CODE=$?
+    CODE=0
+    RESULT=$(${DLGCMD} --title 'OpenEMR Restore' "${LEFT}" --inputbox "$1" 0 0 2>&1 1>&3) || CODE=$?
     exec 3>&-
     if [[ "${CODE}" -eq 0 ]]; then
       return 0
@@ -175,8 +180,8 @@ OEDIR=/var/www/openemr
 shopt -s nullglob
 SITEID=
 for SITEID in sites/*/; do
-    SITEID="${SITEID##*/}"  # Remove everything up to last slash.
     SITEID="${SITEID%/}"  # Remove trailing slash.
+    SITEID="${SITEID##*/}"  # Remove everything up to last slash.
 done
 if [[ -z "${SITEID}" ]]; then
   dlg_msg 'Error: No site ID found!'
@@ -221,8 +226,7 @@ fi
 # The following sanity checks are an attempt to avoid disastrous results
 # from mistakes in entry of directory path names.
 
-TRASH=$(expr "${OEDIR}" : "[/]")
-if [[ "${TRASH}" -ne 1 ]]; then
+if [[ "${OEDIR}" != /* ]]; then
   dlg_msg "Error: The OpenEMR directory path '${OEDIR}' does not start with '/'."
   exit 1
 fi
@@ -247,8 +251,7 @@ dlg_msg "If you have a particular requirement for the UTF-8 collation to use, " 
   "Enter 'none' if you do not want UTF-8."
 dlg_input "UTF-8 collation [${COLLATE}]? "
 if [[ -n "${RESULT}" ]]; then COLLATE="${RESULT}"; fi
-TRASH=$(expr "${COLLATE}" : "[uU]")
-if [[ "${TRASH}" -ne 1 ]]; then
+if [[ "${COLLATE}" != [uU]* ]]; then
   COLLATE=""
 fi
 
@@ -289,7 +292,7 @@ MYROOTPASS="${RESULT}"
 dlg_blank_line
 
 dlg_info "Dropping old OpenEMR database if it exists ..."
-mysqladmin --password="${MYROOTPASS}" --force drop "${OEDBNAME}" 2> /dev/null
+mysqladmin --password="${MYROOTPASS}" --force drop "${OEDBNAME}" 2> /dev/null || true
 
 dlg_info "Restoring OpenEMR database ..."
 cd "${BAKDIR}" || exit
@@ -308,7 +311,7 @@ if ! mysql --password="${MYROOTPASS}" --execute "${TRASH}"; then
   exit 1
 fi
 
-mysql --password="${MYROOTPASS}" --execute "CREATE USER '${OEDBUSER}'@'localhost' IDENTIFIED BY '${OEDBPASS}'" "${OEDBNAME}"
+mysql --password="${MYROOTPASS}" --execute "CREATE USER IF NOT EXISTS '${OEDBUSER}'@'localhost' IDENTIFIED BY '${OEDBPASS}'" "${OEDBNAME}"
 mysql --password="${MYROOTPASS}" --execute "GRANT ALL PRIVILEGES ON ${OEDBNAME}.* TO '${OEDBUSER}'@'localhost' WITH GRANT OPTION" "${OEDBNAME}"
 
 if ! mysql --user="${OEDBUSER}" --password="${OEDBPASS}" "${OEDBNAME}" < openemr.sql; then
@@ -326,6 +329,10 @@ else
   dlg_info "Restoring OpenEMR web directory tree ..."
   if ! mv "${BAKDIR}"/openemr "${OEDIR}"; then
     dlg_msg "Error: Cannot create directory '${OEDIR}'."
+    exit 1
+  fi
+  if [[ "${SITEID}" != "${OLDSITEID}" ]] && ! mv "${OEDIR}"/sites/"${OLDSITEID}" "${OEDIR}"/sites/"${SITEID}"; then
+    dlg_msg "Error: Cannot rename site '${OLDSITEID}' to '${SITEID}'."
     exit 1
   fi
 fi
