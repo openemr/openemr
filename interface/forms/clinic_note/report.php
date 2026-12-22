@@ -45,10 +45,8 @@ function clinic_note_report($pid, $encounter, $cols, $id): void
             // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
             printf('<td valign="top"><span class="bold">%s: </span><span class="text">%s&nbsp;</span></td>', xlt($key), text($value));
             $count++;
-            if ($count == $cols) {
-                $count = 0;
-                print "</tr>\n<tr>\n";
-            }
+            $count = 0;
+            print "</tr>\n<tr>\n";
         }
 
         print "</tr>\n</table>\n";

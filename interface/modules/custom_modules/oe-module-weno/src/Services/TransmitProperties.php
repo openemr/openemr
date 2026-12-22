@@ -97,7 +97,7 @@ class TransmitProperties
     public function parseExternalId($external_id): mixed
     {
         $match = explode(":", (string) $external_id);
-        if (is_countable($match) && count($match) > 1) {
+        if (count($match) > 1) {
             $external_id = $match;
         }
         return $external_id;
