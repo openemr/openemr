@@ -220,7 +220,7 @@ function create_HTML_statement($stmt)
                 $toLines[] = $toLine;
             }
         }
-        if (!$env->recipientFits($toLines) || !$env->remitFits($remit_name, $remit_addr, $remit_csz)) {
+        if (!$env->htmlRecipientFits($toLines) || !$env->htmlRemitFits($remit_name, $remit_addr, $remit_csz)) {
             throw new \OpenEMR\Billing\Statement\StatementAddressException('The address does not fit the envelope window');
         }
         $header = StatementSiteTemplate::openWindowSheet($env)
