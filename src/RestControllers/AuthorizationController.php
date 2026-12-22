@@ -2526,10 +2526,8 @@ class AuthorizationController implements LoggerAwareInterface
     {
         /** @var array<string, array<mixed>|bool|float|int|string|null> $parsedBody */
         $parsedBody = $request->getParsedBody();
-        if (!empty($parsedBody)) {
-            foreach ($parsedBody as $key => $value) {
-                $request->query->set($key, $value);
-            }
+        foreach ($parsedBody as $key => $value) {
+            $request->query->set($key, $value);
         }
         return $request;
     }
