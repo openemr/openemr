@@ -97,6 +97,9 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertNull(StatementEnvelope::parseLength('3cm in', 'in'));
         $this->assertNull(StatementEnvelope::parseLength('1"2', 'in'));
         $this->assertNull(StatementEnvelope::parseLength('1"cm', 'in'));
+        $this->assertNull(StatementEnvelope::parseInch('1"cm'));
+        $this->assertNull(StatementEnvelope::parseInch('3cminch'));
+        $this->assertNull(StatementEnvelope::parseInch('0x10'));
     }
 
     /**
