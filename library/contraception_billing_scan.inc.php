@@ -41,7 +41,7 @@ function _contraception_billing_check($code_type, $code, $provider): void
     if ($line->cyp > $contraception_billing_cyp) {
         $contraception_billing_cyp  = $line->cyp;
         $contraception_billing_code = $line->methodCode;
-        $contraception_billing_prov = $line->providerId;
+        $contraception_billing_prov = $provider;
     }
 }
 
