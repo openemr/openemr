@@ -23,6 +23,9 @@ class ActiveMedicationListEligibilityTest extends TestCase
 {
     private int $pid = 0;
 
+    /** @var list<array{string, string}> */
+    private array $insertedOptions = [];
+
     protected function setUp(): void
     {
         $this->pid = random_int(800_000_000, 899_999_999);
@@ -39,13 +42,12 @@ class ActiveMedicationListEligibilityTest extends TestCase
         }
         QueryUtils::sqlStatementThrowException('DELETE FROM lists WHERE pid = ?', [$this->pid]);
         QueryUtils::sqlStatementThrowException('DELETE FROM prescriptions WHERE patient_id = ?', [$this->pid]);
-        QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            DELETE FROM list_options
-            WHERE list_id IN ('drug_form', 'drug_interval', 'drug_units')
-            AND option_id IN ('910001', '910002', '910003')
-            SQL
-        );
+        foreach ($this->insertedOptions as [$listId, $optionId]) {
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM list_options WHERE list_id = ? AND option_id = ?',
+                [$listId, $optionId],
+            );
+        }
     }
 
     /**
@@ -217,6 +219,7 @@ class ActiveMedicationListEligibilityTest extends TestCase
      */
     private function insertOption(string $listId, string $optionId, string $title): void
     {
+        $this->insertedOptions[] = [$listId, $optionId];
         QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO list_options (list_id, option_id, title, seq, activity)

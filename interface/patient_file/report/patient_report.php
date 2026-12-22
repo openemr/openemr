@@ -254,8 +254,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         $medicationReportBox = "<input type='checkbox' name='include_medications' id='include_medications' value='medications' />"
                                             . "<label for='include_medications'>" . xlt('Medications') . "</label><br />\n";
                                     }
+                                    echo $medicationReportBox;
                                     ?>
-                                    <input type='checkbox' name='include_immunizations' id='include_immunizations' value="immunizations" /><?php echo $medicationReportBox . xlt('Immunizations'); ?>
+                                    <input type='checkbox' name='include_immunizations' id='include_immunizations' value="immunizations" /><?php echo xlt('Immunizations'); ?>
                                     <br />
                                     <!--
                                     <input type='checkbox' name='include_medical_problems' id='include_medical_problems' value="medical_problems">Medical Problems<br />
