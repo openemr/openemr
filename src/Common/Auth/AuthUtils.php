@@ -66,7 +66,13 @@ class AuthUtils
 
     private readonly AuthHash $authHashAuth; // Store the private AuthHash instance.
 
-    private $errorMessage; // Error messages (in updatePassword() function)
+    private string $errorMessage = ''; // Error messages (in updatePassword() function)
+
+    /** The force_new_password value an administrator's reset writes, or null to leave it as it is. */
+    private ?bool $requiredAfterReset = null;
+
+    /** The stored hash the last confirmPassword() call verified, or null when it verified none. */
+    private ?string $verifiedHash = null;
 
     private $userId;       // Stores user id for api to retrieve (in confirmPassword() function)
     private $userGroup;    // Stores user group for api to retrieve (in confirmPassword() function)
@@ -456,6 +462,7 @@ class AuthUtils
                 return false;
             }
             // Second, authentication
+            $this->verifiedHash = null;
             if (!AuthHash::passwordVerify($password, $userSecure['password'])) {
                 if ($this->loginAuth || $this->apiAuth) {
                     // Utilize this during logins (and not during standard password checks within openemr such as esign)
@@ -466,6 +473,7 @@ class AuthUtils
                 $this->clearFromMemory($password);
                 return false;
             }
+            $this->verifiedHash = is_string($userSecure['password']) ? $userSecure['password'] : null;
         }
 
         // check for rehash
@@ -474,8 +482,17 @@ class AuthUtils
             if ($this->authHashAuth->passwordNeedsRehash($userSecure['password'])) {
                 // Hash needs updating, so create a new hash, and replace the old one
                 $newHash = $this->rehashPassword($username, $password);
-                // store the rehash
-                QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `password` = ? WHERE `id` = ?", [$newHash, $userSecure['id']], noLog: true);
+                // Store the rehash only over the hash just verified, so the update
+                // can't put back a password that changed since (a required change, say).
+                QueryUtils::sqlStatementThrowException('UPDATE `users_secure` SET `password` = ? WHERE `id` = ? AND `password` = ?', [$newHash, $userSecure['id'], $userSecure['password']], noLog: true);
+                if (QueryUtils::affectedRows() !== 1) {
+                    // The password changed after it was verified, so this sign-in used a superseded one.
+                    EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ': ' . $ip['ip_string'] . '. user password changed during sign-in');
+                    $this->clearFromMemory($password);
+                    $this->clearFromMemory($newHash);
+                    return false;
+                }
+                $this->verifiedHash = $newHash;
             }
         }
 
@@ -527,6 +544,16 @@ class AuthUtils
     }
 
     /**
+     * Have the next updatePassword() call, when it is an administrator's reset
+     * of another user's password, also set users_secure.force_new_password to
+     * $required in the same write. A refused reset then changes neither.
+     */
+    public function requireNewPasswordAfterReset(bool $required): void
+    {
+        $this->requiredAfterReset = $required;
+    }
+
+    /**
      * Setup or change a user's password
      *
      * @param $activeUser      ID of who is trying to make the change (either the user himself, or an administrator) - CAN NOT BE EMPTY
@@ -554,9 +581,17 @@ class AuthUtils
             return false;
         }
 
-        $userSQL = "SELECT `password`, `password_history1`, `password_history2`, `password_history3`, `password_history4`" .
-            " FROM `users_secure`" .
-            " WHERE `id` = ?";
+        $userSQL = <<<'SQL'
+            SELECT
+                `password`,
+                `password_history1`,
+                `password_history2`,
+                `password_history3`,
+                `password_history4`,
+                `force_new_password`
+            FROM `users_secure`
+            WHERE `id` = ?
+            SQL;
         $userInfo = QueryUtils::querySingleRow($userSQL, [$targetUser], log: false);
 
         // Verify the active user's password
@@ -752,6 +787,16 @@ class AuthUtils
                 return false;
             }
 
+            // A required change has to replace the password, whatever the
+            // reuse setting below.
+            $requiredChange = $changingOwnPassword && ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null);
+            if ($requiredChange && AuthHash::passwordVerify($newPwd, $userInfo['password'])) {
+                $this->errorMessage = xl('Choose a password different from your current one.');
+                $this->clearFromMemory($newPwd);
+                EventAuditLogger::getInstance()->newEvent($event, $session->get('authUser'), $session->get('authProvider'), 0, $beginLogFail . ' Required change reused the current password');
+                return false;
+            }
+
             if ((OEGlobalsBag::getInstance()->get('password_history') != 0) && (check_integer(OEGlobalsBag::getInstance()->get('password_history')))) {
                 // password reuse disallowed
                 $pass_reuse_fail = false;
@@ -794,6 +839,16 @@ class AuthUtils
             $updateSQL .= ", `login_fail_counter` = 0";
             $updateSQL .= ", `last_login_fail` = null";
             $updateSQL .= ", `auto_block_emailed` = 0";
+            // The user's own new password meets a change an administrator
+            // required. An administrator's reset writes the requirement set
+            // with requireNewPasswordAfterReset() in this same statement, so
+            // no reader ever sees the password without its requirement.
+            if ($changingOwnPassword) {
+                $updateSQL .= ', `force_new_password` = 0';
+            } elseif ($this->requiredAfterReset !== null) {
+                $updateSQL .= ', `force_new_password` = ?';
+                $updateParams[] = $this->requiredAfterReset ? 1 : 0;
+            }
             $updateSQL .= ", `password` = ?";
             $updateParams[] = $newHash;
             if (OEGlobalsBag::getInstance()->get('password_history') != 0) {
@@ -807,8 +862,15 @@ class AuthUtils
                 $updateParams[] = $userInfo['password_history3'];
             }
 
-            $updateSQL .= " WHERE `id` = ?";
+            // Write only over the row the checks above read. A password or
+            // requirement changed since then, by an administrator's reset
+            // or by another change, makes this write match nothing, so a
+            // stale update can't replace a newer password or clear a newer
+            // requirement.
+            $updateSQL .= ' WHERE `id` = ? AND `password` = ? AND `force_new_password` = ?';
             $updateParams[] = $targetUser;
+            $updateParams[] = $userInfo['password'];
+            $updateParams[] = ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null) ? 1 : 0;
 
             // Password write + OAuth2 token revocations must succeed or
             // fail together. Without the transaction, a UUID lookup or
@@ -850,6 +912,12 @@ class AuthUtils
                     // calls exit(1) on failure never returns, which
                     // would leave the transaction dangling.
                     QueryUtils::sqlStatementThrowException($updateSQL, $updateParams, noLog: true);
+                    if (QueryUtils::affectedRows() !== 1) {
+                        throw new \RuntimeException(
+                            'The password of user id=' . $targetUserId
+                                . ' changed while this update was checked. Password update rolled back.'
+                        );
+                    }
                     $userUuidRow = QueryUtils::querySingleRow(
                         "SELECT `uuid` FROM `users` WHERE `id` = ?",
                         [$targetUserId]
@@ -917,10 +985,7 @@ class AuthUtils
         return true;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getErrorMessage()
+    public function getErrorMessage(): string
     {
         return $this->errorMessage;
     }
@@ -975,6 +1040,36 @@ class AuthUtils
         }
 
         return false;
+    }
+
+    /**
+     * Whether an OAuth sign-in that confirmPassword() just confirmed must be refused
+     * until the user picks a new password. It refuses when a change is required, and
+     * when the password changed after it was verified, so the requirement read always
+     * belongs to the password that was checked. A user whose password lives in a
+     * directory (LDAP) has no local password to change.
+     */
+    public function oauthSignInNeedsPasswordChange(?string $username): bool
+    {
+        if ($username !== null && $username !== '' && self::useActiveDirectory($username)) {
+            return false;
+        }
+        $userId = $this->getUserId();
+        if ($this->verifiedHash === null || (!is_int($userId) && !is_string($userId))) {
+            return true;
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT `password`, `force_new_password` FROM `users_secure` WHERE `id` = ?',
+            [$userId],
+            log: false
+        );
+        if (!is_array($row)) {
+            return true;
+        }
+        $stored = $row['password'] ?? null;
+        return !is_string($stored)
+            || !hash_equals($this->verifiedHash, $stored)
+            || ForcedPasswordChange::isSet($row['force_new_password'] ?? null);
     }
 
     /**
