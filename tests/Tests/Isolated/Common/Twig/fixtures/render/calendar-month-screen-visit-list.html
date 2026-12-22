@@ -210,6 +210,19 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
   top.RTop.location = '../../patient_file/summary/demographics.php?' + params;
  }
 
+ // The Daily Schedule of a provider on a date (Ymd), in a tab of its own.
+ function openDailySchedule(providerid, dateYmd) {
+  var date = dateYmd.slice(0, 4) + '-' + dateYmd.slice(4, 6) + '-' + dateYmd.slice(6, 8);
+  var url = pcWebroot + '/interface/main/calendar/daily_schedule.php?' + new URLSearchParams({provider: providerid, date: date});
+  if (typeof top.navigateTab === 'function') {
+   top.navigateTab(url, 'dsch', function () {
+    top.activateTabByName('dsch', true);
+   });
+  } else {
+   window.open(url, '_blank');
+  }
+ }
+
  function goGid(gid) {
   top.restoreSession();
   const params = new URLSearchParams({method: 'groupDetails', group_id: gid, csrf_token_form: top.csrf_token_js});
@@ -329,6 +342,9 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
         $within.find(".event").mouseover(function() { $(this).toggleClass("event_highlight"); });
         $within.find(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });
         $within.find('.providerXbtn').on('click', providerXclick);
+        $within.find('.daily-schedule-open').on('click', function () {
+            openDailySchedule($(this).data('provider'), String($(this).data('date')));
+        });
         if (redrawn) {
             pcHover.adopt(within);
             if (typeof setupDirectTime === 'function') {

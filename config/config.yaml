@@ -133,6 +133,12 @@ assets:
   fontawesome:
     basePath: '%assets_static_relative%/@fortawesome/fontawesome-free/css/'
     link: all.min.css
+  ibm-plex-sans:
+    basePath: '%assets_static_relative%/@fontsource/ibm-plex-sans/'
+    link:
+    - 400.css
+    - 400-italic.css
+    - 700.css
   datetime-picker:
     basePath: '%assets_static_relative%/jquery-datetimepicker/build/'
     script: jquery.datetimepicker.full.min.js

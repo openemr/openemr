@@ -1,0 +1,184 @@
+{#
+ # The Daily Schedule window: one provider's appointments on one date, in the order the day
+ # runs. Rendered by OpenEMR\Controllers\Interface\Calendar\DailyScheduleController.
+ #
+ # Each patient takes three lines, set off by a rule above and below:
+ #   Time:     the start time, or the Order # (#1) for a Visit List patient, on the first line
+ #   Patient:  name and age | follow-up | date of birth, social security number
+ #   Address:  street | city, state, ZIP | primary insurance: policy number
+ #   Phone:    mobile | (blank) | appointment comment
+ #   Category and Status on the first line. A user who may change appointments changes the
+ #   category, status or comment in place, and drags a Visit List patient to another place on its
+ #   list (public/js/calendar-schedule/daily-schedule.js saves each as the calendar's hover box does).
+ #
+ # The script finds what to wire up by data-oe-* attributes only (listed in its header); the
+ # classes are for the stylesheet. A template that renders the same data keeps the same behavior
+ # by writing the same attributes.
+ #
+ # It receives only `schedule`, plain arrays from ScheduleDataset::toArray() (see that class for
+ # the keys and its version number). Names, comments and addresses are typed by people, and
+ # autoescape is off in OpenEMR, so every value is escaped where it is printed.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    David Eschelbacher <psoas@tampabay.rr.com>
+ # @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{% block pagetitle %}{{ 'Daily Schedule'|xlt }}{% endblock %}
+
+{% block head %}
+    {{ setupHeader(['common', 'ibm-plex-sans']) }}
+{% endblock %}
+
+{# A category, status or comment: a button that opens its choices (or, for the comment, a text
+   box) in place when the user may change appointments, plain text otherwise. #}
+{% macro changeable(field, changeLabel, value, mayEdit) %}
+    {%- if mayEdit -%}
+        <button type="button" class="daily-schedule-change" data-oe-edit="{{ field|attr }}" aria-label="{{ changeLabel|attr }}: {{ value|attr }}">
+            <span>{{ value|text }}</span><i class="fa fa-pen" aria-hidden="true"></i>
+        </button>
+    {%- else -%}
+        {{ value|text }}
+    {%- endif -%}
+{% endmacro %}
+
+{# listId: the Visit List block's pc_eid for a patient on a list, else null. A patient with an
+   Order # can be dragged to another place on its list. #}
+{% macro patientGroup(appointment, listId, mayEdit) %}
+    {% import _self as schedule %}
+    {% set patient = appointment.patient %}
+    {% set details = patient.details %}
+    {% set onList = listId is not null %}
+    {% set draggable = onList and mayEdit and appointment.order is not null %}
+    <tbody class="daily-schedule-patient-group" data-oe-appointment="{{ appointment.eventId|attr }}" data-oe-date="{{ appointment.date|attr }}" data-oe-status-color="{{ appointment.status.color|attr }}"
+        {%- if draggable %} data-oe-drag="{{ listId|attr }}" data-oe-order="{{ appointment.order|attr }}"{% endif %}>
+        <tr>
+            <td class="daily-schedule-when">
+                <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="{{ 'Open the appointment'|xla }}">
+                    {%- if onList -%}
+                        #{{ appointment.order is null ? '?' : appointment.order|text }}
+                    {%- else -%}
+                        {{ appointment.timeLabel|text }}
+                    {%- endif -%}
+                </button>
+            </td>
+            <td>
+                <div class="daily-schedule-name-line">
+                    <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="{{ patient.pid|attr }}" title="{{ 'Open the patient'|xla }}">{{ patient.name|text }}</button>
+                    {% if details is not null and details.age is not null %}
+                        <span class="daily-schedule-age">{{ '%s yo'|xl|format(details.age)|text }}</span>
+                    {% endif %}
+                </div>
+            </td>
+            <td>
+                {% if details is not null %}
+                    {{ [details.street, details.streetLine2]|filter(part => part != '')|join(', ')|text }}
+                {% endif %}
+            </td>
+            <td>
+                {% if details is not null and details.phoneCell != '' %}c: {{ details.phoneCell|text }}{% endif %}
+            </td>
+            <td>{{ schedule.changeable('category', 'Change category'|xl, appointment.category, mayEdit) }}</td>
+            <td>{{ schedule.changeable('status', 'Change status'|xl, appointment.status.title, mayEdit) }}</td>
+        </tr>
+        <tr>
+            <td></td>
+            <td>{{ appointment.followupInterval|default('')|text }}</td>
+            <td>
+                {% if details is not null %}
+                    {{ [details.city, details.state]|filter(part => part != '')|join(', ')|text }} {{ details.postalCode|text }}
+                {% endif %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td>
+                {% if details is not null %}
+                    {{ [details.dob is null ? '' : details.dob|shortDate, details.ssn]|filter(part => part != '')|join(', ')|text }}
+                {% endif %}
+            </td>
+            <td>
+                {% if details is not null and (details.insuranceName != '' or details.insuranceId != '') %}
+                    {{ details.insuranceName|text }}: {{ details.insuranceId|text }}
+                {% endif %}
+            </td>
+            {# The comment is null for a user who may not read demographics: no text, nothing to edit. #}
+            <td class="daily-schedule-comment">{% if appointment.comment is not null %}{{ schedule.changeable('comment', 'Change comment'|xl, appointment.comment, mayEdit) }}{% endif %}</td>
+            <td></td>
+            <td></td>
+        </tr>
+    </tbody>
+{% endmacro %}
+
+{% block content %}
+{% set columns = 6 %}
+<div class="container-fluid daily-schedule" data-oe-schedule data-webroot="{{ webroot|attr }}" data-csrf="{{ csrfToken|default('')|attr }}"
+    data-text-refused="{{ 'This appointment can\'t be changed here. Open it to change it.'|xla }}"
+    data-text-failed="{{ 'The change was not saved. The schedule will now reload.'|xla }}"
+    data-text-anyway="{{ 'Save it anyway?'|xla }}"
+    data-text-too-long="{{ 'The comment is too long.'|xla }}">
+    {% for day in schedule.days %}
+        {% for provider in day.providers %}
+            <div class="daily-schedule-heading">
+                <div class="daily-schedule-provider">
+                    <h1 class="daily-schedule-provider-name">{{ provider.name|text }}</h1>
+                    <span class="daily-schedule-count">
+                        {% if provider.appointmentCount == 1 %}
+                            {{ '1 appointment'|xlt }}
+                        {% else %}
+                            {{ '%s appointments'|xl|format(provider.appointmentCount)|text }}
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="daily-schedule-date-corner">
+                    <button type="button" class="btn btn-secondary btn-sm d-print-none daily-schedule-print" data-oe-print>
+                        <i class="fa fa-print" aria-hidden="true"></i> {{ 'Print'|xlt }}
+                    </button>
+                    <span class="daily-schedule-date">{{ day.date|shortDate|text }}</span>
+                </div>
+            </div>
+            {% if provider.items is empty %}
+                <p>{{ 'No appointments.'|xlt }}</p>
+            {% else %}
+                <table class="daily-schedule-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'Time'|xlt }}</th>
+                            <th scope="col">{{ 'Patient'|xlt }}</th>
+                            <th scope="col">{{ 'Address'|xlt }}</th>
+                            <th scope="col">{{ 'Phone'|xlt }}</th>
+                            <th scope="col">{{ 'Category'|xlt }}</th>
+                            <th scope="col">{{ 'Status'|xlt }}</th>
+                        </tr>
+                    </thead>
+                    {% for item in provider.items %}
+                        {% if item.type == 'visitList' %}
+                            {% set visitList = item.visitList %}
+                            <tbody class="daily-schedule-visit-list-heading">
+                                <tr>
+                                    <th scope="rowgroup" colspan="{{ columns|attr }}">
+                                        {{ visitList.title|text }} · {{ visitList.startLabel|text }}–{{ visitList.endLabel|text }} ·
+                                        {% if visitList.appointments|length == 1 %}{{ '1 patient'|xlt }}{% else %}{{ '%s patients'|xl|format(visitList.appointments|length)|text }}{% endif %}
+                                    </th>
+                                </tr>
+                            </tbody>
+                            {% for appointment in visitList.appointments %}
+                                {{ _self.patientGroup(appointment, visitList.eventId, mayEdit) }}
+                            {% endfor %}
+                        {% else %}
+                            {{ _self.patientGroup(item.appointment, null, mayEdit) }}
+                        {% endif %}
+                    {% endfor %}
+                </table>
+            {% endif %}
+        {% endfor %}
+    {% endfor %}
+</div>
+<script type="module" src="{{ webroot|attr }}/public/js/calendar-schedule/daily-schedule.js?v={{ assetVersion|attr_url }}"></script>
+{% endblock %}

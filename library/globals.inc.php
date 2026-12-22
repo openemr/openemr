@@ -1121,6 +1121,21 @@ $GLOBALS_METADATA = [
         ],
 
     ],
+
+    // UI/UX Enhancements Tab
+    //
+    // Switches for screen features a practice may turn on or off, such as changes that have not
+    // had clinical safety review yet.
+    'UI/UX Enhancements' => [
+
+        'gbl_schedule_windows' => [
+            xl('Schedule Windows'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Show the schedule windows. A Daily Schedule button above each provider in the calendar\'s day view opens that provider\'s appointments for the day in a tab of its own, in order, with each patient\'s address and phone.')
+        ],
+
+    ],
     // Report Tab
     //
     'Report' => [
