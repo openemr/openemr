@@ -78,7 +78,7 @@ final class PasswordChangeGate
     }
 
     /** A session with no recorded first factor counts as a password sign-in. */
-    private static function isPasswordSignIn(SessionInterface $session): bool
+    public static function isPasswordSignIn(SessionInterface $session): bool
     {
         $recorded = $session->get(MfaEnrollmentGate::SIGNED_IN_WITH_KEY);
         $firstFactor = is_string($recorded) ? FirstFactor::tryFrom($recorded) : null;

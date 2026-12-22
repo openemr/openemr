@@ -65,6 +65,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
+use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
@@ -2426,6 +2427,11 @@ class AuthorizationController implements LoggerAwareInterface
         $sessionFactory = new HttpSessionFactory($request, $this->webroot, HttpSessionFactory::SESSION_TYPE_CORE, true);
         $coreSession = $sessionFactory->createSession();
         $userId = $coreSession->get('authUserID');
+        // Read the browser's password-change hold before closing the session. A
+        // session still held at Change Password, such as one left open while the
+        // user changed the password in another, is not cleared for use.
+        $heldAtPasswordChange = PasswordChangeGate::isHeld($coreSession);
+        $passwordSignIn = PasswordChangeGate::isPasswordSignIn($coreSession);
         // Close the core session before switching back
         $coreSession->save();
 
@@ -2452,9 +2458,13 @@ class AuthorizationController implements LoggerAwareInterface
         $this->restoreOAuthSession($request, $oauthSessionId);
         // A user held at a required password change gets no tokens from the
         // in-EHR launch either. The launch ends with access_denied at the app,
-        // which can launch again once the change is made.
+        // which can launch again once the change is made. As in the browser, a
+        // Google sign-in is refused only when its session is held.
         $userName = $user['username'] ?? null;
-        if ((is_int($userId) || is_string($userId)) && ForcedPasswordChange::blocksOAuthSignIn($userId, is_string($userName) ? $userName : null)) {
+        $changeRequired = $passwordSignIn
+            && (is_int($userId) || is_string($userId))
+            && ForcedPasswordChange::blocksOAuthSignIn($userId, is_string($userName) ? $userName : null);
+        if ($heldAtPasswordChange || $changeRequired) {
             $this->logger->info('AuthorizationController->getLoggedInCoreUserUuid() refused: the user must change their password first', ['userId' => $userId]);
             throw $this->launchRefusedForPasswordChange($authRequest);
         }
