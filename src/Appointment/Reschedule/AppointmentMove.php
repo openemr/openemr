@@ -164,9 +164,6 @@ final readonly class AppointmentMove
             return RescheduleResult::Unchanged;
         }
         // A visit already begun belongs to its date (see AppointmentReschedule).
-        if ($appointment->seen && !$to->sameDate($appointment->date)) {
-            return RescheduleResult::Seen;
-        }
-        return null;
+        return $to->sameDate($appointment->date) ? null : $appointment->seenRefusal();
     }
 }
