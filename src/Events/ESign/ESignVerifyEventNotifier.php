@@ -4,8 +4,8 @@
  * Fail-open dispatcher for ESignVerifyEvent.
  *
  * Returns the (possibly listener-tightened) validity flag. A throwing listener
- * is logged; the pre-listener validity is returned unchanged so e-sign verify
- * does not crash.
+ * is logged; a completed markInvalid() from an earlier listener is kept so
+ * e-sign verify does not crash or forget a rejection.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -34,7 +34,7 @@ final readonly class ESignVerifyEventNotifier
     {
         $event = new ESignVerifyEvent($tableId, $tableName, $valid);
 
-        $ok = FailOpenEventDispatch::dispatch(
+        FailOpenEventDispatch::dispatch(
             $this->dispatcher,
             $this->logger,
             $event,
@@ -42,11 +42,8 @@ final readonly class ESignVerifyEventNotifier
             ['table' => $tableName, 'tid' => $tableId],
         );
 
-        if (!$ok) {
-            return $valid;
-        }
-
-        // Listeners may only flip true -> false; AND with the original flag.
+        // A throwing listener must not erase a completed markInvalid() from an
+        // earlier listener. Listeners may only flip true -> false.
         return $valid && $event->isValid();
     }
 }

@@ -69,6 +69,31 @@ final class ESignSignedEventTest extends TestCase
         );
     }
 
+    public function testNotifyAfterSignPreservesDecimalStringUserId(): void
+    {
+        $dispatcher = $this->createMock(EventDispatcherInterface::class);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())->method('error');
+
+        $dispatcher->expects($this->once())
+            ->method('dispatch')
+            ->with(
+                $this->callback(static fn(ESignSignedEvent $event): bool => $event->getUserId() === 7),
+                ESignSignedEvent::EVENT_NAME,
+            )
+            ->willReturnArgument(0);
+
+        (new ESignSignedEventNotifier($dispatcher, $logger))->notifyAfterSign(
+            3,
+            9,
+            'form_vitals',
+            '7',
+            false,
+            null,
+            ['x' => 'y'],
+        );
+    }
+
     public function testNotifierWithNoListenersCompletesWithoutLogging(): void
     {
         $dispatcher = new EventDispatcher();

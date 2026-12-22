@@ -102,6 +102,7 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
                 ),
             );
             $this->assertSame("hello-import\n", $preview->files['docs/note.txt']);
+            $this->assertSame($sender['fingerprint'], $preview->signerFingerprint);
             // Operator chooses pid 777 by hand — nothing in the package implies a patient.
             $importer->recordImportAudit($preview, 777, 5, $sender['fingerprint']);
             $this->assertCount(1, $audit->all());

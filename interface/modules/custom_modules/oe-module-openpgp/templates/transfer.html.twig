@@ -105,6 +105,14 @@
 
     {% if preview %}
         <h4>{{ "Package contents"|xlt }}</h4>
+        <p>
+            {{ "Signer fingerprint"|xlt }}:
+            {% if preview.signerFingerprint %}
+                <code>{{ preview.signerFingerprint|text }}</code>
+            {% else %}
+                {{ "none"|xlt }}
+            {% endif %}
+        </p>
         <table class="table table-sm">
             <thead>
             <tr>
@@ -126,6 +134,7 @@
         <form method="post">
             <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
             <input type="hidden" name="action" value="import_confirm">
+            <input type="hidden" name="preview_sha" value="{{ preview.packageSha3_512|attr }}">
             <div class="form-group">
                 <label for="pid_import">{{ "Patient ID (required, manual)"|xlt }}</label>
                 <input class="form-control" type="number" name="pid" id="pid_import" min="1" required>

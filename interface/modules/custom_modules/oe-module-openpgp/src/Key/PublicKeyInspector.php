@@ -30,6 +30,12 @@ final readonly class PublicKeyInspector
      */
     public function fingerprintFromArmored(string $armoredPublicKey): string
     {
+        if (
+            str_contains($armoredPublicKey, 'BEGIN PGP PRIVATE KEY')
+            || str_contains($armoredPublicKey, 'BEGIN PGP SECRET KEY')
+        ) {
+            throw new OpenPgpCryptoException('OpenPGP operation failed: secret key material rejected');
+        }
         $home = GpgHome::createTemporary();
         try {
             [$code, $stdout, $stderr] = $home->run($this->gpgBinary, [
@@ -39,6 +45,9 @@ final readonly class PublicKeyInspector
                 '--import',
             ], $armoredPublicKey);
             $out = $stdout . "\n" . $stderr;
+            if (Preg::match('/^(sec|ssb):/mi', $out) === 1) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: secret key material rejected');
+            }
             if ($code !== 0 && !str_contains($out, 'fpr:')) {
                 throw new OpenPgpCryptoException('OpenPGP operation failed: inspect public key');
             }

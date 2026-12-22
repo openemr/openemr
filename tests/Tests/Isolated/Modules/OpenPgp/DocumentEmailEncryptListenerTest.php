@@ -154,6 +154,48 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $this->assertNotSame([], $event->getWarnings());
         }
 
+        public function testSiteKeyDecryptFailureHonorsBlockPolicy(): void
+        {
+            $event = new PatientDocumentBeforeEmailEvent(
+                'recip@example.com',
+                1,
+                'plain',
+                'a.pdf',
+                'application/pdf',
+                'note',
+                'Pat',
+            );
+            $recipients = new InMemoryVerifiedRecipientResolver();
+            $recipients->add(
+                'recip@example.com',
+                new TransferRecipient('AA', 'PUB', true),
+            );
+            $throwingKeys = new class implements SiteSigningKeyProviderInterface {
+                public function getSiteKey(): ?SigningKeyMaterial
+                {
+                    throw new \OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException(
+                        'OpenPGP operation failed: decrypt signing key',
+                    );
+                }
+            };
+            $listener = new DocumentEmailEncryptListener(
+                OpenPgpModuleSettings::fromArray([
+                    OpenPgpModuleSettings::EMAIL_ENCRYPT => '1',
+                    OpenPgpModuleSettings::BLOCK_PLAIN_EMAIL => '1',
+                ]),
+                $recipients,
+                $throwingKeys,
+                $this->unusedBuilder(),
+                new InMemoryTransferAuditRepository(),
+                new NullLogger(),
+                static fn(): int => 1,
+                static fn(int|string $id): int => 9,
+            );
+            $listener($event);
+            $this->assertTrue($event->isCancelled());
+            $this->assertSame('plain', $event->getAttachmentContents());
+        }
+
         public function testEncryptReplacesAttachmentAndWritesAudit(): void
         {
             $gpg = TestKeyFactory::gpgOrSkip();

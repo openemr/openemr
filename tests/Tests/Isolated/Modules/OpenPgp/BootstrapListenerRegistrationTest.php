@@ -94,7 +94,34 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
 
             $this->assertFalse($settings->featuresAllowed(false));
             $this->assertCount(1, $dispatcher->getListeners(GlobalsInitializedEvent::EVENT_HANDLE));
-            $this->assertSame(0, $this->countFeatureListeners($dispatcher));
+            $this->assertSame([], $dispatcher->getListeners(PatientDocumentCreatedEvent::EVENT_NAME));
+            $this->assertSame([], $dispatcher->getListeners(ESignSignedEvent::EVENT_NAME));
+            $this->assertSame([], $dispatcher->getListeners(DocumentIntegrityCheckEvent::EVENT_NAME));
+            $this->assertCount(1, $dispatcher->getListeners(PatientDocumentBeforeEmailEvent::EVENT_NAME));
+            $this->assertCount(1, $dispatcher->getListeners(Bootstrap::EVENT_TRANSFER_UI));
+        }
+
+        public function testUnavailableBackendStillBlocksPlainEmailWhenPolicyOn(): void
+        {
+            $dispatcher = new EventDispatcher();
+            $settings = OpenPgpModuleSettings::fromArray([
+                OpenPgpModuleSettings::EMAIL_ENCRYPT => '1',
+                OpenPgpModuleSettings::BLOCK_PLAIN_EMAIL => '1',
+            ]);
+            $bootstrap = new Bootstrap($dispatcher, $settings, CryptoBackendDetector::neverAvailable());
+            $bootstrap->subscribeToEvents();
+
+            $event = new PatientDocumentBeforeEmailEvent(
+                'nobody@example.com',
+                1,
+                'plain',
+                'a.pdf',
+                'application/pdf',
+                'note',
+                'Pat',
+            );
+            $dispatcher->dispatch($event, PatientDocumentBeforeEmailEvent::EVENT_NAME);
+            $this->assertTrue($event->isCancelled());
         }
 
         public function testWotOnRegistersPatientAccessListeners(): void

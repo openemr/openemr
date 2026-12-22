@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Modules\OpenPgp\Listener;
 
 use Composer\Pcre\Preg;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Events\PatientDocuments\PatientDocumentBeforeEmailEvent;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Key\SiteSigningKeyProviderInterface;
@@ -72,7 +73,19 @@ final readonly class DocumentEmailEncryptListener
             return;
         }
 
-        $sender = $this->siteKeys->getSiteKey();
+        try {
+            $sender = $this->siteKeys->getSiteKey();
+        } catch (OpenPgpCryptoException | CryptoGenException $e) {
+            $this->logger->error('OpenPGP site key lookup failed', ['exception' => $e]);
+            if ($block) {
+                $event->cancel('Cannot encrypt document email: site OpenPGP signing key could not be loaded.');
+            } else {
+                $event->addWarning(
+                    'Document emailed without OpenPGP encryption: site signing key could not be loaded.'
+                );
+            }
+            return;
+        }
         if ($sender === null) {
             if ($block) {
                 $event->cancel('Cannot encrypt document email: site OpenPGP signing key is not configured.');
@@ -97,7 +110,7 @@ final readonly class DocumentEmailEncryptListener
                 $sender,
                 $recipient,
             );
-        } catch (OpenPgpCryptoException $e) {
+        } catch (OpenPgpCryptoException | CryptoGenException $e) {
             $this->logger->error('OpenPGP document email encryption failed', ['exception' => $e]);
             if ($block) {
                 $event->cancel('Document email encryption failed; send was blocked.');

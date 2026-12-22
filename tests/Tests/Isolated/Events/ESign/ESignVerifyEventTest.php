@@ -106,6 +106,29 @@ final class ESignVerifyEventTest extends TestCase
         $this->assertTrue($result);
     }
 
+    public function testCompletedRejectionSurvivesLaterThrowingListener(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(
+            ESignVerifyEvent::EVENT_NAME,
+            static function (ESignVerifyEvent $event): void {
+                $event->markInvalid();
+            },
+        );
+        $dispatcher->addListener(
+            ESignVerifyEvent::EVENT_NAME,
+            static function (): never {
+                throw new \RuntimeException('later listener boom');
+            },
+        );
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error');
+
+        $result = (new ESignVerifyEventNotifier($dispatcher, $logger))->notify(2, 'form_vitals', true);
+        $this->assertFalse($result);
+    }
+
     public function testDispatchIsInvokedOnce(): void
     {
         $dispatcher = $this->createMock(EventDispatcherInterface::class);

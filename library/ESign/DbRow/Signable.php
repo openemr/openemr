@@ -114,7 +114,8 @@ abstract class DbRow_Signable implements SignableIF
         }
 
         // Create a hash of the signable object so we can verify it's integrity
-        $hash = $this->_verification->hash($this->getData());
+        $data = $this->getData();
+        $hash = $this->_verification->hash($data);
 
         // Crate a hash of the signature data itself. This is the same data as Signature::getData() method
         $signature = [
@@ -145,7 +146,7 @@ abstract class DbRow_Signable implements SignableIF
             $userId,
             $isLock === SignatureIF::ESIGN_LOCK,
             $amendment,
-            $this->getData(),
+            $data,
         );
 
         return $id;

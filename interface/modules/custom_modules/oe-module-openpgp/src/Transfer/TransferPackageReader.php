@@ -32,7 +32,7 @@ final readonly class TransferPackageReader
     }
 
     /**
-     * @return array{manifest: TransferManifest, files: array<string, string>}
+     * @return array{manifest: TransferManifest, files: array<string, string>, signerFingerprint: ?string}
      *
      * @throws OpenPgpCryptoException
      * @throws OpenPgpVerificationException
@@ -54,11 +54,13 @@ final readonly class TransferPackageReader
             $trustedPubs,
         );
         $this->assertTrustedSigner($decrypted['signerFingerprint'], $trustedSigners, $allowUnverifiedSigner);
-        return $this->parseManifest($decrypted['plaintext']);
+        $parsed = $this->parseManifest($decrypted['plaintext']);
+        $parsed['signerFingerprint'] = $decrypted['signerFingerprint'];
+        return $parsed;
     }
 
     /**
-     * @return array{manifest: TransferManifest, files: array<string, string>}
+     * @return array{manifest: TransferManifest, files: array<string, string>, signerFingerprint: ?string}
      *
      * @throws OpenPgpCryptoException
      * @throws OpenPgpVerificationException
@@ -79,19 +81,23 @@ final readonly class TransferPackageReader
             $trustedPubs,
         );
         $this->assertTrustedSigner($decrypted['signerFingerprint'], $trustedSigners, $allowUnverifiedSigner);
-        return $this->parseManifest($decrypted['plaintext']);
+        $parsed = $this->parseManifest($decrypted['plaintext']);
+        $parsed['signerFingerprint'] = $decrypted['signerFingerprint'];
+        return $parsed;
     }
 
     /**
-     * @return array{manifest: TransferManifest, files: array<string, string>}
+     * @return array{manifest: TransferManifest, files: array<string, string>, signerFingerprint: null}
      */
     private function parseManifest(string $innerBytes): array
     {
         $parsed = $this->archive->parse($innerBytes);
         $manifest = $parsed['manifest'];
         $files = $parsed['files'];
+        $listed = [];
         foreach ($manifest->files as $entry) {
             $path = $entry['path'];
+            $listed[$path] = true;
             $expected = strtolower($entry['sha3_512']);
             if (!isset($files[$path])) {
                 throw new OpenPgpCryptoException('OpenPGP operation failed: missing package file');
@@ -101,7 +107,16 @@ final readonly class TransferPackageReader
                 throw new OpenPgpCryptoException('OpenPGP operation failed: package hash mismatch');
             }
         }
-        return $parsed;
+        foreach (array_keys($files) as $path) {
+            if (!isset($listed[$path])) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: archive file missing from manifest');
+            }
+        }
+        return [
+            'manifest' => $manifest,
+            'files' => $files,
+            'signerFingerprint' => null,
+        ];
     }
 
     private function assertTrustedSigner(

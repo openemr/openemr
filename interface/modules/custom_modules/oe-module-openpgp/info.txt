@@ -1,1 +1,1 @@
-OpenPGP Signing and Secure Transfer v0.1.0
+OpenPGP Signing and Secure Transfer v0.2.0

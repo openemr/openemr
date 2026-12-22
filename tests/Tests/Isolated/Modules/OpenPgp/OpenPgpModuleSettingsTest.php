@@ -66,5 +66,13 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $this->assertFalse($settings->isSignDocumentsEffectivelyEnabled(false));
             $this->assertTrue($settings->isSignDocumentsEffectivelyEnabled(true));
         }
+
+        public function testUnimplementedKeyModesResolveToServer(): void
+        {
+            $settings = OpenPgpModuleSettings::fromArray([
+                OpenPgpModuleSettings::KEY_MODE => 'hybrid',
+            ]);
+            $this->assertSame('server', $settings->getKeyMode());
+        }
     }
 }

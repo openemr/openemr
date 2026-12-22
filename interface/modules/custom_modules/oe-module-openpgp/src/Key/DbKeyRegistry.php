@@ -116,6 +116,7 @@ final readonly class DbKeyRegistry implements KeyRegistryInterface, SiteSigningK
              FROM `openpgp_keys`
              WHERE `user_id` IS NULL
                AND `revoked_at` IS NULL
+               AND `armored_secret_encrypted` IS NOT NULL
              ORDER BY `id` ASC
              LIMIT 1',
         );
@@ -175,14 +176,23 @@ final readonly class DbKeyRegistry implements KeyRegistryInterface, SiteSigningK
     public function registerPublicKey(?int $userId, string $fingerprint, string $armoredPublicKey): int
     {
         $fp = strtoupper($fingerprint);
+        $existing = $this->existingOwner($fp);
+        if ($existing !== null) {
+            if ($existing['user_id'] !== $userId) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: key owner mismatch');
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `openpgp_keys`
+                 SET `armored_public_key` = ?
+                 WHERE UPPER(`fingerprint`) = ?',
+                [$armoredPublicKey, $fp],
+            );
+            return $existing['id'];
+        }
         return QueryUtils::sqlInsert(
             'INSERT INTO `openpgp_keys`
                 (`user_id`, `fingerprint`, `armored_public_key`)
-             VALUES (?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                `user_id` = VALUES(`user_id`),
-                `armored_public_key` = VALUES(`armored_public_key`),
-                `revoked_at` = NULL',
+             VALUES (?, ?, ?)',
             [$userId, $fp, $armoredPublicKey],
         );
     }
@@ -219,18 +229,51 @@ final readonly class DbKeyRegistry implements KeyRegistryInterface, SiteSigningK
         $secretEnc = $this->crypto->encryptForDatabase($material->armoredSecretKey);
         $passEnc = $this->crypto->encryptForDatabase($material->passphrase);
         $fp = strtoupper($material->fingerprint);
+        $existing = $this->existingOwner($fp);
+        if ($existing !== null) {
+            if ($existing['user_id'] !== $userId) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: key owner mismatch');
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `openpgp_keys`
+                 SET `armored_public_key` = ?,
+                     `armored_secret_encrypted` = ?,
+                     `passphrase_encrypted` = ?
+                 WHERE UPPER(`fingerprint`) = ?',
+                [$material->armoredPublicKey, $secretEnc, $passEnc, $fp],
+            );
+            return;
+        }
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO `openpgp_keys`
                 (`user_id`, `fingerprint`, `armored_public_key`, `armored_secret_encrypted`, `passphrase_encrypted`)
-             VALUES (?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                `user_id` = VALUES(`user_id`),
-                `armored_public_key` = VALUES(`armored_public_key`),
-                `armored_secret_encrypted` = VALUES(`armored_secret_encrypted`),
-                `passphrase_encrypted` = VALUES(`passphrase_encrypted`),
-                `revoked_at` = NULL',
+             VALUES (?, ?, ?, ?, ?)',
             [$userId, $fp, $material->armoredPublicKey, $secretEnc, $passEnc],
         );
+    }
+
+    /**
+     * @return array{id: int, user_id: int|null}|null
+     */
+    private function existingOwner(string $fingerprint): ?array
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT `id`, `user_id` FROM `openpgp_keys` WHERE UPPER(`fingerprint`) = ? LIMIT 1',
+            [$fingerprint],
+        );
+        if (!is_array($row) || $row === []) {
+            return null;
+        }
+        $idRaw = $row['id'] ?? null;
+        $id = (is_int($idRaw) || (is_string($idRaw) && ctype_digit($idRaw))) ? (int) $idRaw : 0;
+        if ($id <= 0) {
+            return null;
+        }
+        $userRaw = $row['user_id'] ?? null;
+        $userId = (is_int($userRaw) || (is_string($userRaw) && ctype_digit($userRaw)))
+            ? (int) $userRaw
+            : null;
+        return ['id' => $id, 'user_id' => $userId];
     }
 
     /**

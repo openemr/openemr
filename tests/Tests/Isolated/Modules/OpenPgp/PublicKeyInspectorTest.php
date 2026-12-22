@@ -16,6 +16,7 @@ namespace {
 
 namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
 
+    use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
     use OpenEMR\Modules\OpenPgp\Key\PublicKeyInspector;
     use PHPUnit\Framework\Attributes\Group;
     use PHPUnit\Framework\TestCase;
@@ -29,6 +30,14 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $key = TestKeyFactory::generate($gpg);
             $fp = (new PublicKeyInspector($gpg))->fingerprintFromArmored($key['public']);
             $this->assertSame($key['fingerprint'], $fp);
+        }
+
+        public function testRejectsArmoredSecretKeyMaterial(): void
+        {
+            $gpg = TestKeyFactory::gpgOrSkip();
+            $key = TestKeyFactory::generate($gpg);
+            $this->expectException(OpenPgpCryptoException::class);
+            (new PublicKeyInspector($gpg))->fingerprintFromArmored($key['secret']);
         }
     }
 }

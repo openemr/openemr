@@ -16,6 +16,12 @@ require_once dirname(__DIR__, 4) . '/globals.php';
 
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Modules\OpenPgp\Controller\KeyRegistryController;
+use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
+use Symfony\Component\HttpFoundation\Response;
 
-$response = KeyRegistryController::fromGlobals()->handle(CurrentRequest::get());
-$response->send();
+try {
+    $response = KeyRegistryController::fromGlobals()->handle(CurrentRequest::get());
+    $response->send();
+} catch (OpenPgpCryptoException) {
+    (new Response('OpenPGP key registry unavailable.', Response::HTTP_SERVICE_UNAVAILABLE))->send();
+}

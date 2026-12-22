@@ -118,8 +118,13 @@ final readonly class CryptoBackendDetector
 
     private function gpgVersionAtLeast(string $gpgPath, string $minimum): bool
     {
-        $process = new Process([$gpgPath, '--version']);
-        $process->run();
+        try {
+            $process = new Process([$gpgPath, '--version']);
+            $process->run();
+        } catch (\RuntimeException | \LogicException) {
+            // proc_open disabled or the binary cannot be started.
+            return false;
+        }
         if (!$process->isSuccessful()) {
             return false;
         }

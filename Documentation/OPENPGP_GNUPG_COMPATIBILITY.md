@@ -37,8 +37,8 @@ When the recipient has a verified public key:
 Decrypt (recipient has their secret key):
 
 ```bash
-gpg --decrypt oe-transfer-….pgp > package.tar
-tar -tf package.tar
+gpg --decrypt oe-transfer-….pgp > package.zip
+unzip -l package.zip
 ```
 
 In Thunderbird, open the `.pgp` attachment with OpenPGP and decrypt with the
@@ -59,10 +59,14 @@ When using the four-word password fallback:
 Decrypt:
 
 ```bash
-gpg --decrypt oe-transfer-….pgp > package.tar
+gpg --decrypt oe-transfer-….pgp > package.signed.gpg
+gpg --decrypt package.signed.gpg > package.zip
+unzip -l package.zip
 ```
 
-Enter the four-word passphrase exactly as shown at export time (see
+The first decrypt unwraps the symmetric layer and writes the signed OpenPGP
+message. The second decrypt verifies or extracts that signature and writes the
+ZIP archive. Enter the four-word passphrase exactly as shown at export time (see
 [Unicode NFC](#unicode-nfc-and-external-gpg)).
 
 ### Default crypto profile (maximum interoperability)
@@ -79,12 +83,12 @@ By default (`openpgp_symmetric_aead_gnupg24` **off**), password packages use:
 
 This profile is intended to open in ordinary GnuPG 2.2+, Thunderbird, Sequoia,
 and RNP. Leave the AEAD setting off unless every intended recipient is known to
-use GnuPG **2.4+** with Argon2/AEAD support.
+use GnuPG **2.4+** with AEAD support.
 
-### Optional Argon2 / AEAD (GnuPG 2.4+)
+### Optional AEAD (GnuPG 2.4+)
 
 When `openpgp_symmetric_aead_gnupg24` is **on** and the **server** `gpg` is
-GnuPG >= 2.4 with Argon2/AEAD in `--dump-options`, password packages may be built
+GnuPG >= 2.4 with AEAD in `--dump-options`, password packages may be built
 with:
 
 - `--force-aead`
@@ -92,8 +96,11 @@ with:
 - `--cipher-algo AES256`
 - `--s2k-digest-algo SHA512`
 
-Older clients that cannot decrypt Argon2/AEAD messages will fail. Prefer the
-default interoperable profile for mixed or unknown recipient tooling.
+The GnuPG CLI cannot request Argon2 S2K. `--aead-algo` is deprecated since
+GnuPG 2.3.9 and does not change the S2K mode; listed packets remain
+iterated-salted (`s2k 3`). Older clients that cannot decrypt AEAD messages will
+fail. Prefer the default interoperable profile for mixed or unknown recipient
+tooling.
 
 ### What the server needs for each operation
 
@@ -177,7 +184,7 @@ passphrase or composes to NFC.
   OpenPGP listener must not undo those. **Fail-closed** applies only inside
   opted-in module features (for example blocking plaintext email when that
   setting is on).
-- Turning on Argon2/AEAD **breaks** recipients on GnuPG < 2.4 and many non-GnuPG
+- Turning on AEAD **breaks** recipients on GnuPG < 2.4 and many non-GnuPG
   clients.
 - Word-list review is a human gate: shipping a large candidate file does not
   enable the fallback until `status: reviewed` is set.
@@ -189,16 +196,18 @@ Recipient-key package:
 ```bash
 gpg --list-packets oe-transfer-….pgp
 # Expect encryption without advertising real recipient key IDs (--throw-keyids).
-gpg --decrypt oe-transfer-….pgp > package.tar
+gpg --decrypt oe-transfer-….pgp > package.zip
+unzip -l package.zip
 ```
 
 Password package (default S2K profile):
 
 ```bash
 gpg --list-packets oe-transfer-….pgp
-gpg --decrypt oe-transfer-….pgp > package.tar
+gpg --decrypt oe-transfer-….pgp > package.signed.gpg
 # Enter the four NFC words exactly as shown at export.
-tar -tf package.tar
+gpg --decrypt package.signed.gpg > package.zip
+unzip -l package.zip
 ```
 
 Confirm AEAD is off in packets when `openpgp_symmetric_aead_gnupg24` is off, if

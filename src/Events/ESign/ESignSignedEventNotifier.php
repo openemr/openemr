@@ -48,7 +48,7 @@ final readonly class ESignSignedEventNotifier
             $signatureId,
             (is_int($tableId) || is_string($tableId)) ? $tableId : 0,
             is_string($tableName) ? $tableName : '',
-            is_int($userId) ? $userId : 0,
+            $this->normalizeUserId($userId),
             $locked,
             $amendment,
             is_array($data) ? $data : [$data],
@@ -84,5 +84,17 @@ final readonly class ESignSignedEventNotifier
             ESignSignedEvent::EVENT_NAME,
             ['signature_id' => $signatureId],
         );
+    }
+
+    private function normalizeUserId(mixed $userId): int
+    {
+        if (is_int($userId) && $userId > 0) {
+            return $userId;
+        }
+        if (is_string($userId) && ctype_digit($userId)) {
+            $normalized = (int) $userId;
+            return $normalized > 0 ? $normalized : 0;
+        }
+        return 0;
     }
 }

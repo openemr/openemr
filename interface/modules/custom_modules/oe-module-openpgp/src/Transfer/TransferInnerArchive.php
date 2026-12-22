@@ -19,33 +19,37 @@ use ZipArchive;
 
 final class TransferInnerArchive
 {
+    public const MAX_ENTRIES = 100;
+    public const MAX_ENTRY_BYTES = 25_000_000;
+    public const MAX_TOTAL_BYTES = 50_000_000;
+
     /**
      * @param list<TransferFile> $files
      */
     public function build(array $files): string
     {
         $manifest = TransferManifest::fromFiles($files);
-        $tmp = tempnam(sys_get_temp_dir(), 'oe-xfer-');
-        if ($tmp === false) {
-            throw new OpenPgpCryptoException('OpenPGP operation failed: temp archive');
+        $dir = $this->privateTempDir();
+        $zipPath = $dir . '/package.zip';
+        try {
+            $zip = new ZipArchive();
+            if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: open archive');
+            }
+            $zip->addFromString('manifest.json', $manifest->toJson());
+            foreach ($files as $file) {
+                $zip->addFromString($file->path, $file->contents);
+            }
+            $zip->close();
+            @chmod($zipPath, 0600);
+            $bytes = file_get_contents($zipPath);
+            if ($bytes === false || $bytes === '') {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: read archive');
+            }
+            return $bytes;
+        } finally {
+            $this->removeTempDir($dir);
         }
-        $zipPath = $tmp . '.zip';
-        @unlink($tmp);
-        $zip = new ZipArchive();
-        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new OpenPgpCryptoException('OpenPGP operation failed: open archive');
-        }
-        $zip->addFromString('manifest.json', $manifest->toJson());
-        foreach ($files as $file) {
-            $zip->addFromString($file->path, $file->contents);
-        }
-        $zip->close();
-        $bytes = file_get_contents($zipPath);
-        @unlink($zipPath);
-        if ($bytes === false || $bytes === '') {
-            throw new OpenPgpCryptoException('OpenPGP operation failed: read archive');
-        }
-        return $bytes;
     }
 
     /**
@@ -53,43 +57,77 @@ final class TransferInnerArchive
      */
     public function parse(string $zipBytes): array
     {
-        $tmp = tempnam(sys_get_temp_dir(), 'oe-xfer-');
-        if ($tmp === false) {
+        if (strlen($zipBytes) > self::MAX_TOTAL_BYTES) {
+            throw new OpenPgpCryptoException('OpenPGP operation failed: archive too large');
+        }
+        $dir = $this->privateTempDir();
+        $zipPath = $dir . '/package.zip';
+        $zip = new ZipArchive();
+        try {
+            if (file_put_contents($zipPath, $zipBytes) === false) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: write archive');
+            }
+            @chmod($zipPath, 0600);
+            if ($zip->open($zipPath) !== true) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: open archive');
+            }
+            if ($zip->numFiles > self::MAX_ENTRIES) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: archive entry limit');
+            }
+            $manifestJson = $zip->getFromName('manifest.json');
+            if ($manifestJson === false) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: missing manifest');
+            }
+            $manifest = TransferManifest::fromJson($manifestJson);
+            $files = [];
+            $total = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = $zip->getNameIndex($i);
+                if (!is_string($name) || $name === '' || $name === 'manifest.json' || str_ends_with($name, '/')) {
+                    continue;
+                }
+                $stat = $zip->statIndex($i);
+                $size = is_array($stat) ? $stat['size'] : 0;
+                if ($size > self::MAX_ENTRY_BYTES) {
+                    throw new OpenPgpCryptoException('OpenPGP operation failed: archive entry too large');
+                }
+                $total += $size;
+                if ($total > self::MAX_TOTAL_BYTES) {
+                    throw new OpenPgpCryptoException('OpenPGP operation failed: archive too large');
+                }
+                $contents = $zip->getFromIndex($i);
+                if ($contents === false) {
+                    throw new OpenPgpCryptoException('OpenPGP operation failed: read archive entry');
+                }
+                $files[$name] = $contents;
+            }
+            return ['manifest' => $manifest, 'files' => $files];
+        } finally {
+            if ($zip->status === ZipArchive::ER_OK) {
+                $zip->close();
+            }
+            $this->removeTempDir($dir);
+        }
+    }
+
+    private function privateTempDir(): string
+    {
+        $dir = sys_get_temp_dir() . '/oe-xfer-' . bin2hex(random_bytes(8));
+        if (!mkdir($dir, 0700) && !is_dir($dir)) {
             throw new OpenPgpCryptoException('OpenPGP operation failed: temp archive');
         }
-        $zipPath = $tmp . '.zip';
-        @unlink($tmp);
-        if (file_put_contents($zipPath, $zipBytes) === false) {
-            throw new OpenPgpCryptoException('OpenPGP operation failed: write archive');
-        }
-        $zip = new ZipArchive();
-        if ($zip->open($zipPath) !== true) {
+        @chmod($dir, 0700);
+        return $dir;
+    }
+
+    private function removeTempDir(string $dir): void
+    {
+        $zipPath = $dir . '/package.zip';
+        if (is_file($zipPath)) {
             @unlink($zipPath);
-            throw new OpenPgpCryptoException('OpenPGP operation failed: open archive');
         }
-        $manifestJson = $zip->getFromName('manifest.json');
-        if ($manifestJson === false) {
-            $zip->close();
-            @unlink($zipPath);
-            throw new OpenPgpCryptoException('OpenPGP operation failed: missing manifest');
+        if (is_dir($dir)) {
+            @rmdir($dir);
         }
-        $manifest = TransferManifest::fromJson($manifestJson);
-        $files = [];
-        for ($i = 0; $i < $zip->numFiles; $i++) {
-            $name = $zip->getNameIndex($i);
-            if (!is_string($name) || $name === '' || $name === 'manifest.json' || str_ends_with($name, '/')) {
-                continue;
-            }
-            $contents = $zip->getFromIndex($i);
-            if ($contents === false) {
-                $zip->close();
-                @unlink($zipPath);
-                throw new OpenPgpCryptoException('OpenPGP operation failed: read archive entry');
-            }
-            $files[$name] = $contents;
-        }
-        $zip->close();
-        @unlink($zipPath);
-        return ['manifest' => $manifest, 'files' => $files];
     }
 }

@@ -1,8 +1,9 @@
 <?php
 
 /**
- * OpenPGP module bootstrap — settings always registered; feature listeners
- * only when the matching setting is on and a crypto backend is available.
+ * OpenPGP module bootstrap. Settings and the key-registry menu always register.
+ * Signing and verification listeners require a crypto backend. Email blocking
+ * and transfer UI register from their settings even when no backend is present.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -31,6 +32,7 @@ use OpenEMR\Events\User\UserUpdatedEvent;
 use OpenEMR\Menu\MenuEvent;
 use OpenEMR\Menu\PatientMenuEvent;
 use OpenEMR\Modules\OpenPgp\Crypto\CryptoBackendDetector;
+use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Listener\FeatureListenerStub;
 use OpenEMR\Modules\OpenPgp\Listener\PatientAccessListener;
 use OpenEMR\Modules\OpenPgp\Listener\SmartcardUiListener;
@@ -47,15 +49,18 @@ final readonly class Bootstrap
     /** Custom event name reserved for secure-transfer menu/actions (Phase 6). */
     public const EVENT_TRANSFER_UI = 'openpgp.transfer.ui';
 
+    private FeatureListenerStub $featureListeners;
+
     public function __construct(
         private EventDispatcherInterface $eventDispatcher,
         private OpenPgpModuleSettings $settings,
         private CryptoBackendDetector $cryptoBackend,
         private ?ModuleServices $services = null,
-        private FeatureListenerStub $featureListeners = new FeatureListenerStub(),
+        ?FeatureListenerStub $featureListeners = null,
         private SmartcardUiListener $smartcardUi = new SmartcardUiListener(),
         private PatientAccessListener $patientAccess = new PatientAccessListener(),
     ) {
+        $this->featureListeners = $featureListeners ?? new FeatureListenerStub($settings);
     }
 
     public static function createDefault(EventDispatcherInterface $eventDispatcher): self
@@ -64,7 +69,11 @@ final readonly class Bootstrap
         $detector = new CryptoBackendDetector();
         $services = null;
         if ($detector->isAvailable()) {
-            $services = ModuleServices::create($detector, $settings);
+            try {
+                $services = ModuleServices::create($detector, $settings);
+            } catch (OpenPgpCryptoException) {
+                $services = null;
+            }
         }
         return new self($eventDispatcher, $settings, $detector, $services);
     }
@@ -82,21 +91,26 @@ final readonly class Bootstrap
         $this->subscribeSmartcardEvents();
         SmartcardRuntime::enforceFromGlobals();
 
-        if (!$this->cryptoBackend->isAvailable()) {
-            // Settings still appear; features stay inert until a backend exists.
-            return;
-        }
+        $backendAvailable = $this->cryptoBackend->isAvailable();
 
-        if ($this->settings->isSignDocumentsEnabled()) {
+        if ($backendAvailable && $this->settings->isSignDocumentsEnabled()) {
+            $documentCreated = $this->featureListeners->onDocumentCreated(...);
+            if ($this->services !== null) {
+                $documentCreated = $this->services->documentCreated;
+            }
             $this->eventDispatcher->addListener(
                 PatientDocumentCreatedEvent::EVENT_NAME,
-                $this->services->documentCreated ?? $this->featureListeners->onDocumentCreated(...),
+                $documentCreated,
             );
         }
-        if ($this->settings->isEsignEnabled()) {
+        if ($backendAvailable && $this->settings->isEsignEnabled()) {
+            $esignSigned = $this->featureListeners->onEsignSigned(...);
+            if ($this->services !== null) {
+                $esignSigned = $this->services->esignSigned;
+            }
             $this->eventDispatcher->addListener(
                 ESignSignedEvent::EVENT_NAME,
-                $this->services->esignSigned ?? $this->featureListeners->onEsignSigned(...),
+                $esignSigned,
             );
             if ($this->services !== null) {
                 $this->eventDispatcher->addListener(
@@ -105,20 +119,23 @@ final readonly class Bootstrap
                 );
             }
         }
-        if ($this->settings->isShowVerificationEnabled()) {
+        if ($backendAvailable && $this->settings->isShowVerificationEnabled()) {
+            $integrity = $this->services?->integrityCheck;
+            $esignVerify = $this->services?->esignVerify;
             $this->eventDispatcher->addListener(
                 DocumentIntegrityCheckEvent::EVENT_NAME,
-                $this->services->integrityCheck ?? $this->featureListeners->onIntegrityCheck(...),
+                $integrity ?? $this->featureListeners->onIntegrityCheck(...),
             );
             $this->eventDispatcher->addListener(
                 ESignVerifyEvent::EVENT_NAME,
-                $this->services->esignVerify ?? $this->featureListeners->onEsignVerify(...),
+                $esignVerify ?? $this->featureListeners->onEsignVerify(...),
             );
             $this->eventDispatcher->addListener(
                 PatientDocumentEvent::ACTIONS_RENDER_ANCHOR,
                 $this->featureListeners->onActionsRenderAnchor(...),
             );
         }
+        // Blocking unencrypted email does not require a working crypto backend.
         if ($this->settings->isEmailEncryptEnabled() || $this->settings->isBlockPlainEmailEnabled()) {
             $listener = $this->services?->emailEncrypt;
             $this->eventDispatcher->addListener(
@@ -292,11 +309,11 @@ final readonly class Bootstrap
             ],
             OpenPgpModuleSettings::KEY_MODE => [
                 xlt('OpenPGP key mode'),
-                xlt('server | browser | hybrid. Only applies when a signing feature above is enabled. Default: server.'),
+                xlt('server only. Browser and hybrid key modes are not implemented. Default: server.'),
             ],
             OpenPgpModuleSettings::SYMMETRIC_AEAD_GNUPG24 => [
-                xlt('Recipient uses GnuPG >= 2.4 (Argon2/AEAD packages)'),
-                xlt('When off (default), password packages use AES-256 with max iterated-salted S2K for wide interoperability. When on, packages may use Argon2/AEAD (GnuPG 2.4+ recipients).'),
+                xlt('Recipient uses GnuPG >= 2.4 (AEAD packages)'),
+                xlt('When off (default), password packages use AES-256 with max iterated-salted S2K for wide interoperability. When on, packages may use AEAD (GnuPG 2.4+ recipients). The GnuPG CLI cannot request Argon2 S2K.'),
             ],
             OpenPgpModuleSettings::PASSPHRASE_LANGUAGE => [
                 xlt('Passphrase word list language'),
