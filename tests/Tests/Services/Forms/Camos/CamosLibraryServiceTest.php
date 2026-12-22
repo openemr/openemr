@@ -199,7 +199,7 @@ final class CamosLibraryServiceTest extends TestCase
      */
     private function idOf(string $table, string $column, string $name): int
     {
-        $id = QueryUtils::fetchSingleValue("SELECT id FROM {$table} WHERE user = ? AND {$column} = ?", 'id', [self::USER, $name]);
+        $id = QueryUtils::fetchSingleValue('SELECT id FROM ' . QueryUtils::escapeTableName($table) . ' WHERE user = ? AND ' . QueryUtils::escapeColumnName($column, [$table]) . ' = ?', 'id', [self::USER, $name]);
         $this->assertIsInt($id);
 
         return $id;
@@ -218,7 +218,7 @@ final class CamosLibraryServiceTest extends TestCase
      */
     private function countRows(string $table): int
     {
-        $count = QueryUtils::fetchSingleValue("SELECT COUNT(*) AS n FROM {$table} WHERE user = ?", 'n', [self::USER]);
+        $count = QueryUtils::fetchSingleValue('SELECT COUNT(*) AS n FROM ' . QueryUtils::escapeTableName($table) . ' WHERE user = ?', 'n', [self::USER]);
         $this->assertIsInt($count);
 
         return $count;
@@ -227,7 +227,7 @@ final class CamosLibraryServiceTest extends TestCase
     private function deleteTestRows(): void
     {
         foreach (['form_CAMOS_category', 'form_CAMOS_subcategory', 'form_CAMOS_item'] as $table) {
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$table} WHERE user = ?", [self::USER]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName($table) . ' WHERE user = ?', [self::USER]);
         }
     }
 }

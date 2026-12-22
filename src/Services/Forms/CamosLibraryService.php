@@ -31,7 +31,7 @@ final class CamosLibraryService
     {
         $this->requireAdminister();
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO ' . $this->table('form_CAMOS_category') . ' (user, category) VALUES (?, ?)',
+            'INSERT INTO ' . QueryUtils::escapeTableName('form_CAMOS_category') . ' (user, category) VALUES (?, ?)',
             [$user, $category],
         );
     }
@@ -43,7 +43,7 @@ final class CamosLibraryService
             return;
         }
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO ' . $this->table('form_CAMOS_subcategory') . ' (user, subcategory, category_id) VALUES (?, ?, ?)',
+            'INSERT INTO ' . QueryUtils::escapeTableName('form_CAMOS_subcategory') . ' (user, subcategory, category_id) VALUES (?, ?, ?)',
             [$user, $subcategory, $categoryId],
         );
     }
@@ -59,7 +59,7 @@ final class CamosLibraryService
             return;
         }
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO ' . $this->table('form_CAMOS_item') . ' (user, item, content, subcategory_id) VALUES (?, ?, ?, ?)',
+            'INSERT INTO ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' (user, item, content, subcategory_id) VALUES (?, ?, ?, ?)',
             [$user, $item, $content, $subcategoryId],
         );
     }
@@ -74,15 +74,14 @@ final class CamosLibraryService
         if ($itemId === null || $itemId < 0) {
             return;
         }
-        $table = $this->table('form_CAMOS_item');
         if ($keepExisting) {
-            $existing = QueryUtils::querySingleRow("SELECT content FROM {$table} WHERE id = ?", [$itemId]);
+            $existing = QueryUtils::querySingleRow('SELECT content FROM ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' WHERE id = ?', [$itemId]);
             if ($existing !== false) {
                 $existingContent = $existing['content'] ?? null;
                 $content .= "\n" . (is_string($existingContent) ? $existingContent : '');
             }
         }
-        QueryUtils::sqlStatementThrowException("UPDATE {$table} SET content = ? WHERE id = ?", [$content, $itemId]);
+        QueryUtils::sqlStatementThrowException('UPDATE ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' SET content = ? WHERE id = ?', [$content, $itemId]);
     }
 
     /**
@@ -94,14 +93,12 @@ final class CamosLibraryService
         if ($categoryId === null) {
             return;
         }
-        $subcategoryTable = $this->table('form_CAMOS_subcategory');
-        $itemTable = $this->table('form_CAMOS_item');
-        $subcategoryIds = QueryUtils::fetchTableColumn("SELECT id FROM {$subcategoryTable} WHERE category_id = ?", 'id', [$categoryId]);
+        $subcategoryIds = QueryUtils::fetchTableColumn('SELECT id FROM ' . QueryUtils::escapeTableName('form_CAMOS_subcategory') . ' WHERE category_id = ?', 'id', [$categoryId]);
         foreach ($subcategoryIds as $subcategoryId) {
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$itemTable} WHERE subcategory_id = ?", [$subcategoryId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' WHERE subcategory_id = ?', [$subcategoryId]);
         }
-        QueryUtils::sqlStatementThrowException("DELETE FROM {$subcategoryTable} WHERE category_id = ?", [$categoryId]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM ' . $this->table('form_CAMOS_category') . ' WHERE id = ?', [$categoryId]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_subcategory') . ' WHERE category_id = ?', [$categoryId]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_category') . ' WHERE id = ?', [$categoryId]);
     }
 
     /**
@@ -113,8 +110,8 @@ final class CamosLibraryService
         if ($subcategoryId === null) {
             return;
         }
-        QueryUtils::sqlStatementThrowException('DELETE FROM ' . $this->table('form_CAMOS_item') . ' WHERE subcategory_id = ?', [$subcategoryId]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM ' . $this->table('form_CAMOS_subcategory') . ' WHERE id = ?', [$subcategoryId]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' WHERE subcategory_id = ?', [$subcategoryId]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_subcategory') . ' WHERE id = ?', [$subcategoryId]);
     }
 
     /**
@@ -123,9 +120,8 @@ final class CamosLibraryService
     public function deleteItems(array $itemIds): void
     {
         $this->requireAdminister();
-        $table = $this->table('form_CAMOS_item');
         foreach ($itemIds as $itemId) {
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$table} WHERE id = ?", [$itemId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' WHERE id = ?', [$itemId]);
         }
     }
 
@@ -155,7 +151,7 @@ final class CamosLibraryService
         if ($id === null) {
             return;
         }
-        QueryUtils::sqlStatementThrowException('UPDATE ' . $this->table($table) . " SET {$column} = ? WHERE id = ?", [$name, $id]);
+        QueryUtils::sqlStatementThrowException('UPDATE ' . QueryUtils::escapeTableName($table) . ' SET ' . QueryUtils::escapeColumnName($column, [$table]) . ' = ? WHERE id = ?', [$name, $id]);
     }
 
     /**
@@ -166,13 +162,5 @@ final class CamosLibraryService
         if (!AclMain::aclCheckCore('camos', 'administer', '', 'write')) {
             throw new AccessDeniedException('camos', 'administer', 'CAMOS template library write');
         }
-    }
-
-    /**
-     * Resolve the table name's actual case, which differs on some MySQL installs.
-     */
-    private function table(string $name): string
-    {
-        return QueryUtils::escapeTableName($name);
     }
 }
