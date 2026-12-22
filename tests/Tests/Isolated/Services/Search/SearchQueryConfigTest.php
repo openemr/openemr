@@ -235,7 +235,7 @@ final class SearchQueryConfigTest extends TestCase
     public function testCreateConfigFromQueryParamsRejectsAPageThatIsNotANumber(): void
     {
         foreach (['_maxresults', '_limit', '_count', '_offset'] as $name) {
-            foreach (['abc', '10abc', '1.5', ['1']] as $value) {
+            foreach (['abc', '10abc', '1.5', ['1'], (string) PHP_INT_MIN, (string) PHP_INT_MAX] as $value) {
                 try {
                     SearchQueryConfig::createConfigFromQueryParams([$name => $value]);
                     $this->fail($name . ' accepted ' . json_encode($value));

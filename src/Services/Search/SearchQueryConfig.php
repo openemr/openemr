@@ -86,7 +86,7 @@ class SearchQueryConfig
 
     /**
      * @param array<string, mixed> $queryParams
-     * @throws \InvalidArgumentException when the parameter is not a whole number
+     * @throws \InvalidArgumentException when the parameter is not a whole number in range
      */
     private static function pageNumber(array $queryParams, string $name): int
     {
@@ -94,9 +94,11 @@ class SearchQueryConfig
         if ($value === '') {
             return 0;
         }
-        $number = filter_var($value, FILTER_VALIDATE_INT);
+        // the upper bound leaves room for QueryPagination to add a page to the offset
+        $range = ['min_range' => 0, 'max_range' => PHP_INT_MAX - QueryPagination::MAX_LIMIT];
+        $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => $range]);
         if ($number === false) {
-            throw new \InvalidArgumentException($name . " must be a whole number");
+            throw new \InvalidArgumentException($name . " must be a whole number from 0 to " . $range['max_range']);
         }
         return $number;
     }

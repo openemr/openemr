@@ -185,7 +185,7 @@ final class SearchPaginationLinksApiTest extends TestCase
     #[Test]
     public function testPatientSearchRejectsAnInvalidPage(): void
     {
-        foreach ([['_count' => '-1'], ['_limit' => '-1'], ['_offset' => '-1'], ['_count' => 'abc']] as $params) {
+        foreach ([['_count' => '-1'], ['_limit' => '-1'], ['_offset' => '-1'], ['_count' => 'abc'], ['_count' => '1', '_offset' => (string) PHP_INT_MAX]] as $params) {
             $response = $this->client->get('/apis/default/api/patient', $params);
             $this->assertSame(400, $response->getStatusCode(), http_build_query($params));
         }
