@@ -75,6 +75,8 @@ class AuditTableWriteGuardTest extends TestCase
             'apostrophe in an ordinary comment does not hide the statement' => ["/* don't */ TRUNCATE TABLE log", true],
             'apostrophe after M in an ordinary comment does not hide the statement' => ["/*More's note*/ TRUNCATE TABLE log", true],
             'apostrophe after m in an ordinary comment does not hide the statement' => ["/*migration's note*/ DELETE FROM log WHERE id = 1", true],
+            'line comment inside an executable comment does not hide the statement' => ["/*!50000 -- don't\n*/ TRUNCATE TABLE log", true],
+            'hash comment inside an executable comment does not hide the statement' => ["/*!50000 # don't\n*/ TRUNCATE TABLE log", true],
             'delete using the audit table' => ['DELETE FROM l USING log AS l WHERE l.id = 1', true],
             'delete using a quoted audit table' => ['DELETE FROM l USING `log` AS l WHERE l.id = 1', true],
             'join using a column is not an audit table' => ['DELETE FROM patient_data JOIN lists USING (pid) WHERE patient_data.pid = 1', false],

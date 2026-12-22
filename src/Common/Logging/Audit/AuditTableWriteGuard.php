@@ -439,6 +439,14 @@ final class AuditTableWriteGuard
                 $i = $end === false ? $length : $end + 1;
                 continue;
             }
+            $next = ($i + 1) < $length ? $sql[$i + 1] : '';
+            $lineComment = $ch === '#'
+                || ($ch === '-' && $next === '-' && self::startsMysqlDashComment(($i + 2) < $length ? $sql[$i + 2] : ''));
+            if ($lineComment) {
+                $end = strpos($sql, "\n", $i);
+                $i = $end === false ? $length : $end + 1;
+                continue;
+            }
             if ($ch === '*' && ($i + 1) < $length && $sql[$i + 1] === '/') {
                 return $i;
             }
