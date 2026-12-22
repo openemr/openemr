@@ -326,7 +326,7 @@ final class AuditTableWriteGuard
             return false;
         }
         if (Preg::match(
-            '/\binto\s+table\s+(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            '/\binto\s+table(?:\s+|(?=`))\s*(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
             $visible,
             $match,
         ) !== 1) {
