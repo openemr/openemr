@@ -73,7 +73,7 @@ function InsType($field): string
 }
 
  // Error abort function that does not leave the system locked.
-function mydie($msg): void
+function mydie($msg): never
 {
     global $EXPORT_PATH;
     rename("$EXPORT_PATH/locked", "$EXPORT_PATH/unlocked");
