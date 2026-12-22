@@ -157,6 +157,13 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
             __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
         ],
+        // _contraception_billing_check() sets $contraception_billing_prov
+        // through `global`, which static analysis cannot see, so the provider
+        // fallback looks always true. Remove when the globals are replaced:
+        // https://github.com/openemr/openemr/issues/16734
+        RemoveAlwaysTrueIfConditionRector::class => [
+            __DIR__ . '/library/contraception_billing_scan.inc.php',
+        ],
         // Base64::decode() throws on whitespace that strict base64_decode()
         // skips. Key files can be provisioned by hand with a trailing newline,
         // and the fax content is a request parameter, so these need a
