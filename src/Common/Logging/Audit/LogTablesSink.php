@@ -74,6 +74,7 @@ readonly class LogTablesSink implements BatchSink
         $previous = '';
         $anchorUpdated = false;
         $attemptIds = [];
+        $commitStarted = false;
 
         try {
             $this->conn->beginTransaction();
@@ -118,6 +119,7 @@ readonly class LogTablesSink implements BatchSink
                 );
                 $anchorUpdated = true;
             }
+            $commitStarted = true;
             $this->conn->commit();
             $this->buffer->drain();
             $this->releaseAuditConnection();
@@ -129,15 +131,17 @@ readonly class LogTablesSink implements BatchSink
                 }
             }
             $this->rollBackQuietly();
-            $landed = $this->attemptStored($attemptIds);
-            if ($landed === true || $landed === null) {
-                if ($landed === null) {
-                    $this->logUnclearCommit($failure);
-                }
-                $this->buffer->drain();
-                $this->releaseAuditConnection();
+            if ($commitStarted) {
+                $landed = $this->attemptStored($attemptIds);
+                if ($landed === true || $landed === null) {
+                    if ($landed === null) {
+                        $this->logUnclearCommit($failure);
+                    }
+                    $this->buffer->drain();
+                    $this->releaseAuditConnection();
 
-                return;
+                    return;
+                }
             }
             $committed = $anchorUpdated ? $this->committedBatch($previous) : false;
             if ($committed !== false) {
@@ -219,6 +223,7 @@ readonly class LogTablesSink implements BatchSink
     private function writeWithoutChain(array $events, string $reason = 'busy'): bool
     {
         $attemptIds = [];
+        $commitStarted = false;
         try {
             $this->conn->beginTransaction();
             foreach ($events as $event) {
@@ -234,6 +239,7 @@ readonly class LogTablesSink implements BatchSink
                     $this->logRejectedEvent($event, $failure);
                 }
             }
+            $commitStarted = true;
             $this->conn->commit();
             $this->buffer->drain();
             if ($reason === 'missing-anchor') {
@@ -246,15 +252,17 @@ readonly class LogTablesSink implements BatchSink
             return true;
         } catch (DbalException $failure) {
             $this->rollBackQuietly();
-            $landed = $this->attemptStored($attemptIds);
-            if ($landed === true || $landed === null) {
-                if ($landed === null) {
-                    $this->logUnclearCommit($failure);
-                }
-                $this->buffer->drain();
-                $this->releaseAuditConnection();
+            if ($commitStarted) {
+                $landed = $this->attemptStored($attemptIds);
+                if ($landed === true || $landed === null) {
+                    if ($landed === null) {
+                        $this->logUnclearCommit($failure);
+                    }
+                    $this->buffer->drain();
+                    $this->releaseAuditConnection();
 
-                return true;
+                    return true;
+                }
             }
 
             return false;
