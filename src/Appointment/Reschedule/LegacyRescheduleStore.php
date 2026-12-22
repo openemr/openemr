@@ -37,15 +37,25 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         . ' AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`';
     private const NO_COPIES = ' AND `c`.`pc_eid` IS NULL';
 
-    /** The appointment `e` has a check-in or check-out status. */
-    private const STATUS_SEEN = "EXISTS (SELECT 1 FROM `list_options` `o` WHERE `o`.`list_id` = 'apptstat' AND `o`.`option_id` = `e`.`pc_apptstatus`"
-        . ' AND (`o`.`toggle_setting_1` = 1 OR `o`.`toggle_setting_2` = 1))';
     /**
-     * Whether the appointment `e` has been seen on its date: a Flow Board row for it (which an
-     * encounter made from the board hangs on), or a check-in or check-out status.
+     * The status `o` (list_options, list apptstat) means the patient came: it checks in or out,
+     * or is In exam room, which has no setting for it, so it is the code OpenEMR ships with.
      */
-    private const SEEN = 'EXISTS (SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`)'
-        . ' OR ' . self::STATUS_SEEN;
+    private const CAME = "`o`.`list_id` = 'apptstat' AND (`o`.`toggle_setting_1` = 1 OR `o`.`toggle_setting_2` = 1 OR `o`.`option_id` = '<')";
+    /** The appointment `e` has such a status. */
+    private const STATUS_SEEN = 'EXISTS (SELECT 1 FROM `list_options` `o` WHERE `o`.`option_id` = `e`.`pc_apptstatus` AND ' . self::CAME . ')';
+    /** The appointment `e` has no status: a check-in it had was taken back. */
+    private const STATUS_NONE = "`e`.`pc_apptstatus` IN ('-', '')";
+    /**
+     * Whether the appointment `e` has been seen on its date: it has such a status, or its Flow
+     * Board row for that date has an encounter, or had such a status and the appointment still
+     * has one (a later status, such as Coding done, may not be one). A row alone says nothing:
+     * saving the appointment dialog adds one to any appointment, whatever its status.
+     */
+    private const SEEN = self::STATUS_SEEN
+        . ' OR EXISTS (SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`'
+        . ' AND (`t`.`encounter` > 0 OR NOT (' . self::STATUS_NONE . ') AND EXISTS (SELECT 1 FROM `patient_tracker_element` `h`'
+        . ' INNER JOIN `list_options` `o` ON `o`.`option_id` = `h`.`status` WHERE `h`.`pt_tracker_id` = `t`.`id` AND ' . self::CAME . ')))';
 
     /**
      * The appointment `e` still has the date, start time, length, provider and category it was
@@ -488,8 +498,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     /**
      * As patientsSeen(), inside a block move's transaction, with locking reads: they see what is
      * committed now rather than the transaction's first snapshot, and they hold the patients'
-     * appointments and their tracker rows (the `eid` index range), so a check-in can't change
-     * the one or add the other until the move commits or rolls back.
+     * appointments, their tracker rows (the `eid` index range) and those rows' history, so a
+     * check-in can't change or add to them until the move commits or rolls back.
      */
     private function patientsSeenLocked(?VisitListBlockSave $before): bool
     {
@@ -498,9 +508,11 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             return false;
         }
         $dates = [];
+        $statusNone = [];
         foreach (
             QueryUtils::fetchRecords(
-                'SELECT `e`.`pc_eid`, `e`.`pc_eventDate`, (' . self::STATUS_SEEN . ') AS `status_seen`'
+                'SELECT `e`.`pc_eid`, `e`.`pc_eventDate`, (' . self::STATUS_SEEN . ') AS `status_seen`,'
+                . ' (' . self::STATUS_NONE . ') AS `status_none`'
                 . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN (' . self::placeholders($eventIds) . ') FOR UPDATE',
                 $eventIds
             ) as $row
@@ -512,20 +524,36 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             $date = $row['pc_eventDate'] ?? null;
             if (is_numeric($eventId) && is_string($date)) {
                 $dates[(int) $eventId] = $date;
+                $statusNone[(int) $eventId] = self::number($row['status_none'] ?? null) === 1;
             }
         }
+        $trackerIds = [];
         foreach (
             QueryUtils::fetchRecords(
-                'SELECT `eid`, `apptdate` FROM `patient_tracker` WHERE `eid` IN (' . self::placeholders($eventIds) . ') LOCK IN SHARE MODE',
+                'SELECT `id`, `eid`, `apptdate`, `encounter` FROM `patient_tracker` WHERE `eid` IN (' . self::placeholders($eventIds) . ') LOCK IN SHARE MODE',
                 $eventIds
             ) as $row
         ) {
             $eventId = $row['eid'] ?? null;
-            if (is_numeric($eventId) && ($dates[(int) $eventId] ?? null) === ($row['apptdate'] ?? null)) {
+            if (!is_numeric($eventId) || ($dates[(int) $eventId] ?? null) !== ($row['apptdate'] ?? null)) {
+                continue;
+            }
+            if (self::number($row['encounter'] ?? null) > 0) {
                 return true;
             }
+            if (!($statusNone[(int) $eventId] ?? false)) {
+                $trackerIds[] = self::number($row['id'] ?? null);
+            }
         }
-        return false;
+        if ($trackerIds === []) {
+            return false;
+        }
+        $came = QueryUtils::fetchRecords(
+            'SELECT 1 AS `came` FROM `patient_tracker_element` `h` INNER JOIN `list_options` `o` ON `o`.`option_id` = `h`.`status`'
+            . ' WHERE `h`.`pt_tracker_id` IN (' . implode(',', array_fill(0, count($trackerIds), '?')) . ') AND ' . self::CAME . ' LOCK IN SHARE MODE',
+            $trackerIds
+        );
+        return $came !== [];
     }
 
     /**

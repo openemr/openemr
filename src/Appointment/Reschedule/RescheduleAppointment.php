@@ -31,7 +31,9 @@ final readonly class RescheduleAppointment
      * @param string $status    the status code (apptstat option_id)
      * @param string $comment   the comment as stored (pc_hometext)
      * @param bool   $isBlock   a Visit List block (the Visit List category), which has no patient
-     * @param bool   $seen      checked in or out (its status), or on the Flow Board, on its date;
+     * @param bool   $seen      checked in or out or in the exam room, now or (unless its status is
+     *                          back to none) earlier on its date, by its Flow Board history; or
+     *                          with an encounter made from the board;
      *                          for a block, a patient on it
      * @param ?int   $sequence  a Visit List patient's Order # (pc_visit_seq), null when it has none
      * @param ?int   $stop      a Visit List patient's Stop # (pc_visit_stop), null when it has none
@@ -91,6 +93,19 @@ final readonly class RescheduleAppointment
             stop: $onVisitList ? $this->stop : null,
             followupInterval: $this->followupInterval,
         );
+    }
+
+    /**
+     * Why it stays on its date: the patient was seen, or null when nobody was. With no status
+     * now, only an encounter holds it there (see $seen), so "checked in" would not say why. A
+     * block has no status of its own; its patients' are not told apart.
+     */
+    public function seenRefusal(): ?RescheduleResult
+    {
+        if (!$this->seen) {
+            return null;
+        }
+        return !$this->isBlock && in_array($this->status, ['-', ''], true) ? RescheduleResult::HasEncounter : RescheduleResult::Seen;
     }
 
     /**
