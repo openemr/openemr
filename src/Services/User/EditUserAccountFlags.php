@@ -22,7 +22,7 @@ use OpenEMR\Common\Database\QueryUtils;
 final class EditUserAccountFlags
 {
     /**
-     * @return array{portalUser: bool, active: bool, showForcePasswordChange: bool, forcePasswordChange: bool}
+     * @return array{portalUser: bool, active: bool, showForcePasswordChange: bool, forcePasswordChange: bool, passwordVersion: string}
      */
     public static function forUser(int $userId, ?int $editorUserId): array
     {
@@ -31,7 +31,7 @@ final class EditUserAccountFlags
             [$userId]
         );
         if (!is_array($row)) {
-            return ['portalUser' => false, 'active' => false, 'showForcePasswordChange' => false, 'forcePasswordChange' => false];
+            return ['portalUser' => false, 'active' => false, 'showForcePasswordChange' => false, 'forcePasswordChange' => false, 'passwordVersion' => ''];
         }
         $username = $row['username'] ?? null;
         $showForcePasswordChange = is_string($username) && self::eligible($userId, $username, $editorUserId);
@@ -40,6 +40,7 @@ final class EditUserAccountFlags
             'active' => ForcedPasswordChange::isSet($row['active'] ?? null),
             'showForcePasswordChange' => $showForcePasswordChange,
             'forcePasswordChange' => $showForcePasswordChange && ForcedPasswordChange::isRequired($userId),
+            'passwordVersion' => $showForcePasswordChange ? ForcedPasswordChange::passwordVersion($userId) : '',
         ];
     }
 

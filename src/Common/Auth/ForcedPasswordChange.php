@@ -73,11 +73,37 @@ final class ForcedPasswordChange
         return null;
     }
 
-    public static function setRequired(int $userId, bool $required): void
+    /**
+     * When the user's password was last set, which names the password an Edit User
+     * form was opened against. '' when it was never recorded.
+     */
+    public static function passwordVersion(int $userId): string
     {
-        QueryUtils::sqlStatementThrowException(
-            'UPDATE `users_secure` SET `force_new_password` = ? WHERE `id` = ?',
-            [$required ? 1 : 0, $userId]
+        $version = QueryUtils::fetchSingleValue(
+            'SELECT CAST(`last_update_password` AS CHAR) AS `version` FROM `users_secure` WHERE `id` = ?',
+            'version',
+            [$userId]
         );
+        return is_string($version) ? $version : '';
+    }
+
+    /**
+     * Set the requirement for the password named by $passwordVersion. It returns
+     * false, writing nothing, when the password has been set again since, so a
+     * choice made against an older password doesn't carry over to a newer one.
+     */
+    public static function setRequiredFor(int $userId, bool $required, string $passwordVersion): bool
+    {
+        $sql = <<<'SQL'
+            UPDATE `users_secure`
+            SET `force_new_password` = ?
+            WHERE `id` = ? AND COALESCE(CAST(`last_update_password` AS CHAR), '') = ?
+            SQL;
+        QueryUtils::sqlStatementThrowException($sql, [$required ? 1 : 0, $userId, $passwordVersion]);
+        if (QueryUtils::affectedRows() === 1) {
+            return true;
+        }
+        // MySQL counts only changed rows, so a row already holding the value reads 0 too.
+        return self::passwordVersion($userId) === $passwordVersion && self::isRequired($userId) === $required;
     }
 }

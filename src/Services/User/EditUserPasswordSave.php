@@ -39,8 +39,8 @@ final class EditUserPasswordSave
             )
             : null;
         if (!$withReset) {
-            if ($choice !== null) {
-                ForcedPasswordChange::setRequired($userId, $choice);
+            if ($choice !== null && !ForcedPasswordChange::setRequiredFor($userId, $choice, $post->getString('force_new_password_for'))) {
+                return xl('The password changed after this form was opened, so Force Password Change was not saved. Open the user again to set it.');
             }
             return null;
         }

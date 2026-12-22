@@ -91,6 +91,14 @@ class PasswordChangeGateTest extends TestCase
         $this->assertFalse(PasswordChangeGate::isHeld($session));
     }
 
+    public function testANewSignInDropsAPasswordHoldFromAnEarlierOne(): void
+    {
+        $session = self::session(FirstFactor::Password);
+        PasswordChangeGate::holdIfRequired($session, self::passwordStatus(true));
+        MfaEnrollmentGate::recordSignIn($session, FirstFactor::GoogleSignIn);
+        $this->assertFalse(PasswordChangeGate::isHeld($session));
+    }
+
     public function testAnUnheldSessionGetsNoSignInLink(): void
     {
         $this->assertNull(PasswordChangeGate::signInUrlAfterChange(self::session()));

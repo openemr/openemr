@@ -71,6 +71,9 @@ class AuthUtils
     /** The force_new_password value an administrator's reset writes, or null to leave it as it is. */
     private ?bool $requiredAfterReset = null;
 
+    /** The stored hash the last confirmPassword() call verified, or null when it verified none. */
+    private ?string $verifiedHash = null;
+
     private $userId;       // Stores user id for api to retrieve (in confirmPassword() function)
     private $userGroup;    // Stores user group for api to retrieve (in confirmPassword() function)
     private $patientId;    // Stores patient pid for api to retrieve (in confirmPassword() function)
@@ -459,6 +462,7 @@ class AuthUtils
                 return false;
             }
             // Second, authentication
+            $this->verifiedHash = null;
             if (!AuthHash::passwordVerify($password, $userSecure['password'])) {
                 if ($this->loginAuth || $this->apiAuth) {
                     // Utilize this during logins (and not during standard password checks within openemr such as esign)
@@ -469,6 +473,7 @@ class AuthUtils
                 $this->clearFromMemory($password);
                 return false;
             }
+            $this->verifiedHash = is_string($userSecure['password']) ? $userSecure['password'] : null;
         }
 
         // check for rehash
@@ -487,6 +492,7 @@ class AuthUtils
                     $this->clearFromMemory($newHash);
                     return false;
                 }
+                $this->verifiedHash = $newHash;
             }
         }
 
@@ -1041,6 +1047,36 @@ class AuthUtils
      *
      * This function is static since requires no class specific defines
      */
+    /**
+     * Whether an OAuth sign-in that confirmPassword() just confirmed must be refused
+     * until the user picks a new password. It refuses when a change is required, and
+     * when the password changed after it was verified, so the requirement read always
+     * belongs to the password that was checked. A user whose password lives in a
+     * directory (LDAP) has no local password to change.
+     */
+    public function oauthSignInNeedsPasswordChange(?string $username): bool
+    {
+        if ($username !== null && $username !== '' && self::useActiveDirectory($username)) {
+            return false;
+        }
+        $userId = $this->getUserId();
+        if ($this->verifiedHash === null || (!is_int($userId) && !is_string($userId))) {
+            return true;
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT `password`, `force_new_password` FROM `users_secure` WHERE `id` = ?',
+            [$userId],
+            log: false
+        );
+        if (!is_array($row)) {
+            return true;
+        }
+        $stored = $row['password'] ?? null;
+        return !is_string($stored)
+            || !hash_equals($this->verifiedHash, $stored)
+            || ForcedPasswordChange::isSet($row['force_new_password'] ?? null);
+    }
+
     public static function useActiveDirectory($user = ''): bool
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

@@ -18,7 +18,6 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\UserRepositoryInterface;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
-use OpenEMR\Common\Auth\ForcedPasswordChange;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\UserEntity;
@@ -91,7 +90,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
                 }
                 // The temporary password from an administrator's reset grants
                 // nothing until the user picks a new one in OpenEMR.
-                if (ForcedPasswordChange::blocksOAuthSignIn($id, is_string($username) ? $username : null)) {
+                if ($auth->oauthSignInNeedsPasswordChange(is_string($username) ? $username : null)) {
                     $this->logger?->info('Password grant refused: the user must change their password first');
                     throw new OAuthServerException(
                         'Password change required. Sign in to OpenEMR to choose a new password.',

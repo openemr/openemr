@@ -215,6 +215,37 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
     }
 
     #[Test]
+    public function testAnOlderFormCannotWithdrawARequirementSetWithANewerReset(): void
+    {
+        $this->admin = $this->buildHttp();
+        $this->signIn($this->admin, 'admin', 'pass');
+        $username = 'fpc' . bin2hex(random_bytes(4));
+        $this->createUser($this->admin, $username);
+        $this->username = $username;
+        $this->saveUser($this->admin, $this->username, ['force_new_password' => true]);
+
+        // One administrator opens the form against the first password, and another then resets it.
+        $stale = $this->editForm($this->admin, $this->username);
+        // last_update_password, which names the password, has one-second resolution.
+        sleep(1);
+        $this->saveUser($this->admin, $this->username, [
+            'force_new_password' => true,
+            'adminPass' => 'pass',
+            'clearPass' => self::NEW_PASSWORD,
+        ]);
+
+        $box = $stale['force_new_password'];
+        $this->assertInstanceOf(ChoiceFormField::class, $box);
+        $box->untick();
+        $resp = $this->admin->post($stale->getUri(), ['form_params' => $stale->getPhpValues()]);
+        $this->assertSame(200, $resp->getStatusCode(), 'Saving Edit User should succeed');
+        $this->assertTrue(
+            $this->forceBoxIsTicked($this->admin, $this->username),
+            'A form opened before the reset should not withdraw the requirement set with it'
+        );
+    }
+
+    #[Test]
     public function testAnAdministratorCannotRequireTheirOwnPasswordChange(): void
     {
         $this->admin = $this->buildHttp();

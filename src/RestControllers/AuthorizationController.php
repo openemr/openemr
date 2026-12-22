@@ -813,7 +813,7 @@ class AuthorizationController implements LoggerAwareInterface
                 OAuthLogContext::forSession($this->session),
             );
             if (!empty($session->get('launch')) && $this->shouldSkipAuthorizationFlow($authRequest)) {
-                $userUuid = $this->getLoggedInCoreUserUuid($httpRequest);
+                $userUuid = $this->getLoggedInCoreUserUuid($httpRequest, $authRequest);
                 if (!empty($userUuid)) {
                     return $this->processAuthorizeFlowForLaunch($authRequest, $httpRequest, $response, $userUuid);
                 } // otherwise we will proceed with the authorization flow for people to login
@@ -1484,7 +1484,7 @@ class AuthorizationController implements LoggerAwareInterface
         $this->logger->debug("AuthorizationController->verifyLogin() login attempt passed", ['username' => $username, 'email' => $email, 'type' => $type]);
         $userId = $auth->getUserId();
         $this->logger->debug("AuthorizationController->verifyLogin() getUserId", ['username' => $username, 'userId' => $userId, 'email' => $email, 'type' => $type]);
-        if ($type === 'api' && (is_int($userId) || is_string($userId)) && ForcedPasswordChange::blocksOAuthSignIn($userId, is_string($username) ? $username : null)) {
+        if ($type === 'api' && $auth->oauthSignInNeedsPasswordChange(is_string($username) ? $username : null)) {
             // The temporary password from an administrator's reset grants
             // nothing until the user picks a new one in OpenEMR.
             $this->logger->info('AuthorizationController->verifyLogin() refused: the user must change their password first', ['userId' => $userId]);
@@ -2398,7 +2398,10 @@ class AuthorizationController implements LoggerAwareInterface
         }
     }
 
-    private function getLoggedInCoreUserUuid(HttpRestRequest $request)
+    /**
+     * @throws OAuthServerException access_denied when the signed-in user must change their password first
+     */
+    private function getLoggedInCoreUserUuid(HttpRestRequest $request, AuthorizationRequest $authRequest)
     {
         // Get the OAuth session ID before we do anything
         $oauthSessionId = $request->cookies->get(SessionUtil::OAUTH_SESSION_ID, '');
@@ -2445,16 +2448,32 @@ class AuthorizationController implements LoggerAwareInterface
             return null;
         }
         // A user held at a required password change gets no tokens from the
-        // in-EHR launch either; they sign in once the change is made.
+        // in-EHR launch either. The launch ends with access_denied at the app,
+        // which can launch again once the change is made.
         $userName = $user['username'] ?? null;
         if ((is_int($userId) || is_string($userId)) && ForcedPasswordChange::blocksOAuthSignIn($userId, is_string($userName) ? $userName : null)) {
             $this->logger->info('AuthorizationController->getLoggedInCoreUserUuid() refused: the user must change their password first', ['userId' => $userId]);
             $this->restoreOAuthSession($request, $oauthSessionId);
-            $this->session->invalidate(); // restart the oauth2 session
-            return null;
+            throw $this->launchRefusedForPasswordChange($authRequest);
         }
         $this->restoreOAuthSession($request, $oauthSessionId);
         return $user['uuid'];
+    }
+
+    private function launchRefusedForPasswordChange(AuthorizationRequest $authRequest): OAuthServerException
+    {
+        $redirectUri = $authRequest->getRedirectUri() ?? $authRequest->getClient()->getRedirectUri();
+        if (is_array($redirectUri)) {
+            $redirectUri = $redirectUri[0] ?? null;
+        }
+        if (!is_string($redirectUri) || $redirectUri === '') {
+            return OAuthServerException::accessDenied('Password change required');
+        }
+        $query = ['state' => $authRequest->getState()];
+        return OAuthServerException::accessDenied(
+            'Password change required',
+            $redirectUri . (str_contains($redirectUri, '?') ? '&' : '?') . http_build_query($query)
+        );
     }
 
     private function restoreOAuthSession(HttpRestRequest $request, string $oauthSessionId): void
