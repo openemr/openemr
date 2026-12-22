@@ -324,6 +324,11 @@ if [[ -e "${OEDIR}" ]]; then
   fi
 else
   dlg_info "Restoring OpenEMR web directory tree ..."
+  # Give the site directory its new name before the tree moves into place.
+  if [[ "${SITEID}" != "${OLDSITEID}" ]] && ! mv "${BAKDIR}"/openemr/sites/"${OLDSITEID}" "${BAKDIR}"/openemr/sites/"${SITEID}"; then
+    dlg_msg "Error: Cannot rename site directory '${OLDSITEID}' to '${SITEID}'."
+    exit 1
+  fi
   if ! mv "${BAKDIR}"/openemr "${OEDIR}"; then
     dlg_msg "Error: Cannot create directory '${OEDIR}'."
     exit 1
