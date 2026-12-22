@@ -40,4 +40,22 @@ final class InputInt
 
         return is_int($int) ? $int : null;
     }
+
+    /**
+     * The integer entries of an array field, in order, under the same rules
+     * as of(). It drops entries that are not integers, and a field that is
+     * absent or not an array gives an empty list.
+     *
+     * @param InputBag<string> $bag
+     * @return list<int>
+     */
+    public static function listOf(InputBag $bag, string $key): array
+    {
+        $values = $bag->filter($key, [], FILTER_VALIDATE_INT, ['flags' => FILTER_REQUIRE_ARRAY | FILTER_NULL_ON_FAILURE]);
+        if (!is_array($values)) {
+            return [];
+        }
+
+        return array_values(array_filter($values, is_int(...)));
+    }
 }
