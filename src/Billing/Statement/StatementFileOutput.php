@@ -307,13 +307,18 @@ final readonly class StatementFileOutput implements StatementOutput
             }
             $lines = $wrapped;
         }
-        foreach ($lines as $line) {
+        $last = array_key_last($lines);
+        foreach ($lines as $index => $line) {
             $escaped = str_replace(' ', '&#160;', htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
             $bold = stristr($line, 'REMIT TO') !== false
                 || stristr($line, 'Visit Date') !== false
                 || stristr($line, 'Future Appointments') !== false
                 || stristr($line, 'Current') !== false;
-            $html .= ($bold ? '<b>' . $escaped . '</b>' : $escaped) . '<br />';
+            $html .= $bold ? '<b>' . $escaped . '</b>' : $escaped;
+            // A break after the last line is another line. On a full sheet it opens a blank page.
+            if ($index !== $last) {
+                $html .= '<br />';
+            }
         }
 
         $leading = '12pt';
