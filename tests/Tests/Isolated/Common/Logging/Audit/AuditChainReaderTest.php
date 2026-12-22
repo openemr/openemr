@@ -186,7 +186,7 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
-                "chain <> '' LIMIT 1" => ['log_id' => '4'],
+                "chain = '')) LIMIT 1" => ['log_id' => '4'],
             ],
             [],
         );
@@ -202,7 +202,7 @@ class AuditChainReaderTest extends TestCase
             [
                 'MIN(c.log_id)' => ['min_id' => '4', 'max_id' => '4'],
                 'log_chain_anchor' => ['log_id' => '0', 'chain' => AuditChain::genesis()],
-                "chain <> '' LIMIT 1" => ['log_id' => '4'],
+                "chain = '')) LIMIT 1" => ['log_id' => '4'],
             ],
             [
                 'c.log_id >= ?' => [['log_id' => '4', 'checksum' => '', 'chain' => $chain]],
@@ -410,6 +410,20 @@ public function testADeletedLogRowIsNotThePreviousLink(): void
     /**
      * @return list<AuditChainFailure>
      */
+    public function testAClearedVersionFiveChainIsStillALink(): void
+    {
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => null,
+                "chain = '')) LIMIT 1" => ['log_id' => '1'],
+                'log_chain_anchor' => null,
+            ],
+            [],
+        );
+
+        $this->assertContains(AuditChainFailure::Anchor, $this->readerKinds($rows));
+    }
+
     private function readerKinds(AuditChainRows $rows): array
     {
         return array_map(

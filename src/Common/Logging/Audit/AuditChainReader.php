@@ -214,7 +214,8 @@ final class AuditChainReader
         );
         $linked = $rows->one(
             "SELECT log_id FROM log_comment_encrypt"
-            . " WHERE chain IS NOT NULL AND chain <> '' LIMIT 1",
+            . " WHERE (chain IS NOT NULL AND chain <> '')"
+            . " OR (version = 5 AND (chain IS NULL OR chain = '')) LIMIT 1",
             [],
         );
         $ledgerHasLink = is_array($linked);
@@ -246,7 +247,9 @@ final class AuditChainReader
         }
         $newer = $rows->one(
             "SELECT log_id FROM log_comment_encrypt"
-            . " WHERE chain IS NOT NULL AND chain <> '' AND log_id > ? LIMIT 1",
+            . " WHERE ((chain IS NOT NULL AND chain <> '')"
+            . " OR (version = 5 AND (chain IS NULL OR chain = '')))"
+            . " AND log_id > ? LIMIT 1",
             [$anchorLogId],
         );
         if (is_array($newer)) {
@@ -366,7 +369,8 @@ final class AuditChainReader
         }
         $first = $rows->one(
             "SELECT MIN(log_id) AS min_id FROM log_comment_encrypt"
-            . " WHERE chain IS NOT NULL AND chain <> ''",
+            . " WHERE (chain IS NOT NULL AND chain <> '')"
+            . " OR (version = 5 AND (chain IS NULL OR chain = ''))",
             [],
         );
         $firstId = self::scalar(is_array($first) ? ($first['min_id'] ?? null) : null);
