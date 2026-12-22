@@ -2447,16 +2447,17 @@ class AuthorizationController implements LoggerAwareInterface
             $this->session->invalidate(); // restart the oauth2 session
             return null;
         }
+        // Switch back to the OAuth session before the requirement read below, so
+        // a failed read can't leave this request in the core session.
+        $this->restoreOAuthSession($request, $oauthSessionId);
         // A user held at a required password change gets no tokens from the
         // in-EHR launch either. The launch ends with access_denied at the app,
         // which can launch again once the change is made.
         $userName = $user['username'] ?? null;
         if ((is_int($userId) || is_string($userId)) && ForcedPasswordChange::blocksOAuthSignIn($userId, is_string($userName) ? $userName : null)) {
             $this->logger->info('AuthorizationController->getLoggedInCoreUserUuid() refused: the user must change their password first', ['userId' => $userId]);
-            $this->restoreOAuthSession($request, $oauthSessionId);
             throw $this->launchRefusedForPasswordChange($authRequest);
         }
-        $this->restoreOAuthSession($request, $oauthSessionId);
         $uuid = $user['uuid'] ?? null;
         return is_string($uuid) ? $uuid : null;
     }
