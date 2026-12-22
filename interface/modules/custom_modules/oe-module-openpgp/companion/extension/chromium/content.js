@@ -10,7 +10,7 @@ window.addEventListener('message', function (event) {
     chrome.runtime.sendMessage(
         { target: 'org.openemr.openpgp', payload: event.data.payload },
         function (response) {
-            window.postMessage({ source: 'openemr-openpgp-extension', payload: response }, '*');
+            window.postMessage({ source: 'openemr-openpgp-extension', payload: response }, window.location.origin);
         }
     );
 });

@@ -304,7 +304,11 @@ function toggle_password() {
         // TODO: we eventually want to move to a responsive layout and not use tables here.  So we are going to give
         // module writers the ability to inject divs, tables, or whatever inside the cell instead of having them
         // generate additional rows / table columns which locks us into that format.
-        $preRenderEvent = new UserEditRenderEvent('user_admin.php', $_GET['id']);
+        $editUserId = $_GET['id'] ?? null;
+        $preRenderEvent = new UserEditRenderEvent(
+            'user_admin.php',
+            (is_string($editUserId) || is_int($editUserId)) ? intval($editUserId) : null
+        );
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($preRenderEvent, UserEditRenderEvent::EVENT_USER_EDIT_RENDER_BEFORE);
         ?>
     </td>
@@ -708,7 +712,11 @@ foreach ($list_acl_groups as $value) {
             // TODO: we eventually want to move to a responsive layout and not use tables here.  So we are going to give
             // module writers the ability to inject divs, tables, or whatever inside the cell instead of having them
             // generate additional rows / table columns which locks us into that format.
-            $postRenderEvent = new UserEditRenderEvent('user_admin.php', $_GET['id']);
+            $editUserId = $_GET['id'] ?? null;
+            $postRenderEvent = new UserEditRenderEvent(
+                'user_admin.php',
+                (is_string($editUserId) || is_int($editUserId)) ? intval($editUserId) : null
+            );
             OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($postRenderEvent, UserEditRenderEvent::EVENT_USER_EDIT_RENDER_AFTER);
             echo $postRenderEvent->getHtml();
             ?>

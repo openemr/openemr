@@ -27,7 +27,7 @@
                 });
                 return;
             }
-            window.postMessage({ source: 'openemr-openpgp-page', payload: payload }, '*');
+            window.postMessage({ source: 'openemr-openpgp-page', payload: payload }, window.location.origin);
             function onMessage(event) {
                 if (!event.data || event.data.source !== 'openemr-openpgp-extension') {
                     return;
