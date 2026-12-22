@@ -372,10 +372,11 @@ final readonly class StatementEnvelope
         if ($lines === []) {
             return false;
         }
-        $wrapped = self::wrappedWindowLines($lines, self::textWindowColumns($geometry['return']));
+        $columns = self::textWindowColumns($geometry['return']);
+        $wrapped = self::wrappedWindowLines($lines, $columns);
         $rows = self::textRowsInWindow($geometry['return']['top'], $geometry['return']['h']);
 
-        return $wrapped !== [] && count($wrapped) <= $rows;
+        return self::linesFitWindow($wrapped, $columns, $rows);
     }
 
     /**
@@ -399,10 +400,11 @@ final readonly class StatementEnvelope
         if ($lines === []) {
             return false;
         }
-        $wrapped = self::wrappedWindowLines($lines, self::textWindowColumns($geometry['to']));
+        $columns = self::textWindowColumns($geometry['to']);
+        $wrapped = self::wrappedWindowLines($lines, $columns);
         $rows = self::textRowsInWindow($geometry['to']['top'], $geometry['to']['h']);
 
-        return $wrapped !== [] && count($wrapped) <= $rows;
+        return self::linesFitWindow($wrapped, $columns, $rows);
     }
 
     /**
@@ -1320,6 +1322,25 @@ body { margin: 0; padding: 0; }
     /**
      * @return list<string>
      */
+    /**
+     * A character wider than the window is still one piece. It does not fit.
+     *
+     * @param list<string> $wrapped
+     */
+    private static function linesFitWindow(array $wrapped, int $columns, int $rows): bool
+    {
+        if ($wrapped === [] || $columns < 1 || count($wrapped) > $rows) {
+            return false;
+        }
+        foreach ($wrapped as $line) {
+            if (self::displayColumns($line) > $columns) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static function wrapMonospace(string $line, int $maxChars): array
     {
         $words = Preg::split('/\s+/u', $line) ?: [$line];
