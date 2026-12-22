@@ -224,6 +224,20 @@ final class FeeSheetCsrfTest extends TestCase
         $this->assertSame(1, $this->billingLines(), 'billing line saved');
     }
 
+    #[Test]
+    public function staleJustificationDoesNotSavePendingServices(): void
+    {
+        $response = $this->postFeeSheet([
+            'running_as_ajax' => '1',
+            'dx_update' => '1',
+            'csrf_token_form' => $this->token,
+            'form_checksum' => 'stale',
+        ]);
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('Someone else has just changed this visit', (string) $response->getBody());
+        self::assertSame(0, $this->billingLines());
+    }
+
     /**
      * Each way the fee sheet page changes the visit, posted without a valid token.
      *

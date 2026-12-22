@@ -961,7 +961,7 @@ class FeeSheet
                 $provid    = empty($iter['provid'   ]) ? 0 : intval($iter['provid']);
 
                 $price = 0;
-                if (!empty($iter['price'])) {
+                if ((!$del || $code_type === 'COPAY') && ($iter['price'] ?? false)) {
                     if ($code_type == 'COPAY' || $this->pricesAuthorized()) {
                         $price = 0 + trim($iter['price'] ?? 0);
                     } else {

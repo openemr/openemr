@@ -543,31 +543,7 @@ if ($saveJustification || $saveFeeSheet) {
     }
 }
 
-// Update price level in patient demographics if it's changed.
-if (!$alertmsg && !empty($_POST['pricelevel'])) {
-    $fs->updatePriceLevel($_POST['pricelevel']);
-}
-
 $current_checksum = $fs->visitChecksum();
-
-// this is for a save before we open justify dialog.
-// otherwise current form state is over written in justify process.
-if (!$alertmsg && $saveJustification) {
-    $main_provid = (int) $_POST['ProviderID'];
-    $main_supid  = (int) $_POST['SupervisorID'];
-    $fs->save(
-        $billToSave,
-        $_POST['prod'],
-        $main_provid,
-        $main_supid,
-        $_POST['default_warehouse'] ?? null,
-        $_POST['bn_save_close'] ?? null
-    );
-
-    unset($_POST['dx_update']);
-    unset($_POST['bill']);
-    unset($_POST['prod']);
-}
 
 // It's important to look for a checksum mismatch even if we're just refreshing
 // the display, otherwise the error goes undetected on a refresh-then-save.
@@ -586,6 +562,30 @@ if (isset($_POST['form_checksum'])) {
             'fee sheet'
         );
     }
+}
+
+// Update price level in patient demographics if it's changed.
+if (!$alertmsg && ($_POST['pricelevel'] ?? false)) {
+    $fs->updatePriceLevel($_POST['pricelevel']);
+}
+
+// this is for a save before we open justify dialog.
+// otherwise current form state is over written in justify process.
+if (!$alertmsg && $saveJustification) {
+    $main_provid = (int) $_POST['ProviderID'];
+    $main_supid  = (int) $_POST['SupervisorID'];
+    $fs->save(
+        $billToSave,
+        $_POST['prod'],
+        $main_provid,
+        $main_supid,
+        $_POST['default_warehouse'] ?? null,
+        $_POST['bn_save_close'] ?? null
+    );
+
+    unset($_POST['dx_update']);
+    unset($_POST['bill']);
+    unset($_POST['prod']);
 }
 
 if (!$alertmsg && (!empty($_POST['bn_save']) || !empty($_POST['bn_save_close']))) {
@@ -1414,7 +1414,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                                     $invalidSavedPrice = false;
                                     // Also preserve other items from the form, if present.
-                                    if (is_array($bline) && ($bline['id'] ?? false) && empty($iter["billed"])) {
+                                    if (is_array($bline) && ($bline['id'] ?? false) && !($iter["billed"] ?? false)) {
                                         if ($institutional) {
                                             $revenue_code   = trim((string) $bline['revenue_code']);
                                         }
@@ -1466,6 +1466,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     ]);
                                 }
 
+                                $postedBill = $_POST['bill'] ?? [];
                                 if ($fs->ALLOW_COPAYS) {
                                     // Ajil added this 2012-04-28 and I don't know why. The condition above disables it. --Rod
                                     $resMoneyGot = sqlStatement(
@@ -1474,9 +1475,19 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         "payer_type = 0 and account_code = 'PCP'",
                                         [$fs->pid, $fs->encounter]
                                     ); // new fees screen copay gives account_code='PCP'
+                                    $submittedCopays = [];
+                                    foreach ((array) $postedBill as $submitted) {
+                                        if (is_array($submitted) && ($submitted['code_type'] ?? '') === 'COPAY' && is_scalar($submitted['id'] ?? null) && isset($submitted['price'])) {
+                                            $submittedCopays[(string) $submitted['id']] = $submitted['price'];
+                                        }
+                                    }
                                     while ($rowMoneyGot = sqlFetchArray($resMoneyGot)) {
                                         $PatientPay = $rowMoneyGot['PatientPay'] * -1;
                                         $id = $rowMoneyGot['id'];
+                                        $submittedPrice = is_scalar($id) ? ($submittedCopays[(string) $id] ?? null) : null;
+                                        if (is_numeric($submittedPrice)) {
+                                            $PatientPay = (float) $submittedPrice;
+                                        }
                                         $fs->addServiceLineItem([
                                         'codetype'    => 'COPAY',
                                         'code'        => '',
@@ -1486,6 +1497,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         'del'         => '',
                                         'units'       => '',
                                         'fee'         => $PatientPay,
+                                        'invalid_price' => is_numeric($submittedPrice) ? null : $submittedPrice,
                                         'id'          => $id,
                                         ]);
                                     }
@@ -1494,8 +1506,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     // Echo new billing items from this form here, but omit any line
                                     // whose Delete checkbox is checked.
                                     //
-                                if (is_array($_POST['bill'] ?? null)) {
-                                    foreach ($_POST['bill'] as $iter) {
+                                if (is_array($postedBill)) {
+                                    foreach ($postedBill as $iter) {
                                         if (!is_array($iter) || !is_string($iter['code_type'] ?? null)) {
                                             continue;
                                         }
