@@ -31,6 +31,10 @@ function _contraception_billing_check($code_type, $code, $provider): void
     Deprecation::emit('_contraception_billing_check() is deprecated; use OpenEMR\Billing\ContraceptionBillingScan::scan().');
     global $contraception_billing_code, $contraception_billing_cyp, $contraception_billing_prov;
 
+    // Accept a numeric code as before; scan() reads string codes only.
+    if (is_int($code) || is_float($code)) {
+        $code = (string) $code;
+    }
     $line = ContraceptionBillingScan::fromDatabase()->scan([
         ['code_type' => $code_type, 'code' => $code, 'provider_id' => $provider],
     ]);
@@ -60,5 +64,6 @@ function contraception_billing_scan($patient_id, $encounter_id, $provider_id = 0
     $contraception_billing_code = $result->methodCode;
     $contraception_billing_cyp  = $result->cyp;
     $contraception_billing_prov = $result->providerId;
-    return $result->found();
+    // Match the old !empty() result, which was false for method code '0'.
+    return $result->found() && $result->methodCode !== '0';
 }
