@@ -117,6 +117,17 @@ class AuditTableWriteGuardTest extends TestCase
         self::assertSame($rejected, AuditTableWriteGuard::rejects($sql));
     }
 
+    public function testDroppingAnAuditTriggerIsRejected(): void
+    {
+        foreach (AuditLogGrantPlan::triggerStatements() as $create) {
+            self::assertSame(1, \Composer\Pcre\Preg::match('/CREATE TRIGGER `([^`]+)`/', $create, $created));
+            $name = $created[1];
+            self::assertTrue(AuditTableWriteGuard::rejects('DROP TRIGGER IF EXISTS ' . $name));
+            self::assertTrue(AuditTableWriteGuard::rejects('DROP TRIGGER `' . $name . '`'));
+        }
+        self::assertFalse(AuditTableWriteGuard::rejects('DROP TRIGGER IF EXISTS some_other_trigger'));
+    }
+
     public function testUpgradeMayAlterAnAuditTable(): void
     {
         $alter = "ALTER TABLE `log_comment_encrypt` ADD COLUMN `chain` char(128) DEFAULT NULL";

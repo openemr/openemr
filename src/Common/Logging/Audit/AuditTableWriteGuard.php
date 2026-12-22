@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Logging\Audit;
 
 use Composer\Pcre\Preg;
+use OpenEMR\Common\Logging\Audit\AuditLogGrantPlan;
 
 final class AuditTableWriteGuard
 {
@@ -34,6 +35,9 @@ final class AuditTableWriteGuard
             return true;
         }
         if (Preg::match('/^drop\s+(?:database|schema)\b/i', $statement) === 1) {
+            return true;
+        }
+        if (self::dropsAuditTrigger($statement)) {
             return true;
         }
         if (!self::startsWithMutation($statement) && !self::commonTableExpressionMutates($statement)) {
@@ -59,6 +63,27 @@ final class AuditTableWriteGuard
         return false;
     }
 
+
+    /**
+     * The triggers named in AuditLogGrantPlan. Dropping one of them removes the guard.
+     */
+    private static function dropsAuditTrigger(string $statement): bool
+    {
+        if (Preg::match('/^drop\s+trigger\s+(?:if\s+exists\s+)?`?([A-Za-z0-9_]+)`?/i', $statement, $match) !== 1) {
+            return false;
+        }
+        $name = strtolower((string) ($match[1] ?? ''));
+        foreach (AuditLogGrantPlan::triggerStatements() as $create) {
+            if (Preg::match('/CREATE TRIGGER `([^`]+)`/', $create, $created) !== 1) {
+                continue;
+            }
+            if (strtolower((string) ($created[1] ?? '')) === $name) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /**
      * UPDATE IGNORE and UPDATE LOW_PRIORITY still name the table after the modifier.
