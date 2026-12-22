@@ -428,7 +428,8 @@ final class AuditTableWriteGuard
                     while ($innerStart < $commentEnd && ctype_digit($sql[$innerStart])) {
                         $innerStart++;
                     }
-                    $out .= ' ' . substr($sql, $innerStart, $commentEnd - $innerStart) . ' ';
+                    $inner = substr($sql, $innerStart, $commentEnd - $innerStart);
+                    $out .= ' ' . self::withoutSqlComments($inner) . ' ';
                 } else {
                     $out .= ' ';
                 }
