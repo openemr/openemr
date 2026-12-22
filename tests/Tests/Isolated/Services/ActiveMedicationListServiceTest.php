@@ -216,6 +216,30 @@ final class ActiveMedicationListServiceTest extends TestCase
     }
 
     /**
+     * A newline inside a name is not the same row as a newline inside a dose.
+     */
+    public function testMergeKeepsANewlineInsideTheName(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [
+                ['title' => "A\nB", 'drug_dosage_instructions' => 'C', 'begdate' => '2024-01-01'],
+            ],
+            [
+                ['drug' => 'A', 'dosage' => "B\nC", 'start_date' => '2024-02-01'],
+            ]
+        );
+        $this->assertCount(2, $rows);
+        $bySource = [];
+        foreach ($rows as $row) {
+            $bySource[$row['source']] = $row;
+        }
+        $this->assertSame("A\nB", $bySource['issue']['title']);
+        $this->assertSame('C', $bySource['issue']['dose']);
+        $this->assertSame('A', $bySource['prescription']['title']);
+        $this->assertSame("B\nC", $bySource['prescription']['dose']);
+    }
+
+    /**
      * The same name collapses only when the dose matches. A different dose stays.
      */
     public function testMergeCollapsesOnlyWhenTheNameAndDoseMatch(): void

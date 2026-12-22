@@ -403,7 +403,10 @@ MYSQL;
      */
     private static function rowKey(array $row): string
     {
-        return self::nameKey(self::cell($row['title'] ?? null)) . "\n" . self::nameKey(self::cell($row['dose'] ?? null));
+        $name = self::nameKey(self::cell($row['title'] ?? null));
+        $dose = self::nameKey(self::cell($row['dose'] ?? null));
+
+        return strlen($name) . ':' . $name . "\n" . strlen($dose) . ':' . $dose;
     }
 
     /**
