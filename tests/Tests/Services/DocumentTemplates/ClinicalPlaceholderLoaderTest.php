@@ -151,6 +151,21 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $this->assertStringContainsString('Test Placeholder|Dr. Pat Primary|Family Medicine|21.5|BMI: 21.5', $html);
     }
 
+    public function testRendererReloadsClinicalValuesForEachRender(): void
+    {
+        $primary = $this->user('', 'Pat', '', 'Primary', 'Family Medicine');
+        $this->patient($primary);
+        $this->vitals('2026-01-05 09:00:00', weight: '150', height: '70', bmi: '21.5');
+        $renderer = $this->renderer($primary);
+
+        $first = $renderer->doRender(null, '<p>{PatientBMI}</p>');
+        $this->vitals('2026-01-06 09:00:00', weight: '160', height: '70', bmi: '23');
+        $second = $renderer->doRender(null, '<p>{PatientBMI}</p>');
+
+        $this->assertStringContainsString('<p>21.5</p>', $first);
+        $this->assertStringContainsString('<p>23</p>', $second);
+    }
+
     public function testRendererEncodesQuotesInClinicalValues(): void
     {
         $primary = $this->user('', 'Pat', '', 'O\'Neil', 'Say "Ah"');

@@ -91,6 +91,8 @@ class DocumentTemplateRender
     public function doRender($template_id, $template_content = null, $json_data = null): string
     {
         $formData = [];
+        // Load the clinical values afresh for each render, as the patient row below is.
+        $this->clinical = null;
         // Get patient demographic info. pd.ref_providerID
         $this->ptrow = sqlQuery("SELECT pd.*, " . "ur.fname AS ur_fname, ur.mname AS ur_mname, ur.lname AS ur_lname, ur.title AS ur_title, ur.specialty AS ur_specialty " . "FROM patient_data AS pd " . "LEFT JOIN users AS ur ON ur.id = ? " . "WHERE pd.pid = ?", [$this->user, $this->pid]);
 
