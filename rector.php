@@ -26,6 +26,7 @@ use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
 use Rector\Symfony\CodeQuality\Rector\BinaryOp\ResponseStatusCodeRector;
@@ -156,6 +157,13 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
             __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
         ],
+        // _contraception_billing_check() sets $contraception_billing_prov
+        // through `global`, which static analysis cannot see, so the provider
+        // fallback looks always true. Remove when the globals are replaced:
+        // https://github.com/openemr/openemr/issues/16734
+        RemoveAlwaysTrueIfConditionRector::class => [
+            __DIR__ . '/library/contraception_billing_scan.inc.php',
+        ],
         // Base64::decode() throws on whitespace that strict base64_decode()
         // skips. Key files can be provisioned by hand with a trailing newline,
         // and the fax content is a request parameter, so these need a
@@ -235,6 +243,7 @@ return RectorConfig::configure()
         KnownMagicClassMethodTypeRector::class,
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
+        RemoveAlwaysTrueIfConditionRector::class,
         RemoveUselessDocblockSummaryRector::class,
         SafeIdenticalOverEqualRector::class,
         StrictBase64DecodeToConstantTimeRector::class,

@@ -563,13 +563,13 @@ class X125010837I
             if ($tmp === 1) {
                 continue;
             }
-            if ($tmp % $max_per_seg == 0) {
-                if ($tmp) {
-                    $out .= "~\n";
-                }
-                ++$edicount;
-                $out .= "HI"; // Health Diagnosis Codes
+            if ($tmp) {
+                $out .= "~\n";
             }
+            ++$edicount;
+            $out .= "HI";
+            // Health Diagnosis Codes
+
             $out .= "*" . $diag_type_code . ":" . $diag;
             $diag_type_code = $claim->diagtype == "ICD9" ? 'BF' : 'ABF';
 

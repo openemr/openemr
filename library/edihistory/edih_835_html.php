@@ -152,9 +152,7 @@ function edih_835_clp_summary(array $trans_array, edih_271_codes $codes27x, edih
                     $qty01 = (isset($sar[1]) && $sar[1]) ? $cd835->get_835_code('AMT', $sar[1]) : "";
                     $qty02 = (isset($sar[2]) && $sar[2]) ? edih_format_money($sar[2]) : "";
                     //
-                    if ($loopid == '2100') {
-                        $clp_html .= ($qty01) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($qty01 . " " . $qty02) . "</td></tr>" . PHP_EOL : "";
-                    }
+                    $clp_html .= ($qty01) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($qty01 . " " . $qty02) . "</td></tr>" . PHP_EOL : "";
 
                     //
                     continue;

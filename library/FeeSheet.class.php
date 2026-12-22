@@ -328,11 +328,9 @@ class FeeSheet
             [$this->pid, $this->encounter]
         );
         $ret = intval($rowb['checksum']) ^ intval($rowp['checksum']) ^ intval($rowv['checksum']);
-        if (CHECKSUM_LOGGING) {
-            $comment = "Checksum = '$ret'";
-            $comment .= ", Saved = " . ($saved ? "true" : "false");
-            EventAuditLogger::getInstance()->newEvent("checksum", $session->get('authUser'), $session->get('authProvider'), 1, $comment, $this->pid);
-        }
+        $comment = "Checksum = '$ret'";
+        $comment .= ", Saved = " . ($saved ? "true" : "false");
+        EventAuditLogger::getInstance()->newEvent("checksum", $session->get('authUser'), $session->get('authProvider'), 1, $comment, $this->pid);
         return $ret;
     }
 
