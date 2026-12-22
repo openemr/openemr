@@ -901,12 +901,15 @@ class PatientService extends BaseService
             $nd = 31;
         }
 
+        $dobDayOfMonth = (int) $dobday;
+        $dayOfMonthNow = (int) $daynow;
         $bdthisyear = $yearnow . $dobmonth . $dobday; // Date current year's birthday falls on
         if ($datenow < $bdthisyear) { // if patient hasn't had birthday yet this year
             $age_year = $yearnow - $dobyear - 1;
             if ($daynow < $dobday) {
                 $months_since_birthday = 12 - $dobmonth + $monthnow - 1;
-                $days_since_dobday = $nd - $dobday + $daynow; // did not take into account for month with 31 days
+                // A birthday past the end of the previous month counts from that month's last day.
+                $days_since_dobday = $nd - min($dobDayOfMonth, $nd) + $dayOfMonthNow;
             } else {
                 $months_since_birthday = 12 - $dobmonth + $monthnow;
                 $days_since_dobday = $daynow - $dobday;
@@ -916,7 +919,7 @@ class PatientService extends BaseService
             $age_year = (int) $yearnow - (int) $dobyear;
             if ($daynow < $dobday) {
                 $months_since_birthday = $monthnow - $dobmonth - 1;
-                $days_since_dobday = $nd - $dobday + $daynow;
+                $days_since_dobday = $nd - min($dobDayOfMonth, $nd) + $dayOfMonthNow;
             } else {
                 $months_since_birthday = $monthnow - $dobmonth;
                 $days_since_dobday = $daynow - $dobday;

@@ -32,12 +32,14 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
     /** @var list<array{string, int}> table and id of each row this test inserted, in insertion order */
     private array $created = [];
     private ?string $savedAgeDisplayFormat = null;
+    private ?string $savedAgeDisplayLimit = null;
 
     protected function setUp(): void
     {
         // Show whole-year ages, whatever the site's age display preference.
         $globals = OEGlobalsBag::getInstance();
         $this->savedAgeDisplayFormat = $globals->has('age_display_format') ? $globals->getString('age_display_format') : null;
+        $this->savedAgeDisplayLimit = $globals->has('age_display_limit') ? $globals->getString('age_display_limit') : null;
         $globals->set('age_display_format', '0');
 
         // The loader reads each of these tables by PID, so a row in any of them would leak into the results.
@@ -59,6 +61,11 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
             $globals->remove('age_display_format');
         } else {
             $globals->set('age_display_format', $this->savedAgeDisplayFormat);
+        }
+        if ($this->savedAgeDisplayLimit === null) {
+            $globals->remove('age_display_limit');
+        } else {
+            $globals->set('age_display_limit', $this->savedAgeDisplayLimit);
         }
         foreach (array_reverse($this->created) as [$table, $id]) {
             QueryUtils::sqlStatementThrowException('DELETE FROM ' . QueryUtils::escapeTableName($table) . ' WHERE id = ?', [$id]);
@@ -110,6 +117,24 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $this->assertSame('22.1', $values->value(ClinicalPlaceholder::PatientBMI));
         // DOB 1980-06-15 at the 2026-02-05 encounter, not today.
         $this->assertSame('45', $values->value(ClinicalPlaceholder::PatientAge));
+    }
+
+    public function testYearsMonthsDaysAgeCountsFromEndOfShortMonth(): void
+    {
+        OEGlobalsBag::getInstance()->set('age_display_format', '1');
+        OEGlobalsBag::getInstance()->set('age_display_limit', '5');
+        $primary = $this->user('', 'Pat', '', 'Primary', 'Family Medicine');
+        $this->patient($primary, '2026-01-31');
+        $this->insert(
+            'form_encounter',
+            'INSERT INTO form_encounter (pid, encounter, provider_id, date) VALUES (?, ?, ?, ?)',
+            [self::PID, self::ENCOUNTER, $primary, '2026-03-01 09:00:00'],
+        );
+
+        $values = $this->load(self::ENCOUNTER, VitalsService::MEASUREMENT_PERSIST_IN_USA);
+
+        // February 2026 has 28 days, so January 31 to March 1 is one month and one day.
+        $this->assertSame('0y 1m 1d', $values->value(ClinicalPlaceholder::PatientAge));
     }
 
     public function testRendererSubstitutesPlaceholders(): void
@@ -184,12 +209,12 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         );
     }
 
-    private function patient(int $providerId): void
+    private function patient(int $providerId, string $dob = '1980-06-15'): void
     {
         $this->insert(
             'patient_data',
             'INSERT INTO patient_data (pid, pubpid, fname, lname, DOB, providerID) VALUES (?, ?, ?, ?, ?, ?)',
-            [self::PID, 'CPT-' . self::PID, 'Test', 'Placeholder', '1980-06-15', $providerId],
+            [self::PID, 'CPT-' . self::PID, 'Test', 'Placeholder', $dob, $providerId],
         );
     }
 
