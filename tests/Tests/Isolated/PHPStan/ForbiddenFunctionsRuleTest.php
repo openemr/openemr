@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests for ForbiddenFunctionsRule (the `mail` and `preg_*` entries).
+ * Tests for ForbiddenFunctionsRule (the `mail`, `preg_*` and `base64_decode` entries).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -39,6 +39,24 @@ final class ForbiddenFunctionsRuleTest extends RuleTestCase
                 ],
             ],
         );
+    }
+
+    public function testFlagsBase64DecodeAndLeavesBase64ClassAlone(): void
+    {
+        $message = 'Use ParagonIE\ConstantTime\Base64::decode() instead of base64_decode(), which returns false on bad input in strict mode and silently drops invalid characters otherwise.';
+        $tip = 'Base64::decode($s, true) throws RangeException on bad input, including whitespace, which base64_decode() skips.';
+        $this->analyse(
+            [__DIR__ . '/data/forbidden_functions_base64_usage.php'],
+            [
+                [$message, 27, $tip],
+                [$message, 28, $tip],
+            ],
+        );
+    }
+
+    public function testAllowsBase64DecodeInsideTheLenientWrapper(): void
+    {
+        $this->analyse([__DIR__ . '/../../../../src/Common/Utils/LenientBase64.php'], []);
     }
 
     public function testFlagsPregFunctionsAndLeavesPregClassAlone(): void
