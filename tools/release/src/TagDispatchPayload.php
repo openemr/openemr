@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Release;
 
+use OpenEMR\Common\Utils\Json;
+
 final readonly class TagDispatchPayload
 {
     // Patterns mirror dispatch.schema.json's tag/branch/version definitions.
@@ -70,7 +72,7 @@ final readonly class TagDispatchPayload
         if ($raw === '') {
             throw new \RuntimeException(sprintf('Empty payload from: %s', $path));
         }
-        return self::fromEnvelope(json_decode($raw, true, 512, JSON_THROW_ON_ERROR));
+        return self::fromEnvelope(Json::decode($raw));
     }
 
     public static function fromEnvelope(mixed $envelope): self
