@@ -288,6 +288,20 @@ MYROOTPASS="${RESULT}"
 
 dlg_blank_line
 
+# A new web directory gets the whole backed-up tree, so give its site
+# directory the new name first. Do it before touching the database, so a
+# failed rename leaves nothing half restored.
+if [[ ! -e "${OEDIR}" && "${SITEID}" != "${OLDSITEID}" ]]; then
+  if [[ -e "${BAKDIR}/openemr/sites/${SITEID}" ]]; then
+    dlg_msg "Error: The backup already has a site directory named '${SITEID}'."
+    exit 1
+  fi
+  if ! mv "${BAKDIR}"/openemr/sites/"${OLDSITEID}" "${BAKDIR}"/openemr/sites/"${SITEID}"; then
+    dlg_msg "Error: Cannot rename site directory '${OLDSITEID}' to '${SITEID}'."
+    exit 1
+  fi
+fi
+
 dlg_info "Dropping old OpenEMR database if it exists ..."
 mysqladmin --password="${MYROOTPASS}" --force drop "${OEDBNAME}" 2> /dev/null
 
@@ -324,11 +338,6 @@ if [[ -e "${OEDIR}" ]]; then
   fi
 else
   dlg_info "Restoring OpenEMR web directory tree ..."
-  # Give the site directory its new name before the tree moves into place.
-  if [[ "${SITEID}" != "${OLDSITEID}" ]] && ! mv "${BAKDIR}"/openemr/sites/"${OLDSITEID}" "${BAKDIR}"/openemr/sites/"${SITEID}"; then
-    dlg_msg "Error: Cannot rename site directory '${OLDSITEID}' to '${SITEID}'."
-    exit 1
-  fi
   if ! mv "${BAKDIR}"/openemr "${OEDIR}"; then
     dlg_msg "Error: Cannot create directory '${OEDIR}'."
     exit 1
