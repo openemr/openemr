@@ -1,0 +1,253 @@
+{#
+ # The Total Schedule window: the appointments of a range of dates and of the providers chosen,
+ # a heading per day and then per provider, each provider's day in the order it runs. Days a
+ # provider has no patients are left out. Rendered by
+ # OpenEMR\Controllers\Interface\Calendar\TotalScheduleController.
+ #
+ # A form at the top picks the dates and providers (a GET of from, to and provider[] back to this
+ # page): a range menu (today, tomorrow, yesterday, last day, 3 days, 7 days, month) fills the
+ # dates and shows them, and a click
+ # on a provider adds or takes away that one (public/js/calendar-schedule/total-schedule.js). Simpler than the Daily Schedule: no rules and no column headings, one indented line per
+ # patient with five columns: time (or the Order # of a Visit List patient), name, address (street,
+ # second line, city), follow-up interval and category. The follow-up interval and category change
+ # in place for a user who may change appointments; the follow-up only once the schedule data
+ # carries it (appointment.followupInterval). The lines carry the Daily Schedule's data-oe-*
+ # attributes, so the same script opens appointments and patients, saves the changes and lets a
+ # Visit List patient be dragged to another place on its list.
+ #
+ # It receives:
+ #   form            from, to (Y-m-d, or as typed when refused), providers (IDs chosen),
+ #                   choices (names by ID), presets (value, from, to: the range menu), maxDays
+ #   schedule        plain arrays from ScheduleDataset::toArray(), or null when there's a problem
+ #   problem         null, or why nothing is shown: notUnderstood, endsBeforeStart, tooLong,
+ #                   noProviders, tooMany
+ #   maxAppointments the most appointments one page shows
+ #   mayEdit         whether the user may change appointments
+ # Names, comments and addresses are typed by people, and autoescape is off in OpenEMR, so every
+ # value is escaped where it is printed.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    David Eschelbacher <psoas@tampabay.rr.com>
+ # @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{% block pagetitle %}{{ 'Total Schedule'|xlt }}{% endblock %}
+
+{% block head %}
+    {{ setupHeader(['common', 'ibm-plex-sans']) }}
+{% endblock %}
+
+{# One patient appointment on one line. listId: the Visit List block's pc_eid for a patient on a
+   list, else null. #}
+{% macro patientLine(appointment, listId, mayEdit) %}
+    {% import "calendar/schedule/_schedule_macros.html.twig" as macros %}
+    {% set patient = appointment.patient %}
+    {% set details = patient.details %}
+    {% set onList = listId is not null %}
+    {% set address = details is null ? '' : [details.street, details.streetLine2, details.city]|filter(part => part != '')|join(', ') %}
+    <tr class="total-schedule-line{% if onList %} total-schedule-on-list{% endif %}" data-oe-appointment="{{ appointment.eventId|attr }}" data-oe-date="{{ appointment.date|attr }}"
+        {%- if onList and mayEdit and appointment.order is not null %} data-oe-drag="{{ listId|attr }}" data-oe-order="{{ appointment.order|attr }}"{% endif %}>
+        <td class="total-schedule-when">
+            <button type="button" class="btn btn-link p-0 daily-schedule-appointment" data-oe-open="appointment" title="{{ 'Open the appointment'|xla }}">
+                {%- if onList -%}
+                    #{{ appointment.order is null ? '?' : appointment.order|text }}
+                {%- else -%}
+                    {{ appointment.timeLabel|text }}
+                {%- endif -%}
+            </button>
+        </td>
+        <td class="total-schedule-name">
+            <button type="button" class="btn btn-link p-0 daily-schedule-patient" data-oe-open="patient" data-oe-pid="{{ patient.pid|attr }}" title="{{ patient.name|attr }}">{{ patient.name|text }}</button>
+        </td>
+        <td class="total-schedule-address" title="{{ address|attr }}">{{ address|text }}</td>
+        <td class="total-schedule-followup">
+            {%- if appointment.followupInterval is defined -%}
+                {{ macros.changeable('followup', 'Change follow-up interval'|xl, appointment.followupInterval, mayEdit) }}
+            {%- endif -%}
+        </td>
+        <td class="total-schedule-category">{{ macros.changeable('category', 'Change category'|xl, appointment.category, mayEdit) }}</td>
+    </tr>
+{% endmacro %}
+
+{# One provider's day: its lines in the order the day runs, each Visit List under a line with its
+   title and time. Fixed column widths, so the columns line up under every provider and day. #}
+{% macro providerLines(provider, mayEdit) %}
+    {% import _self as total %}
+    <table class="total-schedule-table">
+        <colgroup>
+            <col class="total-schedule-col-when">
+            <col class="total-schedule-col-name">
+            <col class="total-schedule-col-address">
+            <col class="total-schedule-col-followup">
+            <col class="total-schedule-col-category">
+        </colgroup>
+        <tbody>
+            {% for item in provider.items %}
+                {% if item.type == 'visitList' %}
+                    {% set visitList = item.visitList %}
+                    <tr class="total-schedule-list-heading">
+                        <th scope="rowgroup" colspan="5">
+                            {{ visitList.title|text }} · {{ visitList.startLabel|text }}–{{ visitList.endLabel|text }} ·
+                            {% if visitList.appointments|length == 1 %}{{ '1 patient'|xlt }}{% else %}{{ '%s patients'|xl|format(visitList.appointments|length)|text }}{% endif %}
+                        </th>
+                    </tr>
+                    {% for appointment in visitList.appointments %}
+                        {{ total.patientLine(appointment, visitList.eventId, mayEdit) }}
+                    {% endfor %}
+                {% else %}
+                    {{ total.patientLine(item.appointment, null, mayEdit) }}
+                {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+{% endmacro %}
+
+{% block content %}
+<div class="container-fluid daily-schedule total-schedule" data-oe-schedule data-webroot="{{ webroot|attr }}" data-csrf="{{ csrfToken|default('')|attr }}"
+    data-text-refused="{{ 'This appointment can\'t be changed here. Open it to change it.'|xla }}"
+    data-text-failed="{{ 'The change was not saved. The schedule will now reload.'|xla }}"
+    data-text-anyway="{{ 'Save it anyway?'|xla }}"
+    data-text-too-long="{{ 'The comment is too long.'|xla }}">
+    <div class="total-schedule-top">
+        <div>
+            <h1 class="total-schedule-title">{{ 'Total Schedule'|xlt }}</h1>
+            {% if schedule is not null %}
+                <span class="daily-schedule-count">
+                    {% if schedule.appointmentCount == 1 %}
+                        {{ '1 appointment'|xlt }}
+                    {% else %}
+                        {{ '%s appointments'|xl|format(schedule.appointmentCount)|text }}
+                    {% endif %}
+                </span>
+            {% endif %}
+        </div>
+        <div class="daily-schedule-date-corner">
+            <button type="button" class="btn btn-secondary btn-sm d-print-none daily-schedule-print" data-oe-print>
+                <i class="fa fa-print" aria-hidden="true"></i> {{ 'Print'|xlt }}
+            </button>
+            {% if schedule is not null %}
+                <span class="daily-schedule-date">
+                    {%- if schedule.from == schedule.to -%}
+                        {{ schedule.from|shortDate|text }}
+                    {%- else -%}
+                        {{ schedule.from|shortDate|text }}–{{ schedule.to|shortDate|text }}
+                    {%- endif -%}
+                </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <form method="get" class="total-schedule-form d-print-none">
+        <div class="total-schedule-dates">
+            <div class="form-group">
+                <label for="total-schedule-range">{{ 'Range'|xlt }}</label>
+                <select id="total-schedule-range" class="form-control form-control-sm" data-oe-range-menu>
+                    {% set chosen = form.presets|filter(preset => preset.from == form.from and preset.to == form.to)|first %}
+                    <option value=""{% if chosen is empty %} selected{% endif %}>{{ 'Choose a range'|xlt }}</option>
+                    {% for preset in form.presets %}
+                        <option value="{{ preset.value|attr }}" data-from="{{ preset.from|attr }}" data-to="{{ preset.to|attr }}"{% if chosen is not empty and chosen.value == preset.value %} selected{% endif %}>
+                            {%- if preset.value == 'today' -%}
+                                {{ 'Today'|xlt }}
+                            {%- elseif preset.value == 'tomorrow' -%}
+                                {{ 'Tomorrow'|xlt }}
+                            {%- elseif preset.value == 'yesterday' -%}
+                                {{ 'Yesterday'|xlt }}
+                            {%- elseif preset.value == 'last1d' -%}
+                                {{ 'Last 1 day'|xlt }}
+                            {%- elseif preset.value == 'last3d' -%}
+                                {{ 'Last 3 days'|xlt }}
+                            {%- elseif preset.value == 'last7d' -%}
+                                {{ 'Last 7 days'|xlt }}
+                            {%- elseif preset.value == 'last1m' -%}
+                                {{ 'Last 1 month'|xlt }}
+                            {%- endif -%}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="total-schedule-from-to">
+                <div class="form-group">
+                    <label for="total-schedule-from">{{ 'From'|xlt }}</label>
+                    <input type="date" id="total-schedule-from" name="from" class="form-control form-control-sm" value="{{ form.from|attr }}" data-oe-range="from" required>
+                </div>
+                <div class="form-group">
+                    <label for="total-schedule-to">{{ 'To'|xlt }}</label>
+                    <input type="date" id="total-schedule-to" name="to" class="form-control form-control-sm" value="{{ form.to|attr }}" data-oe-range="to" required>
+                </div>
+            </div>
+        </div>
+        {% set allProviders = form.providers is empty or form.providers|length == form.choices|length %}
+        <div class="form-group">
+            <label for="total-schedule-provider-mode">{{ 'Providers'|xlt }}</label>
+            <div class="total-schedule-provider-picker" data-oe-provider-picker data-text-none-selected="{{ 'Choose at least one provider, or choose All.'|xla }}">
+                <select id="total-schedule-provider-mode" class="form-control form-control-sm" data-oe-provider-mode>
+                    <option value="all"{% if allProviders %} selected{% endif %}>{{ 'All'|xlt }}</option>
+                    <option value="selected"{% if not allProviders %} selected{% endif %}>{{ 'Selected'|xlt }}</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary total-schedule-provider-toggle" data-oe-provider-toggle
+                    aria-controls="total-schedule-provider-list" aria-expanded="false" title="{{ 'Choose providers'|xla }}"{% if allProviders %} hidden{% endif %}>
+                    <span data-oe-provider-count>{{ form.providers|length|text }}</span>
+                    <i class="fa fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div id="total-schedule-provider-list" class="total-schedule-provider-list shadow rounded" data-oe-provider-list hidden>
+                    <select id="total-schedule-providers" name="provider[]" class="form-control form-control-sm" multiple size="{{ min(max(form.choices|length, 2), 10)|attr }}" data-oe-toggle-select
+                        aria-label="{{ 'Providers'|xla }}" title="{{ 'Click a name to add it or take it away.'|xla }}">
+                        {% for id, name in form.choices %}
+                            <option value="{{ id|attr }}"{% if id in form.providers %} selected{% endif %}>{{ name|text }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="form-group">
+            <span class="total-schedule-label-space" aria-hidden="true">&nbsp;</span>
+            <button type="submit" class="btn btn-primary btn-sm">{{ 'Show'|xlt }}</button>
+            <small class="form-text text-muted">{{ 'Up to %s days at once.'|xl|format(form.maxDays)|text }}</small>
+        </div>
+    </form>
+
+    {% if problem is not null %}
+        <div class="alert alert-warning" role="alert">
+            {% if problem == 'notUnderstood' %}
+                {{ 'The dates or providers were not understood. Choose them again.'|xlt }}
+            {% elseif problem == 'endsBeforeStart' %}
+                {{ 'The last date is before the first.'|xlt }}
+            {% elseif problem == 'tooLong' %}
+                {{ 'Choose %s days or fewer.'|xl|format(form.maxDays)|text }}
+            {% elseif problem == 'noProviders' %}
+                {{ 'None of these providers has a calendar you can see.'|xlt }}
+            {% elseif problem == 'tooMany' %}
+                {{ 'More than %s appointments. Choose fewer days or providers.'|xl|format(maxAppointments)|text }}
+            {% endif %}
+        </div>
+    {% elseif schedule.days is empty %}
+        <p>{{ 'No appointments.'|xlt }}</p>
+    {% else %}
+        {% for day in schedule.days %}
+            <section class="total-schedule-day">
+                <h2 class="total-schedule-day-heading">{{ day.date|date('l')|xlt }}, {{ day.date|shortDate|text }}</h2>
+                {% for provider in day.providers %}
+                    <div class="total-schedule-provider">
+                        <h3 class="total-schedule-provider-heading">
+                            <span class="total-schedule-provider-name">{{ provider.name|text }}</span>
+                            <span class="daily-schedule-count">
+                                {%- if provider.appointmentCount == 1 -%}
+                                    {{ '1 appointment'|xlt }}
+                                {%- else -%}
+                                    {{ '%s appointments'|xl|format(provider.appointmentCount)|text }}
+                                {%- endif -%}
+                            </span>
+                        </h3>
+                        {{ _self.providerLines(provider, mayEdit) }}
+                    </div>
+                {% endfor %}
+            </section>
+        {% endfor %}
+    {% endif %}
+</div>
+<script type="module" src="{{ webroot|attr }}/public/js/calendar-schedule/daily-schedule.js?v={{ assetVersion|attr_url }}"></script>
+<script type="module" src="{{ webroot|attr }}/public/js/calendar-schedule/total-schedule.js?v={{ assetVersion|attr_url }}"></script>
+{% endblock %}

@@ -70,6 +70,9 @@
     </div>
 
     <div id="viewPicker">
+{% if totalSchedule|default(null) is not null %}
+        <button type="button" id="totalscheduleview" class="btn btn-primary" data-from="{{ totalSchedule.from|attr }}" data-to="{{ totalSchedule.to|attr }}" data-providers="{{ totalSchedule.providers|join(',')|attr }}" title="{{ 'Total Schedule'|xla }}" aria-label="{{ 'Total Schedule'|xla }}"><i class="fa fa-list" aria-hidden="true"></i></button>
+{% endif %}
         <a href="#" id="printview" title="{{ 'View Printable Version'|xla }}" class="btn btn-primary"><i class="fa fa-print"></i></a>
         <a href="#" title="{{ 'Refresh'|xla }}" onclick="javascript:refreshme()" class="btn btn-primary"><i class="fa fa-sync"></i></a>
         <a href="#" type="button" id="dayview" title="{{ 'Day View'|xla }}" class="btn btn-primary">{{ 'Day'|xlt }}</a>
@@ -188,6 +191,9 @@
                 {% for provider in providers %}
                     <td class="schedule {{ provider.classForWeekend|attr }}{% if isHolidayDay %} schedule-holiday{% endif %}" title="{{ provider.fname|attr }} {{ provider.lname|attr }}" date="{{ Date|attr }}" provider="{{ provider.id|attr }}"{% if isHolidayDay %} data-holiday="1"{% endif %}>
                         <div class="providerheader providerday">
+                            {% if scheduleWindows|default(false) -%}
+                                <button type="button" class="daily-schedule-open" data-provider="{{ provider.id|attr }}" data-date="{{ Date|attr }}" title="{{ 'Daily Schedule'|xla }}" aria-label="{{ 'Daily Schedule'|xla }}: {{ provider.fname|attr }} {{ provider.lname|attr }}"><i class="fa fa-list-ol" aria-hidden="true"></i></button>
+                            {% endif -%}
                             {{ provider.fname|text }} {{ provider.lname|text }}
                             <a class="providerXbtn userClose" data-username="{{ provider.username|attr }}"></a>
                         </div>

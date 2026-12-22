@@ -93,6 +93,9 @@
     </div>
 
     <div id="viewPicker">
+{% if totalSchedule|default(null) is not null %}
+        <button type="button" id="totalscheduleview" class="btn btn-primary" data-from="{{ totalSchedule.from|attr }}" data-to="{{ totalSchedule.to|attr }}" data-providers="{{ totalSchedule.providers|join(',')|attr }}" title="{{ 'Total Schedule'|xla }}" aria-label="{{ 'Total Schedule'|xla }}"><i class="fa fa-list" aria-hidden="true"></i></button>
+{% endif %}
         <a href="#" id="printview" title="{{ 'View Printable Version'|xla }}" class="btn btn-primary"><i class="fa fa-print"></i></a>
         <a href="#" title="{{ 'Refresh'|xla }}" onclick="javascript:refreshme()" class="btn btn-primary"><i class="fa fa-sync"></i></a>
         <a href="#" type="button" id="dayview" title="{{ 'Day View'|xla }}" class="btn btn-primary">{{ 'Day'|xlt }}</a>

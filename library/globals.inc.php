@@ -1121,6 +1121,21 @@ $GLOBALS_METADATA = [
         ],
 
     ],
+
+    // UI/UX Enhancements Tab
+    //
+    // Switches for screen features a practice may turn on or off, such as changes that have not
+    // had clinical safety review yet.
+    'UI/UX Enhancements' => [
+
+        'gbl_schedule_windows' => [
+            xl('Schedule Windows'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Show the schedule windows. A Daily Schedule button above each provider in the calendar\'s day view opens that provider\'s appointments for the day in a tab of its own, in order, with each patient\'s address and phone. A Total Schedule button in the calendar\'s header opens the appointments of a range of dates and of the providers chosen, by day and then by provider.')
+        ],
+
+    ],
     // Report Tab
     //
     'Report' => [
@@ -1830,6 +1845,20 @@ $GLOBALS_METADATA = [
             ],
             'date_or_provider',                // default
             xl('Whether the calendar asks before it saves an appointment dragged to another place. A move is saved on drop otherwise, with Undo.')
+        ],
+
+        'total_schedule_default_days' => [
+            xl('Total Schedule: Default Number of Days Shown'),
+            'num',                            // data type
+            '7',                              // default
+            xl('How many days, ending today, the Total Schedule window shows when it opens without dates.')
+        ],
+
+        'total_schedule_max_days' => [
+            xl('Total Schedule: Maximum Number of Days Shown'),
+            'num',                            // data type
+            '31',                             // default
+            xl('The most days the Total Schedule window shows at once. A longer range asks for fewer days, since every appointment in it is loaded together.')
         ],
 
         'calendar_appt_style' => [

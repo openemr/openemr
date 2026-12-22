@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <!-- setupHeader stub -->
+
+    <title>Total Schedule</title>
+</head>
+<body>
+        <div id="container_div" class="container-fluid">
+                <div class="container-fluid daily-schedule total-schedule" data-oe-schedule data-webroot="/openemr" data-csrf=""
+    data-text-refused="This appointment can`t be changed here. Open it to change it."
+    data-text-failed="The change was not saved. The schedule will now reload."
+    data-text-anyway="Save it anyway?"
+    data-text-too-long="The comment is too long.">
+    <div class="total-schedule-top">
+        <div>
+            <h1 class="total-schedule-title">Total Schedule</h1>
+                    </div>
+        <div class="daily-schedule-date-corner">
+            <button type="button" class="btn btn-secondary btn-sm d-print-none daily-schedule-print" data-oe-print>
+                <i class="fa fa-print" aria-hidden="true"></i> Print
+            </button>
+                    </div>
+    </div>
+
+    <form method="get" class="total-schedule-form d-print-none">
+        <div class="total-schedule-dates">
+            <div class="form-group">
+                <label for="total-schedule-range">Range</label>
+                <select id="total-schedule-range" class="form-control form-control-sm" data-oe-range-menu>
+                                        <option value="" selected>Choose a range</option>
+                                            <option value="today" data-from="2026-03-10" data-to="2026-03-10">Today</option>
+                                            <option value="tomorrow" data-from="2026-03-11" data-to="2026-03-11">Tomorrow</option>
+                                            <option value="yesterday" data-from="2026-03-09" data-to="2026-03-09">Yesterday</option>
+                                            <option value="last1d" data-from="2026-03-10" data-to="2026-03-10">Last 1 day</option>
+                                            <option value="last3d" data-from="2026-03-08" data-to="2026-03-10">Last 3 days</option>
+                                            <option value="last7d" data-from="2026-03-04" data-to="2026-03-10">Last 7 days</option>
+                                            <option value="last1m" data-from="2026-02-11" data-to="2026-03-10">Last 1 month</option>
+                                    </select>
+            </div>
+            <div class="total-schedule-from-to">
+                <div class="form-group">
+                    <label for="total-schedule-from">From</label>
+                    <input type="date" id="total-schedule-from" name="from" class="form-control form-control-sm" value="2026-03-09" data-oe-range="from" required>
+                </div>
+                <div class="form-group">
+                    <label for="total-schedule-to">To</label>
+                    <input type="date" id="total-schedule-to" name="to" class="form-control form-control-sm" value="2026-06-30" data-oe-range="to" required>
+                </div>
+            </div>
+        </div>
+                <div class="form-group">
+            <label for="total-schedule-provider-mode">Providers</label>
+            <div class="total-schedule-provider-picker" data-oe-provider-picker data-text-none-selected="Choose at least one provider, or choose All.">
+                <select id="total-schedule-provider-mode" class="form-control form-control-sm" data-oe-provider-mode>
+                    <option value="all" selected>All</option>
+                    <option value="selected">Selected</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary total-schedule-provider-toggle" data-oe-provider-toggle
+                    aria-controls="total-schedule-provider-list" aria-expanded="false" title="Choose providers" hidden>
+                    <span data-oe-provider-count>0</span>
+                    <i class="fa fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div id="total-schedule-provider-list" class="total-schedule-provider-list shadow rounded" data-oe-provider-list hidden>
+                    <select id="total-schedule-providers" name="provider[]" class="form-control form-control-sm" multiple size="3" data-oe-toggle-select
+                        aria-label="Providers" title="Click a name to add it or take it away.">
+                                                    <option value="7">Pat Provider</option>
+                                                    <option value="8">Sam &lt;Second&gt;</option>
+                                                    <option value="9">Lee Later</option>
+                                            </select>
+                </div>
+            </div>
+        </div>
+        <div class="form-group">
+            <span class="total-schedule-label-space" aria-hidden="true">&nbsp;</span>
+            <button type="submit" class="btn btn-primary btn-sm">Show</button>
+            <small class="form-text text-muted">Up to 31 days at once.</small>
+        </div>
+    </form>
+
+            <div class="alert alert-warning" role="alert">
+                            Choose 31 days or fewer.
+                    </div>
+    </div>
+<script type="module" src="/openemr/public/js/calendar-schedule/daily-schedule.js?v=82"></script>
+<script type="module" src="/openemr/public/js/calendar-schedule/total-schedule.js?v=82"></script>
+                            </div>
+</body>
+</html>

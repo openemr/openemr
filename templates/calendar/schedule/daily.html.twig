@@ -1,0 +1,69 @@
+{#
+ # The Daily Schedule window: one provider's appointments on one date, in the order the day
+ # runs. Rendered by OpenEMR\Controllers\Interface\Calendar\DailyScheduleController.
+ #
+ # Each patient takes three lines, set off by a rule above and below:
+ #   Time:     the start time, or the Order # (#1) for a Visit List patient, on the first line
+ #   Patient:  name and age | follow-up | date of birth, social security number
+ #   Address:  street | city, state, ZIP | primary insurance: policy number
+ #   Phone:    mobile | (blank) | appointment comment
+ #   Category and Status on the first line. A user who may change appointments changes the
+ #   category, status or comment in place, and drags a Visit List patient to another place on its
+ #   list (public/js/calendar-schedule/daily-schedule.js saves each as the calendar's hover box does).
+ #
+ # The script finds what to wire up by data-oe-* attributes only (listed in its header); the
+ # classes are for the stylesheet. A template that renders the same data keeps the same behavior
+ # by writing the same attributes.
+ #
+ # It receives only `schedule`, plain arrays from ScheduleDataset::toArray() (see that class for
+ # the keys and its version number). Names, comments and addresses are typed by people, and
+ # autoescape is off in OpenEMR, so every value is escaped where it is printed.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    David Eschelbacher <psoas@tampabay.rr.com>
+ # @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{% block pagetitle %}{{ 'Daily Schedule'|xlt }}{% endblock %}
+
+{% block head %}
+    {{ setupHeader(['common', 'ibm-plex-sans']) }}
+{% endblock %}
+
+{% import "calendar/schedule/_schedule_macros.html.twig" as macros %}
+
+{% block content %}
+<div class="container-fluid daily-schedule" data-oe-schedule data-webroot="{{ webroot|attr }}" data-csrf="{{ csrfToken|default('')|attr }}"
+    data-text-refused="{{ 'This appointment can\'t be changed here. Open it to change it.'|xla }}"
+    data-text-failed="{{ 'The change was not saved. The schedule will now reload.'|xla }}"
+    data-text-anyway="{{ 'Save it anyway?'|xla }}"
+    data-text-too-long="{{ 'The comment is too long.'|xla }}">
+    {% for day in schedule.days %}
+        {% for provider in day.providers %}
+            <div class="daily-schedule-heading">
+                <div class="daily-schedule-provider">
+                    <h1 class="daily-schedule-provider-name">{{ provider.name|text }}</h1>
+                    <span class="daily-schedule-count">
+                        {% if provider.appointmentCount == 1 %}
+                            {{ '1 appointment'|xlt }}
+                        {% else %}
+                            {{ '%s appointments'|xl|format(provider.appointmentCount)|text }}
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="daily-schedule-date-corner">
+                    <button type="button" class="btn btn-secondary btn-sm d-print-none daily-schedule-print" data-oe-print>
+                        <i class="fa fa-print" aria-hidden="true"></i> {{ 'Print'|xlt }}
+                    </button>
+                    <span class="daily-schedule-date">{{ day.date|shortDate|text }}</span>
+                </div>
+            </div>
+            {{ macros.providerTable(provider, mayEdit) }}
+        {% endfor %}
+    {% endfor %}
+</div>
+<script type="module" src="{{ webroot|attr }}/public/js/calendar-schedule/daily-schedule.js?v={{ assetVersion|attr_url }}"></script>
+{% endblock %}

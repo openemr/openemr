@@ -33,6 +33,7 @@
     </div>
 
     <div id="viewPicker">
+        <button type="button" id="totalscheduleview" class="btn btn-primary" data-from="2026-03-09" data-to="2026-03-09" data-providers="7,8" title="Total Schedule" aria-label="Total Schedule"><i class="fa fa-list" aria-hidden="true"></i></button>
         <a href="#" id="printview" title="View Printable Version" class="btn btn-primary"><i class="fa fa-print"></i></a>
         <a href="#" title="Refresh" onclick="javascript:refreshme()" class="btn btn-primary"><i class="fa fa-sync"></i></a>
         <a href="#" type="button" id="dayview" title="Day View" class="btn btn-primary">Day</a>
@@ -102,6 +103,7 @@
 
                                     <td class="schedule work-day" title="Alex Rivera" date="20260309" provider="7">
                         <div class="providerheader providerday">
+                            <button type="button" class="daily-schedule-open" data-provider="7" data-date="20260309" title="Daily Schedule" aria-label="Daily Schedule: Alex Rivera"><i class="fa fa-list-ol" aria-hidden="true"></i></button>
                             Alex Rivera
                             <a class="providerXbtn userClose" data-username="arivera"></a>
                         </div>
@@ -215,6 +217,36 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
   top.RTop.location = '../../patient_file/summary/demographics.php?' + params;
  }
 
+ // The Daily Schedule of a provider on a date (Ymd), in a tab of its own.
+ function openDailySchedule(providerid, dateYmd) {
+  var date = dateYmd.slice(0, 4) + '-' + dateYmd.slice(4, 6) + '-' + dateYmd.slice(6, 8);
+  var url = pcWebroot + '/interface/main/calendar/daily_schedule.php?' + new URLSearchParams({provider: providerid, date: date});
+  if (typeof top.navigateTab === 'function') {
+   top.navigateTab(url, 'dsch', function () {
+    top.activateTabByName('dsch', true);
+   });
+  } else {
+   window.open(url, '_blank');
+  }
+ }
+
+ // The Total Schedule of the dates (Y-m-d) and providers (IDs, comma-separated) in view, in a
+ // tab of its own.
+ function openTotalSchedule(from, to, providers) {
+  var params = new URLSearchParams({from: from, to: to});
+  providers.split(',').filter(Boolean).forEach(function (id) {
+   params.append('provider[]', id);
+  });
+  var url = pcWebroot + '/interface/main/calendar/total_schedule.php?' + params;
+  if (typeof top.navigateTab === 'function') {
+   top.navigateTab(url, 'tsch', function () {
+    top.activateTabByName('tsch', true);
+   });
+  } else {
+   window.open(url, '_blank');
+  }
+ }
+
  function goGid(gid) {
   top.restoreSession();
   const params = new URLSearchParams({method: 'groupDetails', group_id: gid, csrf_token_form: top.csrf_token_js});
@@ -279,6 +311,9 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
           $(this).toggleClass("tdDatePickerHighlightCurrent");
         });
         $("#printview").click(function() { PrintView(this); });
+        $("#totalscheduleview").on("click", function() {
+            openTotalSchedule(String($(this).data("from")), String($(this).data("to")), String($(this).data("providers")));
+        });
         pcBindCalendar(document);
         $(".tdMonthName-small").click(function() {
             dpCal = $("#datePicker > table");
@@ -334,6 +369,9 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
         $within.find(".event").mouseover(function() { $(this).toggleClass("event_highlight"); });
         $within.find(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });
         $within.find('.providerXbtn').on('click', providerXclick);
+        $within.find('.daily-schedule-open').on('click', function () {
+            openDailySchedule($(this).data('provider'), String($(this).data('date')));
+        });
         if (redrawn) {
             pcHover.adopt(within);
             if (typeof setupDirectTime === 'function') {
