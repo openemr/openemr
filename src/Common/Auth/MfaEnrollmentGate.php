@@ -1,18 +1,20 @@
 <?php
 
 /**
- * Holds a signed-in user at MFA enrollment while the force_mfa global is on.
+ * Holds a signed-in user at MFA enrollment while the site requires it.
  *
  * main_screen.php marks the session when a user with no second factor signs
- * in under force_mfa. While the mark is set, auth.inc.php sends every page
- * that has not opted in to the TOTP enrollment page, so the user can do
+ * in while enrollmentRequired() is true. While the mark is set, auth.inc.php
+ * sends every page that has not opted in to the TOTP enrollment page, so the user can do
  * nothing else until a factor is registered. Registering clears the mark and
  * signs the user out, so the next login is challenged for the new factor.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -20,11 +22,18 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth;
 
+use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 final class MfaEnrollmentGate
 {
     public const SESSION_KEY = 'mfa_enrollment_required';
+
+    /** The global that requires enrollment of every staff sign-in. */
+    public const FORCE_MFA_GLOBAL = 'force_mfa';
+
+    /** The global that decides whether FORCE_MFA_GLOBAL also covers Google sign-ins. */
+    public const FORCE_MFA_GOOGLE_SIGNIN_GLOBAL = 'force_mfa_google_signin';
 
     /** The first factor the login verified, recorded by auth.inc.php. */
     public const SIGNED_IN_WITH_KEY = 'mfa_signed_in_with';
@@ -53,9 +62,23 @@ final class MfaEnrollmentGate
      */
     public static function hold(SessionInterface $session): void
     {
-        $recorded = $session->get(self::SIGNED_IN_WITH_KEY);
-        $firstFactor = is_string($recorded) ? FirstFactor::tryFrom($recorded) : null;
-        $session->set(self::SESSION_KEY, ($firstFactor ?? FirstFactor::Password)->value);
+        $session->set(self::SESSION_KEY, self::signedInWith($session)->value);
+    }
+
+    /**
+     * Whether the site requires this session's user to enroll, by how they
+     * signed in. A site that has not saved the Google setting yet, as before
+     * its upgrade runs, keeps holding Google sign-ins.
+     */
+    public static function enrollmentRequired(SessionInterface $session, OEGlobalsBag $globals): bool
+    {
+        if (!$globals->getBoolean(self::FORCE_MFA_GLOBAL)) {
+            return false;
+        }
+        return match (self::signedInWith($session)) {
+            FirstFactor::Password => true,
+            FirstFactor::GoogleSignIn => $globals->getBoolean(self::FORCE_MFA_GOOGLE_SIGNIN_GLOBAL, true),
+        };
     }
 
     public static function release(SessionInterface $session): void
@@ -64,18 +87,27 @@ final class MfaEnrollmentGate
     }
 
     /**
-     * Whether the user must still enroll before using anything else. A site
-     * that turns force_mfa off releases users already held.
+     * Whether the user must still enroll before using anything else. Pass
+     * enrollmentRequired(), so a site that stops requiring it releases users
+     * already held.
      */
-    public static function isHeld(SessionInterface $session, bool $forceMfa): bool
+    public static function isHeld(SessionInterface $session, bool $enrollmentRequired): bool
     {
-        return self::heldAfter($session, $forceMfa) instanceof FirstFactor;
+        return self::heldAfter($session, $enrollmentRequired) instanceof FirstFactor;
     }
 
     /** How the held user signed in, or null when the user is not held. */
-    public static function heldAfter(SessionInterface $session, bool $forceMfa): ?FirstFactor
+    public static function heldAfter(SessionInterface $session, bool $enrollmentRequired): ?FirstFactor
     {
         $value = $session->get(self::SESSION_KEY);
-        return $forceMfa && is_string($value) ? FirstFactor::tryFrom($value) : null;
+        return $enrollmentRequired && is_string($value) ? FirstFactor::tryFrom($value) : null;
+    }
+
+    /** The first factor the login recorded; a session with none counts as a password sign-in. */
+    private static function signedInWith(SessionInterface $session): FirstFactor
+    {
+        $recorded = $session->get(self::SIGNED_IN_WITH_KEY);
+        $firstFactor = is_string($recorded) ? FirstFactor::tryFrom($recorded) : null;
+        return $firstFactor ?? FirstFactor::Password;
     }
 }

@@ -2279,6 +2279,13 @@ $GLOBALS_METADATA = [
             xl('When enabled, any user who signs in to the main application without a registered second factor (MFA) can only reach the TOTP enrollment page until they register an authenticator app, and is then signed out to sign in again with it. Users who already have MFA are challenged as usual. This does not add MFA to the patient portal. Leave off unless every user is able to enroll an authenticator app.')
         ],
 
+        'force_mfa_google_signin' => [
+            xl('Also require it for Google sign-ins'),
+            'bool',                           // data type
+            '1',                              // default ON: Google sign-ins are held like password sign-ins
+            xl('When Require Multi-Factor Authentication for All Users is enabled, this decides whether a user who signs in with Google is also held at TOTP enrollment. Turn it off when your Google Workspace already requires 2-Step Verification, so Google sign-ins need no second enrollment here. Users who have already registered a second factor are still challenged for it however they sign in. Has no effect while Require Multi-Factor Authentication for All Users is off.')
+        ],
+
         'portal_onetime_max_pin_attempts' => [
             xl('Portal One-Time Token Maximum PIN Attempts'),
             'num',                            // data type

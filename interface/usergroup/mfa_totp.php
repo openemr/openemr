@@ -42,7 +42,7 @@ $user_name = UserSettingsService::getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 // A held user has the page on its own, with no tab shell to return to (so no
 // top.restoreSession() either): Cancel and a finished registration sign them out.
-$heldAfter = MfaEnrollmentGate::heldAfter($session, OEGlobalsBag::getInstance()->getBoolean('force_mfa'));
+$heldAfter = MfaEnrollmentGate::heldAfter($session, MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance()));
 $heldForEnrollment = $heldAfter instanceof FirstFactor;
 // A user held after a Google sign-in may have no local password, so enrollment
 // does not ask for one; the session itself is minutes old.

@@ -478,21 +478,22 @@ if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('
     }
 }
 
-// When the site requires MFA (force_mfa global), a user with no registered
+// When the site requires MFA for how this user signed in (force_mfa, and
+// force_mfa_google_signin for a Google sign-in), a user with no registered
 // second factor is held at TOTP enrollment: auth.inc.php sends every other page
 // there until a factor is registered. A user who already has a second factor
 // was challenged for it above.
-$forceMfa = OEGlobalsBag::getInstance()->getBoolean('force_mfa');
+$enrollmentRequired = MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance());
 $mfaUtils = new MfaUtils($session->get('authUserID'));
 // A held session never answered a second factor. If the user has one by now
 // (registered from another session), sign the held session out to sign in
 // with it; only a session that was never held is released below.
-if (MfaEnrollmentGate::isHeld($session, $forceMfa) && $mfaUtils->isMfaRequired()) {
+if (MfaEnrollmentGate::isHeld($session, $enrollmentRequired) && $mfaUtils->isMfaRequired()) {
     MfaEnrollmentGate::release($session);
     authCloseSession();
     authLoginScreen();
 }
-if ($forceMfa && $mfaUtils->mustEnrollMfa(true)) {
+if ($enrollmentRequired && $mfaUtils->mustEnrollMfa(true)) {
     MfaEnrollmentGate::hold($session);
     header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
     exit();
