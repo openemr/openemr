@@ -170,7 +170,7 @@ final readonly class StatementFileOutput implements StatementOutput
      */
     private static function drawTextPdf(array $pages, bool $windowed): string
     {
-        $paper = $windowed ? StatementEnvelope::sheetFormat() : 'LETTER';
+        $paper = $windowed ? (StatementEnvelope::textPaperBox() ?? 'LETTER') : 'LETTER';
         $pdf = new \Cezpdf($paper);
         if ($windowed) {
             $pdf->ezSetMargins(0, 0, 0, 0);
