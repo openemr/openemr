@@ -174,9 +174,9 @@ OEDIR=/var/www/openemr
 # Get the Site ID, it should be the only site backed up.
 shopt -s nullglob
 SITEID=
-for SITEID in sites/*/; do
-    SITEID="${SITEID##*/}"  # Remove everything up to last slash.
-    SITEID="${SITEID%/}"  # Remove trailing slash.
+for site_dir in sites/*/; do
+    site_dir="${site_dir%/}"  # Remove the trailing slash first,
+    SITEID="${site_dir##*/}"  # then everything up to the last slash.
 done
 if [[ -z "${SITEID}" ]]; then
   dlg_msg 'Error: No site ID found!'
