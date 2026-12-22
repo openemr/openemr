@@ -1617,28 +1617,22 @@ class Callback extends Base
         if (!is_numeric($eid) || !is_string($status) || $status === '') {
             return false;
         }
-        $current = $this->apptStatus($eid);
-        if ($current === null || $current === $status || !in_array($current, self::REPLACEABLE_APPT_STATUSES, true)) {
-            return false;
-        }
-        // the status read above is part of the condition, so a change made in between is kept
-        QueryUtils::sqlStatementThrowException(
-            'UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid = ? AND pc_apptstatus = ?',
-            [$status, $eid, $current]
-        );
-        // read it back rather than trust the affected row count, which the audit log's own
-        // statements can overwrite
-        return $this->apptStatus($eid) === $status;
-    }
-
-    private function apptStatus(int|float|string $eid): ?string
-    {
-        $status = QueryUtils::fetchSingleValue(
-            'SELECT pc_apptstatus FROM openemr_postcalendar_events WHERE pc_eid = ?',
-            'pc_apptstatus',
-            [$eid]
-        );
-        return is_string($status) ? $status : null;
+        // the row stays locked from the read to the update, so staff can't change it in between
+        return QueryUtils::inTransaction(function () use ($eid, $status): bool {
+            $current = QueryUtils::fetchSingleValue(
+                'SELECT pc_apptstatus FROM openemr_postcalendar_events WHERE pc_eid = ? FOR UPDATE',
+                'pc_apptstatus',
+                [$eid]
+            );
+            if (!is_string($current) || $current === $status || !in_array($current, self::REPLACEABLE_APPT_STATUSES, true)) {
+                return false;
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid = ?',
+                [$status, $eid]
+            );
+            return true;
+        });
     }
 }
 
