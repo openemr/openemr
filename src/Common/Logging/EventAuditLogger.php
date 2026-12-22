@@ -848,11 +848,46 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     private static function deleteTargetKeys(string $sql): array
     {
-        if (Preg::matchAll('/`?([A-Za-z_][A-Za-z0-9_]*)`?(?!\s*\.)/', $sql, $names) < 1) {
-            return [];
-        }
         $keys = [];
-        foreach ($names[1] as $name) {
+        $length = strlen($sql);
+        $i = 0;
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if (ctype_space($ch) || $ch === ',' || $ch === '(' || $ch === ')' || $ch === '*') {
+                $i++;
+                continue;
+            }
+            if ($ch === '`') {
+                $end = strpos($sql, '`', $i + 1);
+                $name = $end === false ? substr($sql, $i + 1) : substr($sql, $i + 1, $end - $i - 1);
+                $i = $end === false ? $length : $end + 1;
+            } elseif (ctype_alpha($ch) || $ch === '_') {
+                $start = $i;
+                $i++;
+                while ($i < $length && (ctype_alnum($sql[$i]) || $sql[$i] === '_')) {
+                    $i++;
+                }
+                $name = substr($sql, $start, $i - $start);
+            } else {
+                $i++;
+                continue;
+            }
+            $j = $i;
+            while ($j < $length && ctype_space($sql[$j])) {
+                $j++;
+            }
+            if ($j < $length && $sql[$j] === '.') {
+                $k = $j + 1;
+                while ($k < $length && ctype_space($sql[$k])) {
+                    $k++;
+                }
+                if ($k < $length && $sql[$k] === '*') {
+                    $i = $k + 1;
+                } else {
+                    $i = $j + 1;
+                    continue;
+                }
+            }
             $key = strtolower($name);
             if (in_array($key, ['delete', 'from', 'low_priority', 'quick', 'ignore'], true)) {
                 continue;
