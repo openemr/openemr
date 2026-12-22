@@ -16,7 +16,7 @@ The caller translates the labels. The template escapes the values.
 {%- if rows is empty -%}
 <p>{{ emptyLabel|text }}</p>
 {%- else -%}
-<table class="{{ tableClass|text }}"><tr>
+<table class="{{ tableClass|attr }}"><tr>
 {%- for label in columnLabels -%}
 <th>{{ label|text }}</th>
 {%- endfor -%}

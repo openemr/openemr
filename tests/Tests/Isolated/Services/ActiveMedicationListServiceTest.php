@@ -494,6 +494,10 @@ final class ActiveMedicationListServiceTest extends TestCase
             'text',
             static fn (?string $value): string => htmlspecialchars($value ?? '', ENT_NOQUOTES)
         ));
+        $twig->addFilter(new TwigFilter(
+            'attr',
+            static fn (?string $value): string => htmlspecialchars($value ?? '', ENT_QUOTES)
+        ));
         $translate = static fn (string $s): string => $s;
         $dates = static fn (?string $d): string => $d ?? '';
         $view = new ActiveMedicationSectionView($twig);
@@ -519,6 +523,55 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertStringContainsString('>Medication<', $filled);
         $this->assertStringContainsString('class="table table-sm"', $filled);
         $this->assertStringContainsString('>note<', $filled);
+
+        $quoted = $view->render(
+            'Active',
+            [[
+                'title' => 'Aspirin',
+                'dose' => '81 mg',
+                'start' => '',
+                'end' => null,
+                'comments' => '',
+            ]],
+            $translate,
+            $dates,
+            'table" onclick="alert(1)'
+        );
+        $this->assertStringContainsString('class="table&quot; onclick=&quot;alert(1)"', $quoted);
+        $this->assertStringNotContainsString('onclick="alert(1)"', $quoted);
+    }
+
+    public function testPrintHeadingOmitsForWhenTheNameIsBlank(): void
+    {
+        $twig = new Environment(
+            new FilesystemLoader(dirname(__DIR__, 4) . '/templates'),
+            ['autoescape' => false]
+        );
+        $twig->addFilter(new TwigFilter(
+            'text',
+            static fn (?string $value): string => htmlspecialchars($value ?? '', ENT_NOQUOTES)
+        ));
+        $twig->addFilter(new TwigFilter('xl', static fn (?string $value): string => (string) $value));
+        $twig->addFilter(new TwigFilter('xlt', static fn (?string $value): string => (string) $value));
+        $blank = $twig->render('patient/active_medications_print.html.twig', [
+            'header' => '',
+            'printLog' => '',
+            'patientName' => '',
+            'prescriptionsHidden' => false,
+            'activeHtml' => '',
+            'inactiveHtml' => '',
+        ]);
+        $this->assertStringContainsString('>Medications<', $blank);
+        $this->assertStringNotContainsString('Medications for', $blank);
+        $named = $twig->render('patient/active_medications_print.html.twig', [
+            'header' => '',
+            'printLog' => '',
+            'patientName' => 'Ada Lovelace',
+            'prescriptionsHidden' => false,
+            'activeHtml' => '',
+            'inactiveHtml' => '',
+        ]);
+        $this->assertStringContainsString('Medications for Ada Lovelace', $named);
     }
 
     public function testMergeKeepsTheIssueWhenTheStartMatches(): void
