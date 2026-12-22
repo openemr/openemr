@@ -166,16 +166,22 @@ class ActiveMedicationListService extends BaseService
         $hide = $this->hideUploadedErx() ? 1 : 0;
         $issues = QueryUtils::fetchRecords(
             <<<'SQL'
-SELECT l.title, l.begdate, l.enddate, l.comments, m.drug_dosage_instructions
+SELECT
+    l.title,
+    l.begdate,
+    l.enddate,
+    l.comments,
+    m.drug_dosage_instructions
 FROM lists l
 LEFT JOIN lists_medication m ON m.list_id = l.id
-WHERE l.pid = ? AND l.type = 'medication' AND l.activity = 1
-AND COALESCE(l.outcome, 0) != 1
-AND (? = 0 OR l.erx_uploaded != '1')
-AND (
-l.enddate IS NULL OR l.enddate = '0000-00-00'
-OR l.enddate = '0000-00-00 00:00:00' OR l.enddate >= CURDATE()
-)
+WHERE
+    l.pid = ? AND l.type = 'medication' AND l.activity = 1
+    AND COALESCE(l.outcome, 0) != 1
+    AND (? = 0 OR l.erx_uploaded != '1')
+    AND (
+        l.enddate IS NULL OR l.enddate = '0000-00-00'
+        OR l.enddate = '0000-00-00 00:00:00' OR l.enddate >= CURDATE()
+    )
 ORDER BY l.begdate, l.id
 SQL,
             [$pid, $hide]
@@ -215,19 +221,25 @@ MYSQL,
         $hide = $this->hideUploadedErx() ? 1 : 0;
         $issues = QueryUtils::fetchRecords(
             <<<'SQL'
-SELECT l.title, l.begdate, l.enddate, l.comments, m.drug_dosage_instructions
+SELECT
+    l.title,
+    l.begdate,
+    l.enddate,
+    l.comments,
+    m.drug_dosage_instructions
 FROM lists l
 LEFT JOIN lists_medication m ON m.list_id = l.id
-WHERE l.pid = ? AND l.type = 'medication'
-AND (? = 0 OR l.erx_uploaded != '1')
-AND (
-COALESCE(l.activity, 0) != 1
-OR COALESCE(l.outcome, 0) = 1
-OR (
-l.enddate IS NOT NULL AND l.enddate != '0000-00-00'
-AND l.enddate != '0000-00-00 00:00:00' AND l.enddate < CURDATE()
-)
-)
+WHERE
+    l.pid = ? AND l.type = 'medication'
+    AND (? = 0 OR l.erx_uploaded != '1')
+    AND (
+        COALESCE(l.activity, 0) != 1
+        OR COALESCE(l.outcome, 0) = 1
+        OR (
+            l.enddate IS NOT NULL AND l.enddate != '0000-00-00'
+            AND l.enddate != '0000-00-00 00:00:00' AND l.enddate < CURDATE()
+        )
+    )
 ORDER BY l.begdate, l.id
 SQL,
             [$pid, $hide]
