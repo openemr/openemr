@@ -287,17 +287,7 @@ final readonly class StatementFileOutput implements StatementOutput
 
     private static function mpdfPaper(string $paper): string
     {
-        return match (strtoupper($paper)) {
-            'LETTER' => 'Letter',
-            'LEGAL' => 'Legal',
-            'A4' => 'A4',
-            'A5' => 'A5',
-            'EXECUTIVE' => 'EXECUTIVE',
-            'B5' => 'B5',
-            'SRA4' => 'SRA4',
-            'FOLIO' => 'FOLIO',
-            default => 'Letter',
-        };
+        return StatementEnvelope::mpdfFormatName($paper);
     }
 
     private static function textPageHtml(string $page, bool $windowed): string

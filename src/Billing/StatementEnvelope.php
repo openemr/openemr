@@ -1894,6 +1894,16 @@ body { margin: 0; padding: 0; }
         return in_array(strtoupper($format), self::PAGE_FORMATS, true);
     }
 
+    /**
+     * The mPDF paper name, or LETTER when this site cannot construct the size.
+     */
+    public static function mpdfFormatName(string $paper): string
+    {
+        $name = strtoupper($paper);
+
+        return self::pageFormatIsKnown($name) ? $name : 'LETTER';
+    }
+
     private static function measurePdf(string $format): ?\Mpdf\Mpdf
     {
         /** @var array<string, \Mpdf\Mpdf> $cache */
