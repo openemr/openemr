@@ -70,6 +70,7 @@ class AuditTableWriteGuardTest extends TestCase
             'subquery reads log' => ["UPDATE patient_data SET fname = 'x' WHERE pid = 1 AND EXISTS (SELECT 1 FROM log)", false],
             'parenthesized update' => ['UPDATE (log) SET comments = 1 WHERE id = 1', true],
             'parenthesized quoted log' => ["UPDATE (`log`) SET comments = 'x' WHERE id = 1", true],
+            'log joined to a nested select' => ["UPDATE (log AS l JOIN (SELECT 1 AS pid) AS p ON p.pid = l.patient_id) SET l.comments = 'x'", true],
             'delete using the audit table' => ['DELETE FROM l USING log AS l WHERE l.id = 1', true],
             'delete using a quoted audit table' => ['DELETE FROM l USING `log` AS l WHERE l.id = 1', true],
             'join using a column is not an audit table' => ['DELETE FROM patient_data JOIN lists USING (pid) WHERE patient_data.pid = 1', false],

@@ -279,7 +279,16 @@ final class AuditTableWriteGuard
             }
             $inner = substr($sql, $start + 1, $end - $start - 1);
             $visible = Preg::replace('/`[^`]*`/', ' ', self::withoutStringLiterals($inner));
-            if (str_contains($visible, '(') || Preg::match('/\bselect\b/i', $visible) === 1) {
+            $flat = $visible;
+            while (str_contains($flat, '(')) {
+                $open = strpos($flat, '(');
+                $close = self::matchingParenthesis($flat, $open);
+                if ($close === null) {
+                    break;
+                }
+                $flat = substr($flat, 0, $open) . ' ' . substr($flat, $close + 1);
+            }
+            if (Preg::match('/\bselect\b/i', $flat) === 1) {
                 continue;
             }
 
