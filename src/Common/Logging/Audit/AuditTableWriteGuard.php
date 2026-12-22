@@ -69,7 +69,7 @@ final class AuditTableWriteGuard
      */
     private static function dropsAuditTrigger(string $statement): bool
     {
-        if (Preg::match('/^drop\s+trigger\s+(?:if\s+exists\s+)?`?([A-Za-z0-9_]+)`?/i', $statement, $match) !== 1) {
+        if (Preg::match('/^drop\s+trigger\s*(?:if\s+exists\s+)?(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i', $statement, $match) !== 1) {
             return false;
         }
         $name = strtolower((string) ($match[1] ?? ''));
