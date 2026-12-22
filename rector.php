@@ -137,7 +137,6 @@ return RectorConfig::configure()
         AddMethodCallBasedStrictParamTypeRector::class => [
             __DIR__ . '/interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/ParticipantListService.php',
             __DIR__ . '/interface/modules/custom_modules/oe-module-weno/src/Services/WenoValidate.php',
-            __DIR__ . '/library/classes/php-barcode.php',
             __DIR__ . '/library/classes/rulesets/Amc/library/AbstractAmcReport.php',
             __DIR__ . '/src/ClinicalDecisionRules/Interface/Controller/ControllerLog.php',
             __DIR__ . '/src/RestControllers/FHIR/Operations/FhirOperationDefinitionRestController.php',

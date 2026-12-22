@@ -4355,9 +4355,9 @@ $GLOBALS_METADATA = [
                 '9' => 'code128',
                 '10' => 'codabar',
                 '11' => 'msi',
-                '12' => 'datamatrix'
+                '12' => xl('datamatrix (deprecated)')
             ],
-            '9',                              // default = None
+            '9',                              // default = code128
             xl('Barcode type for printing barcode labels from popups in left nav screen.')
         ],
 

@@ -657,6 +657,16 @@ class PatientService extends BaseService
         return $patientRow;
     }
 
+    /**
+     * The patient's public ID, the chart number staff see, or null when no
+     * patient has this pid.
+     */
+    public function getPubpid(int $pid): ?string
+    {
+        $pubpid = QueryUtils::fetchSingleValue('SELECT pubpid FROM patient_data WHERE pid = ? LIMIT 1', 'pubpid', [$pid]);
+        return is_string($pubpid) ? $pubpid : null;
+    }
+
     public function hasPictureForPid(mixed $pid): bool
     {
         if (!is_numeric($pid)) {

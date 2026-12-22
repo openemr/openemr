@@ -55,7 +55,6 @@
     <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/PDF_Label.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
-    <exclude-pattern>*/library/classes/php-barcode.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
@@ -81,7 +80,6 @@
     <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/PDF_Label.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
-    <exclude-pattern>*/library/classes/php-barcode.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
