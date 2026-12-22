@@ -51,7 +51,6 @@ final class FakeRescheduleStore implements RescheduleStore
         ?int $sequence = null,
         ?int $stop = null,
         int $duration = 900,
-        bool $detailsHidden = false,
     ): self {
         return new self(
             new RescheduleAppointment(
@@ -75,7 +74,6 @@ final class FakeRescheduleStore implements RescheduleStore
                 sequence: $sequence,
                 stop: $stop,
                 followupInterval: '4 wks',
-                detailsHidden: $detailsHidden,
             ),
             $moveSucceeds
         );

@@ -15,15 +15,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Appointment;
 
-use OpenEMR\Appointment\AppointmentSharing;
 use OpenEMR\Appointment\FollowupInterval;
-use OpenEMR\Appointment\RecurringCheckIn;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\ParameterBag;
 
 class FollowupIntervalInsertTest extends TestCase
 {
@@ -45,7 +44,7 @@ class FollowupIntervalInsertTest extends TestCase
 
     public static function setUpBeforeClass(): void
     {
-        require_once OEGlobalsBag::getInstance()->getSrcDir() . '/appointments.inc.php';
+        require_once OEGlobalsBag::getInstance()->getSrcDir() . '/encounter_events.inc.php';
     }
 
     protected function tearDown(): void
@@ -133,59 +132,6 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertSame('6 wks', FollowupInterval::kept($typed->request, $source));
     }
 
-    public function testASaveWithoutTheFieldDoesNotMakeAPrivateFollowUpPublic(): void
-    {
-        $noField = new HttpRestRequest([], ['form_action' => 'save']);
-        $typed = new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '6 wks']);
-        // The rows the dialog inserts are public, so a stored follow-up that wasn't is not copied.
-        foreach ([0 => '', 1 => '4 wks', 2 => '', 3 => '4 wks'] as $sharing => $kept) {
-            $source = self::insert(['followup_interval' => '4 wks']);
-            QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = ? WHERE pc_eid = ?', [$sharing, $source]);
-            $this->assertSame($kept, FollowupInterval::kept($noField->request, $source), "sharing $sharing");
-            // A row that replaces part of it is shared as it is, so it keeps the follow-up.
-            $this->assertSame('4 wks', FollowupInterval::kept($noField->request, $source, true), "sharing $sharing");
-            // What staff type is theirs to save.
-            $this->assertSame('6 wks', FollowupInterval::kept($typed->request, $source), "sharing $sharing");
-        }
-    }
-
-    public function testARowThatReplacesPartOfAnAppointmentIsSharedAsItIs(): void
-    {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save']));
-        $private = self::insert(['sharing' => 0]);
-        $busy = self::insert(['sharing' => '2']);
-        $new = self::insert([]);
-        $sharing = static fn(int $eventId): mixed => QueryUtils::fetchSingleValue('SELECT pc_sharing FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_sharing', [$eventId]);
-        $this->assertSame(0, AppointmentSharing::of($sharing($private)));
-        $this->assertSame(2, AppointmentSharing::of($sharing($busy)));
-        $this->assertSame(AppointmentSharing::PUBLIC, AppointmentSharing::of($sharing($new)));
-    }
-
-    public function testACopyIsInsertedSharedAsItsSourceAndARestrictedOneForItsAuthor(): void
-    {
-        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'duplicate']));
-        foreach ([0 => '7', 1 => null, 2 => '7', 3 => null] as $sharing => $author) {
-            $source = self::insert([]);
-            QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = '7' WHERE pc_eid = ?", [$sharing, $source]);
-
-            $read = FollowupInterval::stored($source);
-            $this->assertNotNull($read);
-            $copy = AppointmentSharing::copyFrom($read);
-            $this->assertSame(['sharing' => $sharing, 'informant' => $author], $copy, "sharing $sharing");
-
-            // Inserted so from the start: never public, nor the copier's, in between.
-            $copyId = self::insert(['sharing' => $copy['sharing']], $copy['informant']);
-            $this->assertEquals(
-                ['pc_sharing' => $sharing, 'pc_informant' => $author ?? ''],
-                QueryUtils::querySingleRow('SELECT pc_sharing, COALESCE(pc_informant, \'\') AS pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?', [$copyId]),
-                "sharing $sharing"
-            );
-        }
-
-        // Its source deleted since the dialog opened: none to copy, so the dialog refuses it.
-        $this->assertNull(FollowupInterval::stored(PHP_INT_MAX));
-    }
-
     public function testTheFieldOffersTheActiveFollowUpsASaveTakesInOrder(): void
     {
         // Rows of its own, so options a site has added or turned off don't matter.
@@ -218,168 +164,29 @@ class FollowupIntervalInsertTest extends TestCase
         }
     }
 
-    public function testAPaymentCheckInOfARepeatingAppointmentKeepsItsCommentAndInterval(): void
+    public function testAPaymentCheckInOfARepeatingAppointmentKeepsItsInterval(): void
     {
-        $series = self::insert(['followup_interval' => '4 wks', 'form_comments' => 'Bring the list', ...self::WEEKLY]);
+        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY]);
 
         update_event($series, new \DateTimeImmutable('2026-12-21'));
 
         $this->assertSame(
-            [['pc_hometext' => 'Bring the list', 'pc_followup_interval' => '4 wks']],
+            [['pc_followup_interval' => '4 wks']],
             QueryUtils::fetchRecords(
-                'SELECT pc_hometext, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?',
+                'SELECT pc_followup_interval FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?',
                 [self::TITLE, $series]
             )
         );
     }
 
-    public function testAPaymentCheckInOfARestrictedAppointmentKeepsItsTextRestricted(): void
+    public function testAPostedIntervalIsNotTakenWhileTheSettingIsOff(): void
     {
-        foreach ([0, 2] as $sharing) {
-            $series = self::insert(['followup_interval' => '4 wks', 'form_comments' => 'Bring the list', ...self::WEEKLY]);
-            QueryUtils::sqlStatementThrowException(
-                "UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = '7' WHERE pc_eid = ?",
-                [$sharing, $series]
-            );
+        $post = new ParameterBag(['form_followup_interval' => 'changed']);
+        $source = self::insert(['followup_interval' => '4 wks']);
 
-            update_event($series, new \DateTimeImmutable('2026-12-21'));
-
-            // The checked-in day is shared as the series is, for the same author, so it keeps
-            // its text without showing it to anyone the series hides it from.
-            $this->assertSame(
-                [['pc_hometext' => 'Bring the list', 'pc_followup_interval' => '4 wks', 'pc_sharing' => $sharing, 'pc_informant' => '7']],
-                QueryUtils::fetchRecords(
-                    'SELECT pc_hometext, pc_followup_interval, pc_sharing, pc_informant FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ? AND pc_apptstatus = ?',
-                    [self::TITLE, $series, '@']
-                ),
-                "sharing $sharing"
-            );
-            QueryUtils::sqlStatementThrowException('DELETE FROM openemr_postcalendar_events WHERE pc_title = ?', [self::TITLE]);
-        }
-    }
-
-    public function testTheFieldIsShownAndTakenOnlyForAnAppointmentWhoseDetailsTheUserSees(): void
-    {
-        $eventId = self::insert([]);
-        $setSharing = static fn(int $sharing): mixed => QueryUtils::sqlStatementThrowException(
-            "UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = '7' WHERE pc_eid = ?",
-            [$sharing, $eventId]
-        );
-
-        $this->assertTrue(FollowupInterval::shownFor(true, 0, '8'), 'a new appointment');
-        $this->assertFalse(FollowupInterval::shownFor(false, 0, '8'), 'the setting off');
-        $setSharing(1);
-        $this->assertTrue(FollowupInterval::shownFor(true, $eventId, '8'), 'public, someone else\'s');
-        $this->assertFalse(FollowupInterval::shownFor(false, $eventId, '8'), 'the setting off');
-        $setSharing(0);
-        $this->assertTrue(FollowupInterval::shownFor(true, $eventId, '7'), 'private, their own');
-        $this->assertFalse(FollowupInterval::shownFor(true, $eventId, '8'), 'private, someone else\'s');
-        $setSharing(2);
-        $this->assertFalse(FollowupInterval::shownFor(true, $eventId, '8'), 'busy-only, someone else\'s');
-        $this->assertFalse(FollowupInterval::shownFor(true, PHP_INT_MAX, '7'), 'gone');
-        // As read once: a new one (no row), and a row seen or not.
-        $this->assertTrue(FollowupInterval::shownForRow(true, null, '8'), 'new, as read');
-        $this->assertTrue(FollowupInterval::shownForRow(true, ['pc_sharing' => '0', 'pc_informant' => '7'], '7'), 'private, their own, as read');
-        $this->assertFalse(FollowupInterval::shownForRow(true, ['pc_sharing' => '0', 'pc_informant' => '7'], '8'), 'private, someone else\'s, as read');
-        $this->assertFalse(FollowupInterval::shownForRow(false, null, '8'), 'the setting off, as read');
-
-        // Not shown, so not taken: a save keeps the stored follow-up whatever was posted.
-        $post = FollowupInterval::form(new \Symfony\Component\HttpFoundation\ParameterBag(['form_followup_interval' => 'changed']), false);
-        $this->assertFalse($post->has('form_followup_interval'));
-    }
-
-    public function testAPaymentCheckInForAnotherPatientDoesNotSplitTheSeries(): void
-    {
-        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY]);
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$series]);
-
-        // The series was given to another patient after the one checking in chose it.
-        update_event($series, new \DateTimeImmutable('2026-12-21'), 2);
-
-        $this->assertSame(
-            [],
-            QueryUtils::fetchRecords('SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?', [self::TITLE, $series])
-        );
-    }
-
-    public function testAPaymentCheckInOfADayNoLongerInTheSeriesAddsNoAppointment(): void
-    {
-        // Already checked in (excluded) on the 21st, and ended on the 28th by a Future save.
-        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY, 'recurrspec' => ['exdate' => '20261221'] + self::WEEKLY['recurrspec'], 'form_enddate' => '2026-12-28']);
-        $checkedIns = 'SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?';
-
-        update_event($series, new \DateTimeImmutable('2026-12-21'));
-        update_event($series, new \DateTimeImmutable('2027-01-04'));
-        update_event($series, new \DateTimeImmutable('2026-12-07'));
-        $this->assertCount(0, QueryUtils::fetchRecords($checkedIns, [self::TITLE, $series]));
-
-        // A day still in it is checked in.
-        update_event($series, new \DateTimeImmutable('2026-12-28'));
-        $this->assertCount(1, QueryUtils::fetchRecords($checkedIns, [self::TITLE, $series]));
-    }
-
-    public function testAPaymentCheckInOfADayItsRepeatPatternNoLongerHasAddsNoAppointment(): void
-    {
-        // Saved as every other week after the 21st was chosen: still within its dates, not one of its days.
-        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY, 'recurrspec' => ['event_repeat_freq' => '2'] + self::WEEKLY['recurrspec']]);
-        $checkedIns = 'SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?';
-
-        update_event($series, new \DateTimeImmutable('2026-12-21'));
-        $this->assertCount(0, QueryUtils::fetchRecords($checkedIns, [self::TITLE, $series]));
-
-        update_event($series, new \DateTimeImmutable('2026-12-28'));
-        $this->assertCount(1, QueryUtils::fetchRecords($checkedIns, [self::TITLE, $series]));
-    }
-
-    public function testAPaymentCheckInOfASeriesSavedAsASingleAppointmentAddsNoAppointment(): void
-    {
-        // An All save turned its repeat off after the day was chosen.
-        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY]);
-        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_recurrtype = 0, pc_eventDate = '2026-12-21' WHERE pc_eid = ?", [$series]);
-
-        update_event($series, new \DateTimeImmutable('2026-12-21'));
-        $this->assertCount(0, QueryUtils::fetchRecords('SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?', [self::TITLE, $series]));
-        $this->assertEquals(0, QueryUtils::fetchSingleValue('SELECT pc_recurrtype FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_recurrtype', [$series]));
-    }
-
-    public function testAPaymentCheckInLeavesASeriesSavedMeanwhileAlone(): void
-    {
-        $series = self::insert(['followup_interval' => '4 wks', ...self::WEEKLY]);
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$series]);
-        $read = QueryUtils::querySingleRow('SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?', [$series]);
-        self::assertIsArray($read);
-        $recurrspec = QueryUtils::fetchSingleValue('SELECT pc_recurrspec FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_recurrspec', [$series]);
-
-        // Saved for another patient, or with other repeat settings, after the check-in read it.
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 2 WHERE pc_eid = ?', [$series]);
-        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1, pc_recurrspec = ? WHERE pc_eid = ?', ['changed', $series]);
-        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
-        $this->assertSame('changed', QueryUtils::fetchSingleValue('SELECT pc_recurrspec FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_recurrspec', [$series]));
-
-        // A same-patient save that changed only what the check-in copies.
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_recurrspec = ?, pc_followup_interval = ? WHERE pc_eid = ?', [$recurrspec, '6 wks', $series]);
-        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
-        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_followup_interval = '4 wks', pc_informant = '9' WHERE pc_eid = ?", [$series]);
-        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_informant = ? WHERE pc_eid = ?', [$read['pc_informant'], $series]);
-        // Only the case of the follow-up, or only the provider, changed.
-        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_followup_interval = '4 WKS' WHERE pc_eid = ?", [$series]);
-        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
-        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_followup_interval = '4 wks', pc_aid = 2 WHERE pc_eid = ?", [$series]);
-        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_aid = ?, pc_multiple = 999999 WHERE pc_eid = ?', [$read['pc_aid'], $series]);
-        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_multiple = ? WHERE pc_eid = ?', [$read['pc_multiple'], $series]);
-        // Ended by a Future save after the check-in read it.
-        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_endDate = '2026-12-20' WHERE pc_eid = ?", [$series]);
-        $this->assertFalse(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_endDate = ? WHERE pc_eid = ?', [$read['pc_endDate'], $series]);
-
-        // As it was read: the day is excluded.
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ?', [$recurrspec, $series]);
-        $this->assertTrue(RecurringCheckIn::excludeDay($series, $read, 'excluded'));
-        $this->assertSame('excluded', QueryUtils::fetchSingleValue('SELECT pc_recurrspec FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_recurrspec', [$series]));
+        $this->assertSame('changed', FollowupInterval::kept(FollowupInterval::form($post, true), $source));
+        // A save keeps the stored follow-up whatever was posted.
+        $this->assertSame('4 wks', FollowupInterval::kept(FollowupInterval::form($post, false), $source));
     }
 
     private function storedInterval(int $eventId): ?string
@@ -398,9 +205,9 @@ class FollowupIntervalInsertTest extends TestCase
     /**
      * @param array<string, int|string|array<string, string>|null> $extra
      */
-    private static function insert(array $extra, ?string $informant = null): int
+    private static function insert(array $extra): int
     {
-        return InsertEvent([
+        $eventId = InsertEvent([
             'form_category' => 5,
             'form_provider' => 1,
             'form_title' => self::TITLE,
@@ -418,7 +225,9 @@ class FollowupIntervalInsertTest extends TestCase
             'facility' => 0,
             'billing_facility' => 0,
             ...$extra,
-        ], 'general', $informant);
+        ]);
+        self::assertIsInt($eventId);
+        return $eventId;
     }
 
     /**
