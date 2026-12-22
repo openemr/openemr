@@ -57,9 +57,17 @@ final class AuditChainReader
 
         // One snapshot, so a row committed while the report runs cannot
         // appear after the anchor and look like a deleted tail.
+        // A site can leave the server on read committed. Ask for a
+        // repeatable read before this report's own transaction. A caller
+        // that already opened one keeps that transaction.
         $opened = !QueryUtils::isInTransaction();
         if ($opened) {
-            QueryUtils::startTransaction();
+            try {
+                QueryUtils::sqlStatementThrowException(self::repeatableReadStatement(), [], true);
+                QueryUtils::startTransaction();
+            } catch (SqlQueryException $failure) {
+                return self::reported($failure);
+            }
         }
         try {
             $result = self::check(new AuditChainDatabaseRows(), $start, $end, $key);
@@ -144,6 +152,15 @@ final class AuditChainReader
      *
      * @return list<AuditChainFailureItem>
      */
+    /**
+     * The report's own transaction reads one snapshot.
+     * OpenEMR does not set the server isolation level.
+     */
+    public static function repeatableReadStatement(): string
+    {
+        return 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ';
+    }
+
     public static function failuresFrom(AuditChainRows $rows, string $start, string $end, string $key): array
     {
         return self::check($rows, $start, $end, $key);
