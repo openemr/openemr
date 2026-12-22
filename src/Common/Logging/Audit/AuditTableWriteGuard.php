@@ -58,7 +58,7 @@ final class AuditTableWriteGuard
             self::withoutStringLiterals(self::unwrapIdentifierParentheses($statement))
         );
         foreach (self::TABLES as $table) {
-            $pattern = '/(?:\b(?:from|update|into|table|join|truncate|replace|using)\s*|,\s*)'
+            $pattern = '/(?:\b(?:from|update|into|table|straight_join|join|truncate|replace|using)\s*|,\s*)'
                 . '(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?'
                 . preg_quote($table, '/') . '`?(?![\w$])/i';
             if (Preg::match($pattern, $visible) === 1) {

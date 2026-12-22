@@ -96,6 +96,8 @@ class AuditTableWriteGuardTest extends TestCase
             'a path that mentions the audit table does not count' => ["LOAD DATA INFILE '/tmp/into table log' INTO TABLE patient_data", false],
             'a glued load into the audit table is rejected' => ["LOAD DATA INFILE '/tmp/x' REPLACE INTO TABLE`log`", true],
             'a glued xml load into the audit table is rejected' => ["LOAD XML LOCAL INFILE '/tmp/x' INTO TABLE`log`", true],
+            'a straight join into the audit table is rejected' => ["UPDATE patient_data STRAIGHT_JOIN log ON log.patient_id = patient_data.pid SET log.event = 'tampered' WHERE log.id = 1", true],
+            'a straight join of another table is allowed' => ["UPDATE patient_data STRAIGHT_JOIN insurance_data ON insurance_data.pid = patient_data.pid SET insurance_data.type = 'a'", false],
             'delete using the audit table' => ['DELETE FROM l USING log AS l WHERE l.id = 1', true],
             'delete using a quoted audit table' => ['DELETE FROM l USING `log` AS l WHERE l.id = 1', true],
             'join using a column is not an audit table' => ['DELETE FROM patient_data JOIN lists USING (pid) WHERE patient_data.pid = 1', false],
