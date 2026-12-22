@@ -28,7 +28,7 @@ final class AuditTableWriteGuard
     public static function rejects(string $sql): bool
     {
         $statement = self::expandReplaceModifiers(
-            self::expandUpdateModifiers(ltrim(self::withoutSqlComments($sql)))
+            self::expandUpdateModifiers(self::trimMysqlSpace(self::withoutSqlComments($sql)))
         );
         if (self::upsertsGuardedTable($statement)) {
             return true;
@@ -123,7 +123,7 @@ final class AuditTableWriteGuard
             return false;
         }
 
-        return Preg::match('/^alter\s+table\b/i', ltrim(self::withoutSqlComments($sql))) === 1;
+        return Preg::match('/^alter\s+table\b/i', self::trimMysqlSpace(self::withoutSqlComments($sql))) === 1;
     }
 
     /**
@@ -453,6 +453,14 @@ final class AuditTableWriteGuard
     }
 
 
+
+    /**
+     * MySQL treats a form feed as a space. PHP ltrim leaves it in place.
+     */
+    private static function trimMysqlSpace(string $sql): string
+    {
+        return ltrim($sql, " \t\n\r\v\f");
+    }
 
     /**
      * MySQL starts a -- comment on a space or any control character.

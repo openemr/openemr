@@ -95,6 +95,8 @@ class AuditTableWriteGuardTest extends TestCase
             'a parenthesis inside an identifier still names log' => ['UPDATE patient_data AS `a(b` JOIN log SET log.comments = 1', true],
             'a parenthesized identifier still names log' => ['UPDATE `a(b`, log SET log.comments = 1', true],
             'a quote inside an identifier still names log' => ["UPDATE `o'brien`, log SET log.comments = 1", true],
+            'leading form feed truncate' => ["\fTRUNCATE TABLE log", true],
+            'form feed between comment and delete' => ["-- note\n\fDELETE FROM log", true],
         ];
     }
 
