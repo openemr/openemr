@@ -113,6 +113,8 @@ class AuditTableWriteGuardTest extends TestCase
             'analyze delete of the audit table is rejected' => ['ANALYZE DELETE FROM log WHERE id = 1', true],
             'analyze update of the audit table is rejected' => ["ANALYZE UPDATE log SET event = 'x' WHERE id = 1", true],
             'analyze table does not change rows' => ['ANALYZE TABLE log', false],
+            'analyze format json delete of the audit table is rejected' => ['ANALYZE FORMAT=JSON DELETE FROM log WHERE id = 1', true],
+            'analyze format json table does not change rows' => ['ANALYZE FORMAT=JSON TABLE log', false],
             'delete using the audit table' => ['DELETE FROM l USING log AS l WHERE l.id = 1', true],
             'delete using a quoted audit table' => ['DELETE FROM l USING `log` AS l WHERE l.id = 1', true],
             'join using a column is not an audit table' => ['DELETE FROM patient_data JOIN lists USING (pid) WHERE patient_data.pid = 1', false],
