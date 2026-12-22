@@ -665,7 +665,9 @@ if (!empty($_POST['form_refresh'])) {
                         $rowmethod = trim($companyName) !== '' ? $companyName : xl('Unnamed insurance company');
                     }
                 } else {
-                    $rowmethod = $row['name'];
+                    // The insurer's name as stored; NULL when the company was since deleted (LEFT JOIN).
+                    $storedName = $row['name'];
+                    $rowmethod = is_string($storedName) && trim($storedName) !== '' ? $storedName : xl('Unnamed insurance company');
                 }
             } else {
                 if (empty($row['session_id'])) {
