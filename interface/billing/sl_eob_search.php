@@ -507,7 +507,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                     if (is_string($digest) && rename($tmp_name, $erafullname)) {
                                         $reviewed = ManualEraUpload::openReviewedCopy($erafullname, $digest);
                                     }
-                                    if ($reviewed !== null) {
+                                    if ($reviewed !== null && is_string($digest)) {
                                         if ($edihname !== null) {
                                             copy($reviewed['path'], $edihname);
                                         }
