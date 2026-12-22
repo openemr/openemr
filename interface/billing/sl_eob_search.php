@@ -453,6 +453,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                 }
 
                                 echo "<!-- Notes from ERA upload processing:\n";
+                                $parseResult = null;
                                 if ($shouldParseEra) {
                                     // The ERA's segments as strings; anything else (unset, an array) reads as empty.
                                     $eraString = static fn(mixed $value): string => is_scalar($value) ? (string) $value : '';
@@ -486,7 +487,13 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                     ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
                                     : null;
                                 $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
-                                if ($erafullname === null || $htmlfullname === null) {
+                                if ($parseResult !== '') {
+                                    // A claim callback can run before a later segment fails. Keep the parser's error,
+                                    // but never publish the incomplete file or offer its earlier claims for processing.
+                                    $eracount = 0;
+                                    $eraname = '';
+                                    $eraEncounters = [];
+                                } elseif ($erafullname === null || $htmlfullname === null) {
                                     $alertmsg .= xl("Invalid ERA file name.") . " ";
                                     $eraname = '';
                                 } else {

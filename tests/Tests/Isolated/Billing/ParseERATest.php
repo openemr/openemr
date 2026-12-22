@@ -451,6 +451,13 @@ final class ParseERATest extends TestCase
         return array_values($byCheck);
     }
 
+    public function testAClaimCallbackCanPrecedeAFinalParseError(): void
+    {
+        $partial = str_replace('GE*2*1~IEA*1*000000042~', '', $this->getTwoCheckFixture(''));
+        self::assertNotEmpty($this->parseFixture($partial));
+        self::assertNotSame('', $this->parseError);
+    }
+
     private function getTwoCheckFixture(string $firstPlb): string
     {
         return "ISA*00*          *00*          *ZZ*PAYER          *ZZ*RECEIVER       *261020*1200*^*00501*000000042*0*P*:~"
