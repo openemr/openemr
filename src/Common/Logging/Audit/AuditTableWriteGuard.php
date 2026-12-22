@@ -43,6 +43,9 @@ final class AuditTableWriteGuard
         if (self::replacesAuditTable($statement) || self::replacesAuditTrigger($statement)) {
             return true;
         }
+        if (self::loadsAuditTable($statement)) {
+            return true;
+        }
         if (!self::startsWithMutation($statement) && !self::commonTableExpressionMutates($statement)) {
             return false;
         }
@@ -311,6 +314,30 @@ final class AuditTableWriteGuard
         }
 
         return false;
+    }
+
+    /**
+     * LOAD DATA and LOAD XML write rows. The audit tables have no insert trigger.
+     */
+    private static function loadsAuditTable(string $statement): bool
+    {
+        $visible = self::withoutStringLiterals($statement);
+        if (Preg::match('/^load\s+(?:data|xml)\b/i', $visible) !== 1) {
+            return false;
+        }
+        if (Preg::match(
+            '/\binto\s+table\s+(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            $visible,
+            $match,
+        ) !== 1) {
+            return false;
+        }
+        $name = $match[1] ?? null;
+        if (!is_string($name)) {
+            return false;
+        }
+
+        return in_array(strtolower($name), self::TABLES, true);
     }
 
     /**
