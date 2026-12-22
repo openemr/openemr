@@ -124,4 +124,23 @@ final class ReviewCodesTest extends TestCase
             )
         );
     }
+
+    public function testANullAndABlankDescriptionAreOneCommonDiagnosis(): void
+    {
+        // Not a real ICD-10 code. Imported with no description, then added from the review with a blank one.
+        foreach (["NULL", "''", "''"] as $description) {
+            QueryUtils::sqlInsert(
+                "INSERT INTO billing (date, code_type, code, code_text, pid, encounter, activity) VALUES (NOW(), 'ICD10', 'Z99.ZZ8', $description, 0, ?, 1)",
+                [self::ENCOUNTER]
+            );
+        }
+
+        $found = array_values(array_filter(
+            (new ReviewCodes())->mostCommonDiagnoses(1000),
+            static fn(CodeInfo $diagnosis): bool => $diagnosis->code === 'Z99.ZZ8'
+        ));
+
+        $this->assertCount(1, $found, 'one entry for the code, not one per stored form of "no description"');
+        $this->assertSame('', $found[0]->description);
+    }
 }

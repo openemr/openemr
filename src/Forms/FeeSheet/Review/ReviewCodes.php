@@ -102,7 +102,7 @@ final class ReviewCodes
             SELECT
                 billing.code_type,
                 billing.code,
-                billing.code_text,
+                COALESCE(billing.code_text, '') AS code_text,
                 COUNT(billing.code) AS num
             FROM billing
             WHERE
@@ -112,7 +112,7 @@ final class ReviewCodes
                     WHERE code_types.ct_active = 1 AND code_types.ct_diag = 1
                 )
                 AND billing.code <> ''
-            GROUP BY billing.code_type, billing.code, billing.code_text
+            GROUP BY billing.code_type, billing.code, COALESCE(billing.code_text, '')
             ORDER BY num DESC
             LIMIT ?
             SQL,
