@@ -1191,7 +1191,7 @@ class X125010837P
                 "*" . $claim->payerSequence($ins) .
                 "*" . $claim->insuredRelationship($ins) .
                 "*" . $claim->groupNumber($ins) .
-                "*" . ($claim->groupNumber() ? '' : $claim->groupName()) .
+                "*" . ($claim->groupNumber($ins) ? '' : $claim->groupName($ins)) .
                 "*" . $claim->insuredTypeCode($ins) .
                 "*" .
                 "*" .
