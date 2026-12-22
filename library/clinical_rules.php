@@ -1638,9 +1638,7 @@ function test_filter($patient_id, $rule, $dateTarget)
     // Min age (year) Filter (assume that there in not more than one of each)
     $filter = resolve_filter_sql($rule, 'filt_age_min');
     if (!empty($filter)) {
-        $anySuccess = false;
-        // change from empty string to false to indicate that at least one inclusion filter has been found
-
+        $anySuccess = false; // change from empty string to false to indicate that at least one inclusion filter has been found
         $row = $filter[0];
         if ($row ['method_detail'] == "year") {
             if ($row['value']) {
@@ -1828,9 +1826,7 @@ function test_filter($patient_id, $rule, $dateTarget)
 
     // HR: split out conditions to facilitate logging
     if ((!empty($filter))) {
-        $anyExcludesFound = false;
-        // change from empty string to false to indicate that at least one exclusion filter has been found
-
+        $anyExcludesFound = false; // change from empty string to false to indicate that at least one exclusion filter has been found
         // look for lists data entered prior to $dateTarget timepoint
         $lc = lists_check($patient_id, $filter, $dateTarget);
         if ($lc === false) {
@@ -1932,9 +1928,7 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
     $target = resolve_target_sql($rule, $group_id, 'target_database');
     // HR: split out logic to facilitate logging
     if ((!empty($target))) {
-        $anySuccess = false;
-        // change from empty string to false to indicate that at least one target has been found
-
+        $anySuccess = false; // change from empty string to false to indicate that at least one target has been found
         // HR: for targets, database_check is passed the target interval. Modified to look for patient data valid
         // between $dateFocus - interval -> $dateTarget
         // Was previously looking for patient data valid between $dateTarget - interval and $dateTarget

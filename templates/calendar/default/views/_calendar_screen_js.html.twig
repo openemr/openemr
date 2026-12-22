@@ -318,6 +318,8 @@
         // Resting the pointer on an appointment, a Visit List patient or a block (or focusing
         // one) opens a box with its details and buttons to edit it and open the chart.
         pcHover = pcSetUpHoverCards(document, {
+            // The Appointment Follow-ups list the follow-up editor offers (pick or type).
+            followupChoices: {{ followupChoices|default([])|js_escape }},
             labels: {
                 visitList: {{ 'Visit List'|xlj }},
                 order: {{ 'Order #'|xlj }},
@@ -334,7 +336,8 @@
                 phoneHome: {{ 'Home Phone'|xlj }},
                 address: {{ 'Address'|xlj }},
                 patients: {{ 'Patients'|xlj }},
-                comment: {{ 'Comments'|xlj }}
+                comment: {{ 'Comments'|xlj }},
+                followup: {{ 'Follow-up'|xlj }}
             },
             text: {
                 edit: {{ 'Edit Appointment'|xlj }},
@@ -360,6 +363,7 @@
                 noMatch: {{ 'No matches'|xlj }},
                 save: {{ 'Save'|xlj }},
                 cancel: {{ 'Cancel'|xlj }},
+                chooseFollowup: {{ 'Choose a follow-up'|xlj }},
                 anyway: {{ 'Use it anyway'|xlj }},
                 failed: {
                     changed: {{ 'Someone else changed this appointment. Reload the calendar and try again.'|xlj }},
@@ -370,6 +374,7 @@
                     not_changeable: {{ 'This line is changed from the appointment dialog.'|xlj }},
                     unknown_choice: {{ 'That choice is no longer available.'|xlj }},
                     too_long: {{ 'The comment is too long.'|xlj }},
+                    too_long_followup: {{ 'The follow-up is too long.'|xlj }},
                     holiday: {{ 'On this date there is a holiday, use it anyway?'|xlj }},
                     provider_unavailable: {{ 'Provider not available, use it anyway?'|xlj }},
                     slot_taken: {{ 'This appointment slot is already used, use it anyway?'|xlj }},
@@ -406,7 +411,7 @@
                 return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, options: '1'});
             },
             change: function (line) {
-                return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, expect: line.expect, value: line.value, anyway: line.anyway ? '1' : '', sure: line.sure ? '1' : ''});
+                return pcHoverPost({pc_change: '1', eid: String(line.eid), pid: String(line.pid || 0), field: line.field, expect: line.expect, value: line.value, anyway: line.anyway ? '1' : '', sure: line.sure ? '1' : ''});
             },
             changed: pcRedrawCalendar,
             datePicker: typeof datetimepickerTranslated === 'function' && $.fn.datetimepicker ? function (container, onPick, from) {
