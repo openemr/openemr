@@ -41,6 +41,14 @@ class AuditChainReaderTest extends TestCase
     /**
      * A link that was not produced from the previous row is a break.
      */
+    public function testTheReportAsksForARepeatableSnapshot(): void
+    {
+        self::assertSame(
+            'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ',
+            AuditChainReader::repeatableReadStatement(),
+        );
+    }
+
     public function testARewoundLinkBreaksTheWalk(): void
     {
         $first = AuditChain::link(AuditChain::genesis(), '10', 'sum-10', self::KEY);
