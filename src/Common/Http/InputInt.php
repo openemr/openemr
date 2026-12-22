@@ -43,7 +43,7 @@ final class InputInt
 
     /**
      * The integer entries of an array field, in order, under the same rules
-     * as of(). Entries that are not integers are dropped, and a field that is
+     * as of(). It drops entries that are not integers, and a field that is
      * absent or not an array gives an empty list.
      *
      * @param InputBag<string> $bag

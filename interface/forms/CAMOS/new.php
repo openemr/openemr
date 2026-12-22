@@ -94,7 +94,7 @@ if (str_starts_with($hidden_mode, 'add')) {
     match ($hidden_selection) {
         'change_category' => $camosLibrary->addCategory($authUser, $category),
         'change_subcategory' => $camosLibrary->addSubcategory($authUser, $subcategory, InputInt::of($post, 'hidden_category')),
-        'change_item' => $camosLibrary->addItem($authUser, $item, $content, InputInt::of($post, 'hidden_category'), InputInt::of($post, 'hidden_subcategory')),
+        'change_item' => $camosLibrary->addItem($authUser, $item, $content, categoryId: InputInt::of($post, 'hidden_category'), subcategoryId: InputInt::of($post, 'hidden_subcategory')),
         'change_content' => $camosLibrary->setItemContent(InputInt::of($post, 'hidden_item'), $content, keepExisting: $hidden_mode === 'add to'),
         default => null,
     };

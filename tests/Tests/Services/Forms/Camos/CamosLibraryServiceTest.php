@@ -12,7 +12,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Forms\Camos;
 
+use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\Forms\CamosLibraryService;
 use PHPUnit\Framework\TestCase;
 
@@ -54,6 +56,9 @@ final class CamosLibraryServiceTest extends TestCase
             ) ENGINE = InnoDB
             SQL);
 
+        // Earlier tests may have cached the table list before these tables existed.
+        QueryUtils::clearSchemaCache();
+        SessionWrapperFactory::getInstance()->getActiveSession()->set('authUser', 'admin');
         $this->deleteTestRows();
         $this->service = new CamosLibraryService();
     }
@@ -65,12 +70,24 @@ final class CamosLibraryServiceTest extends TestCase
         parent::tearDown();
     }
 
+    public function testAUserWithoutCamosAdministerIsRefused(): void
+    {
+        SessionWrapperFactory::getInstance()->getActiveSession()->set('authUser', 'camos-library-service-test-nobody');
+
+        try {
+            $this->service->addCategory(self::USER, 'Refused');
+            $this->fail('addCategory() wrote without camos/administer');
+        } catch (AccessDeniedException) {
+            $this->assertSame(0, $this->countRows('form_CAMOS_category'));
+        }
+    }
+
     public function testAddBuildsTheTree(): void
     {
         $categoryId = $this->addCategory('Exam');
         $this->service->addSubcategory(self::USER, 'Heart', $categoryId);
         $subcategoryId = $this->idOf('form_CAMOS_subcategory', 'subcategory', 'Heart');
-        $this->service->addItem(self::USER, 'Normal', 'RRR, no murmur', $categoryId, $subcategoryId);
+        $this->service->addItem(self::USER, 'Normal', 'RRR, no murmur', categoryId: $categoryId, subcategoryId: $subcategoryId);
 
         $this->assertSame(
             [['item' => 'Normal', 'content' => 'RRR, no murmur', 'subcategory_id' => $subcategoryId]],
@@ -82,8 +99,8 @@ final class CamosLibraryServiceTest extends TestCase
     {
         $this->service->addSubcategory(self::USER, 'Orphan', null);
         $this->service->addSubcategory(self::USER, 'Orphan', -1);
-        $this->service->addItem(self::USER, 'Orphan', '', 1, null);
-        $this->service->addItem(self::USER, 'Orphan', '', null, 1);
+        $this->service->addItem(self::USER, 'Orphan', '', categoryId: 1, subcategoryId: null);
+        $this->service->addItem(self::USER, 'Orphan', '', categoryId: null, subcategoryId: 1);
 
         $this->assertSame(0, $this->countRows('form_CAMOS_subcategory'));
         $this->assertSame(0, $this->countRows('form_CAMOS_item'));
@@ -108,7 +125,7 @@ final class CamosLibraryServiceTest extends TestCase
         $categoryId = $this->addCategory('Exam');
         $this->service->addSubcategory(self::USER, 'Heart', $categoryId);
         $subcategoryId = $this->idOf('form_CAMOS_subcategory', 'subcategory', 'Heart');
-        $this->service->addItem(self::USER, 'Normal', '', $categoryId, $subcategoryId);
+        $this->service->addItem(self::USER, 'Normal', '', categoryId: $categoryId, subcategoryId: $subcategoryId);
         $keptCategoryId = $this->addCategory('Kept');
 
         $this->service->deleteCategory($categoryId);
@@ -124,7 +141,7 @@ final class CamosLibraryServiceTest extends TestCase
         $categoryId = $this->addCategory('Exam');
         $this->service->addSubcategory(self::USER, 'Heart', $categoryId);
         $subcategoryId = $this->idOf('form_CAMOS_subcategory', 'subcategory', 'Heart');
-        $this->service->addItem(self::USER, 'Normal', '', $categoryId, $subcategoryId);
+        $this->service->addItem(self::USER, 'Normal', '', categoryId: $categoryId, subcategoryId: $subcategoryId);
 
         $this->service->deleteSubcategory($subcategoryId);
 
@@ -171,7 +188,7 @@ final class CamosLibraryServiceTest extends TestCase
 
     private function addItem(string $name, string $content): int
     {
-        $this->service->addItem(self::USER, $name, $content, 0, 0);
+        $this->service->addItem(self::USER, $name, $content, categoryId: 0, subcategoryId: 0);
 
         return $this->idOf('form_CAMOS_item', 'item', $name);
     }
@@ -188,9 +205,12 @@ final class CamosLibraryServiceTest extends TestCase
         return $id;
     }
 
-    private function contentOf(int $itemId): mixed
+    private function contentOf(int $itemId): string
     {
-        return QueryUtils::fetchSingleValue('SELECT content FROM form_CAMOS_item WHERE id = ?', 'content', [$itemId]);
+        $content = QueryUtils::fetchSingleValue('SELECT content FROM form_CAMOS_item WHERE id = ?', 'content', [$itemId]);
+        $this->assertIsString($content);
+
+        return $content;
     }
 
     /**

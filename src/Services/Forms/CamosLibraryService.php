@@ -15,17 +15,21 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Forms;
 
+use OpenEMR\Common\Acl\AccessDeniedException;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 
 /**
- * Callers check the camos/administer ACL and the CSRF token first. A method
- * given no id, or an id the page never accepted, does nothing, as the page
- * did before this service existed.
+ * Every method requires write access to camos/administer and throws
+ * AccessDeniedException without it; callers still check the CSRF token. A
+ * method given no id, or an id the page never accepted, does nothing, as the
+ * page did before this service existed.
  */
 final class CamosLibraryService
 {
     public function addCategory(?string $user, string $category): void
     {
+        $this->requireAdminister();
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO ' . $this->table('form_CAMOS_category') . ' (user, category) VALUES (?, ?)',
             [$user, $category],
@@ -34,6 +38,7 @@ final class CamosLibraryService
 
     public function addSubcategory(?string $user, string $subcategory, ?int $categoryId): void
     {
+        $this->requireAdminister();
         if ($categoryId === null || $categoryId < 0) {
             return;
         }
@@ -45,10 +50,11 @@ final class CamosLibraryService
 
     /**
      * The item row stores only its subcategory, but the page required a
-     * category to be selected too, so the category id is still checked.
+     * category to be selected too, so the service still checks the category id.
      */
     public function addItem(?string $user, string $item, string $content, ?int $categoryId, ?int $subcategoryId): void
     {
+        $this->requireAdminister();
         if ($categoryId === null || $categoryId < 0 || $subcategoryId === null || $subcategoryId < 0) {
             return;
         }
@@ -64,15 +70,16 @@ final class CamosLibraryService
      */
     public function setItemContent(?int $itemId, string $content, bool $keepExisting): void
     {
+        $this->requireAdminister();
         if ($itemId === null || $itemId < 0) {
             return;
         }
         $table = $this->table('form_CAMOS_item');
         if ($keepExisting) {
-            /** @var array{content: ?string}|false $existing */
             $existing = QueryUtils::querySingleRow("SELECT content FROM {$table} WHERE id = ?", [$itemId]);
             if ($existing !== false) {
-                $content .= "\n" . $existing['content'];
+                $existingContent = $existing['content'] ?? null;
+                $content .= "\n" . (is_string($existingContent) ? $existingContent : '');
             }
         }
         QueryUtils::sqlStatementThrowException("UPDATE {$table} SET content = ? WHERE id = ?", [$content, $itemId]);
@@ -83,6 +90,7 @@ final class CamosLibraryService
      */
     public function deleteCategory(?int $categoryId): void
     {
+        $this->requireAdminister();
         if ($categoryId === null) {
             return;
         }
@@ -101,6 +109,7 @@ final class CamosLibraryService
      */
     public function deleteSubcategory(?int $subcategoryId): void
     {
+        $this->requireAdminister();
         if ($subcategoryId === null) {
             return;
         }
@@ -113,6 +122,7 @@ final class CamosLibraryService
      */
     public function deleteItems(array $itemIds): void
     {
+        $this->requireAdminister();
         $table = $this->table('form_CAMOS_item');
         foreach ($itemIds as $itemId) {
             QueryUtils::sqlStatementThrowException("DELETE FROM {$table} WHERE id = ?", [$itemId]);
@@ -121,16 +131,19 @@ final class CamosLibraryService
 
     public function renameCategory(?int $categoryId, string $name): void
     {
+        $this->requireAdminister();
         $this->rename('form_CAMOS_category', 'category', $categoryId, $name);
     }
 
     public function renameSubcategory(?int $subcategoryId, string $name): void
     {
+        $this->requireAdminister();
         $this->rename('form_CAMOS_subcategory', 'subcategory', $subcategoryId, $name);
     }
 
     public function renameItem(?int $itemId, string $name): void
     {
+        $this->requireAdminister();
         $this->rename('form_CAMOS_item', 'item', $itemId, $name);
     }
 
@@ -143,6 +156,16 @@ final class CamosLibraryService
             return;
         }
         QueryUtils::sqlStatementThrowException('UPDATE ' . $this->table($table) . " SET {$column} = ? WHERE id = ?", [$name, $id]);
+    }
+
+    /**
+     * @throws AccessDeniedException
+     */
+    private function requireAdminister(): void
+    {
+        if (!AclMain::aclCheckCore('camos', 'administer', '', 'write')) {
+            throw new AccessDeniedException('camos', 'administer', 'CAMOS template library write');
+        }
     }
 
     /**
