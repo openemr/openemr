@@ -21,8 +21,6 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../../../../../../interface/forms/fee_sheet/review/fee_sheet_queries.php';
-
 final class ReviewAddDescriptionTest extends TestCase
 {
     // A patient and an encounter number no real record uses.
@@ -30,6 +28,15 @@ final class ReviewAddDescriptionTest extends TestCase
     private const ENCOUNTER = 990099018;
     private const CODE = 'C50.911';
     private const TEXT = 'Malignant neoplasm of right female breast';
+
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        // Loaded here rather than at the top of the file: the file's own require of
+        // custom/code_types.inc.php needs the app's globals, which Rector doesn't have
+        // when it loads this class.
+        require_once __DIR__ . '/../../../../../../interface/forms/fee_sheet/review/fee_sheet_queries.php';
+    }
 
     protected function setUp(): void
     {
