@@ -955,9 +955,23 @@ final class StatementEnvelopeTest extends TestCase
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
             $long = sprintf('%-30s %-s: %-s', str_repeat('Cityname ', 8), 'Total amount due', '100.00');
-            $rows = StatementEnvelope::textRows($long, StatementEnvelope::textPageColumns());
+            $rows = count(StatementEnvelope::plainTextLines($long, StatementEnvelope::textPageColumns()));
             $this->assertGreaterThan(1, $rows);
             $this->assertSame(2 + 17 + $rows, StatementEnvelope::textHeaderRows(2, $long));
+        } finally {
+            self::restorePdfSize($had, $previous);
+        }
+    }
+
+    public function testAShortSheetIsNotDescribedAsTooTall(): void
+    {
+        $had = array_key_exists('pdf_size', $GLOBALS);
+        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        try {
+            OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
+            $this->assertSame('short', (new StatementEnvelope(StatementEnvelope::PROFILE_HASH9))->presetPaperReason());
+            OEGlobalsBag::getInstance()->set('pdf_size', 'A4');
+            $this->assertSame('tall', (new StatementEnvelope(StatementEnvelope::PROFILE_HASH9))->presetPaperReason());
         } finally {
             self::restorePdfSize($had, $previous);
         }

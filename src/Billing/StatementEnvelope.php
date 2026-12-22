@@ -136,6 +136,36 @@ final readonly class StatementEnvelope
     }
 
     /**
+     * Why a #9 or #10 preset does not fit this paper.
+     *
+     * Tall means the folded panel is deeper than the envelope.
+     * Short means the windows do not fit on that panel.
+     */
+    public function presetPaperReason(): ?string
+    {
+        $carton = match ($this->profile) {
+            self::PROFILE_HASH9 => self::HASH9_ENVELOPE_IN,
+            self::PROFILE_HASH10 => self::HASH10_ENVELOPE_IN,
+            default => null,
+        };
+        if ($carton === null) {
+            return null;
+        }
+        $geometry = $this->profile === self::PROFILE_HASH9 ? self::presetHash9() : self::presetHash10();
+        if ($geometry === null) {
+            return 'short';
+        }
+        if ($geometry['panel'] > $carton + 0.0001) {
+            return 'tall';
+        }
+        if (!self::geometryFitsPage($geometry)) {
+            return 'short';
+        }
+
+        return null;
+    }
+
+    /**
      * Billing-facility mailing address, or physical address if mailing is incomplete.
      *
      * @return array{0: string, 1: string}
@@ -1483,7 +1513,7 @@ body { margin: 0; padding: 0; }
      */
     public static function textHeaderRows(int $addressLines, string $cityAmountLine): int
     {
-        return $addressLines + 17 + self::textRows($cityAmountLine, self::textPageColumns());
+        return $addressLines + 17 + count(self::plainTextLines($cityAmountLine, self::textPageColumns()));
     }
 
     /**
@@ -1585,7 +1615,7 @@ body { margin: 0; padding: 0; }
                 }
                 $count = 0;
                 foreach ($pieces as $piece) {
-                    $count += $piece === '' ? 1 : StatementEnvelope::textRows($piece, $columns);
+                    $count += $piece === '' ? 1 : count(StatementEnvelope::plainTextLines($piece, $columns));
                 }
             }
             $room = $pageLines > $count ? $pageLines - $count : 0;
@@ -1606,7 +1636,7 @@ body { margin: 0; padding: 0; }
                 }
                 $count = 0;
                 foreach ($pieces as $piece) {
-                    $count += $piece === '' ? 1 : StatementEnvelope::textRows($piece, $columns);
+                    $count += $piece === '' ? 1 : count(StatementEnvelope::plainTextLines($piece, $columns));
                 }
                 $room = $pageLines > $count ? $pageLines - $count : 0;
                 $withFooter = $room > $footerRows ? $room - $footerRows : 0;

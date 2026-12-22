@@ -324,6 +324,23 @@ final class StatementRunHandlerTest extends TestCase
     }
 
     /**
+     * A #9 fold does not fit on A5 because the panel is shorter than the envelope.
+     */
+    #[RunInSeparateProcess]
+    public function testAHash9EnvelopeOnA5NamesTheShortPaper(): void
+    {
+        require __DIR__ . '/fixtures/StatementSiteTemplate.php';
+        $bag = OEGlobalsBag::getInstance();
+        $bag->set('statement_envelope', 'hash9');
+        $bag->set('pdf_size', 'A5');
+
+        $this->assertSame(
+            'The paper is too short for a US #9 envelope. No statements were printed.',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Print)
+        );
+    }
+
+    /**
      * @param list<array<string, mixed>> $invoices
      */
     private function handle(
