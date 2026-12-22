@@ -20,6 +20,7 @@ use Dom\Element;
 use Dom\HTMLDocument;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateRender;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DocumentTemplateRenderValueContextTest extends TestCase
@@ -40,14 +41,35 @@ final class DocumentTemplateRenderValueContextTest extends TestCase
         $this->deletePatient();
     }
 
-    public function testValueStaysInsideItsAttribute(): void
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function quotedNameProvider(): array
     {
-        $this->seedPatient(fname: 'x" onmouseover="alert(1)', city: 'Springfield');
+        return [
+            'double-quoted event handler' => ['x" onmouseover="alert(1)'],
+            'double-quoted class' => ['x" class="added'],
+            'single-quoted class' => ["x' class='added"],
+        ];
+    }
 
-        $span = $this->firstElement($this->render('<p><span title="{PatientName}">x</span> {City}</p>'), 'span');
+    #[DataProvider('quotedNameProvider')]
+    public function testValueStaysInsideItsAttribute(string $fname): void
+    {
+        $this->seedPatient(fname: $fname, city: 'Springfield');
 
-        self::assertSame(['title'], $this->attributeNames($span));
-        self::assertStringContainsString('Springfield', $span->parentNode->textContent ?? '');
+        $html = $this->render('<p><span title="{PatientName}">x</span><b title=\'{PatientName}\'>y</b> {City}</p>');
+        $document = $this->parse($html);
+
+        foreach (['span', 'b'] as $selector) {
+            $element = $document->querySelector($selector);
+            self::assertInstanceOf(Element::class, $element);
+            self::assertSame(['title'], $this->attributeNames($element));
+            self::assertSame($fname . ' Doe', $element->getAttribute('title'));
+        }
+        self::assertStringContainsString('Springfield', $document->body->textContent ?? '');
     }
 
     public function testLinkKeepsOnlyAllowedSchemes(): void
@@ -89,13 +111,6 @@ final class DocumentTemplateRenderValueContextTest extends TestCase
     private function parse(string $html): HTMLDocument
     {
         return HTMLDocument::createFromString('<!DOCTYPE html><html><body>' . $html . '</body></html>', LIBXML_NOERROR);
-    }
-
-    private function firstElement(string $html, string $selector): Element
-    {
-        $element = $this->parse($html)->querySelector($selector);
-        self::assertInstanceOf(Element::class, $element);
-        return $element;
     }
 
     /**

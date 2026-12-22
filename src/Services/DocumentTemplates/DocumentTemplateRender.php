@@ -605,6 +605,8 @@ class DocumentTemplateRender
             $data = str_replace('&', '[and]', $data);
             $data = str_replace('<', '[less]', $data);
             $data = str_replace('>', '[greater]', $data);
+            // Encode quotes so a value placed in an attribute stays inside it.
+            $data = attr($data);
             // If in a group, include labels and separators.
             if ($this->groupLevel) {
                 if ($title !== '') {
