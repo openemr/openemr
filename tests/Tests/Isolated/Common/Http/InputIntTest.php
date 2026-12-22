@@ -51,4 +51,20 @@ final class InputIntTest extends TestCase
     {
         $this->assertNull(InputInt::of(Request::create('/', 'POST', [])->request, 'field'));
     }
+
+    public function testListOfKeepsIntegerEntriesInOrder(): void
+    {
+        $bag = Request::create('/', 'POST', ['field' => ['1', 'x', '-2', ' 3 ', '012', ['4']]])->request;
+        $this->assertSame([1, -2, 3], InputInt::listOf($bag, 'field'));
+    }
+
+    public function testListOfAScalarField(): void
+    {
+        $this->assertSame([], InputInt::listOf(Request::create('/', 'POST', ['field' => '1'])->request, 'field'));
+    }
+
+    public function testListOfAnAbsentField(): void
+    {
+        $this->assertSame([], InputInt::listOf(Request::create('/', 'POST', [])->request, 'field'));
+    }
 }
