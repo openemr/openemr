@@ -17,12 +17,12 @@ namespace OpenEMR\Modules\OpenPgp\Signature;
 use OpenEMR\Modules\OpenPgp\Crypto\SignerInterface;
 use OpenEMR\Modules\OpenPgp\Key\SiteSigningKeyProviderInterface;
 
-final class DocumentSigner
+final readonly class DocumentSigner
 {
     public function __construct(
-        private readonly SignerInterface $signer,
-        private readonly SiteSigningKeyProviderInterface $siteKeys,
-        private readonly SignatureRepositoryInterface $signatures,
+        private SignerInterface $signer,
+        private SiteSigningKeyProviderInterface $siteKeys,
+        private SignatureRepositoryInterface $signatures,
     ) {
     }
 

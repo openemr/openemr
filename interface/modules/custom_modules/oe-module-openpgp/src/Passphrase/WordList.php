@@ -19,7 +19,7 @@ namespace OpenEMR\Modules\OpenPgp\Passphrase;
 
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 
-final class WordList
+final readonly class WordList
 {
     /** Minimum list size for four-word passphrases (>= 50 bits). */
     public const MIN_WORDS_FOR_ENTROPY = 5793;
@@ -27,15 +27,11 @@ final class WordList
     /** Passphrase format is fixed at four hyphen-joined words. */
     public const WORDS_PER_PASSPHRASE = 4;
 
-    /** @var non-empty-list<string> */
-    private array $words;
-
     /**
      * @param non-empty-list<string> $words
      */
-    private function __construct(array $words)
+    private function __construct(private array $words)
     {
-        $this->words = $words;
     }
 
     public static function fromFile(string $path): self

@@ -19,13 +19,13 @@ use OpenEMR\Modules\OpenPgp\Exception\OpenPgpVerificationException;
 use OpenEMR\Modules\OpenPgp\Key\KeyRegistryInterface;
 use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
 
-final class SignatureVerifierService
+final readonly class SignatureVerifierService
 {
     public function __construct(
-        private readonly SignatureRepositoryInterface $signatures,
-        private readonly VerifierInterface $verifier,
-        private readonly KeyRegistryInterface $registry,
-        private readonly OpenPgpModuleSettings $settings,
+        private SignatureRepositoryInterface $signatures,
+        private VerifierInterface $verifier,
+        private KeyRegistryInterface $registry,
+        private OpenPgpModuleSettings $settings,
     ) {
     }
 

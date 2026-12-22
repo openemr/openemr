@@ -85,7 +85,7 @@ final class ESignVerifyEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             ESignVerifyEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \RuntimeException('verify listener boom');
             },
         );
@@ -94,14 +94,12 @@ final class ESignVerifyEventTest extends TestCase
         $logger->expects($this->once())
             ->method('error')
             ->with(
-                ESignVerifyEvent::EVENT_NAME . ' listener failed',
-                $this->callback(static function (array $context): bool {
-                    return ($context['event'] ?? null) === ESignVerifyEvent::EVENT_NAME
-                        && isset($context['listener'])
-                        && is_string($context['listener'])
-                        && str_contains($context['listener'], '{closure}')
-                        && ($context['exception'] ?? null) instanceof \RuntimeException;
-                }),
+                'Event listener failed',
+                $this->callback(static fn(array $context): bool => ($context['event'] ?? null) === ESignVerifyEvent::EVENT_NAME
+                    && isset($context['listener'])
+                    && is_string($context['listener'])
+                    && str_contains($context['listener'], '{closure}')
+                    && ($context['exception'] ?? null) instanceof \RuntimeException),
             );
 
         $result = (new ESignVerifyEventNotifier($dispatcher, $logger))->notify(2, 'form_vitals', true);
@@ -129,7 +127,7 @@ final class ESignVerifyEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             ESignVerifyEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \TypeError('forced type error');
             },
         );
@@ -144,7 +142,7 @@ final class ESignVerifyEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             ESignVerifyEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \Error('hard');
             },
         );

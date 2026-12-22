@@ -5128,7 +5128,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
-    'count' => 67,
+    'count' => 65,
     'path' => __DIR__ . '/../../library/ESign/views/encounter/esign_form.php',
 ];
 $ignoreErrors[] = [
@@ -5148,7 +5148,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
-    'count' => 70,
+    'count' => 68,
     'path' => __DIR__ . '/../../library/ESign/views/form/esign_form.php',
 ];
 $ignoreErrors[] = [

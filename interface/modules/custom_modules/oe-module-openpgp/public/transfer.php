@@ -18,18 +18,17 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Modules\OpenPgp\Controller\TransferController;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
+use Symfony\Component\HttpFoundation\Response;
 
 $settings = OpenPgpModuleSettings::fromGlobals();
 if (!$settings->isTransferEnabled()) {
-    http_response_code(404);
-    echo 'Not Found';
+    (new Response('Not Found', Response::HTTP_NOT_FOUND))->send();
     exit;
 }
 
 try {
     $response = TransferController::fromGlobals()->handle(CurrentRequest::get());
     $response->send();
-} catch (OpenPgpCryptoException $e) {
-    http_response_code(503);
-    echo 'OpenPGP transfer unavailable.';
+} catch (OpenPgpCryptoException) {
+    (new Response('OpenPGP transfer unavailable.', Response::HTTP_SERVICE_UNAVAILABLE))->send();
 }

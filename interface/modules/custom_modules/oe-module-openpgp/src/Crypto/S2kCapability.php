@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Crypto;
 
+use Composer\Pcre\Preg;
 use Symfony\Component\Process\Process;
 
 enum S2kMethod: string
@@ -80,11 +81,16 @@ final class S2kCapability
             return false;
         }
         $out = $version->getOutput() . "\n" . $version->getErrorOutput();
-        if (preg_match('/gpg\s+\(GnuPG\)\s+(\d+)\.(\d+)/i', $out, $m) !== 1) {
+        if (Preg::match('/gpg\s+\(GnuPG\)\s+(\d+)\.(\d+)/i', $out, $m) !== 1) {
             return false;
         }
-        $major = (int) $m[1];
-        $minor = (int) $m[2];
+        $majorRaw = $m[1] ?? null;
+        $minorRaw = $m[2] ?? null;
+        if (!is_string($majorRaw) || !is_string($minorRaw)) {
+            return false;
+        }
+        $major = (int) $majorRaw;
+        $minor = (int) $minorRaw;
         if ($major < 2 || ($major === 2 && $minor < 4)) {
             return false;
         }

@@ -19,10 +19,10 @@ use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 
-final class DbKeyRegistry implements KeyRegistryInterface, SiteSigningKeyProviderInterface, UserSigningKeyProviderInterface
+final readonly class DbKeyRegistry implements KeyRegistryInterface, SiteSigningKeyProviderInterface, UserSigningKeyProviderInterface
 {
     public function __construct(
-        private readonly CryptoInterface $crypto,
+        private CryptoInterface $crypto,
     ) {
     }
 

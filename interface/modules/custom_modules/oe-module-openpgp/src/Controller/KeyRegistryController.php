@@ -30,12 +30,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Twig\Loader\FilesystemLoader;
 
-final class KeyRegistryController
+final readonly class KeyRegistryController
 {
     public function __construct(
-        private readonly DbKeyRegistry $keys,
-        private readonly PublicKeyInspector $inspector,
-        private readonly ClockInterface $clock,
+        private DbKeyRegistry $keys,
+        private PublicKeyInspector $inspector,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -56,7 +56,7 @@ final class KeyRegistryController
     public function handle(Request $request): Response
     {
         if (!AclMain::aclCheckCore('admin', 'super')) {
-            return new Response('Unauthorized', 403);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN);
         }
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -64,7 +64,7 @@ final class KeyRegistryController
         $error = '';
         if ($request->isMethod('POST')) {
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $session)) {
-                return new Response('CSRF failed', 400);
+                return new Response('CSRF failed', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST);
             }
             try {
                 $flash = $this->handlePost($request);
@@ -140,7 +140,7 @@ final class KeyRegistryController
         }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $uidRaw = $session->get('authUserID');
-        if (!is_int($uidRaw) && !(is_string($uidRaw) && ctype_digit($uidRaw))) {
+        if (!is_int($uidRaw) && (!is_string($uidRaw) || !ctype_digit($uidRaw))) {
             throw new OpenPgpCryptoException('OpenPGP operation failed: no auth user');
         }
         $uid = (int) $uidRaw;

@@ -21,15 +21,15 @@ use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Key\SigningKeyMaterial;
 use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
 
-final class TransferPackageBuilder
+final readonly class TransferPackageBuilder
 {
     public function __construct(
-        private readonly GpgPackageCryptor $cryptor,
-        private readonly OpenPgpModuleSettings $settings,
-        private readonly PasswordFallbackPassphraseFactory $passwordFallback,
-        private readonly TransferInnerArchive $archive = new TransferInnerArchive(),
-        private readonly S2kCapability $s2k = new S2kCapability(),
-        private readonly string $gpgBinary = '',
+        private GpgPackageCryptor $cryptor,
+        private OpenPgpModuleSettings $settings,
+        private PasswordFallbackPassphraseFactory $passwordFallback,
+        private TransferInnerArchive $archive = new TransferInnerArchive(),
+        private S2kCapability $s2k = new S2kCapability(),
+        private string $gpgBinary = '',
     ) {
     }
 

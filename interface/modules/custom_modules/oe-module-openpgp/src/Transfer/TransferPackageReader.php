@@ -23,11 +23,11 @@ use OpenEMR\Modules\OpenPgp\Exception\VerificationFailureReason;
 use OpenEMR\Modules\OpenPgp\Key\KeyRegistryInterface;
 use OpenEMR\Modules\OpenPgp\Key\SigningKeyMaterial;
 
-final class TransferPackageReader
+final readonly class TransferPackageReader
 {
     public function __construct(
-        private readonly GpgPackageCryptor $cryptor,
-        private readonly TransferInnerArchive $archive = new TransferInnerArchive(),
+        private GpgPackageCryptor $cryptor,
+        private TransferInnerArchive $archive = new TransferInnerArchive(),
     ) {
     }
 

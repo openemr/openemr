@@ -38,21 +38,22 @@ use OpenEMR\Modules\OpenPgp\Transfer\TransferImportService;
 use OpenEMR\Modules\OpenPgp\Transfer\TransferPackageBuilder;
 use OpenEMR\Modules\OpenPgp\Transfer\TransferPackageReader;
 use OpenEMR\Modules\OpenPgp\Transfer\TransferRecipient;
+use ParagonIE\ConstantTime\Base64;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Twig\Loader\FilesystemLoader;
 
-final class TransferController
+final readonly class TransferController
 {
     public function __construct(
-        private readonly OpenPgpModuleSettings $settings,
-        private readonly DbKeyRegistry $keys,
-        private readonly TransferPackageBuilder $builder,
-        private readonly TransferImportService $importer,
-        private readonly PasswordFallbackPassphraseFactory $passwordFallback,
-        private readonly DbTransferAuditRepository $audit,
-        private readonly DbVerifiedRecipientResolver $recipients,
-        private readonly string $moduleRoot,
+        private OpenPgpModuleSettings $settings,
+        private DbKeyRegistry $keys,
+        private TransferPackageBuilder $builder,
+        private TransferImportService $importer,
+        private PasswordFallbackPassphraseFactory $passwordFallback,
+        private DbTransferAuditRepository $audit,
+        private DbVerifiedRecipientResolver $recipients,
+        private string $moduleRoot,
     ) {
     }
 
@@ -92,10 +93,10 @@ final class TransferController
     public function handle(Request $request): Response
     {
         if (!$this->settings->isTransferEnabled()) {
-            return new Response('Not Found', 404);
+            return new Response('Not Found', \Symfony\Component\HttpFoundation\Response::HTTP_NOT_FOUND);
         }
         if (!AclMain::aclCheckCore('patients', 'docs')) {
-            return new Response('Unauthorized', 403);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN);
         }
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -107,7 +108,7 @@ final class TransferController
 
         if ($request->isMethod('POST')) {
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $session)) {
-                return new Response('CSRF failed', 400);
+                return new Response('CSRF failed', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST);
             }
             try {
                 $result = $this->handlePost($request);
@@ -124,7 +125,7 @@ final class TransferController
         }
 
         if (is_array($download)) {
-            return new Response($download['bytes'], 200, [
+            return new Response($download['bytes'], \Symfony\Component\HttpFoundation\Response::HTTP_OK, [
                 'Content-Type' => 'application/pgp-encrypted',
                 'Content-Disposition' => 'attachment; filename="' . $download['filename'] . '"',
             ]);
@@ -179,8 +180,12 @@ final class TransferController
         }
         $filename = is_string($stored['filename'] ?? null) ? (string) $stored['filename'] : 'oe-transfer.pgp';
         $b64 = is_string($stored['bytes'] ?? null) ? (string) $stored['bytes'] : '';
-        $bytes = base64_decode($b64, true);
-        if ($bytes === false || $bytes === '') {
+        try {
+            $bytes = Base64::decode($b64, true);
+        } catch (\RangeException) {
+            throw new OpenPgpCryptoException('OpenPGP operation failed: empty export package');
+        }
+        if ($bytes === '') {
             throw new OpenPgpCryptoException('OpenPGP operation failed: empty export package');
         }
         return ['download' => ['filename' => $filename, 'bytes' => $bytes]];
@@ -290,7 +295,7 @@ final class TransferController
         SessionUtil::setSession('openpgp_import_preview', [
             'sha' => $preview->packageSha3_512,
             'manifest' => $preview->manifest->toJson(),
-            'files' => array_map('base64_encode', $preview->files),
+            'files' => array_map(base64_encode(...), $preview->files),
         ]);
         return [
             'preview' => $preview,
@@ -320,8 +325,9 @@ final class TransferController
             if (!is_string($path) || !is_string($b64)) {
                 continue;
             }
-            $decoded = base64_decode($b64, true);
-            if ($decoded === false) {
+            try {
+                $decoded = Base64::decode($b64, true);
+            } catch (\RangeException) {
                 continue;
             }
             $files[$path] = $decoded;
@@ -385,7 +391,7 @@ final class TransferController
                     'application/octet-stream',
                     $data,
                 );
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 if (!($e instanceof \ErrorException)) {
                     ServiceContainer::getLogger()->error('OpenPGP import document store failed', [
                         'path' => $path,

@@ -16,10 +16,10 @@ namespace OpenEMR\Modules\OpenPgp\Crypto;
 
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 
-final class SignerFactory
+final readonly class SignerFactory
 {
     public function __construct(
-        private readonly CryptoBackendDetector $detector,
+        private CryptoBackendDetector $detector,
     ) {
     }
 

@@ -14,13 +14,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Crypto;
 
+use Composer\Pcre\Preg;
 use Symfony\Component\Process\Process;
 
-final class CryptoBackendDetector
+final readonly class CryptoBackendDetector
 {
     public function __construct(
-        private readonly ?string $pathEnv = null,
-        private readonly ?bool $forceAvailable = null,
+        private ?string $pathEnv = null,
+        private ?bool $forceAvailable = null,
     ) {
     }
 
@@ -126,11 +127,15 @@ final class CryptoBackendDetector
         if ($stdout === '') {
             return false;
         }
-        $lines = preg_split('/\R/', $stdout) ?: [];
+        $lines = Preg::split('/\R/', $stdout);
         $firstLine = $lines[0] ?? '';
-        if ($firstLine === '' || !preg_match('/gpg\s+\(GnuPG\)\s+(\d+\.\d+(?:\.\d+)?)/i', $firstLine, $m)) {
+        if ($firstLine === '' || Preg::match('/gpg\s+\(GnuPG\)\s+(\d+\.\d+(?:\.\d+)?)/i', $firstLine, $m) !== 1) {
             return false;
         }
-        return version_compare($m[1], $minimum, '>=');
+        $version = $m[1] ?? null;
+        if (!is_string($version)) {
+            return false;
+        }
+        return version_compare($version, $minimum, '>=');
     }
 }

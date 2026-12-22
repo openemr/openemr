@@ -19,10 +19,10 @@ namespace OpenEMR\Modules\OpenPgp\Listener;
 use OpenEMR\Events\ESign\ESignFormRenderEvent;
 use OpenEMR\Modules\OpenPgp\Key\UserSigningKeyProviderInterface;
 
-final class EsignFormCheckboxListener
+final readonly class EsignFormCheckboxListener
 {
     public function __construct(
-        private readonly UserSigningKeyProviderInterface $userKeys,
+        private UserSigningKeyProviderInterface $userKeys,
     ) {
     }
 

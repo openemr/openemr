@@ -41,17 +41,17 @@ use OpenEMR\Modules\OpenPgp\Transfer\DbTransferAuditRepository;
 use OpenEMR\Modules\OpenPgp\Transfer\PasswordFallbackPassphraseFactory;
 use OpenEMR\Modules\OpenPgp\Transfer\TransferPackageBuilder;
 
-final class ModuleServices
+final readonly class ModuleServices
 {
     public function __construct(
-        public readonly DbKeyRegistry $keys,
-        public readonly DbSignatureRepository $signatures,
-        public readonly DocumentCreatedListener $documentCreated,
-        public readonly EsignSignedListener $esignSigned,
-        public readonly EsignFormCheckboxListener $esignFormCheckbox,
-        public readonly DocumentIntegrityCheckListener $integrityCheck,
-        public readonly EsignVerifyListener $esignVerify,
-        public readonly ?DocumentEmailEncryptListener $emailEncrypt = null,
+        public DbKeyRegistry $keys,
+        public DbSignatureRepository $signatures,
+        public DocumentCreatedListener $documentCreated,
+        public EsignSignedListener $esignSigned,
+        public EsignFormCheckboxListener $esignFormCheckbox,
+        public DocumentIntegrityCheckListener $integrityCheck,
+        public EsignVerifyListener $esignVerify,
+        public ?DocumentEmailEncryptListener $emailEncrypt = null,
     ) {
     }
 
@@ -151,7 +151,7 @@ final class ModuleServices
                         if (is_string($pid) && ctype_digit($pid)) {
                             return (int) $pid;
                         }
-                    } catch (\Exception $e) {
+                    } catch (\Throwable $e) {
                         if (!($e instanceof \ErrorException)) {
                             return 0;
                         }

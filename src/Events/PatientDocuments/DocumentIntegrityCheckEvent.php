@@ -32,7 +32,7 @@ final class DocumentIntegrityCheckEvent extends Event
         private readonly string $storedHash,
         private readonly string $currentHash,
         private readonly bool $hashMatches,
-        private string $messages,
+        private readonly string $messages,
         private array $extraMessages = [],
     ) {
     }

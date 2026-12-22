@@ -937,11 +937,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/soap_functions/soap_accountStatusDetails.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access property \\$form on mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Encounter/Controller.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Cannot access property \\$signatures on mixed\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Log.php',
@@ -950,11 +945,6 @@ $ignoreErrors[] = [
     'message' => '#^Cannot access property \\$verified on mixed\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Log.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Cannot access property \\$form on mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Form/Controller.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access property \\$signatures on mixed\\.$#',
@@ -1023,12 +1013,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access property \\$form on mixed\\.$#',
-    'count' => 9,
-    'path' => __DIR__ . '/../../library/ESign/views/encounter/esign_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Cannot access property \\$extraHtml on mixed\\.$#',
-    'count' => 1,
+    'count' => 8,
     'path' => __DIR__ . '/../../library/ESign/views/encounter/esign_form.php',
 ];
 $ignoreErrors[] = [
@@ -1088,12 +1073,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access property \\$form on mixed\\.$#',
-    'count' => 11,
-    'path' => __DIR__ . '/../../library/ESign/views/form/esign_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Cannot access property \\$extraHtml on mixed\\.$#',
-    'count' => 1,
+    'count' => 10,
     'path' => __DIR__ . '/../../library/ESign/views/form/esign_form.php',
 ];
 $ignoreErrors[] = [

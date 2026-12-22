@@ -36,7 +36,7 @@ final class DocumentIntegrityCheckListener
     public function __invoke(DocumentIntegrityCheckEvent $event): void
     {
         $documentId = $event->getDocumentId();
-        if (!is_int($documentId) && !ctype_digit((string) $documentId)) {
+        if (!is_int($documentId) && !ctype_digit($documentId)) {
             return;
         }
         $id = (int) $documentId;

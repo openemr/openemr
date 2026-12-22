@@ -96,7 +96,7 @@ final class DocumentIntegrityCheckEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             DocumentIntegrityCheckEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \RuntimeException('integrity listener boom');
             },
         );
@@ -105,15 +105,13 @@ final class DocumentIntegrityCheckEventTest extends TestCase
         $logger->expects($this->once())
             ->method('error')
             ->with(
-                DocumentIntegrityCheckEvent::EVENT_NAME . ' listener failed',
-                $this->callback(static function (array $context): bool {
-                    return ($context['document_id'] ?? null) === 3
-                        && ($context['event'] ?? null) === DocumentIntegrityCheckEvent::EVENT_NAME
-                        && isset($context['listener'])
-                        && is_string($context['listener'])
-                        && str_contains($context['listener'], '{closure}')
-                        && ($context['exception'] ?? null) instanceof \RuntimeException;
-                }),
+                'Event listener failed',
+                $this->callback(static fn(array $context): bool => ($context['document_id'] ?? null) === 3
+                    && ($context['event'] ?? null) === DocumentIntegrityCheckEvent::EVENT_NAME
+                    && isset($context['listener'])
+                    && is_string($context['listener'])
+                    && str_contains($context['listener'], '{closure}')
+                    && ($context['exception'] ?? null) instanceof \RuntimeException),
             );
 
         $result = (new DocumentIntegrityCheckEventNotifier($dispatcher, $logger))->notify(
@@ -139,9 +137,7 @@ final class DocumentIntegrityCheckEventTest extends TestCase
                 $this->isInstanceOf(DocumentIntegrityCheckEvent::class),
                 DocumentIntegrityCheckEvent::EVENT_NAME,
             )
-            ->willReturnCallback(static function (DocumentIntegrityCheckEvent $event) {
-                return $event;
-            });
+            ->willReturnCallback(static fn(DocumentIntegrityCheckEvent $event): \OpenEMR\Events\PatientDocuments\DocumentIntegrityCheckEvent => $event);
 
         (new DocumentIntegrityCheckEventNotifier($dispatcher, $logger))->notify(
             1,
@@ -158,7 +154,7 @@ final class DocumentIntegrityCheckEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             DocumentIntegrityCheckEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \TypeError('forced type error');
             },
         );
@@ -180,7 +176,7 @@ final class DocumentIntegrityCheckEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             DocumentIntegrityCheckEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \Error('hard');
             },
         );

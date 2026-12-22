@@ -19,9 +19,9 @@ namespace {
 namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
 
     use DateTimeImmutable;
+    use OpenEMR\Modules\OpenPgp\Crypto\GnupgExtensionSigner;
     use OpenEMR\Modules\OpenPgp\Crypto\GpgBinarySigner;
     use OpenEMR\Modules\OpenPgp\Crypto\GpgBinaryVerifier;
-    use OpenEMR\Modules\OpenPgp\Crypto\GnupgExtensionSigner;
     use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
     use OpenEMR\Modules\OpenPgp\Exception\OpenPgpVerificationException;
     use OpenEMR\Modules\OpenPgp\Exception\VerificationFailureReason;

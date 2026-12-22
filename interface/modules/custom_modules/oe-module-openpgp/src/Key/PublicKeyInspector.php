@@ -14,13 +14,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Key;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Modules\OpenPgp\Crypto\GpgHome;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 
-final class PublicKeyInspector
+final readonly class PublicKeyInspector
 {
     public function __construct(
-        private readonly string $gpgBinary,
+        private string $gpgBinary,
     ) {
     }
 
@@ -41,10 +42,14 @@ final class PublicKeyInspector
             if ($code !== 0 && !str_contains($out, 'fpr:')) {
                 throw new OpenPgpCryptoException('OpenPGP operation failed: inspect public key');
             }
-            if (preg_match('/^fpr:::::::::([A-F0-9]+):/mi', $out, $m) !== 1) {
+            if (Preg::match('/^fpr:::::::::([A-F0-9]+):/mi', $out, $m) !== 1) {
                 throw new OpenPgpCryptoException('OpenPGP operation failed: fingerprint missing');
             }
-            return strtoupper($m[1]);
+            $fingerprint = $m[1] ?? null;
+            if (!is_string($fingerprint)) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: fingerprint missing');
+            }
+            return strtoupper($fingerprint);
         } finally {
             $home->destroy();
         }

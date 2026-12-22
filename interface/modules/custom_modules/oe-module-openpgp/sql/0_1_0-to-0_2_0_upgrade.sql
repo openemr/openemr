@@ -10,10 +10,10 @@
 
 #IfMissingColumn openpgp_keys armored_secret_encrypted
 ALTER TABLE `openpgp_keys`
-  ADD `armored_secret_encrypted` MEDIUMTEXT DEFAULT NULL COMMENT 'CryptoGen-encrypted secret key; site/user server-mode only';
+  ADD `armored_secret_encrypted` mediumtext DEFAULT NULL COMMENT 'CryptoGen-encrypted secret key; site/user server-mode only';
 #EndIf
 
 #IfMissingColumn openpgp_keys passphrase_encrypted
 ALTER TABLE `openpgp_keys`
-  ADD `passphrase_encrypted` TEXT DEFAULT NULL COMMENT 'CryptoGen-encrypted passphrase; never logged';
+  ADD `passphrase_encrypted` text DEFAULT NULL COMMENT 'CryptoGen-encrypted passphrase; never logged';
 #EndIf

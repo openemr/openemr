@@ -16,6 +16,7 @@ namespace {
 
 namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
 
+    use Composer\Pcre\Preg;
     use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
     use OpenEMR\Modules\OpenPgp\Passphrase\PassphraseEncoding;
     use OpenEMR\Modules\OpenPgp\Passphrase\PassphraseGenerator;
@@ -164,7 +165,7 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
                 if ($line === '' || str_starts_with($line, '#')) {
                     continue;
                 }
-                $parts = preg_split('/\s+/', $line) ?: [];
+                $parts = Preg::split('/\s+/', $line);
                 if (count($parts) < 2) {
                     continue;
                 }

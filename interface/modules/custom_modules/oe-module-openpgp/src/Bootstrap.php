@@ -31,7 +31,7 @@ use OpenEMR\Services\Globals\GlobalSetting;
 use stdClass;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
-final class Bootstrap
+final readonly class Bootstrap
 {
     public const MODULE_INSTALLATION_PATH = '/interface/modules/custom_modules/oe-module-openpgp';
 
@@ -39,11 +39,11 @@ final class Bootstrap
     public const EVENT_TRANSFER_UI = 'openpgp.transfer.ui';
 
     public function __construct(
-        private readonly EventDispatcherInterface $eventDispatcher,
-        private readonly OpenPgpModuleSettings $settings,
-        private readonly CryptoBackendDetector $cryptoBackend,
-        private readonly ?ModuleServices $services = null,
-        private readonly FeatureListenerStub $featureListeners = new FeatureListenerStub(),
+        private EventDispatcherInterface $eventDispatcher,
+        private OpenPgpModuleSettings $settings,
+        private CryptoBackendDetector $cryptoBackend,
+        private ?ModuleServices $services = null,
+        private FeatureListenerStub $featureListeners = new FeatureListenerStub(),
     ) {
     }
 
@@ -77,17 +77,13 @@ final class Bootstrap
         if ($this->settings->isSignDocumentsEnabled()) {
             $this->eventDispatcher->addListener(
                 PatientDocumentCreatedEvent::EVENT_NAME,
-                $this->services !== null
-                    ? $this->services->documentCreated
-                    : $this->featureListeners->onDocumentCreated(...),
+                $this->services->documentCreated ?? $this->featureListeners->onDocumentCreated(...),
             );
         }
         if ($this->settings->isEsignEnabled()) {
             $this->eventDispatcher->addListener(
                 ESignSignedEvent::EVENT_NAME,
-                $this->services !== null
-                    ? $this->services->esignSigned
-                    : $this->featureListeners->onEsignSigned(...),
+                $this->services->esignSigned ?? $this->featureListeners->onEsignSigned(...),
             );
             if ($this->services !== null) {
                 $this->eventDispatcher->addListener(
@@ -99,15 +95,11 @@ final class Bootstrap
         if ($this->settings->isShowVerificationEnabled()) {
             $this->eventDispatcher->addListener(
                 DocumentIntegrityCheckEvent::EVENT_NAME,
-                $this->services !== null
-                    ? $this->services->integrityCheck
-                    : $this->featureListeners->onIntegrityCheck(...),
+                $this->services->integrityCheck ?? $this->featureListeners->onIntegrityCheck(...),
             );
             $this->eventDispatcher->addListener(
                 ESignVerifyEvent::EVENT_NAME,
-                $this->services !== null
-                    ? $this->services->esignVerify
-                    : $this->featureListeners->onEsignVerify(...),
+                $this->services->esignVerify ?? $this->featureListeners->onEsignVerify(...),
             );
             $this->eventDispatcher->addListener(
                 PatientDocumentEvent::ACTIONS_RENDER_ANCHOR,
@@ -118,9 +110,7 @@ final class Bootstrap
             $listener = $this->services?->emailEncrypt;
             $this->eventDispatcher->addListener(
                 PatientDocumentBeforeEmailEvent::EVENT_NAME,
-                $listener !== null
-                    ? $listener
-                    : $this->featureListeners->onBeforeEmail(...),
+                $listener ?? $this->featureListeners->onBeforeEmail(...),
             );
         }
         if ($this->settings->isTransferEnabled()) {

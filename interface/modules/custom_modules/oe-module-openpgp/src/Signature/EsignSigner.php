@@ -18,12 +18,12 @@ use OpenEMR\Modules\OpenPgp\Crypto\SignerInterface;
 use OpenEMR\Modules\OpenPgp\Key\UserSigningKeyProviderInterface;
 use OpenEMR\Modules\OpenPgp\Payload\CanonicalPayload;
 
-final class EsignSigner
+final readonly class EsignSigner
 {
     public function __construct(
-        private readonly SignerInterface $signer,
-        private readonly UserSigningKeyProviderInterface $userKeys,
-        private readonly SignatureRepositoryInterface $signatures,
+        private SignerInterface $signer,
+        private UserSigningKeyProviderInterface $userKeys,
+        private SignatureRepositoryInterface $signatures,
     ) {
     }
 

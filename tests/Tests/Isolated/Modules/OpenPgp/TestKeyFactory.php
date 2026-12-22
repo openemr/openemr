@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Modules\OpenPgp;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Modules\OpenPgp\Crypto\CryptoBackendDetector;
 use OpenEMR\Modules\OpenPgp\Crypto\GpgHome;
 use PHPUnit\Framework\Assert;
@@ -50,10 +51,13 @@ final class TestKeyFactory
 
             [$c2, $out2] = $home->run($gpgBinary, ['--batch', '--with-colons', '--list-secret-keys']);
             Assert::assertSame(0, $c2);
-            if (preg_match('/^fpr:::::::::([A-F0-9]+):/m', $out2, $m) !== 1) {
+            if (Preg::match('/^fpr:::::::::([A-F0-9]+):/m', $out2, $m) !== 1) {
                 Assert::fail('fingerprint not found in secret key listing');
             }
-            $fingerprint = $m[1];
+            $fingerprint = $m[1] ?? null;
+            if (!is_string($fingerprint)) {
+                Assert::fail('fingerprint not found in secret key listing');
+            }
 
             [$c3, $pub] = $home->run($gpgBinary, ['--batch', '--armor', '--export', $fingerprint]);
             Assert::assertSame(0, $c3);
