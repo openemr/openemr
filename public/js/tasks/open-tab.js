@@ -11,12 +11,19 @@
  */
 
 /**
- * The latest request for each tab, by name: an afterShown callback from an earlier one, still
- * waiting for its page to load, is dropped once a newer request for the same tab is made.
+ * The tab requests in flight, kept on the top window so every frame's copy of this module shares
+ * them. requests holds the latest request for each tab, by name: an earlier one's callback, still
+ * waiting for its page, is dropped once a newer request for the same tab is made. loading holds
+ * the tabs sent to a page that hasn't loaded yet; such a tab still shows its old page, so it isn't
+ * reused, and a newer request replaces the load in progress instead.
  *
- * @type {Map<string, number>}
+ * @param {Window} top the tabbed layout's window
+ * @returns {{requests: Map<string, number>, loading: Set<string>}}
  */
-const requests = new Map();
+function tabRequests(top) {
+    top.oeTaskTabRequests ??= { requests: new Map(), loading: new Set() };
+    return top.oeTaskTabRequests;
+}
 
 /**
  * Opens a URL in the named tab of the tabbed layout and brings that tab forward.
@@ -34,28 +41,36 @@ export function openInTab(url, name, win, afterShown) {
     if (!top || typeof top.navigateTab !== 'function') {
         return false;
     }
+    const { requests, loading } = tabRequests(top);
     const request = (requests.get(name) ?? 0) + 1;
     requests.set(name, request);
-    const shown = (reused) => {
-        if (afterShown && requests.get(name) === request) {
-            afterShown(reused);
-        }
-    };
+    const latest = () => requests.get(name) === request;
     if (typeof top.restoreSession === 'function') {
         top.restoreSession();
     }
     // Already showing that page: bring the tab forward as it is. Reloading it would drop what the
     // user has open there, such as a portal message they are still writing.
-    if (showsPage(top, name, url, win) && typeof top.activateTabByName === 'function') {
+    if (!loading.has(name) && showsPage(top, name, url, win) && typeof top.activateTabByName === 'function') {
         top.activateTabByName(name, true);
-        shown(true);
+        if (afterShown) {
+            afterShown(true);
+        }
         return true;
     }
+    loading.add(name);
     top.navigateTab(url, name, () => {
+        // An earlier request's load listener also fires on a newer page's load: only the latest
+        // request clears the load, brings the tab forward, and acts on it.
+        if (!latest()) {
+            return;
+        }
+        loading.delete(name);
         if (typeof top.activateTabByName === 'function') {
             top.activateTabByName(name, true);
         }
-        shown(false);
+        if (afterShown) {
+            afterShown(false);
+        }
     });
     return true;
 }

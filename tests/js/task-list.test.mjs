@@ -963,6 +963,26 @@ describe('links to other pages', () => {
         expect(first).not.toHaveBeenCalled();
     });
 
+    test('a tab still loading is sent to the newer page rather than reused, and an earlier load brings nothing forward', () => {
+        const loads = [];
+        const frame = { location: { href: 'http://localhost/openemr/interface/main/tasks/tasks.php' } };
+        const activateTabByName = jest.fn();
+        const win = fakeWindow({ navigateTab: jest.fn((url, name, after) => loads.push(after)), activateTabByName, frames: { pend: frame } });
+        win.location.href = 'http://localhost/openemr/interface/patient_file/summary/demographics.php';
+
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php?new=1', 'pend', win, jest.fn());
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php', 'pend', win);
+        expect(win.top.navigateTab).toHaveBeenCalledTimes(2);
+
+        loads[0]();
+        expect(activateTabByName).not.toHaveBeenCalled();
+        loads[1]();
+        expect(activateTabByName).toHaveBeenCalledTimes(1);
+
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php', 'pend', win);
+        expect(win.top.navigateTab).toHaveBeenCalledTimes(2);
+    });
+
     test('outside the tabs the link opens as its markup says', () => {
         const win = fakeWindow();
         expect(openInTab('/openemr/portal/patient/provider', 'por', win)).toBe(false);
