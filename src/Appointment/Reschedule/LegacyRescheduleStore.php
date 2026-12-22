@@ -543,7 +543,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         }
         $came = QueryUtils::fetchRecords(
             'SELECT 1 AS `came` FROM `patient_tracker_element` `h` INNER JOIN `list_options` `o` ON `o`.`option_id` = `h`.`status`'
-            . ' WHERE `h`.`pt_tracker_id` IN (' . self::placeholders($trackerIds) . ') AND ' . self::CAME . ' LOCK IN SHARE MODE',
+            . ' WHERE `h`.`pt_tracker_id` IN (' . implode(',', array_fill(0, count($trackerIds), '?')) . ') AND ' . self::CAME . ' LOCK IN SHARE MODE',
             $trackerIds
         );
         return $came !== [];
