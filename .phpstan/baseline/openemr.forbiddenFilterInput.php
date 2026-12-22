@@ -63,41 +63,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/forms/CAMOS/admin.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 11,
-    'path' => __DIR__ . '/../../interface/forms/CAMOS/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 17,
-    'path' => __DIR__ . '/../../interface/forms/CAMOS/notegen.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 12,
-    'path' => __DIR__ . '/../../interface/forms/CAMOS/rx_print.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input_array\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/CAMOS/rx_print.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 4,
-    'path' => __DIR__ . '/../../interface/forms/CAMOS/save.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input_array\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/CAMOS/save.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/clinic_note/view.php',
 ];

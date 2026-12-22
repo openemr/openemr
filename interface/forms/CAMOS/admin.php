@@ -40,7 +40,7 @@ $tbl_camos_category = escape_table_name("form_CAMOS_category");
 $tbl_camos_subcategory = escape_table_name("form_CAMOS_subcategory");
 $tbl_camos_item = escape_table_name("form_CAMOS_item");
 
-if (filter_input(INPUT_POST, 'export')) {
+if (InputString::of($request->request, 'export')) {
     if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
@@ -84,7 +84,7 @@ if (filter_input(INPUT_POST, 'export')) {
     echo "<h1>" . xlt("failed") . "</h1>";
 }
 
-if (filter_input(INPUT_POST, 'import')) {
+if (InputString::of($request->request, 'import')) {
     if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }

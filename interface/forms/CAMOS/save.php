@@ -23,7 +23,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 require_once(__DIR__ . "/../../globals.php");
 require_once("./content_parser.php");
 
-if (filter_input(INPUT_GET, 'mode') === "delete") {
+if (InputString::of(CurrentRequest::get()->query, 'mode') === "delete") {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?: '', session: $session)) {
         CsrfUtils::csrfNotVerified();
@@ -33,10 +33,11 @@ if (filter_input(INPUT_GET, 'mode') === "delete") {
     // escape_table_name() on a literal handles case-insensitive matching
     // on MySQL installs where the actual table case differs from the code.
     $tbl_camos = escape_table_name("form_CAMOS");
-    $isDelete = (bool) filter_input(INPUT_POST, 'delete');
-    $isUpdate = (bool) filter_input(INPUT_POST, 'update');
+    // Keep the old truthiness check: an absent, empty or "0" button value is not a press.
+    $isDelete = !in_array(InputString::of(CurrentRequest::get()->request, 'delete'), [null, '', '0'], true);
+    $isUpdate = !in_array(InputString::of(CurrentRequest::get()->request, 'update'), [null, '', '0'], true);
     $pid = $session->get('pid');
-    $postData = filter_input_array(INPUT_POST) ?: [];
+    $postData = CurrentRequest::get()->request->all();
     foreach ($postData as $key => $val) {
         if (!(str_starts_with((string) $key, 'ch_') and $val === 'on')) {
             continue;
@@ -56,7 +57,7 @@ if (filter_input(INPUT_GET, 'mode') === "delete") {
             //   before being submitted to the database. Will also continue to support placeholder conversion on report
             //   views to support notes within database that still contain placeholders (ie. notes that were created previous to
             //   version 4.0).
-            $content = filter_input(INPUT_POST, 'textarea_' . $id) ?: '';
+            $content = InputString::of(CurrentRequest::get()->request, 'textarea_' . $id) ?: '';
             $rawPid = $session->get('pid');
             $rawEnc = $session->get('encounter');
             $content = replace(

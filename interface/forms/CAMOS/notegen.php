@@ -19,6 +19,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -35,7 +36,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <?php
-if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit_html') && (filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
+if (!InputString::of(CurrentRequest::get()->request, 'submit_pdf') && !InputString::of(CurrentRequest::get()->request, 'submit_html') && (InputString::of(CurrentRequest::get()->query, 'pid') && InputString::of(CurrentRequest::get()->query, 'encounter'))) {
     ?>
 <html>
 <head>
@@ -56,7 +57,7 @@ if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit
     exit;
 }
 
-if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit_html') && (!filter_input(INPUT_GET, 'pid') || !filter_input(INPUT_GET, 'encounter'))) {
+if (!InputString::of(CurrentRequest::get()->request, 'submit_pdf') && !InputString::of(CurrentRequest::get()->request, 'submit_html') && (!InputString::of(CurrentRequest::get()->query, 'pid') || !InputString::of(CurrentRequest::get()->query, 'encounter'))) {
     ?>
 <html>
 <head>
@@ -90,14 +91,14 @@ $(function () {
 <tr><td>
 <span class='text'><?php echo xlt('Start (yyyy-mm-dd): ') ?></span>
 </td><td>
-<input type='text' size='10' name='start' id='start' value='<?php echo ($postStart = filter_input(INPUT_POST, 'start')) ? attr($postStart) : date('Y-m-d') ?>'
+<input type='text' size='10' name='start' id='start' value='<?php echo ($postStart = InputString::of(CurrentRequest::get()->request, 'start')) ? attr($postStart) : date('Y-m-d') ?>'
 class='datepicker'
 title='<?php echo xla('yyyy-mm-dd last date of this event'); ?>' />
 </td></tr>
 <tr><td>
 <span class='text'><?php echo xlt('End (yyyy-mm-dd): ') ?></span>
 </td><td>
-<input type='text' size='10' name='end' id='end' value ='<?php echo ($postEnd = filter_input(INPUT_POST, 'end')) ? attr($postEnd) : date('Y-m-d') ?>'
+<input type='text' size='10' name='end' id='end' value ='<?php echo ($postEnd = InputString::of(CurrentRequest::get()->request, 'end')) ? attr($postEnd) : date('Y-m-d') ?>'
 class='datepicker'
 title='<?php echo xla('yyyy-mm-dd last date of this event'); ?>' />
 </td></tr>
@@ -120,7 +121,7 @@ title='<?php echo xla('yyyy-mm-dd last date of this event'); ?>' />
     <?php
 }
 
-if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_html') || (filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
+if (InputString::of(CurrentRequest::get()->request, 'submit_pdf') || InputString::of(CurrentRequest::get()->request, 'submit_html') || (InputString::of(CurrentRequest::get()->query, 'pid') && InputString::of(CurrentRequest::get()->query, 'encounter'))) {
     if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?: '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
@@ -129,7 +130,7 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
     $output = getFormData(trim(InputString::of(CurrentRequest::get()->request, 'start') ?: ''), trim(InputString::of(CurrentRequest::get()->request, 'end') ?: ''), trim(InputString::of(CurrentRequest::get()->request, 'lname') ?: ''), trim(InputString::of(CurrentRequest::get()->request, 'fname') ?: ''));
     ksort($output);
 
-    if (filter_input(INPUT_POST, 'submit_html')) { // print as html
+    if (InputString::of(CurrentRequest::get()->request, 'submit_html')) { // print as html
         ?>
         <html>
         <head>
@@ -425,9 +426,9 @@ function getFormData(string $start_date, string $end_date, string $lname, string
 
     $binds = [];
     $where_clauses = [];
-    $getPid = filter_input(INPUT_GET, 'pid', FILTER_VALIDATE_INT);
-    $getEncounter = filter_input(INPUT_GET, 'encounter', FILTER_VALIDATE_INT);
-    if ($getPid !== null && $getPid !== false && $getEncounter !== null && $getEncounter !== false) {
+    $getPid = InputInt::of(CurrentRequest::get()->query, 'pid');
+    $getEncounter = InputInt::of(CurrentRequest::get()->query, 'encounter');
+    if ($getPid !== null && $getEncounter !== null) {
         $where_clauses[] = "t2.pid = ?";
         $binds[] = $getPid;
         $where_clauses[] = "t2.encounter = ?";
