@@ -15,8 +15,7 @@
 require_once("../../globals.php");
 function clinic_note_report($pid, $encounter, $cols, $id): void
 {
-    $cols = 1; // force always 1 column
-    $count = 0;
+    // Always one column: each field gets its own row, whatever $cols says.
     $data = sqlQuery("SELECT * " .
     "FROM form_clinic_note WHERE " .
     "id = ? AND activity = '1'", [$id]);
@@ -44,8 +43,6 @@ function clinic_note_report($pid, $encounter, $cols, $id): void
             $key = ucwords(str_replace("_", " ", $key));
             // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
             printf('<td valign="top"><span class="bold">%s: </span><span class="text">%s&nbsp;</span></td>', xlt($key), text($value));
-            $count++;
-            $count = 0;
             print "</tr>\n<tr>\n";
         }
 
