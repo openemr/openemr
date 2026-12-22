@@ -48,7 +48,7 @@ final class AuditTableWriteGuard
             self::withoutStringLiterals(self::unwrapIdentifierParentheses($statement))
         );
         foreach (self::TABLES as $table) {
-            $pattern = '/(?:\b(?:from|update|into|table|join|truncate)\s+|,\s*)'
+            $pattern = '/(?:\b(?:from|update|into|table|join|truncate|replace)\s*|,\s*)'
                 . '(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?'
                 . preg_quote($table, '/') . '`?(?![\w$])/i';
             if (Preg::match($pattern, $visible) === 1) {
@@ -98,7 +98,7 @@ final class AuditTableWriteGuard
             return false;
         }
         if (Preg::match(
-            '/^insert(?:\s+(?:low_priority|delayed|high_priority|ignore))*\s+(?:into\s+)?'
+            '/^insert(?:\s+(?:low_priority|delayed|high_priority|ignore))*\s*(?:into\s*)?'
             . '((?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?[A-Za-z0-9_]+`?)/i',
             $statement,
             $match,
@@ -139,7 +139,7 @@ final class AuditTableWriteGuard
         $rest = Preg::replace('/^drop\s+(?:temporary\s+)?table\s+(?:if\s+exists\s+)?/i', '', $statement);
         $rest = Preg::replace('/\s*;\s*$/', '', $rest);
         $rest = Preg::replace('/\s+(?:restrict|cascade)\s*;?\s*$/i', '', $rest);
-        $targets = Preg::split('/\s*,\s*/', trim($rest)) ?: [];
+        $targets = Preg::split('/\s*,\s*/', trim($rest));
         foreach ($targets as $target) {
             if (self::targetIsGuarded($target)) {
                 return true;
@@ -156,7 +156,7 @@ final class AuditTableWriteGuard
         }
 
         $rest = Preg::replace('/^rename\s+table\s+/i', '', $statement);
-        $parts = Preg::split('/\s*,\s*|\s+to\s+/i', $rest) ?: [];
+        $parts = Preg::split('/\s*,\s*|\s+to\s+/i', $rest);
         foreach ($parts as $target) {
             if (self::targetIsGuarded($target)) {
                 return true;
@@ -231,7 +231,7 @@ final class AuditTableWriteGuard
                 return $sql;
             }
             $inner = substr($sql, $start + 1, $end - $start - 1);
-            $visible = self::withoutStringLiterals($inner);
+            $visible = Preg::replace('/`[^`]*`/', ' ', self::withoutStringLiterals($inner));
             if (str_contains($visible, '(') || Preg::match('/\bselect\b/i', $visible) === 1) {
                 continue;
             }
@@ -261,6 +261,11 @@ final class AuditTableWriteGuard
                     }
                     $i++;
                 }
+                continue;
+            }
+            if ($ch === '`') {
+                $end = strpos($sql, '`', $i + 1);
+                $i = $end === false ? $length : $end + 1;
                 continue;
             }
             if ($ch === '(') {
@@ -444,6 +449,16 @@ final class AuditTableWriteGuard
                         break;
                     }
                 }
+                continue;
+            }
+            if ($ch === '`') {
+                $end = strpos($sql, '`', $i + 1);
+                if ($end === false) {
+                    $out .= substr($sql, $i);
+                    break;
+                }
+                $out .= substr($sql, $i, $end - $i + 1);
+                $i = $end + 1;
                 continue;
             }
             $out .= $ch;

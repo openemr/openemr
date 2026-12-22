@@ -84,6 +84,11 @@ class AuditTableWriteGuardTest extends TestCase
             'form feed comment then truncate' => ["--\f note\nTRUNCATE TABLE log", true],
             'vertical tab comment then delete' => ["--\v note\nDELETE FROM log", true],
             'dashes without whitespace are not a comment' => ["--not a comment\nTRUNCATE TABLE log", false],
+            'glued truncate of log' => ['TRUNCATE TABLE`log`', true],
+            'glued update of log' => ['UPDATE`log` SET comments = 1', true],
+            'glued replace of log' => ["REPLACE`log`(id, comments) VALUES (1, 'x')", true],
+            'a select inside an identifier is not the table' => ['UPDATE `not(select)`, lists SET lists.title = 1', false],
+            'a quote inside an identifier still names log' => ["UPDATE `o'brien`, log SET log.comments = 1", true],
         ];
     }
 

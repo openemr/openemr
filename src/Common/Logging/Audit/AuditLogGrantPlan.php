@@ -4,9 +4,8 @@
  * Statements that keep audit rows from being updated or deleted.
  *
  * A database-wide grant cannot be narrowed by revoking one table, so the
- * enforcement that works for the application account is a trigger. Creating
- * a separate audit account is included when the installer is allowed to
- * create users. Names that are not simple identifiers are refused.
+ * enforcement that works for the application account is a trigger. Names
+ * that are not simple identifiers are refused.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

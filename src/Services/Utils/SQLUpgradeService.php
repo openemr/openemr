@@ -881,14 +881,9 @@ class SQLUpgradeService implements ISQLUpgradeService
      */
     private function alterTextColumnForUpgrade(string $sql): bool
     {
-        if (!AuditTableWriteGuard::isUpgradeSchemaChange($sql)) {
-            sqlStatement($sql);
-
-            return true;
-        }
-
+        $skipLog = AuditTableWriteGuard::isUpgradeSchemaChange($sql);
         try {
-            QueryUtils::sqlStatementThrowException($sql, [], true);
+            QueryUtils::sqlStatementThrowException($sql, [], $skipLog);
         } catch (SqlQueryException $exception) {
             $this->failureCount++;
             $this->echo("<p class='text-danger'>The above statement failed: "

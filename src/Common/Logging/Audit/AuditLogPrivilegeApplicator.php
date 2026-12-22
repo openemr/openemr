@@ -96,7 +96,12 @@ final class AuditLogPrivilegeApplicator
                 [$table],
                 false,
             );
-        } catch (SqlQueryException) {
+        } catch (SqlQueryException $failure) {
+            ServiceContainer::getLogger()->error('The audit table catalog could not be read', [
+                'table' => $table,
+                'exception' => $failure,
+            ]);
+
             return null;
         }
 
