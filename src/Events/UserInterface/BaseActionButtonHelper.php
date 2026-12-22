@@ -70,7 +70,7 @@ class BaseActionButtonHelper implements ActionButtonInterface
                 continue;
             }
 
-            $this->$k = $v;
+            $this->{$k} = $v;
         }
     }
 

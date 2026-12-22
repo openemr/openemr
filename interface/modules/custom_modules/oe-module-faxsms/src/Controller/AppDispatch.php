@@ -207,7 +207,7 @@ abstract class AppDispatch
             $this->assertCsrf();
         }
         $this->setResponse(
-            $this->$action()
+            $this->{$action}()
         );
     }
 
