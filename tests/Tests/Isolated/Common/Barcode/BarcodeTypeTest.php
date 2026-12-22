@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Isolated tests for the symbologies BarcodeType encodes through mPDF.
+ * Isolated tests for the symbologies BarcodeType encodes through mPDF and tc-lib-barcode.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -210,7 +210,7 @@ final class BarcodeTypeTest extends TestCase
      */
     public function testDrawsCode11CheckDigitTenAsADash(): void
     {
-        // Each character is followed by a narrow space
+        // A narrow space follows each character
         $start = '10110010';
         $zero = '1010110';
         $seven = '10100110';

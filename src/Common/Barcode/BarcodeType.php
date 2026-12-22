@@ -51,8 +51,8 @@ enum BarcodeType
     case Msi;
     /**
      * Data Matrix ECC 200, square, drawn by tc-lib-barcode since mPDF has no 2D symbologies.
-     * The barcode_label_type setting marks it deprecated: Data Matrix labels will be
-     * removed in a future release.
+     * The barcode_label_type setting marks it deprecated: a future release removes
+     * Data Matrix labels.
      */
     case DataMatrix;
 
@@ -164,7 +164,7 @@ enum BarcodeType
     {
         $sum = 0;
         foreach (str_split(strrev($digits)) as $position => $digit) {
-            $sum += (int) $digit * ($position % 2 === 0 ? 3 : 1);
+            $sum += (ord($digit) - ord('0')) * ($position % 2 === 0 ? 3 : 1);
         }
         return (string) ((10 - $sum % 10) % 10);
     }
