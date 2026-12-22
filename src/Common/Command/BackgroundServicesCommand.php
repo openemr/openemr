@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Command;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\Background\BackgroundServiceDefinition;
 use OpenEMR\Services\Background\BackgroundServiceRegistry;
 use OpenEMR\Services\Background\BackgroundServiceRunner;
@@ -202,7 +203,7 @@ class BackgroundServicesCommand extends Command implements IGlobalsAware
             'status' => $result['status'],
             'nonce' => is_string($nonceEnv) ? $nonceEnv : '',
         ];
-        $io->writeln(json_encode($payload, JSON_THROW_ON_ERROR));
+        $io->writeln(Json::encode($payload));
         return ($result['status'] === 'error' || $result['status'] === 'not_found')
             ? Command::FAILURE
             : Command::SUCCESS;

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AllergyIntoleranceService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -32,9 +30,6 @@ class AllergyIntoleranceService extends BaseService
     private const FACILITY_TABLE = "facility";
     private readonly AllergyIntoleranceValidator $allergyIntoleranceValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::ALLERGY_TABLE);
@@ -232,6 +227,7 @@ class AllergyIntoleranceService extends BaseService
 
     /**
      * Returns a single allergyIntolerance record by uuid.
+     *
      * @param $uuid - The allergyIntolerance uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.

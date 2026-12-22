@@ -16,9 +16,12 @@ declare(strict_types=1);
 // Include standard libraries/classes
 require_once __DIR__ . '/../../../../../vendor/autoload.php';
 
+use OpenEMR\Common\Installer\SiteCopySource;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class InstallerTest extends TestCase
 {
@@ -626,15 +629,33 @@ final class InstallerTest extends TestCase
                 $callCount++;
                 if ($callCount === 1) {
                     return "Creating Main Database tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
-                } else {
-                    return "Creating Language Translations tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
                 }
+
+                return "Creating Language Translations tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
             });
 
         $result = $mockInstaller->load_dumpfiles();
 
         $expectedResult = "Creating Main Database tables...\n<span class='text-success'><b>OK</b></span>.<br>\nCreating Language Translations tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
         $this->assertEquals($expectedResult, $result);
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['1'])]
+    public function testQuickInstallRejectsMissingSiteBeforeDatabaseAccess(string $noRoot): void
+    {
+        /** @var Installer&MockObject $installer */
+        $installer = $this->createMockInstaller(['site' => 'newsite', 'no_root_db_access' => $noRoot], [
+            'root_database_connection',
+            'user_database_connection',
+        ]);
+        $installer->method('fileExists')->willReturn(false);
+        $installer->expects($this->never())->method('root_database_connection');
+        $installer->expects($this->never())->method('user_database_connection');
+        $installer->expects($this->never())->method('recurse_copy');
+
+        $this->assertFalse($installer->quick_install());
+        $this->assertStringContainsString('source site', $installer->error_message);
     }
 
     public function testQuickInstallSuccess(): void
@@ -645,7 +666,6 @@ final class InstallerTest extends TestCase
             'create_database',
             'create_database_user',
             'create_dumpfiles',
-            'create_site_directory',
             'disconnect',
             'grant_privileges',
             'igroup_is_valid',
@@ -662,6 +682,7 @@ final class InstallerTest extends TestCase
             'user_password_is_valid',
             'write_configuration_file'
         ]);
+        $mockInstaller->method('fileExists')->willReturn(true);
 
         // Mock all validation methods to return true
         $mockInstaller->expects($this->once())->method('login_is_valid')->willReturn(true);
@@ -742,6 +763,7 @@ final class InstallerTest extends TestCase
             'user_password_is_valid',
             'write_configuration_file',
         ]);
+        $mockInstaller->method('fileExists')->willReturn(true);
 
         $mockInstaller->method('login_is_valid')->willReturn(true);
         $mockInstaller->method('iuser_is_valid')->willReturn(true);
@@ -847,6 +869,7 @@ final class InstallerTest extends TestCase
             'user_password_is_valid',
             'write_configuration_file'
         ]);
+        $mockInstaller->method('fileExists')->willReturn(true);
 
         // Should not call user validation methods when cloning
         $mockInstaller->expects($this->never())->method('login_is_valid');
@@ -898,9 +921,9 @@ final class InstallerTest extends TestCase
                 $callCount++;
                 if ($callCount === 1) {
                     return "Creating Main Database tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
-                } else {
-                    return false;
                 }
+
+                return false;
             });
 
         $result = $mockInstaller->load_dumpfiles();
@@ -1330,14 +1353,7 @@ final class InstallerTest extends TestCase
 
         // Mock execute_sql to succeed for non-2FA calls, fail for 2FA calls
         $mockInstaller->method('execute_sql')
-            ->willReturnCallback(function ($sql): bool {
-                // Fail specifically on 2FA insert - return exactly false
-                if (stripos($sql, 'login_mfa_registrations') !== false) {
-                    return false;
-                }
-                // Succeed on all other calls
-                return true;
-            });
+            ->willReturnCallback(fn(string $sql): bool => !str_contains(strtolower($sql), 'login_mfa_registrations'));
 
         $mockInstaller->method('mysqliError')
             ->willReturn('Mock 2FA error');
@@ -1638,10 +1654,10 @@ final class InstallerTest extends TestCase
                 if ($callCount === 1) {
                     $this->assertStringContainsString("SELECT `mod_id` FROM `modules`", $sql);
                     return $mockModuleResult;
-                } else {
-                    $this->assertStringContainsString("SELECT `section_id` FROM `module_acl_sections`", $sql);
-                    return $mockSectionResult;
                 }
+
+                $this->assertStringContainsString("SELECT `section_id` FROM `module_acl_sections`", $sql);
+                return $mockSectionResult;
             });
 
         // First call returns valid mod_id, second call returns empty section_id
@@ -2370,7 +2386,7 @@ final class InstallerTest extends TestCase
             ->with('/test/site/dir')
             ->willReturn(true);
 
-        // create_site_directory should not be called when directory exists (no mocking needed)
+        $mockInstaller->expects($this->never())->method('recurse_copy');
 
         // touchFile should be called
         $mockInstaller->expects($this->once())
@@ -2406,9 +2422,73 @@ final class InstallerTest extends TestCase
         fclose($mockFileHandle);
     }
 
+    #[TestWith([''])]
+    #[TestWith(['.'])]
+    #[TestWith(['..'])]
+    #[TestWith(['default/..'])]
+    #[TestWith(['default\\..'])]
+    public function testWriteConfigurationFileRejectsInvalidSource(string $source): void
+    {
+        /** @var Installer&MockObject $installer */
+        $installer = $this->createMockInstaller(['site' => 'newsite', 'source_site_id' => $source]);
+        $installer->method('fileExists')->willReturn(false);
+        $installer->expects($this->never())->method('recurse_copy');
+        $installer->expects($this->never())->method('touchFile');
+        $installer->expects($this->never())->method('openFile');
+
+        $this->assertFalse($installer->write_configuration_file());
+        $this->assertStringContainsString('source site', $installer->error_message);
+    }
+
+    public function testSourceAliasCannotSelectTheSitesDirectory(): void
+    {
+        $fs = new Filesystem();
+        $base = sys_get_temp_dir() . '/installer-' . bin2hex(random_bytes(8));
+        try {
+            $fs->mkdir($base);
+            if (!@symlink($base, $base . '/alias')) {
+                self::markTestSkipped('Creating a symbolic link is unavailable.');
+            }
+            self::assertNotNull(SiteCopySource::validationError('alias', $base));
+        } finally {
+            $fs->remove($base);
+        }
+    }
+
+    public function testNestedCopyFailureStopsConfigurationWriteAndAllowsRetry(): void
+    {
+        $fs = new Filesystem();
+        $base = sys_get_temp_dir() . '/installer-' . bin2hex(random_bytes(8));
+        $originalBase = $GLOBALS['OE_SITES_BASE'];
+        $originalSite = $GLOBALS['OE_SITE_DIR'];
+        try {
+            $fs->mkdir($base . '/default/nested');
+            if (!@symlink($base . '/missing', $base . '/default/nested/file')) {
+                self::markTestSkipped('Creating a symbolic link is unavailable.');
+            }
+            $GLOBALS['OE_SITES_BASE'] = $base;
+            $GLOBALS['OE_SITE_DIR'] = $base . '/newsite';
+            $this->installer->conffile = $base . '/newsite/sqlconf.php';
+
+            self::assertFalse($this->installer->write_configuration_file());
+            self::assertFileDoesNotExist($this->installer->conffile);
+            self::assertDirectoryDoesNotExist($base . '/newsite');
+            self::assertSame(['.', '..', 'default'], scandir($base));
+
+            $fs->remove($base . '/default/nested/file');
+            $fs->dumpFile($base . '/default/nested/file', 'repaired');
+            self::assertTrue($this->installer->create_site_directory());
+            self::assertSame('repaired', file_get_contents($base . '/newsite/nested/file'));
+        } finally {
+            $GLOBALS['OE_SITES_BASE'] = $originalBase;
+            $GLOBALS['OE_SITE_DIR'] = $originalSite;
+            $fs->remove($base);
+        }
+    }
+
     public function testWriteConfigurationFileCreatesDirectoryWhenNotExists(): void
     {
-        $mockInstaller = $this->createMockInstaller();
+        $mockInstaller = $this->createMockInstaller(['source_site_id' => 'default']);
 
         // Set up globals and conffile
         $GLOBALS['OE_SITE_DIR'] = '/test/new/site/dir';
@@ -2418,8 +2498,7 @@ final class InstallerTest extends TestCase
         $mockInstaller->method('fileExists')
             ->with('/test/new/site/dir')
             ->willReturn(false);
-
-        // create_site_directory should be called (no mocking needed - it will call the real method)
+        $mockInstaller->expects($this->once())->method('recurse_copy')->willReturn(true);
 
         // Mock successful file operations
         $mockInstaller->method('touchFile')->willReturn(true);
@@ -3480,9 +3559,9 @@ final class InstallerTest extends TestCase
             ->willReturnCallback(function ($sql) use ($mockResult): MockObject|true {
                 if (str_contains($sql, 'SELECT')) {
                     return $mockResult;
-                } else {
-                    return true;
                 }
+
+                return true;
             });
 
         $mockInstaller->expects($this->once())
@@ -3512,9 +3591,9 @@ final class InstallerTest extends TestCase
             ->willReturnCallback(function ($sql) use ($mockResult): MockObject|true {
                 if (str_contains($sql, 'SELECT')) {
                     return $mockResult;
-                } else {
-                    return true;
                 }
+
+                return true;
             });
 
         $mockInstaller->expects($this->once())

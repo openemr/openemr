@@ -151,9 +151,9 @@ class MyMailer extends PHPMailer
                             $mail->smtpClose();
                             error_log("Failed to send email" . ': ' . errorLogEscape($mail->ErrorInfo));
                             throw new \Exception("Email sending failed" . ': ' . errorLogEscape($mail->ErrorInfo));
-                        } else {
-                            $mail->smtpClose();
                         }
+
+                        $mail->smtpClose();
                     } catch (\Throwable $e) {
                         ServiceContainer::getLogger()->error("Failed to generate email contents: " . $e->getMessage(), ['exception' => $e, 'id' => $ret['id']]);
                         throw $e; // Ensure rollback in case of failure

@@ -154,8 +154,8 @@
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
-        "phpunit/php-code-coverage": "^11.0",
-        "phpunit/phpunit": "^11.0",
+        "phpunit/php-code-coverage": "^12.5",
+        "phpunit/phpunit": "^12.5",
         "psy/psysh": "^0.12.23",
         "ramsey/conventional-commits": "^1.5",
         "rector/rector": "^2.7",
@@ -233,7 +233,6 @@
             "library/standard_tables_capture.inc.php",
             "library/transactions.inc.php",
             "library/translation.inc.php",
-            "library/user.inc.php",
             "library/validation/validate_core.php"
         ],
         "exclude-from-classmap": [

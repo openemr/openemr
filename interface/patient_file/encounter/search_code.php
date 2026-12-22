@@ -24,10 +24,10 @@ use OpenEMR\Core\OEGlobalsBag;
 /** @var array<string, array<string, mixed>> $code_types */
 $code_types = OEGlobalsBag::getInstance()->get('code_types');
 
-//the maximum number of records to pull out with the search:
+// the maximum number of records to pull out with the search:
 $M = 30;
 
-//the number of records to display before starting a second column:
+// the number of records to display before starting a second column:
 $N = 15;
 
 $code_type = $_GET['type'];

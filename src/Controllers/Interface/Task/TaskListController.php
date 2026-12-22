@@ -62,7 +62,7 @@ final readonly class TaskListController
     public const LIMIT = 500;
 
     /** What a redirect tells the page about the change just posted. */
-    public const NOTICES = ['created', 'saved', 'conflict', 'not-allowed', 'not-found', 'invalid', 'bulk'];
+    public const NOTICES = ['created', 'created-warned', 'saved', 'saved-warned', 'conflict', 'not-allowed', 'not-found', 'invalid', 'bulk'];
 
     /** The changes the Task queues page posts, which go back to that page. */
     private const QUEUE_PAGE_ACTIONS = ['queue_setup', 'source_setup', 'template_save'];
@@ -99,7 +99,7 @@ final readonly class TaskListController
         $forQueues = $request->isMethod(Request::METHOD_POST)
             ? in_array($request->request->getString('action'), self::QUEUE_PAGE_ACTIONS, true)
             : $request->query->getString('view') === 'queues';
-        if (!$this->access->any() && !($queuesOnly && $forQueues)) {
+        if (!$this->access->any() && (!$queuesOnly || !$forQueues)) {
             return AccessDeniedHelper::createDeniedResponse('ACL check failed for patients/med and patients/notes: Tasks', xl('Tasks'));
         }
         $actor = $this->actor();
@@ -113,9 +113,9 @@ final readonly class TaskListController
             }
             $back = TaskFilter::fromQuery($request->query)->toQuery();
             if ($request->request->getString('action') === 'bulk') {
-                ['done' => $done, 'skipped' => $skipped] = $this->bulk($request->request, $actor);
+                ['done' => $done, 'skipped' => $skipped, 'warned' => $warned] = $this->bulk($request->request, $actor);
                 return new RedirectResponse(
-                    'tasks.php?' . http_build_query($back + ['notice' => 'bulk', 'done' => $done, 'skipped' => $skipped]),
+                    'tasks.php?' . http_build_query($back + ['notice' => 'bulk', 'done' => $done, 'skipped' => $skipped, 'warned' => $warned]),
                     Response::HTTP_SEE_OTHER
                 );
             }
@@ -194,18 +194,19 @@ final readonly class TaskListController
         } catch (\DomainException) {
             return 'invalid';
         }
-        if ($post->getString('action') === 'create' && $outcome === TaskWriteOutcome::Done) {
-            return 'created';
+        if ($post->getString('action') === 'create' && $outcome->isSaved()) {
+            return $outcome === TaskWriteOutcome::Done ? 'created' : 'created-warned';
         }
         // A change the user made to a task is one they have seen, even one they had marked as new: the
         // version they were shown. Their own change is never new to them, while a change someone else
         // makes straight after stays new. A change sent without a version (a note) only clears a
         // mark as new.
-        if ($outcome === TaskWriteOutcome::Done && $uuid !== '' && !in_array($post->getString('action'), ['seen', 'unseen'], true)) {
+        if ($outcome->isSaved() && $uuid !== '' && !in_array($post->getString('action'), ['seen', 'unseen'], true)) {
             $this->acknowledge($uuid, $actor->userId, self::positiveInt($post->getString('version')) ?? 0);
         }
         return match ($outcome) {
             TaskWriteOutcome::Done => 'saved',
+            TaskWriteOutcome::DoneListenerFailed => 'saved-warned',
             TaskWriteOutcome::Conflict => 'conflict',
             TaskWriteOutcome::NotAllowed => 'not-allowed',
             TaskWriteOutcome::NotFound => 'not-found',
@@ -215,10 +216,11 @@ final readonly class TaskListController
     /**
      * Makes one change to each task checked on the list, each at the version the list showed, and
      * counts how many took it and how many didn't (changed meanwhile, or not one that change fits).
-     * Access and the CSRF token are already checked.
+     * Of those that took it, warned counts the ones saved while something told about the change (an
+     * add-on module, say) failed, so the list can say so. Access and the CSRF token are already checked.
      *
      * @param InputBag<covariant bool|float|int|string|null> $post
-     * @return array{done: int, skipped: int}
+     * @return array{done: int, skipped: int, warned: int}
      */
     public function bulk(InputBag $post, TaskActor $actor): array
     {
@@ -236,9 +238,10 @@ final readonly class TaskListController
         try {
             $until = $this->day($post->getString('until'), 0, 0, 0);
         } catch (\DomainException) {
-            return ['done' => 0, 'skipped' => count($items) + $over];
+            return ['done' => 0, 'skipped' => count($items) + $over, 'warned' => 0];
         }
         $done = 0;
+        $warned = 0;
         foreach ($items as $uuid => $version) {
             $uuid = (string)$uuid;
             try {
@@ -249,8 +252,11 @@ final readonly class TaskListController
                 $this->logger->warning('Tasks: a bulk change to a task was not saved', ['task' => $uuid, 'exception' => $e]);
                 $outcome = TaskWriteOutcome::Conflict;
             }
-            if ($outcome === TaskWriteOutcome::Done) {
+            if ($outcome->isSaved()) {
                 $done++;
+                if ($outcome === TaskWriteOutcome::DoneListenerFailed) {
+                    $warned++;
+                }
                 // A change the user made is one they've seen (the version the list showed); marking
                 // read or new already wrote it.
                 if (!in_array($post->getString('op'), ['seen', 'unseen'], true)) {
@@ -258,7 +264,7 @@ final readonly class TaskListController
                 }
             }
         }
-        return ['done' => $done, 'skipped' => count($items) - $done + $over];
+        return ['done' => $done, 'skipped' => count($items) - $done + $over, 'warned' => $warned];
     }
 
     /**
@@ -312,6 +318,7 @@ final readonly class TaskListController
                 'templates' => $this->settings->templates(),
                 'bulkDone' => self::positiveInt(self::queryText($request, 'done')) ?? 0,
                 'bulkSkipped' => self::positiveInt(self::queryText($request, 'skipped')) ?? 0,
+                'bulkWarned' => self::positiveInt(self::queryText($request, 'warned')) ?? 0,
                 'total' => $page->total,
                 'limit' => self::LIMIT,
                 'counts' => $this->list->inboxCounts($actor, $this->access, $now),
@@ -456,7 +463,7 @@ final readonly class TaskListController
         }
         $owner = self::positiveInt($post->getString('owner'));
         $queue = self::optional($post->getString('queue'));
-        $this->commands->create(new NewTask(
+        return $this->commands->create(new NewTask(
             $post->getString('description'),
             $patientId,
             TaskPriority::tryFrom($post->getString('priority')) ?? TaskPriority::Routine,
@@ -465,8 +472,7 @@ final readonly class TaskListController
             $owner ?? ($queue === null ? $actor->userId : null),
             $queue,
             recurrence: TaskRecurrence::tryFrom($post->getString('recurrence')),
-        ), $actor);
-        return TaskWriteOutcome::Done;
+        ), $actor)->outcome;
     }
 
     /**

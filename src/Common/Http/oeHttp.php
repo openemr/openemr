@@ -18,7 +18,6 @@ use GuzzleHttp\ClientInterface;
 use OpenEMR\BC\ServiceContainer;
 
 /**
- * Class oeHttp
  * extends oeOAuth
  *
  * @package OpenEMR\Common\Http

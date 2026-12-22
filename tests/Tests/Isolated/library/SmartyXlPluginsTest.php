@@ -1,8 +1,6 @@
 <?php
 
 /**
- * SmartyXlPluginsTest
- *
  * Tests the Smarty xlt/xla/xlj function and modifier plugins that forward
  * dynamic template strings to the xlt()/xla()/xlj() helpers.
  *
@@ -45,26 +43,42 @@ final class SmartyXlPluginsTest extends TestCase
     // -- function plugins -----------------------------------------------------
 
     /**
-     * @return array<string, array{string, string, string, string}>
-     *     [$functionName, $file, $label, $expectedOutput]
+     * @return array<string, array{string, string, string}>
+     *     [$functionName, $file, $expectedOutput]
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function functionPluginOutputProvider(): array
+    {
+        return [
+            'xlt' => ['smarty_function_xlt', 'function.xlt.php', 'Hello &amp; goodbye'],
+            'xla' => ['smarty_function_xla', 'function.xla.php', 'Hello &amp; goodbye'],
+            'xlj' => ['smarty_function_xlj', 'function.xlj.php', '"Hello & goodbye"'],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     *     [$functionName, $file, $label]
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function functionPluginProvider(): array
     {
         return [
-            'xlt' => ['smarty_function_xlt', 'function.xlt.php', 'xlt', 'Hello &amp; goodbye'],
-            'xla' => ['smarty_function_xla', 'function.xla.php', 'xla', 'Hello &amp; goodbye'],
-            'xlj' => ['smarty_function_xlj', 'function.xlj.php', 'xlj', '"Hello & goodbye"'],
+            'xlt' => ['smarty_function_xlt', 'function.xlt.php', 'xlt'],
+            'xla' => ['smarty_function_xla', 'function.xla.php', 'xla'],
+            'xlj' => ['smarty_function_xlj', 'function.xlj.php', 'xlj'],
         ];
     }
 
     /**
      * @param callable-string $functionName
      */
-    #[DataProvider('functionPluginProvider')]
+    #[DataProvider('functionPluginOutputProvider')]
     public function testFunctionPluginEchoesTranslatedValue(
         string $functionName,
         string $file,
-        string $label,
         string $expectedOutput
     ): void {
         $this->loadPlugin($file);

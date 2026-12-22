@@ -37,10 +37,10 @@ class ModuleManagerListener extends AbstractModuleActionListener
     {
         if (method_exists(self::class, $methodName)) {
             return self::$methodName($modId, $currentActionStatus);
-        } else {
-            // no reason to report, action method is missing.
-            return $currentActionStatus;
         }
+
+        // no reason to report, action method is missing.
+        return $currentActionStatus;
     }
 
     /**

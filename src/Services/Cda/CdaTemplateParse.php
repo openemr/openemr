@@ -968,7 +968,7 @@ class CdaTemplateParse
             foreach ($component['section']['entry'] as $key => $value) {
                 if ($key % 3 != 0) {
                     // TODO add two additional templates for type if needed in future.
-                    //continue; //every third entry section has the procedure details
+                    // continue; //every third entry section has the procedure details
                 }
 
                 $this->fetchProcedureActivityData($value);
@@ -1875,8 +1875,8 @@ class CdaTemplateParse
         $i = 1;
 
         if (
-            (!empty($entry['act']['code']['code']) && $plan_type == 'device_order')
-            || (($entry['act']['negationInd'] ?? 'false') == 'true' && $plan_type == 'device_order')
+            (!empty($entry['act']['code']['code']) && $plan_type === 'device_order')
+            || (($entry['act']['negationInd'] ?? 'false') == 'true' && $plan_type === 'device_order')
         ) {
             if (!empty($this->templateData['field_name_value_array']['care_plan'])) {
                 $i += count($this->templateData['field_name_value_array']['care_plan']);
@@ -1991,7 +1991,7 @@ class CdaTemplateParse
             }
             $this->templateData['field_name_value_array']['care_plan'][$i]['description'] = $text ?: ($code['code_text'] ?? null);
             // TODO unsure why the author was used for plan date just be aware
-            //$this->templateData['field_name_value_array']['care_plan'][$i]['date'] = $entry['observation']['author']['time']['value'] ?? null;
+            // $this->templateData['field_name_value_array']['care_plan'][$i]['date'] = $entry['observation']['author']['time']['value'] ?? null;
             $this->templateData['field_name_value_array']['care_plan'][$i]['date'] = $entry['observation']['effectiveTime']['value'] ?? $entry['observation']['author']['time']['value'] ?? null;
 
             // check for a reason code if observation.
@@ -2020,7 +2020,7 @@ class CdaTemplateParse
                 $i += count($this->templateData['field_name_value_array']['care_plan']);
             }
 
-            //$plan_type = 'substance_medication_order';
+            // $plan_type = 'substance_medication_order';
             $code = $this->codeService->resolveCode(
                 $entry['substanceAdministration']['consumable']['manufacturedProduct']['manufacturedMaterial']['code']['code'] ?? '',
                 $entry['substanceAdministration']['consumable']['manufacturedProduct']['manufacturedMaterial']['code']['codeSystemName'] ?? ($entry['substanceAdministration']['consumable']['manufacturedProduct']['manufacturedMaterial']['code']['codeSystem'] ?? ''),

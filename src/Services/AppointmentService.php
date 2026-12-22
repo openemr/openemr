@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -51,9 +49,6 @@ class AppointmentService extends BaseService
      */
     private $patientService;
 
-  /**
-   * Default constructor.
-   */
     public function __construct()
     {
         parent::__construct(self::TABLE_NAME);
@@ -438,7 +433,7 @@ class AppointmentService extends BaseService
         $sql .= "     pc_aid=?,";
         $sql .= "     pc_website=?";
 
-        $results = sqlInsert(
+        return sqlInsert(
             $sql,
             [
                 $uuid,
@@ -459,8 +454,6 @@ class AppointmentService extends BaseService
                 $data["pc_website"] ?? null,
             ]
         );
-
-        return $results;
     }
 
     /**
@@ -605,6 +598,7 @@ class AppointmentService extends BaseService
 
     /**
      * Returns a list of categories
+     *
      * @return array
      */
     public function getCalendarCategories()
@@ -621,11 +615,7 @@ class AppointmentService extends BaseService
     {
         $row = sqlQuery("SELECT toggle_setting_1 FROM list_options WHERE " .
             "list_id = 'apptstat' AND option_id = ? AND activity = 1", [$option]);
-        if (empty($row['toggle_setting_1'])) {
-            return(false);
-        }
-
-        return(true);
+        return is_array($row) && !in_array($row['toggle_setting_1'], [0, '0'], true);
     }
 
     /**
@@ -635,20 +625,13 @@ class AppointmentService extends BaseService
     {
         $row = sqlQuery("SELECT toggle_setting_2 FROM list_options WHERE " .
             "list_id = 'apptstat' AND option_id = ? AND activity = 1", [$option]);
-        if (empty($row['toggle_setting_2'])) {
-            return(false);
-        }
-
-        return(true);
+        return is_array($row) && !in_array($row['toggle_setting_2'], [0, '0'], true);
     }
 
     public function isPendingStatus($option): bool
     {
         // TODO: @adunsulag is there ANY way to track this in the database of what statii are pending?
-        if ($option == '^') {
-            return true;
-        }
-        return false;
+        return $option === '^';
     }
 
     /**
@@ -657,12 +640,12 @@ class AppointmentService extends BaseService
     public function getAppointmentStatuses(): array
     {
         $listService = new ListService();
-        $options = $listService->getOptionsByListName('apptstat', ['activity' => 1]);
-        return $options;
+        return $listService->getOptionsByListName('apptstat', ['activity' => 1]);
     }
 
     /**
      * Checks to see if the passed in status is a valid appointment status for calendar appointments.
+     *
      * @param $status_option_id The status to check if its a valid appointment status
      * @return bool True if its valid, false otherwise
      */
@@ -670,14 +653,12 @@ class AppointmentService extends BaseService
     {
         $listService = new ListService();
         $option = $listService->getListOption('apptstat', $status_option_id);
-        if (!empty($option)) {
-            return true;
-        }
-        return false;
+        return !empty($option);
     }
 
     /**
      * Updates the status for an appointment.  TODO: should be refactored at some point to update the entire record
+     *
      * @param $eid number The id of the appointment event
      * @param $status string The status the appointment event should be set to.
      * @param $user number The user performing the update
@@ -688,10 +669,10 @@ class AppointmentService extends BaseService
         $appt = $this->getAppointment($eid);
         if (empty($appt)) {
             throw new \InvalidArgumentException("Appointment does not exist for eid " . $eid);
-        } else {
-            // TODO: Not sure why getAppointment returns an array of records instead of a single record
-            $appt = $appt[0];
         }
+
+        // TODO: Not sure why getAppointment returns an array of records instead of a single record
+        $appt = $appt[0];
 
         $sql = "UPDATE " . self::TABLE_NAME . " SET pc_apptstatus = ? WHERE pc_eid = ? ";
         $binds = [$status, $eid];
@@ -779,6 +760,7 @@ class AppointmentService extends BaseService
 
     /**
      * Returns the calendar category record from a supplied category id
+     *
      * @return array
      */
     public function getOneCalendarCategory($cat_id)

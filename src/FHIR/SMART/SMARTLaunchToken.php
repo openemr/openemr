@@ -3,6 +3,7 @@
 /**
  * SmartLaunchToken represents the opaque SMART 'launch' context values that are used to send the EHR session context
  * to the app which the app then hands back to the oauth2 authorization server.
+ *
  * @package OpenEMR\FHIR\SMART
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -15,6 +16,7 @@
 namespace OpenEMR\FHIR\SMART;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Utils\Json;
 
 class SMARTLaunchToken
 {
@@ -276,7 +278,7 @@ class SMARTLaunchToken
     public function deserialize($serialized)
     {
         $cryptoGen = ServiceContainer::getCrypto();
-        $jsonEncrypted = base64_decode((string) $serialized);
+        $jsonEncrypted = \OpenEMR\Common\Utils\LenientBase64::decode((string) $serialized);
         if ($jsonEncrypted === false) {
             throw new \InvalidArgumentException("serialized token is not valid base64");
         }
@@ -287,7 +289,7 @@ class SMARTLaunchToken
         }
 
         // invalid json let it throw here
-        $context = json_decode($jsonEncoded, true, 512, JSON_THROW_ON_ERROR);
+        $context = Json::decode($jsonEncoded);
         if (!is_array($context)) {
             throw new \InvalidArgumentException("serialized token context must be a JSON object");
         }

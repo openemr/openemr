@@ -65,8 +65,6 @@ function downloadWenoPharmacy(): void
 }
 
 /**
- * Download Weno Prescription log.
- *
  * @throws Exception
  */
 function downloadWenoPrescriptionLog(): void
@@ -98,7 +96,7 @@ function downloadWenoPrescriptionLog(): void
         exit;
     }
 
-    if ($rtn != true) {
+    if (!$rtn) {
         error_log("Background services failed for prescription log.");
     } else {
         $wenoLog->insertWenoLog("Sync Report", "Success");

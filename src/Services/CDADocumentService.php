@@ -26,8 +26,6 @@ use XSLTProcessor;
 use ZipArchive;
 
 /**
- * Class CDADocumentService
- *
  * @package OpenEMR\Services
  */
 class CDADocumentService extends BaseService
@@ -83,7 +81,7 @@ class CDADocumentService extends BaseService
                 $cryptoGen = ServiceContainer::getCrypto();
                 $content = $cryptoGen->decryptFromFilesystem(is_string($respData) ? $respData : '');
             } else {
-                $content = base64_decode(is_string($respData) ? $respData : '');
+                $content = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($respData) ? $respData : '');
             }
         } elseif (!empty($row['ccda_data'])) {
             $fileData = file_get_contents($row['ccda_data']);

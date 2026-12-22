@@ -314,9 +314,9 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
 
         if ($encode) {
             return json_encode($procedureResource);
-        } else {
-            return $procedureResource;
         }
+
+        return $procedureResource;
     }
 
     /**
@@ -333,16 +333,16 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
         }
         $fhirProvenanceService = new FhirProvenanceService();
         $reference = null;
-        if (!empty($dataRecord->getPerformer()) && count($dataRecord->getPerformer()) == 1) {
+        if (!empty($dataRecord->getPerformer()) && count($dataRecord->getPerformer()) === 1) {
             $reference = $dataRecord->getPerformer()[0]->getActor();
         }
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $reference);
 
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     private function normalizeProcedureCodingSystem(?string $hint): ?string

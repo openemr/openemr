@@ -108,11 +108,7 @@ class Signature implements SignatureIF
 
     public function isLock(): bool
     {
-        if ($this->isLock > 0) {
-            return true;
-        }
-
-        return false;
+        return $this->isLock > 0;
     }
 
     public function getAmendment()
@@ -122,8 +118,7 @@ class Signature implements SignatureIF
 
     public function getData(): array
     {
-        $data = [ $this->tid, $this->table, $this->uid, $this->isLock, $this->hash, $this->amendment ];
-        return $data;
+        return [ $this->tid, $this->table, $this->uid, $this->isLock, $this->hash, $this->amendment ];
     }
 
     public function verify()

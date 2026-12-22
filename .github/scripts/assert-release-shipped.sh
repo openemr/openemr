@@ -50,8 +50,10 @@ fi
 #
 # `git ls-remote --tags origin` queries the remote directly (avoids
 # any local-cache staleness). Match on the exact refs/tags/<tag>
-# line-end so "v8_4_0" doesn't accidentally match "v8_4_0_1".
-if ! git ls-remote --tags origin "refs/tags/${RELEASE_TAG}" | grep -q "refs/tags/${RELEASE_TAG}$"; then
+# line-end so "v8_4_0" doesn't accidentally match "v8_4_0_1". A failed
+# ls-remote lists no tag, so it fails this gate the same way.
+remote_refs=$(git ls-remote --tags origin "refs/tags/${RELEASE_TAG}") || true
+if ! grep -q "refs/tags/${RELEASE_TAG}$" <<< "${remote_refs}"; then
     {
         echo "::error::SAFETY GATE FAILED: tag ${RELEASE_TAG} does not exist on origin."
         echo "::error::Refusing to proceed -- any accidental tag push during a dry_run-gating regression could create a NEW real tag."

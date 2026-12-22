@@ -102,6 +102,14 @@ updates:
       update-types:
       - minor
       - patch
+    # Literally Canvas loads both browser bundles, and react-dom pins react's version.
+    react:
+      patterns:
+      - react
+      - react-dom
+      update-types:
+      - minor
+      - patch
   ignore:
       # Don't update major versions automatically
   - dependency-name: '*'

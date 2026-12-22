@@ -2,6 +2,7 @@
 
 /**
  * FormVitalsTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -11,6 +12,7 @@
 
 /**
  * FormVitalsTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -156,7 +158,7 @@ final class FormVitalsTest extends TestCase
         $vitals = new FormVitals();
         $vitals->populate_array($vitalsArray);
         foreach ($vitalsArray as $key => $value) {
-            if ($key == 'details') {
+            if ($key === 'details') {
                 continue;
             }
             $function = "get_" . $key;

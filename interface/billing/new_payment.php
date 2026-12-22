@@ -17,17 +17,19 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
-
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+
+require_once("../globals.php");
+require_once("../../custom/code_types.inc.php");
 
 $srcDir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once($srcDir . '/options.inc.php');
@@ -38,8 +40,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // Initialize from request input so PHPStan sees them as `string` / `int` rather
 // than narrowing to literal '' / 0, which would mark downstream comparisons as
 // dead code.
-$PaymentType = filter_input(INPUT_POST, 'type_name') ?: filter_input(INPUT_GET, 'type_name') ?: '';
-$TypeCode = filter_input(INPUT_POST, 'hidden_type_code') ?: filter_input(INPUT_GET, 'hidden_type_code') ?: '';
+$PaymentType = InputString::of(CurrentRequest::get()->request, 'type_name') ?: InputString::of(CurrentRequest::get()->query, 'type_name') ?: '';
+$TypeCode = InputString::of(CurrentRequest::get()->request, 'hidden_type_code') ?: InputString::of(CurrentRequest::get()->query, 'hidden_type_code') ?: '';
 $CountIndexBelow = filter_input(INPUT_POST, '_init_count_index_below', FILTER_VALIDATE_INT) ?: 0;
 $CountIndex = 0; // charge-row counter; payment_pat_sel.inc.php continues from the caller's value
 
@@ -52,7 +54,7 @@ if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCor
 //===============================================================================
 
 // Initialisations
-$mode = filter_input(INPUT_POST, 'mode') ?: '';
+$mode = InputString::of(CurrentRequest::get()->request, 'mode') ?: '';
 $payment_id = filter_input(INPUT_GET, 'payment_id', FILTER_VALIDATE_INT)
     ?: filter_input(INPUT_POST, 'payment_id', FILTER_VALIDATE_INT)
     ?: 0;
@@ -66,18 +68,18 @@ $hidden_patient_code     = $_REQUEST['hidden_patient_code'] ?? '';
 $default_search_patient  = $_POST['default_search_patient'] ?? '';
 $hidden_type_code        = $_REQUEST['hidden_type_code'] ?? '';
 //===============================================================================
-//ar_session addition code
+// ar_session addition code
 //===============================================================================
 
 if ($mode === "new_payment" || $mode === "distribute") {
     // Validate and extract POST inputs at the source with filter_input
-    $type_name = trim(filter_input(INPUT_POST, 'type_name') ?: '');
+    $type_name = trim(InputString::of(CurrentRequest::get()->request, 'type_name') ?: '');
     $hidden_type_code_int = filter_input(INPUT_POST, 'hidden_type_code', FILTER_VALIDATE_INT) ?: 0;
-    $check_number = trim(filter_input(INPUT_POST, 'check_number') ?: '');
+    $check_number = trim(InputString::of(CurrentRequest::get()->request, 'check_number') ?: '');
     $payment_amount = filter_input(INPUT_POST, 'payment_amount', FILTER_VALIDATE_FLOAT) ?: 0.0;
-    $description = trim(filter_input(INPUT_POST, 'description') ?: '');
-    $adjustment_code = trim(filter_input(INPUT_POST, 'adjustment_code') ?: '');
-    $payment_method = trim(filter_input(INPUT_POST, 'payment_method') ?: '');
+    $description = trim(InputString::of(CurrentRequest::get()->request, 'description') ?: '');
+    $adjustment_code = trim(InputString::of(CurrentRequest::get()->request, 'adjustment_code') ?: '');
+    $payment_method = trim(InputString::of(CurrentRequest::get()->request, 'payment_method') ?: '');
 
     if ($type_name === 'insurance') {
         $payer_id = $hidden_type_code_int;
@@ -89,13 +91,13 @@ if ($mode === "new_payment" || $mode === "distribute") {
 
     $user_id = $session->get('authUserID');
     $modified_time = date('Y-m-d H:i:s');
-    $check_date = DateToYYYYMMDD(trim(filter_input(INPUT_POST, 'check_date') ?: ''));
-    $deposit_date = DateToYYYYMMDD(trim(filter_input(INPUT_POST, 'deposit_date') ?: ''));
-    $post_to_date = DateToYYYYMMDD(trim(filter_input(INPUT_POST, 'post_to_date') ?: ''));
+    $check_date = DateToYYYYMMDD(trim(InputString::of(CurrentRequest::get()->request, 'check_date') ?: ''));
+    $deposit_date = DateToYYYYMMDD(trim(InputString::of(CurrentRequest::get()->request, 'deposit_date') ?: ''));
+    $post_to_date = DateToYYYYMMDD(trim(InputString::of(CurrentRequest::get()->request, 'post_to_date') ?: ''));
     if ($post_to_date === '') {
         $post_to_date = date('Y-m-d');
     }
-    if ((filter_input(INPUT_POST, 'deposit_date') ?: '') === '') {
+    if ((InputString::of(CurrentRequest::get()->request, 'deposit_date') ?: '') === '') {
         $deposit_date = $post_to_date;
     }
 
@@ -125,9 +127,9 @@ if ($mode === "new_payment" || $mode === "distribute") {
 }
 
 //===============================================================================
-//ar_activity addition code
+// ar_activity addition code
 //===============================================================================
-if ($mode == "PostPayments" || $mode == "FinishPayments") {
+if ($mode === "PostPayments" || $mode === "FinishPayments") {
     $user_id = $session->get('authUserID');
     $created_time = date('Y-m-d H:i:s');
     for ($CountRow = 1;; $CountRow++) {
@@ -140,7 +142,7 @@ if ($mode == "PostPayments" || $mode == "FinishPayments") {
     if ($_REQUEST['global_amount'] == 'yes') {
         sqlStatement("update ar_session set global_amount=? where session_id =?", [(isset($_POST["HidUnappliedAmount"]) ? trim((string) $_POST["HidUnappliedAmount"]) : ''), $payment_id]);
     }
-    if ($mode == "FinishPayments") {
+    if ($mode === "FinishPayments") {
         // @todo This is not useful. Gonna let fall through to form init.
         header("Location: edit_payment.php?payment_id=" . $payment_id . "&ParentPage=new_payment");
         die();
@@ -337,10 +339,10 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
         'heading_title' => xl('Payments'),
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => true,
-        'expandable_files' => ["new_payment_xpd", "search_payments_xpd", "era_payments_xpd"],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["new_payment_xpd", "search_payments_xpd", "era_payments_xpd"],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -383,7 +385,7 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                     <fieldset>
                         <div class="jumbotron py-4">
                         <?php
-                            require_once("payment_master.inc.php"); //Check/cash details are entered here.
+                            require_once("payment_master.inc.php"); // Check/cash details are entered here.
                         ?>
                         </div>
                         <br />
@@ -391,19 +393,19 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                         if ($payment_id * 1 > 0) {
                             ?>
                             <?php
-                            if ($PaymentType == 'patient' && $default_search_patient != "default_search_patient") {
+                            if ($PaymentType === 'patient' && $default_search_patient != "default_search_patient") {
                                 $default_search_patient = "default_search_patient";
                                 $_POST['default_search_patient'] = $default_search_patient;
                                 $hidden_patient_code = $TypeCode;
                                 $_REQUEST['hidden_patient_code'] = $hidden_patient_code;
                                 $_REQUEST['RadioPaid'] = 'Show_Paid';
                             }
-                                require_once("payment_pat_sel.inc.php"); //Patient ajax section and listing of charges.
+                                require_once("payment_pat_sel.inc.php"); // Patient ajax section and listing of charges.
                             ?>
                             <?php
                             if ($CountIndexBelow > 0) {
                                 ?>
-                                <?php //can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
+                                <?php // can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
                             <br />
                             <div class="form-group clearfix">
                                 <div class="col-sm-12 text-left position-override">
@@ -416,7 +418,7 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                                 </div>
                             </div>
                                 <?php
-                            }//if($CountIndexBelow>0)
+                            }// if($CountIndexBelow>0)
                             ?>
                             <?php
                         }

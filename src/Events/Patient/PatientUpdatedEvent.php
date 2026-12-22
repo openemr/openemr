@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientUpdatedEvent
- *
  * This event is fired when a patient is updated so modules can
  * listen for changes in patient data and perform additional
  * processing.
@@ -28,9 +26,6 @@ class PatientUpdatedEvent extends Event
      */
     const EVENT_HANDLE = 'patient.updated';
 
-    /**
-     * PatientUpdatedEvent constructor.
-     */
     public function __construct(private $dataBeforeUpdate, private $newPatientData)
     {
     }

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * InsuranceCompanyService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -55,9 +53,6 @@ class InsuranceCompanyService extends BaseService
     private $claim_types;
 
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         $this->addressService = new AddressService();

@@ -498,10 +498,10 @@ if ($csv) {
                                             <span id="com_pref" style="display: none">
                                                 <select class="form-control" name="communication" id="communication" title="<?php echo xlt('Select Communication Preferences'); ?>">
                                                     <option><?php echo xlt('All'); ?></option>
-                                                    <option value="allow_sms" <?php echo ($communication == "allow_sms") ? "selected" : ""; ?>><?php echo xlt('Allow SMS'); ?></option>
-                                                    <option value="allow_voice" <?php echo ($communication == "allow_voice") ? "selected" : ""; ?>><?php echo xlt('Allow Voice Message'); ?></option>
-                                                    <option value="allow_mail" <?php echo ($communication == "allow_mail") ? "selected" : ""; ?>><?php echo xlt('Allow Mail Message'); ?></option>
-                                                    <option value="allow_email" <?php echo ($communication == "allow_email") ? "selected" : ""; ?>><?php echo xlt('Allow Email'); ?></option>
+                                                    <option value="allow_sms" <?php echo ($communication === "allow_sms") ? "selected" : ""; ?>><?php echo xlt('Allow SMS'); ?></option>
+                                                    <option value="allow_voice" <?php echo ($communication === "allow_voice") ? "selected" : ""; ?>><?php echo xlt('Allow Voice Message'); ?></option>
+                                                    <option value="allow_mail" <?php echo ($communication === "allow_mail") ? "selected" : ""; ?>><?php echo xlt('Allow Mail Message'); ?></option>
+                                                    <option value="allow_email" <?php echo ($communication === "allow_email") ? "selected" : ""; ?>><?php echo xlt('Allow Email'); ?></option>
                                                 </select>
                                             </span>
                                             <span id="ins_co" style="display: none">
@@ -786,21 +786,21 @@ if (!empty($_POST['form_refresh'])) {
         $sqlBindArray[] = $prescription_drug;
     }
     if ($srch_option == "comms" && strlen($communication) > 0) {
-        if ($communication == "allow_sms") {
+        if ($communication === "allow_sms") {
             $whr_stmt .= " AND pd.hipaa_allowsms = 'YES' ";
-        } elseif ($communication == "allow_voice") {
+        } elseif ($communication === "allow_voice") {
             $whr_stmt .= " AND pd.hipaa_voice = 'YES' ";
-        } elseif ($communication == "allow_mail") {
+        } elseif ($communication === "allow_mail") {
             $whr_stmt .= " AND pd.hipaa_mail  = 'YES' ";
-        } elseif ($communication == "allow_email") {
+        } elseif ($communication === "allow_email") {
             $whr_stmt .= " AND pd.hipaa_allowemail  = 'YES' ";
         }
     }
-    if ($srch_option == "insurers" && strlen($insurance_company) > 0 && $insurance_company != "All") {
+    if ($srch_option == "insurers" && strlen($insurance_company) > 0 && $insurance_company !== "All") {
         $whr_stmt .= " AND id.provider = ?";
         $sqlBindArray[] = $insurance_company;
     }
-    if ($srch_option == "encounts" && strlen($encounter_type) > 0 && $encounter_type != "All") {
+    if ($srch_option == "encounts" && strlen($encounter_type) > 0 && $encounter_type !== "All") {
         $whr_stmt .= " AND enc.encounter_type_code = ?";
         $sqlBindArray[] = $encounter_type;
     }
@@ -948,7 +948,7 @@ if (!empty($_POST['form_refresh'])) {
                     $width = $search_options[$srch_option]["cols"][$report_col]["width"];
                     if (str_contains($width, '%')) {
                         echo 'width="' . attr($width) . '" ';
-                    } elseif ($width == 'nowrap') {
+                    } elseif ($width === 'nowrap') {
                         echo 'width="1%" style="white-space: nowrap;" ';
                     } else {
                         echo 'colspan="' . attr($width) . '" ';
@@ -1035,7 +1035,7 @@ if (!empty($_POST['form_refresh'])) {
 
                 if (!$csv) { // Display column as HTML
                     $width = $search_options[$srch_option]["cols"][$report_col]["width"] ?? '';
-                    if ($width != 'nowrap') {
+                    if ($width !== 'nowrap') {
                         echo '<td>';
                     } else {
                         echo '<td style="white-space: nowrap;">';

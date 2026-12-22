@@ -475,13 +475,12 @@ final class AuthorizationGrantFlowTest extends TestCase
 
     private function getAuthorizationController(Session $session, OEHttpKernel $kernel): AuthorizationController
     {
-        $authController = new AuthorizationController(
+        return new AuthorizationController(
             session: $session,
             kernel: $kernel,
             providerForm: true,
             logger: $this->createMock(LoggerInterface::class)
         );
-        return $authController;
     }
 
     private function requestTestScopeConfirmationPageEndpoint(Session $session, string $scopeConfirmationPage, OEHttpKernel $kernel): void
@@ -566,14 +565,14 @@ final class AuthorizationGrantFlowTest extends TestCase
         $this->assertNotEquals($originalSessionId, $session->getId(), "Session ID should be a new session");
     }
 
-    private function requestTestPatientSelectionFlow(string $patientSelectPage, Session $session, OEHttpKernel $kernel)
+    private function requestTestPatientSelectionFlow(string $patientSelectPage, Session $session, OEHttpKernel $kernel): string
     {
         // we will grab the patient selection page and then simulate the user selecting a patient
         $request = HttpRestRequest::create($patientSelectPage);
         $authController = $this->getAuthorizationController($session, $kernel);
         $patientSelectionResponse = $authController->dispatchSMARTAuthorizationEndpoint($patientSelectPage, $request);
         $this->assertEquals(Response::HTTP_OK, $patientSelectionResponse->getStatusCode(), 'Patient selection page should return 200 status code');
-        //$this->assertStringContainsString(SMARTAuthorizationController::PATIENT_SELECT_PATH, $patientSelectionResponse->getContent(), 'Patient selection page should contain patient select path');
+        // $this->assertStringContainsString(SMARTAuthorizationController::PATIENT_SELECT_PATH, $patientSelectionResponse->getContent(), 'Patient selection page should contain patient select path');
 
         // now we will make a post request to select a patient
         $patientSelectionSubmissionPage = $authController->authBaseFullUrl . SMARTAuthorizationController::PATIENT_SELECT_CONFIRM_ENDPOINT;
@@ -597,8 +596,8 @@ final class AuthorizationGrantFlowTest extends TestCase
             return (string)$url[0];
         } elseif (is_string($url)) {
             return $url;
-        } else {
-            return "https://localhost:9300";
         }
+
+        return "https://localhost:9300";
     }
 }

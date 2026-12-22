@@ -82,13 +82,11 @@ class PatientService extends BaseService
 
     /**
      * Key of translated suffix values that can be in a patient's name.
+     *
      * @var array|null
      */
     private $patientSuffixKeys;
 
-    /**
-     * Default constructor.
-     */
     public function __construct($base_table = null, ?PatientActiveStatus $activeStatus = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
@@ -201,9 +199,9 @@ class PatientService extends BaseService
         // otherwise return false
         if ($results) {
             return $data;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
@@ -505,9 +503,9 @@ class PatientService extends BaseService
             $processingResult = $this->hydrateSearchResultsFromQueryResource($statementResults, $pagination);
             $processingResult->getPagination()->setTotalCount($uuidCount);
             return $processingResult;
-        } else {
-            return new ProcessingResult();
         }
+
+        return new ProcessingResult();
     }
 
     private function hydrateSearchResultsFromQueryResource($queryResource, ?QueryPagination $pagination = null): ProcessingResult
@@ -574,7 +572,7 @@ class PatientService extends BaseService
      */
     private function hydratePatientAdditionalAddressInformation(array &$record): array
     {
-        $address = [
+        return [
             'id' => $record['contact_address_address_id'] ?? null
             ,'contact_id' => $record['contact_address_contact_id'] ?? null
             ,'contact_address_id' => $record['contact_address_id'] ?? null
@@ -591,7 +589,6 @@ class PatientService extends BaseService
             ,'postal_code' => $record['contact_address_postal_code'] ?? ''
             ,'country_code' => $record['contact_address_country'] ?? ''
         ];
-        return $address;
     }
 
     private function hydratedPatientInitialAddressInformation(&$patient): array
@@ -619,6 +616,7 @@ class PatientService extends BaseService
 
     /**
      * Returns a single patient record by patient id.
+     *
      * @param $puuidString - The patient uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
@@ -785,12 +783,12 @@ class PatientService extends BaseService
             $ageYMD = $this->getPatientAgeYMD($dobYMD, $asOfYMD);
             if (OEGlobalsBag::getInstance()->has('age_display_limit') && $ageYMD['age'] <= OEGlobalsBag::getInstance()->getInt('age_display_limit')) {
                 return $ageYMD['ageinYMD'];
-            } else {
-                return $this->getPatientAge($dobYMD, $asOfYMD);
             }
-        } else {
+
             return $this->getPatientAge($dobYMD, $asOfYMD);
         }
+
+        return $this->getPatientAge($dobYMD, $asOfYMD);
     }
 
     // Returns Age
@@ -873,8 +871,8 @@ class PatientService extends BaseService
         $dobday = substr($dob, 6, 2);
         $dob = $dobyear . $dobmonth . $dobday;
 
-        //to compensate for 30, 31, 28, 29 days/month
-        $mo = $monthnow; //to avoid confusion with later calculation
+        // to compensate for 30, 31, 28, 29 days/month
+        $mo = $monthnow; // to avoid confusion with later calculation
 
         if ($mo == 05 or $mo == 07 or $mo == 10 or $mo == 12) {  // determined by monthnow-1
             $nd = 30; // nd = number of days in a month, if monthnow is 5, 7, 9, 12 then
@@ -890,12 +888,12 @@ class PatientService extends BaseService
             $nd = 31;
         }
 
-        $bdthisyear = $yearnow . $dobmonth . $dobday; //Date current year's birthday falls on
+        $bdthisyear = $yearnow . $dobmonth . $dobday; // Date current year's birthday falls on
         if ($datenow < $bdthisyear) { // if patient hasn't had birthday yet this year
             $age_year = $yearnow - $dobyear - 1;
             if ($daynow < $dobday) {
                 $months_since_birthday = 12 - $dobmonth + $monthnow - 1;
-                $days_since_dobday = $nd - $dobday + $daynow; //did not take into account for month with 31 days
+                $days_since_dobday = $nd - $dobday + $daynow; // did not take into account for month with 31 days
             } else {
                 $months_since_birthday = 12 - $dobmonth + $monthnow;
                 $days_since_dobday = $daynow - $dobday;
@@ -918,7 +916,7 @@ class PatientService extends BaseService
         $age_float = $age_year + $month_as_year_decimal;
 
         $age_in_months = $age_year * 12 + $months_since_birthday_float;
-        $age_in_months = round($age_in_months, 2);  //round the months to xx.xx 2 floating points
+        $age_in_months = round($age_in_months, 2);  // round the months to xx.xx 2 floating points
         $age = round($age_float, 2);
 
         // round the years to 2 floating points
@@ -993,8 +991,6 @@ class PatientService extends BaseService
      * If the patient already exists in the list, the old row gets dropped and
      * the patient is added to the front of the array to provide a first in,
      * first out list.
-     *
-     * @param Array $patient
      */
     public function touchRecentPatientList(array $patient): void
     {

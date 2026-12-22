@@ -75,9 +75,6 @@ final class ReferralNoticeServiceTest extends TestCase
         return ['tracking off' => ['0', '1'], 'notices off' => ['1', '0'], 'both off' => ['0', '0']];
     }
 
-    /**
-     * Nobody is told unless both globals are on.
-     */
     #[DataProvider('offProvider')]
     public function testNobodyIsToldUnlessBothGlobalsAreOn(string $tracking, string $notify): void
     {
@@ -163,9 +160,6 @@ final class ReferralNoticeServiceTest extends TestCase
         self::assertSame('The Direct notice could not be sent. See the log.', $this->recorded[0][5]);
     }
 
-    /**
-     * With nothing to send Direct the recipient is shown as not told.
-     */
     public function testWithNothingToSendDirectTheRecipientIsShownAsNotTold(): void
     {
         $this->recipient = ['patient_id' => 42, 'direct' => 'consult@direct.example', 'email' => 'intake@clinic.example'];
@@ -211,9 +205,6 @@ final class ReferralNoticeServiceTest extends TestCase
         ];
     }
 
-    /**
-     * An email that could not be queued says why.
-     */
     #[DataProvider('emailFailureProvider')]
     public function testAnEmailThatCouldNotBeQueuedSaysWhy(string $address, string $sender, bool $queues, string $why): void
     {
@@ -224,9 +215,6 @@ final class ReferralNoticeServiceTest extends TestCase
         self::assertSame($why, $this->recorded[0][5]);
     }
 
-    /**
-     * No address is recorded for staff.
-     */
     public function testNoAddressIsRecordedForStaff(): void
     {
         self::assertSame(ReferralNoticeOutcome::NoAddress, $this->service()->notify(7, self::TASK, null));

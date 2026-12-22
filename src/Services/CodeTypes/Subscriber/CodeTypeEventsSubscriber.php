@@ -130,10 +130,10 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
 
     public function onCodeTypeInstalledEvent(CodeTypeInstalledEvent $event)
     {
-        if ($event->getCodeType() == "SNOMED") {
+        if ($event->getCodeType() === "SNOMED") {
             // check if we have SNOMED codes installed and update our list options
             $this->updateSNOMEDCTMappings();
-        } elseif ($event->getCodeType() == "CPT4" && $this->shouldUpdateCPT4Mappings()) {
+        } elseif ($event->getCodeType() === "CPT4" && $this->shouldUpdateCPT4Mappings()) {
             // check if we have CPT4 codes installed and update our list options
             $this->updateCPT4Mappings();
         }
@@ -186,17 +186,11 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         if ($this->shouldUpdateListWithSnomedCodes(self::SNOMED_ENCOUNTER_TYPE_MAPPINGS, self::LIST_ID_ENCOUNTER_TYPES)) {
             return true;
         }
-
-        if (
-            $this->shouldUpdateListWithSnomedCodes(
-                self::SNOMED_IMMUNIZATION_REFUSAL_REASON_MAPPINGS,
-                self::LIST_ID_IMMUNIZATION_REFUSAL
-            )
-        ) {
-            return true;
-        }
         // no upgrade needed
-        return false;
+        return $this->shouldUpdateListWithSnomedCodes(
+            self::SNOMED_IMMUNIZATION_REFUSAL_REASON_MAPPINGS,
+            self::LIST_ID_IMMUNIZATION_REFUSAL
+        );
     }
 
     /**

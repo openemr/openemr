@@ -159,6 +159,7 @@ final class FhirObservationHistorySdohServiceTest extends TestCase
     /**
      * AI GENERATED CODE - START
      * Insert a test SDOH record with specified column values
+     *
      * @param array $columnValues - Column values to insert
      * @return int Record ID of inserted record
      * AI GENERATED CODE - END

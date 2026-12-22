@@ -23,7 +23,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
 {
-   /**
+    /**
      * @return array<string, mixed> The event names to listen to
      */
     public static function getSubscribedEvents(): array
@@ -39,7 +39,6 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
     /**
      * Receives all of the save events from the OpenEMR services (that support the event) and populates any mapping uuids
      * that are needed.
-     * @param ServiceSaveEvent $event
      */
     public function onServicePostSaveEvent(ServiceSaveEvent $event, $eventName)
     {
@@ -97,7 +96,7 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
                 }
             }
 
-            #Update the tracker file.
+            # Update the tracker file.
             sqlStatement("UPDATE patient_tracker SET " .
                 "random_drug_test = ? " .
                 "WHERE id =? ", [$drugtest,$tracker_id]);

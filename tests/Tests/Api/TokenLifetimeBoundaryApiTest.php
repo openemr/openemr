@@ -104,18 +104,17 @@ final class TokenLifetimeBoundaryApiTest extends TestCase
                 );
             }
         } finally {
-            if (!$this->passwordGrantMutated) {
-                return;
-            }
-            try {
-                $this->restorePasswordGrantGlobal();
-            } finally {
-                $globals = OEGlobalsBag::getInstance();
-                if ($this->originalPasswordGrantSettingWasSet) {
-                    $globals->set('oauth_password_grant', $this->originalPasswordGrantSetting);
-                } else {
-                    $globals->remove('oauth_password_grant');
-                    unset($GLOBALS['oauth_password_grant']);
+            if ($this->passwordGrantMutated) {
+                try {
+                    $this->restorePasswordGrantGlobal();
+                } finally {
+                    $globals = OEGlobalsBag::getInstance();
+                    if ($this->originalPasswordGrantSettingWasSet) {
+                        $globals->set('oauth_password_grant', $this->originalPasswordGrantSetting);
+                    } else {
+                        $globals->remove('oauth_password_grant');
+                        unset($GLOBALS['oauth_password_grant']);
+                    }
                 }
             }
         }

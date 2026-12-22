@@ -2,6 +2,7 @@
 
 /**
  * FhirDiagnosticReportClinicalNotesService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -199,6 +200,7 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -215,8 +217,7 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
             $openEMRSearchParameters['category_code'] = new TokenSearchField('category_code', [new TokenSearchValue(false)]);
             $openEMRSearchParameters['category_code']->setModifier(SearchModifier::MISSING);
         }
-        $result = $this->service->search($openEMRSearchParameters);
-        return $result;
+        return $this->service->search($openEMRSearchParameters);
     }
 
     private function addLOINCPrefixToCodes(TokenSearchField $field): void
@@ -255,9 +256,9 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $performer);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
 

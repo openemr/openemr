@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListMatcher
- *
  * Puts Visit List patients on their blocks. A patient belongs to a Visit List when the
  * provider, the date and the time window all match a Visit List block. Matching on those,
  * rather than on the block's pc_eid, survives editing one date of a repeating block, which

@@ -323,7 +323,7 @@ function doSubs($s)
                 [$formname, $fieldid]
             );
             if (!empty($frow)) {
-                $tmprow = $formname == 'DEM' ? $ptrow : $hisrow;
+                $tmprow = $formname === 'DEM' ? $ptrow : $hisrow;
                 if (isset($tmprow[$fieldid])) {
                     $currvalue = $tmprow[$fieldid];
                     $title = $frow['title'];
@@ -389,7 +389,7 @@ $mimetype = $doc_to_mimetype[$ext] ?? $default_mimetype;
 
 // PHP does not seem to recognize 'dotx'
 // so we don't let it override that type.
-if ($ext != 'dotx') {
+if ($ext !== 'dotx') {
     if (function_exists('finfo_open')) {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mimetype = finfo_file($finfo, $templatepath);

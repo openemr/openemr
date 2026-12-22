@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Common\System;
 
 use OpenEMR\Core\OEGlobalsBag;
@@ -21,7 +27,7 @@ class System
     public function command_exists($command): bool
     {
         $exec_command = escapeshellcmd($command); // @see  https://www.php.net/manual/en/function.escapeshellcmd.php
-        $whereIsCommand = (PHP_OS == 'WINNT') ? 'where' : 'which';
+        $whereIsCommand = (PHP_OS === 'WINNT') ? 'where' : 'which';
 
         $process = proc_open(
             "$whereIsCommand $exec_command",
@@ -80,6 +86,7 @@ class System
 
     /**
      * Cleans up the system command by escaping any arguments or injections that could be inserted here
+     *
      * @param string $command a command or command string that needs to be sanitized.
      * @return string The cleaned up string.
      */

@@ -30,6 +30,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -276,7 +277,7 @@ final class JwksBoundaryNegativesTest extends TestCase
         // auth" invariant.
         $http = $this->buildClient();
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
-        $jwks = json_decode((string) file_get_contents($keyLocation . 'jwk-public-valid.json'), true, 512, JSON_THROW_ON_ERROR);
+        $jwks = Json::decode((string) file_get_contents($keyLocation . 'jwk-public-valid.json'));
         $reg = $http->post($this->baseUrl . '/oauth2/default/registration', [
             'headers' => ['Content-Type' => 'application/json'],
             'json' => [
@@ -348,7 +349,7 @@ final class JwksBoundaryNegativesTest extends TestCase
                 'token_endpoint_auth_method' => 'private_key_jwt',
                 'contacts' => ['e2e@test.example'],
                 'scope' => 'openid',
-                'jwks' => json_decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'), true, 512, JSON_THROW_ON_ERROR),
+                'jwks' => Json::decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json')),
             ],
         ]);
         $this->assertSame(201, $reg->getStatusCode());
@@ -412,7 +413,7 @@ final class JwksBoundaryNegativesTest extends TestCase
                 'token_endpoint_auth_method' => 'private_key_jwt',
                 'contacts' => ['e2e@test.example'],
                 'scope' => 'openid',
-                'jwks' => json_decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'), true, 512, JSON_THROW_ON_ERROR),
+                'jwks' => Json::decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json')),
             ],
         ]);
         $this->assertSame(201, $reg->getStatusCode());

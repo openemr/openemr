@@ -184,7 +184,7 @@ function dicom_history_action($action, $doc_id, $json_data = ''): bool|string
 
     if ($action == 'fetch') {
         $qrtn = sqlQuery("Select document_data FROM documents WHERE id = ?", [$doc_id]);
-        return base64_decode((string) $qrtn['document_data']);
+        return \OpenEMR\Common\Utils\LenientBase64::decode((string) $qrtn['document_data']);
     }
 
     return xlj("Unknown");

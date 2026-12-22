@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Isolated\Services\PatientReview;
 
 use DateTimeImmutable;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\PatientReview\Exception\InvalidReviewTransitionException;
 use OpenEMR\Services\PatientReview\Exception\ReviewHandlerMissingException;
 use OpenEMR\Services\PatientReview\Exception\ReviewLimitReachedException;
@@ -538,7 +539,7 @@ final class ReviewQueueServiceIsolatedTest extends TestCase
 
         $this->assertSame('enc(4111111111111111)', $this->store->getSecret($payment->id, ReviewQueueService::SECRET_PAYMENT_CARD));
         $this->assertSame('4111111111111111', $service->readSecret($payment->id, ReviewQueueService::SECRET_PAYMENT_CARD));
-        $this->assertStringNotContainsString('4111', json_encode($service->get($payment->id)->payload, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('4111', Json::encode($service->get($payment->id)->payload));
 
         $service->complete($payment->id, $this->staff(), 'payment posted');
 

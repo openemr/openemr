@@ -61,9 +61,9 @@ class Register extends Command
         if (OEGlobalsBag::getInstance()->get('modules_application')->getServiceManager()->build(InstModuleTable::class)->register($moduleName, $rel_path, 0, OEGlobalsBag::getInstance()->get('zendModDir'))) {
             $output->writeln('Success');
             return 0;
-        } else {
-            $output->writeln('Failure');
-            return 1;
         }
+
+        $output->writeln('Failure');
+        return 1;
     }
 }

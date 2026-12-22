@@ -517,10 +517,10 @@ class SQLUpgradeService implements ISQLUpgradeService
                     $this->echo("<p class='text-success'>$skip_msg $line</p>\n");
                 }
             } elseif (str_starts_with($line, '#IfNotWenoRx')) {
-                if ($this->tableHasRow('erx_weno_drugs', "drug_id", '1008') == true) {
+                if ($this->tableHasRow('erx_weno_drugs', "drug_id", '1008')) {
                     $skipping = true;
                 } else {
-                    //import drug data
+                    // import drug data
                     $this->ImportDrugInformation();
                     $skipping = false;
                     $this->echo("<p class='text-success'>Imported eRx Weno Drug Data</p>\n");
@@ -576,7 +576,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                 }
             } elseif (str_starts_with($line, '#IfInnoDBMigrationNeeded')) {
                 // find MyISAM tables and attempt to convert them
-                //tables that need to skip InnoDB migration (stay at MyISAM for now)
+                // tables that need to skip InnoDB migration (stay at MyISAM for now)
                 $tables_skip_migration = ['form_eye_mag'];
 
                 $tables_list = $this->getTablesList(['engine' => 'MyISAM']);
@@ -1047,7 +1047,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     private function tableHasEngine(string $tblname, string $engine): bool
     {
         $row = sqlQuery('SELECT 1 FROM information_schema.tables WHERE table_name=? AND engine=? AND table_type="BASE TABLE"', [$tblname, $engine]);
-        return !empty($row);
+        return is_array($row);
     }
 
     /**
@@ -1059,11 +1059,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     private function listExists(string $option_id): bool
     {
         $row = sqlQuery("SELECT * FROM list_options WHERE list_id = 'lists' AND option_id = ?", [$option_id]);
-        if (empty($row)) {
-            return false;
-        }
-
-        return true;
+        return !empty($row);
     }
 
 
@@ -1113,8 +1109,8 @@ class SQLUpgradeService implements ISQLUpgradeService
 
 
     /**
-     *  Function to create list Occupation.
-     *  Note this function is only run once in the sql upgrade script  if the list Occupation does not exist
+     * Function to create list Occupation.
+     * Note this function is only run once in the sql upgrade script  if the list Occupation does not exist
      */
     private function CreateOccupationList(): void
     {
@@ -1136,8 +1132,8 @@ class SQLUpgradeService implements ISQLUpgradeService
 
 
     /**
-     *  Function to create list reaction.
-     *  Note this function is only run once in the sql upgrade script  if the list reaction does not exist
+     * Function to create list reaction.
+     * Note this function is only run once in the sql upgrade script  if the list reaction does not exist
      */
     private function CreateReactionList(): void
     {
@@ -1243,7 +1239,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      */
     private function MigrateTableEngine($table, string $engine): bool
     {
-        if ($engine != "InnoDB") {
+        if ($engine !== "InnoDB") {
             return false;
         }
 
@@ -1287,17 +1283,17 @@ class SQLUpgradeService implements ISQLUpgradeService
                 if (empty($props['mapping'])) {
                     $props['mapping'] = 'Transactions';
                 }
-            } elseif ($form_id == 'DEM') {
+            } elseif ($form_id === 'DEM') {
                 $props['title'] = 'Demographics';
-            } elseif ($form_id == 'HIS') {
+            } elseif ($form_id === 'HIS') {
                 $props['title'] = 'History';
-            } elseif ($form_id == 'FACUSR') {
+            } elseif ($form_id === 'FACUSR') {
                 $props['title'] = 'Facility Specific User Information';
-            } elseif ($form_id == 'CON') {
+            } elseif ($form_id === 'CON') {
                 $props['title'] = 'Contraception Issues';
-            } elseif ($form_id == 'GCA') {
+            } elseif ($form_id === 'GCA') {
                 $props['title'] = 'Abortion Issues';
-            } elseif ($form_id == 'SRH') {
+            } elseif ($form_id === 'SRH') {
                 $props['title'] = 'IPPF SRH Data';
             }
 

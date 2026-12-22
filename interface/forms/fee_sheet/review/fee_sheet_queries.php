@@ -252,8 +252,8 @@ function issue_diagnoses($pid, $encounter): array
             $code_type = $diagnosis[0];
             $new_info = new CodeInfo($code, $code_type, $title, $res['selected'] != 0);
 
-            //ensure that a diagnostic element is allowed to be created from a problem element
-            if ($new_info->allowed_to_create_diagnosis_from_problem != "TRUE") {
+            // ensure that a diagnostic element is allowed to be created from a problem element
+            if ($new_info->allowed_to_create_diagnosis_from_problem !== "TRUE") {
                 continue;
             }
 
@@ -291,8 +291,6 @@ function select_encounters($pid, $encounter): array
 
 /**
  * Update the justify field for the given billing entry
- *
- *
  *
  * @param int   $pid                the ID of the patient
  * @param int   $enc                the encounter ID

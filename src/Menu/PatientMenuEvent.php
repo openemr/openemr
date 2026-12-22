@@ -23,7 +23,6 @@ class PatientMenuEvent extends Event
      /**
      * The UPDATE event occurs once the patient tabbed menu is created, so
       * that modifications can be made to the tabs at the top of the patient menu
-     *
      */
     const MENU_UPDATE = 'patient.menu.update';
 

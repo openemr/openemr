@@ -101,8 +101,7 @@ class SyndromicsurveillanceController extends AbstractActionController
 
         $code_list  = $this->getSyndromicsurveillanceTable()->non_reported_codes();
         $provider   = $this->getSyndromicsurveillanceTable()->getProviderList();
-
-        $view               =  new ViewModel([
+        return new ViewModel([
             'code_list'     => $code_list,
             'provider'      => $provider,
             'result'        => $search_result,
@@ -111,14 +110,13 @@ class SyndromicsurveillanceController extends AbstractActionController
             'listenerObject' => $this->listenerObject,
             'commonplugin'  => $this->CommonPlugin(),
         ]);
-        return $view;
     }
 
     /**
-    * Table Gateway
-    *
-    * @return \Syndromicsurveillance\Model\SyndromicsurveillanceTable
-    */
+     * Table Gateway
+     *
+     * @return \Syndromicsurveillance\Model\SyndromicsurveillanceTable
+     */
     public function getSyndromicsurveillanceTable()
     {
         return $this->syndromicsurveillanceTable;

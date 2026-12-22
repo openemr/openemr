@@ -1,8 +1,6 @@
 <?php
 
 /*
- * FhirQuestionnaireResponseFormServiceIntegrationTest
- *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -63,7 +61,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
         $this->session->set('authUserID', QueryUtils::fetchSingleValue('select id FROM users ORDER BY id LIMIT 1', 'id'));
 
         $this->service = new FhirQuestionnaireResponseFormService();
-        $this->service->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->service->setLogger($this->createMock(LoggerInterface::class));
 
         // Create test patient - AI Generated test data creation
         $this->createTestPatient();
@@ -85,6 +83,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     /**
      * Test that getOne() returns a US Core 8.0 compliant QuestionnaireResponse
+     *
      * @throws Exception
      */
     public function testGetOneReturnsUSCoreCompliantQuestionnaireResponse(): void
@@ -111,6 +110,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     /**
      * Test that getAll() returns US Core 8.0 compliant QuestionnaireResponses
+     *
      * @throws Exception
      */
     public function testGetAllReturnsUSCoreCompliantQuestionnaireResponses(): void
@@ -135,6 +135,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     /**
      * Test search functionality with patient filtering
+     *
      * @throws Exception
      */
     public function testSearchByPatientReturnsUSCoreCompliantResults(): void
@@ -161,6 +162,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     /**
      * Test search functionality with questionnaire filtering
+     *
      * @throws Exception
      */
     public function testSearchByQuestionnaireReturnsUSCoreCompliantResults(): void
@@ -187,6 +189,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     /**
      * Test that parseOpenEMRRecord handles real database data correctly
+     *
      * @throws Exception
      */
     public function testParseOpenEMRRecordWithRealDatabaseData(): void
@@ -213,6 +216,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     /**
      * Test handling of different QuestionnaireResponse statuses
+     *
      * @throws Exception
      */
     public function testVariousStatusValuesCompliance(): void
@@ -238,6 +242,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     /**
      * Test handling of QuestionnaireResponse items and nested items
+     *
      * @throws Exception
      */
     public function testQuestionnaireResponseItemsCompliance(): void
@@ -338,6 +343,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
     }
     /**
      * Create a test questionnaire for use in tests
+     *
      * @throws Exception
      */
     private function createTestQuestionnaire(): void
@@ -357,6 +363,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     /**
      * Create a test QuestionnaireResponse in the database
+     *
      * @param string $status Status for the response
      * @throws Exception
      * @return string UUID of created response
@@ -407,6 +414,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     /**
      * Create a test QuestionnaireResponse with complex items
+     *
      * @throws Exception
      * @return string UUID of created response
      */

@@ -23,8 +23,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Medication Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786gmail.com>
@@ -104,7 +102,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
             $medicationResource->setCode(UtilsService::createCodeableConcept($drugCodes));
         }
 
-        //alternative for switch case
+        // alternative for switch case
         [$formDisplay, $formCode] = [
             '1' => ['suspension', 'C60928'],
             '2' => ['tablet', 'C42998'],
@@ -144,9 +142,9 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
 
         if ($encode) {
             return json_encode($medicationResource);
-        } else {
-            return $medicationResource;
         }
+
+        return $medicationResource;
     }
 
     /**
@@ -357,6 +355,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

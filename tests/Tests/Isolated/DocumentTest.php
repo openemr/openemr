@@ -111,10 +111,6 @@ final class DocumentTest extends TestCase
         ];
     }
 
-    /**
-     * @param int|string $patientId
-     * @param int|string $expectedPatientId
-     */
     #[DataProvider('calculateStoragePathProvider')]
     public function testCalculateStoragePath(
         string $higherLevelPath,

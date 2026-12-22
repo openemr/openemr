@@ -19,6 +19,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+
 // Login-less: access is gated entirely by the encrypted token. Locate globals.php
 // by walking up to the interface/ bootstrap so this works regardless of how deep
 // the file sits in the module (module root, library/, etc.).
@@ -33,8 +36,8 @@ require_once($oeBootstrap . '/globals.php');
 ini_set('display_errors', '0');
 ini_set('zlib.output_compression', '0');
 
-$token = filter_input(INPUT_GET, 't') ?? '';
-if (!is_string($token) || $token === '') {
+$token = InputString::of(CurrentRequest::get()->query, 't') ?? '';
+if ($token === '') {
     http_response_code(400);
     exit;
 }

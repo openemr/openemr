@@ -1,8 +1,6 @@
 <?php
 
 /**
- * BeforePatientCreatedEvent
- *
  * This event is fired before a patient is created so modules can
  * listen for creation of a patient and perform additional
  * processing, or modify insert data.
