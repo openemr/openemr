@@ -23,7 +23,9 @@ use OpenEMR\Services\{
     PhoneNumberService,
     Search\FhirSearchWhereClauseBuilder,
     Search\ISearchField,
-    Search\SearchFieldException
+    Search\SearchConfigClauseBuilder,
+    Search\SearchFieldException,
+    Search\SearchQueryConfig
 };
 use OpenEMR\Validators\InsuranceCompanyValidator;
 use OpenEMR\Validators\ProcessingResult;
@@ -116,7 +118,7 @@ class InsuranceCompanyService extends BaseService
         return ['uuid'];
     }
 
-    public function search(array $search, $isAndCondition = true): ProcessingResult
+    public function search(array $search, $isAndCondition = true, ?SearchQueryConfig $config = null): ProcessingResult
     {
         // the foreign_id here is a globally unique sequence so there is no conflict.
         // I don't like the assumption here as it should be more explicit what table we are pulling
@@ -204,9 +206,15 @@ class InsuranceCompanyService extends BaseService
         $typeBindings = [PhoneType::WORK->value, PhoneType::FAX->value];
 
         $processingResult = new ProcessingResult();
+        $pagination = $config?->getPagination();
+        if ($pagination !== null) {
+            $processingResult->setPagination($pagination);
+        }
         try {
             $whereFragment = FhirSearchWhereClauseBuilder::build($search, $isAndCondition);
-            $sql .= $whereFragment->getFragment();
+            // a page needs a fixed order; a company can have more than one row, one per phone number
+            $sql .= $whereFragment->getFragment() . ' ORDER BY i.id, work_number.work_id, fax_number.fax_id '
+                . SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
             $boundValues = array_merge($typeBindings, $whereFragment->getBoundValues());
             $records = QueryUtils::fetchRecords($sql, $boundValues);
 

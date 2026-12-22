@@ -31,7 +31,9 @@ use OpenEMR\Services\Search\{
     DateSearchField,
     FhirSearchWhereClauseBuilder,
     ISearchField,
+    SearchConfigClauseBuilder,
     SearchModifier,
+    SearchQueryConfig,
     TokenSearchField,
     TokenSearchValue,
 };
@@ -72,7 +74,7 @@ class InsuranceService extends BaseService
         return sqlQuery($sql, [$id, $type]);
     }
 
-    public function search(array $search, $isAndCondition = true): ProcessingResult
+    public function search(array $search, $isAndCondition = true, ?SearchQueryConfig $config = null): ProcessingResult
     {
         $sql = "SELECT `insurance_data`.*,
                        `puuid`,
@@ -101,13 +103,17 @@ class InsuranceService extends BaseService
             // sort by 1 first then 0
         . ", (`date_end` is null or `date_end` > NOW()) DESC"
         . ", (`date_end` IS NOT NULL AND `date_end` > NOW()) DESC"
-        . ", `date` DESC, `date_end` DESC, `policy_number` ASC";
+        . ", `date` DESC, `date_end` DESC, `policy_number` ASC, `insurance_data`.`id` ASC ";
 
-        $sql .= $whereClause->getFragment() . $orderClause;
+        $pagination = $config?->getPagination();
+        $sql .= $whereClause->getFragment() . $orderClause . SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
         $sqlBindArray = $whereClause->getBoundValues();
         $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
 
         $processingResult = new ProcessingResult();
+        if ($pagination !== null) {
+            $processingResult->setPagination($pagination);
+        }
         while ($row = sqlFetchArray($statementResults)) {
             $resultRecord = $this->createResultRecordFromDatabaseResult($row);
             $processingResult->addData($resultRecord);

@@ -122,6 +122,12 @@ final class SearchQueryConfigTest extends TestCase
         $this->assertSame(100, $config->getPagination()->getLimit());
     }
 
+    public function testCreateConfigFromQueryParamsReadsTheCountOfAPaginationLink(): void
+    {
+        $this->assertSame(5, $this->createConfig(['_count' => '5'])->getPagination()->getLimit());
+        $this->assertSame(25, $this->createConfig(['_limit' => '25', '_count' => '5'])->getPagination()->getLimit());
+    }
+
     public function testCreateConfigFromQueryParamsDefaultsToZeroPagination(): void
     {
         $config = $this->createConfig([]);

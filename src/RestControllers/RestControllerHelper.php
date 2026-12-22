@@ -373,6 +373,17 @@ class RestControllerHelper
     }
 
     /**
+     * Removes the query parameters that choose the page or the site, so that only search parameters are left.
+     *
+     * @param array<string, mixed> $queryParams
+     * @return array<string, mixed>
+     */
+    public static function getSearchParams(array $queryParams): array
+    {
+        return array_diff_key($queryParams, array_flip(['_count', '_limit', '_maxresults', '_offset', 'site']));
+    }
+
+    /**
      * Parses a service processing result for standard Apis to determine the appropriate HTTP status code and response format
      * for a request.
      *
@@ -419,8 +430,9 @@ class RestControllerHelper
                 // if site_addr_oauth is not set then we set it to be empty so we can handle relative urls
                 $bundleUrl = (OEGlobalsBag::getInstance()->get('site_addr_oath') ?? '') . ($request->server->get('REDIRECT_URL', ''));
                 $getParams = $request->query->all();
-                // cleanup _limit and _offset
+                // cleanup the paging parameters, the links add their own
                 unset($getParams['_limit']);
+                unset($getParams['_count']);
                 unset($getParams['_offset']);
                 // cleanup a mod_rewrite piece so the URL is nicer.
                 if (isset($getParams['_REWRITE_COMMAND'])) {

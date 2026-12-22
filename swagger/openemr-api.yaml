@@ -1083,6 +1083,23 @@ paths:
             enum:
               - '0'
               - '1'
+        -
+          name: _offset
+          in: query
+          description: 'The number of records to skip.'
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        -
+          name: _limit
+          in: query
+          description: 'The maximum number of records to return. 0 means unlimited.'
+          required: false
+          schema:
+            type: integer
+            maximum: 200
+            minimum: 0
       responses:
         200:
           $ref: '#/components/responses/standard'
@@ -2873,6 +2890,23 @@ paths:
           required: false
           schema:
             type: string
+        -
+          name: _offset
+          in: query
+          description: 'The number of records to skip.'
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        -
+          name: _limit
+          in: query
+          description: 'The maximum number of records to return. 0 means unlimited.'
+          required: false
+          schema:
+            type: integer
+            maximum: 200
+            minimum: 0
       responses:
         200:
           $ref: '#/components/responses/standard'
@@ -3102,6 +3136,23 @@ paths:
           required: false
           schema:
             type: string
+        -
+          name: _offset
+          in: query
+          description: 'The number of records to skip.'
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        -
+          name: _limit
+          in: query
+          description: 'The maximum number of records to return. 0 means unlimited.'
+          required: false
+          schema:
+            type: integer
+            maximum: 200
+            minimum: 0
       responses:
         200:
           $ref: '#/components/responses/standard'

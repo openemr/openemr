@@ -56,11 +56,15 @@ class SearchQueryConfig
         return $config;
     }
 
-    public static function createConfigFromQueryParams($queryParams): SearchQueryConfig
+    /**
+     * @param array<string, mixed> $queryParams
+     */
+    public static function createConfigFromQueryParams(array $queryParams): SearchQueryConfig
     {
         $config = new SearchQueryConfig();
         // some clients use _limit, but currently FHIR TU uses _maxresults for the same purpose, so we will handle both
-        $limit = $queryParams['_maxresults'] ?? $queryParams['_limit'] ?? 0;
+        // the links from QueryPagination::getLinks() carry the page size as _count
+        $limit = $queryParams['_maxresults'] ?? $queryParams['_limit'] ?? $queryParams['_count'] ?? 0;
         $config->pagination = new QueryPagination(intval($limit), intval($queryParams['_offset'] ?? 0));
 
         if (!empty($queryParams['_sort'])) {

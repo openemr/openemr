@@ -17,6 +17,8 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
+use OpenEMR\Services\Search\SearchConfigClauseBuilder;
+use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Validators\ProcessingResult;
 
 class EmployerService extends BaseService
@@ -54,7 +56,7 @@ class EmployerService extends BaseService
         ];
     }
 
-    public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
+    public function search($openEMRSearchParameters, $isAndCondition = true, ?SearchQueryConfig $config = null): ProcessingResult
     {
         try {
             $sql = "SELECT
@@ -94,9 +96,14 @@ class EmployerService extends BaseService
                 ) lo_ind ON lo_ind.industry_option_id = emp.industry
             ";
             $whereClause = FhirSearchWhereClauseBuilder::build($openEMRSearchParameters, $isAndCondition);
-            $sql .= $whereClause->getFragment();
+            $pagination = $config?->getPagination();
+            $sql .= $whereClause->getFragment() . ' ORDER BY emp.id '
+                . SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
             $results = QueryUtils::fetchRecords($sql, $whereClause->getBoundValues());
             $processingResult = new ProcessingResult();
+            if ($pagination !== null) {
+                $processingResult->setPagination($pagination);
+            }
             foreach ($results as $record) {
                 $processingResult->addData($this->createResultRecordFromDatabaseResult($record));
             }
