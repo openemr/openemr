@@ -40,6 +40,7 @@ use Nyholm\Psr7Server\ServerRequestCreator;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\ForcedPasswordChange;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
@@ -1483,6 +1484,12 @@ class AuthorizationController implements LoggerAwareInterface
         $this->logger->debug("AuthorizationController->verifyLogin() login attempt passed", ['username' => $username, 'email' => $email, 'type' => $type]);
         $userId = $auth->getUserId();
         $this->logger->debug("AuthorizationController->verifyLogin() getUserId", ['username' => $username, 'userId' => $userId, 'email' => $email, 'type' => $type]);
+        if ($type === 'api' && (is_int($userId) || is_string($userId)) && ForcedPasswordChange::isRequired($userId)) {
+            // The temporary password from an administrator's reset grants
+            // nothing until the user picks a new one in OpenEMR.
+            $this->logger->info('AuthorizationController->verifyLogin() refused: the user must change their password first', ['userId' => $userId]);
+            return false;
+        }
         if (isset($userId) && $this->userId = $userId) {
             // Hold the identity in the controller only. The OAuth session's
             // user_id is set later in userLogin(), after any required MFA

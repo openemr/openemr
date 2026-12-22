@@ -18,6 +18,7 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\UserRepositoryInterface;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\ForcedPasswordChange;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\UserEntity;
@@ -87,6 +88,17 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
                 if (!is_int($id) && !is_string($id)) {
                     $this->logger?->error("Unable to resolve user id after password grant login");
                     return false;
+                }
+                // The temporary password from an administrator's reset grants
+                // nothing until the user picks a new one in OpenEMR.
+                if (ForcedPasswordChange::isRequired($id)) {
+                    $this->logger?->info('Password grant refused: the user must change their password first');
+                    throw new OAuthServerException(
+                        'Password change required. Sign in to OpenEMR to choose a new password.',
+                        15,
+                        'password_change_required',
+                        403
+                    );
                 }
                 UuidRegistry::createMissingUuidForRow('users', 'id', $id);
                 $uuid = sqlQueryNoLog("SELECT `uuid` FROM `users` WHERE `id` = ?", [$id])['uuid'];

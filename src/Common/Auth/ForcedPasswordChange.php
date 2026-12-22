@@ -21,7 +21,8 @@ use OpenEMR\Common\Database\QueryUtils;
 
 final class ForcedPasswordChange
 {
-    public static function isRequired(int $userId): bool
+    /** @param int|string $userId the users_secure id, as an int or as AuthUtils::getUserId() returns it */
+    public static function isRequired(int|string $userId): bool
     {
         $row = QueryUtils::querySingleRow(
             'SELECT `force_new_password` FROM `users_secure` WHERE `id` = ?',
