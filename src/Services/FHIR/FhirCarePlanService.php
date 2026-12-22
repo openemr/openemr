@@ -48,7 +48,7 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    private CarePlanService $service;
+    private readonly CarePlanService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan';
 

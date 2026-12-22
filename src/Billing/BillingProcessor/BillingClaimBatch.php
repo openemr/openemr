@@ -48,7 +48,7 @@ class BillingClaimBatch
 
     public function __construct(
         protected string $ext = '.txt',
-        private array $context = []
+        private readonly array $context = []
     ) {
         $this->bat_type = ''; // will be edi or hcfa
         $this->bat_sendid = '';

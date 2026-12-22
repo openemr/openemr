@@ -240,7 +240,7 @@ class BillingClaimBatchStub extends BillingClaimBatch
 class SimpleBillingClaimMock
 {
     public function __construct(
-        private array $partnerAndPayor,
+        private readonly array $partnerAndPayor,
         public string $action
     ) {
     }

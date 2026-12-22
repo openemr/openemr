@@ -79,7 +79,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     /**
      * @var QuestionnaireResponseService
      */
-    private QuestionnaireResponseService $service;
+    private readonly QuestionnaireResponseService $service;
 
     public function __construct($fhirApiURL = null)
     {
