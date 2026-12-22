@@ -1876,9 +1876,14 @@ class X125010837P
                 $applied = true;
             }
         }
-        foreach (is_array($claim->payers) ? $claim->payers : [] as $index => $payer) {
+        $payers = is_array($claim->payers) ? $claim->payers : [];
+        $changedPayers = false;
+        foreach ($payers as $index => $payer) {
+            if (!is_array($payer) || !is_array($payer['data'] ?? null)) {
+                continue;
+            }
             $policy = $payer['data']['id'] ?? null;
-            if (!is_int($policy) && !(is_string($policy) && ctype_digit($policy))) {
+            if (!is_int($policy) && (!is_string($policy) || !ctype_digit($policy))) {
                 continue;
             }
             $changes = [];
@@ -1902,9 +1907,14 @@ class X125010837P
                 $changes[$column] = $change->replacement;
             }
             if ($changes !== []) {
-                $claim->payers[$index]['data'] = array_replace($payer['data'], $changes);
+                $payer['data'] = array_replace($payer['data'], $changes);
+                $payers[$index] = $payer;
+                $changedPayers = true;
                 $applied = true;
             }
+        }
+        if ($changedPayers) {
+            $claim->payers = $payers;
         }
         if ($applied) {
             $log .= "Applied claim presentation overrides.\n";

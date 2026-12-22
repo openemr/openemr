@@ -19,12 +19,12 @@ trait PreparesProfessionalClaims
     /** @var array<int,ProfessionalClaimPresentationEvent> */
     private array $presentation = [];
 
-    /** @param array<array-key,mixed> $claims */
-    private function preparePresentation(array $claims): void
+    /** The native generator context can contain entries other than billing claims. */
+    private function preparePresentation(mixed $claims): void
     {
         $this->presentation = [];
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
-        if (!$dispatcher->hasListeners(ProfessionalClaimPresentationEvent::EVENT_NAME)) {
+        if (!is_array($claims) || !$dispatcher->hasListeners(ProfessionalClaimPresentationEvent::EVENT_NAME)) {
             return;
         }
 
