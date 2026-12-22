@@ -75,11 +75,13 @@ final class CamosLibraryService
             return;
         }
         if ($keepExisting) {
-            $existing = QueryUtils::querySingleRow('SELECT content FROM ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' WHERE id = ?', [$itemId]);
-            if ($existing !== false) {
-                $existingContent = $existing['content'] ?? null;
-                $content .= "\n" . (is_string($existingContent) ? $existingContent : '');
-            }
+            // Prepend in one statement so two overlapping requests cannot both
+            // build on the same old content and lose one prepend.
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' SET content = CONCAT(?, ?, COALESCE(content, ?)) WHERE id = ?',
+                [$content, "\n", '', $itemId],
+            );
+            return;
         }
         QueryUtils::sqlStatementThrowException('UPDATE ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' SET content = ? WHERE id = ?', [$content, $itemId]);
     }

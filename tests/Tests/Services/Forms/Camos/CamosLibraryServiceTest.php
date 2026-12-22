@@ -120,6 +120,18 @@ final class CamosLibraryServiceTest extends TestCase
         $this->assertSame('replaced', $this->contentOf($itemId));
     }
 
+    public function testKeepExistingOnANullContentAddsANewline(): void
+    {
+        $itemId = QueryUtils::sqlInsert(
+            'INSERT INTO ' . QueryUtils::escapeTableName('form_CAMOS_item') . ' (user, item, content, subcategory_id) VALUES (?, ?, NULL, 0)',
+            [self::USER, 'Empty'],
+        );
+
+        $this->service->setItemContent($itemId, 'new', keepExisting: true);
+
+        $this->assertSame("new\n", $this->contentOf($itemId));
+    }
+
     public function testDeleteCategoryRemovesItsSubcategoriesAndItems(): void
     {
         $categoryId = $this->addCategory('Exam');
