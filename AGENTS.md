@@ -642,8 +642,15 @@ $request->request->all('items');          // arrays
 $request->files->get('upload');
 $request->server->getString('SERVER_NAME');
 $request->headers->get('Content-Type');   // headers, not the raw server bag
-$request->getMethod();                    // prefer named accessors where they exist
+$request->isMethod('POST');               // prefer named accessors where they exist
 ```
+
+Check the request method with `$request->isMethod('POST')` or `getMethod()`.
+Neither can be spoofed: `src/Common/Http/disable_method_override.php`, which
+Composer autoloads, makes Symfony ignore the `X-HTTP-Method-Override` header.
+New code has no need for `getRealMethod()`. Never enable overrides, whether
+with `Request::setAllowedHttpMethodOverride()` or
+`Request::enableHttpMethodParameterOverride()`.
 
 Symfony deliberately keeps query and body data separate and has no merged
 `$_REQUEST` bag. Converting a `$_REQUEST` read therefore requires deciding
