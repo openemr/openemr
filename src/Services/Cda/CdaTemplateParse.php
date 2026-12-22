@@ -174,9 +174,7 @@ class CdaTemplateParse
                 if (!empty($qrda_oids[$entry[$key]['templateId']['root']])) {
                     $this->currentOid = $entry[$key]['templateId']['root'];
                     $func_name = $qrda_oids[$entry[$key]['templateId']['root']] ?? null;
-                    if (!empty($func_name)) {
-                        $this->$func_name($entry);
-                    }
+                    $this->$func_name($entry);
                 } else {
                     $text = $entry[$key]['templateId']['root'] . ' ' . ($entry[$key]['text'] ?: $entry[$key]['code']['displayName']);
                     error_log('Root Missing QDM: ' . $text);
@@ -215,9 +213,7 @@ class CdaTemplateParse
                 if (!empty($qrda_oids[$entry[$key]['root']])) {
                     $this->currentOid = $entry[$key]['root'];
                     $func_name = $qrda_oids[$entry[$key]['root']] ?? null;
-                    if (!empty($func_name)) {
-                        $this->$func_name($entry);
-                    }
+                    $this->$func_name($entry);
                 } else {
                     $text = $entry[$key]['root'] . ' ' . ($entry[$key]['text'] ?: $entry[$key]['code']['displayName']);
                     error_log('Root Missing QDM: ' . $text);

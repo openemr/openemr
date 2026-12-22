@@ -79,8 +79,6 @@ function contraception_billing_scan($patient_id, $encounter_id, $provider_id = 0
         _contraception_billing_check($iter["code_type"], trim((string) $iter["code"]), $iter['provider_id']);
     }
     // If no provider at the line level, use the encounter's default provider.
-    if (empty($contraception_billing_prov)) {
-        $contraception_billing_prov = 0 + $provider_id;
-    }
+    $contraception_billing_prov = 0 + $provider_id;
     return !empty($contraception_billing_code);
 }

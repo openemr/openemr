@@ -4616,10 +4616,8 @@ class EncounterccdadispatchTable
             $boundParams[] = $encounter;
         }
         $searchClause = $this->getDateQueryClauseForColumn('date');
-        if (!empty($searchClause)) {
-            $query .= "AND " . $searchClause->getFragment();
-            $boundParams = array_merge($boundParams, $searchClause->getBoundValues());
-        }
+        $query .= "AND " . $searchClause->getFragment();
+        $boundParams = array_merge($boundParams, $searchClause->getBoundValues());
 
         $query .= " ORDER BY id DESC";
         $result = QueryUtils::fetchRecords($query, $boundParams);

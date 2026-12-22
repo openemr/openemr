@@ -33,7 +33,7 @@ CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 $errmsg = '';
 
-if (!$errmsg && !isset($_REQUEST['translations'])) {
+if (!isset($_REQUEST['translations'])) {
     $errmsg = xlt("No translations!");
 }
 

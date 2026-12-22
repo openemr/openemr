@@ -105,9 +105,7 @@ class PHPFHIRResponseParser
         $error = libxml_get_last_error();
         libxml_use_internal_errors(false);
 
-        if ($sxe instanceof \SimpleXMLElement) {
-            return $this->_parseXMLNode($sxe, $sxe->getName());
-        }
+        return $this->_parseXMLNode($sxe, $sxe->getName());
 
         throw new \RuntimeException(sprintf(
             'Unable to parse response: "%s"',

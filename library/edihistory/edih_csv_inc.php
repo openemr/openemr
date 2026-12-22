@@ -621,7 +621,7 @@ function csv_check_filepath($filename, $type = 'ALL')
     //
     if ($type && $type != 'ALL') {
         $p = csv_parameters($type);
-        if (is_array($p) && array_key_exists('type', $p)) {
+        if (array_key_exists('type', $p)) {
             $fp = $p['directory'] . DS . $fn;
         }
     } else {

@@ -167,15 +167,11 @@ function edih_disp_archive(): string
 function edih_disp_file_process(): string
 {
     // debug
-    if (isset($_GET)) {
-        $dbg_str = 'GET vars ';
-        foreach ($_GET as $k => $v) {
-            $dbg_str .= $k . ' ' . $v . '  ';
-        }
-
-        csv_edihist_log("edih_disp_file_process $dbg_str");
+    $dbg_str = 'GET vars ';
+    foreach ($_GET as $k => $v) {
+        $dbg_str .= $k . ' ' . $v . '  ';
     }
-
+    csv_edihist_log("edih_disp_file_process $dbg_str");
     //
     if (!isset($_GET['ProcessFiles'])) {
         // should only be called with this value existing
