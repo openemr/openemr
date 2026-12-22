@@ -90,4 +90,27 @@ final class PlaintextKeyOnDiskTest extends TestCase
 
         self::assertSame($rawKey, $retrieved->key);
     }
+
+    public function testGetKeyReadsBase64EncodedFileWithTrailingNewline(): void
+    {
+        $rawKey = 'externally_stored_key___________';
+        file_put_contents($this->tempDir . '/external-key', base64_encode($rawKey) . "\n");
+
+        $storage = new PlaintextKeyOnDisk($this->tempDir);
+        $retrieved = $storage->getKey(new KeyMaterialId('external-key'));
+
+        self::assertSame($rawKey, $retrieved->key);
+    }
+
+    public function testGetKeyThrowsOnMalformedBase64(): void
+    {
+        file_put_contents($this->tempDir . '/bad-key', 'not base64!!!');
+
+        $storage = new PlaintextKeyOnDisk($this->tempDir);
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Could not decode key');
+
+        $storage->getKey(new KeyMaterialId('bad-key'));
+    }
 }

@@ -98,8 +98,12 @@ trait FaxDocumentDisposalTrait
                 return $this->disposalResponse(['success' => false, 'message' => xlt('Invalid file type')]);
             }
 
-            $decoded = base64_decode($content, true);
-            if ($decoded === false) {
+            // A request parameter can carry whitespace, which strict
+            // decoding skipped; strip it before the strict decode.
+            $content = \OpenEMR\Common\Utils\Base64Whitespace::strip($content);
+            try {
+                $decoded = \ParagonIE\ConstantTime\Base64::decode($content, true);
+            } catch (\RangeException) {
                 return $this->disposalResponse(['success' => false, 'message' => xlt('Invalid content encoding')]);
             }
 

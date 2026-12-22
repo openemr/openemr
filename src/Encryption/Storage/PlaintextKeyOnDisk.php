@@ -36,8 +36,11 @@ readonly class PlaintextKeyOnDisk implements KeyStorageInterface
         if ($encoded === false) {
             throw new RuntimeException('Could not read key');
         }
-        $decoded = base64_decode($encoded, strict: true);
-        if ($decoded === false) {
+        // A hand-provisioned key file can end in a newline.
+        $encoded = \OpenEMR\Common\Utils\Base64Whitespace::strip($encoded);
+        try {
+            $decoded = \ParagonIE\ConstantTime\Base64::decode($encoded, true);
+        } catch (\RangeException) {
             throw new UnexpectedValueException('Could not decode key');
         }
         return new KeyMaterial(key: $decoded);
