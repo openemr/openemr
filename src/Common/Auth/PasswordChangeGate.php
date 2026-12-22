@@ -35,9 +35,7 @@ final class PasswordChangeGate
      */
     public static function holdIfRequired(SessionInterface $session, LoginPasswordStatus $status): void
     {
-        $recorded = $session->get(MfaEnrollmentGate::SIGNED_IN_WITH_KEY);
-        $firstFactor = is_string($recorded) ? FirstFactor::tryFrom($recorded) : null;
-        if ($status->mustChange && ($firstFactor ?? FirstFactor::Password) === FirstFactor::Password) {
+        if ($status->mustChange && self::isPasswordSignIn($session)) {
             $session->set(self::SESSION_KEY, true);
             return;
         }
@@ -45,17 +43,28 @@ final class PasswordChangeGate
     }
 
     /**
-     * Hold the session, read its password status, then hold or release it by
-     * that status. A read that throws leaves the session held, not free.
+     * Hold a password sign-in, read its password status, then hold or release
+     * it by that status. A read that throws leaves a password sign-in held, not
+     * free, and never holds a Google sign-in, which the gate doesn't apply to.
      *
      * @param \Closure(): LoginPasswordStatus $readStatus
      */
     public static function holdUntilDecided(SessionInterface $session, \Closure $readStatus): LoginPasswordStatus
     {
-        $session->set(self::SESSION_KEY, true);
+        if (self::isPasswordSignIn($session)) {
+            $session->set(self::SESSION_KEY, true);
+        }
         $status = $readStatus();
         self::holdIfRequired($session, $status);
         return $status;
+    }
+
+    /** A session with no recorded first factor counts as a password sign-in. */
+    private static function isPasswordSignIn(SessionInterface $session): bool
+    {
+        $recorded = $session->get(MfaEnrollmentGate::SIGNED_IN_WITH_KEY);
+        $firstFactor = is_string($recorded) ? FirstFactor::tryFrom($recorded) : null;
+        return ($firstFactor ?? FirstFactor::Password) === FirstFactor::Password;
     }
 
     public static function release(SessionInterface $session): void
