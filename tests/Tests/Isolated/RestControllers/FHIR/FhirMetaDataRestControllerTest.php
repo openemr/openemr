@@ -1,0 +1,72 @@
+<?php
+
+/**
+ * Software metadata in the FHIR capability statement.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\RestControllers\FHIR;
+
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSoftware;
+use OpenEMR\RestControllers\FHIR\FhirMetaDataRestController;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
+final class FhirMetaDataRestControllerTest extends TestCase
+{
+    private function softwareForVersion(string $tag, int $realPatch): FHIRCapabilityStatementSoftware
+    {
+        $root = sys_get_temp_dir() . '/fhir-metadata-' . bin2hex(random_bytes(8));
+        $filesystem = new Filesystem();
+        try {
+            $filesystem->dumpFile($root . '/apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php', '<?php return [];');
+
+            $globals = OEGlobalsBag::getInstance();
+            $globals->set('v_major', 8);
+            $globals->set('v_minor', 1);
+            $globals->set('v_patch', 2);
+            $globals->set('v_tag', $tag);
+            $globals->set('v_realpatch', $realPatch);
+            $globals->set('v_database', 600);
+            $globals->set('v_acl', 16);
+            $globals->set('fileroot', $root);
+            $globals->set('site_addr_oath', 'https://example.invalid');
+            $globals->set('disable_translation', true);
+            SessionWrapperFactory::getInstance()->setActiveSession(new Session(new MockArraySessionStorage()));
+
+            return (new FhirMetaDataRestController())->getMetaData()->getSoftware();
+        } finally {
+            $filesystem->remove($root);
+        }
+    }
+
+    public function testReportsTheRunningVersionWithoutAComposerManifest(): void
+    {
+        $software = $this->softwareForVersion('', 0);
+
+        self::assertJsonStringEqualsJsonString('{"name":"OpenEMR","version":"8.1.2"}', json_encode($software, JSON_THROW_ON_ERROR));
+    }
+
+    public function testIncludesTheTagAndRealPatchInJsonAndXml(): void
+    {
+        $software = $this->softwareForVersion('-dev', 3);
+
+        self::assertJsonStringEqualsJsonString('{"name":"OpenEMR","version":"8.1.2-dev.3"}', json_encode($software, JSON_THROW_ON_ERROR));
+        $xml = $software->xmlSerialize();
+        self::assertIsString($xml);
+        self::assertStringContainsString('<version value="8.1.2-dev.3"', $xml);
+    }
+}
