@@ -44,6 +44,20 @@ final class PasswordChangeGate
         self::release($session);
     }
 
+    /**
+     * Hold the session, read its password status, then hold or release it by
+     * that status. A read that throws leaves the session held, not free.
+     *
+     * @param \Closure(): LoginPasswordStatus $readStatus
+     */
+    public static function holdUntilDecided(SessionInterface $session, \Closure $readStatus): LoginPasswordStatus
+    {
+        $session->set(self::SESSION_KEY, true);
+        $status = $readStatus();
+        self::holdIfRequired($session, $status);
+        return $status;
+    }
+
     public static function release(SessionInterface $session): void
     {
         $session->remove(self::SESSION_KEY);

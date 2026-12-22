@@ -32,6 +32,19 @@ final class ForcedPasswordChange
         return is_array($row) && self::isSet($row['force_new_password'] ?? null);
     }
 
+    /**
+     * Whether an OAuth sign-in must be refused until the user picks a new password.
+     * A user whose password lives in a directory (LDAP) has no local password to
+     * change, so a flag left from before the move doesn't lock them out.
+     */
+    public static function blocksOAuthSignIn(int|string $userId, ?string $username): bool
+    {
+        if ($username !== null && $username !== '' && AuthUtils::useActiveDirectory($username)) {
+            return false;
+        }
+        return self::isRequired($userId);
+    }
+
     /** Whether a tinyint(1) flag read from the database, such as force_new_password, is set. */
     public static function isSet(mixed $value): bool
     {

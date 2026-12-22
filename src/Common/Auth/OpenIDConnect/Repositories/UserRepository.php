@@ -91,7 +91,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
                 }
                 // The temporary password from an administrator's reset grants
                 // nothing until the user picks a new one in OpenEMR.
-                if (ForcedPasswordChange::isRequired($id)) {
+                if (ForcedPasswordChange::blocksOAuthSignIn($id, is_string($username) ? $username : null)) {
                     $this->logger?->info('Password grant refused: the user must change their password first');
                     throw new OAuthServerException(
                         'Password change required. Sign in to OpenEMR to choose a new password.',

@@ -1484,7 +1484,7 @@ class AuthorizationController implements LoggerAwareInterface
         $this->logger->debug("AuthorizationController->verifyLogin() login attempt passed", ['username' => $username, 'email' => $email, 'type' => $type]);
         $userId = $auth->getUserId();
         $this->logger->debug("AuthorizationController->verifyLogin() getUserId", ['username' => $username, 'userId' => $userId, 'email' => $email, 'type' => $type]);
-        if ($type === 'api' && (is_int($userId) || is_string($userId)) && ForcedPasswordChange::isRequired($userId)) {
+        if ($type === 'api' && (is_int($userId) || is_string($userId)) && ForcedPasswordChange::blocksOAuthSignIn($userId, is_string($username) ? $username : null)) {
             // The temporary password from an administrator's reset grants
             // nothing until the user picks a new one in OpenEMR.
             $this->logger->info('AuthorizationController->verifyLogin() refused: the user must change their password first', ['userId' => $userId]);
@@ -2440,6 +2440,15 @@ class AuthorizationController implements LoggerAwareInterface
         $user = $userService->getUser($userId);
         if (empty($user)) {
             $this->logger->debug("AuthorizationController->processAuthorizeFlowForLaunch() no user found for logged in authUserID, redirecting to login page");
+            $this->restoreOAuthSession($request, $oauthSessionId);
+            $this->session->invalidate(); // restart the oauth2 session
+            return null;
+        }
+        // A user held at a required password change gets no tokens from the
+        // in-EHR launch either; they sign in once the change is made.
+        $userName = $user['username'] ?? null;
+        if ((is_int($userId) || is_string($userId)) && ForcedPasswordChange::blocksOAuthSignIn($userId, is_string($userName) ? $userName : null)) {
+            $this->logger->info('AuthorizationController->getLoggedInCoreUserUuid() refused: the user must change their password first', ['userId' => $userId]);
             $this->restoreOAuthSession($request, $oauthSessionId);
             $this->session->invalidate(); // restart the oauth2 session
             return null;

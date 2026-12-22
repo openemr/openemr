@@ -381,7 +381,8 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
 
         // TODO: why are we sending $user_data here when its overwritten with just the 'username' of the user updated
         // instead of the entire user data?  This makes the pre event data not very useful w/o doing a database hit...
-        $userUpdatedEvent = new UserUpdatedEvent($user_data, $_POST);
+        // Keep both passwords out of the event.
+        $userUpdatedEvent = new UserUpdatedEvent($user_data, array_diff_key($_POST, ['adminPass' => true, 'clearPass' => true]));
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($userUpdatedEvent, UserUpdatedEvent::EVENT_HANDLE);
     }
 }

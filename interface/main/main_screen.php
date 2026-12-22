@@ -461,17 +461,15 @@ SessionTracker::setupSessionDatabaseTracker();
 
 $session->set("encounter", '');
 
+// Record a required change before the MFA enrollment exit below, so the hold outlasts force_mfa.
 // LDAP users keep their password in the directory, so neither expiry nor a required change applies.
-$passwordStatus = LoginPasswordStatus::forUser(
+$passwordStatus = PasswordChangeGate::holdUntilDecided($session, fn(): LoginPasswordStatus => LoginPasswordStatus::forUser(
     AuthUtils::useActiveDirectory() ? null : SignedInUser::id($session),
     OEGlobalsBag::getInstance()->getInt('password_expiration_days'),
     ServiceContainer::getClock()->now(),
     ServiceContainer::getLogger(),
-);
+));
 $is_expired = $passwordStatus->expired;
-
-// Record a required change before the MFA enrollment exit below, so the hold outlasts force_mfa.
-PasswordChangeGate::holdIfRequired($session, $passwordStatus);
 
 // When the site requires MFA (force_mfa global), a user with no registered
 // second factor is held at TOTP enrollment: auth.inc.php sends every other page

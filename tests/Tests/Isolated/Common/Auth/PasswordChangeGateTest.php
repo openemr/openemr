@@ -61,6 +61,25 @@ class PasswordChangeGateTest extends TestCase
         $this->assertFalse(PasswordChangeGate::isHeld($session));
     }
 
+    public function testAFailedStatusReadLeavesTheSessionHeld(): void
+    {
+        $session = self::session(FirstFactor::Password);
+        try {
+            PasswordChangeGate::holdUntilDecided($session, fn(): LoginPasswordStatus => throw new \RuntimeException('read failed'));
+            $this->fail('The read failure should reach the caller');
+        } catch (\RuntimeException) {
+        }
+        $this->assertTrue(PasswordChangeGate::isHeld($session));
+    }
+
+    public function testADecidedStatusWithNoChangeReleasesTheHold(): void
+    {
+        $session = self::session(FirstFactor::Password);
+        $status = PasswordChangeGate::holdUntilDecided($session, fn(): LoginPasswordStatus => self::passwordStatus(false));
+        $this->assertFalse($status->mustChange);
+        $this->assertFalse(PasswordChangeGate::isHeld($session));
+    }
+
     public function testAnUnheldSessionGetsNoSignInLink(): void
     {
         $this->assertNull(PasswordChangeGate::signInUrlAfterChange(self::session()));

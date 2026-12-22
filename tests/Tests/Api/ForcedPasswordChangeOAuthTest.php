@@ -56,11 +56,15 @@ final class ForcedPasswordChangeOAuthTest extends TestCase
             $this->markTestSkipped($message);
         }
 
-        $row = QueryUtils::querySingleRow(
-            "SELECT `users_secure`.`id`, `users_secure`.`force_new_password` FROM `users_secure`"
-                . " JOIN `users` ON `users`.`id` = `users_secure`.`id`"
-                . " WHERE `users_secure`.`username` = 'admin' AND `users`.`active` = 1"
-        );
+        $sql = <<<'SQL'
+            SELECT
+                `users_secure`.`id`,
+                `users_secure`.`force_new_password`
+            FROM `users_secure`
+            JOIN `users` ON `users`.`id` = `users_secure`.`id`
+            WHERE `users_secure`.`username` = 'admin' AND `users`.`active` = 1
+            SQL;
+        $row = QueryUtils::querySingleRow($sql);
         $id = is_array($row) ? ($row['id'] ?? null) : null;
         $flag = is_array($row) ? ($row['force_new_password'] ?? null) : null;
         if ((!is_int($id) && !is_string($id)) || (!is_int($flag) && !is_string($flag))) {
@@ -177,7 +181,8 @@ final class ForcedPasswordChangeOAuthTest extends TestCase
 
         $this->assertSame(200, $postLogin->getStatusCode());
         $this->assertCount(0, $page->filterXPath('//*[@name="proceed"]'), 'The consent page must not follow');
-        $this->assertGreaterThan(0, $page->filterXPath('//input[@name="password"]')->count(), 'The sign-in form should show again');
+        $this->assertGreaterThan(0, $page->filterXPath('//div[contains(@class, "alert-danger")]')->count(), 'The sign-in error should show');
+        $this->assertCount(0, $page->filterXPath('//input[@name="mfa_type"]'), 'The refusal must come before any MFA challenge');
     }
 
     private function setGlobal(string $name, string $value): void
