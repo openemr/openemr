@@ -190,6 +190,7 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
     {
         yield 'encounter form' => ['{EncounterForm:LBFtest}'];
         yield 'questionnaire' => ['{Questionnaire:test}'];
+        yield 'encoded braces' => ['&#123;EncounterForm:LBFtest&#125;'];
     }
 
     #[DataProvider('embeddedFormProvider')]

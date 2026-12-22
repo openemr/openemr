@@ -125,9 +125,6 @@ class DocumentTemplateRender
         } else {
             throw new RuntimeException(xlt("No content to render in template render."));
         }
-        // A document with an embedded form keeps the form's ID in its encounter field, so the
-        // field names no visit for the clinical values.
-        $this->clinicalEncounter = self::embedsForm($template) || !is_numeric($this->encounter) ? 0 : (int) $this->encounter;
         if ($json_data) {
             // prepare and include data array from form data by javascript
             // of format [{"name":"","value":"","type":""}] for PHP rendering.
@@ -159,6 +156,10 @@ class DocumentTemplateRender
         // Add back escaped directive delimiters so any directives in a URL will be parsed by our engine.
         $edata = str_replace('%7B', '{', $edata);
         $edata = str_replace('%7D', '}', $edata);
+        // A document with an embedded form keeps the form's ID in its encounter field, so the
+        // field names no visit for the clinical values. Check the purified markup, where
+        // encoded directive braces have been decoded.
+        $this->clinicalEncounter = self::embedsForm($edata) || !is_numeric($this->encounter) ? 0 : (int) $this->encounter;
         // do the substitutions (ie. magic)
         $this->markupNonce = bin2hex(random_bytes(16));
         $this->markupFragments = [];
