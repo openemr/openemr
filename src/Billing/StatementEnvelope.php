@@ -1005,19 +1005,14 @@ body { margin: 0; padding: 0; }
     private static function conflictingUnits(string $text): bool
     {
         $s = strtolower(trim($text));
-        $endsCentimeter = Preg::match('/(?:centimeters|centimetres|centimeter|centimetre|cm)\.?$/', $s) === 1;
-        $endsInch = Preg::match('/(?:inches|inch|in)\.?$/', $s) === 1;
-        $hasCentimeter = Preg::match('/(?:centimeters|centimetres|centimeter|centimetre|\\bcm\\b)/', $s) === 1;
-        $hasInchWord = Preg::match('/(?:inches|inch)/', $s) === 1;
-        $quote = str_contains($s, '"');
-        if ($quote && $endsCentimeter) {
-            return true;
-        }
-        if ($endsCentimeter && $hasInchWord) {
-            return true;
-        }
+        $hasCentimeter = Preg::match(
+            '/(?:centimeters|centimetres|centimeter|centimetre|(?<![a-z])cm)/',
+            $s
+        ) === 1;
+        $hasInch = str_contains($s, '"')
+            || Preg::match('/(?:inches|inch|(?<![a-z])in(?![a-z]))/', $s) === 1;
 
-        return $endsInch && $hasCentimeter;
+        return $hasCentimeter && $hasInch;
     }
 
     /**
