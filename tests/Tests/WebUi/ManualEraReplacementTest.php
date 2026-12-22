@@ -30,6 +30,8 @@ final class ManualEraReplacementTest extends TestCase
             'form_params' => ['authUser' => 'admin', 'clearPass' => 'pass', 'languageChoice' => '1', 'new_login_session_management' => '1'],
         ]);
         self::assertSame(1, Preg::match('/var csrf_token_js = "([0-9a-f]+)"/', (string) $login->getBody(), $matches));
+        $csrfToken = $matches[1] ?? null;
+        self::assertIsString($csrfToken);
         $control = (string) random_int(100000000, 999999999);
         $partial = "ISA*00*          *00*          *ZZ*WEBUITEST      *ZZ*RECEIVER       *261020*1200*^*00501*$control*0*T*:~"
             . "GS*HP*WEBUITEST*RECEIVER*20261020*1200*1*X*005010X221A1~"
@@ -37,10 +39,10 @@ final class ManualEraReplacementTest extends TestCase
             . "N1*PE*TEST PROVIDER*XX*1234567890~LX*1~CLP*10-20*1*25.00*25.00*0*MC*ICN1~NM1*QC*1*DOE*JANE~"
             . "SVC*HC:99213*25.00*25.00~SE*10*0001~";
         $trailer = "GE*1*1~IEA*1*$control~";
-        $upload = static function (string $contents) use ($http, $base, $matches): string {
+        $upload = static function (string $contents) use ($http, $base, $csrfToken): string {
             $response = $http->post($base . '/interface/billing/sl_eob_search.php', [
                 'multipart' => [
-                    ['name' => 'csrf_token_form', 'contents' => $matches[1]],
+                    ['name' => 'csrf_token_form', 'contents' => $csrfToken],
                     ['name' => 'form_search', 'contents' => 'Upload'],
                     ['name' => 'form_erafile', 'contents' => $contents, 'filename' => 'correction.edi'],
                 ],
