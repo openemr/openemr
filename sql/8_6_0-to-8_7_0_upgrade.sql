@@ -533,3 +533,46 @@ CREATE TABLE `oidc_token_revocation` (
   UNIQUE KEY `uq_jti_hash` (`jti_sha256`)
 ) ENGINE=InnoDB COMMENT='OIDC tokens revoked before they expire';
 #EndIf
+
+-- v_database 604: Follow-up interval of an appointment: free text typed in the appointment dialog.
+#IfMissingColumn openemr_postcalendar_events pc_followup_interval
+ALTER TABLE `openemr_postcalendar_events` ADD `pc_followup_interval` varchar(64) DEFAULT NULL COMMENT 'Follow-up interval of this appointment, as typed (such as 4 wks)';
+#EndIf
+
+-- v_database 604: the Appointment Follow-ups list, which the dialog's Follow-up field offers;
+-- each option on its own, so an upgrade stopped part way adds the rest when run again.
+#IfNotRow2D list_options list_id lists option_id appt\_followup\_intervals
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'appt_followup_intervals', 'Appointment Follow-ups', 0, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 1\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '1_wk', '1 wk', 10, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 2\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '2_wk', '2 wk', 20, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 3\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '3_wk', '3 wk', 30, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 4\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '4_wk', '4 wk', 40, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 2\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '2_mo', '2 mo', 50, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 3\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '3_mo', '3 mo', 60, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 6\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '6_mo', '6 mo', 70, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 1\_year
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '1_year', '1 year', 80, 0, 1);
+#EndIf

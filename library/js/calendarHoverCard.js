@@ -35,16 +35,19 @@
 // The order of a box's lines, by field key. A field with no label is shown as a note.
 var PC_HOVER_FIELDS = [
     'visitList', 'order', 'stop', 'date', 'time', 'provider', 'facility', 'category', 'status',
-    'room', 'comment', 'born', 'address', 'phoneCell', 'phoneHome', 'patients', 'repeats'
+    'room', 'comment', 'followup', 'born', 'address', 'phoneCell', 'phoneHome', 'patients', 'repeats'
 ];
 
 // The patient's own lines; a rule sets them apart from the appointment's lines above them.
 var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
 
+// The groups of lines a rule sets apart from the lines above them: the visit's state and notes
+// under its when, where and what, then the patient's own lines.
+var PC_HOVER_GROUPS = [['status', 'room', 'comment', 'followup'], PC_HOVER_PATIENT_FIELDS];
+
 // The lines a changeable appointment's box can change, besides the date. Each is picked from
 // a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
-var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'comment'];
-var PC_HOVER_TYPED = ['comment'];
+var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'comment', 'followup'];
 
 /**
  * Whether a refusal is the question asked before a Visit List block on a past date moves to
@@ -54,12 +57,14 @@ function pcHoverAsksSure(reason) {
     return reason === 'past_block' || reason === 'past_block_provider';
 }
 
-// Longest comment the box saves (AppointmentChange::MAX_COMMENT).
-var PC_HOVER_MAX_COMMENT = 1000;
+// The typed lines, each with the longest text the box saves (ChangeField::maxLength()).
+var PC_HOVER_TYPED = {comment: 1000, followup: 64};
 
-// The comment as stored, without the :text: or :html: mark the calendar reads it by.
-function pcHoverEditableText(stored) {
-    return String(stored || '').replace(/^:(text|html):/, '');
+// A typed line's text to edit: the comment without the :text: or :html: mark the calendar
+// reads it by; the follow-up interval as stored, since it has no mark.
+function pcHoverEditableText(field, stored) {
+    var text = String(stored || '');
+    return field === 'comment' ? text.replace(/^:(text|html):/, '') : text;
 }
 
 // A typed value as it is saved: one line, trimmed.
@@ -69,20 +74,54 @@ function pcHoverTypedValue(value) {
 
 /**
  * The editor a typed line becomes, in its place: a text box and Save and Cancel. inline is
- * {field, draft, view: 'edit'|'saving'|'error', message}.
+ * {field, draft, view: 'edit'|'saving'|'error', message}. The follow-up is a one-line box with
+ * an arrow beside it that opens config.followupChoices (the Appointment Follow-ups list): a
+ * choice fills the box, and any other text can still be typed.
  */
 function pcBuildInlineEditor(detail, inline, label, config) {
     var doc = detail.ownerDocument;
     var text = config.text || {};
-    var input = doc.createElement('textarea');
+    var input;
+    var choices = [];
+    if (inline.field === 'comment') {
+        input = doc.createElement('textarea');
+        input.rows = 2;
+    } else {
+        input = doc.createElement('input');
+        input.type = 'text';
+        choices = Array.isArray(config.followupChoices) ? config.followupChoices : [];
+    }
     input.className = 'pc-hover-inline-input';
-    input.rows = 2;
-    input.maxLength = PC_HOVER_MAX_COMMENT;
+    input.maxLength = PC_HOVER_TYPED[inline.field];
     input.value = inline.draft;
     input.setAttribute('aria-label', label);
     input.setAttribute('data-inline-field', inline.field);
     input.disabled = inline.view === 'saving';
-    detail.appendChild(input);
+    if (choices.length) {
+        var combo = doc.createElement('div');
+        combo.className = 'pc-hover-combo';
+        combo.appendChild(input);
+        var toggle = pcHoverIconButton(doc, 'choices-toggle', text.chooseFollowup || 'Choose a follow-up', 'caret-down');
+        toggle.className = 'pc-hover-combo-toggle';
+        toggle.setAttribute('aria-haspopup', 'true');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-controls', 'pc_hover_followup_choices');
+        toggle.disabled = input.disabled;
+        combo.appendChild(toggle);
+        detail.appendChild(combo);
+        var menu = doc.createElement('div');
+        menu.className = 'pc-hover-combo-menu';
+        menu.id = 'pc_hover_followup_choices';
+        menu.hidden = true;
+        choices.forEach(function (choice) {
+            var item = pcHoverButton(doc, 'choice', String(choice), 'pc-hover-combo-item', '');
+            item.setAttribute('data-value', String(choice));
+            menu.appendChild(item);
+        });
+        detail.appendChild(menu);
+    } else {
+        detail.appendChild(input);
+    }
     if (inline.view === 'error') {
         // The reason is read with the text box, which is marked as refused.
         pcHoverMessage(detail, inline.message, 'pc-hover-error');
@@ -214,7 +253,7 @@ function pcBuildHoverCard(card, data, config, state) {
 
     var list = doc.createElement('dl');
     list.className = 'pc-hover-fields';
-    var divided = false;
+    var divided = [];
     PC_HOVER_FIELDS.forEach(function (key) {
         var value = fields[key];
         var changeable = !!labels[key] && pcHoverCardChangeable(data, key, config);
@@ -230,8 +269,12 @@ function pcBuildHoverCard(card, data, config, state) {
         }
         var row = doc.createElement('div');
         row.className = 'pc-hover-field pc-hover-' + key;
-        if (!divided && PC_HOVER_PATIENT_FIELDS.indexOf(key) !== -1) {
-            divided = true;
+        // The first line shown of a group is ruled off, unless nothing is above it.
+        var group = PC_HOVER_GROUPS.find(function (fieldsOfGroup) {
+            return fieldsOfGroup.indexOf(key) !== -1;
+        });
+        if (group && divided.indexOf(group) === -1) {
+            divided.push(group);
             if (list.children.length) {
                 row.classList.add('pc-hover-divider');
             }
@@ -584,7 +627,7 @@ function pcSetUpHoverCards(root, config) {
     var panel = null;       // the list or picker in the box's place: {kind, field, step}; the box stays put
     var openedAt = null;    // where the pointer was when the box opened, to place it again
     var generation = 0;     // counts each box opened or closed; a save answers only its own box
-    var lastChange = null;  // {eid, field, before: {value, text}, after: {value, text}}: what undo puts back
+    var lastChange = null;  // {eid, pid, field, before: {value, text}, after: {value, text}}: what undo puts back
     var lockedHeight = 0;   // the box's height when a list took its place; the list keeps it
     var byPointer = false;  // the box was last used with the pointer, not the keyboard
     var pointerIn = false;  // the pointer is on the box or its element
@@ -841,17 +884,43 @@ function pcSetUpHoverCards(root, config) {
             return;
         }
         if (panel && panel.kind === 'inline' && card.contains(e.target)) {
+            // Keys an input method is composing with are its own (Enter, arrows, Escape).
+            if (e.isComposing) {
+                return;
+            }
             // Escape leaves the editor (the box stays); Enter saves (Shift+Enter is ignored:
-            // a comment is one line).
+            // typed text is one line).
             if (e.key === 'Escape') {
                 e.preventDefault();
+                if (showChoices(false)) {
+                    var typed = card.querySelector('.pc-hover-inline-input');
+                    if (typed) {
+                        typed.focus();
+                    }
+                    return;
+                }
                 if (panel.view !== 'saving') {
                     closePanel('[data-field="' + panel.field + '"]');
                 }
                 return;
             }
-            // Not while an input method is composing: its Enter picks a candidate.
-            if (e.key === 'Enter' && !e.isComposing && e.target.classList.contains('pc-hover-inline-input')) {
+            // Down in the follow-up opens its choices; Up and Down move through them.
+            var choiceMenu = card.querySelector('.pc-hover-combo-menu');
+            if (choiceMenu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                var items = Array.prototype.slice.call(choiceMenu.querySelectorAll('button'));
+                var at = items.indexOf(e.target);
+                if (at >= 0) {
+                    e.preventDefault();
+                    items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+                    return;
+                }
+                if (e.key === 'ArrowDown' && e.target.classList.contains('pc-hover-inline-input')) {
+                    e.preventDefault();
+                    showChoices(true);
+                    return;
+                }
+            }
+            if (e.key === 'Enter' && e.target.classList.contains('pc-hover-inline-input')) {
                 e.preventDefault();
                 saveInline();
                 return;
@@ -922,11 +991,14 @@ function pcSetUpHoverCards(root, config) {
     // redraw while it is open shows the calendar's values behind it, but a save still claims
     // only what the user saw (its expect), so a change made meanwhile by someone else refuses
     // it, and undo puts back that value with that text.
+    // A panel or editor keeps the line it opened on, and the patient it showed then, as its
+    // baseline: a redraw that relinks the box to another patient's appointment can't move its
+    // save to that patient.
     var withBaseline = function (next) {
         if (next.baseline === undefined) {
-            next.baseline = panel && panel.baseline !== undefined && panelField(panel) === panelField(next)
-                ? panel.baseline
-                : currentLine(panelField(next));
+            var same = panel && panel.baseline !== undefined && panelField(panel) === panelField(next);
+            next.baseline = same ? panel.baseline : currentLine(panelField(next));
+            next.basePid = same ? panel.basePid : (shown.pid || 0);
         }
         return next;
     };
@@ -937,10 +1009,18 @@ function pcSetUpHoverCards(root, config) {
         return {value: line.value, text: line.text};
     };
 
+    // The patient a save from the open panel or editor is for: the one it showed when it opened.
+    var seenPid = function (field) {
+        return panel && panel.baseline !== undefined && panelField(panel) === field ? panel.basePid : (shown.pid || 0);
+    };
+
     var failureMessage = function (reason, moving) {
         var failed = text.failed || {};
         if (reason === 'seen' && shown && shown.kind === 'block' && failed.seen_block) {
             return failed.seen_block;
+        }
+        if (reason === 'too_long' && panel && panel.field === 'followup' && failed.too_long_followup) {
+            return failed.too_long_followup;
         }
         return failed[reason] || (moving ? text.failedOther : text.failedChange)
             || (moving ? 'The appointment was not moved.' : 'The appointment was not changed.');
@@ -1133,7 +1213,11 @@ function pcSetUpHoverCards(root, config) {
                 }
                 if (owner === generation && shown) {
                     var put = isUndo ? record.before : record.after;
-                    patch(shown, record.field, put.value, put.text);
+                    // Not onto another patient's appointment a redraw relinked the box to; the
+                    // redraw after this save shows its own value. A move has no patient.
+                    if (record.pid === undefined || record.pid === (shown.pid || 0)) {
+                        patch(shown, record.field, put.value, put.text);
+                    }
                     if (ours()) {
                         closePanel(focusSelector);
                     }
@@ -1194,13 +1278,14 @@ function pcSetUpHoverCards(root, config) {
     var saveLine = function (field, option) {
         var record = {
             eid: pcHoverCardEventId(shown),
+            pid: seenPid(field),
             field: field,
             before: seenLine(field),
             after: {value: option.value, text: option.text}
         };
         showPanel({kind: 'change', field: field, step: {view: 'saving'}});
         commit(function (answers) {
-            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value, anyway: answers.anyway, sure: answers.sure});
+            return config.change({eid: record.eid, pid: record.pid, field: field, expect: record.before.value, value: record.after.value, anyway: answers.anyway, sure: answers.sure});
         }, record, false, false, '[data-field="' + field + '"]');
     };
 
@@ -1227,25 +1312,26 @@ function pcSetUpHoverCards(root, config) {
         var value = pcHoverTypedValue(input ? input.value : panel.draft);
         var before = seenLine(field);
         var stored = before.value;
-        if (value === pcHoverTypedValue(pcHoverEditableText(stored))) {
+        if (value === pcHoverTypedValue(pcHoverEditableText(field, stored))) {
             closePanel('[data-field="' + field + '"]');
             return;
         }
         var record = {
             eid: pcHoverCardEventId(shown),
+            pid: seenPid(field),
             field: field,
             before: before,
             after: {value: value, text: value}
         };
         showInline({kind: 'inline', field: field, draft: value, view: 'saving'}, false);
         commit(function () {
-            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value});
+            return config.change({eid: record.eid, pid: record.pid, field: field, expect: record.before.value, value: record.after.value});
         }, record, false, false, '[data-field="' + field + '"]');
     };
 
     var openLine = function (field) {
-        if (PC_HOVER_TYPED.indexOf(field) !== -1) {
-            showInline({kind: 'inline', field: field, draft: pcHoverEditableText(shown.change[field]), view: 'edit'}, true);
+        if (field in PC_HOVER_TYPED) {
+            showInline({kind: 'inline', field: field, draft: pcHoverEditableText(field, shown.change[field]), view: 'edit'}, true);
             return;
         }
         if (field === 'date') {
@@ -1287,10 +1373,29 @@ function pcSetUpHoverCards(root, config) {
                 return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value, anyway: true, sure: answers.sure});
             }
             : function (answers) {
-                return config.change({eid: record.eid, field: record.field, expect: record.after.value, value: record.before.value, anyway: true, sure: answers.sure});
+                return config.change({eid: record.eid, pid: record.pid, field: record.field, expect: record.after.value, value: record.before.value, anyway: true, sure: answers.sure});
             };
         showPanel({kind: 'change', field: record.field, step: {view: 'saving'}});
         commit(request, record, true, record.field === 'date', '[data-field="' + record.field + '"]');
+    };
+
+    // Opens or closes the follow-up's list of choices; true when it was open and is now closed.
+    var showChoices = function (open) {
+        var menu = card.querySelector('.pc-hover-combo-menu');
+        var toggle = card.querySelector('.pc-hover-combo-toggle');
+        if (!menu || !toggle) {
+            return false;
+        }
+        var wasOpen = !menu.hidden;
+        menu.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+            var first = menu.querySelector('button');
+            if (first) {
+                first.focus();
+            }
+        }
+        return wasOpen && !open;
     };
 
     card.addEventListener('click', function (e) {
@@ -1299,6 +1404,21 @@ function pcSetUpHoverCards(root, config) {
             return;
         }
         var action = button.getAttribute('data-pc-hover-action');
+        if (action === 'choices-toggle') {
+            var menu = card.querySelector('.pc-hover-combo-menu');
+            showChoices(!!menu && menu.hidden);
+            return;
+        }
+        if (action === 'choice') {
+            var box = card.querySelector('.pc-hover-inline-input');
+            showChoices(false);
+            if (box) {
+                box.value = button.getAttribute('data-value') || '';
+                box.focus();
+            }
+            return;
+        }
+        showChoices(false);
         if (action === 'pick') {
             return; // the list's own handler saves the choice
         }

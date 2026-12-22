@@ -54,6 +54,12 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     private const CHECKED = ' AND `e`.`pc_eventDate` = ? AND COALESCE(LEFT(`e`.`pc_startTime`, 5), \'\') = ?'
         . ' AND COALESCE(`e`.`pc_duration`, 0) = ? AND `e`.`pc_aid` = ? AND `e`.`pc_catid` = ?';
 
+    /**
+     * The appointment is still for the patient it was read with, so a line changed for one
+     * patient never lands on another's. No patient is stored as '', NULL or 0.
+     */
+    private const SAME_PATIENT = "CAST(COALESCE(NULLIF(`e`.`pc_pid`, ''), '0') AS SIGNED) = ?";
+
     /** The status of an appointment with none (apptstat), which a moved appointment starts with. */
     private const NO_STATUS = '-';
 
@@ -75,7 +81,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         $row = QueryUtils::querySingleRow(
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
-            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
+            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_followup_interval`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
             . ' (' . self::SEEN . ') AS `seen`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
@@ -114,6 +120,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             seen: $seen,
             sequence: self::number($row['pc_visit_seq'] ?? null) > 0 ? self::number($row['pc_visit_seq'] ?? null) : null,
             stop: self::number($row['pc_visit_stop'] ?? null) > 0 ? self::number($row['pc_visit_stop'] ?? null) : null,
+            followupInterval: self::text($row['pc_followup_interval'] ?? null),
         );
     }
 
@@ -603,6 +610,13 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             // Byte for byte: the column's collation would take a comment differing only in case
             // or trailing spaces for the one the box showed.
             ChangeField::Comment => ['`e`.`pc_hometext` = ?', [$value], "BINARY COALESCE(`e`.`pc_hometext`, '') = BINARY ?", [$expect]],
+            // None is stored as NULL.
+            ChangeField::FollowupInterval => [
+                '`e`.`pc_followup_interval` = ?',
+                [$value === '' ? null : $value],
+                "BINARY COALESCE(`e`.`pc_followup_interval`, '') = BINARY ?",
+                [$expect],
+            ],
             // A place on a list renumbers the others: change() places it.
             ChangeField::Order => throw new LogicException('An Order # is placed, not written'),
         };
@@ -610,8 +624,11 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES
             . ' SET ' . $set . ', `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
             . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?' . self::NO_COPIES
-            . self::CHECKED . ' AND ' . $where,
-            [...$setBinds, $this->informant, $appointment->eventId, $appointment->onVisitList ? 1 : 0, ...self::checked($appointment), ...$whereBinds]
+            . self::CHECKED . ' AND ' . self::SAME_PATIENT . ' AND ' . $where,
+            [
+                ...$setBinds, $this->informant, $appointment->eventId, $appointment->onVisitList ? 1 : 0, ...self::checked($appointment),
+                $appointment->patientId, ...$whereBinds,
+            ]
         );
         return QueryUtils::affectedRows() === 1;
     }

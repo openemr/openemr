@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
+use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\Month;
 use OpenEMR\Common\Database\QueryUtils;
@@ -492,7 +493,10 @@ function postcalendar_userapi_buildView($args): string
         // PHPStan level. Narrow each into the typed shape the builder
         // methods expect via LegacyInputNarrowing.
         $aEvents = LegacyInputNarrowing::dateEvents($eventsByDate ?? null);
-        $aEvents = (new CalendarHoverDetails(withPatientDetails: AclMain::aclCheckCore('patients', 'demo')))->attach($aEvents);
+        $aEvents = (new CalendarHoverDetails(
+            withPatientDetails: AclMain::aclCheckCore('patients', 'demo'),
+            withFollowupInterval: OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+        ))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
         $dateStr = LegacyInputNarrowing::stringValue($Date);
@@ -724,6 +728,7 @@ function postcalendar_userapi_buildView($args): string
         // (library/js/calendarDragDrop.js).
         $renderData['dragConfirm'] = OEGlobalsBag::getInstance()->getString('calendar_drag_confirm', 'date_or_provider');
         $renderData['twelveHourTimes'] = $isTwelveHourFormat;
+        $renderData['followupChoices'] = OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval') ? FollowupInterval::choices() : [];
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the
