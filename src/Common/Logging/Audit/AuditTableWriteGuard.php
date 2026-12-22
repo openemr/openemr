@@ -236,9 +236,16 @@ final class AuditTableWriteGuard
      */
     private static function replacesAuditTrigger(string $statement): bool
     {
+        if (Preg::match('/^create\s+or\s+replace\b/i', $statement) !== 1) {
+            return false;
+        }
+        if (Preg::matchWithOffsets('/\btrigger\b/i', $statement, $found) !== 1) {
+            return false;
+        }
+        $after = substr($statement, $found[0][1] + strlen($found[0][0]));
         if (Preg::match(
-            '/^create\s+or\s+replace\s+(?:definer\s*=\s*\S+\s+)?trigger(?:\s+|(?=`))\s*(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
-            $statement,
+            '/^\s*(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            $after,
             $match,
         ) !== 1) {
             return false;
