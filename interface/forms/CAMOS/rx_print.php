@@ -14,14 +14,16 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once('../../globals.php');
-
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+
+require_once('../../globals.php');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -65,7 +67,7 @@ $sigline['signed'] =
     "<div class='sig'>"
   . "<img src='./sig.jpg'>"
   . "</div>\n";
-$siglineValue = match (filter_input(INPUT_GET, 'sigline') ?? 'plain') {
+$siglineValue = match (InputString::of(CurrentRequest::get()->query, 'sigline') ?? 'plain') {
     'embossed' => $sigline['embossed'],
     'signed' => $sigline['signed'],
     default => $sigline['plain'],
@@ -84,23 +86,23 @@ if ($result = QueryUtils::fetchArrayFromResultSet($query)) {
 
 // update user information if selected from form
 if (filter_input(INPUT_POST, 'update')) { // OPTION update practice inf
-    if (!CsrfUtils::verifyCsrfToken(filter_input(INPUT_POST, 'csrf_token_form') ?? '', session: $session)) {
+    if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
 
     QueryUtils::sqlStatementThrowException(
         "UPDATE users SET fname = ?, lname = ?, title = ?, street = ?, city = ?, state = ?, zip = ?, phone = ?, fax = ?, federaldrugid = ? WHERE id = ?",
         [
-            filter_input(INPUT_POST, 'practice_fname') ?? '',
-            filter_input(INPUT_POST, 'practice_lname') ?? '',
-            filter_input(INPUT_POST, 'practice_title') ?? '',
-            filter_input(INPUT_POST, 'practice_address') ?? '',
-            filter_input(INPUT_POST, 'practice_city') ?? '',
-            filter_input(INPUT_POST, 'practice_state') ?? '',
-            filter_input(INPUT_POST, 'practice_zip') ?? '',
-            filter_input(INPUT_POST, 'practice_phone') ?? '',
-            filter_input(INPUT_POST, 'practice_fax') ?? '',
-            filter_input(INPUT_POST, 'practice_dea') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_fname') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_lname') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_title') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_address') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_city') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_state') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_zip') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_phone') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_fax') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_dea') ?? '',
             $session->get('authUserID'),
         ]
     );
@@ -129,7 +131,7 @@ if ($userRow = QueryUtils::fetchArrayFromResultSet($query)) {
 $tbl_camos = escape_table_name("form_CAMOS");
 
 if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_html')) {
-    if (!CsrfUtils::verifyCsrfToken(filter_input(INPUT_POST, 'csrf_token_form') ?? '', session: $session)) {
+    if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
     // Allowlist of prescription IDs that belong to the current patient.
