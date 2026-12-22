@@ -66,7 +66,7 @@ final class AuditTableWriteGuard
     private static function expandUpdateModifiers(string $statement): string
     {
         return Preg::replace(
-            '/\bupdate(?:\s+(?:low_priority|ignore))+\s+/i',
+            '/\bupdate(?:\s+(?:low_priority|ignore))+\b\s*/i',
             'update ',
             $statement
         );
@@ -79,7 +79,7 @@ final class AuditTableWriteGuard
     private static function expandReplaceModifiers(string $statement): string
     {
         return Preg::replace(
-            '/^replace(?:\s+(?:low_priority|delayed))*\s+(?:into\s+)?/i',
+            '/^replace(?:\s+(?:low_priority|delayed))*\b\s*(?:into\s*)?/i',
             'replace into ',
             $statement,
         );
