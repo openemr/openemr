@@ -309,12 +309,23 @@ MYSQL,
     private static function strength(array $row): string
     {
         $size = $row['size'] ?? null;
+        $text = '';
         if (is_int($size) || is_float($size)) {
-            $size = (string) $size;
+            if ($size > 0) {
+                $text = (string) $size;
+            }
+        } elseif (is_string($size)) {
+            $trimmed = trim($size);
+            if (is_numeric($trimmed) && (float) $trimmed > 0) {
+                $text = $trimmed;
+            }
+        }
+        if ($text === '') {
+            return '';
         }
 
         return self::joinParts([
-            self::cell($size),
+            $text,
             self::cell($row['unit_title'] ?? null),
         ]);
     }

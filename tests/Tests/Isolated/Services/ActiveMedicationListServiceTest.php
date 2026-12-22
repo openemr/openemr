@@ -368,6 +368,26 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertSame('2026-02-02', $rows[0]['start']);
     }
 
+    public function testAZeroStrengthIsLeftOffTheDose(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [],
+            [
+                [
+                    'drug' => 'Metoprolol',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'tablet',
+                    'interval_title' => 'BID',
+                    'size' => 0,
+                    'unit_title' => 'mg',
+                ],
+            ]
+        );
+
+        $this->assertSame('1 tablet BID', $rows[0]['dose']);
+    }
+
     /**
      * Free-text instructions stay as written, and a missing note stays blank.
      */
