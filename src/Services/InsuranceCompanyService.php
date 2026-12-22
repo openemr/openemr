@@ -164,6 +164,7 @@ class InsuranceCompanyService extends BaseService
             FROM insurance_companies i
             LEFT JOIN (
                 SELECT
+                    id AS address_id,
                     line1,
                     line2,
                     city,
@@ -212,8 +213,8 @@ class InsuranceCompanyService extends BaseService
         }
         try {
             $whereFragment = FhirSearchWhereClauseBuilder::build($search, $isAndCondition);
-            // a page needs a fixed order; a company can have more than one row, one per phone number
-            $sql .= $whereFragment->getFragment() . ' ORDER BY i.id, work_number.work_id, fax_number.fax_id '
+            // a page needs a fixed order; a company has one row per address and phone number
+            $sql .= $whereFragment->getFragment() . ' ORDER BY i.id, a.address_id, work_number.work_id, fax_number.fax_id '
                 . SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
             $boundValues = array_merge($typeBindings, $whereFragment->getBoundValues());
             $records = QueryUtils::fetchRecords($sql, $boundValues);

@@ -396,7 +396,7 @@ class RestControllerHelper
      * The response data key conveys the data payload for a response. The payload is either a "top level" array for a
      * single result, or an array for multiple results.
      *
-     * @param HttpRestRequest $request The request; its query and REDIRECT_URL build the pagination links.
+     * @param HttpRestRequest $request The request; its query and path build the pagination links.
      * @param ProcessingResult $processingResult The service processing result.
      * @param int $successStatusCode HTTP status used when the result is valid.
      * @param bool $isMultipleResultResponse Whether the response contains multiple results.
@@ -428,7 +428,9 @@ class RestControllerHelper
             } else {
                 $pagination = $processingResult->getPagination();
                 // if site_addr_oauth is not set then we set it to be empty so we can handle relative urls
-                $bundleUrl = (OEGlobalsBag::getInstance()->get('site_addr_oath') ?? '') . ($request->server->get('REDIRECT_URL', ''));
+                // only Apache's mod_rewrite sets REDIRECT_URL, other web servers need the path put together
+                $path = $request->server->get('REDIRECT_URL') ?? $request->getBasePath() . $request->getPathInfo();
+                $bundleUrl = (OEGlobalsBag::getInstance()->get('site_addr_oath') ?? '') . $path;
                 $getParams = $request->query->all();
                 // cleanup the paging parameters, the links add their own
                 unset($getParams['_limit']);

@@ -132,6 +132,16 @@ final class SearchPaginationLinksApiTest extends TestCase
 
     #[Test]
     #[DataProvider('endpointProvider')]
+    public function testOffsetWithoutAPageSizeSkipsRecords(string $resource): void
+    {
+        [$endpoint, $filter] = $this->seed($resource);
+        $everyUuid = $this->uuids($this->fetch($endpoint, $filter));
+
+        $this->assertSame(array_slice($everyUuid, 2), $this->uuids($this->fetch($endpoint, [...$filter, '_offset' => '2'])));
+    }
+
+    #[Test]
+    #[DataProvider('endpointProvider')]
     public function testUnsupportedAndInvalidParametersAreStillRejected(string $resource): void
     {
         [$endpoint] = $this->seed($resource);
@@ -150,6 +160,24 @@ final class SearchPaginationLinksApiTest extends TestCase
 
         $this->assertCount(1, $next['data']);
         $this->assertNotSame($this->uuids($page), $this->uuids($next));
+    }
+
+    #[Test]
+    public function testPatientOffsetWithoutAPageSizeSkipsRecords(): void
+    {
+        $everyUuid = $this->uuids($this->fetch('/apis/default/api/patient', []));
+        $this->assertGreaterThan(1, count($everyUuid));
+
+        $this->assertCount(count($everyUuid) - 1, $this->uuids($this->fetch('/apis/default/api/patient', ['_offset' => '1'])));
+    }
+
+    #[Test]
+    public function testPatientSearchRejectsAnInvalidPage(): void
+    {
+        foreach ([['_count' => '-1'], ['_limit' => '-1'], ['_offset' => '-1']] as $params) {
+            $response = $this->client->get('/apis/default/api/patient', $params);
+            $this->assertSame(400, $response->getStatusCode(), http_build_query($params));
+        }
     }
 
     /**
