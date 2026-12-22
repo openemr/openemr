@@ -153,7 +153,7 @@ final readonly class StatementEnvelope
         }
         $geometry = $this->profile === self::PROFILE_HASH9 ? self::presetHash9() : self::presetHash10();
         if ($geometry === null) {
-            return 'short';
+            return null;
         }
         if ($geometry['panel'] > $carton + 0.0001) {
             return 'tall';

@@ -1121,7 +1121,7 @@ function create_statement($stmt, bool $forPortal = false): string
             $detailRows = 0;
             $detailText = rtrim($windowedLine, "\r\n");
             foreach (\Composer\Pcre\Preg::split("/\r\n|\n|\r/", $detailText) as $detailPart) {
-                $detailRows += StatementEnvelope::textRows($detailPart, $columns);
+                $detailRows += count(StatementEnvelope::plainTextLines($detailPart, $columns));
             }
             $rowCounts[] = max(1, $detailRows);
         }
