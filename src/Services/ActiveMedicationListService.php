@@ -124,8 +124,11 @@ class ActiveMedicationListService extends BaseService
         if (!is_string($candidateStart) || !is_string($keptStart)) {
             return false;
         }
+        $normalize = static function (string $date): string {
+            return strlen($date) === 10 ? $date . ' 00:00:00' : $date;
+        };
 
-        return $candidateStart > $keptStart;
+        return $normalize($candidateStart) > $normalize($keptStart);
     }
 
     /**
