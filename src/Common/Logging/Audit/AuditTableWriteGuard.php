@@ -438,7 +438,7 @@ final class AuditTableWriteGuard
             $next = ($i + 2) < $length ? $sql[$i + 2] : '';
             $lineComment = ($ch === '#')
                 || ($ch === '-' && ($i + 1) < $length && $sql[$i + 1] === '-'
-                    && (($i + 2) >= $length || ctype_space($next)));
+                    && (($i + 2) >= $length || self::startsMysqlDashComment($next)));
             if ($lineComment) {
                 $end = strpos($sql, "\n", $i);
                 $i = $end === false ? $length : $end + 1;
@@ -452,6 +452,20 @@ final class AuditTableWriteGuard
         return $out;
     }
 
+
+
+    /**
+     * MySQL starts a -- comment on a space or any control character.
+     */
+    private static function startsMysqlDashComment(string $byte): bool
+    {
+        if ($byte === '') {
+            return true;
+        }
+        $ord = ord($byte);
+
+        return $ord <= 32 || $ord === 127;
+    }
 
     /**
      * Quoted text is not a table name. The quotes themselves become a space
