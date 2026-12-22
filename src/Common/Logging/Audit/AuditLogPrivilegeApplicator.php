@@ -139,23 +139,13 @@ final class AuditLogPrivilegeApplicator
      */
     public static function creationPlan(string $statement): string
     {
-        if (Preg::match(
-            "/^CREATE TRIGGER `([A-Za-z0-9_]+)` BEFORE (UPDATE|DELETE) ON `([A-Za-z0-9_]+)` FOR EACH ROW (.+)$/",
-            $statement,
-            $match,
-        ) !== 1) {
-            return 'create';
-        }
-        $name = $match[1] ?? '';
-        $event = $match[2] ?? '';
-        $table = $match[3] ?? '';
-        $body = $match[4] ?? '';
-        if (!is_string($name) || !is_string($event) || !is_string($table) || !is_string($body)) {
-            return 'create';
+        $name = self::triggerName($statement);
+        if ($name === null) {
+            return self::planForRow($statement, null);
         }
         try {
             $found = QueryUtils::querySingleRow(
-                'SELECT EVENT_OBJECT_TABLE, EVENT_MANIPULATION, ACTION_STATEMENT'
+                'SELECT EVENT_OBJECT_TABLE, EVENT_MANIPULATION, ACTION_TIMING, ACTION_STATEMENT'
                 . ' FROM information_schema.TRIGGERS'
                 . ' WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = ?',
                 [$name],
@@ -169,18 +159,67 @@ final class AuditLogPrivilegeApplicator
 
             return 'fail';
         }
-        if (!is_array($found)) {
+
+        return self::planForRow($statement, is_array($found) ? $found : null);
+    }
+
+    /**
+     * create: the name is absent.
+     * skip: the installed row is the same table, event, BEFORE timing, and body.
+     * fail: a different trigger already has the name. It is left in place.
+     *
+     * @param array<string, mixed>|null $found
+     */
+    public static function planForRow(string $statement, ?array $found): string
+    {
+        if (Preg::match(
+            "/^CREATE TRIGGER `([A-Za-z0-9_]+)` BEFORE (UPDATE|DELETE) ON `([A-Za-z0-9_]+)` FOR EACH ROW (.+)$/",
+            $statement,
+            $match,
+        ) !== 1) {
+            return 'create';
+        }
+        $event = $match[2] ?? '';
+        $table = $match[3] ?? '';
+        $body = $match[4] ?? '';
+        if (!is_string($event) || !is_string($table) || !is_string($body)) {
+            return 'create';
+        }
+        if ($found === null) {
             return 'create';
         }
         $installedTable = strtolower((string) ($found['EVENT_OBJECT_TABLE'] ?? ''));
         $installedEvent = strtoupper((string) ($found['EVENT_MANIPULATION'] ?? ''));
-        $installedBody = Preg::replace('/\s+/', ' ', (string) ($found['ACTION_STATEMENT'] ?? '')) ?? '';
-        $expectedBody = Preg::replace('/\s+/', ' ', $body) ?? $body;
-        if ($installedTable === strtolower($table) && $installedEvent === $event && str_contains($installedBody, trim($expectedBody))) {
+        $installedTiming = strtoupper((string) ($found['ACTION_TIMING'] ?? 'BEFORE'));
+        $installedBody = self::oneLine((string) ($found['ACTION_STATEMENT'] ?? ''));
+        $expectedBody = self::oneLine($body);
+        if (
+            $installedTable === strtolower($table)
+            && $installedEvent === $event
+            && $installedTiming === 'BEFORE'
+            && $installedBody === $expectedBody
+        ) {
             return 'skip';
         }
 
         return 'fail';
+    }
+
+    private static function triggerName(string $statement): ?string
+    {
+        if (Preg::match('/^CREATE TRIGGER `([A-Za-z0-9_]+)`/', $statement, $match) !== 1) {
+            return null;
+        }
+        $name = $match[1] ?? null;
+
+        return is_string($name) && $name !== '' ? $name : null;
+    }
+
+    private static function oneLine(string $sql): string
+    {
+        $line = Preg::replace('/\s+/', ' ', trim($sql));
+
+        return is_string($line) ? $line : trim($sql);
     }
 
     /**

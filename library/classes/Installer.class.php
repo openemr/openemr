@@ -1662,7 +1662,12 @@ $config = ' . $configMarker . '; /////////////
             $known,
         );
         foreach ($statements as $sql) {
-            $plan = \OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::creationPlan($sql);
+            $installed = $this->auditTriggerRow($sql);
+            if ($installed === false) {
+                $failures++;
+                continue;
+            }
+            $plan = \OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::planForRow($sql, $installed);
             if ($plan === 'skip') {
                 continue;
             }
@@ -1693,6 +1698,35 @@ $config = ' . $configMarker . '; /////////////
         $result->free();
 
         return $found;
+    }
+
+    /**
+     * The trigger row on this installer's connection, null when it is absent,
+     * or false when the catalog could not be read.
+     *
+     * @return array<string, mixed>|null|false
+     */
+    private function auditTriggerRow(string $statement): array|null|false
+    {
+        if (\Composer\Pcre\Preg::match('/CREATE TRIGGER `([A-Za-z0-9_]+)`/', $statement, $match) !== 1) {
+            return null;
+        }
+        $name = $match[1] ?? '';
+        if (!is_string($name) || $name === '') {
+            return null;
+        }
+        $result = $this->execute_sql(
+            "SELECT EVENT_OBJECT_TABLE, EVENT_MANIPULATION, ACTION_TIMING, ACTION_STATEMENT"
+            . " FROM information_schema.TRIGGERS"
+            . " WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = '" . $name . "'"
+        );
+        if (!$result instanceof \mysqli_result) {
+            return false;
+        }
+        $row = $result->fetch_assoc();
+        $result->free();
+
+        return is_array($row) ? $row : null;
     }
 
     /**
