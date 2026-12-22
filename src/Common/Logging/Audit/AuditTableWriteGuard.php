@@ -40,7 +40,7 @@ final class AuditTableWriteGuard
         if (self::dropsAuditTrigger($statement)) {
             return true;
         }
-        if (self::replacesAuditTable($statement)) {
+        if (self::replacesAuditTable($statement) || self::replacesAuditTrigger($statement)) {
             return true;
         }
         if (!self::startsWithMutation($statement) && !self::commonTableExpressionMutates($statement)) {
@@ -216,7 +216,7 @@ final class AuditTableWriteGuard
     private static function replacesAuditTable(string $statement): bool
     {
         if (Preg::match(
-            '/^create\s+or\s+replace\s+table\s+(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            '/^create\s+or\s+replace\s+table(?:\s+|(?=`))\s*(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
             $statement,
             $match,
         ) !== 1) {
@@ -228,6 +228,32 @@ final class AuditTableWriteGuard
         }
 
         return in_array(strtolower($name), self::TABLES, true);
+    }
+
+    /**
+     * MariaDB CREATE OR REPLACE TRIGGER replaces the installed trigger.
+     * Replacing an audit trigger removes the guard on that table.
+     */
+    private static function replacesAuditTrigger(string $statement): bool
+    {
+        if (Preg::match(
+            '/^create\s+or\s+replace\s+(?:definer\s*=\s*\S+\s+)?trigger(?:\s+|(?=`))\s*(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            $statement,
+            $match,
+        ) !== 1) {
+            return false;
+        }
+        $name = strtolower((string) ($match[1] ?? ''));
+        foreach (AuditLogGrantPlan::triggerStatements() as $create) {
+            if (Preg::match('/CREATE TRIGGER `([^`]+)`/', $create, $created) !== 1) {
+                continue;
+            }
+            if (strtolower((string) ($created[1] ?? '')) === $name) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
