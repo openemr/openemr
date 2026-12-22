@@ -70,16 +70,19 @@ final class CamosLibraryServiceTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->deleteTestRows();
-        // Restore the shared session so later tests see the user they started with.
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        if ($this->previousAuthUser === null) {
-            $session->remove('authUser');
-        } else {
-            $session->set('authUser', $this->previousAuthUser);
+        try {
+            $this->deleteTestRows();
+        } finally {
+            // Restore the shared session even if cleanup fails, so later tests
+            // see the user they started with.
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            if ($this->previousAuthUser === null) {
+                $session->remove('authUser');
+            } else {
+                $session->set('authUser', $this->previousAuthUser);
+            }
+            parent::tearDown();
         }
-
-        parent::tearDown();
     }
 
     public function testAUserWithoutCamosAdministerIsRefused(): void
