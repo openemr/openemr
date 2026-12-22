@@ -85,16 +85,16 @@ if ($hidden_mode !== '') {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 if (str_starts_with($hidden_mode, 'add')) {
-    if ($hidden_selection == 'change_category') {
+    if ($hidden_selection === 'change_category') {
         $preselect_category_override = InputString::of(CurrentRequest::get()->request, 'change_category') ?: '';
         QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_category} (user, category) VALUES (?, ?)", [$session->get('authUser'), $category]);
-    } elseif ($hidden_selection == 'change_subcategory') {
+    } elseif ($hidden_selection === 'change_subcategory') {
         $preselect_subcategory_override = InputString::of(CurrentRequest::get()->request, 'change_subcategory') ?: '';
         $category_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
         if ($category_id !== null && $category_id !== false && $category_id >= 0) {
             QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_subcategory} (user, subcategory, category_id) VALUES (?, ?, ?)", [$session->get('authUser'), $subcategory, $category_id]);
         }
-    } elseif ($hidden_selection == 'change_item') {
+    } elseif ($hidden_selection === 'change_item') {
         $preselect_item_override = InputString::of(CurrentRequest::get()->request, 'change_item') ?: '';
         $category_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
         $subcategory_id = filter_input(INPUT_POST, 'hidden_subcategory', FILTER_VALIDATE_INT);
@@ -102,7 +102,7 @@ if (str_starts_with($hidden_mode, 'add')) {
             && $subcategory_id !== null && $subcategory_id !== false && $subcategory_id >= 0) {
             QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_item} (user, item, content, subcategory_id) VALUES (?, ?, ?, ?)", [$session->get('authUser'), $item, $content, $subcategory_id]);
         }
-    } elseif ($hidden_selection == 'change_content') {
+    } elseif ($hidden_selection === 'change_content') {
         $item_id = filter_input(INPUT_POST, 'hidden_item', FILTER_VALIDATE_INT);
         if ($item_id !== null && $item_id !== false && $item_id >= 0) {
             if ($hidden_mode === 'add to') {
@@ -116,8 +116,8 @@ if (str_starts_with($hidden_mode, 'add')) {
             QueryUtils::sqlStatementThrowException("UPDATE {$tbl_camos_item} SET content = ? WHERE id = ?", [$content, $item_id]);
         }
     }
-} elseif ($hidden_mode == 'delete') {
-    if ($hidden_selection == 'change_category') {
+} elseif ($hidden_mode === 'delete') {
+    if ($hidden_selection === 'change_category') {
         $to_delete_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
         if ($to_delete_id !== null && $to_delete_id !== false) {
             $statement1 = QueryUtils::sqlStatementThrowException("SELECT id FROM {$tbl_camos_subcategory} WHERE category_id = ?", [$to_delete_id]);
@@ -129,13 +129,13 @@ if (str_starts_with($hidden_mode, 'add')) {
             QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_subcategory} WHERE category_id = ?", [$to_delete_id]);
             QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_category} WHERE id = ?", [$to_delete_id]);
         }
-    } elseif ($hidden_selection == 'change_subcategory') {
+    } elseif ($hidden_selection === 'change_subcategory') {
         $to_delete_id = filter_input(INPUT_POST, 'hidden_subcategory', FILTER_VALIDATE_INT);
         if ($to_delete_id !== null && $to_delete_id !== false) {
             QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE subcategory_id = ?", [$to_delete_id]);
             QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_subcategory} WHERE id = ?", [$to_delete_id]);
         }
-    } elseif ($hidden_selection == 'change_item') {
+    } elseif ($hidden_selection === 'change_item') {
         $select_item = filter_input(INPUT_POST, 'select_item', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY);
         if (is_array($select_item) && count($select_item) > 1) {
             foreach ($select_item as $v) {
@@ -151,20 +151,20 @@ if (str_starts_with($hidden_mode, 'add')) {
             }
         }
     }
-} elseif ($hidden_mode == 'alter') {
+} elseif ($hidden_mode === 'alter') {
     $newval = filter_input(INPUT_POST, $hidden_selection) ?: '';
     $to_alter_id = '';
     $to_alter_table = '';
     $to_alter_column = '';
-    if ($hidden_selection == 'change_category') {
+    if ($hidden_selection === 'change_category') {
         $to_alter_id = InputString::of(CurrentRequest::get()->request, 'hidden_category') ?: '';
         $to_alter_table = 'form_CAMOS_category';
         $to_alter_column = 'category';
-    } elseif ($hidden_selection == 'change_subcategory') {
+    } elseif ($hidden_selection === 'change_subcategory') {
         $to_alter_id = InputString::of(CurrentRequest::get()->request, 'hidden_subcategory') ?: '';
         $to_alter_table = 'form_CAMOS_subcategory';
         $to_alter_column = 'subcategory';
-    } elseif ($hidden_selection == 'change_item') {
+    } elseif ($hidden_selection === 'change_item') {
         $to_alter_id = InputString::of(CurrentRequest::get()->request, 'hidden_item') ?: '';
         $to_alter_table = 'form_CAMOS_item';
         $to_alter_column = 'item';

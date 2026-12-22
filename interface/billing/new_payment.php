@@ -129,7 +129,7 @@ if ($mode === "new_payment" || $mode === "distribute") {
 //===============================================================================
 // ar_activity addition code
 //===============================================================================
-if ($mode == "PostPayments" || $mode == "FinishPayments") {
+if ($mode === "PostPayments" || $mode === "FinishPayments") {
     $user_id = $session->get('authUserID');
     $created_time = date('Y-m-d H:i:s');
     for ($CountRow = 1;; $CountRow++) {
@@ -393,7 +393,7 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                         if ($payment_id * 1 > 0) {
                             ?>
                             <?php
-                            if ($PaymentType == 'patient' && $default_search_patient != "default_search_patient") {
+                            if ($PaymentType === 'patient' && $default_search_patient != "default_search_patient") {
                                 $default_search_patient = "default_search_patient";
                                 $_POST['default_search_patient'] = $default_search_patient;
                                 $hidden_patient_code = $TypeCode;
