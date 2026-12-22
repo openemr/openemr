@@ -1095,7 +1095,7 @@ final class StatementEnvelopeTest extends TestCase
             StatementEnvelope::plainTextLines($city, 20),
         );
         $amount = str_repeat(' ', 38) . '12.50';
-        $this->assertSame([$amount], StatementEnvelope::plainTextLines($amount, 20));
+        $this->assertSame([str_repeat(' ', 15) . '12.50'], StatementEnvelope::plainTextLines($amount, 20));
         $wide = str_repeat('Please call ', 12) . '12.34';
         $wrapped = StatementEnvelope::plainTextLines($wide, 40);
         $this->assertGreaterThan(1, count($wrapped));

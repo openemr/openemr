@@ -42,7 +42,7 @@ final readonly class StatementRunHandler
     {
         // Portal and email are read on screen, not in an envelope window.
         if ($delivery !== StatementDelivery::Portal && $delivery !== StatementDelivery::Email) {
-            $refused = StatementEnvelopeDocuments::refusalMessage();
+            $refused = StatementEnvelopeDocuments::refusalMessage($delivery);
             if ($refused !== null) {
                 return $refused;
             }

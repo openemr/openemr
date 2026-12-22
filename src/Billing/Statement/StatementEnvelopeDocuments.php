@@ -75,7 +75,7 @@ final class StatementEnvelopeDocuments
      * Why a run must not print, or null when the profile can be used.
      * None is a valid choice and is not refused here.
      */
-    public static function refusalMessage(): ?string
+    public static function refusalMessage(?StatementDelivery $delivery = null): ?string
     {
         if (!self::siteSupportsWindows()) {
             return null;
@@ -84,28 +84,41 @@ final class StatementEnvelopeDocuments
         if (!$env->isWindowed() && !$env->isMisconfigured()) {
             return null;
         }
+        $stopped = self::stopped($delivery);
         if (!StatementEnvelope::paperIsSupported()) {
-            return xl('The paper size in Globals is not a size this site can print. No statements were printed.');
+            return xl('The paper size in Globals is not a size this site can print.') . ' ' . $stopped;
         }
         if ($env->isMisconfigured()) {
             return match ($env->selectedPreset()) {
-                StatementEnvelope::PROFILE_HASH9 => xl('The paper is too tall for a US #9 envelope. No statements were printed.'),
-                StatementEnvelope::PROFILE_HASH10 => xl('The paper is too tall for a US #10 envelope. No statements were printed.'),
-                default => xl('The custom envelope measurements are blank or do not fit the page. No statements were printed.'),
+                StatementEnvelope::PROFILE_HASH9 => xl('The paper is too tall for a US #9 envelope.') . ' ' . $stopped,
+                StatementEnvelope::PROFILE_HASH10 => xl('The paper is too tall for a US #10 envelope.') . ' ' . $stopped,
+                default => xl('The custom envelope measurements are blank or do not fit the page.') . ' ' . $stopped,
             };
         }
         if (self::printsTextStatement()) {
             $problem = $env->textWindowProblem();
             if ($problem !== null) {
                 return match ($problem) {
-                    TextWindowProblem::ReturnWindow => xl('The return window cannot hold a line of text. No statements were printed.'),
-                    TextWindowProblem::RecipientWindow => xl('The recipient window cannot hold the name, the street, and the city. No statements were printed.'),
-                    TextWindowProblem::Both => xl('The return window cannot hold a line of text, and the recipient window cannot hold the name, the street, and the city. No statements were printed.'),
+                    TextWindowProblem::ReturnWindow => xl('The return window cannot hold a line of text.') . ' ' . $stopped,
+                    TextWindowProblem::RecipientWindow => xl('The recipient window cannot hold the name, the street, and the city.') . ' ' . $stopped,
+                    TextWindowProblem::Both => xl('The return window cannot hold a line of text, and the recipient window cannot hold the name, the street, and the city.') . ' ' . $stopped,
                 };
             }
         }
 
         return null;
+    }
+
+    /**
+     * Print is the usual run. A download or a PDF is not a print.
+     */
+    private static function stopped(?StatementDelivery $delivery): string
+    {
+        return match ($delivery) {
+            StatementDelivery::Download => xl('No statements were downloaded.'),
+            StatementDelivery::Pdf => xl('No statements were saved as PDF.'),
+            default => xl('No statements were printed.'),
+        };
     }
 
     /**
