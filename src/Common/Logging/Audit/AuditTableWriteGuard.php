@@ -46,6 +46,10 @@ final class AuditTableWriteGuard
         if (self::loadsAuditTable($statement)) {
             return true;
         }
+        // MariaDB ANALYZE DELETE and ANALYZE UPDATE run the write.
+        if (Preg::match('/^analyze\s+(?:delete|update)\b/i', $statement) === 1) {
+            return self::rejects(Preg::replace('/^analyze\s+/i', '', $statement, 1));
+        }
         if (!self::startsWithMutation($statement) && !self::commonTableExpressionMutates($statement)) {
             return false;
         }
