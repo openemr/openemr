@@ -1307,7 +1307,7 @@ body { margin: 0; padding: 0; }
                 $chars = mb_str_split($word, 1, 'UTF-8');
                 $piece = '';
                 foreach ($chars as $ch) {
-                    if ($piece !== '' && self::displayColumns($piece) >= $maxChars) {
+                    if ($piece !== '' && self::displayColumns($piece . $ch) > $maxChars) {
                         $out[] = $piece;
                         $piece = $ch;
                     } else {
@@ -1456,11 +1456,11 @@ body { margin: 0; padding: 0; }
         string $amount,
         int $pageColumns
     ): string {
-        $width = max(1, $pageColumns - 20);
+        $visitField = sprintf('%-10s  ', $visit);
+        $amountField = sprintf('%8s', $amount);
+        $width = max(1, $pageColumns - self::displayColumns($visitField) - self::displayColumns($amountField));
 
-        return sprintf('%-10s  ', $visit)
-            . self::fitColumns($description, $width)
-            . sprintf('%8s', $amount);
+        return $visitField . self::fitColumns($description, $width) . $amountField;
     }
 
     /**

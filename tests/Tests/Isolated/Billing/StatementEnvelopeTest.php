@@ -774,6 +774,32 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertStringEndsWith('  Amount', $heading);
     }
 
+    public function testAWideCharacterStaysInsideTheSheet(): void
+    {
+        $lines = StatementEnvelope::plainTextLines(str_repeat('緯', 43), 85);
+
+        $this->assertGreaterThan(1, count($lines));
+        foreach ($lines as $line) {
+            $width = 0;
+            foreach (mb_str_split($line, 1, 'UTF-8') as $ch) {
+                $w = mb_strwidth($ch, 'UTF-8');
+                $width += $w < 1 ? 1 : $w;
+            }
+            $this->assertLessThanOrEqual(85, $width);
+        }
+    }
+
+    public function testALongChargeHeadingStaysOnTheSheet(): void
+    {
+        $line = StatementEnvelope::textChargeHeading('Fecha de visita', 'Descripción', 'Cantidad', 58);
+        $width = 0;
+        foreach (mb_str_split($line, 1, 'UTF-8') as $ch) {
+            $w = mb_strwidth($ch, 'UTF-8');
+            $width += $w < 1 ? 1 : $w;
+        }
+        $this->assertLessThanOrEqual(58, $width);
+    }
+
     public function testDetailRoomIsTheRowsLeftBeforeTheFooter(): void
     {
         $this->assertSame(2, StatementEnvelope::textDetailRoom(42, 40));
