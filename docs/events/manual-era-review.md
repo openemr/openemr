@@ -2,12 +2,11 @@
 
 After a successful manual upload and parse, `ManualEraArchivedEvent` supplies
 the filename stem, SHA-256 of the parsed ERA bytes (the extracted entry for ZIP uploads), and claim count. The posting
-original is verified against that digest before dispatch. When a history directory is configured its copy must also match before dispatch. An identical upload can dispatch the event again.
-`setInvoiceMatches()` supplies local invoice matches for display.
+original is verified against that digest before dispatch. Manual uploads retain native replacement semantics, including the EDI History copy. A partial parse retains its native warning and check selection but does not dispatch an archive event. An identical upload can dispatch the event again.
+Listeners can read the native matches, append with `addInvoiceMatches()`, or replace with `setInvoiceMatches()`. Native matches remain in use when dispatch fails.
 
-A module can extend the `manual_era_controls` Twig block to customize the entry to
-check selection. On an explicit submit of the native check selector, the form dispatches
-the bubbling, cancelable `openemr:manual-era-checks-selected` event. The event target
+On an explicit submit of the native check selector, the form dispatches
+the bubbling, cancelable `openemr:billing:era:checks-selected` event. The detail contains `eraname` and `archiveDigest`. The event target
 is the form; read the checked controls with `FormData`. Cancel only when taking over
 the submission. Without a listener, native check selection, submission and posting
 continue normally.

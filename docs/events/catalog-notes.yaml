@@ -115,3 +115,9 @@
     list holds every module whose bootstrap file could be read, including one whose bootstrap threw
     (the exception is only logged). The failed list holds only modules whose bootstrap file could not
     be read, which core then disables, and its first entry is always an empty array.
+
+'OpenEMR\Events\Billing\BillingJavascriptEventNames':
+  dispatched: browser event
+  note: >-
+    The selected checks belong to the native form. The cancelable event detail carries eraname
+    and archiveDigest. See docs/events/manual-era-review.md for the handoff and authorization requirements.

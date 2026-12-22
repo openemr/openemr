@@ -52,6 +52,7 @@ use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Billing\ManualEraArchivedEvent;
+use OpenEMR\Events\FailOpenEventDispatch;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\UserSettingsService;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -456,6 +457,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                 }
 
                                 echo "<!-- Notes from ERA upload processing:\n";
+                                $parseResult = null;
                                 if ($shouldParseEra) {
                                     // The ERA's segments as strings; anything else (unset, an array) reads as empty.
                                     $eraString = static fn(mixed $value): string => is_scalar($value) ? (string) $value : '';
@@ -501,11 +503,25 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                             $alertmsg .= "but not yet processed. ";
                                         }
                                     }
-                                    $reviewed = ManualEraUpload::archiveParsed($tmp_name, is_string($parseResult ?? null) ? $parseResult : null, $eracount, $erafullname, $edihname);
+                                    $digest = hash_file('sha256', $tmp_name);
+                                    if (is_string($digest) && rename($tmp_name, $erafullname)) {
+                                        $reviewed = ManualEraUpload::openReviewedCopy($erafullname, $digest);
+                                    }
                                     if ($reviewed !== null) {
-                                        $event = new ManualEraArchivedEvent($eraname, $reviewed['digest'], $eracount);
-                                        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($event, ManualEraArchivedEvent::EVENT_NAME);
-                                        $eraEncounters = $event->getInvoiceMatches() ?? $eraEncounters;
+                                        if ($edihname !== null) {
+                                            copy($reviewed['path'], $edihname);
+                                        }
+                                        if ($parseResult === '' && $eracount > 0) {
+                                            $event = new ManualEraArchivedEvent($eraname, $digest, $eracount, $eraEncounters);
+                                            if (FailOpenEventDispatch::dispatch(
+                                                OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
+                                                ServiceContainer::getLogger(),
+                                                $event,
+                                                ManualEraArchivedEvent::EVENT_NAME,
+                                            )) {
+                                                $eraEncounters = $event->getInvoiceMatches();
+                                            }
+                                        }
                                     } else {
                                         $alertmsg .= xl("Unable to verify the uploaded remittance.") . " ";
                                         $eraname = '';
@@ -589,7 +605,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                         </table>
                     </div><!--End of table-responsive div-->
                 </fieldset>
-                <?php if ($reviewed !== null) {
+                <?php if ($eracount && $reviewed !== null) {
                     // The posting window looks for an earlier posting of a check, and of each claim
                     // payment, under the insurance company it is opened for: unattended posting and
                     // the ERA worklist post for one, so this page asks for it too. The company
@@ -603,7 +619,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                         'payers' => $eraPayers,
                         'chosen' => $eraPayer,
                         'eraname' => $eraname,
-                        'archiveDigest' => $reviewed['digest'],
+                        'archiveDigest' => $digest,
                         'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
                     ]);
                 } ?>

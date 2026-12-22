@@ -16,13 +16,12 @@ final class ManualEraArchivedEvent extends Event
 {
     public const EVENT_NAME = 'billing.manual_era.archived';
 
-    /** @var list<array{string,string}>|null */
-    private ?array $invoiceMatches = null;
-
+    /** @param list<array{string,string}> $invoiceMatches Native display matches. */
     public function __construct(
         public readonly string $filenameStem,
         public readonly string $sha256,
         public readonly int $claimCount,
+        private array $invoiceMatches,
     ) {
     }
 
@@ -33,6 +32,21 @@ final class ManualEraArchivedEvent extends Event
      */
     public function setInvoiceMatches(array $matches): void
     {
+        $this->invoiceMatches = self::normalizeMatches($matches);
+    }
+
+    /** @param list<array{mixed,mixed}> $matches */
+    public function addInvoiceMatches(array $matches): void
+    {
+        $this->invoiceMatches = [...$this->invoiceMatches, ...self::normalizeMatches($matches)];
+    }
+
+    /**
+     * @param list<array{mixed,mixed}> $matches
+     * @return list<array{string,string}>
+     */
+    private static function normalizeMatches(array $matches): array
+    {
         $pairs = [];
         foreach ($matches as [$pid, $encounter]) {
             if (!is_int($pid) || $pid <= 0 || !is_int($encounter) || $encounter <= 0) {
@@ -40,11 +54,11 @@ final class ManualEraArchivedEvent extends Event
             }
             $pairs[] = [(string) $pid, (string) $encounter];
         }
-        $this->invoiceMatches = $pairs;
+        return $pairs;
     }
 
-    /** @return list<array{string,string}>|null */
-    public function getInvoiceMatches(): ?array
+    /** @return list<array{string,string}> */
+    public function getInvoiceMatches(): array
     {
         return $this->invoiceMatches;
     }

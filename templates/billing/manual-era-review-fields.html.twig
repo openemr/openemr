@@ -4,7 +4,7 @@
  # @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  #}
 {% if selector and archiveDigest is not null %}
-<script defer src="{{ (webRoot ~ '/public/js/manual-era-selection.js?v=' ~ assetVersion)|safe_href }}"></script>
+<script data-event="{{ selectionEvent|attr }}" data-era="{{ eraname|attr }}" data-digest="{{ archiveDigest|attr }}" defer src="{{ (webRoot ~ '/public/js/manual-era-selection.js?v=' ~ assetVersion)|safe_href }}"></script>
 {% endif %}
 {% if archiveDigest is not null %}
 <input type="hidden" name="archive_digest" value="{{ archiveDigest|attr }}" />

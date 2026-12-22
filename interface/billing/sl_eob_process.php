@@ -37,9 +37,11 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Billing\BillingJavascriptEventNames;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
@@ -433,7 +435,7 @@ if (
 $nameprefix = "$eraDir/$eraname";
 $eraFilePath = $nameprefix . '.edi';
 $query = CurrentRequest::get()->query;
-$archiveDigest = $query->has('archive_digest') ? $query->getString('archive_digest') : null;
+$archiveDigest = $query->has('archive_digest') ? (InputString::of($query, 'archive_digest') ?? '') : null;
 if ($archiveDigest !== null) {
     $reviewedCopy = ManualEraUpload::openReviewedCopy($eraFilePath, $archiveDigest);
     if ($reviewedCopy === null) {
@@ -512,6 +514,8 @@ if (!$debug) {
 $isCheckSelector = !empty($_GET['original']) && $_GET['original'] === 'original';
 ServiceContainer::getTwig()->display('billing/manual-era-review-fields.html.twig', [
     'selector' => $isCheckSelector,
+    'selectionEvent' => BillingJavascriptEventNames::ERA_CHECKS_SELECTED_EVENT,
+    'eraname' => $eraname,
     'archiveDigest' => $archiveDigest,
     'webRoot' => OEGlobalsBag::getInstance()->getWebRoot(),
 ]);

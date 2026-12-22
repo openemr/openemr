@@ -12,14 +12,17 @@ const submitOnce = new Function(page.match(/function submitOnce\(form\) \{[\s\S]
 test.each([false, true])('native submit with initial cancellation %s', cancelFirst => {
     jest.useFakeTimers();
     try {
-        document.body.innerHTML = '<form><input type="submit"><script></script></form>';
+        document.body.innerHTML = '<form><input type="submit"><script data-event="openemr:billing:era:checks-selected" data-era="sample" data-digest="fixture"></script></form>';
         const form = document.querySelector('form');
         Object.defineProperty(document, 'currentScript', { configurable: true, value: form.querySelector('script') });
         new Function(hook)();
         form.onsubmit = () => submitOnce(form);
         const submit = () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        form.addEventListener('openemr:billing:era:checks-selected', e => {
+            expect(e.detail).toEqual({ eraname: 'sample', archiveDigest: 'fixture' });
+        });
         if (cancelFirst) {
-            form.addEventListener('openemr:manual-era-checks-selected', e => e.preventDefault(), { once: true });
+            form.addEventListener('openemr:billing:era:checks-selected', e => e.preventDefault(), { once: true });
             expect(submit()).toBe(false);
             jest.runAllTimers();
             expect(form.dataset.submitted).toBeUndefined();
