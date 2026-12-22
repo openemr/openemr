@@ -24,6 +24,7 @@ use Mpdf\Barcode\Code39;
 use Mpdf\Barcode\Code93;
 use Mpdf\Barcode\EanUpc;
 use Mpdf\Barcode\I25;
+use OpenEMR\BC\Deprecation;
 
 enum BarcodeType
 {
@@ -51,8 +52,9 @@ enum BarcodeType
     case Msi;
     /**
      * Data Matrix ECC 200, square, drawn by tc-lib-barcode since mPDF has no 2D symbologies.
-     * The barcode_label_type setting marks it deprecated: a future release removes
-     * Data Matrix labels.
+     *
+     * @deprecated since 8.7.0; use Code128B, barcode_label_type 9. Scheduled for
+     *             removal no earlier than 8.8.0.
      */
     case DataMatrix;
 
@@ -61,7 +63,8 @@ enum BarcodeType
 
     /**
      * The symbology a `barcode_label_type` global names, or null for none
-     * ('0') and for any value this enum does not draw.
+     * ('0') and for any value this enum does not draw. Choosing Data Matrix
+     * ('12') emits a deprecation notice.
      */
     public static function fromBarcodeLabelType(string $setting): ?self
     {
@@ -77,9 +80,15 @@ enum BarcodeType
             '9' => self::Code128B,
             '10' => self::Codabar,
             '11' => self::Msi,
-            '12' => self::DataMatrix,
+            '12' => self::deprecatedDataMatrixSetting(),
             default => null,
         };
+    }
+
+    private static function deprecatedDataMatrixSetting(): self
+    {
+        Deprecation::emit('barcode_label_type 12 (datamatrix) is deprecated since 8.7.0, and a release no earlier than 8.8.0 removes it; choose another type, such as 9 (code128).');
+        return self::DataMatrix;
     }
 
     public function canEncode(string $text): bool

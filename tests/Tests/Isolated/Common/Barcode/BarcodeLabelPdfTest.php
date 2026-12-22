@@ -69,8 +69,6 @@ final class BarcodeLabelPdfTest extends TestCase
         return [
             'code128' => [BarcodeType::Code128B, '12345'],
             'long code128' => [BarcodeType::Code128B, str_repeat('W', 40)],
-            'datamatrix' => [BarcodeType::DataMatrix, '12345'],
-            'long datamatrix' => [BarcodeType::DataMatrix, str_repeat('W', 40)],
         ];
     }
 

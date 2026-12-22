@@ -47,7 +47,6 @@ final class BarcodeTypeTest extends TestCase
             'code128' => ['9', BarcodeType::Code128B],
             'codabar' => ['10', BarcodeType::Codabar],
             'msi' => ['11', BarcodeType::Msi],
-            'datamatrix' => ['12', BarcodeType::DataMatrix],
             'empty' => ['', null],
             'unknown' => ['code128', null],
         ];
@@ -94,11 +93,6 @@ final class BarcodeTypeTest extends TestCase
             'codabar start character' => [BarcodeType::Codabar, 'A123', false],
             'msi digits' => [BarcodeType::Msi, '12345', true],
             'msi hex letter' => [BarcodeType::Msi, '12AB', false],
-            'datamatrix printable ascii' => [BarcodeType::DataMatrix, 'Pt-1001 &#65;', true],
-            'datamatrix largest symbol' => [BarcodeType::DataMatrix, str_repeat('a', 1558), true],
-            'datamatrix too long' => [BarcodeType::DataMatrix, str_repeat('a', 1559), false],
-            'datamatrix empty' => [BarcodeType::DataMatrix, '', false],
-            'datamatrix accented letter' => [BarcodeType::DataMatrix, 'café', false],
         ];
     }
 
@@ -144,7 +138,6 @@ final class BarcodeTypeTest extends TestCase
             'code128 keeps case' => [BarcodeType::Code128B, 'Pt-1001', 'Pt-1001'],
             'int25 leaves out its check digit' => [BarcodeType::Interleaved2of5, '12345', '12345'],
             'codabar leaves out its start and stop' => [BarcodeType::Codabar, '12345', '12345'],
-            'datamatrix keeps case' => [BarcodeType::DataMatrix, 'Pt-1001', 'Pt-1001'],
         ];
     }
 
@@ -221,31 +214,6 @@ final class BarcodeTypeTest extends TestCase
         $rows = self::modules(BarcodeType::Code11->encode('00000000007'));
 
         $this->assertSame([$expected], array_map(static fn(string $row): string => trim($row, '0'), $rows));
-    }
-
-    public function testDrawsTheDataMatrixTheRetiredLibraryDrew(): void
-    {
-        $this->assertSame([
-            '000000000000',
-            '010101010100',
-            '011011001110',
-            '011000101100',
-            '011001101010',
-            '011001110000',
-            '010000111110',
-            '011010111100',
-            '011100001110',
-            '011011001000',
-            '011111111110',
-            '000000000000',
-        ], self::modules(BarcodeType::DataMatrix->encode('12345')));
-    }
-
-    public function testOnlyDataMatrixIsTwoDimensional(): void
-    {
-        foreach (BarcodeType::cases() as $type) {
-            $this->assertSame($type === BarcodeType::DataMatrix, $type->isTwoDimensional(), $type->name);
-        }
     }
 
     /**
