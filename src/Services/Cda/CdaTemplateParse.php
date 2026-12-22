@@ -173,7 +173,7 @@ class CdaTemplateParse
             if (!empty($entry[$key]['templateId']['root'])) {
                 if (!empty($qrda_oids[$entry[$key]['templateId']['root']])) {
                     $this->currentOid = $entry[$key]['templateId']['root'];
-                    $func_name = $qrda_oids[$entry[$key]['templateId']['root']] ?? null;
+                    $func_name = $qrda_oids[$entry[$key]['templateId']['root']];
                     $this->$func_name($entry);
                 } else {
                     $text = $entry[$key]['templateId']['root'] . ' ' . ($entry[$key]['text'] ?: $entry[$key]['code']['displayName']);
@@ -212,7 +212,7 @@ class CdaTemplateParse
             } elseif (!empty($entry[$key]['root'])) {
                 if (!empty($qrda_oids[$entry[$key]['root']])) {
                     $this->currentOid = $entry[$key]['root'];
-                    $func_name = $qrda_oids[$entry[$key]['root']] ?? null;
+                    $func_name = $qrda_oids[$entry[$key]['root']];
                     $this->$func_name($entry);
                 } else {
                     $text = $entry[$key]['root'] . ' ' . ($entry[$key]['text'] ?: $entry[$key]['code']['displayName']);
