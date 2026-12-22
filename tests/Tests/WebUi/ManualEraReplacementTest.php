@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\WebUi;
 
+use Composer\Pcre\Preg;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use PHPUnit\Framework\TestCase;
@@ -28,7 +29,7 @@ final class ManualEraReplacementTest extends TestCase
         $login = $http->post($base . '/interface/main/main_screen.php?auth=login&site=default', [
             'form_params' => ['authUser' => 'admin', 'clearPass' => 'pass', 'languageChoice' => '1', 'new_login_session_management' => '1'],
         ]);
-        self::assertSame(1, preg_match('/var csrf_token_js = "([0-9a-f]+)"/', (string) $login->getBody(), $matches));
+        self::assertSame(1, Preg::match('/var csrf_token_js = "([0-9a-f]+)"/', (string) $login->getBody(), $matches));
         $control = (string) random_int(100000000, 999999999);
         $partial = "ISA*00*          *00*          *ZZ*WEBUITEST      *ZZ*RECEIVER       *261020*1200*^*00501*$control*0*T*:~"
             . "GS*HP*WEBUITEST*RECEIVER*20261020*1200*1*X*005010X221A1~"
