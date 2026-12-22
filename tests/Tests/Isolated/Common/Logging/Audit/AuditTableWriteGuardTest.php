@@ -73,6 +73,8 @@ class AuditTableWriteGuardTest extends TestCase
             'log joined to a nested select' => ["UPDATE (log AS l JOIN (SELECT 1 AS pid) AS p ON p.pid = l.patient_id) SET l.comments = 'x'", true],
             'star slash inside a string does not end the comment' => ["/*!50000 UPDATE patient_data AS p JOIN lists AS s ON p.fname = '*/#' JOIN log AS l ON p.pid = l.patient_id SET l.comments = 'x' */", true],
             'apostrophe in an ordinary comment does not hide the statement' => ["/* don't */ TRUNCATE TABLE log", true],
+            'apostrophe after M in an ordinary comment does not hide the statement' => ["/*More's note*/ TRUNCATE TABLE log", true],
+            'apostrophe after m in an ordinary comment does not hide the statement' => ["/*migration's note*/ DELETE FROM log WHERE id = 1", true],
             'delete using the audit table' => ['DELETE FROM l USING log AS l WHERE l.id = 1', true],
             'delete using a quoted audit table' => ['DELETE FROM l USING `log` AS l WHERE l.id = 1', true],
             'join using a column is not an audit table' => ['DELETE FROM patient_data JOIN lists USING (pid) WHERE patient_data.pid = 1', false],
