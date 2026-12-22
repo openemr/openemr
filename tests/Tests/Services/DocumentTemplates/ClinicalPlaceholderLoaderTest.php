@@ -137,6 +137,24 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $this->assertSame('0y 1m 1d', $values->value(ClinicalPlaceholder::PatientAge));
     }
 
+    public function testYearsMonthsDaysAgeSkipsCenturyLeapDay(): void
+    {
+        OEGlobalsBag::getInstance()->set('age_display_format', '1');
+        OEGlobalsBag::getInstance()->set('age_display_limit', '5');
+        $primary = $this->user('', 'Pat', '', 'Primary', 'Family Medicine');
+        $this->patient($primary, '2100-01-28');
+        $this->insert(
+            'form_encounter',
+            'INSERT INTO form_encounter (pid, encounter, provider_id, date) VALUES (?, ?, ?, ?)',
+            [self::PID, self::ENCOUNTER, $primary, '2100-03-01 09:00:00'],
+        );
+
+        $values = $this->load(self::ENCOUNTER, VitalsService::MEASUREMENT_PERSIST_IN_USA);
+
+        // 2100 is not a leap year, so February 2100 has 28 days.
+        $this->assertSame('0y 1m 1d', $values->value(ClinicalPlaceholder::PatientAge));
+    }
+
     public function testRendererSubstitutesPlaceholders(): void
     {
         $primary = $this->user('Dr.', 'Pat', '', 'Primary', 'Family Medicine');

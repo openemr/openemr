@@ -894,22 +894,8 @@ class PatientService extends BaseService
         $dobday = substr($dob, 6, 2);
         $dob = $dobyear . $dobmonth . $dobday;
 
-        // to compensate for 30, 31, 28, 29 days/month
-        $mo = $monthnow; // to avoid confusion with later calculation
-
-        if ($mo == 05 or $mo == 07 or $mo == 10 or $mo == 12) {  // determined by monthnow-1
-            $nd = 30; // nd = number of days in a month, if monthnow is 5, 7, 9, 12 then
-        } elseif ($mo == 03) { // look at April, June, September, November for calculation.  These months only have 30 days.
-            // for march, look to the month of February for calculation, check for leap year
-            $check_leap_Y = $yearnow / 4; // To check if this is a leap year.
-            if (is_int($check_leap_Y)) { // If it true then this is the leap year
-                $nd = 29;
-            } else { // otherwise, it is not a leap year.
-                $nd = 28;
-            }
-        } else { // other months have 31 days
-            $nd = 31;
-        }
+        // nd = number of days in the month before the as-of month
+        $nd = (int) (new \DateTimeImmutable(sprintf('%04d-%02d-01', $yearnow, $monthnow)))->modify('-1 day')->format('j');
 
         $dobDayOfMonth = (int) $dobday;
         $dayOfMonthNow = (int) $daynow;
