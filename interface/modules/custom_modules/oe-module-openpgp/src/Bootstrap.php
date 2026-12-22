@@ -15,18 +15,27 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp;
 
+use OpenEMR\Events\Core\ScriptFilterEvent;
 use OpenEMR\Events\ESign\ESignFormRenderEvent;
 use OpenEMR\Events\ESign\ESignSignedEvent;
 use OpenEMR\Events\ESign\ESignVerifyEvent;
 use OpenEMR\Events\Globals\GlobalsInitializedEvent;
+use OpenEMR\Events\PatientDemographics\ViewEvent;
 use OpenEMR\Events\PatientDocuments\DocumentIntegrityCheckEvent;
 use OpenEMR\Events\PatientDocuments\PatientDocumentBeforeEmailEvent;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEvent;
 use OpenEMR\Events\PatientDocuments\PatientDocumentEvent;
+use OpenEMR\Events\PatientSelect\PatientSelectFilterEvent;
+use OpenEMR\Events\User\UserEditRenderEvent;
+use OpenEMR\Events\User\UserUpdatedEvent;
 use OpenEMR\Menu\MenuEvent;
+use OpenEMR\Menu\PatientMenuEvent;
 use OpenEMR\Modules\OpenPgp\Crypto\CryptoBackendDetector;
 use OpenEMR\Modules\OpenPgp\Listener\FeatureListenerStub;
+use OpenEMR\Modules\OpenPgp\Listener\PatientAccessListener;
+use OpenEMR\Modules\OpenPgp\Listener\SmartcardUiListener;
 use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
+use OpenEMR\Modules\OpenPgp\Smartcard\SmartcardRuntime;
 use OpenEMR\Services\Globals\GlobalSetting;
 use stdClass;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -44,6 +53,8 @@ final class Bootstrap
         private readonly CryptoBackendDetector $cryptoBackend,
         private readonly ?ModuleServices $services = null,
         private readonly FeatureListenerStub $featureListeners = new FeatureListenerStub(),
+        private readonly SmartcardUiListener $smartcardUi = new SmartcardUiListener(),
+        private readonly PatientAccessListener $patientAccess = new PatientAccessListener(),
     ) {
     }
 
@@ -68,6 +79,8 @@ final class Bootstrap
             MenuEvent::MENU_UPDATE,
             $this->addKeyRegistryMenu(...),
         );
+        $this->subscribeSmartcardEvents();
+        SmartcardRuntime::enforceFromGlobals();
 
         if (!$this->cryptoBackend->isAvailable()) {
             // Settings still appear; features stay inert until a backend exists.
@@ -127,6 +140,47 @@ final class Bootstrap
             $this->eventDispatcher->addListener(
                 self::EVENT_TRANSFER_UI,
                 $this->featureListeners->onTransferMenu(...),
+            );
+        }
+    }
+
+    private function subscribeSmartcardEvents(): void
+    {
+        if (!$this->settings->anySmartcardFeatureEnabled()) {
+            return;
+        }
+        $this->eventDispatcher->addListener(
+            MenuEvent::MENU_UPDATE,
+            $this->smartcardUi->addAdminMenu(...),
+        );
+        $this->eventDispatcher->addListener(
+            UserEditRenderEvent::EVENT_USER_EDIT_RENDER_AFTER,
+            $this->smartcardUi->renderUserFlags(...),
+        );
+        $this->eventDispatcher->addListener(
+            UserUpdatedEvent::EVENT_HANDLE,
+            $this->smartcardUi->onUserUpdated(...),
+        );
+        if ($this->settings->isCardLockEnabled()) {
+            $this->eventDispatcher->addListener(
+                ScriptFilterEvent::EVENT_NAME,
+                $this->smartcardUi->addScripts(...),
+            );
+        }
+        if ($this->settings->isSensitiveNotesEffectivelyEnabled()) {
+            $this->eventDispatcher->addListener(
+                PatientMenuEvent::MENU_UPDATE,
+                $this->smartcardUi->addPatientMenu(...),
+            );
+        }
+        if ($this->settings->isWotEnabled()) {
+            $this->eventDispatcher->addListener(
+                ViewEvent::EVENT_HANDLE,
+                $this->patientAccess->onView(...),
+            );
+            $this->eventDispatcher->addListener(
+                PatientSelectFilterEvent::EVENT_HANDLE,
+                $this->patientAccess->onPatientSelect(...),
             );
         }
     }
@@ -258,6 +312,46 @@ final class Bootstrap
                 xlt('Passphrase word list language'),
                 xlt('Diceware passphrase language (independent of UI language). Only languages with status reviewed and enough words are offered (e.g. en-US).'),
             ],
+            OpenPgpModuleSettings::CARD_LOGIN => [
+                xlt('Require OpenPGP card step after login'),
+                xlt('When on, users with the per-user card step enabled must sign a challenge after password and MFA login.'),
+            ],
+            OpenPgpModuleSettings::WEBAUTHN => [
+                xlt('Allow WebAuthn / FIDO2 as the post-login card step'),
+                xlt('When on, a registered FIDO2 key can satisfy the post-login step.'),
+            ],
+            OpenPgpModuleSettings::CARD_LOCK => [
+                xlt('Lock session when the OpenPGP card is removed'),
+                xlt('When on, users with card lock enabled lose the session if the card is removed or the heartbeat is missing.'),
+            ],
+            OpenPgpModuleSettings::CARD_LOCK_HEARTBEAT => [
+                xlt('Card lock heartbeat timeout (seconds)'),
+                xlt('Session ends if no card heartbeat arrives within this many seconds.'),
+            ],
+            OpenPgpModuleSettings::SENSITIVE_NOTES => [
+                xlt('Encrypted sensitive notes'),
+                xlt('Adds a per-patient Sensitive note page. Requires an institutional escrow key fingerprint.'),
+            ],
+            OpenPgpModuleSettings::ESCROW_KEY => [
+                xlt('Institutional escrow key fingerprint'),
+                xlt('Fingerprint of the escrow public key in the OpenPGP key registry.'),
+            ],
+            OpenPgpModuleSettings::AUDIT_CHAIN => [
+                xlt('Hash-chain module audit entries'),
+                xlt('When on, module audit entries are hash-chained and signed periodically with the site key.'),
+            ],
+            OpenPgpModuleSettings::WOT_ENABLED => [
+                xlt('Web of Trust patient-access narrowing'),
+                xlt('When on, Web of Trust may narrow patient access. It never grants more than the user role allows.'),
+            ],
+            OpenPgpModuleSettings::WOT_MAX_HOPS => [
+                xlt('Web of Trust maximum hops'),
+                xlt('Maximum certification hops from a trust anchor.'),
+            ],
+            OpenPgpModuleSettings::WEBAUTHN_RP_ID => [
+                xlt('WebAuthn relying party ID'),
+                xlt('RP ID for FIDO2 assertions, typically the site hostname.'),
+            ],
             default => ['', ''],
         };
     }
@@ -277,6 +371,20 @@ final class Bootstrap
             OpenPgpModuleSettings::KEY_MODE => $this->settings->getKeyMode(),
             OpenPgpModuleSettings::SYMMETRIC_AEAD_GNUPG24 => $this->settings->preferSymmetricAeadForGnuPg24Recipients() ? '1' : $default,
             OpenPgpModuleSettings::PASSPHRASE_LANGUAGE => $this->settings->getPassphraseLanguageCode(),
+            OpenPgpModuleSettings::CARD_LOGIN => $this->settings->isCardLoginEnabled() ? '1' : $default,
+            OpenPgpModuleSettings::WEBAUTHN => $this->settings->isWebAuthnEnabled() ? '1' : $default,
+            OpenPgpModuleSettings::CARD_LOCK => $this->settings->isCardLockEnabled() ? '1' : $default,
+            OpenPgpModuleSettings::CARD_LOCK_HEARTBEAT => (string) $this->settings->getCardLockHeartbeatSeconds(),
+            OpenPgpModuleSettings::SENSITIVE_NOTES => $this->settings->isSensitiveNotesEnabled() ? '1' : $default,
+            OpenPgpModuleSettings::ESCROW_KEY => $this->settings->getEscrowKeyFingerprint() !== ''
+                ? $this->settings->getEscrowKeyFingerprint()
+                : $default,
+            OpenPgpModuleSettings::AUDIT_CHAIN => $this->settings->isAuditChainEnabled() ? '1' : $default,
+            OpenPgpModuleSettings::WOT_ENABLED => $this->settings->isWotEnabled() ? '1' : $default,
+            OpenPgpModuleSettings::WOT_MAX_HOPS => (string) $this->settings->getWotMaxHops(),
+            OpenPgpModuleSettings::WEBAUTHN_RP_ID => $this->settings->getWebAuthnRpId() !== ''
+                ? $this->settings->getWebAuthnRpId()
+                : $default,
             default => $default,
         };
     }

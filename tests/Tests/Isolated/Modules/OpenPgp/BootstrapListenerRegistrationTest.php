@@ -35,10 +35,12 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
     use OpenEMR\Events\ESign\ESignSignedEvent;
     use OpenEMR\Events\ESign\ESignVerifyEvent;
     use OpenEMR\Events\Globals\GlobalsInitializedEvent;
+    use OpenEMR\Events\PatientDemographics\ViewEvent;
     use OpenEMR\Events\PatientDocuments\DocumentIntegrityCheckEvent;
     use OpenEMR\Events\PatientDocuments\PatientDocumentBeforeEmailEvent;
     use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEvent;
     use OpenEMR\Events\PatientDocuments\PatientDocumentEvent;
+    use OpenEMR\Events\PatientSelect\PatientSelectFilterEvent;
     use OpenEMR\Modules\OpenPgp\Bootstrap;
     use OpenEMR\Modules\OpenPgp\Crypto\CryptoBackendDetector;
     use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
@@ -58,6 +60,8 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
 
             $this->assertCount(1, $dispatcher->getListeners(GlobalsInitializedEvent::EVENT_HANDLE));
             $this->assertSame(0, $this->countFeatureListeners($dispatcher));
+            $this->assertSame([], $dispatcher->getListeners(ViewEvent::EVENT_HANDLE));
+            $this->assertSame([], $dispatcher->getListeners(PatientSelectFilterEvent::EVENT_HANDLE));
         }
 
         public function testSignDocumentsOnRegistersOnlyCreatedListener(): void
@@ -91,6 +95,19 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $this->assertFalse($settings->featuresAllowed(false));
             $this->assertCount(1, $dispatcher->getListeners(GlobalsInitializedEvent::EVENT_HANDLE));
             $this->assertSame(0, $this->countFeatureListeners($dispatcher));
+        }
+
+        public function testWotOnRegistersPatientAccessListeners(): void
+        {
+            $dispatcher = new EventDispatcher();
+            $settings = OpenPgpModuleSettings::fromArray([
+                OpenPgpModuleSettings::WOT_ENABLED => '1',
+            ]);
+            $bootstrap = new Bootstrap($dispatcher, $settings, CryptoBackendDetector::alwaysAvailable());
+            $bootstrap->subscribeToEvents();
+
+            $this->assertCount(1, $dispatcher->getListeners(ViewEvent::EVENT_HANDLE));
+            $this->assertCount(1, $dispatcher->getListeners(PatientSelectFilterEvent::EVENT_HANDLE));
         }
 
         public function testShowVerificationRegistersIntegrityVerifyAndAnchor(): void

@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "OpenEMR OpenPGP card",
+  "version": "0.3.0",
+  "description": "Bridge OpenEMR to the local OpenPGP card companion.",
+  "permissions": ["nativeMessaging"],
+  "host_permissions": ["http://localhost/*", "https://localhost/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

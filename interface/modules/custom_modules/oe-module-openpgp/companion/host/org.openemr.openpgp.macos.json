@@ -1,0 +1,12 @@
+{
+  "name": "org.openemr.openpgp",
+  "description": "OpenEMR OpenPGP card native messaging host",
+  "path": "/usr/local/lib/openemr-openpgp/openpgp_native_host.py",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://oeopenpgpsmartcardaaaaaaaaaaaaaaa/"
+  ],
+  "allowed_extensions": [
+    "openpgp-smartcard@openemr.local"
+  ]
+}

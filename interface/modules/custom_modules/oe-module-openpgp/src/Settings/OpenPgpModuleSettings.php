@@ -34,6 +34,16 @@ final class OpenPgpModuleSettings
     /** Prefer Argon2/AEAD symmetric packages for GnuPG >= 2.4 recipients (off = interoperable default). */
     public const SYMMETRIC_AEAD_GNUPG24 = 'openpgp_symmetric_aead_gnupg24';
     public const PASSPHRASE_LANGUAGE = 'openpgp_passphrase_language';
+    public const CARD_LOGIN = 'openpgp_card_login';
+    public const WEBAUTHN = 'openpgp_webauthn';
+    public const CARD_LOCK = 'openpgp_card_lock';
+    public const CARD_LOCK_HEARTBEAT = 'openpgp_card_lock_heartbeat';
+    public const SENSITIVE_NOTES = 'openpgp_sensitive_notes';
+    public const ESCROW_KEY = 'openpgp_escrow_key';
+    public const AUDIT_CHAIN = 'openpgp_audit_chain';
+    public const WOT_ENABLED = 'openpgp_wot_enabled';
+    public const WOT_MAX_HOPS = 'openpgp_wot_max_hops';
+    public const WEBAUTHN_RP_ID = 'openpgp_webauthn_rp_id';
 
     public function __construct(
         private readonly OEGlobalsBag $globals,
@@ -116,6 +126,66 @@ final class OpenPgpModuleSettings
                 'description' => 'Diceware passphrase language (independent of UI language). Only languages with status "reviewed" and >= 5793 words are offered (e.g. en-US).',
                 'type' => GlobalSetting::DATA_TYPE_TEXT,
                 'default' => 'en-US',
+            ],
+            self::CARD_LOGIN => [
+                'title' => 'Require OpenPGP card step after login',
+                'description' => 'When on, users with the per-user card step enabled must sign a challenge after password (and MFA) login. Off by default.',
+                'type' => GlobalSetting::DATA_TYPE_BOOL,
+                'default' => '',
+            ],
+            self::WEBAUTHN => [
+                'title' => 'Allow WebAuthn / FIDO2 as the post-login card step',
+                'description' => 'When on, a registered FIDO2 key (for example Nitrokey 3) can satisfy the post-login step. Off by default.',
+                'type' => GlobalSetting::DATA_TYPE_BOOL,
+                'default' => '',
+            ],
+            self::CARD_LOCK => [
+                'title' => 'Lock session when the OpenPGP card is removed',
+                'description' => 'When on, users with card lock enabled lose the session if the companion reports removal or the heartbeat is missing. Off by default.',
+                'type' => GlobalSetting::DATA_TYPE_BOOL,
+                'default' => '',
+            ],
+            self::CARD_LOCK_HEARTBEAT => [
+                'title' => 'Card lock heartbeat timeout (seconds)',
+                'description' => 'Session ends if no card heartbeat arrives within this many seconds. Default 30. Used only when card lock is on.',
+                'type' => GlobalSetting::DATA_TYPE_NUMBER,
+                'default' => '30',
+            ],
+            self::SENSITIVE_NOTES => [
+                'title' => 'Encrypted sensitive notes',
+                'description' => 'Adds a per-patient Sensitive note page. Requires an institutional escrow key fingerprint. Off by default.',
+                'type' => GlobalSetting::DATA_TYPE_BOOL,
+                'default' => '',
+            ],
+            self::ESCROW_KEY => [
+                'title' => 'Institutional escrow key fingerprint',
+                'description' => 'Fingerprint of the escrow public key in the OpenPGP key registry. Sensitive notes cannot be enabled without it.',
+                'type' => GlobalSetting::DATA_TYPE_TEXT,
+                'default' => '',
+            ],
+            self::AUDIT_CHAIN => [
+                'title' => 'Hash-chain module audit entries',
+                'description' => 'When on, module audit entries are hash-chained and signed periodically with the site key. Off by default.',
+                'type' => GlobalSetting::DATA_TYPE_BOOL,
+                'default' => '',
+            ],
+            self::WOT_ENABLED => [
+                'title' => 'Web of Trust patient-access narrowing',
+                'description' => 'When on, Web of Trust may narrow patient access. It never grants more than the user role allows. Off by default.',
+                'type' => GlobalSetting::DATA_TYPE_BOOL,
+                'default' => '',
+            ],
+            self::WOT_MAX_HOPS => [
+                'title' => 'Web of Trust maximum hops',
+                'description' => 'Maximum certification hops from a trust anchor. Default 2.',
+                'type' => GlobalSetting::DATA_TYPE_NUMBER,
+                'default' => '2',
+            ],
+            self::WEBAUTHN_RP_ID => [
+                'title' => 'WebAuthn relying party ID',
+                'description' => 'RP ID for FIDO2 assertions, typically the site hostname. Empty uses the request host.',
+                'type' => GlobalSetting::DATA_TYPE_TEXT,
+                'default' => '',
             ],
         ];
     }
@@ -241,5 +311,81 @@ final class OpenPgpModuleSettings
             return 'en-US';
         }
         return $code;
+    }
+
+    public function isCardLoginEnabled(): bool
+    {
+        return $this->globals->getBoolean(self::CARD_LOGIN);
+    }
+
+    public function isWebAuthnEnabled(): bool
+    {
+        return $this->globals->getBoolean(self::WEBAUTHN);
+    }
+
+    public function isCardLockEnabled(): bool
+    {
+        return $this->globals->getBoolean(self::CARD_LOCK);
+    }
+
+    public function getCardLockHeartbeatSeconds(): int
+    {
+        $seconds = $this->globals->getInt(self::CARD_LOCK_HEARTBEAT, 30);
+        return $seconds > 0 ? $seconds : 30;
+    }
+
+    public function getEscrowKeyFingerprint(): string
+    {
+        return strtoupper(trim($this->globals->getString(self::ESCROW_KEY)));
+    }
+
+    public function isSensitiveNotesEnabled(): bool
+    {
+        return $this->globals->getBoolean(self::SENSITIVE_NOTES);
+    }
+
+    /**
+     * Sensitive notes take effect only when the toggle is on and an escrow
+     * fingerprint is configured.
+     */
+    public function isSensitiveNotesEffectivelyEnabled(): bool
+    {
+        return $this->isSensitiveNotesEnabled() && $this->getEscrowKeyFingerprint() !== '';
+    }
+
+    public function canEnableSensitiveNotes(): bool
+    {
+        return $this->getEscrowKeyFingerprint() !== '';
+    }
+
+    public function isAuditChainEnabled(): bool
+    {
+        return $this->globals->getBoolean(self::AUDIT_CHAIN);
+    }
+
+    public function isWotEnabled(): bool
+    {
+        return $this->globals->getBoolean(self::WOT_ENABLED);
+    }
+
+    public function getWotMaxHops(): int
+    {
+        $hops = $this->globals->getInt(self::WOT_MAX_HOPS, 2);
+        return $hops >= 0 ? $hops : 2;
+    }
+
+    public function getWebAuthnRpId(): string
+    {
+        return trim($this->globals->getString(self::WEBAUTHN_RP_ID));
+    }
+
+    public function anySmartcardFeatureEnabled(): bool
+    {
+        return $this->isCardLoginEnabled()
+            || $this->isWebAuthnEnabled()
+            || $this->isCardLockEnabled()
+            || $this->isSensitiveNotesEffectivelyEnabled()
+            || $this->isAuditChainEnabled()
+            || $this->isWotEnabled();
     }
 }

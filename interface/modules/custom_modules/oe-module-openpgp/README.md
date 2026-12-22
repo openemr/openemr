@@ -37,6 +37,16 @@ that setting is on).
 | `openpgp_key_mode` | `server` | Key custody mode (`server` only for now; `browser` / `hybrid` deferred) | — |
 | `openpgp_symmetric_aead_gnupg24` | off | Prefer Argon2/AEAD for password packages when GnuPG >= 2.4 | password fallback |
 | `openpgp_passphrase_language` | `en-US` | Diceware language for the four-word password fallback | only **reviewed** lists with >= 5793 words |
+| `openpgp_card_login` | off | Extra OpenPGP card step after password/MFA login | per-user flag; companion |
+| `openpgp_webauthn` | off | FIDO2 / WebAuthn may satisfy the post-login step | per-user flag |
+| `openpgp_card_lock` | off | End the session if the card is removed or heartbeat is missing | `openpgp_card_lock_heartbeat` |
+| `openpgp_card_lock_heartbeat` | `30` | Heartbeat timeout in seconds | card lock on |
+| `openpgp_sensitive_notes` | off | Encrypted per-patient sensitive notes | escrow key fingerprint |
+| `openpgp_escrow_key` | empty | Institutional escrow key fingerprint | key registry |
+| `openpgp_audit_chain` | off | Hash-chain module audit entries | site signing key to sign the head |
+| `openpgp_wot_enabled` | off | Web of Trust may narrow patient access | never grants beyond RBAC |
+| `openpgp_wot_max_hops` | `2` | Maximum certification hops from a trust anchor | WoT on |
+| `openpgp_webauthn_rp_id` | empty | WebAuthn RP ID (hostname) | WebAuthn on |
 
 ### Password fallback (four-word passphrases)
 

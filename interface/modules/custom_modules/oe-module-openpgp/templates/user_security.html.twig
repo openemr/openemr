@@ -1,0 +1,48 @@
+{#
+ # Per-user OpenPGP card and Web of Trust flags
+ #
+ # @package OpenEMR
+ # @link https://www.open-emr.org
+ # @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ "OpenPGP user security"|xlt }}</title>
+</head>
+<body class="body_top">
+<div class="container mt-3">
+    <h2>{{ "OpenPGP user security"|xlt }}</h2>
+    {% if flash %}<div class="alert alert-success">{{ flash|text }}</div>{% endif %}
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <div class="form-group">
+            <label>{{ "User id"|xlt }}</label>
+            <input class="form-control" type="text" name="user_id" value="{{ user_id|attr }}">
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="card_login_enabled" value="1" {% if prefs.cardLoginEnabled %}checked{% endif %}>
+            <label class="form-check-label">{{ "Require OpenPGP card step"|xlt }}</label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="webauthn_enabled" value="1" {% if prefs.webauthnEnabled %}checked{% endif %}>
+            <label class="form-check-label">{{ "Allow WebAuthn step"|xlt }}</label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="card_lock_enabled" value="1" {% if prefs.cardLockEnabled %}checked{% endif %}>
+            <label class="form-check-label">{{ "Lock session on card removal"|xlt }}</label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="password_only" value="1" {% if prefs.passwordOnly %}checked{% endif %}>
+            <label class="form-check-label">{{ "Password-only login (disable card step)"|xlt }}</label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="two_hop_verified" value="1" {% if prefs.twoHopVerified %}checked{% endif %}>
+            <label class="form-check-label">{{ "Two-hop Web of Trust verification recorded"|xlt }}</label>
+        </div>
+        <button class="btn btn-primary mt-2" type="submit">{{ "Save"|xlt }}</button>
+    </form>
+</div>
+</body>
+</html>
