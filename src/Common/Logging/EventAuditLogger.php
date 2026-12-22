@@ -774,7 +774,66 @@ class EventAuditLogger implements AuditLoggerInterface
             return $assigned[0];
         }
 
+        $deleted = self::deletedTable($flat);
+        if ($deleted !== '') {
+            return $deleted;
+        }
+
         return self::firstWriteTable($flat);
+    }
+
+    /**
+     * The table a multi-table DELETE removes.
+     * The name before FROM may be an alias of a joined table.
+     */
+    private static function deletedTable(string $sql): string
+    {
+        if (Preg::match('/^delete\b/i', $sql) !== 1) {
+            return '';
+        }
+        if (Preg::matchWithOffsets('/\sfrom\s/i', $sql, $fromMatch) !== 1) {
+            return '';
+        }
+        $fromAt = $fromMatch[0][1];
+        $targets = substr($sql, 0, $fromAt);
+        $refs = substr($sql, $fromAt + strlen($fromMatch[0][0]));
+        if (Preg::matchWithOffsets('/\swhere\s/i', $refs, $whereMatch) === 1) {
+            $refs = substr($refs, 0, $whereMatch[0][1]);
+        }
+        $aliases = self::updateAliases('UPDATE ' . $refs);
+        if (Preg::matchAll('/`?([A-Za-z_][A-Za-z0-9_]*)`?/', $targets, $names) < 1) {
+            return '';
+        }
+        $other = '';
+        $security = '';
+        foreach ($names[1] as $name) {
+            $key = strtolower($name);
+            if (in_array($key, ['delete', 'low_priority', 'quick', 'ignore'], true)) {
+                continue;
+            }
+            $table = $aliases[$key] ?? $key;
+            $category = self::LOG_TABLES[$table] ?? null;
+            if ($category !== null && $category !== EventCategory::SecurityAdministration) {
+                return $table;
+            }
+            if (str_starts_with($table, 'form_')) {
+                return $table;
+            }
+            if ($category === EventCategory::SecurityAdministration) {
+                if ($security === '') {
+                    $security = $table;
+                }
+                continue;
+            }
+            if ($other === '') {
+                $other = $table;
+            }
+        }
+        if ($other !== '') {
+            return $other;
+        }
+
+        return $security;
     }
 
     /**

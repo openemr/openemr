@@ -1485,6 +1485,70 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('lab-order-update', $captured[0]->event);
     }
 
+    public function testADeleteOfAJoinedFormAliasStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'DELETE f FROM users u JOIN form_custom f ON f.user = u.username WHERE f.pid = 9',
+            true,
+        );
+        self::assertSame('patient-record-delete', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
+    public function testADeleteOfAJoinedOrderAliasStaysOnTheOrder(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, [EventCategory::LabOrder]);
+        $logger->auditSQLEvent(
+            'DELETE o FROM users u JOIN procedure_order o ON o.provider_id = u.id WHERE o.procedure_order_id = 9',
+            true,
+        );
+        self::assertSame('lab-order-delete', $captured[0]->event);
+    }
+
+    public function testADeleteOfTheUsersAliasIsNotAPatientDelete(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->never())->method('record');
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'DELETE u FROM users u JOIN patient_data p ON p.providerID = u.id WHERE p.pid = 9',
+            true,
+        );
+    }
+
     public function testANewlineBeforeSetStillRecordsThePatient(): void
     {
         $captured = [];
