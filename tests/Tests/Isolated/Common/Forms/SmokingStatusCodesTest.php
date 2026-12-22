@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Smoking-status codes written into the Eye Exam issue editor's script.
+ * Smoking-status codes written into a page's script.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -12,10 +12,10 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Tests\Isolated\Forms\EyeMag;
+namespace OpenEMR\Tests\Isolated\Common\Forms;
 
+use OpenEMR\Common\Forms\SmokingStatusCodes;
 use OpenEMR\Common\Utils\Json;
-use OpenEMR\Forms\EyeMag\SmokingStatusCodes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
