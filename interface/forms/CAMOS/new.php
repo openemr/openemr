@@ -20,6 +20,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -30,7 +31,7 @@ require_once(__DIR__ . "/../../globals.php");
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $out_of_encounter = false;
-if ((($session->get('encounter') == '') || ($session->get('pid') == '')) || (filter_input(INPUT_GET, 'mode') == 'external')) {
+if ((($session->get('encounter') == '') || ($session->get('pid') == '')) || (InputString::of(CurrentRequest::get()->query, 'mode') === 'external')) {
     $out_of_encounter = true;
 }
 
@@ -90,21 +91,21 @@ if (str_starts_with($hidden_mode, 'add')) {
         QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_category} (user, category) VALUES (?, ?)", [$session->get('authUser'), $category]);
     } elseif ($hidden_selection === 'change_subcategory') {
         $preselect_subcategory_override = InputString::of(CurrentRequest::get()->request, 'change_subcategory') ?: '';
-        $category_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
-        if ($category_id !== null && $category_id !== false && $category_id >= 0) {
+        $category_id = InputInt::of(CurrentRequest::get()->request, 'hidden_category');
+        if ($category_id !== null && $category_id >= 0) {
             QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_subcategory} (user, subcategory, category_id) VALUES (?, ?, ?)", [$session->get('authUser'), $subcategory, $category_id]);
         }
     } elseif ($hidden_selection === 'change_item') {
         $preselect_item_override = InputString::of(CurrentRequest::get()->request, 'change_item') ?: '';
-        $category_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
-        $subcategory_id = filter_input(INPUT_POST, 'hidden_subcategory', FILTER_VALIDATE_INT);
-        if ($category_id !== null && $category_id !== false && $category_id >= 0
-            && $subcategory_id !== null && $subcategory_id !== false && $subcategory_id >= 0) {
+        $category_id = InputInt::of(CurrentRequest::get()->request, 'hidden_category');
+        $subcategory_id = InputInt::of(CurrentRequest::get()->request, 'hidden_subcategory');
+        if ($category_id !== null && $category_id >= 0
+            && $subcategory_id !== null && $subcategory_id >= 0) {
             QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_item} (user, item, content, subcategory_id) VALUES (?, ?, ?, ?)", [$session->get('authUser'), $item, $content, $subcategory_id]);
         }
     } elseif ($hidden_selection === 'change_content') {
-        $item_id = filter_input(INPUT_POST, 'hidden_item', FILTER_VALIDATE_INT);
-        if ($item_id !== null && $item_id !== false && $item_id >= 0) {
+        $item_id = InputInt::of(CurrentRequest::get()->request, 'hidden_item');
+        if ($item_id !== null && $item_id >= 0) {
             if ($hidden_mode === 'add to') {
                 /** @var array{content: ?string}|false $tmp */
                 $tmp = QueryUtils::querySingleRow("SELECT content FROM {$tbl_camos_item} WHERE id = ?", [$item_id]);
@@ -118,8 +119,8 @@ if (str_starts_with($hidden_mode, 'add')) {
     }
 } elseif ($hidden_mode === 'delete') {
     if ($hidden_selection === 'change_category') {
-        $to_delete_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
-        if ($to_delete_id !== null && $to_delete_id !== false) {
+        $to_delete_id = InputInt::of(CurrentRequest::get()->request, 'hidden_category');
+        if ($to_delete_id !== null) {
             $statement1 = QueryUtils::sqlStatementThrowException("SELECT id FROM {$tbl_camos_subcategory} WHERE category_id = ?", [$to_delete_id]);
             /** @var array{id: int} $result1 */
             while ($result1 = QueryUtils::fetchArrayFromResultSet($statement1)) {
@@ -130,13 +131,13 @@ if (str_starts_with($hidden_mode, 'add')) {
             QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_category} WHERE id = ?", [$to_delete_id]);
         }
     } elseif ($hidden_selection === 'change_subcategory') {
-        $to_delete_id = filter_input(INPUT_POST, 'hidden_subcategory', FILTER_VALIDATE_INT);
-        if ($to_delete_id !== null && $to_delete_id !== false) {
+        $to_delete_id = InputInt::of(CurrentRequest::get()->request, 'hidden_subcategory');
+        if ($to_delete_id !== null) {
             QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE subcategory_id = ?", [$to_delete_id]);
             QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_subcategory} WHERE id = ?", [$to_delete_id]);
         }
     } elseif ($hidden_selection === 'change_item') {
-        $select_item = filter_input(INPUT_POST, 'select_item', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY);
+        $select_item = CurrentRequest::get()->request->all()['select_item'] ?? null;
         if (is_array($select_item) && count($select_item) > 1) {
             foreach ($select_item as $v) {
                 $itemId = filter_var($v, FILTER_VALIDATE_INT);
@@ -145,14 +146,14 @@ if (str_starts_with($hidden_mode, 'add')) {
                 }
             }
         } else {
-            $to_delete_id = filter_input(INPUT_POST, 'hidden_item', FILTER_VALIDATE_INT);
-            if ($to_delete_id !== null && $to_delete_id !== false) {
+            $to_delete_id = InputInt::of(CurrentRequest::get()->request, 'hidden_item');
+            if ($to_delete_id !== null) {
                 QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE id = ?", [$to_delete_id]);
             }
         }
     }
 } elseif ($hidden_mode === 'alter') {
-    $newval = filter_input(INPUT_POST, $hidden_selection) ?: '';
+    $newval = InputString::of(CurrentRequest::get()->request, $hidden_selection) ?: '';
     $to_alter_id = '';
     $to_alter_table = '';
     $to_alter_column = '';
@@ -618,7 +619,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
             // two queries to the 'billing' table rather than form_encounter and make sure to add in 'and activity=1'
             // OK, now I have tried tracking last encounter from billing, then form_encounter.  Now, we are going to
             // try from forms where form_name like 'CAMOS%' so we will not bother with encounters that have no CAMOS entries...
-            $stepback = filter_input(INPUT_POST, 'stepback', FILTER_VALIDATE_INT) ?: 1;
+            $stepback = InputInt::of(CurrentRequest::get()->request, 'stepback') ?: 1;
             /** @var array{max: ?int}|false $tmp */
             $tmp = QueryUtils::querySingleRow("SELECT max(encounter) AS max FROM forms WHERE encounter < ? AND form_name LIKE 'CAMOS%' AND pid = ?", [$session->get('encounter'), $pid]);
             $last_encounter_id = ($tmp !== false ? $tmp['max'] : null) ?: 0;
