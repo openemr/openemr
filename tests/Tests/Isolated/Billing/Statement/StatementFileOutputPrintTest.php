@@ -137,6 +137,31 @@ final class StatementFileOutputPrintTest extends TestCase
         }
     }
 
+    public function testAFullWindowedPageOnATightSheetDoesNotOpenABlankPage(): void
+    {
+        $had = array_key_exists('pdf_size', $GLOBALS);
+        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        try {
+            OEGlobalsBag::getInstance()->set('pdf_size', 'B4');
+            $lines = StatementEnvelope::textPageLines();
+            $body = str_repeat("charge line\n", $lines);
+            $batch = StatementEnvelope::markTextPage($body, true) . "\014"
+                . StatementEnvelope::markTextPage("Stock clinic\n", false) . "\014";
+            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
+            $this->assertIsString($pdf);
+            preg_match_all('/\/Type\s*\/Page(?!s)/', $pdf, $pages);
+            $this->assertCount(2, $pages[0]);
+        } finally {
+            $bag = OEGlobalsBag::getInstance();
+            if (!$had) {
+                $bag->remove('pdf_size');
+                unset($GLOBALS['pdf_size']);
+            } else {
+                $bag->set('pdf_size', $previous);
+            }
+        }
+    }
+
     public function testPrintStripsThePageMarkAndLeavesTheBatchIntact(): void
     {
         $batch = $this->dir . '/batch.txt';
