@@ -190,7 +190,7 @@ class BillingClaimBatch
                         "*" . $elems[12] . "*" . $this->bat_icn . "*" . $elems[14] . "*" . $elems[15] . "*:~";
                     // remove the tilde from the isa count check
                     $isa_length = strlen($this->bat_content) - 1;
-                    if ($isa_length != 105) {
+                    if ($isa_length !== 105) {
                         die("Error:<br />\n ISA must be 105 characters in length; " . "found $isa_length instead");
                     }
                 }

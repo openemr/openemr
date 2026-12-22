@@ -542,7 +542,7 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
         $next_appointment_time = 0;
         $appts_count = count($appointments);
         if (
-            $appts_count == 1
+            $appts_count === 1
             && $appointments[0]['pc_catid'] == '2'
         ) {
             $next_appointment_date = $appointments[$i]['pc_eventDate'];

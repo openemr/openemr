@@ -168,7 +168,7 @@ if (filter_input(INPUT_POST, 'import')) {
                         QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_item} (user, item, subcategory_id) VALUES (?, ?, ?)", [$session->get('authUser'), $value, $subcategory_id]);
                     }
 
-                    if ($postfix === 0) {
+                    if ($postfix == 0) {
                         $insert_value = $value;
                     }
 

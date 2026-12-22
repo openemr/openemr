@@ -333,7 +333,7 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
         }
         $fhirProvenanceService = new FhirProvenanceService();
         $reference = null;
-        if (!empty($dataRecord->getPerformer()) && count($dataRecord->getPerformer()) == 1) {
+        if (!empty($dataRecord->getPerformer()) && count($dataRecord->getPerformer()) === 1) {
             $reference = $dataRecord->getPerformer()[0]->getActor();
         }
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $reference);

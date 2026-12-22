@@ -1319,7 +1319,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                 $counter = 0;
                                 foreach ($js as $j) {
                                     if (!empty($j)) {
-                                        if ($counter === 0) {
+                                        if ($counter == 0) {
                                             $justify .= " (<b>" . text($j) . "</b>)";
                                         } else {
                                             $justify .= " (" . text($j) . ")";

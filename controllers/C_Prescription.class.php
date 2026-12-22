@@ -1148,7 +1148,7 @@ class C_Prescription extends Controller
         if (empty($id)) {
             $this->function_argument_error();
         }
-        $sendAsPDF = intval($_POST['sendAsPdf'] ?? 0) == 1;
+        $sendAsPDF = intval($_POST['sendAsPdf'] ?? 0) === 1;
 
         $patient = $this->email_prescription($id, $_POST['email_to'], $sendAsPDF);
         return $this->list_action($patient->id);

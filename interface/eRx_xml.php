@@ -631,7 +631,7 @@ function Patient($doc, $r, $pid): array
         $patient_data['street'] = stripSpecialCharacter($patient_data['street']);
         $patient_data['street'] = trimData($patient_data['street'], 35);
         $msg = validation(xl('Patient Address'), $patient_data['street'], $msg);
-    if (trim((string) $patient_data['street']) === '') {
+    if (trim((string) $patient_data['street']) == '') {
         $warning_msg .= "<br />" . xlt("Patient Address is missing");
     }
 
@@ -667,9 +667,9 @@ function Patient($doc, $r, $pid): array
     }
 
         // $msg = validation(xl('Patient Country'),$patient_data['country_code'],$msg);
-    if (trim((string) $patient_data['country_code']) === '' && OEGlobalsBag::getInstance()->get('erx_default_patient_country') == '') {
+    if (trim((string) $patient_data['country_code']) == '' && OEGlobalsBag::getInstance()->get('erx_default_patient_country') == '') {
         $dem_check .= xlt("Patient Country is missing. Also you have not set default Patient Country in Global Settings") . "<br />";
-    } elseif (trim((string) $patient_data['country_code']) === '') {
+    } elseif (trim((string) $patient_data['country_code']) == '') {
         $patient_data['country_code'] = OEGlobalsBag::getInstance()->get('erx_default_patient_country');
     }
 
@@ -692,7 +692,7 @@ function Patient($doc, $r, $pid): array
 
     $b->appendChild($PatientContact);
     $PatientCharacteristics = $doc->createElement("PatientCharacteristics");
-    if (trim((string) $patient_data['date_of_birth']) === '' || $patient_data['date_of_birth'] == '00000000') {
+    if (trim((string) $patient_data['date_of_birth']) == '' || $patient_data['date_of_birth'] == '00000000') {
         $warning_msg .= "<br />" . xlt("Patient Date Of Birth is missing");
     }
 
@@ -704,7 +704,7 @@ function Patient($doc, $r, $pid): array
         $PatientCharacteristics->appendChild($dob);
     }
 
-    if (trim((string) $patient_data['sex']) === '') {
+    if (trim((string) $patient_data['sex']) == '') {
         $warning_msg .= "<br />" . xlt("Patient Gender is missing");
     }
 

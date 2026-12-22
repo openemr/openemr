@@ -262,11 +262,11 @@ class Generator
             $class->addProperty('_type', "QDM::$datatype");
 
             // Special cases
-            if ($datatype == 'Patient') {
+            if ($datatype === 'Patient') {
                 $class->addTrait('Traits\\PatientExtension');
             }
 
-            if ($datatype == 'QDMBaseType') {
+            if ($datatype === 'QDMBaseType') {
                 $class->setExtendedClass(\OpenEMR\Cqm\Qdm\BaseTypes\DataElement::class);
             }
 

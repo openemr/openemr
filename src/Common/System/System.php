@@ -27,7 +27,7 @@ class System
     public function command_exists($command): bool
     {
         $exec_command = escapeshellcmd($command); // @see  https://www.php.net/manual/en/function.escapeshellcmd.php
-        $whereIsCommand = (PHP_OS == 'WINNT') ? 'where' : 'which';
+        $whereIsCommand = (PHP_OS === 'WINNT') ? 'where' : 'which';
 
         $process = proc_open(
             "$whereIsCommand $exec_command",

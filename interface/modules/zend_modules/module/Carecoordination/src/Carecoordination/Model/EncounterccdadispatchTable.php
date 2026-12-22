@@ -172,7 +172,7 @@ class EncounterccdadispatchTable
                 $result = QueryUtils::fetchRecords($query, [$title]);
                 $r = $result[0] ?? [];
                 // ensure at least one
-                if ($i === 0) {
+                if ($i == 0) {
                     $option['race']['title'] = $r['title'];
                     $option['race']['code'] = $r['notes'];
                 }
@@ -3434,7 +3434,7 @@ class EncounterccdadispatchTable
 
                 foreach ($result as $row) {
                     preg_match('/\.$/', trim((string)$row['field_value']), $matches);
-                    if (count($matches) === 0) {
+                    if (count($matches) == 0) {
                         $row['field_value'] .= ". ";
                     }
 
@@ -3782,7 +3782,7 @@ class EncounterccdadispatchTable
         // this query is only true if the referral was inserted as part of the ccda generation process.  This is code migrated from EncountermanagerTable
         $refs = QueryUtils::fetchRecords("select t.id as trans_id from transactions t where t.pid = ? and t.date = NOW() AND t.title = 'LBTref'", [$pid]);
         $trans_id = null;
-        if (count($refs) === 0) {
+        if (count($refs) == 0) {
             // no referral was chosen (a send for several patients, or one that left the choice alone), so
             // the most recent one is used, which is a guess when the patient has several.
             $trans = QueryUtils::fetchRecords("select id from transactions where pid = ? and title = 'LBTref' order by id desc limit 1", [$pid]);

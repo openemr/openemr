@@ -156,7 +156,7 @@ class LogImportBuild
             return false;
         }
 
-        if ($rxCnt === 0 && $updateCnt === 0) {
+        if ($rxCnt == 0 && $updateCnt == 0) {
             $status = xl("No new prescriptions to sync.");
         } else {
             $status = xl("Synced") . " " . text($rxCnt) . " new " . text($updateCnt) . " " . xl("updated")  . " " . xl("prescriptions.");

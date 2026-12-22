@@ -62,7 +62,7 @@ function formatPatientReportData($report_id, &$data, $type_report, $amc_report_t
             } else {
                 $failed_items = $row['pass_filter'] - $row['pass_target'] - $row['excluded'];
             }
-            $row['display_field_sub'] = ($displayFieldSubHeader !== "") ? "($displayFieldSubHeader)" : null;
+            $row['display_field_sub'] = ($displayFieldSubHeader != "") ? "($displayFieldSubHeader)" : null;
         } elseif (isset($row['is_sub'])) {
             $row['display_field'] = generate_display_field(['data_type' => '1', 'list_id' => 'rule_action_category'], $row['action_category'])
                 . ': ' . generate_display_field(['data_type' => '1', 'list_id' => 'rule_action'], $row['action_item']);

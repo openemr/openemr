@@ -53,7 +53,7 @@ class smtp_class
             $string=$this->next_token;
         }
         for ($character=0;$character<strlen((string) $separator);$character++) {
-            if (GetType($position=strpos((string) $string,(string) $separator[$character]))=="integer")
+            if (GetType($position=strpos((string) $string,(string) $separator[$character])) === "integer")
                 $found=(IsSet($found) ? min($found,$position) : $position);
         }
         if (IsSet($found)) {
@@ -95,7 +95,7 @@ class smtp_class
                 $this->error="reached the end of data while reading from the SMTP server connection";
                 return("");
             }
-            if (GetType($data=@fgets($this->connection,100))!="string"
+            if (GetType($data=@fgets($this->connection,100)) !== "string"
             || strlen($data)==0) {
                 $this->SetDataAccessError("it was not possible to read line from the SMTP server");
                 return("");
@@ -103,7 +103,7 @@ class smtp_class
             $line.=$data;
             $length=strlen($line);
             if ($length>=2
-            && substr($line,$length-2,2)=="\r\n") {
+            && substr($line,$length-2,2) === "\r\n") {
                 $line=substr($line,0,$length-2);
                 if ($this->debug)
                     $this->OutputDebug("S $line");
@@ -148,7 +148,7 @@ class smtp_class
                 }
             } else {
                 $this->result_code=$this->Tokenize($line," -");
-                if (GetType($code)=="array") {
+                if (GetType($code) === "array") {
                     for ($codes=0;$codes<count($code) && strcmp((string) $this->result_code,(string) $code[$codes]);$codes++);
                     if ($codes>=count($code)) {
                         $this->error=$line;
@@ -541,7 +541,7 @@ class smtp_class
     public Function SetRecipient($recipient)
     {
         if ($this->direct_delivery) {
-            if (GetType($at=strrpos((string) $recipient,"@"))!="integer")
+            if (GetType($at=strrpos((string) $recipient,"@")) !== "integer")
                 return("it was not specified a valid direct recipient");
             $domain=substr((string) $recipient,$at+1);
             switch ($this->state) {

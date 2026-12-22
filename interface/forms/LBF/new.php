@@ -1157,7 +1157,7 @@ if (
                     // $i is now the number of initial matching levels.
 
                     // If ending a group or starting a subgroup, terminate the current row and its table.
-                    if ($group_table_active && ($i !== strlen($group_levels) || $i !== strlen((string) $this_levels))) {
+                    if ($group_table_active && ($i != strlen($group_levels) || $i != strlen((string) $this_levels))) {
                         lbf_new_end_row();
                         echo $USING_BOOTSTRAP ? " </div>\n" : " </table>\n";
                         $group_table_active = false;
@@ -1293,7 +1293,7 @@ if (
                         }
                     }
 
-                    if ($item_count === 0 && $titlecols == 0) {
+                    if ($item_count == 0 && $titlecols == 0) {
                         $titlecols = 1;
                     }
 
@@ -1444,7 +1444,7 @@ if (
                             }
                             $codes_esc = attr($codestring);
                             $cbval = $fs->genCodeSelectorValue($codestring);
-                            if ($count % $cols === 0) {
+                            if ($count % $cols == 0) {
                                 if ($count) {
                                     echo " </tr>\n";
                                 }
@@ -1574,7 +1574,7 @@ if (
                             }
                             $codes_esc = attr($codestring);
                             $cbval = $fs->genCodeSelectorValue($codestring);
-                            if ($count % $cols === 0) {
+                            if ($count % $cols == 0) {
                                 if ($count) {
                                     echo " </tr>\n";
                                 }
@@ -1668,7 +1668,7 @@ if (
                             }
                             $codes_esc = attr($codestring);
                             $cbval = $fs->genCodeSelectorValue($codestring);
-                            if ($count % $cols === 0) {
+                            if ($count % $cols == 0) {
                                 if ($count) {
                                     echo " </tr>\n";
                                 }

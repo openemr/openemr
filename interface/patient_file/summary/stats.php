@@ -220,7 +220,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
         }
         $viewArgs['btnLink'] = str_replace("__page__", $btnLinkPage, $btnLinkBase);
 
-        if (count($listData) === 0) {
+        if (count($listData) == 0) {
             $viewArgs['listTouched'] = (bool) getListTouch($pid, $key);
         }
 

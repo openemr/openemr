@@ -37,7 +37,7 @@ class GgUserMenuLinksTest extends PantherTestCase
         $this->base();
         try {
             $this->login(LoginTestData::username, LoginTestData::password);
-            if ($menuLinkItem == 'Logout') {
+            if ($menuLinkItem === 'Logout') {
                 // special case for Logout
                 $this->logOut();
             } else {

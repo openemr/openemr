@@ -458,7 +458,7 @@ $session->set("encounter", '');
 
 // Fetch the password expiration date (note LDAP skips this)
 $is_expired = false;
-if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('password_expiration_days') !== 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days')))) {
+if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('password_expiration_days') != 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days')))) {
     $result = QueryUtils::querySingleRow("select `last_update_password` from `users_secure` where `id` = ?", [$session->get('authUserID')], log: false);
     $current_date = date('Y-m-d');
     if (!empty($result['last_update_password'])) {

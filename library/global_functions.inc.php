@@ -222,7 +222,7 @@ function decorateString($fmt, $str): string
     while ($fmt) {
         $fc = substr((string) $fmt, 0, 1);
         $fmt = substr((string) $fmt, 1);
-        if ($fc == '.') {
+        if ($fc === '.') {
             $res .= substr((string) $str, 0, 1);
             $str = substr((string) $str, 1);
         } else {

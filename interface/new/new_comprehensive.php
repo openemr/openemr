@@ -456,7 +456,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                         }
 
                         // Handle a data category (group) change.
-                        if (strcmp((string) $this_group, (string) $last_group) !== 0) {
+                        if (strcmp((string) $this_group, (string) $last_group) != 0) {
                             if (!$SHORT_FORM) {
                                 comprehensive_end_group();
                                 $group_seq++;    // ID for DIV tags
@@ -481,7 +481,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                                         <div class="container-xl card-body">
                                 HTML;
                                 $display_style = 'none';
-                            } elseif (strlen((string) $last_group) === 0) {
+                            } elseif (strlen((string) $last_group) == 0) {
                                 echo " <div class='container-xl'>\n";
                             }
                             $CPR = empty($grparr[$this_group]['grp_columns']) ? $TOPCPR : $grparr[$this_group]['grp_columns'];
@@ -494,7 +494,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                             echo "<div class='form-group row'>";
                         }
 
-                        if ($item_count === 0 && $titlecols == 0) {
+                        if ($item_count == 0 && $titlecols == 0) {
                             $titlecols = 1;
                         }
 

@@ -590,7 +590,7 @@ function formatVitals(array $raw): string
 
     $ret = $height . $weight . $bmi . $temp . $bp .
         $pulse . $respiration . $oxygen_saturation;
-    if ($ret !== '') {
+    if ($ret != '') {
         $ret = xl("Vital Signs") . ": " . $ret;
     }
 

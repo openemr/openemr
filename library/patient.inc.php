@@ -595,9 +595,9 @@ function getPatientNameSplit($term)
         }
     } elseif (str_contains($term, ' ')) {
         $names = explode(' ', $term);
-        if (count($names) == 1) {
+        if (count($names) === 1) {
             $n['last'] = $names[0];
-        } elseif (count($names) == 3) {
+        } elseif (count($names) === 3) {
             $n['first'] = $names[0];
             $n['middle'] = $names[1];
             $n['last'] = $names[2];
@@ -730,7 +730,7 @@ function getByPatientDemographicsFilter(
             $where .= " or ";
         }
 
-        if ($val == 'pid') {
+        if ($val === 'pid') {
             $where .= " " . escape_sql_column_name($val, ['patient_data']) . " = ? ";
                 $sqlBindArray[] = $searchTerm;
         } else {

@@ -135,7 +135,7 @@ class FeeSheet
         // Get some information about the patient.
         $patientrow = getPatientData($this->pid, "DOB, sex, pricelevel");
         $this->patient_age = static::getAge($patientrow['DOB'], $this->visit_date);
-        $this->patient_male = strtoupper(substr((string) $patientrow['sex'], 0, 1)) == 'M' ? 1 : 0;
+        $this->patient_male = strtoupper(substr((string) $patientrow['sex'], 0, 1)) === 'M' ? 1 : 0;
         $this->patient_pricelevel = $patientrow['pricelevel'];
     }
 
@@ -1117,15 +1117,15 @@ class FeeSheet
 
                             foreach ($tmparr as $key => $value) {
                                 if ($tmp[$key] != $value) {
-                                    if ('fee'         == $key) {
+                                    if ('fee' === $key) {
                                         $this->logFSMessage(xl('Price changed'), $value, $logarr);
                                     }
 
-                                    if ('units'       == $key) {
+                                    if ('units' === $key) {
                                         $this->logFSMessage(xl('Quantity changed'), $value, $logarr);
                                     }
 
-                                    if ('provider_id' == $key) {
+                                    if ('provider_id' === $key) {
                                         $this->logFSMessage(xl('Service provider changed'), $value, $logarr);
                                     }
 
@@ -1163,7 +1163,7 @@ class FeeSheet
 
         // if modifier is not inserted during loop update the record using the first
         // non-empty modifier and code
-        if ($copay_update == true && $update_session_id != '' && $mod0 != '') {
+        if ($copay_update && $update_session_id != '' && $mod0 != '') {
             sqlStatement(
                 "UPDATE ar_activity SET code_type = ?, code = ?, modifier = ?" .
                 " WHERE deleted IS NULL AND pid = ? AND encounter = ? AND account_code = 'PCP' AND session_id = ?",
@@ -1269,19 +1269,19 @@ class FeeSheet
                             ) {
                                 if ($tmprow[$key] != $value) {
                                                   $somechange = true;
-                                    if ('fee'        == $key) {
+                                    if ('fee' === $key) {
                                         $this->logFSMessage(xl('Price changed'), $value, $logarr);
                                     }
 
-                                    if ('pricelevel' == $key) {
+                                    if ('pricelevel' === $key) {
                                         $this->logFSMessage(xl('Price level changed'), $value, $logarr);
                                     }
 
-                                    if ('selector'   == $key) {
+                                    if ('selector' === $key) {
                                         $this->logFSMessage(xl('Template selector changed'), $value, $logarr);
                                     }
 
-                                    if ('quantity'   == $key) {
+                                    if ('quantity' === $key) {
                                         $this->logFSMessage(xl('Quantity changed'), $value, $logarr);
                                     }
 
@@ -1289,7 +1289,7 @@ class FeeSheet
                                                       "UPDATE drug_sales SET `$key` = ? WHERE sale_id = ? AND pid = ? AND encounter = ?",
                                                       [$value, $sale_id, $this->pid, $this->encounter]
                                                   );
-                                    if ($key == 'quantity' && $tmprow['inventory_id']) {
+                                    if ($key === 'quantity' && $tmprow['inventory_id']) {
                                         sqlStatement(
                                             "UPDATE drug_inventory SET on_hand = on_hand - ? WHERE inventory_id = ?",
                                             [$inv_units - $tmprow['quantity'], $tmprow['inventory_id']]
@@ -1554,7 +1554,7 @@ class FeeSheet
     {
         global $code_types;
         [$codetype, $code, $selector] = explode(':', (string) $codes);
-        if ($codetype == 'PROD') {
+        if ($codetype === 'PROD') {
             $crow = sqlQuery(
                 "SELECT sale_id " .
                 "FROM drug_sales WHERE pid = ? AND encounter = ? AND drug_id = ? " .
