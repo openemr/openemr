@@ -408,6 +408,46 @@ final class AuditTableWriteGuard
     /**
      * Comments between tokens are whitespace. Text inside quotes stays.
      */
+
+    /**
+     * Index of the comment closer, ignoring a star-slash inside a string or a quoted name.
+     */
+    private static function commentEnd(string $sql, int $from): ?int
+    {
+        $length = strlen($sql);
+        $i = $from;
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $i++;
+                while ($i < $length) {
+                    if ($sql[$i] === '\\' && ($i + 1) < $length) {
+                        $i += 2;
+                        continue;
+                    }
+                    if ($sql[$i] === $quote) {
+                        $i++;
+                        break;
+                    }
+                    $i++;
+                }
+                continue;
+            }
+            if ($ch === '`') {
+                $end = strpos($sql, '`', $i + 1);
+                $i = $end === false ? $length : $end + 1;
+                continue;
+            }
+            if ($ch === '*' && ($i + 1) < $length && $sql[$i + 1] === '/') {
+                return $i;
+            }
+            $i++;
+        }
+
+        return null;
+    }
+
     private static function withoutSqlComments(string $sql): string
     {
         $length = strlen($sql);
@@ -445,8 +485,9 @@ final class AuditTableWriteGuard
                 continue;
             }
             if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
-                $end = strpos($sql, '*/', $i + 2);
-                $commentEnd = $end === false ? $length : $end;
+                $found = self::commentEnd($sql, $i + 2);
+                $end = $found ?? false;
+                $commentEnd = $found ?? $length;
                 $innerStart = $i + 2;
                 $executable = false;
                 if ($innerStart < $commentEnd && $sql[$innerStart] === '!') {
