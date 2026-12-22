@@ -25,6 +25,7 @@ use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Forms\CamosLibraryService;
 
 require_once(__DIR__ . "/../../globals.php");
 
@@ -85,95 +86,48 @@ if ($hidden_mode !== '') {
     }
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
+$camosLibrary = new CamosLibraryService();
+$post = CurrentRequest::get()->request;
+$authUser = $session->get('authUser');
+$authUser = is_string($authUser) ? $authUser : null;
 if (str_starts_with($hidden_mode, 'add')) {
-    if ($hidden_selection === 'change_category') {
-        $preselect_category_override = InputString::of(CurrentRequest::get()->request, 'change_category') ?: '';
-        QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_category} (user, category) VALUES (?, ?)", [$session->get('authUser'), $category]);
-    } elseif ($hidden_selection === 'change_subcategory') {
-        $preselect_subcategory_override = InputString::of(CurrentRequest::get()->request, 'change_subcategory') ?: '';
-        $category_id = InputInt::of(CurrentRequest::get()->request, 'hidden_category');
-        if ($category_id !== null && $category_id >= 0) {
-            QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_subcategory} (user, subcategory, category_id) VALUES (?, ?, ?)", [$session->get('authUser'), $subcategory, $category_id]);
-        }
-    } elseif ($hidden_selection === 'change_item') {
-        $preselect_item_override = InputString::of(CurrentRequest::get()->request, 'change_item') ?: '';
-        $category_id = InputInt::of(CurrentRequest::get()->request, 'hidden_category');
-        $subcategory_id = InputInt::of(CurrentRequest::get()->request, 'hidden_subcategory');
-        if ($category_id !== null && $category_id >= 0
-            && $subcategory_id !== null && $subcategory_id >= 0) {
-            QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_item} (user, item, content, subcategory_id) VALUES (?, ?, ?, ?)", [$session->get('authUser'), $item, $content, $subcategory_id]);
-        }
-    } elseif ($hidden_selection === 'change_content') {
-        $item_id = InputInt::of(CurrentRequest::get()->request, 'hidden_item');
-        if ($item_id !== null && $item_id >= 0) {
-            if ($hidden_mode === 'add to') {
-                /** @var array{content: ?string}|false $tmp */
-                $tmp = QueryUtils::querySingleRow("SELECT content FROM {$tbl_camos_item} WHERE id = ?", [$item_id]);
-                if ($tmp !== false) {
-                    $content .= "\n" . $tmp['content'];
-                }
-            }
-
-            QueryUtils::sqlStatementThrowException("UPDATE {$tbl_camos_item} SET content = ? WHERE id = ?", [$content, $item_id]);
-        }
-    }
+    match ($hidden_selection) {
+        'change_category' => $camosLibrary->addCategory($authUser, $category),
+        'change_subcategory' => $camosLibrary->addSubcategory($authUser, $subcategory, InputInt::of($post, 'hidden_category')),
+        'change_item' => $camosLibrary->addItem($authUser, $item, $content, InputInt::of($post, 'hidden_category'), InputInt::of($post, 'hidden_subcategory')),
+        'change_content' => $camosLibrary->setItemContent(InputInt::of($post, 'hidden_item'), $content, keepExisting: $hidden_mode === 'add to'),
+        default => null,
+    };
+    // Keep the new entry selected when the page redraws.
+    match ($hidden_selection) {
+        'change_category' => $preselect_category_override = InputString::of($post, 'change_category') ?: '',
+        'change_subcategory' => $preselect_subcategory_override = InputString::of($post, 'change_subcategory') ?: '',
+        'change_item' => $preselect_item_override = InputString::of($post, 'change_item') ?: '',
+        default => null,
+    };
 } elseif ($hidden_mode === 'delete') {
-    if ($hidden_selection === 'change_category') {
-        $to_delete_id = InputInt::of(CurrentRequest::get()->request, 'hidden_category');
-        if ($to_delete_id !== null) {
-            $statement1 = QueryUtils::sqlStatementThrowException("SELECT id FROM {$tbl_camos_subcategory} WHERE category_id = ?", [$to_delete_id]);
-            /** @var array{id: int} $result1 */
-            while ($result1 = QueryUtils::fetchArrayFromResultSet($statement1)) {
-                QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE subcategory_id = ?", [$result1['id']]);
-            }
-
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_subcategory} WHERE category_id = ?", [$to_delete_id]);
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_category} WHERE id = ?", [$to_delete_id]);
-        }
-    } elseif ($hidden_selection === 'change_subcategory') {
-        $to_delete_id = InputInt::of(CurrentRequest::get()->request, 'hidden_subcategory');
-        if ($to_delete_id !== null) {
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE subcategory_id = ?", [$to_delete_id]);
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_subcategory} WHERE id = ?", [$to_delete_id]);
-        }
-    } elseif ($hidden_selection === 'change_item') {
-        $select_item = CurrentRequest::get()->request->all()['select_item'] ?? null;
-        if (is_array($select_item) && count($select_item) > 1) {
-            foreach ($select_item as $v) {
-                $itemId = filter_var($v, FILTER_VALIDATE_INT);
-                if ($itemId !== false) {
-                    QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE id = ?", [$itemId]);
-                }
-            }
-        } else {
-            $to_delete_id = InputInt::of(CurrentRequest::get()->request, 'hidden_item');
-            if ($to_delete_id !== null) {
-                QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE id = ?", [$to_delete_id]);
-            }
-        }
-    }
+    $selectedItems = InputInt::listOf($post, 'select_item');
+    $highlightedItem = InputInt::of($post, 'hidden_item');
+    match ($hidden_selection) {
+        'change_category' => $camosLibrary->deleteCategory(InputInt::of($post, 'hidden_category')),
+        'change_subcategory' => $camosLibrary->deleteSubcategory(InputInt::of($post, 'hidden_subcategory')),
+        // A multi-select of two or more items wins over the highlighted item.
+        'change_item' => $camosLibrary->deleteItems(match (true) {
+            count($selectedItems) > 1 => $selectedItems,
+            $highlightedItem !== null => [$highlightedItem],
+            default => [],
+        }),
+        default => null,
+    };
 } elseif ($hidden_mode === 'alter') {
-    $newval = InputString::of(CurrentRequest::get()->request, $hidden_selection) ?: '';
-    $to_alter_id = '';
-    $to_alter_table = '';
-    $to_alter_column = '';
-    if ($hidden_selection === 'change_category') {
-        $to_alter_id = InputString::of(CurrentRequest::get()->request, 'hidden_category') ?: '';
-        $to_alter_table = 'form_CAMOS_category';
-        $to_alter_column = 'category';
-    } elseif ($hidden_selection === 'change_subcategory') {
-        $to_alter_id = InputString::of(CurrentRequest::get()->request, 'hidden_subcategory') ?: '';
-        $to_alter_table = 'form_CAMOS_subcategory';
-        $to_alter_column = 'subcategory';
-    } elseif ($hidden_selection === 'change_item') {
-        $to_alter_id = InputString::of(CurrentRequest::get()->request, 'hidden_item') ?: '';
-        $to_alter_table = 'form_CAMOS_item';
-        $to_alter_column = 'item';
-    }
-
-    if ($to_alter_table !== '' && $to_alter_column !== '' && $to_alter_id !== '') {
-        QueryUtils::sqlStatementThrowException("UPDATE " . escape_table_name($to_alter_table) . " SET " . escape_sql_column_name($to_alter_column, [$to_alter_table]) . " = ? WHERE id = ?", [$newval, $to_alter_id]);
-    }
+    // The new name arrives in the field named after the selection.
+    $newName = InputString::of($post, $hidden_selection) ?: '';
+    match ($hidden_selection) {
+        'change_category' => $camosLibrary->renameCategory(InputInt::of($post, 'hidden_category'), $newName),
+        'change_subcategory' => $camosLibrary->renameSubcategory(InputInt::of($post, 'hidden_subcategory'), $newName),
+        'change_item' => $camosLibrary->renameItem(InputInt::of($post, 'hidden_item'), $newName),
+        default => null,
+    };
 }
 
   // preselect column items
