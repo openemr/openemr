@@ -70,6 +70,8 @@ class Installer implements InstallerInterface
     public string $server;
     public string $site;
     public string $source_site_id;
+
+    public string $unclonedTriggers = '';
     public string $translation_sql;
 
     /**
@@ -454,6 +456,9 @@ class Installer implements InstallerInterface
             }
 
             $sql_results .= $sql_results_temp;
+        }
+        if ($this->unclonedTriggers !== '') {
+            $sql_results .= "Triggers not copied: " . $this->unclonedTriggers . "\n";
         }
 
         return $sql_results;
@@ -1657,7 +1662,11 @@ $config = ' . $configMarker . '; /////////////
             $known,
         );
         foreach ($statements as $sql) {
-            if ($this->execute_sql($sql) === false) {
+            $plan = \OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::creationPlan($sql);
+            if ($plan === 'skip') {
+                continue;
+            }
+            if ($plan === 'fail' || $this->execute_sql($sql) === false) {
                 $failures++;
             }
         }
@@ -1948,12 +1957,53 @@ $config = ' . $configMarker . '; /////////////
             $this->die("Error $tmp2 running \"$cmd\": $tmp0 " . implode(' ', $tmp1));
         }
 
+        $this->noteUnclonedTriggers($host, $login, $pass, $dbase, $backup_file);
+
         return $backup_file;
     }
 
     /**
      * @return string filename of the source backup database for cloning
      */
+
+    /**
+     * The dump skips triggers so the loader does not have to parse DELIMITER.
+     * Audit triggers are created after the load. Any other trigger is named
+     * here so the operator sees it before the clone is put in service.
+     */
+    private function noteUnclonedTriggers(string $host, string $login, string $pass, string $database, string $backupFile): void
+    {
+        $connection = mysqli_init();
+        if ($connection->real_connect($host, $login, $pass, $database) === false) {
+            return;
+        }
+        $result = $connection->query(
+            "SELECT TRIGGER_NAME FROM information_schema.TRIGGERS"
+            . " WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME NOT LIKE 'audit_log_%'"
+            . " ORDER BY TRIGGER_NAME",
+        );
+        $names = [];
+        if ($result instanceof \mysqli_result) {
+            while ($row = $result->fetch_row()) {
+                $name = $row[0] ?? null;
+                if (is_string($name) && $name !== '') {
+                    $names[] = $name;
+                }
+            }
+            $result->free();
+        }
+        $connection->close();
+        if ($names === []) {
+            return;
+        }
+        $this->unclonedTriggers = implode(', ', $names);
+        $note = "-- These triggers were not copied:\n";
+        foreach ($names as $name) {
+            $note .= "-- " . str_replace(["\n", "\r"], ' ', $name) . "\n";
+        }
+        file_put_contents($backupFile, $note, FILE_APPEND);
+    }
+
     protected function get_backup_filename(): string
     {
         return stristr(PHP_OS, 'WIN') ? 'C:/windows/temp/setup_dump.sql' : '/tmp/setup_dump.sql';

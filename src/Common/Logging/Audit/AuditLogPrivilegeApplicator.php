@@ -73,9 +73,13 @@ final class AuditLogPrivilegeApplicator
                 $known[] = $table;
             }
         }
-        $triggers = self::run(self::missingTriggers(
-            AuditLogGrantPlan::triggersForKnownTables(AuditLogGrantPlan::triggerStatements(), $known),
-        ));
+        $planned = AuditLogGrantPlan::triggersForKnownTables(AuditLogGrantPlan::triggerStatements(), $known);
+        $triggers = self::run(self::missingTriggers($planned));
+        foreach ($planned as $statement) {
+            if (self::creationPlan($statement) === 'fail') {
+                $triggers++;
+            }
+        }
         if ($triggers === 0) {
             return 'Audit rows reject updates and deletes.';
         }
@@ -119,27 +123,64 @@ final class AuditLogPrivilegeApplicator
     {
         $missing = [];
         foreach ($statements as $statement) {
-            if (Preg::match('/^CREATE TRIGGER `([A-Za-z0-9_]+)`/', $statement, $match) !== 1) {
-                $missing[] = $statement;
-                continue;
-            }
-            $trigger = $match[1] ?? null;
-            if (!is_string($trigger)) {
-                $missing[] = $statement;
-                continue;
-            }
-            $found = QueryUtils::querySingleRow(
-                'SELECT TRIGGER_NAME FROM information_schema.TRIGGERS'
-                . ' WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = ?',
-                [$trigger],
-                false,
-            );
-            if (!is_array($found)) {
+            if (self::creationPlan($statement) === 'create') {
                 $missing[] = $statement;
             }
         }
 
         return $missing;
+    }
+
+    /**
+     * create: the name is absent, so install it.
+     * skip: the installed trigger matches the plan.
+     * fail: the name is present with a different table, event, or body.
+     *       The existing trigger is left in place.
+     */
+    public static function creationPlan(string $statement): string
+    {
+        if (Preg::match(
+            "/^CREATE TRIGGER `([A-Za-z0-9_]+)` BEFORE (UPDATE|DELETE) ON `([A-Za-z0-9_]+)` FOR EACH ROW (.+)$/",
+            $statement,
+            $match,
+        ) !== 1) {
+            return 'create';
+        }
+        $name = $match[1] ?? '';
+        $event = $match[2] ?? '';
+        $table = $match[3] ?? '';
+        $body = $match[4] ?? '';
+        if (!is_string($name) || !is_string($event) || !is_string($table) || !is_string($body)) {
+            return 'create';
+        }
+        try {
+            $found = QueryUtils::querySingleRow(
+                'SELECT EVENT_OBJECT_TABLE, EVENT_MANIPULATION, ACTION_STATEMENT'
+                . ' FROM information_schema.TRIGGERS'
+                . ' WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = ?',
+                [$name],
+                false,
+            );
+        } catch (SqlQueryException $failure) {
+            ServiceContainer::getLogger()->error('The audit trigger catalog could not be read', [
+                'trigger' => $name,
+                'exception' => $failure,
+            ]);
+
+            return 'fail';
+        }
+        if (!is_array($found)) {
+            return 'create';
+        }
+        $installedTable = strtolower((string) ($found['EVENT_OBJECT_TABLE'] ?? ''));
+        $installedEvent = strtoupper((string) ($found['EVENT_MANIPULATION'] ?? ''));
+        $installedBody = Preg::replace('/\s+/', ' ', (string) ($found['ACTION_STATEMENT'] ?? '')) ?? '';
+        $expectedBody = Preg::replace('/\s+/', ' ', $body) ?? $body;
+        if ($installedTable === strtolower($table) && $installedEvent === $event && str_contains($installedBody, trim($expectedBody))) {
+            return 'skip';
+        }
+
+        return 'fail';
     }
 
     /**

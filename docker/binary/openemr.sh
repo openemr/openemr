@@ -903,6 +903,12 @@ if [[ "${AUTHORITY}" = "yes" ]] &&
     prepareVariables
     # shellcheck disable=SC2310  # set -e behavior in conditionals is intentional
     setGlobalSettings || true
+    # A failed install used to leave the site marked configured and never
+    # try the triggers again. Recreate any that are absent. A mismatch is
+    # left in place.
+    if ! su-exec apache /usr/local/bin/php "${OE_ROOT}/bin/console" openemr:audit-triggers; then
+        echo "Warning: audit triggers were not rechecked" >&2
+    fi
 fi
 [[ "${AUTHORITY}" = "yes" ]] && update_leader_heartbeat
 log_timing "7-GlobalSettings"

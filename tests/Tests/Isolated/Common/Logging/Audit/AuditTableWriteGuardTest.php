@@ -88,6 +88,8 @@ class AuditTableWriteGuardTest extends TestCase
             'glued update of log' => ['UPDATE`log` SET comments = 1', true],
             'glued replace of log' => ["REPLACE`log`(id, comments) VALUES (1, 'x')", true],
             'a select inside an identifier is not the table' => ['UPDATE `not(select)`, lists SET lists.title = 1', false],
+            'a parenthesis inside an identifier still names log' => ['UPDATE patient_data AS `a(b` JOIN log SET log.comments = 1', true],
+            'a parenthesized identifier still names log' => ['UPDATE `a(b`, log SET log.comments = 1', true],
             'a quote inside an identifier still names log' => ["UPDATE `o'brien`, log SET log.comments = 1", true],
         ];
     }

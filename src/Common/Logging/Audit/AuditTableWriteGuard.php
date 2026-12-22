@@ -223,7 +223,28 @@ final class AuditTableWriteGuard
     {
         $length = strlen($sql);
         for ($start = 0; $start < $length; $start++) {
-            if ($sql[$start] !== '(') {
+            $ch = $sql[$start];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $start++;
+                while ($start < $length) {
+                    if ($sql[$start] === '\\' && ($start + 1) < $length) {
+                        $start += 2;
+                        continue;
+                    }
+                    if ($sql[$start] === $quote) {
+                        break;
+                    }
+                    $start++;
+                }
+                continue;
+            }
+            if ($ch === '`') {
+                $end = strpos($sql, '`', $start + 1);
+                $start = $end === false ? $length - 1 : $end;
+                continue;
+            }
+            if ($ch !== '(') {
                 continue;
             }
             $end = self::matchingParenthesis($sql, $start);
@@ -292,6 +313,15 @@ final class AuditTableWriteGuard
         $i = 0;
         while ($i < $length) {
             $ch = $sql[$i];
+            if ($ch === '`') {
+                $end = strpos($sql, '`', $i + 1);
+                $span = $end === false ? substr($sql, $i) : substr($sql, $i, $end - $i + 1);
+                if ($depth === 0) {
+                    $out .= $span;
+                }
+                $i = $end === false ? $length : $end + 1;
+                continue;
+            }
             if ($ch === "'" || $ch === '"') {
                 $quote = $ch;
                 if ($depth === 0) {
