@@ -101,6 +101,8 @@ class AuditTableWriteGuardTest extends TestCase
             'a glued restrict on the audit table is rejected' => ['DROP TABLE IF EXISTS `log`RESTRICT', true],
             'a glued cascade on the audit table is rejected' => ['DROP TABLE IF EXISTS `log`CASCADE', true],
             'a table whose name ends in restrict is allowed' => ['DROP TABLE logRESTRICT', false],
+            'alter if exists on the audit table is rejected' => ['ALTER TABLE IF EXISTS log DROP COLUMN event', true],
+            'alter if exists on another table is allowed' => ['ALTER TABLE IF EXISTS patient_data DROP COLUMN event', false],
             'delete using the audit table' => ['DELETE FROM l USING log AS l WHERE l.id = 1', true],
             'delete using a quoted audit table' => ['DELETE FROM l USING `log` AS l WHERE l.id = 1', true],
             'join using a column is not an audit table' => ['DELETE FROM patient_data JOIN lists USING (pid) WHERE patient_data.pid = 1', false],
