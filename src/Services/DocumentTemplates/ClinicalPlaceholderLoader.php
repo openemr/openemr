@@ -14,7 +14,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\DocumentTemplates;
 
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\VitalsService;
@@ -24,8 +26,14 @@ final readonly class ClinicalPlaceholderLoader
     private PatientService $patientService;
     private bool $metric;
 
-    public function __construct(?PatientService $patientService = null, ?int $unitsOfMeasurement = null)
-    {
+    /**
+     * @param ?bool $vitalsAllowed whether the viewer may see vitals; null decides from the active session
+     */
+    public function __construct(
+        ?PatientService $patientService = null,
+        ?int $unitsOfMeasurement = null,
+        private ?bool $vitalsAllowed = null,
+    ) {
         $this->patientService = $patientService ?? new PatientService();
         $units = $unitsOfMeasurement ?? OEGlobalsBag::getInstance()->getInt('units_of_measurement');
         $this->metric = $units === VitalsService::MEASUREMENT_PERSIST_IN_METRIC
@@ -37,6 +45,7 @@ final readonly class ClinicalPlaceholderLoader
      * The age is as of the encounter's date when $encounter names one, otherwise as of today.
      * Each vital is the most recent nonzero value on a vitals form that has not been deleted,
      * taken on or before the encounter's date when $encounter names one.
+     * The vitals are empty unless the viewer may see them.
      */
     public function load(int $pid, int $encounter): ClinicalPlaceholders
     {
@@ -63,7 +72,31 @@ final readonly class ClinicalPlaceholderLoader
         $dayEnd = $patient['encounter_day_end'] ?? null;
         $cutoff = is_string($dayEnd) ? $dayEnd : null;
 
-        $vitals = QueryUtils::fetchRecords(
+        $vitals = ($this->vitalsAllowed ?? self::sessionMayViewVitals()) ? $this->latestVitals($pid, $cutoff) : [];
+
+        $dob = $patient['DOB'] ?? null;
+        $asOf = $patient['encounter_ymd'] ?? null;
+        $age = is_string($dob) && $dob !== '' && $dob !== '0000-00-00'
+            ? $this->patientService->getPatientAgeDisplay($dob, is_string($asOf) ? $asOf : null)
+            : '';
+
+        return ClinicalPlaceholders::fromRecords(
+            $age,
+            $vitals,
+            $patient,
+            $this->metric,
+        );
+    }
+
+    /**
+     * Each vital is the most recent nonzero value on a vitals form that has not been deleted,
+     * taken at or before $cutoff when one is given.
+     *
+     * @return array<mixed> row with weight, height and BMI columns
+     */
+    private function latestVitals(int $pid, ?string $cutoff): array
+    {
+        return QueryUtils::fetchRecords(
             <<<'SQL'
             SELECT
                 (
@@ -93,18 +126,15 @@ final readonly class ClinicalPlaceholderLoader
             SQL,
             [$pid, $cutoff, $pid, $cutoff, $pid, $cutoff],
         )[0] ?? [];
+    }
 
-        $dob = $patient['DOB'] ?? null;
-        $asOf = $patient['encounter_ymd'] ?? null;
-        $age = is_string($dob) && $dob !== '' && $dob !== '0000-00-00'
-            ? $this->patientService->getPatientAgeDisplay($dob, is_string($asOf) ? $asOf : null)
-            : '';
-
-        return ClinicalPlaceholders::fromRecords(
-            $age,
-            $vitals,
-            $patient,
-            $this->metric,
-        );
+    /**
+     * A portal patient may see their own vitals; the portal guards already bind the session to that patient.
+     * Staff need the medical record ACL that guards vitals elsewhere in the chart.
+     */
+    private static function sessionMayViewVitals(): bool
+    {
+        return SessionWrapperFactory::getInstance()->getActiveSession()->has('patient_portal_onsite_two')
+            || AclMain::aclCheckCore('patients', 'med');
     }
 }

@@ -118,7 +118,7 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $this->patient($primary);
         $this->vitals('2026-01-05 09:00:00', weight: '150', height: '70', bmi: '21.5');
 
-        $html = (new DocumentTemplateRender(self::PID, $primary))->doRender(
+        $html = $this->renderer($primary)->doRender(
             null,
             '<p>{PatientName}|{ProviderName}|{ProviderSpecialty}|{PatientBMI}|{GRP}{PatientBMI}{/GRP}</p>',
         );
@@ -131,13 +131,28 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $primary = $this->user('', 'Pat', '', 'O\'Neil', 'Say "Ah"');
         $this->patient($primary);
 
-        $html = (new DocumentTemplateRender(self::PID, $primary))->doRender(
+        $html = $this->renderer($primary)->doRender(
             null,
             '<p title="{ProviderSpecialty}">{ProviderName}</p>',
         );
 
         $this->assertStringContainsString('title="Say &quot;Ah&quot;"', $html);
         $this->assertStringContainsString('Pat O&#039;Neil', $html);
+    }
+
+    public function testOmitsVitalsWhenViewerMayNotSeeThem(): void
+    {
+        $primary = $this->user('Dr.', 'Pat', '', 'Primary', 'Family Medicine');
+        $this->patient($primary);
+        $this->vitals('2026-01-05 09:00:00', weight: '150', height: '70', bmi: '21.5');
+
+        $values = (new ClinicalPlaceholderLoader(vitalsAllowed: false))->load(self::PID, 0);
+
+        $this->assertSame('', $values->value(ClinicalPlaceholder::PatientWeight));
+        $this->assertSame('', $values->value(ClinicalPlaceholder::PatientHeight));
+        $this->assertSame('', $values->value(ClinicalPlaceholder::PatientBMI));
+        $this->assertSame('Dr. Pat Primary', $values->value(ClinicalPlaceholder::ProviderName));
+        $this->assertNotSame('', $values->value(ClinicalPlaceholder::PatientAge));
     }
 
     public function testUnknownPatientYieldsEmptyValues(): void
@@ -151,7 +166,13 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
 
     private function load(int $encounter, int $units): ClinicalPlaceholders
     {
-        return (new ClinicalPlaceholderLoader(unitsOfMeasurement: $units))->load(self::PID, $encounter);
+        return (new ClinicalPlaceholderLoader(unitsOfMeasurement: $units, vitalsAllowed: true))
+            ->load(self::PID, $encounter);
+    }
+
+    private function renderer(int $user): DocumentTemplateRender
+    {
+        return new DocumentTemplateRender(self::PID, $user, clinicalLoader: new ClinicalPlaceholderLoader(vitalsAllowed: true));
     }
 
     private function user(string $title, string $fname, string $mname, string $lname, string $specialty): int

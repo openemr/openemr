@@ -68,15 +68,20 @@ class DocumentTemplateRender
      */
     private readonly int $pidInt;
 
-    public function __construct(private $pid, $user, $encounter = null, ?LoggerInterface $logger = null)
-    {
+    public function __construct(
+        private $pid,
+        $user,
+        $encounter = null,
+        ?LoggerInterface $logger = null,
+        ?ClinicalPlaceholderLoader $clinicalLoader = null,
+    ) {
         $this->pidInt = is_numeric($pid) ? (int) $pid : 0;
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->user = $user ?: $session->get('authUserID', 0);
         $this->encounter = $encounter ?: OEGlobalsBag::getInstance()->get('encounter');
         $this->version = (string) (new VersionService())->getSoftwareVersion();
         $this->templateService = new DocumentTemplateService();
-        $this->clinicalLoader = new ClinicalPlaceholderLoader();
+        $this->clinicalLoader = $clinicalLoader ?? new ClinicalPlaceholderLoader();
         $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
