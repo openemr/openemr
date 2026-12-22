@@ -40,6 +40,9 @@ final class AuditTableWriteGuard
         if (self::dropsAuditTrigger($statement)) {
             return true;
         }
+        if (self::replacesAuditTable($statement)) {
+            return true;
+        }
         if (!self::startsWithMutation($statement) && !self::commonTableExpressionMutates($statement)) {
             return false;
         }
@@ -205,6 +208,27 @@ final class AuditTableWriteGuard
         return in_array(strtolower($name), self::TABLES, true);
     }
 
+
+    /**
+     * MariaDB CREATE OR REPLACE TABLE drops the existing table.
+     * Replacing an audit table removes the rows the triggers protect.
+     */
+    private static function replacesAuditTable(string $statement): bool
+    {
+        if (Preg::match(
+            '/^create\s+or\s+replace\s+table\s+(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            $statement,
+            $match,
+        ) !== 1) {
+            return false;
+        }
+        $name = $match[1] ?? null;
+        if (!is_string($name)) {
+            return false;
+        }
+
+        return in_array(strtolower($name), self::TABLES, true);
+    }
 
     /**
      * A statement that begins with a write keyword, after comments are gone.
