@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Request;
 final class InputIntTest extends TestCase
 {
     /**
-     * @codeCoverageIgnore
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      *
      * @return iterable<string, array{mixed, ?int}>
      */

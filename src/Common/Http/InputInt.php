@@ -21,9 +21,9 @@ final class InputInt
     /**
      * The field's value as an integer, or null when it is absent or not an integer.
      *
-     * The value is accepted under FILTER_VALIDATE_INT's rules, the same ones
-     * filter_input(..., FILTER_VALIDATE_INT) applied, so surrounding whitespace
-     * and a leading sign are allowed and leading zeros are not.
+     * It applies FILTER_VALIDATE_INT's rules, the same ones that
+     * filter_input(..., FILTER_VALIDATE_INT) applied, so it allows surrounding
+     * whitespace and a leading sign and rejects leading zeros.
      * InputBag::getInt() throws BadRequestException on an invalid or array
      * value, which an unauthenticated page would otherwise turn into a 500.
      *
@@ -36,6 +36,8 @@ final class InputInt
             return null;
         }
 
-        return filter_var($value, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
+        $int = $bag->filter($key, null, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
+
+        return is_int($int) ? $int : null;
     }
 }
