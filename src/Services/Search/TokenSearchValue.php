@@ -44,7 +44,7 @@ class TokenSearchValue implements \Stringable
     {
         $code = $codeSystemValue;
         $valueParts = explode("|", $codeSystemValue);
-        if (count($valueParts) == 1) {
+        if (count($valueParts) === 1) {
             $system = null;
         } else {
             $system = $valueParts[0];
@@ -62,7 +62,7 @@ class TokenSearchValue implements \Stringable
     public static function buildFromEscapedFHIRString(string $codeSystemValue, bool $isUuid = false): TokenSearchValue
     {
         $valueParts = FhirSearchValueEscape::split($codeSystemValue, '|');
-        if (count($valueParts) == 1) {
+        if (count($valueParts) === 1) {
             $system = null;
             $code = FhirSearchValueEscape::unescape($valueParts[0]);
         } else {

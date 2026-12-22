@@ -557,7 +557,7 @@ function restoreSession() {
                     </td>
                     <td class="text-right">
                         <?php
-                        if ($result_count === $N) {
+                        if ($result_count == $N) {
                             $offsetN = $offset + $N;
                             echo "   <a class='link' href='pnotes_full.php" .
                             "?$urlparms" .
@@ -708,7 +708,7 @@ function restoreSession() {
                     </td>
                     <td>
                         <?php
-                        if ($result_sent_count === $M) {
+                        if ($result_sent_count == $M) {
                             $offsetSentM = $offset_sent + $M;
                             echo "   <a class='link' href='pnotes_full.php" .
                             "?$urlparms" .

@@ -98,7 +98,7 @@ if ((isset($_POST['form_save']) && $_POST['form_save'] == 'Save') || (isset($_PO
         $sl = 1;
         $start = 1;
         while ($row = sqlFetchArray($res)) {
-            if ($sl == 1) {
+            if ($sl === 1) {
                 $start = $row['cl_list_slno'];
             }
             $i = $row['cl_list_slno'];

@@ -560,7 +560,7 @@ class X125010837I
         $diag_type_code = 'ABK'; // ICD10
         $tmp = 0;
         foreach ($da as $diag) {
-            if ($tmp == 1) {
+            if ($tmp === 1) {
                 continue;
             }
             if ($tmp % $max_per_seg == 0) {

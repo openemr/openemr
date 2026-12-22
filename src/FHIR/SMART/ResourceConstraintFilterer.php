@@ -117,7 +117,7 @@ class ResourceConstraintFilterer {
             // check system|code match
             foreach ($constraintValues as $constraint) {
                 $parts = explode('|', (string) $constraint);
-                if (count($parts) == 2) {
+                if (count($parts) === 2) {
                     $system = $parts[0];
                     $code = $parts[1];
                 } else {

@@ -433,7 +433,7 @@ if ($result) {
         }
 
         $all_other_phones = $phone_biz . $phone_contact . $phone_cell;
-        if ($all_other_phones === '') {
+        if ($all_other_phones == '') {
             $all_other_phones = xl('No other phone numbers listed');
         }
 

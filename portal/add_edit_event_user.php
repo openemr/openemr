@@ -18,6 +18,8 @@
 use OpenEMR\Common\Calendar\RecurrenceStartDateAdjuster;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -53,7 +55,7 @@ require_once("$srcdir/appointments.inc.php");
 // Things that might be passed by our opener.
 //
 $eid = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0; // only for existing events
-$date = filter_input(INPUT_GET, 'date') ?: '';
+$date = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
 $userid = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
 $default_catid = filter_input(INPUT_GET, 'catid', FILTER_VALIDATE_INT) ?: 5;
 $patientid = filter_input(INPUT_GET, 'patid', FILTER_VALIDATE_INT) ?: 0;
@@ -69,7 +71,7 @@ if ($eid !== 0 && $checkEidInAppt === false) {
     exit();
 }
 
-$form_action = filter_input(INPUT_POST, 'form_action') ?: '';
+$form_action = InputString::of(CurrentRequest::get()->request, 'form_action') ?: '';
 $facility = filter_input(INPUT_POST, 'facility', FILTER_VALIDATE_INT) ?: 0;
 $form_provider_ae = filter_input(INPUT_POST, 'form_provider_ae', FILTER_VALIDATE_INT) ?: 0;
 $form_repeat_type = filter_input(INPUT_POST, 'form_repeat_type', FILTER_VALIDATE_INT) ?: 0;
@@ -93,7 +95,7 @@ if (!empty($_POST['form_pid'])) {
     }
 }
 
-$date = $date ? substr((string) $date, 0, 4) . '-' . substr((string) $date, 4, 2) . '-' . substr((string) $date, 6) : date("Y-m-d");
+$date = $date ? substr($date, 0, 4) . '-' . substr($date, 4, 2) . '-' . substr($date, 6) : date("Y-m-d");
 // internationalize the date
 $date = oeFormatShortDate($date);
 

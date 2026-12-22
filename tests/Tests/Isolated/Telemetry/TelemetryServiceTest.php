@@ -183,7 +183,7 @@ final class TelemetryServiceTest extends TestCase
                     && $eventData['eventLabel'] === 'test-label'
                     && $eventData['eventUrl'] === 'http://example.com/test' // Should strip query params
                     && $eventData['eventTarget'] === 'button'),
-                $this->isType('string') // currentTime
+                $this->isString() // currentTime
             )
             ->willReturn(true);
 
@@ -265,7 +265,7 @@ final class TelemetryServiceTest extends TestCase
             ->method('saveTelemetryEvent')
             ->with(
                 $this->callback(fn($eventData): bool => $eventData['eventUrl'] === 'http://example.com/test'),
-                $this->isType('string')
+                $this->isString()
             )
             ->willReturn(true);
 
@@ -300,7 +300,7 @@ final class TelemetryServiceTest extends TestCase
             ->method('saveTelemetryEvent')
             ->with(
                 $this->callback(fn($eventData): bool => $eventData['eventUrl'] === '/interface/test#section'),
-                $this->isType('string')
+                $this->isString()
             )
             ->willReturn(true);
 
@@ -334,7 +334,7 @@ final class TelemetryServiceTest extends TestCase
                     && $eventData['eventLabel'] === 'test-label'
                     && $eventData['eventUrl'] === ''
                     && $eventData['eventTarget'] === ''),
-                $this->isType('string')
+                $this->isString()
             )
             ->willReturn(true);
 
@@ -797,7 +797,7 @@ final class TelemetryServiceTest extends TestCase
             ->method('saveTelemetryEvent')
             ->with(
                 $this->callback(fn($eventData): bool => $eventData['eventUrl'] === '/interface/main/calendar/index.php#calendar'),
-                $this->isType('string')
+                $this->isString()
             )
             ->willReturn(true);
 
@@ -835,7 +835,7 @@ final class TelemetryServiceTest extends TestCase
             ->method('saveTelemetryEvent')
             ->with(
                 $this->callback(fn($eventData): bool => $eventData['eventUrl'] === '#section-navigation'),
-                $this->isType('string')
+                $this->isString()
             )
             ->willReturn(true);
 

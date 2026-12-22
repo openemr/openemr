@@ -109,7 +109,7 @@ function adminSqlQuery($statement, $link)
                                 continue;
                             }
 
-                            if ($sfname == 'CVS') {
+                            if ($sfname === 'CVS') {
                                 continue;
                             }
 

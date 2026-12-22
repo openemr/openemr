@@ -641,8 +641,8 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             }
 
             $_cat = trim($item['category'] ?? '');
-            $_cat = ($_cat === '') ? xl("Miscellaneous") : xl($_cat);
-            $item['displayText'] = (trim($item['nickname'] ?? '') !== '') ? trim($item['nickname'] ?? '') : trim($item['name'] ?? '');
+            $_cat = ($_cat == '') ? xl("Miscellaneous") : xl($_cat);
+            $item['displayText'] = (trim($item['nickname'] ?? '') != '') ? trim($item['nickname'] ?? '') : trim($item['name'] ?? '');
             unset($item['category']);
             unset($item['name']);
             unset($item['nickname']);
@@ -918,7 +918,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     }
                     ?>
                     <a href="<?php echo $doc_url; ?>" style="font-size: small;" onsubmit="return top.restoreSession()"><?php echo text($doc_iter['document_name']) . ": " . text(basename((string) $doc_iter['name'])); ?></a>
-                    <?php if ($note !== '') { ?>
+                    <?php if ($note != '') { ?>
                         <a href="javascript:void(0);" title="<?php echo attr($note); ?>"><img src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getImagesRelative(); ?>/info.png" /></a>
                     <?php } ?>
                 <?php } ?>

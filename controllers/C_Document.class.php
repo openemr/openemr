@@ -273,7 +273,7 @@ class C_Document extends Controller
                             // Folders and macOS metadata do not count; one non DICOM file makes the zip invalid.
                             $mimetype = DicomZip::normalizeIfDicom($za) ? "application/dicom+zip" : "application/zip";
                             $za->close();
-                            if ($mimetype == "application/dicom+zip") {
+                            if ($mimetype === "application/dicom+zip") {
                                 sleep(1); // Timing insurance in case of re-compression. Only acted on index so...!
                                 $_FILES['file']['size'][$key] = filesize($_FILES['file']['tmp_name'][$key]); // file may have grown.
                             }

@@ -298,7 +298,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
             $counter = 0;
             foreach ($js as $j) {
                 if (!empty($j)) {
-                    if ($counter === 0) {
+                    if ($counter == 0) {
                         $billing_html[$iter["code_type"]] .= " (<b>" . text($j) . "</b>)";
                     } else {
                         $billing_html[$iter["code_type"]] .= " (" . text($j) . ")";
@@ -333,7 +333,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
                       "<select name='ndc[" . attr($ndclino) . "][ndcuom]' class='bg-transparent'>";
                 foreach ($ndc_uom_choices as $key => $value) {
                     $billing_html[$iter["code_type"]] .= "<option value='" . attr($key) . "'";
-                    if ($key === $ndcuom) {
+                    if ($key == $ndcuom) {
                         $billing_html[$iter["code_type"]] .= " selected";
                     }
 

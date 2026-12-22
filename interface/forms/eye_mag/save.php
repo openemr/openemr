@@ -683,14 +683,14 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $subtype = "eye";
         } elseif ($form_type === "PMH") {
             $form_type = "medical_problem";
-        } elseif ($form_type == "Allergy") {
+        } elseif ($form_type === "Allergy") {
             $form_type = "allergy";
         } elseif ($form_type === "Surgery") {
             $form_type = "surgery";
         } elseif ($form_type === "POS") {
             $form_type = "surgery";
             $subtype = "eye";
-        } elseif (($form_type == "Medication") || ($form_type === "Eye Meds")) {
+        } elseif (($form_type === "Medication") || ($form_type === "Eye Meds")) {
             $form_type = "medication";
             if (($_REQUEST['form_eye_subtype'] ?? '') !== '') {
                 $subtype = "eye";

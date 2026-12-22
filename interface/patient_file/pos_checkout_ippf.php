@@ -2740,7 +2740,7 @@ if (!$current_irnumber) {
 foreach ($aCellHTML as $ix => $html) {
     echo "    var html = \"$html\";\n";
     echo "    cell = row.insertCell(row.cells.length);\n";
-    if ($ix === 0) {
+    if ($ix == 0) {
         echo "    cell.colSpan = $form_num_type_columns;\n";
     }
     if ($ix === 1) {

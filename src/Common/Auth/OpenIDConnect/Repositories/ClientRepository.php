@@ -81,7 +81,7 @@ class ClientRepository implements ClientRepositoryInterface
 
         if (
             $scopeRepo->hasScopesThatRequireManualApproval(
-                $is_confidential_client == 1,
+                $is_confidential_client === 1,
                 $scopes,
                 OEGlobalsBag::getInstance()->get('oauth_app_manual_approval') ?? '0'
             )

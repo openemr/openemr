@@ -904,7 +904,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
                     } else {
                         $data[$systemValue] = $contactValue;
                     }
-                } elseif ($systemValue == "phone") {
+                } elseif ($systemValue === "phone") {
                     $use = (string)$contactPoint->getUse();
                     $useMapping = ['mobile' => 'phone_cell', 'home' => 'phone_home', 'work' => 'phone_biz'];
                     if (isset($useMapping[$use])) {

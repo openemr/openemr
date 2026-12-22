@@ -229,7 +229,7 @@ class Hcfa1500
         $this->putHcfa(10, 31, 2, substr((string) $tmp, 4, 2));
         $this->putHcfa(10, 34, 2, substr((string) $tmp, 6, 2));
         $this->putHcfa(10, 37, 4, substr((string) $tmp, 0, 4));
-        $this->putHcfa(10, $claim->patientSex() == 'M' ? 42 : 47, 1, 'X');
+        $this->putHcfa(10, $claim->patientSex() === 'M' ? 42 : 47, 1, 'X');
 
         // Box 4. Insured's Name
         $tmp = $claim->insuredLastName() . ', ' . $claim->insuredFirstName();
@@ -298,7 +298,7 @@ class Hcfa1500
         if ($new_medicare_logic) {
             // If this is Medicare secondary then we need the primary's policy number
             // here, otherwise the word "NONE".
-            $tmp = $claim->payerSequence() == 'P' ? 'NONE' : $claim->policyNumber(1);
+            $tmp = $claim->payerSequence() === 'P' ? 'NONE' : $claim->policyNumber(1);
         } else {
             $tmp = $claim->groupNumber();
         }
@@ -320,7 +320,7 @@ class Hcfa1500
         // Box 11a. Insured's Birth Date and Sex
         if ($new_medicare_logic) {
             $tmpdob = $tmpsex = '';
-            if ($claim->payerSequence() != 'P') {
+            if ($claim->payerSequence() !== 'P') {
                 $tmpdob = $claim->insuredDOB(1);
                 $tmpsex = $claim->insuredSex(1);
             }
@@ -336,7 +336,7 @@ class Hcfa1500
         }
 
         if ($tmpsex) {
-            $this->putHcfa(20, $tmpsex == 'M' ? 68 : 75, 1, 'X');
+            $this->putHcfa(20, $tmpsex === 'M' ? 68 : 75, 1, 'X');
         }
 
         // Box 9b. Reserved for NUCC Use in 02/12
@@ -349,7 +349,7 @@ class Hcfa1500
 
         // Box 11b. Insured's Employer/School Name
         if ($new_medicare_logic) {
-            $tmp = $claim->payerSequence() == 'P' ? '' : $claim->groupName(1);
+            $tmp = $claim->payerSequence() === 'P' ? '' : $claim->groupName(1);
         } else {
             $tmp = $claim->groupName();
         }
@@ -364,7 +364,7 @@ class Hcfa1500
         // Box 11c. Insurance Plan Name or Program Name
         if ($new_medicare_logic) {
             $tmp = '';
-            if ($claim->payerSequence() != 'P') {
+            if ($claim->payerSequence() !== 'P') {
                 $tmp = $claim->planName(1);
                 if (!$tmp) {
                     $tmp = $claim->payerName(1);

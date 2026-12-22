@@ -490,22 +490,22 @@ class X12File
             if ($isa_str[$i] == $de) {
                 // element count incremented at end of loop
                 // repetition separator in version 5010
-                if ($delim_ct == 11) {
+                if ($delim_ct === 11) {
                     $dr = substr($s, 1, 1);
                 }
 
-                if ($delim_ct == 12) {
+                if ($delim_ct === 12) {
                     if (!str_contains($s, '501')) {
                         $dr = '';
                     }
                 }
 
-                if ($delim_ct == 15) {
+                if ($delim_ct === 15) {
                     $ds = substr($isa_str, $i + 1, 1);
                     $dt = substr($isa_str, $i + 2, 1);
                 }
 
-                if ($delim_ct == 16) {
+                if ($delim_ct === 16) {
                     break;
                 }
 
@@ -1105,7 +1105,7 @@ class X12File
                     }
                 }
 
-                if ($type == 'HP' || $type == '835') {
+                if ($type === 'HP' || $type == '835') {
                     if (strncmp($seg, 'CLP' . $de, 4) === 0) {
                         if (strncmp($seg, $idval, $idlen) === 0) {
                             if ($is_found && isset($slice[$sl_idx]['start'])) {
@@ -1228,7 +1228,7 @@ class X12File
                 return $ret_ar;
             }
 
-            $segsrch = ($segid == 'ISA') ? $segid . $de : $dt . $segid . $de;
+            $segsrch = ($segid === 'ISA') ? $segid . $de : $dt . $segid . $de;
             $seg_pos = 1;
             $see_pos = 2;
             while ($seg_pos) {

@@ -543,7 +543,7 @@ function ippfLoadColumnData(string $key, array $row, int $quantity = 1): void
     $areport[$key]['.prp'] = $row['pid'];
 
   // Increment the correct sex category.
-    if (strcasecmp((string) $row['sex'], 'Male') === 0) {
+    if (strcasecmp((string) $row['sex'], 'Male') == 0) {
         $areport[$key]['.men'] += $quantity;
     } else {
         $areport[$key]['.wom'] += $quantity;

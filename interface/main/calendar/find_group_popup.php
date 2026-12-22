@@ -202,7 +202,7 @@ if ($searchby && $searchparm) {
 
 <?php if (!isset($_POST['searchparm'])) : ?>
     <div id="searchstatus"><?php echo xlt('Enter your search criteria above'); ?></div>
-<?php elseif (count($result) === 0) : ?>
+<?php elseif (count($result) == 0) : ?>
 <div id="searchstatus" class="noResults"><?php echo xlt('No records found. Please expand your search criteria.'); ?>
     <br />
 </div>

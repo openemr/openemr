@@ -431,7 +431,7 @@ function main_code_set_search($form_code_type, $search_term, $limit = null, $cat
             return multiple_code_set_search($form_code_type, $search_term, $limit, $modes, $count, $active, $start, $number, $filter_elements);
         }
 
-        if (is_array($form_code_type) && (count($form_code_type) == 1)) {
+        if (is_array($form_code_type) && (count($form_code_type) === 1)) {
             // prepare the variable (ie. convert the one array item to a string) for the non-multiple code set search
             $form_code_type = $form_code_type[0];
         }

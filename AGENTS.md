@@ -52,7 +52,7 @@ These documents own the structural "why"; this file owns the line-level mechanic
 - **Frontend:** Angular 1.8, jQuery 3.7, Bootstrap 4.6
 - **Build:** Webpack 5, SASS
 - **Database:** MySQL via Doctrine DBAL 4.x (ADODB surface API for legacy code)
-- **Testing:** PHPUnit 11, Jest 29
+- **Testing:** PHPUnit 12, Jest 29
 - **Static Analysis:** PHPStan level 10, Rector, custom rules in `tests/PHPStan/Rules/`
 
 ## Local Development

@@ -216,7 +216,7 @@ class sasl_client_class
     public Function GetCredentials(&$credentials,$defaults,&$interactions): int
     {
         Reset($credentials);
-        $end=(GetType($key=Key($credentials))!="string");
+        $end=(GetType($key=Key($credentials)) !== "string");
         for (;!$end;) {
             if (!IsSet($this->credentials[$key])) {
                 if (IsSet($defaults[$key]))
@@ -227,7 +227,7 @@ class sasl_client_class
                 }
             } else $credentials[$key]=$this->credentials[$key];
             Next($credentials);
-            $end=(GetType($key=Key($credentials))!="string");
+            $end=(GetType($key=Key($credentials)) !== "string");
         }
         return(SASL_CONTINUE);
     }

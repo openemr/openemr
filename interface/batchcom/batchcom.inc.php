@@ -28,7 +28,7 @@ function check_age($age): bool
 {
     $age = trim((string) $age);
     $pat = "/^([0-9]+)$/";
-    return preg_match($pat, $age) or $age === '';
+    return preg_match($pat, $age) or $age == '';
 }
 
 function check_select($select, $array): bool

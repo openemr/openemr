@@ -55,7 +55,7 @@ function keySearch(&$s, $key): bool
 {
     global $keyLocation, $keyLength;
     $keyLength = strlen((string) $key);
-    if ($keyLength === 0) {
+    if ($keyLength == 0) {
         return false;
     }
 

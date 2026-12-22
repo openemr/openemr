@@ -50,7 +50,7 @@
 services:
   openemr-8-4:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.4@sha256:48c14af6585635853f07a08fc296935528d965cb04c893adbfd9b6f48b19accc
+    image: openemr/openemr:flex-3.25-php-8.4@sha256:0b1f8728b90b24e813ae8c3a71a64a461009aed462a99a382c55061facaa1b3b
     ports:
     - 8086:80
     - 9086:443
@@ -84,7 +84,7 @@ services:
       timeout: 5s
   openemr-8-5:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.5@sha256:63fd268f76fe9b47e63ee2d8935b03ef3ec568a0740ac89137bd0285ec501eac
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:dc8a43fcaeb5363f7e40175297ac0b66cf373e9d092913882735ecda15cd54b1
     ports:
     - 8087:80
     - 9087:443
@@ -158,7 +158,7 @@ services:
       timeout: 5s
   openemr-edge:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:c425c83524f2e3f06fb91d08c15e76ab2f1a32ca256bb4de0e7b6b629e31182a
+    image: openemr/openemr:flex-edge@sha256:3aae5371cc01c79a5a6e78042f6f92c6ab08d6fdf576c6dc0b1c36d59a58d57f
     ports:
     - 8088:80
     - 9088:443
@@ -192,7 +192,7 @@ services:
       timeout: 5s
   openemr-8-4-redis:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.4@sha256:48c14af6585635853f07a08fc296935528d965cb04c893adbfd9b6f48b19accc
+    image: openemr/openemr:flex-3.25-php-8.4@sha256:0b1f8728b90b24e813ae8c3a71a64a461009aed462a99a382c55061facaa1b3b
     ports:
     - 8096:80
     - 9096:443
@@ -227,7 +227,7 @@ services:
       timeout: 5s
   openemr-8-5-redis:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.5@sha256:63fd268f76fe9b47e63ee2d8935b03ef3ec568a0740ac89137bd0285ec501eac
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:dc8a43fcaeb5363f7e40175297ac0b66cf373e9d092913882735ecda15cd54b1
     ports:
     - 8097:80
     - 9097:443
@@ -262,7 +262,7 @@ services:
       timeout: 5s
   openemr-edge-redis:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:c425c83524f2e3f06fb91d08c15e76ab2f1a32ca256bb4de0e7b6b629e31182a
+    image: openemr/openemr:flex-edge@sha256:3aae5371cc01c79a5a6e78042f6f92c6ab08d6fdf576c6dc0b1c36d59a58d57f
     ports:
     - 8098:80
     - 9098:443
@@ -410,7 +410,7 @@ services:
       retries: 3
   mysql-old:
     restart: always
-    image: mysql:8.4.13@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+    image: mysql:8.4.13@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
     command: [mysqld, --character-set-server=utf8mb4]
     environment:
       MYSQL_ROOT_PASSWORD: root

@@ -91,7 +91,7 @@ sqlStatement("CREATE TEMPORARY TABLE cttemp SELECT " .
 $res = PatientService::getChartTrackerInformation();
 $data_ctr = 0;
 while ($row = sqlFetchArray($res)) {
-    if ($data_ctr === 0) { ?>
+    if ($data_ctr == 0) { ?>
     <table class='table'>
      <thead class='thead-light'>
           <th> <?php echo xlt('Chart'); ?> </th>

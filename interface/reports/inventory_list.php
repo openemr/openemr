@@ -389,7 +389,7 @@ function write_report_line(&$row): void
         sprintf('%0.1f', $sale_quantity / $months * $form_days / ($form_days - $zerodays))
         : 0;
 
-    if ($monthly == 0.0 && $on_hand === 0) {
+    if ($monthly == 0.0 && $on_hand == 0) {
         // The row has no QOH and no recent sales, so is deemed uninteresting.
         // See CV email 2014-06-25.
         return;
@@ -863,7 +863,7 @@ table.mymaintable td, table.mymaintable th {
         ] as $key => $value
     ) {
         echo "<option value='" . attr($key) . "'";
-        if ($key === $form_consumable) {
+        if ($key == $form_consumable) {
             echo " selected";
         }
         echo ">" . text($value) . "</option>";
@@ -879,7 +879,7 @@ table.mymaintable td, table.mymaintable th {
     $tmparr = [0 => xl('Summary'), 1 => xl('Facility Details'), 2 => xl('Warehouse Details')];
     foreach ($tmparr as $key => $value) {
         echo "    <option value='" . attr($key) . "'";
-        if ($key === $form_details) {
+        if ($key == $form_details) {
             echo " selected";
         }
         echo ">" . text($value) . "\n";

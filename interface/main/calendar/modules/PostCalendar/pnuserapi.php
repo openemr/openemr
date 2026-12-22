@@ -1490,7 +1490,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
 function getBlockTime($time): string
 {
 
-    if ($time == 0 || strlen((string) $time) === 0) {
+    if ($time == 0 || strlen((string) $time) == 0) {
         return "all_day";
     }
 
@@ -1733,7 +1733,7 @@ function calculateEvents($days, $events, $viewtype): array
                         }
 
                         // push event into the days array
-                        if ($excluded === false) {
+                        if ($excluded == false) {
                             $days[$occurance][] = $event;
                         }
 
@@ -1844,7 +1844,7 @@ function calculateEvents($days, $events, $viewtype): array
                         }
 
                         // push event into the days array
-                        if ($excluded === false) {
+                        if ($excluded == false) {
                             $days[$occurance][] = $event;
                         }
 

@@ -376,7 +376,7 @@ class Events extends Base
             if (($event['E_language'] > '') && ($event['E_language'] != "all")) {
                 $langs = explode("|", (string) $event['E_language']);
                 foreach ($langs as $lang) {
-                    if ($lang == 'No preference') {
+                    if ($lang === 'No preference') {
                         $build_langs .= "pat.language = '' OR ";
                     } else {
                         $build_langs .= "pat.language=? OR ";
@@ -416,10 +416,10 @@ class Events extends Base
 
                 $timing = (int)$event['E_fire_time'] - 1;
                 $today = date("l");
-                if (($today == "Sunday") || ($today == "Saturday")) {
+                if (($today === "Sunday") || ($today === "Saturday")) {
                     continue;
                 }
-                $timing2 = $today == "Friday" ? ($timing + 3) . ":0:1" : ($timing + 1) . ":1:1";
+                $timing2 = $today === "Friday" ? ($timing + 3) . ":0:1" : ($timing + 1) . ":1:1";
 
                 if (!empty($prefs['ME_facilities'])) {
                     $facilityIds = array_filter(
@@ -464,7 +464,7 @@ class Events extends Base
                         if ($results == false) {
                             continue;
                         }
-                        if (($appt['pc_recurrtype'] != '0') && ($interval == "+")) {
+                        if (($appt['pc_recurrtype'] != '0') && ($interval === "+")) {
                             $recurrents = $this->addRecurrent($appt, $interval, $timing, $timing2, "REMINDER");
                             $count_recurrents += $recurrents;
                             continue;
@@ -1074,7 +1074,7 @@ class Events extends Base
     private function addRecurrent($appt, string $interval, $timing, $timing2, string $M_group = "REMINDER"): int
     {
         // get dates in this request
-        if ($M_group == "REMINDER") {
+        if ($M_group === "REMINDER") {
             $start = explode(':', (string) $timing);
             $end = explode(':', (string) $timing2);
             $start_date = date('Y-m-d', strtotime($interval . $start[0] . ' day'));

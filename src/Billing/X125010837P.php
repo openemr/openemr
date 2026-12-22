@@ -540,7 +540,7 @@ class X125010837P
             }
             $out .= "*";
             if (
-                strlen((string) $claim->x12Zip($claim->insuredZip())) != 5 && strlen((string) $claim->x12Zip($claim->insuredZip())) != 9
+                strlen((string) $claim->x12Zip($claim->insuredZip())) !== 5 && strlen((string) $claim->x12Zip($claim->insuredZip())) !== 9
             ) {
                 $log .= "*** Insured zip is not 5 or 9 digits.\n";
             }
@@ -685,8 +685,8 @@ class X125010837P
             }
             $out .= "*";
             if (
-                (strlen((string) $claim->patientZip()) == 5)
-                || (strlen((string) $claim->patientZip()) == 9)
+                (strlen((string) $claim->patientZip()) === 5)
+                || (strlen((string) $claim->patientZip()) === 9)
             ) {
                 $out .= $claim->patientZip();
             } else {
@@ -1295,7 +1295,7 @@ class X125010837P
             }
             $out .= "*";
             if (
-                strlen((string) $claim->insuredZip($ins)) != 5 && strlen((string) $claim->insuredZip($ins)) != 9
+                strlen((string) $claim->insuredZip($ins)) !== 5 && strlen((string) $claim->insuredZip($ins)) !== 9
             ) {
                 $log .= "*** Other insco insured zip is not 5 or 9 digits.\n";
             }

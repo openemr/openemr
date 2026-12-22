@@ -489,7 +489,7 @@ class DocumentTemplateRender
                     $fieldid
                 ]);
                 if (!empty($frow)) {
-                    $tmprow = $formname == 'DEM' ? $this->ptrow : $this->hisrow;
+                    $tmprow = $formname === 'DEM' ? $this->ptrow : $this->hisrow;
                     if (isset($tmprow[$fieldid])) {
                         $currvalue = $tmprow[$fieldid];
                         $title = $frow['title'];
@@ -640,7 +640,7 @@ class DocumentTemplateRender
     public function fetchTemplateDocument(mixed $template_id, string $source = 'new', bool $render = false): array
     {
         $isFetchById = is_numeric($template_id);
-        if (!empty($template_id) && $source == 'new') {
+        if (!empty($template_id) && $source === 'new') {
             $return = $this->templateService->fetchTemplateForPatient($template_id, $this->pidInt);
             if (!is_array($return)) {
                 throw new RuntimeException(xlt("Template not available for this patient."));
@@ -650,7 +650,7 @@ class DocumentTemplateRender
                 $template = $this->doRender(null, $return['template_content']);
                 $return['template_content'] = $template;
             }
-        } elseif (!empty($template_id) && $source == 'exists') {
+        } elseif (!empty($template_id) && $source === 'exists') {
             if ($isFetchById) {
                 $return = sqlQuery('SELECT * FROM `onsite_documents` WHERE `id` = ?', [$template_id]);
             } else { // by name

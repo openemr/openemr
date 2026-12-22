@@ -64,7 +64,7 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
             }
         }
         // we don't worry about casing here
-        if (is_string($prevent_portal_access) && strtolower($prevent_portal_access) == "yes") {
+        if (is_string($prevent_portal_access) && strtolower($prevent_portal_access) === "yes") {
             $this->lastTestActionData->addNumeratorActionData(self::ACTION_LABEL, true, ['type' => self::ACTION_DETAILS_KEY_PATIENT_OPT_OUT]);
             // patient opted out of 3rd party portal access which makes them then eligible for 2c criteria
             // NOTE if we certify (e)(1) then this will no longer be valid and View, Download, Transmit (VDT) will need

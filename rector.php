@@ -14,12 +14,15 @@ declare(strict_types=1);
 
 use OpenEMR\Rector\Rules\CatchExceptionToThrowableRector;
 use OpenEMR\Rector\Rules\ConsolidateImportsRector;
+use OpenEMR\Rector\Rules\FilterInputToRequestRector;
 use OpenEMR\Rector\Rules\IfElseIfChainToMatchRector;
 use OpenEMR\Rector\Rules\JsonThrowOnErrorToJsonWrapperRector;
 use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
+use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
+use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
@@ -92,6 +95,12 @@ return RectorConfig::configure()
         // report, so a rewrite here removes the cases the tests check.
         __DIR__ . '/tests/Tests/Isolated/PHPStan/data',
         __DIR__ . '/tests/Tests/Isolated/PHPStan/Sql/data',
+        // UseIdenticalOverEqualWithSameTypeRector turns == between two strings
+        // into ===, but PHP compares two numeric strings as numbers
+        // ("0.00" == "0"), so that can change behavior.
+        // SafeIdenticalOverEqualRector runs instead until Rector handles this:
+        // https://github.com/openemr/openemr/issues/16668
+        UseIdenticalOverEqualWithSameTypeRector::class,
         // The Firehed container compiler inlines closure source code into the
         // compiled container; first-class callables have no closure body to
         // extract, so this rule breaks container compilation for definitions
@@ -220,12 +229,14 @@ return RectorConfig::configure()
         CatchExceptionToThrowableRector::class,
         ClosureReturnTypeRector::class,
         ConsolidateImportsRector::class,
+        FilterInputToRequestRector::class,
         IfElseIfChainToMatchRector::class,
         JsonThrowOnErrorToJsonWrapperRector::class,
         KnownMagicClassMethodTypeRector::class,
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
         RemoveUselessDocblockSummaryRector::class,
+        SafeIdenticalOverEqualRector::class,
         StrictBase64DecodeToConstantTimeRector::class,
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
@@ -237,7 +248,7 @@ return RectorConfig::configure()
         symfonyCodeQuality: true,
     )
     ->withDeadCodeLevel(30)
-    ->withCodeQualityLevel(24)
+    ->withCodeQualityLevel(27)
     ->withCodingStyleLevel(0)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)

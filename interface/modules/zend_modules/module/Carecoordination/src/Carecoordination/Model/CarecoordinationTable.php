@@ -1710,7 +1710,7 @@ class CarecoordinationTable
                                     $oid_route = $val1['option_id'];
                                 }
 
-                                if (count($res_q1_route) === 0) {
+                                if (count($res_q1_route) == 0) {
                                     $lres = QueryUtils::fetchRecords("SELECT IFNULL(MAX(CONVERT(SUBSTRING_INDEX(option_id,'-',-1),UNSIGNED INTEGER))+1,1) AS option_id FROM list_options WHERE list_id = ?", ['drug_route']);
                                     foreach ($lres as $lrow) {
                                         $oid_route = $lrow['option_id'];

@@ -975,7 +975,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     }
                 }
 
-                if ($patient_id === 0 && !$dryrun) {
+                if ($patient_id == 0 && !$dryrun) {
                     // We must create the patient.
                     $patient_id = create_skeleton_patient($ptarr);
                 }
