@@ -42,7 +42,7 @@ $user_name = UserSettingsService::getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 // A held user has the page on its own, with no tab shell to return to (so no
 // top.restoreSession() either): Cancel and a finished registration sign them out.
-$heldAfter = MfaEnrollmentGate::heldAfter($session, MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance()));
+$heldAfter = MfaEnrollmentGate::heldAfter($session);
 $heldForEnrollment = $heldAfter instanceof FirstFactor;
 // A user held after a Google sign-in may have no local password, so enrollment
 // does not ask for one; the session itself is minutes old.
@@ -50,8 +50,10 @@ $confirmsPassword = $heldAfter !== FirstFactor::GoogleSignIn;
 $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php';
 // A held user who has a factor by now (registered from another session) is
 // done: sign them out to sign in with it, and never show a held session,
-// which may have skipped the password step, a key that already exists.
-if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
+// which may have skipped the password step, a key that already exists. A held
+// session the site no longer holds signs in again too, before it registers
+// anything, so a new factor is always answered before the user goes on.
+if (MfaEnrollmentGate::mustSignInAgain($session, OEGlobalsBag::getInstance(), (new MfaUtils($userid))->isMfaRequired(...))) {
     MfaEnrollmentGate::release($session);
     authCloseSession();
     header('Location: ' . $logoutUrl);

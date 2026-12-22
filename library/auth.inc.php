@@ -146,7 +146,7 @@ if (empty($skipSessionExpirationCheck)) {
 // with $allowedDuringMfaEnrollment; every other request goes to enrollment.
 if (
     ($allowedDuringMfaEnrollment ?? false) !== true
-    && MfaEnrollmentGate::isHeld($session, MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance()))
+    && MfaEnrollmentGate::isHeld($session)
 ) {
     header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
     exit();

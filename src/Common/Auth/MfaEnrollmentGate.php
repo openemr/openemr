@@ -7,7 +7,8 @@
  * in while enrollmentRequired() is true. While the mark is set, auth.inc.php
  * sends every page that has not opted in to the TOTP enrollment page, so the user can do
  * nothing else until a factor is registered. Registering clears the mark and
- * signs the user out, so the next login is challenged for the new factor.
+ * signs the user out, so the next login is challenged for the new factor. A
+ * held session the site stops holding is signed out the same way.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -87,20 +88,38 @@ final class MfaEnrollmentGate
     }
 
     /**
-     * Whether the user must still enroll before using anything else. Pass
-     * enrollmentRequired(), so a site that stops requiring it releases users
-     * already held.
+     * Whether the session is held. A held session never answered a second
+     * factor, so it stays held whatever the site's policy is now: see
+     * mustSignInAgain().
      */
-    public static function isHeld(SessionInterface $session, bool $enrollmentRequired): bool
+    public static function isHeld(SessionInterface $session): bool
     {
-        return self::heldAfter($session, $enrollmentRequired) instanceof FirstFactor;
+        return self::heldAfter($session) instanceof FirstFactor;
     }
 
     /** How the held user signed in, or null when the user is not held. */
-    public static function heldAfter(SessionInterface $session, bool $enrollmentRequired): ?FirstFactor
+    public static function heldAfter(SessionInterface $session): ?FirstFactor
     {
         $value = $session->get(self::SESSION_KEY);
-        return $enrollmentRequired && is_string($value) ? FirstFactor::tryFrom($value) : null;
+        return is_string($value) ? FirstFactor::tryFrom($value) : null;
+    }
+
+    /**
+     * Whether a held session must now sign out and sign in again, under the
+     * site's current policy: the user has a second factor to answer, or the
+     * site no longer requires this sign-in to enroll.
+     *
+     * @param \Closure(): bool $hasSecondFactor called only for a held session
+     */
+    public static function mustSignInAgain(
+        SessionInterface $session,
+        OEGlobalsBag $globals,
+        \Closure $hasSecondFactor,
+    ): bool {
+        if (!self::isHeld($session)) {
+            return false;
+        }
+        return !self::enrollmentRequired($session, $globals) || $hasSecondFactor();
     }
 
     /** The first factor the login recorded; a session with none counts as a password sign-in. */

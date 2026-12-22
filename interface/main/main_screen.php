@@ -483,17 +483,17 @@ if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('
 // second factor is held at TOTP enrollment: auth.inc.php sends every other page
 // there until a factor is registered. A user who already has a second factor
 // was challenged for it above.
-$enrollmentRequired = MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance());
 $mfaUtils = new MfaUtils($session->get('authUserID'));
 // A held session never answered a second factor. If the user has one by now
-// (registered from another session), sign the held session out to sign in
-// with it; only a session that was never held is released below.
-if (MfaEnrollmentGate::isHeld($session, $enrollmentRequired) && $mfaUtils->isMfaRequired()) {
+// (registered from another session), or the site no longer holds this
+// sign-in, sign the held session out to sign in again; only a session that
+// was never held is released below.
+if (MfaEnrollmentGate::mustSignInAgain($session, OEGlobalsBag::getInstance(), $mfaUtils->isMfaRequired(...))) {
     MfaEnrollmentGate::release($session);
     authCloseSession();
     authLoginScreen();
 }
-if ($enrollmentRequired && $mfaUtils->mustEnrollMfa(true)) {
+if (MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance()) && $mfaUtils->mustEnrollMfa(true)) {
     MfaEnrollmentGate::hold($session);
     header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
     exit();

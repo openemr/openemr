@@ -29,8 +29,8 @@ class MfaEnrollmentGateTest extends TestCase
     public function testAFreshSessionIsNotHeld(): void
     {
         $session = new Session(new MockArraySessionStorage());
-        $this->assertFalse(MfaEnrollmentGate::isHeld($session, true));
-        $this->assertNull(MfaEnrollmentGate::heldAfter($session, true));
+        $this->assertFalse(MfaEnrollmentGate::isHeld($session));
+        $this->assertNull(MfaEnrollmentGate::heldAfter($session));
     }
 
     public function testHoldKeepsTheFirstFactorTheLoginRecorded(): void
@@ -38,31 +38,23 @@ class MfaEnrollmentGateTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         MfaEnrollmentGate::recordSignIn($session, FirstFactor::GoogleSignIn);
         MfaEnrollmentGate::hold($session);
-        $this->assertTrue(MfaEnrollmentGate::isHeld($session, true));
-        $this->assertSame(FirstFactor::GoogleSignIn, MfaEnrollmentGate::heldAfter($session, true));
+        $this->assertTrue(MfaEnrollmentGate::isHeld($session));
+        $this->assertSame(FirstFactor::GoogleSignIn, MfaEnrollmentGate::heldAfter($session));
 
         MfaEnrollmentGate::recordSignIn($session, FirstFactor::Password);
         MfaEnrollmentGate::hold($session);
-        $this->assertSame(FirstFactor::Password, MfaEnrollmentGate::heldAfter($session, true));
+        $this->assertSame(FirstFactor::Password, MfaEnrollmentGate::heldAfter($session));
     }
 
     public function testASessionWithNoRecordedSignInIsHeldAsAPasswordSignIn(): void
     {
         $session = new Session(new MockArraySessionStorage());
         MfaEnrollmentGate::hold($session);
-        $this->assertSame(FirstFactor::Password, MfaEnrollmentGate::heldAfter($session, true));
+        $this->assertSame(FirstFactor::Password, MfaEnrollmentGate::heldAfter($session));
 
         $session->set(MfaEnrollmentGate::SIGNED_IN_WITH_KEY, 'something-else');
         MfaEnrollmentGate::hold($session);
-        $this->assertSame(FirstFactor::Password, MfaEnrollmentGate::heldAfter($session, true));
-    }
-
-    public function testTurningForceMfaOffReleasesTheHold(): void
-    {
-        $session = new Session(new MockArraySessionStorage());
-        MfaEnrollmentGate::hold($session);
-        $this->assertFalse(MfaEnrollmentGate::isHeld($session, false));
-        $this->assertNull(MfaEnrollmentGate::heldAfter($session, false));
+        $this->assertSame(FirstFactor::Password, MfaEnrollmentGate::heldAfter($session));
     }
 
     public function testReleaseEndsTheHold(): void
@@ -70,7 +62,7 @@ class MfaEnrollmentGateTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         MfaEnrollmentGate::hold($session);
         MfaEnrollmentGate::release($session);
-        $this->assertFalse(MfaEnrollmentGate::isHeld($session, true));
+        $this->assertFalse(MfaEnrollmentGate::isHeld($session));
     }
 
     public function testANewSignInEndsAnEarlierHold(): void
@@ -79,14 +71,14 @@ class MfaEnrollmentGateTest extends TestCase
         MfaEnrollmentGate::recordSignIn($session, FirstFactor::Password);
         MfaEnrollmentGate::hold($session);
         MfaEnrollmentGate::recordSignIn($session, FirstFactor::Password);
-        $this->assertFalse(MfaEnrollmentGate::isHeld($session, true));
+        $this->assertFalse(MfaEnrollmentGate::isHeld($session));
     }
 
     public function testAnUnknownMarkIsNotAHold(): void
     {
         $session = new Session(new MockArraySessionStorage());
         $session->set(MfaEnrollmentGate::SESSION_KEY, 'something-else');
-        $this->assertFalse(MfaEnrollmentGate::isHeld($session, true));
+        $this->assertFalse(MfaEnrollmentGate::isHeld($session));
     }
 
     /**
@@ -130,18 +122,55 @@ class MfaEnrollmentGateTest extends TestCase
         );
     }
 
-    public function testTurningGoogleEnrollmentOffReleasesAHeldGoogleSignIn(): void
+    /**
+     * @return array<string, array{FirstFactor, bool, bool, bool, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function mustSignInAgainProvider(): array
     {
+        return [
+            'still required, no factor yet' => [FirstFactor::Password, true, true, false, false],
+            'still required, factor registered elsewhere' => [FirstFactor::Password, true, true, true, true],
+            'force_mfa turned off' => [FirstFactor::Password, false, true, false, true],
+            'Google setting turned off' => [FirstFactor::GoogleSignIn, true, false, false, true],
+            'Google setting off, factor registered elsewhere' => [FirstFactor::GoogleSignIn, true, false, true, true],
+            'Google setting off, password sign-in stays held' => [FirstFactor::Password, true, false, false, false],
+        ];
+    }
+
+    #[DataProvider('mustSignInAgainProvider')]
+    public function testAHeldSessionSignsInAgainOnceItsHoldNoLongerApplies(
+        FirstFactor $signedInWith,
+        bool $forceMfa,
+        bool $forceMfaGoogle,
+        bool $hasSecondFactor,
+        bool $expected,
+    ): void {
         $session = new Session(new MockArraySessionStorage());
-        MfaEnrollmentGate::recordSignIn($session, FirstFactor::GoogleSignIn);
+        MfaEnrollmentGate::recordSignIn($session, $signedInWith);
         MfaEnrollmentGate::hold($session);
         $globals = new OEGlobalsBag([
-            MfaEnrollmentGate::FORCE_MFA_GLOBAL => true,
-            MfaEnrollmentGate::FORCE_MFA_GOOGLE_SIGNIN_GLOBAL => false,
+            MfaEnrollmentGate::FORCE_MFA_GLOBAL => $forceMfa,
+            MfaEnrollmentGate::FORCE_MFA_GOOGLE_SIGNIN_GLOBAL => $forceMfaGoogle,
         ]);
 
-        $this->assertFalse(
-            MfaEnrollmentGate::isHeld($session, MfaEnrollmentGate::enrollmentRequired($session, $globals)),
+        $this->assertTrue(MfaEnrollmentGate::isHeld($session), 'A policy change must not release the hold by itself');
+        $this->assertSame(
+            $expected,
+            MfaEnrollmentGate::mustSignInAgain($session, $globals, static fn(): bool => $hasSecondFactor),
         );
+    }
+
+    public function testASessionThatWasNeverHeldNeverSignsInAgain(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $globals = new OEGlobalsBag([MfaEnrollmentGate::FORCE_MFA_GLOBAL => false]);
+
+        $this->assertFalse(MfaEnrollmentGate::mustSignInAgain(
+            $session,
+            $globals,
+            fn(): bool => $this->fail('The factor lookup must not run for a session that is not held'),
+        ));
     }
 }
