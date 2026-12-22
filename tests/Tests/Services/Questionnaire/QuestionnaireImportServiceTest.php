@@ -16,6 +16,8 @@ namespace OpenEMR\Tests\Services\Questionnaire;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\Questionnaire\Import\QuestionnaireImportRefusal;
 use OpenEMR\Services\Questionnaire\Import\QuestionnaireImportRefused;
@@ -26,8 +28,9 @@ use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use OpenEMR\Services\QuestionnaireService;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
-class QuestionnaireImportServiceTest extends TestCase
+final class QuestionnaireImportServiceTest extends TestCase
 {
     private const NAME = 'Import Rules Test Questionnaire';
     private const OTHER_NAME = 'Import Rules Renamed Questionnaire';
@@ -43,7 +46,7 @@ class QuestionnaireImportServiceTest extends TestCase
         $lookups = new QuestionnaireAvailabilityLookups(new ClientRepository());
         $this->importer = new QuestionnaireImportService(
             $this->questionnaires,
-            new QuestionnaireAvailabilityService(),
+            new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), new NullLogger()),
             $lookups,
             new DocumentTemplateService(),
         );

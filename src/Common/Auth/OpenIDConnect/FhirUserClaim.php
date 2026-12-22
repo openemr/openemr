@@ -14,12 +14,12 @@ namespace OpenEMR\Common\Auth\OpenIDConnect;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\UuidUserAccount;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Services\PractitionerService;
+use Psr\Log\LoggerAwareTrait;
 
 class FhirUserClaim {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private string $fhirBaseUrl = '';
 
@@ -40,8 +40,7 @@ class FhirUserClaim {
         } else {
             ServiceContainer::getLogger()->error("user role not supported for fhirUser claim ", ['role' => $userRole]);
         }
-        $fhirUser = $this->getFhirBaseUrl() . "/" . $fhirUserResource . "/" . $fhirUserId;
-        return $fhirUser;
+        return $this->getFhirBaseUrl() . "/" . $fhirUserResource . "/" . $fhirUserId;
     }
 
 

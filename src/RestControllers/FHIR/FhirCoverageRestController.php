@@ -23,8 +23,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirCoverageRestController
 {
-    private $fhirCoverage;
-    private $fhirService;
+    private readonly FhirCoverageService $fhirCoverage;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {
@@ -37,6 +37,9 @@ class FhirCoverageRestController
      * Search parameters include:
      * - beneficiary
      * - patient
+     *
+     * @param array<string, mixed> $searchParams
+     * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -123,16 +126,16 @@ class FhirCoverageRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Coverage', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
 
     /**
      * Queries for a single FHIR Coverage resource by FHIR id
+     *
      * @param $fhirId The FHIR Coverage resource id (uuid)
      * @returns 200 if the operation completes successfully
      */
@@ -197,6 +200,7 @@ class FhirCoverageRestController
         $processingResult = $this->fhirCoverage->getOne($fhirId, $puuidBind);
         return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Coverage resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -204,7 +208,6 @@ class FhirCoverageRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Coverage',
         description: 'Creates a new Coverage resource. Note: FHIR R4 allows the `payor` reference to target Organization, Patient, or RelatedPerson; OpenEMR only resolves Organization (the `insurance_companies` table). Patient/RelatedPerson payor references in the payload are rejected with a 400 since they cannot be persisted to `insurance_data.provider`.',

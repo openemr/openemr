@@ -48,10 +48,7 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var CarePlanService
-     */
-    private $service;
+    private CarePlanService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan';
 
@@ -66,7 +63,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      *
      * @return array The search parameters
      */
-    // In FhirCarePlanService.php - Update loadSearchParameters()
     protected function loadSearchParameters(): array
     {
         return [
@@ -81,8 +77,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
     /**
      * Get the last modified search field definition
-     *
-     * @return FhirSearchParameterDefinition|null
      */
     public function getLastModifiedSearchField(): ?FhirSearchParameterDefinition
     {
@@ -92,8 +86,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
     /**
      * Get the patient context search field definition
-     *
-     * @return FhirSearchParameterDefinition
      */
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
     {
@@ -153,9 +145,9 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
         if ($encode) {
             return json_encode($carePlanResource);
-        } else {
-            return $carePlanResource;
         }
+
+        return $carePlanResource;
     }
 
     /**
@@ -678,7 +670,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -722,7 +713,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * as opaque uuid strings here; they are resolved to numeric ids inside
      * insertOpenEMRRecord/updateOpenEMRRecord.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed> {
      *   uuid?: surrogate-key (encounter-uuid + "-SK-" + form_id) for updates,
      *   puuid?: patient uuid,
@@ -927,7 +917,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * encounter, returns a 422-style ProcessingResult.
      *
      * @param mixed $openEmrRecord The parsed record from parseFhirResource()
-     * @return ProcessingResult
      */
     protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
@@ -961,7 +950,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      *
      * @param string $fhirResourceId The surrogate key (encounter-uuid + "-SK-" + form_id).
      * @param array<array-key, mixed> $updatedOpenEMRRecord
-     * @return ProcessingResult
      */
     protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
@@ -1036,7 +1024,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
     /**
      * @param array<array-key, mixed> $record
-     * @return int|ProcessingResult
      */
     private function resolveEncounterId(array $record): int|ProcessingResult
     {

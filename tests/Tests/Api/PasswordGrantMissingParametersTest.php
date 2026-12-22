@@ -35,7 +35,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class PasswordGrantMissingParametersTest extends TestCase
+final class PasswordGrantMissingParametersTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;
@@ -201,7 +201,7 @@ class PasswordGrantMissingParametersTest extends TestCase
             $response->getStatusCode(),
             [400, 401],
             'Password grant missing required parameter must return 4xx. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -235,7 +235,7 @@ class PasswordGrantMissingParametersTest extends TestCase
                 'scope' => 'openid api:oemr api:port',
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed');
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);

@@ -10,11 +10,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Unit\library;
 
 use PHPUnit\Framework\TestCase;
 
-class SanitizeMultiByteCaseInsensitiveStringEqualsTest extends TestCase
+final class SanitizeMultiByteCaseInsensitiveStringEqualsTest extends TestCase
 {
     public function testIdenticalStrings(): void
     {

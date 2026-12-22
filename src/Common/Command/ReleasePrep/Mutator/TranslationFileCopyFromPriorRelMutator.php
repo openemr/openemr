@@ -31,6 +31,7 @@ use OpenEMR\Common\Command\ReleasePrep\MutatorContext;
 use OpenEMR\Common\Command\ReleasePrep\MutatorInterface;
 use OpenEMR\Common\Command\ReleasePrep\MutatorResult;
 use Symfony\Component\Process\Process;
+use Webmozart\Assert\Assert;
 
 final readonly class TranslationFileCopyFromPriorRelMutator implements MutatorInterface
 {
@@ -54,11 +55,7 @@ final readonly class TranslationFileCopyFromPriorRelMutator implements MutatorIn
     public function apply(MutatorContext $context): MutatorResult
     {
         $prev = $context->prevRelBranch;
-        if ($prev === null) {
-            throw new \RuntimeException(
-                self::class . ' requires --prev-rel-branch to be supplied via MutatorContext',
-            );
-        }
+        Assert::notNull($prev, self::class . ' requires --prev-rel-branch to be supplied via MutatorContext');
 
         $path = $context->projectDir . '/' . self::RELATIVE_PATH;
         $localCurrent = file_get_contents($path);

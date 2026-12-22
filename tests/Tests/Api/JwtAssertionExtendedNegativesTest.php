@@ -3,11 +3,11 @@
 /**
  * Extended JWT client-assertion negative-path tests.
  *
- * Covers the four rejection branches in JWTClientAuthenticationService
+ * Covers the rejection branches in JWTClientAuthenticationService
  * that sit outside performAdditionalValidations() and had no coverage:
  *
  *   - line 203: wrong client_assertion_type (not just missing)
- *   - line 210: empty client_assertion string
+ *   - line 210: empty or non-string client_assertion
  *   - line 218/228: JWT parse failure or missing sub claim
  *   - line 239: catch block for JWT parse exceptions
  *
@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Ramsey\Uuid\Uuid;
 
-class JwtAssertionExtendedNegativesTest extends TestCase
+final class JwtAssertionExtendedNegativesTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
 
@@ -153,6 +153,28 @@ class JwtAssertionExtendedNegativesTest extends TestCase
     }
 
     #[Test]
+    public function testTokenRequestWithNonStringClientAssertionIsRejected(): void
+    {
+        // A form array (client_assertion[0]=...) reaches the token endpoint as
+        // a PHP array. lcobucci/jwt only parses strings, so this must come
+        // back as an OAuth error rather than a 500.
+        $http = $this->buildClient();
+        $clientId = $this->registerJwtClient($http);
+        $this->clientId = $clientId;
+
+        $response = $http->post($this->baseUrl . '/oauth2/default/token', [
+            'form_params' => [
+                'grant_type' => 'client_credentials',
+                'client_id' => $clientId,
+                'client_assertion_type' => 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+                'client_assertion' => ['not-a-string'],
+                'scope' => 'system/Patient.read',
+            ],
+        ]);
+        $this->assertTokenRejected($response, ['invalid_request', 'invalid_client']);
+    }
+
+    #[Test]
     public function testTokenRequestWithJwtMissingSubClaimIsRejected(): void
     {
         // JWTClientAuthenticationService::extractClientIdFromJWT line
@@ -222,7 +244,7 @@ class JwtAssertionExtendedNegativesTest extends TestCase
         $this->assertContains(
             $response->getStatusCode(),
             [400, 401],
-            'JWT-assertion rejection must return 4xx. Body: ' . (string) $response->getBody()
+            'JWT-assertion rejection must return 4xx. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -230,10 +252,11 @@ class JwtAssertionExtendedNegativesTest extends TestCase
             $body['error'] ?? null,
             $allowedErrors,
             'Error type must be one of ' . implode('|', $allowedErrors)
-                . '. Body: ' . (string) $response->getBody()
+                . '. Body: ' . $response->getBody()
         );
     }
 
+    /** @return non-empty-string */
     private function registerJwtClient(Client $http): string
     {
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
@@ -251,10 +274,11 @@ class JwtAssertionExtendedNegativesTest extends TestCase
                 'jwks' => $jwks,
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed');
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
+        $this->assertNotSame('', $data['client_id']);
         return $data['client_id'];
     }
 

@@ -73,13 +73,13 @@ class FHIRMeasureGroup extends FHIRBackboneElement implements \JsonSerializable
      * Indicates a meaning for the group. This can be as simple as a unique identifier, or it can establish meaning in a broader context by drawing from a terminology, allowing groups to be correlated across measures.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The human readable description of this population group.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * A population criteria for the measure.
@@ -272,15 +272,11 @@ class FHIRMeasureGroup extends FHIRBackboneElement implements \JsonSerializable
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->population)) {
-            foreach ($this->population as $population) {
-                $population->xmlSerialize(true, $sxe->addChild('population'));
-            }
+        foreach ($this->population as $population) {
+            $population->xmlSerialize(true, $sxe->addChild('population'));
         }
-        if (0 < count($this->stratifier)) {
-            foreach ($this->stratifier as $stratifier) {
-                $stratifier->xmlSerialize(true, $sxe->addChild('stratifier'));
-            }
+        foreach ($this->stratifier as $stratifier) {
+            $stratifier->xmlSerialize(true, $sxe->addChild('stratifier'));
         }
         if ($returnSXE) {
             return $sxe;

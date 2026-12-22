@@ -33,7 +33,7 @@ class PHPFHIRResponseParser
      * @see http://php.net/manual/en/libxml.constants.php for a list of options.
      * @var int
      */
-    public static $sxeArgs = null;
+    public static $sxeArgs;
 
     /** @var PHPFHIRParserMap */
     private $_parserMap;
@@ -195,7 +195,6 @@ class PHPFHIRResponseParser
     }
 
     /**
-     * @param \SimpleXMLElement $element
      * @param string $fhirElementName
      * @return mixed
      */

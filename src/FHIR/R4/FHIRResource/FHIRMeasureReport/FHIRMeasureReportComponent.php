@@ -73,13 +73,13 @@ class FHIRMeasureReportComponent extends FHIRBackboneElement implements \JsonSer
      * The code for the stratum component value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The stratum component value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

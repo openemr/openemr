@@ -50,15 +50,12 @@ class Module
 
     /**
      * load global variables foe every controllers
-     * @param ModuleManager $manager
      */
     public function init(ModuleManager $manager)
     {
     }
 
     /**
-     * @param MvcEvent $e
-     *
      * Register our event listeners here
      */
     public function onBootstrap(MvcEvent $e)
@@ -81,8 +78,6 @@ class Module
     }
 
     /**
-     * @param $username
-     *
      * Load the list of patients that this user cannot access from our blacklist file
      */
     public function getBlacklist($username): array
@@ -99,7 +94,6 @@ class Module
     }
 
     /**
-     * @param AppointmentsFilterEvent $appointmentsFilterEvent
      * @return AppointmentsFilterEvent
      *
      * Handler for the appointment fetching filter, which is used in patient tracker and other
@@ -130,7 +124,6 @@ class Module
     }
 
     /**
-     * @param PatientFinderFilterEvent $event
      * @return PatientFinderFilterEvent
      *
      * Handler for the patient finder filter. This function looks at the blacklist
@@ -164,8 +157,6 @@ class Module
     }
 
     /**
-     * @param ViewEvent $event
-     *
      * Handler for the view event in patient demographics. If the patient is in the logged-in user's
      * blacklist, they will not have access.
      */
@@ -180,8 +171,6 @@ class Module
     }
 
     /**
-     * @param UpdateEvent $event
-     *
      * Handler for the update event in patient demographics. If the patient is in the logged-in user's
      * blacklist, they will not have access.
      */

@@ -73,19 +73,19 @@ class FHIREncounterDiagnosis extends FHIRBackboneElement implements \JsonSeriali
      * Reason the encounter takes place, as specified using information from another resource. For admissions, this is the admission diagnosis. The indication will typically be a Condition (with other resources referenced in the evidence.detail), or a Procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $condition = null;
+    public $condition;
 
     /**
      * Role that this diagnosis has within the encounter (e.g. admission, billing, discharge …).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $use = null;
+    public $use;
 
     /**
      * Ranking of the diagnosis (for each role type).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $rank = null;
+    public $rank;
 
     /**
      * @var string

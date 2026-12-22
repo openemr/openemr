@@ -32,11 +32,13 @@ use Mpdf\MpdfException;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\FormReportRenderer;
+use OpenEMR\Common\Forms\PatientReportFormTitles;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -177,12 +179,9 @@ function getContent()
         <div id="report_custom w-100">  <!-- large outer DIV -->
             <?php
             $ar = count($_GET) > 0 ? $_GET : $_POST;
+            $formTitles = PatientReportFormTitles::fromRegistry();
 
             if ($printable) {
-                /*******************************************************************
-                 * $sql = "SELECT * FROM facility ORDER BY billing_location DESC LIMIT 1";
-                 *******************************************************************/
-                $facility = null;
                 if ($session->get('pc_facility')) {
                     $facility = $facilityService->getById($session->get('pc_facility'));
                 } else {
@@ -237,7 +236,6 @@ function getContent()
                             $form_id_arr = [];
                             $form_dir_arr = [];
                             $last_key = '';
-                            //ksort($ar);
                             foreach ($ar as $key_search => $val_search) {
                                 if ($key_search == 'pdf' || $key_search == '') {
                                     continue;
@@ -250,13 +248,14 @@ function getContent()
                                 }
                             }
 
-                            //echo json_encode(json_encode($array_key_id));
                             if (count($form_id_arr) > 0) {
                                 $query = "SELECT DISTINCT(form_name),formdir FROM forms WHERE form_id IN ( '" . implode("','", $form_id_arr) . "') AND formdir IN ( '" . implode("','", $form_dir_arr) . "')";
                                 $arr = sqlStatement($query);
                                 echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
                                 while ($res_forms_ids = sqlFetchArray($arr)) {
-                                    echo "<option value='" . attr($res_forms_ids['formdir']) . "' selected>" . text($res_forms_ids['form_name']) . "</option>";
+                                    $directory = is_string($res_forms_ids['formdir'] ?? null) ? $res_forms_ids['formdir'] : '';
+                                    $storedName = is_string($res_forms_ids['form_name'] ?? null) ? $res_forms_ids['form_name'] : null;
+                                    echo "<option value='" . attr($directory) . "' selected>" . text($formTitles->title($directory, $storedName)) . "</option>";
                                 }
                                 echo "</select>";
                             }
@@ -305,23 +304,23 @@ function getContent()
                 //
                 if (stristr((string) $key, "include_")) {
                     if ($val == "recurring_days") {
-                        /// label/header for recurring days
+                        // / label/header for recurring days
                         echo "<hr />";
                         echo "<div class='text' id='appointments'>\n";
                         print "<h4>" . xlt('Recurrent Appointments') . ":</h4>";
 
-                        //fetch the data of the recurring days
+                        // fetch the data of the recurring days
                         $recurrences = fetchRecurrences($pid);
 
-                        //print the recurring days to screen
-                        if (empty($recurrences)) { //if there are no recurrent appointments:
+                        // print the recurring days to screen
+                        if (empty($recurrences)) { // if there are no recurrent appointments:
                             echo "<div class='text' >";
                             echo "<span>" . xlt('None{{Appointment}}') . "</span>";
                             echo "</div>";
                             echo "<br />";
                         } else {
                             foreach ($recurrences as $row) {
-                                //checks if there are recurrences and if they are current (git didn't end yet)
+                                // checks if there are recurrences and if they are current (git didn't end yet)
                                 if (!recurrence_is_current($row['pc_endDate'])) {
                                     continue;
                                 }
@@ -350,7 +349,7 @@ function getContent()
                         print "<h4>" . xlt('Patient Data') . ":</h4>";
                         // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
                         $result1 = getPatientData($pid);
-                        $result2 = getEmployerData($pid);
+                        $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
                         echo "   <div class='table-responsive'><table class='table'>\n";
                         display_layout_rows('DEM', $result1, $result2);
                         echo "   </table></div>\n";
@@ -419,7 +418,7 @@ function getContent()
                             echo "<tr><td class='font-weight-bold'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
                             echo "</table></div>";
                             echo "<pre>";
-                            //print_r($billings);
+                            // print_r($billings);
                             echo "</pre>";
                         } else {
                             printPatientBilling($pid);
@@ -505,7 +504,7 @@ function getContent()
                             // -There is an exception. Need to manually see if it a pdf since
                             //  the image_type_to_extension() is not working to identify pdf.
                             $extension = strtolower(substr($fname, strrpos($fname, ".")));
-                            if ($extension != '.pdf') { // Will print pdf header within pdf import
+                            if ($extension !== '.pdf') { // Will print pdf header within pdf import
                                 echo "<h5>" . xlt('Document') . " '" . text($fname) . "-" . text($d->get_id()) . "'</h5>";
                             }
 
@@ -701,7 +700,7 @@ function getContent()
                                 echo text(lookup_code_descriptions($dcode)) . "<br />\n";
                             }
 
-                            //echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
+                            // echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
                             echo "</div>";
                         }
 
@@ -716,7 +715,7 @@ function getContent()
                             echo "   </table></div>\n";
                         }
 
-                        echo "</div>\n"; //end the issue DIV
+                        echo "</div>\n"; // end the issue DIV
                     } else {
                         // we have an "encounter form" form field whose name is like
                         // dirname_formid, with a value which is the encounter ID.
@@ -732,13 +731,11 @@ function getContent()
                             $dateres = getEncounterDateByEncounter($form_encounter);
                             $formId = getFormIdByFormdirAndFormid($res[1], $form_id);
 
-                            if ($res[1] == 'newpatient') {
-                                echo "<div class='text encounter'>\n";
-                                echo "<h4>" . xlt($formres["form_name"]) . "</h4>";
-                            } else {
-                                echo "<div class='text encounter_form'>";
-                                echo "<h4>" . text(xl_form_title($formres["form_name"])) . "</h4>";
-                            }
+                            echo $res[1] == 'newpatient'
+                                ? "<div class='text encounter'>\n"
+                                : "<div class='text encounter_form'>";
+                            $storedName = $formres['form_name'] ?? null;
+                            echo "<h4>" . text($formTitles->title($res[1], is_string($storedName) ? $storedName : null)) . "</h4>";
                             if (!empty($dateres['date'])) {
                             // show the encounter's date
                                 echo "(" . text(oeFormatSDFT(strtotime((string) $dateres["date"]))) . ") ";

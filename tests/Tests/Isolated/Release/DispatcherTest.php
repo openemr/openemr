@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Release;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Release\Dispatcher;
 use OpenEMR\Release\DispatchRequest;
 use PHPUnit\Framework\TestCase;
@@ -54,7 +55,7 @@ final class DispatcherTest extends TestCase
         self::assertSame('openemr/website-openemr', $results[1]->repo);
         self::assertCount(2, $captured);
         self::assertStringContainsString('/repos/openemr/openemr-devops/dispatches', $captured[0]['url']);
-        $body = json_decode($captured[0]['body'], true, 512, JSON_THROW_ON_ERROR);
+        $body = Json::decode($captured[0]['body']);
         self::assertIsArray($body);
         self::assertSame('openemr-rel-cut', $body['event_type']);
         self::assertIsArray($body['client_payload']);
@@ -168,7 +169,7 @@ final class DispatcherTest extends TestCase
         // wire shape that the schema requires. The intermediate instanceof
         // gates narrow the mixed return of json_decode for phpstan and
         // fail loudly if the structure ever changes.
-        $body = json_decode($captured[0]['body'], false, 512, JSON_THROW_ON_ERROR);
+        $body = Json::decodeObjects($captured[0]['body']);
         self::assertInstanceOf(\stdClass::class, $body);
         self::assertInstanceOf(\stdClass::class, $body->client_payload);
         self::assertInstanceOf(\stdClass::class, $body->client_payload->data);

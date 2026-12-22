@@ -86,10 +86,10 @@ if ($mode) {
     $sqlBindArray = [$form_id, $session->get('authUser'), $session->get('authProvider'), $userauthorized];
 
     if ($transid) {
-        array_push($sqlBindArray, $transid);
+        $sqlBindArray[] = $transid;
         sqlStatement("UPDATE transactions SET $sets WHERE id = ?", $sqlBindArray);
     } else {
-        array_push($sqlBindArray, $pid);
+        $sqlBindArray[] = $pid;
         $sets .= ", pid = ?";
         $newid = sqlInsert("INSERT INTO transactions SET $sets", $sqlBindArray);
     }
@@ -428,10 +428,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Add/Edit Patient Transaction'),
     'include_patient_name' => true,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "back",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "back",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "transactions.php",//only for actions - reset, link and back
+    'action_href' => "transactions.php",// only for actions - reset, link and back
     'show_help_icon' => true,
     'help_file_name' => "add_edit_transactions_dashboard_help.php"
 ];
@@ -481,7 +481,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         </div>
                         <div class="forms col-sm-5">
                             <?php
-                            if (OEGlobalsBag::getInstance()->getBoolean('enable_amc_prompting') && 'LBTref' == $form_id) { ?>
+                            if (OEGlobalsBag::getInstance()->getBoolean('enable_amc_prompting') && 'LBTref' === $form_id) { ?>
                                 <div class='oe-pull-away' style='margin-right:25px;border-style:solid;border-width:1px;'>
                                     <div style='margin:5px 5px 5px 5px;'>
 
@@ -581,7 +581,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             }
 
                             // Handle special-case default values.
-                            if (!$currvalue && !$transid && $form_id == 'LBTref') {
+                            if (!$currvalue && !$transid && $form_id === 'LBTref') {
                                 if ($field_id == 'refer_date') {
                                     $currvalue = date('Y-m-d');
                                 }

@@ -13,6 +13,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Codes;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -39,18 +41,11 @@ class CodeTypeInstalledEvent extends Event
     ) {
     }
 
-    /**
-     * @return string
-     */
     public function getCodeType(): string
     {
         return $this->code_type;
     }
 
-    /**
-     * @param string $code_type
-     * @return CodeTypeInstalledEvent
-     */
     public function setCodeType(string $code_type): CodeTypeInstalledEvent
     {
         $this->code_type = $code_type;
@@ -67,7 +62,6 @@ class CodeTypeInstalledEvent extends Event
 
     /**
      * @param array<string, mixed> $details
-     * @return CodeTypeInstalledEvent
      */
     public function setDetails(array $details): CodeTypeInstalledEvent
     {

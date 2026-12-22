@@ -19,7 +19,7 @@ use OpenEMR\Billing\Invoice\InvoiceListRow;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class InvoiceListRowTest extends TestCase
+final class InvoiceListRowTest extends TestCase
 {
     public function testTheBalanceNetsCopaysPaymentsAndAdjustments(): void
     {

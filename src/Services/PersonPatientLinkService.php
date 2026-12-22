@@ -1,7 +1,6 @@
 <?php
 
 /**
- * PersonPatientLinkService
  * Manages links between person records and patient_data records
  *
  * @package   OpenEMR
@@ -30,8 +29,6 @@ class PersonPatientLinkService extends BaseService
     }
 
     /**
-     * Link a person to a patient
-     *
      * @param int|null $userId User creating the link
      * @param string $linkMethod How the link was created
      * @param string|null $notes Optional notes

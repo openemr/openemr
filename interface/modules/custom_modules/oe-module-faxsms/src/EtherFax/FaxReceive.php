@@ -30,9 +30,6 @@ class FaxReceive
     public $AnalyzeFormResult;
     public $DocumentParams;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         $this->FaxResult = 0;
@@ -42,7 +39,6 @@ class FaxReceive
     }
 
     /**
-     * @param $data
      * @return void
      */
     public function set($data)

@@ -40,11 +40,17 @@ class FakeAvailabilityService extends QuestionnaireAvailabilityService
     /** @var list<array{int, string}> */
     public array $categoryChanges = [];
 
+    /** @var list<array{int, bool}> */
+    public array $observationChanges = [];
+
+    /** How many times inTransaction() ran. */
+    public int $transactions = 0;
+
     /** When set, assign() and updateAssignment() refuse with this service error code. */
     public ?int $refuseWith = null;
 
     /**
-     * @param list<array{id: int, name: string, category: string}> $questionnaires
+     * @param list<array{id: int, name: string, category: string, recordObservations: bool}> $questionnaires
      * @param list<AssignmentRecord> $rules
      */
     public function __construct(
@@ -61,9 +67,9 @@ class FakeAvailabilityService extends QuestionnaireAvailabilityService
     {
         return new self(
             [
-                ['id' => 50, 'name' => 'PHQ-9', 'category' => 'assessment'],
-                ['id' => 56, 'name' => 'AUDIT-C', 'category' => 'sdoh'],
-                ['id' => 57, 'name' => 'Back Pain', 'category' => 'legacy_cat'],
+                ['id' => 50, 'name' => 'PHQ-9', 'category' => 'assessment', 'recordObservations' => true],
+                ['id' => 56, 'name' => 'AUDIT-C', 'category' => 'sdoh', 'recordObservations' => false],
+                ['id' => 57, 'name' => 'Back Pain', 'category' => 'legacy_cat', 'recordObservations' => true],
             ],
             [
                 new AssignmentRecord(id: 1, surface: QuestionnaireSurface::Dashboard, resourceId: 50, resourceName: 'PHQ-9'),
@@ -133,6 +139,20 @@ class FakeAvailabilityService extends QuestionnaireAvailabilityService
     public function setQuestionnaireCategory(int $questionnaireId, string $category): void
     {
         $this->categoryChanges[] = [$questionnaireId, $category];
+    }
+
+    public function setRecordObservations(int $questionnaireId, bool $record): bool
+    {
+        $this->observationChanges[] = [$questionnaireId, $record];
+
+        return true;
+    }
+
+    public function inTransaction(callable $action): mixed
+    {
+        $this->transactions++;
+
+        return $action();
     }
 
     private function refuseIfAsked(): void

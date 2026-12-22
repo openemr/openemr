@@ -74,25 +74,25 @@ class FHIRElementDefinitionMapping extends FHIRBackboneElement implements \JsonS
      * An internal reference to the definition of a mapping.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $identity = null;
+    public $identity;
 
     /**
      * Identifies the computable language in which mapping.map is expressed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $language = null;
+    public $language;
 
     /**
      * Expresses what part of the target specification corresponds to this element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $map = null;
+    public $map;
 
     /**
      * Comments that provide information about the mapping or its use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * @var string

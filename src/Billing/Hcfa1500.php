@@ -23,7 +23,7 @@ class Hcfa1500
 {
     protected $hcfa_curr_line;
     protected $hcfa_curr_col;
-    protected $hcfa_data;
+    protected string $hcfa_data;
     protected $hcfa_proc_index;
     public function __construct()
     {
@@ -43,7 +43,7 @@ class Hcfa1500
      * @param string $strip regular expression for what to strip from the data. period and hash are the defaults.
      *                      02/12 version needs to include periods in the diagnoses hence the need to override
      */
-    private function putHcfa($line, $col, $maxlen, $data, $strip = '/[.#]/')
+    private function putHcfa($line, $col, $maxlen, $data, string $strip = '/[.#]/'): void
     {
         if ($line < $this->hcfa_curr_line) {
             die("Data item at ($line, $col) precedes current line $this->hcfa_curr_line and $data");
@@ -73,10 +73,9 @@ class Hcfa1500
     /**
      * Process the diagnoses for a given claim. log any errors
      *
-     * @param Claim $claim
      * @param string $log
      */
-    private function processDiagnoses0212($claim, &$log)
+    private function processDiagnoses0212(Claim $claim, &$log): void
     {
         $hcfa_entries = [];
         $diags = $claim->diagArray(false);
@@ -118,10 +117,9 @@ class Hcfa1500
      * calculate where on the form a given diagnosis belongs and add it to the entries
      *
      * @param HCFAInfo[] $hcfa_entries
-     * @param int $number
      * @param string $diag
      */
-    private function addDiagnosis(&$hcfa_entries, $number, $diag)
+    private function addDiagnosis(&$hcfa_entries, int $number, $diag): void
     {
         /*
          * The diagnoses go across the page.
@@ -170,10 +168,7 @@ class Hcfa1500
         return $this->hcfa_data;
     }
 
-    /**
-     * @param Claim $claim
-     */
-    private function genHcfa1500Page($pid, $encounter, &$log, $claim)
+    private function genHcfa1500Page($pid, $encounter, &$log, Claim $claim): void
     {
 
         $this->hcfa_curr_line = 1;
@@ -234,7 +229,7 @@ class Hcfa1500
         $this->putHcfa(10, 31, 2, substr((string) $tmp, 4, 2));
         $this->putHcfa(10, 34, 2, substr((string) $tmp, 6, 2));
         $this->putHcfa(10, 37, 4, substr((string) $tmp, 0, 4));
-        $this->putHcfa(10, $claim->patientSex() == 'M' ? 42 : 47, 1, 'X');
+        $this->putHcfa(10, $claim->patientSex() === 'M' ? 42 : 47, 1, 'X');
 
         // Box 4. Insured's Name
         $tmp = $claim->insuredLastName() . ', ' . $claim->insuredFirstName();
@@ -276,14 +271,14 @@ class Hcfa1500
         // Box 5 continued. Patient's Zip Code and Telephone
         $this->putHcfa(16, 1, 10, $claim->patientZip());
         $tmp = $claim->patientPhone();
-        $this->putHcfa(16, 15, 3, substr((string) $tmp, 0, 3));
-        $this->putHcfa(16, 19, 7, substr((string) $tmp, 3));
+        $this->putHcfa(16, 15, 3, substr($tmp, 0, 3));
+        $this->putHcfa(16, 19, 7, substr($tmp, 3));
 
         // Box 7 continued. Insured's Zip Code and Telephone
         $this->putHcfa(16, 50, 10, $claim->insuredZip());
         $tmp = $claim->insuredPhone();
-        $this->putHcfa(16, 65, 3, substr((string) $tmp, 0, 3));
-        $this->putHcfa(16, 69, 7, substr((string) $tmp, 3));
+        $this->putHcfa(16, 65, 3, substr($tmp, 0, 3));
+        $this->putHcfa(16, 69, 7, substr($tmp, 3));
 
         // Box 9. Other Insured's Name
         if ($new_medicare_logic) {
@@ -303,7 +298,7 @@ class Hcfa1500
         if ($new_medicare_logic) {
             // If this is Medicare secondary then we need the primary's policy number
             // here, otherwise the word "NONE".
-            $tmp = $claim->payerSequence() == 'P' ? 'NONE' : $claim->policyNumber(1);
+            $tmp = $claim->payerSequence() === 'P' ? 'NONE' : $claim->policyNumber(1);
         } else {
             $tmp = $claim->groupNumber();
         }
@@ -325,7 +320,7 @@ class Hcfa1500
         // Box 11a. Insured's Birth Date and Sex
         if ($new_medicare_logic) {
             $tmpdob = $tmpsex = '';
-            if ($claim->payerSequence() != 'P') {
+            if ($claim->payerSequence() !== 'P') {
                 $tmpdob = $claim->insuredDOB(1);
                 $tmpsex = $claim->insuredSex(1);
             }
@@ -341,7 +336,7 @@ class Hcfa1500
         }
 
         if ($tmpsex) {
-            $this->putHcfa(20, $tmpsex == 'M' ? 68 : 75, 1, 'X');
+            $this->putHcfa(20, $tmpsex === 'M' ? 68 : 75, 1, 'X');
         }
 
         // Box 9b. Reserved for NUCC Use in 02/12
@@ -354,7 +349,7 @@ class Hcfa1500
 
         // Box 11b. Insured's Employer/School Name
         if ($new_medicare_logic) {
-            $tmp = $claim->payerSequence() == 'P' ? '' : $claim->groupName(1);
+            $tmp = $claim->payerSequence() === 'P' ? '' : $claim->groupName(1);
         } else {
             $tmp = $claim->groupName();
         }
@@ -369,7 +364,7 @@ class Hcfa1500
         // Box 11c. Insurance Plan Name or Program Name
         if ($new_medicare_logic) {
             $tmp = '';
-            if ($claim->payerSequence() != 'P') {
+            if ($claim->payerSequence() !== 'P') {
                 $tmp = $claim->planName(1);
                 if (!$tmp) {
                     $tmp = $claim->payerName(1);
@@ -531,7 +526,7 @@ class Hcfa1500
         for ($svccount = 0; $svccount < 6 && $this->hcfa_proc_index < $proccount; ++$this->hcfa_proc_index) {
             $dia = $claim->diagIndexArray($this->hcfa_proc_index);
 
-            if (!$claim->cptCharges($this->hcfa_proc_index)) {
+            if (is_int($this->hcfa_proc_index) && $claim->cptLacksCharge($this->hcfa_proc_index)) {
                 $log .= "*** Procedure '" . $claim->cptKey($this->hcfa_proc_index) .
                     "' has no charges!\n";
             }
@@ -572,7 +567,7 @@ class Hcfa1500
                     $claim->cptNDCQuantity($this->hcfa_proc_index));
             }
 
-            //Note Codes.
+            // Note Codes.
             $this->putHcfa($lino, 25, 7, $claim->cptNotecodes($this->hcfa_proc_index));
 
             // 24i and 24j Top. ID Qualifier and Rendering Provider ID
@@ -589,19 +584,19 @@ class Hcfa1500
                 $this->putHcfa($lino, 68, 10, $claim->providerNumber($this->hcfa_proc_index));
             } elseif ($claim->claimType() == 'MC') {
                 $this->putHcfa($lino, 65, 2, 'ZZ');
-                $this->putHcfa($lino, 68, 14, $claim->providerTaxonomy());
+                $this->putHcfa($lino, 68, 14, $claim->providerTaxonomy($this->hcfa_proc_index));
             }
 
             ++$lino;
 
             // 24a. Date of Service
             $tmp = $claim->serviceDate();
-            $this->putHcfa($lino, 1, 2, substr((string) $tmp, 4, 2));
-            $this->putHcfa($lino, 4, 2, substr((string) $tmp, 6, 2));
-            $this->putHcfa($lino, 7, 2, substr((string) $tmp, 2, 2));
-            $this->putHcfa($lino, 10, 2, substr((string) $tmp, 4, 2));
-            $this->putHcfa($lino, 13, 2, substr((string) $tmp, 6, 2));
-            $this->putHcfa($lino, 16, 2, substr((string) $tmp, 2, 2));
+            $this->putHcfa($lino, 1, 2, substr($tmp, 4, 2));
+            $this->putHcfa($lino, 4, 2, substr($tmp, 6, 2));
+            $this->putHcfa($lino, 7, 2, substr($tmp, 2, 2));
+            $this->putHcfa($lino, 10, 2, substr($tmp, 4, 2));
+            $this->putHcfa($lino, 13, 2, substr($tmp, 6, 2));
+            $this->putHcfa($lino, 16, 2, substr($tmp, 2, 2));
 
             // 24b. Place of Service
             $this->putHcfa($lino, 19, 2, $claim->facilityPOS());
@@ -671,10 +666,10 @@ class Hcfa1500
 
         // 33. Billing Provider: Phone Number
         $tmp = $claim->billingContactPhone();
-        $this->putHcfa(57, 66, 3, substr((string) $tmp, 0, 3));
-        $this->putHcfa(57, 70, 3, substr((string) $tmp, 3)); // slight adjustment for better look smw 030315
+        $this->putHcfa(57, 66, 3, substr($tmp, 0, 3));
+        $this->putHcfa(57, 70, 3, substr($tmp, 3)); // slight adjustment for better look smw 030315
         $this->putHcfa(57, 73, 1, '-');
-        $this->putHcfa(57, 74, 4, substr((string) $tmp, 6));
+        $this->putHcfa(57, 74, 4, substr($tmp, 6));
 
         // 32. Service Facility Location Information: Name
         $this->putHcfa(58, 23, 25, $claim->facilityName());
@@ -719,9 +714,9 @@ class Hcfa1500
         if (OEGlobalsBag::getInstance()->get('cms_1500_box_31_date') > 0) {
             if (OEGlobalsBag::getInstance()->get('cms_1500_box_31_date') == 1) {
                 $date_of_service = $claim->serviceDate();
-                $MDY = substr((string) $date_of_service, 4, 2) .
-                    " " . substr((string) $date_of_service, 6, 2) .
-                    " " . substr((string) $date_of_service, 2, 2);
+                $MDY = substr($date_of_service, 4, 2) .
+                    " " . substr($date_of_service, 6, 2) .
+                    " " . substr($date_of_service, 2, 2);
             } elseif (OEGlobalsBag::getInstance()->get('cms_1500_box_31_date') == 2) {
                 $MDY = date("m/d/y");
             }

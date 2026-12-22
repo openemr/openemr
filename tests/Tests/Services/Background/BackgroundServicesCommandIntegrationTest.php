@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  * @phpstan-import-type BackgroundServicesQueryRow from BackgroundServiceDefinition
  */
 #[Group('background-services')]
-class BackgroundServicesCommandIntegrationTest extends TestCase
+final class BackgroundServicesCommandIntegrationTest extends TestCase
 {
     private const TEST_SERVICE = '_e2e_cmd_';
 
@@ -58,7 +58,15 @@ class BackgroundServicesCommandIntegrationTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             INSERT INTO `background_services`
-                (`name`, `title`, `active`, `running`, `execute_interval`, `function`, `sort_order`)
+            (
+                `name`,
+                `title`,
+                `active`,
+                `running`,
+                `execute_interval`,
+                `function`,
+                `sort_order`
+            )
             VALUES (?, ?, ?, 0, ?, ?, 100)
             SQL,
             [self::TEST_SERVICE . $suffix, 'Test: ' . $suffix, $active ? 1 : 0, $interval, 'phpinfo'],

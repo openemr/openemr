@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Multi Site Administration script.
  *
  * @package OpenEMR
@@ -58,8 +57,7 @@ $OE_SITES_BASE = "$webserver_root/sites";
 
 function adminSqlQuery($statement, $link)
 {
-    $row = mysqli_fetch_array(mysqli_query($link, $statement), MYSQLI_ASSOC);
-    return $row;
+    return mysqli_fetch_array(mysqli_query($link, $statement), MYSQLI_ASSOC);
 }
 ?>
 <html>
@@ -111,7 +109,7 @@ function adminSqlQuery($statement, $link)
                                 continue;
                             }
 
-                            if ($sfname == 'CVS') {
+                            if ($sfname === 'CVS') {
                                 continue;
                             }
 

@@ -24,16 +24,19 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\UserInterface\PageHeadingRenderEvent;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\PatientFinder\Criteria\PatientFinderCriteriaRegistryFactory;
 use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
 use OpenEMR\Services\PatientFinder\PatientFinderColumnRegistryFactory;
 use OpenEMR\Services\PatientFinder\PatientFinderDetailService;
 use OpenEMR\Services\PatientFinder\PatientFinderFontSize;
 use OpenEMR\Services\PatientFinder\PatientFinderPageService;
+use OpenEMR\Services\PatientFinder\PatientFinderRequest;
 use OpenEMR\Services\PatientFinder\PatientFinderValue;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
@@ -41,7 +44,7 @@ require_once(__DIR__ . "/../../globals.php");
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 
-$uspfx = 'patient_finder.'; //substr(__FILE__, strlen($webserver_root)) . '.';
+$uspfx = 'patient_finder.'; // substr(__FILE__, strlen($webserver_root)) . '.';
 $patient_finder_exact_search = UserSettingsService::prevSetting($uspfx, 'patient_finder_exact_search', 'patient_finder_exact_search', ' ');
 
 $searchAny = PatientFinderValue::string(empty($_GET['search_any']) ? '' : $_GET['search_any']);
@@ -66,14 +69,19 @@ $recentColumns = $recentColumnList === PatientFinderColumnList::PatientList
 $detailEnabled = (new PatientFinderDetailService($eventDispatcher))->isEnabled();
 
 // Top-controls state for the finder form (rendered by the Twig template).
-$newWindowChecked = OEGlobalsBag::getInstance()->getBoolean('gbl_pt_list_new_window');
+// With opening in a new window turned off, the checkbox is left out, so it can't start ticked.
+$newWindowAllowed = OEGlobalsBag::getInstance()->getBoolean('gbl_pt_open_new_window');
+$newWindowChecked = $newWindowAllowed && OEGlobalsBag::getInstance()->getBoolean('gbl_pt_list_new_window');
 $exactChecked = trim(PatientFinderValue::string($patient_finder_exact_search)) === 'checked';
+$showInactiveChecked = UserSettingsService::getUserSetting(PatientFinderRequest::SHOW_INACTIVE_SETTING) === '1';
 // The text size the user last picked for the lists.
 $fontSize = PatientFinderFontSize::fromSetting(UserSettingsService::getUserSetting(PatientFinderFontSize::SETTING));
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $cacheBust = attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes'));
 $pageSize = OEGlobalsBag::getInstance()->getInt('gbl_pt_list_page_size');
+// What the Filter panel offers: one entry per criterion with its operators and choices.
+$criteriaDefinitions = (new PatientFinderCriteriaRegistryFactory())->create()->definitions();
 ?>
 <!DOCTYPE html>
 <html>
@@ -89,9 +97,17 @@ $pageSize = OEGlobalsBag::getInstance()->getInt('gbl_pt_list_page_size');
             csrfToken: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
             searchAny: <?php echo js_escape($searchAny); ?>,
             fontSizeSetting: <?php echo js_escape(PatientFinderFontSize::SETTING); ?>,
+            showInactiveSetting: <?php echo js_escape(PatientFinderRequest::SHOW_INACTIVE_SETTING); ?>,
+            inactiveLabel: <?php echo xlj('Inactive'); ?>,
+            // The line under each list, "Showing 1 – 10".
+            countText: {
+                showing: <?php echo xlj('Showing'); ?>
+            },
             pageLength: <?php echo $pageSize > 0 ? $pageSize : 10; ?>,
             // Column definitions from the shared registry (the Name column renders as a link).
             columns: <?php echo json_encode($columns, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>,
+            // The Filter panel's criteria (finder_criteria.js draws the panel from these).
+            criteria: <?php echo Json::encode($criteriaDefinitions, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>,
             // The Recent Patients tab: its columns, and the list Customize opens for it.
             recent: {
                 columns: <?php echo json_encode($recentColumns, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>,
@@ -111,6 +127,7 @@ $pageSize = OEGlobalsBag::getInstance()->getInt('gbl_pt_list_page_size');
             <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/datatables-net.js.php'); ?>
         };
     </script>
+    <script src="finder_criteria.js?v=<?php echo $cacheBust; ?>"></script>
     <script src="dynamic_finder.js?v=<?php echo $cacheBust; ?>"></script>
 <?php
     /** @var EventDispatcher $eventDispatcher (resolved above when building the column registry) */
@@ -118,10 +135,10 @@ $pageSize = OEGlobalsBag::getInstance()->getInt('gbl_pt_list_page_size');
     'heading_title' => xl('Patient Finder'),
     'include_patient_name' => false,
     'expandable' => true,
-    'expandable_files' => ['dynamic_finder_xpd'],//all file names need suffix _xpd
-    'action' => "search",//conceal, reveal, search, reset, link or back
-    'action_title' => "",//only for action link, leave empty for conceal, reveal, search
-    'action_href' => "",//only for actions - reset, link or back
+    'expandable_files' => ['dynamic_finder_xpd'],// all file names need suffix _xpd
+    'action' => "search",// conceal, reveal, search, reset, link or back
+    'action_title' => "",// only for action link, leave empty for conceal, reveal, search
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => false,
     'help_file_name' => "",
     'page_id' => 'dynamic_finder',
@@ -133,12 +150,9 @@ $pageSize = OEGlobalsBag::getInstance()->getInt('gbl_pt_list_page_size');
             return;
         }
 
-        // One heading row: the list tabs, page-length menu, search box and Add Patient,
-        // then the OemrUI margins and search-row icons on the right.
-        $event->setTitleNavContent(ServiceContainer::getTwig()->render('patient_finder/finder_heading.html.twig', [
-            'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
-            'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
-        ]));
+        // The heading row: the list tabs, then the OemrUI margins and search-row icons on
+        // the right. The search line below it is in finder.html.twig.
+        $event->setTitleNavContent(ServiceContainer::getTwig()->render('patient_finder/finder_heading.html.twig'));
     });
     ?>
 </head>
@@ -149,13 +163,17 @@ $templateVars = [
     'oeContainer' => $oemr_ui->oeContainer(),
     'oeBelowContainerDiv' => $oemr_ui->oeBelowContainerDiv(),
     'pageHeading' => $oemr_ui->pageHeading(),
+    'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
+    'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
     'columns' => $columns,
     'detailEnabled' => $detailEnabled,
     // Customize opens Administration > Lists, which needs admin/super.
     'canCustomize' => AclMain::aclCheckCore('admin', 'super'),
+    'newWindowAllowed' => $newWindowAllowed,
     'newWindowChecked' => $newWindowChecked,
     'exactSearch' => $patient_finder_exact_search,
     'exactChecked' => $exactChecked,
+    'showInactiveChecked' => $showInactiveChecked,
     'recentColumns' => $recentColumns,
     'fontSize' => $fontSize->value,
     // The Font Size menu, from PatientFinderFontSize.

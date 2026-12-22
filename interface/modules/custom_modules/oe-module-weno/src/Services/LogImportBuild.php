@@ -1,11 +1,11 @@
 <?php
 
 /**
- *  @package OpenEMR
- *  @link    https://www.open-emr.org
- *  @author  Sherwin Gaddis <sherwingaddis@gmail.com>
- *  @copyright Copyright (c) 2020 Sherwin Gaddis <sherwingaddis@gmail.com>
- *  @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @package OpenEMR
+ * @link    https://www.open-emr.org
+ * @author  Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2020 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\WenoModule\Services;
@@ -17,7 +17,6 @@ use OpenEMR\Core\OEGlobalsBag;
 class LogImportBuild
 {
     public $rxsynclog;
-    private $insertdata;
     /**
      * @var mixed|null
      */
@@ -25,7 +24,6 @@ class LogImportBuild
 
     public function __construct()
     {
-        $this->insertdata = new LogDataInsert();
         $this->rxsynclog = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/logs_and_misc/weno/logsync.csv";
     }
 
@@ -35,18 +33,17 @@ class LogImportBuild
         $provider = sqlQuery("SELECT id FROM users WHERE weno_prov_id = ? ", [$external_provider_id]);
         if ($provider) {
             return $provider['id'];
-        } else {
-            // logged-in user is auth weno user so let's ensure a user is set.
-            return "REQED:{users}" . xlt("Weno User Id missing. Select Admin then Users and edit the user to add Weno User Id");
         }
+
+        // logged-in user is auth weno user so let's ensure a user is set.
+        return "REQED:{users}" . xlt("Weno User Id missing. Select Admin then Users and edit the user to add Weno User Id");
     }
 
     public function prescriptionId()
     {
         $sql = "SELECT MAX(id) as id FROM prescriptions";
         $record = sqlQuery($sql);
-        $rec = 1 + $record['id'];
-        return $rec;
+        return 1 + $record['id'];
     }
 
     public function drugForm($title)
@@ -143,7 +140,7 @@ class LogImportBuild
                     $loginsert = new LogDataInsert();
                     if ($is_saved > 0) {
                         $loginsert->updatePrescriptions($insertdata);
-                        if (trim((string) ($line[7] ?? '')) == 'True') {
+                        if (trim((string) ($line[7] ?? '')) === 'True') {
                             ++$updateCnt;
                         }
                     } else {

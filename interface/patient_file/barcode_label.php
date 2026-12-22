@@ -9,7 +9,6 @@
  * this is from the barcode-coder and FPDF website I used the examples and code snippets
  * listed on the sites to create this program
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Terry Hill <terry@lillysystems.com>
@@ -23,7 +22,7 @@ require_once("../globals.php");
 
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-//Get the data to place on labels
+// Get the data to place on labels
 
 $patdata = sqlQuery("SELECT " .
   "p.fname, p.mname, p.lname, p.pubpid, p.DOB, " .

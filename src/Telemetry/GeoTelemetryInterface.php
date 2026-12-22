@@ -10,30 +10,24 @@
  * @license        https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Telemetry;
 
 interface GeoTelemetryInterface
 {
     /**
      * Anonymize IP using SHA-256 hashing
-     *
-     * @param string $ip
-     * @return string
      */
     public function anonymizeIp(string $ip): string;
 
     /**
      * Get geolocation data from IP using a lightweight external API
-     *
-     * @param string $ip
-     * @return array
      */
     public function getGeoData(string $ip): array;
 
     /**
      * Get geolocation of the current server (public-facing IP)
-     *
-     * @return array
      */
     public function getServerGeoData(): array;
 }

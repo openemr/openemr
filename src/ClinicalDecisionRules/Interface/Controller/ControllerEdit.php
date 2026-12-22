@@ -327,11 +327,11 @@ class ControllerEdit extends BaseController
         $id = Common::get("id");
         $groupId = Common::get("group_id");
 
-        if ($type == "filter") {
+        if ($type === "filter") {
             $allowed = $this->getRuleManager()->getAllowedFilterCriteriaTypes();
         }
 
-        if ($type == "target") {
+        if ($type === "target") {
             $allowed = $this->getRuleManager()->getAllowedTargetCriteriaTypes();
         }
 
@@ -352,11 +352,11 @@ class ControllerEdit extends BaseController
         $criteriaType = RuleCriteriaType::from(Common::get("criteriaType"));
         $rule = $this->getRuleManager()->getRule($id);
 
-        if ($type == "filter") {
+        if ($type === "filter") {
             $criteria = $this->getRuleManager()->createFilterRuleCriteria($rule, $criteriaType);
         }
 
-        if ($type == "target") {
+        if ($type === "target") {
             $criteria = $this->getRuleManager()->createTargetRuleCriteria($rule, $criteriaType);
         }
 

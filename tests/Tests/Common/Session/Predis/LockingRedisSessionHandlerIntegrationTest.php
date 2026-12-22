@@ -45,7 +45,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\Handler\RedisSessionHandler
  */
 interface InnerHandlerInterface extends \SessionHandlerInterface, \SessionUpdateTimestampHandlerInterface {}
 
-class LockingRedisSessionHandlerIntegrationTest extends TestCase
+final class LockingRedisSessionHandlerIntegrationTest extends TestCase
 {
     private \Redis $redis;
 
@@ -98,9 +98,6 @@ class LockingRedisSessionHandlerIntegrationTest extends TestCase
         return (new SentinelUtil())->configureClient();
     }
 
-    /**
-     * @return InnerHandlerInterface&MockObject
-     */
     private function makeInner(): InnerHandlerInterface&MockObject
     {
         $mock = $this->createMock(InnerHandlerInterface::class);

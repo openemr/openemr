@@ -33,7 +33,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ListRestControllerEmptyListTest extends TestCase
+final class ListRestControllerEmptyListTest extends TestCase
 {
     private ApiTestClient $testClient;
     private FixtureManager $fixtureManager;
@@ -86,7 +86,7 @@ class ListRestControllerEmptyListTest extends TestCase
         $this->assertEquals(
             200,
             $response->getStatusCode(),
-            "GET $path on a fresh patient (no rows) must return 200, not 404. Body: " . (string) $response->getBody()
+            "GET $path on a fresh patient (no rows) must return 200, not 404. Body: " . $response->getBody()
         );
 
         $raw = (string) $response->getBody();

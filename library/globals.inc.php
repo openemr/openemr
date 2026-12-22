@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * This program sets the global variables.
  *
  * @package   OpenEMR
@@ -88,17 +88,6 @@ use OpenEMR\Services\Globals\GlobalSetting;
 use OpenEMR\Services\Globals\GlobalsService;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteMode;
 
-// OS-dependent stuff.
-if (stristr(PHP_OS, 'WIN')) {
-    // MS Windows
-    $temporary_files_dir = 'C:/windows/temp';
-    $backup_log_dir = 'C:/windows/temp';
-} else {
-    // Everything else
-    $temporary_files_dir = '/tmp';
-    $backup_log_dir = '/tmp';
-}
-
 function getDefaultRenderListOptions(): array
 {
     return [
@@ -150,6 +139,7 @@ $USER_SPECIFIC_GLOBALS = ['default_top_pane',
     'ledger_begin_date',
     'print_next_appointment_on_ledger',
     'calendar_view_type',
+    'calendar_drag_confirm',
     'event_color',
     'pat_trkr_timer',
     'ptkr_visit_reason',
@@ -357,11 +347,18 @@ $GLOBALS_METADATA = [
             xl('Number of patients to display per page in the patient list.')
         ],
 
+        'gbl_pt_open_new_window' => [
+            xl('Allow Opening Patients in a New Window'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
+        ],
+
         'gbl_pt_list_new_window' => [
             xl('Patient List New Window'),
             'bool',                           // data type
             '0',                              // default = false
-            xl('Default state of New Window checkbox in the patient list.')
+            xl('Default state of New Window checkbox in the patient list. Has no effect when Allow Opening Patients in a New Window is off.')
         ],
 
         'gbl_pt_list_recent_same_columns' => [
@@ -886,6 +883,13 @@ $GLOBALS_METADATA = [
             xl('Option to support inventory and sales of products')
         ],
 
+        'disable_tasks' => [
+            xl('Disable Tasks'),
+            'bool',                           // data type
+            '0',                              // default = false: tasks are on
+            xl('Removes the Tasks page, its menu items, tab bar count and dashboard card, stops the background task sweep, and refuses modules\' task requests. The FHIR Task API stays, for referrals and questionnaires.')
+        ],
+
         'disable_chart_tracker' => [
             xl('Disable Chart Tracker'),
             'bool',                           // data type
@@ -1320,8 +1324,8 @@ $GLOBALS_METADATA = [
         'void_checkout_reopen' => [
             xl('Void Checkout and Reopen in Fee Sheet'),
             'bool',                           // data type
-            '1',                              // default = true
-            xl('Void Checkout and Reopen in Fee Sheet')
+            '0',                              // default = false
+            xl('When on, re-opening a billed visit from the fee sheet also voids its checkout: every payment and adjustment posted to the visit is removed and has to be entered again. When off, re-opening only marks the charges as not billed.')
         ],
 
         'support_fee_sheet_line_item_provider' => [
@@ -1646,7 +1650,7 @@ $GLOBALS_METADATA = [
             xl('This will hide any e-sign logs on the patient report')
         ],
     ],
-    //Documents Tab
+    // Documents Tab
     'Documents' => [
 
         'document_storage_method' => [
@@ -1815,6 +1819,17 @@ $GLOBALS_METADATA = [
             ],
             '1',
             xl('Your first day of the week.')
+        ],
+
+        'calendar_drag_confirm' => [
+            xl('Ask Before Saving a Drag and Drop Move'),
+            [
+                'never' => xl('Never'),
+                'date_or_provider' => xl('When the date or provider changes'),
+                'always' => xl('Always'),
+            ],
+            'date_or_provider',                // default
+            xl('Whether the calendar asks before it saves an appointment dragged to another place. A move is saved on drop otherwise, with Undo.')
         ],
 
         'calendar_appt_style' => [
@@ -2243,11 +2258,25 @@ $GLOBALS_METADATA = [
             xl('Time (seconds) to Reset Maximum Failed Login Attempts Counter From IP Address (0 for no reset).')
         ],
 
+        'trusted_proxies' => [
+            xl('Trusted Reverse Proxies'),
+            'text',                           // data type
+            '',                               // default: trust no proxy
+            xl('Comma-separated IP addresses or CIDR ranges of the reverse proxies or load balancers in front of OpenEMR, or PRIVATE_SUBNETS for all private ranges. The failed-login limits per IP address use the client address from the X-Forwarded-For header only when a request comes from one of these. Leave blank when OpenEMR is not behind a proxy. When it is, list the proxy here; otherwise every user shares the address of the proxy, and one IP block locks everyone out.')
+        ],
+
         'clear_ip_counter_on_auth_success' => [
             xl('Clear IP Failed-Login Counter on Successful Authentication'),
             'bool',                           // data type
             '1',                              // default ON — preserves pre-8.5.0 behaviour
             xl('When enabled (default), a successful login (staff, portal, or MFA) zeros the per-IP failed-login counter for that IP. This matches the pre-8.5.0 behaviour and is convenient in shared-NAT environments where legitimate users would otherwise accumulate strikes across a day. When disabled, the per-IP counter decays only via its own time-based reset window, so a valid login on one account cannot clear an in-progress lockout being accumulated against another account from the same IP — recommended for higher-security deployments. If disabled AND the reset window is also 0 (never auto-reset), an administrator can clear both per-IP counters via the IP Tracker report (Reports → Administrative → IP Tracker).')
+        ],
+
+        'force_mfa' => [
+            xl('Require Multi-Factor Authentication for All Users'),
+            'bool',                           // data type
+            '0',                              // default OFF
+            xl('When enabled, any user who signs in to the main application without a registered second factor (MFA) can only reach the TOTP enrollment page until they register an authenticator app, and is then signed out to sign in again with it. Users who already have MFA are challenged as usual. This does not add MFA to the patient portal. Leave off unless every user is able to enroll an authenticator app.')
         ],
 
         'portal_onetime_max_pin_attempts' => [
@@ -2549,6 +2578,37 @@ $GLOBALS_METADATA = [
             ],
             '',
             xl('SMTP security protocol to connect with. Required by some servers such as gmail.')
+        ],
+
+        'SMTP_AUTH_METHOD' => [
+            xl('SMTP Authentication Method'),
+            [
+                'password' => xl('Password'),
+                'microsoft_oauth' => xl('Microsoft 365 OAuth 2.0'),
+            ],
+            'password',
+            xl('How to sign in to the SMTP server. Microsoft 365 OAuth 2.0 signs in as an app registered in Microsoft Entra (client credentials flow) and sends as the mailbox given in SMTP User for Authentication; the SMTP password is not used, and the connection always uses TLS (STARTTLS unless the SMTP Security Protocol is SSL).')
+        ],
+
+        'SMTP_OAUTH_TENANT_ID' => [
+            xl('SMTP OAuth Tenant ID'),
+            'text',                           // data type
+            '',                               // default
+            xl('Directory (tenant) ID of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0.')
+        ],
+
+        'SMTP_OAUTH_CLIENT_ID' => [
+            xl('SMTP OAuth Client ID'),
+            'text',                           // data type
+            '',                               // default
+            xl('Application (client) ID of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0.')
+        ],
+
+        'SMTP_OAUTH_CLIENT_SECRET' => [
+            xl('SMTP OAuth Client Secret'),
+            'encrypted',                      // data type
+            '',                               // default
+            xl('Client secret value (not the secret ID) of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0. Microsoft client secrets expire; email stops when this one does until a new secret is entered here.')
         ],
 
         'EMAIL_NOTIFICATION_HOUR' => [
@@ -2975,20 +3035,6 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '1',                              // default
             xl('Enable Database Connection Pooling')
-        ],
-
-        'temporary_files_dir' => [
-            xl('Path to Temporary Files'),
-            'text',                           // data type
-            $temporary_files_dir,             // default
-            xl('Full path to directory used for temporary files.')
-        ],
-
-        'backup_log_dir' => [
-            xl('Path for Event Log Backup'),
-            'text',                           // data type
-            $backup_log_dir,                  // default
-            xl('Full path to directory for event log backup.')
         ],
 
         'state_data_type' => [
@@ -3991,7 +4037,7 @@ $GLOBALS_METADATA = [
                 'P' => xl('Portrait'),
                 'L' => xl('Landscape')
             ],
-            'P', //default
+            'P', // default
             xl("Choose Layout Direction"),
         ],
         'pdf_language' => [
@@ -4278,7 +4324,7 @@ $GLOBALS_METADATA = [
                 'D' => xl('Download'),
                 'I' => xl('Inline')
             ],
-            'D', //default
+            'D', // default
             xl("Choose Download or Display Inline"),
         ],
 

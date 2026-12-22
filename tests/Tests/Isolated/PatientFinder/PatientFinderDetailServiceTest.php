@@ -21,6 +21,7 @@ namespace OpenEMR\Tests\Isolated\PatientFinder;
 
 use DateTimeImmutable;
 use Lcobucci\Clock\FrozenClock;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Events\PatientFinder\PatientFinderFilterEvent;
 use OpenEMR\Services\PatientFinder\PatientFinderAppointments;
 use OpenEMR\Services\PatientFinder\PatientFinderBuiltInColumns;
@@ -29,7 +30,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class PatientFinderDetailServiceTest extends TestCase
+final class PatientFinderDetailServiceTest extends TestCase
 {
     /** @var list<array{string, array<mixed>}> */
     private array $queries = [];
@@ -62,7 +63,7 @@ class PatientFinderDetailServiceTest extends TestCase
             new PatientFinderBuiltInColumns(),
             static fn(string $section, string $value): bool => $appointmentAccess,
             static fn(string $layoutId, array $values): string
-                => $layoutId . ':' . json_encode($values, JSON_THROW_ON_ERROR),
+                => $layoutId . ':' . Json::encode($values),
             new PatientFinderAppointments(
                 static fn(string $sql, array $binds): array => [
                     ['pc_eid' => 1, 'pc_eventDate' => '2026-12-01', 'pc_startTime' => '09:30:00', 'pc_recurrtype' => 0],

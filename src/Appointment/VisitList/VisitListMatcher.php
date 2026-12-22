@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListMatcher
- *
  * Puts Visit List patients on their blocks. A patient belongs to a Visit List when the
  * provider, the date and the time window all match a Visit List block. Matching on those,
  * rather than on the block's pc_eid, survives editing one date of a repeating block, which
@@ -59,6 +57,19 @@ final class VisitListMatcher
     }
 
     /**
+     * The block the entry goes on, by the same rule as match(), or null when no block
+     * contains it.
+     *
+     * @param list<VisitListBlock> $blocks
+     */
+    public function blockFor(array $blocks, VisitListEntry $entry): ?VisitListBlock
+    {
+        usort($blocks, self::compareBlocks(...));
+        $index = self::blockIndexFor($blocks, $entry);
+        return $index === null ? null : $blocks[$index];
+    }
+
+    /**
      * Index of the block the entry goes on, or null when no block contains it: the containing
      * block that started latest. $blocks is sorted by pc_eid within a start, so keeping the
      * first of equal starts picks the lower pc_eid.
@@ -77,6 +88,19 @@ final class VisitListMatcher
             }
         }
         return $found;
+    }
+
+    /**
+     * The patients in list order: by Order #, then Stop # (either missing last), then stored
+     * start, then pc_eid.
+     *
+     * @param list<VisitListEntry> $entries
+     * @return list<VisitListEntry>
+     */
+    public static function inListOrder(array $entries): array
+    {
+        usort($entries, self::compareEntries(...));
+        return $entries;
     }
 
     private static function compareBlocks(VisitListBlock $a, VisitListBlock $b): int

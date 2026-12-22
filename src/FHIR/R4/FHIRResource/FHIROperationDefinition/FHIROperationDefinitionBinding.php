@@ -73,13 +73,13 @@ class FHIROperationDefinitionBinding extends FHIRBackboneElement implements \Jso
      * Indicates the degree of conformance expectations associated with this binding - that is, the degree to which the provided value set must be adhered to in the instances.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBindingStrength
      */
-    public $strength = null;
+    public $strength;
 
     /**
      * Points to the value set or external definition (e.g. implicit value set) that identifies the set of codes to be used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $valueSet = null;
+    public $valueSet;
 
     /**
      * @var string

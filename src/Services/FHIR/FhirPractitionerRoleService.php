@@ -10,6 +10,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
@@ -23,8 +24,6 @@ use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR PractitionerRole Service
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -40,10 +39,7 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitionerrole';
 
-    /**
-     * @var PractitionerRoleService
-     */
-    private $practitionerRoleService;
+    private PractitionerRoleService $practitionerRoleService;
 
     public function __construct()
     {
@@ -53,6 +49,7 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
 
     /**
      * Returns an array mapping FHIR PractitionerRole Resource search parameters to OpenEMR PractitionerRole search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -118,18 +115,17 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
         }
 
 
-        if (!empty($dataRecord['role_code'])) {
-            $reason = new FHIRCodeableConcept();
-            $reason->addCoding($dataRecord['role_code']);
-            $reason->setText($dataRecord['role_title']);
-            $practitionerRoleResource->addCode($reason);
+        // Both codes come from list_options lists of NUCC provider taxonomy codes
+        // (us-core-provider-role and us-core-provider-specialty), the same codes the write side
+        // accepts. Each one needs a Coding with its system, not the bare code string.
+        $roleConcept = $this->createNuccConcept($dataRecord['role_code'] ?? null, $dataRecord['role_title'] ?? null);
+        if ($roleConcept !== null) {
+            $practitionerRoleResource->addCode($roleConcept);
         }
 
-        if (!empty($dataRecord['specialty_code'])) {
-            $reason = new FHIRCodeableConcept();
-            $reason->addCoding($dataRecord['specialty_code']);
-            $reason->setText($dataRecord['specialty_title']);
-            $practitionerRoleResource->addCode($reason);
+        $specialtyConcept = $this->createNuccConcept($dataRecord['specialty_code'] ?? null, $dataRecord['specialty_title'] ?? null);
+        if ($specialtyConcept !== null) {
+            $practitionerRoleResource->addSpecialty($specialtyConcept);
         }
 
         if (!empty($dataRecord['location_uuid'])) {
@@ -145,16 +141,33 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
 
         if ($encode) {
             return json_encode($practitionerRoleResource);
-        } else {
-            return $practitionerRoleResource;
         }
+
+        return $practitionerRoleResource;
+    }
+
+    /**
+     * Builds a CodeableConcept holding one NUCC provider taxonomy Coding, with the list option's
+     * title as both the Coding display and the concept text. Returns null when there is no code.
+     */
+    private function createNuccConcept(mixed $code, mixed $title): ?FHIRCodeableConcept
+    {
+        if (!is_string($code) || $code === '') {
+            return null;
+        }
+        $display = is_string($title) && $title !== '' ? $title : null;
+        $concept = new FHIRCodeableConcept();
+        $concept->addCoding(UtilsService::createCoding($code, $display, FhirCodeSystemConstants::NUCC_PROVIDER));
+        if ($display !== null) {
+            $concept->setText(new FHIRString($display));
+        }
+        return $concept;
     }
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -169,7 +182,6 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
      * direct match, the raw code string is passed through and the validator will reject
      * it at insert time.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -312,6 +324,7 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

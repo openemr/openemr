@@ -15,8 +15,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Appointment Service CRUD Tests
- *
  * @package   OpenEMR
  * @link      http://www.open-emr.org
  * @author    Chris Dickman <chrisd@opencoreemr.com>
@@ -25,14 +23,12 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirAppointmentServiceCrudTest extends TestCase
+final class FhirAppointmentServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FacilityFixtureManager $facilityFixtureManager;
     private FHIRAppointment $fhirAppointmentFixture;
     private FhirAppointmentService $fhirAppointmentService;
-    private string $patientUuid;
-    private string $facilityUuid;
 
     protected function setUp(): void
     {
@@ -50,7 +46,7 @@ class FhirAppointmentServiceCrudTest extends TestCase
             [$patientFixture['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = \OpenEMR\Common\Uuid\UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = \OpenEMR\Common\Uuid\UuidRegistry::uuidToString($patientRecord['uuid']);
 
         // Install a facility — FhirAppointmentService now requires an explicit
         // Location reference rather than silently defaulting to the first row.
@@ -60,20 +56,20 @@ class FhirAppointmentServiceCrudTest extends TestCase
             []
         );
         $this->assertIsArray($facilityRow);
-        $this->facilityUuid = \OpenEMR\Common\Uuid\UuidRegistry::uuidToString($facilityRow['uuid']);
+        $facilityUuid = \OpenEMR\Common\Uuid\UuidRegistry::uuidToString($facilityRow['uuid']);
 
         // Load FHIR fixture and set patient + facility references
         $fixture = (array) $this->fixtureManager->getSingleFhirAppointmentFixture();
         $fixture['participant'] = [
             [
                 'actor' => [
-                    'reference' => 'Patient/' . $this->patientUuid
+                    'reference' => 'Patient/' . $patientUuid
                 ],
                 'status' => 'accepted'
             ],
             [
                 'actor' => [
-                    'reference' => 'Location/' . $this->facilityUuid
+                    'reference' => 'Location/' . $facilityUuid
                 ],
                 'status' => 'accepted'
             ]

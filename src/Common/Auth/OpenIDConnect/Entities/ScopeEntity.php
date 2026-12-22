@@ -61,10 +61,8 @@ class ScopeEntity implements ScopeEntityInterface
     private const COLON_LEGACY_CONTEXTS = ['api', 'site'];
 
     /**
-     * @param string $scopeString
      * @throws \InvalidArgumentException if the scope string is invalid or if
      *         a non-legacy context uses the colon delimiter
-     * @return ScopeEntity
      */
     public static function createFromString(string $scopeString): ScopeEntity
     {
@@ -152,9 +150,9 @@ class ScopeEntity implements ScopeEntityInterface
                 return $this->context . '/' . $this->resource;
             }
             return $this->context; // if no resource, just return context
-        } else {
-            return $this->getIdentifier();
         }
+
+        return $this->getIdentifier();
     }
 
     /**
@@ -173,7 +171,6 @@ class ScopeEntity implements ScopeEntityInterface
      *
      * @param string[] $scopes The requested scope strings
      * @param string $context The SMART context to look for (e.g. "system", "user")
-     * @return bool
      */
     public static function arrayHasContext(array $scopes, string $context): bool
     {
@@ -197,7 +194,6 @@ class ScopeEntity implements ScopeEntityInterface
      *
      * @param string $scopeList Whitespace-delimited scope list
      * @param string $context The SMART context to look for
-     * @return bool
      */
     public static function scopeListHasContext(string $scopeList, string $context): bool
     {

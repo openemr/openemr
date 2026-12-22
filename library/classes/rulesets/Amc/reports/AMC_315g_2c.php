@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_2c handles the population calculation for §170.315 (g)(2) Required Test 2c which has
  * the following requirement from MIPS for Required Test 2:
  *
@@ -23,7 +22,6 @@
  * @copyright 2022 Discover and Change, Inc.
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 class AMC_315g_2c extends AbstractAmcReport

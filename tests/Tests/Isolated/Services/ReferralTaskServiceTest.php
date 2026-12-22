@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpFoundation\Request;
 
-class ReferralTaskServiceTest extends TestCase
+final class ReferralTaskServiceTest extends TestCase
 {
     /**
      * @return array<string, array{mixed, mixed, mixed, ?array{int, ?int}}>

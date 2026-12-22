@@ -29,7 +29,6 @@ require_once __DIR__ . '/../../../library/encounter_events.inc.php';
 final class ArrivalEncounterTest extends TestCase
 {
     private int $pid;
-    private int $userId;
     /** A provider whose id isn't 1, so a provider id stored as `authorized` can't pass for "1". */
     private int $providerId;
     private string $username;
@@ -54,7 +53,7 @@ final class ArrivalEncounterTest extends TestCase
             "SELECT `id`, `username`, `facility`, `facility_id` FROM `users` WHERE `username` = 'admin'"
         );
         $this->assertIsArray($user, 'the admin user is needed as the session user');
-        $this->userId = self::intOf($user['id']);
+        $userId = self::intOf($user['id']);
         $this->username = self::stringOf($user['username']);
         $this->userFacilityName = $user['facility'] === null ? null : self::stringOf($user['facility']);
         $this->userFacilityId = self::intOf($user['facility_id']);
@@ -92,7 +91,7 @@ final class ArrivalEncounterTest extends TestCase
         foreach (['authUserID', 'authUser', 'authProvider'] as $key) {
             $this->previousSession[$key] = $session->get($key);
         }
-        $session->set('authUserID', $this->userId);
+        $session->set('authUserID', $userId);
         $session->set('authUser', $this->username);
         $session->set('authProvider', $this->group);
 

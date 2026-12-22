@@ -1,13 +1,18 @@
 <?php
 
 /**
- * class Note
- * This class offers functionality to store sequential comments/notes about an external object or anything with a unique id.
- * It is not intended that once a note is save it can be edited or changed.
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\ORDataObject\ORDataObject;
 
+/**
+ * class Note
+ * This class offers functionality to store sequential comments/notes about an external object or anything with a unique id.
+ * It is not intended that once a note is save it can be edited or changed.
+ */
 class Note extends ORDataObject
 {
     /*
@@ -43,6 +48,7 @@ class Note extends ORDataObject
 
     /**
      * Constructor sets all Note attributes to their default value
+     *
      * @param int $id optional existing id of a specific note, if omitted a "blank" note is created
      */
     public function __construct(public $id = "")
@@ -62,6 +68,7 @@ class Note extends ORDataObject
     /**
      * Convenience function to get an array of many document objects
      * For really large numbers of documents there is a way more efficient way to do this by overwriting the populate method
+     *
      * @param int|string $foreign_id optional id use to limit array on to a specific relation, otherwise every document object is returned
      * @return array<int, Note>
      */
@@ -117,9 +124,10 @@ class Note extends ORDataObject
     }
 
     /**#@+
-    *   Getter/Setter methods used by reflection to affect object in persist/poulate operations
-    *   @param mixed new value for given attribute
-    */
+     *   Getter/Setter methods used by reflection to affect object in persist/poulate operations
+     *
+     * @param mixed new value for given attribute
+     */
     public function set_id($id)
     {
         $this->id = $id;

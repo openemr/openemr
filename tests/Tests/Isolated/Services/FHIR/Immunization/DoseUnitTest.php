@@ -18,7 +18,7 @@ use OpenEMR\Services\FHIR\Immunization\DoseUnit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class DoseUnitTest extends TestCase
+final class DoseUnitTest extends TestCase
 {
     /** The Drug Units options as the installer seeds them (sql/database.sql). */
     private const SEEDED = ['1' => 'mg', '2' => 'mg/1cc', '3' => 'mg/2cc', '4' => 'mg/3cc', '5' => 'mg/4cc',

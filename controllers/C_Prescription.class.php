@@ -18,6 +18,7 @@
 
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('fileroot') . "/library/options.inc.php");
 
+use GuzzleHttp\Exception\GuzzleException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
@@ -205,22 +206,32 @@ class C_Prescription extends Controller
                     // If there are drugs to compare, collect the data
                     // (array_filter removes empty items)
                     $rxcui_list = implode("+", array_filter($nameList));
-                    // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
-                    $response = oeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
-                    $data = $response->body();
-                    $json = json_decode((string) $data, true);
-                    if (!empty($json['fullInteractionTypeGroup'][0]['fullInteractionType'])) {
-                        foreach ($json['fullInteractionTypeGroup'][0]['fullInteractionType'] as $item) {
-                            $interaction .= '<div class="alert alert-danger">';
-                            $interaction .= xlt('Comment') . ":" . text($item['comment']) . "<br />";
-                            $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($item['minConcept'][0]['name']) . "<br />";
-                            $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($item['minConcept'][1]['name']) . "<br />";
-                            $interaction .= xlt('Severity') . ":" . text($item['interactionPair'][0]['severity']) . "<br />";
-                            $interaction .= xlt('Description') . ":" . text($item['interactionPair'][0]['description']);
-                            $interaction .= '</div>';
+                    $interactionFailureMessage = xlt('Drug interactions could not be checked. Please verify these medications using another source.');
+                    try {
+                        // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
+                        $response = oeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
+                        if ($response->status() < 200 || $response->status() >= 300) {
+                            $interaction = $interactionFailureMessage;
+                        } else {
+                            $interactionTypes = $this->getDrugInteractionTypes($response->body());
+                            if ($interactionTypes === null) {
+                                $interaction = $interactionFailureMessage;
+                            } elseif ($interactionTypes === []) {
+                                $interaction = xlt('No interactions found');
+                            } else {
+                                foreach ($interactionTypes as $displayValues) {
+                                    $interaction .= '<div class="alert alert-danger">';
+                                    $interaction .= xlt('Comment') . ":" . text($displayValues['comment']) . "<br />";
+                                    $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($displayValues['drug1Name']) . "<br />";
+                                    $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($displayValues['drug2Name']) . "<br />";
+                                    $interaction .= xlt('Severity') . ":" . text($displayValues['severity']) . "<br />";
+                                    $interaction .= xlt('Description') . ":" . text($displayValues['description']);
+                                    $interaction .= '</div>';
+                                }
+                            }
                         }
-                    } else {
-                        $interaction = xlt('No interactions found');
+                    } catch (GuzzleException) {
+                        $interaction = $interactionFailureMessage;
                     }
                 }
             }
@@ -244,12 +255,108 @@ class C_Prescription extends Controller
         $vars['rx_use_fax_template'] = OEGlobalsBag::getInstance()->getBoolean('rx_use_fax_template');
         $vars['rx_send_email'] = OEGlobalsBag::getInstance()->getBoolean('rx_send_email');
         $vars['faxSignatureMissing'] = false;
-        if (!($this->pconfig['use_signature'] && $this->current_user_has_signature())) {
+        if (!$this->pconfig['use_signature'] || !$this->current_user_has_signature()) {
             $vars['faxSignatureMissing'] = true;
         }
         // Pass prescription ID to auto-print on page load (used by Save and Print workflow)
         $vars['printPrescriptionId'] = $printPrescriptionId;
         echo $this->twig->render("prescription/" . $this->template_mod . "_list.html.twig", $vars);
+    }
+
+    /**
+     * @return list<array{comment: string, drug1Name: string, drug2Name: string, severity: string, description: string}>|null
+     */
+    private function getDrugInteractionTypes(string $responseBody): ?array
+    {
+        $json = json_decode($responseBody);
+        if (
+            json_last_error() !== JSON_ERROR_NONE
+            || !($json instanceof \stdClass)
+            || !isset($json->fullInteractionTypeGroup)
+            || !is_array($json->fullInteractionTypeGroup)
+        ) {
+            return null;
+        }
+
+        if ($json->fullInteractionTypeGroup === []) {
+            return [];
+        }
+
+        $firstGroup = $json->fullInteractionTypeGroup[0] ?? null;
+        if (
+            !($firstGroup instanceof \stdClass)
+            || !isset($firstGroup->fullInteractionType)
+            || !is_array($firstGroup->fullInteractionType)
+        ) {
+            return null;
+        }
+
+        $displayItems = [];
+        foreach ($firstGroup->fullInteractionType as $item) {
+            $displayValues = $this->getDrugInteractionDisplayValues($item);
+            if ($displayValues === null) {
+                return null;
+            }
+            $displayItems[] = $displayValues;
+        }
+
+        return $displayItems;
+    }
+
+    /**
+     * @return array{comment: string, drug1Name: string, drug2Name: string, severity: string, description: string}|null
+     */
+    private function getDrugInteractionDisplayValues(mixed $item): ?array
+    {
+        if (!($item instanceof \stdClass)) {
+            return null;
+        }
+
+        $comment = $item->comment ?? null;
+        if (!is_string($comment)) {
+            return null;
+        }
+
+        $minConcept = $item->minConcept ?? null;
+        if (!is_array($minConcept)) {
+            return null;
+        }
+
+        $firstConcept = $minConcept[0] ?? null;
+        $secondConcept = $minConcept[1] ?? null;
+        if (!($firstConcept instanceof \stdClass) || !($secondConcept instanceof \stdClass)) {
+            return null;
+        }
+
+        $firstDrugName = $firstConcept->name ?? null;
+        $secondDrugName = $secondConcept->name ?? null;
+        if (!is_string($firstDrugName) || !is_string($secondDrugName)) {
+            return null;
+        }
+
+        $interactionPair = $item->interactionPair ?? null;
+        if (!is_array($interactionPair)) {
+            return null;
+        }
+
+        $firstInteraction = $interactionPair[0] ?? null;
+        if (!($firstInteraction instanceof \stdClass)) {
+            return null;
+        }
+
+        $severity = $firstInteraction->severity ?? null;
+        $description = $firstInteraction->description ?? null;
+        if (!is_string($severity) || !is_string($description)) {
+            return null;
+        }
+
+        return [
+            'comment' => $comment,
+            'drug1Name' => $firstDrugName,
+            'drug2Name' => $secondDrugName,
+            'severity' => $severity,
+            'description' => $description,
+        ];
     }
 
     public function block_action($id, $sort = "")
@@ -268,30 +375,6 @@ class C_Prescription extends Controller
         $this->display(OEGlobalsBag::getInstance()->get('template_dir') . "prescription/" . $this->template_mod . "_block.html");
     }
 
-    /**
-     * TODO: remove this function in a future expansion.
-     * @deprecated As far as we can see this function isn't used
-     * @param $id
-     * @param $sort
-     * @return void
-     * @throws SmartyException
-     */
-    public function fragment_action($id, $sort = "")
-    {
-        if (empty($id)) {
-            $this->function_argument_error();
-            exit;
-        }
-
-        if (!empty($sort)) {
-            $this->assign("prescriptions", Prescription::prescriptions_factory($id, $sort));
-        } else {
-            $this->assign("prescriptions", Prescription::prescriptions_factory($id));
-        }
-
-        $this->display(OEGlobalsBag::getInstance()->get('template_dir') . "prescription/" . $this->template_mod . "_fragment.html");
-    }
-
     public function lookup_action()
     {
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
@@ -305,7 +388,7 @@ class C_Prescription extends Controller
             return;
         }
 
-        //print_r($_POST);
+        // print_r($_POST);
 
     // Stupid Smarty code treats empty values as not specified values.
     // Since active is a checkbox, represent the unchecked state as -1.
@@ -318,7 +401,7 @@ class C_Prescription extends Controller
 
         $this->prescriptions[0] = new Prescription($_POST['id']);
         parent::populate_object($this->prescriptions[0]);
-        //echo $this->prescriptions[0]->toString(true);
+        // echo $this->prescriptions[0]->toString(true);
         $this->prescriptions[0]->persist();
         $_POST['process'] = "";
 
@@ -443,7 +526,7 @@ class C_Prescription extends Controller
     public function multiprint_header(&$pdf, $p)
     {
         $this->providerid = $p->provider->id;
-        //print header
+        // print header
         $pdf->ezImage(OEGlobalsBag::getInstance()->get('oer_config')['prescriptions']['logo'], null, '50', '', 'center', '');
         $pdf->ezColumnsStart(['num' => 2, 'gap' => 10]);
         $res = sqlQuery(
@@ -868,7 +951,7 @@ class C_Prescription extends Controller
 
         [$pdf, $patient] = $this->generatePdfObjectForPrescriptionIds($id);
 
-        $pFirstName = $patient->fname; //modified by epsdky for prescription filename change to include patient name and ID
+        $pFirstName = $patient->fname; // modified by epsdky for prescription filename change to include patient name and ID
         $pFName = convert_safe_file_dir_name($pFirstName);
         $modedFileName = "Rx_{$pFName}_{$patient->id}.pdf";
         $pdf->ezStream(['Content-Disposition' => $modedFileName]);
@@ -977,6 +1060,7 @@ class C_Prescription extends Controller
     /**
      * Outputs a JSON response of the subject and message body for the prescription contents to go into a native
      * email client.  Useful if you want to use the native mailto: handler in the browser or user-agent's operating system.
+     *
      * @return void
      */
     public function getDefaultMailClientText_action()
@@ -1064,7 +1148,7 @@ class C_Prescription extends Controller
         if (empty($id)) {
             $this->function_argument_error();
         }
-        $sendAsPDF = intval($_POST['sendAsPdf'] ?? 0) == 1;
+        $sendAsPDF = intval($_POST['sendAsPdf'] ?? 0) === 1;
 
         $patient = $this->email_prescription($id, $_POST['email_to'], $sendAsPDF);
         return $this->list_action($patient->id);
@@ -1136,10 +1220,10 @@ class C_Prescription extends Controller
         if ($mail->Send()) {
             $this->assign("process_result", "Email was successfully sent to: " . $email);
             return $patient;
-        } else {
-            $this->assign("process_result", "There has been a mail error sending to " . $_POST['email_to'] . " " . $mail->ErrorInfo);
-            return $patient;
         }
+
+        $this->assign("process_result", "There has been a mail error sending to " . $_POST['email_to'] . " " . $mail->ErrorInfo);
+        return $patient;
     }
 
     public function do_lookup()
@@ -1165,8 +1249,8 @@ class C_Prescription extends Controller
             $this->assign("NO_RESULTS", xl("No results found for") . ": " . $_POST['drug']);
         }
 
-        //print_r($_POST);
-        //$this->assign("PROCESS","");
+        // print_r($_POST);
+        // $this->assign("PROCESS","");
 
         $_POST['process'] = "";
     }
@@ -1174,12 +1258,12 @@ class C_Prescription extends Controller
     public function fax_prescription($p, $faxNum)
     {
         $err = "Sent fax";
-        //strip - ,(, ), and ws
+        // strip - ,(, ), and ws
         $faxNum = preg_replace("/(-*)(\(*)(\)*)(\s*)/", "", (string) $faxNum);
-        //validate the number
+        // validate the number
 
         if (!empty($faxNum) && is_numeric($faxNum)) {
-            //get the sendfax command and execute it
+            // get the sendfax command and execute it
             $cmd = $this->pconfig['sendfax'];
             // prepend any prefix to the fax number
             $pref = $this->pconfig['prefix'];
@@ -1187,7 +1271,7 @@ class C_Prescription extends Controller
             if (empty($cmd)) {
                 $err .= " Send fax not set in includes/config.php";
             } else {
-                //generate file to fax
+                // generate file to fax
                 $faxFile = "Failed";
                 $this->print_prescription($p, $faxFile);
                 if (empty($faxFile)) {
@@ -1196,7 +1280,7 @@ class C_Prescription extends Controller
 
                 $fileName = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/" . $p->get_id() .
                 $p->get_patient_id() . "_fax_.pdf";
-                //print "filename is $fileName";
+                // print "filename is $fileName";
                 touch($fileName); // php bug
                 $handle = fopen($fileName, "w");
                 if (!$handle) {
@@ -1209,7 +1293,7 @@ class C_Prescription extends Controller
 
                 fclose($handle);
                 $args = " -n -d $faxNum $fileName";
-                //print "command is $cmd $args<br />";
+                // print "command is $cmd $args<br />";
                 exec($cmd . $args);
             }
         } else {
@@ -1221,10 +1305,6 @@ class C_Prescription extends Controller
         }
     }
 
-    /**
-     * @param mixed $id
-     * @return array
-     */
     private function generatePdfObjectForPrescriptionIds(mixed $id): array
     {
         $pdf = new Cezpdf(OEGlobalsBag::getInstance()->get('rx_paper_size'));
@@ -1234,7 +1314,7 @@ class C_Prescription extends Controller
         // $print_header = true;
         $on_this_page = 0;
 
-        //print prescriptions body
+        // print prescriptions body
         $this->_state = false; // Added by Rod - see Controller.class.php
         $ids = preg_split('/::/', substr((string) $id, 1, strlen((string) $id) - 2), -1, PREG_SPLIT_NO_EMPTY);
         foreach ($ids as $id) {

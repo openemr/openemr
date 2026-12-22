@@ -188,8 +188,8 @@ function collectStyles(): array
     $styleArray = [];
     while (false !== ($tfname = readdir($dh))) {
         if (
-            $tfname == 'style_blue.css' ||
-            $tfname == 'style_pdf.css' ||
+            $tfname === 'style_blue.css' ||
+            $tfname === 'style_pdf.css' ||
             !str_starts_with($tfname, 'style_') ||
             !str_ends_with($tfname, '.css')
         ) {

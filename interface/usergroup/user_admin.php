@@ -32,6 +32,7 @@ use OpenEMR\Menu\MainMenuRole;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_GET)) {
@@ -69,8 +70,8 @@ $iter = $result[0];
 <?php    $use_validate_js = 1;?>
 <?php  require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php"); ?>
 <?php
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
 $collectthis = collectValidationPageRules("/interface/usergroup/user_admin.php");
 $collectthis = empty($collectthis) ? "undefined" : json_sanitize($collectthis["user_form"]["rules"]);
 ?>
@@ -206,6 +207,12 @@ function submitform() {
             } else {
                 dlgclose('reload', false);
             }
+        }).fail(function (jqXHR) {
+            if (jqXHR && jqXHR.status === 403) {
+                alert(<?php echo xlj('Access denied'); ?>);
+            } else {
+                alert(<?php echo xlj('Save failed'); ?>);
+            }
         });
         return false;
     }
@@ -265,7 +272,7 @@ function toggle_password() {
             if ($acl_name[$i] == "Emergency Login") {
                 $bg_name = $acl_name[$i];
             }
-            //check if user member on group with superuser rule
+            // check if user member on group with superuser rule
             if (AclExtended::isGroupIncludeSuperuser($acl_name[$i])) {
                 $selected_user_is_superuser = true;
             }
@@ -467,6 +474,33 @@ foreach ([1 => xl('None{{Authorization}}'), 2 => xl('Only Mine'), 3 => xl('All')
         }
         ?>
     </select>
+</td>
+</tr>
+
+<?php
+$taxonomyService = new UserTaxonomyService();
+$taxonomyNames = $taxonomyService->getNames();
+$taxonomyUserId = filter_var($iter['id'] ?? null, FILTER_VALIDATE_INT);
+$extraTaxonomies = $taxonomyUserId === false ? [] : $taxonomyService->getExtras($taxonomyUserId);
+?>
+<tr>
+<td><span class="text"><?php echo xlt('Additional Taxonomies'); ?>: </span></td>
+<td colspan="3">
+    <div id="extra_taxonomies">
+        <?php foreach ($extraTaxonomies as $extraTaxonomy) { ?>
+        <div class="input-group mb-1 extra-taxonomy">
+            <input type="text" name="taxonomy_extra[]" style="max-width:150px;" class="form-control" list="taxonomy_codes" maxlength="10" pattern="[0-9]{3}[A-Za-z0-9]{6}[Xx]" title="<?php echo xla('A taxonomy code is 10 characters, for example 207R00000X'); ?>" value="<?php echo attr($extraTaxonomy); ?>">
+            <span class="input-group-text"><?php echo text($taxonomyNames[$extraTaxonomy] ?? ''); ?></span>
+        </div>
+        <?php } ?>
+    </div>
+    <button type="button" class="btn btn-sm btn-secondary" id="add_taxonomy"><?php echo xlt('Add another taxonomy'); ?></button>
+    <span class="text"><?php echo xlt('Clear a code to remove it. The Taxonomy above stays the primary one.'); ?></span>
+    <datalist id="taxonomy_codes">
+        <?php foreach ($taxonomyNames as $taxonomyCode => $taxonomyTitle) { ?>
+        <option value="<?php echo attr($taxonomyCode); ?>" label="<?php echo attr($taxonomyTitle); ?>"></option>
+        <?php } ?>
+    </datalist>
 </td>
 </tr>
 
@@ -708,6 +742,13 @@ $(function () {
     $("#cancel").click(function() {
           dlgclose();
      });
+    $("#add_taxonomy").click(function () {
+        $("#extra_taxonomies").append(
+            $('<div class="input-group mb-1 extra-taxonomy"></div>').append(
+                $('<input type="text" name="taxonomy_extra[]" style="max-width:150px;" class="form-control" list="taxonomy_codes" maxlength="10" pattern="[0-9]{3}[A-Za-z0-9]{6}[Xx]" title="<?php echo xla('A taxonomy code is 10 characters, for example 207R00000X'); ?>">')
+            )
+        ).find("input:last").trigger("focus");
+    });
 
 });
 </script>

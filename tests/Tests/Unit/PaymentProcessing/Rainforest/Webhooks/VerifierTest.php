@@ -320,7 +320,7 @@ final class VerifierTest extends TestCase
     private function computeSignature(string $msgId, string $timestamp, string $body): string
     {
         [, $data] = explode('_', self::SECRET, 2);
-        $secretBytes = base64_decode($data);
+        $secretBytes = \ParagonIE\ConstantTime\Base64::decode($data, true);
         $signedContent = sprintf('%s.%s.%s', $msgId, $timestamp, $body);
         $signature = hash_hmac('sha256', $signedContent, $secretBytes, true);
         return base64_encode($signature);
@@ -345,7 +345,6 @@ final class VerifierTest extends TestCase
         foreach ($headers as $name => $value) {
             $request = $request->withHeader($name, $value);
         }
-        $request = $request->withBody($this->factory->createStream($body));
-        return $request;
+        return $request->withBody($this->factory->createStream($body));
     }
 }

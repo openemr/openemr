@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitList
- *
  * One Visit List block on one date and the patients on it, in list order.
  *
  * @package   OpenEMR

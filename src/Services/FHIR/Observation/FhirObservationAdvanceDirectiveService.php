@@ -16,6 +16,7 @@
 
 namespace OpenEMR\Services\FHIR\Observation;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
@@ -123,6 +124,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array
@@ -167,9 +169,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
     }
 
     /**
-     * @param $dataRecord
-     * @param $encode
-     * @return FHIRDomainResource|string
      * @throws \JsonException
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRDomainResource|string
@@ -177,7 +176,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
         $resource = $this->parseObservationOpenEMRRecord($dataRecord, false);
         $this->populateIssued($resource, $dataRecord);
         $this->populateSupportingInformation($resource, $dataRecord);
-        return $encode ? json_encode($resource, JSON_THROW_ON_ERROR) : $resource;
+        return $encode ? Json::encode($resource) : $resource;
     }
 
     public function populateIssued(FHIRObservation $observation, array $dataRecord): void
@@ -192,7 +191,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
      * Search for advance directive observations
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -273,7 +271,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
             }
 
             if (!$patientUuidBytes) {
-                $this->getSystemLogger()->debug(
+                $this->getLogger()->debug(
                     "FhirObservationAdvanceDirectiveService->searchForOpenEMRRecords() - No patient UUID found in search parameters"
                 );
                 return $processingResult;
@@ -281,7 +279,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
 
             // Validate it's the right length (16 bytes for binary UUID)
             if (!is_string($patientUuidBytes) || strlen($patientUuidBytes) !== 16) {
-                $this->getSystemLogger()->error(
+                $this->getLogger()->error(
                     "FhirObservationAdvanceDirectiveService->searchForOpenEMRRecords() - Invalid UUID format",
                     [
                         'type' => gettype($patientUuidBytes),
@@ -297,7 +295,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
             $result = sqlQuery($sql, [$patientUuidBytes]);
 
             if (empty($result['pid'])) {
-                $this->getSystemLogger()->debug(
+                $this->getLogger()->debug(
                     "FhirObservationAdvanceDirectiveService->searchForOpenEMRRecords() - Patient not found for UUID",
                     ['uuid_hex' => bin2hex($patientUuidBytes)]
                 );
@@ -383,7 +381,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
         } catch (SearchFieldException $exception) {
             $processingResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
         } catch (\Throwable $exception) {
-            $this->getSystemLogger()->error(
+            $this->getLogger()->error(
                 "FhirObservationAdvanceDirectiveService->searchForOpenEMRRecords() exception",
                 ['message' => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
             );
@@ -428,10 +426,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
      * Override setObservationCode to use pre-defined code_coding array for advance directives
      * This ensures we use the correct LOINC display text from COLUMN_MAPPINGS instead of
      * relying on code table lookups which may return incorrect or generic descriptions
-     *
-     * @param FHIRObservation $observation
-     * @param array $dataRecord
-     * @return void
      */
     protected function setObservationCode(FHIRObservation $observation, array $dataRecord): void
     {

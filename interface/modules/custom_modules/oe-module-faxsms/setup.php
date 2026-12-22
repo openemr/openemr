@@ -75,7 +75,7 @@ $mode = $_REQUEST['mode'] ?? null;
                                 if (!err) {
                                     setTimeout(function () {
                                         $('#setup-form').find('.messages').remove();
-                                        <?php if (!$mode == 'flat') { ?>
+                                        <?php if ($mode !== 'flat') { ?>
                                         dlgclose();
                                         <?php } else { ?>
                                         location.reload();

@@ -73,19 +73,19 @@ class FHIRCapabilityStatementImplementation extends FHIRBackboneElement implemen
      * Information about the specific installation that this capability statement relates to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * An absolute base URL for the implementation.  This forms the base for REST interfaces as well as the mailbox and document interfaces.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $url = null;
+    public $url;
 
     /**
      * The organization responsible for the management of the instance and oversight of the data on the server at the specified URL.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $custodian = null;
+    public $custodian;
 
     /**
      * @var string

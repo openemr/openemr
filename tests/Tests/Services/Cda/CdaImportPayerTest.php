@@ -20,6 +20,7 @@ namespace OpenEMR\Tests\Services\Cda;
 
 use Carecoordination\Model\CarecoordinationTable;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverage;
 use OpenEMR\Services\Cda\CdaTemplateImportDispose;
@@ -37,7 +38,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class CdaImportPayerTest extends TestCase
+final class CdaImportPayerTest extends TestCase
 {
     // A synthetic patient, and the Source of Payment Typology code 9999 (Unavailable / Unknown),
     // which no insurance company in a test database carries. Every row made here is removed.
@@ -511,7 +512,7 @@ class CdaImportPayerTest extends TestCase
         $this->assertIsArray($data);
         $resource = $data[0] ?? null;
         $this->assertInstanceOf(FHIRCoverage::class, $resource);
-        $coverage = json_decode((string) json_encode($resource), true, 512, JSON_THROW_ON_ERROR);
+        $coverage = Json::decode((string) json_encode($resource));
         $this->assertIsArray($coverage);
         return $coverage;
     }

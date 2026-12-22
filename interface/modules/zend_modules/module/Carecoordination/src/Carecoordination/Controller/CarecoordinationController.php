@@ -108,15 +108,14 @@ class CarecoordinationController extends AbstractActionController
         }
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
         $records = $this->getCarecoordinationTable()->document_fetch(['cat_title' => 'CCDA', 'type' => '12']);
-        $view = new ViewModel([
+
+        return new ViewModel([
             'records' => $records,
             'category_id' => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
             'patient_id' => '00',
             'listenerObject' => $this->listenerObject
         ]);
-
-        return $view;
     }
 
     /*
@@ -498,8 +497,7 @@ class CarecoordinationController extends AbstractActionController
         $demographics_old[0]['race'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['race'], 'race', '');
         $demographics_old[0]['ethnicity'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['ethnicity'], 'ethnicity', '');
         $demographics_old[0]['state'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['state'], 'state', '');
-
-        $view = new ViewModel([
+        return new ViewModel([
             'carecoordinationTable' => $this->getCarecoordinationTable(),
             'commonplugin' => $this->CommonPlugin(), // this comes from the Application Module
             'demographics' => $demographics,
@@ -545,7 +543,6 @@ class CarecoordinationController extends AbstractActionController
             'listenerObject' => $this->listenerObject,
             'documentationOf' => $documentationOf,
         ]);
-        return $view;
     }
 
     public function getCCDAComponentsAction()
@@ -594,8 +591,14 @@ class CarecoordinationController extends AbstractActionController
 
         switch ($component) {
             case 'schematron':
+                // Reject a missing or malformed audit id instead of reporting it as error-free
+                if (!is_string($amid) || !ctype_digit($amid)) {
+                    http_response_code(400);
+                    echo xlt('Missing or invalid validation report id.');
+                    exit;
+                }
                 $validate = new CdaValidateDocuments();
-                $temp .= $validate->createSchematronHtml($amid);
+                $temp .= $validate->createSchematronHtml(intval($amid));
                 break;
             case 'allergies':
                 $allergies_audit = $this->getCarecoordinationTable()->createAuditArray($amid, 'lists2');
@@ -1013,11 +1016,9 @@ class CarecoordinationController extends AbstractActionController
      * PHP 7 requires foreach iterables to not be null / undefined.  There's a ton of code in the revandapprove.phtml file that assumes
      * the arrays are not empty... so to skip over the foreach's we are giving them empty values.
      *
-     * @param $audit_master_id
-     * @param $table_name
      * @return array
      */
-    private function getRevAndApproveAuditArray($audit_master_id, $table_name)
+    private function getRevAndApproveAuditArray($audit_master_id, string $table_name)
     {
         $audit = $this->getCarecoordinationTable()->createAuditArray($audit_master_id, $table_name);
         if (empty($audit[$table_name])) {
@@ -1026,7 +1027,7 @@ class CarecoordinationController extends AbstractActionController
         return $audit;
     }
 
-    private function sanitizeZip($zipLocation)
+    private function sanitizeZip($zipLocation): void
     {
         // TODO: @adunsulag NOTE that zip files can be in any order... so we can't assume that this is alphabetical
         // to fix this may involve extracting the zip and re-ordering all of the entries...
@@ -1105,7 +1106,7 @@ class CarecoordinationController extends AbstractActionController
         $z->close();
     }
 
-    private function printZipContents($zipLocation)
+    private function printZipContents($zipLocation): void
     {
         $z = new \ZipArchive();
         $z->open($zipLocation);
@@ -1116,7 +1117,7 @@ class CarecoordinationController extends AbstractActionController
         $z->close();
     }
 
-    private function importZipUpload($request)
+    private function importZipUpload($request): void
     {
         // our file structure is
         // import_name / patient_name / ccda.xml

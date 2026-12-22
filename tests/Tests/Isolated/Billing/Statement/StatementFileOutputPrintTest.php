@@ -18,7 +18,7 @@ use OpenEMR\Billing\Statement\StatementFileOutput;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
-class StatementFileOutputPrintTest extends TestCase
+final class StatementFileOutputPrintTest extends TestCase
 {
     private string $dir;
     private PrintTestLogger $logger;

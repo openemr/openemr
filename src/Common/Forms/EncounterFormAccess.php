@@ -22,6 +22,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -32,6 +34,7 @@ namespace OpenEMR\Common\Forms;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\PatientSessionUtil;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 
 final class EncounterFormAccess
@@ -108,6 +111,40 @@ final class EncounterFormAccess
     }
 
     /**
+     * Parse a request id the way a guard must read it. Returns 0 when absent or empty, the id
+     * when it is a canonical decimal, and null for anything else (`00042`, `42abc`, an array)
+     * that a later `(int)` cast or SQL comparison would read as a different row than the guard
+     * checked.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requestId(InputBag $query, string $key): ?int
+    {
+        // Read the raw value: getInt() reads `42abc` as 0 and getString() throws on an array.
+        $raw = $query->all()[$key] ?? null;
+        if ($raw === null || $raw === '') {
+            return 0;
+        }
+        return self::canonicalId($raw);
+    }
+
+    /**
+     * The id a non-negative int or canonical decimal string (`42`, not `042`, `4.2` or `1e3`)
+     * stands for, or null for anything else. Reads database ids as well as request ones.
+     */
+    public static function canonicalId(mixed $raw): ?int
+    {
+        if (is_int($raw)) {
+            return $raw >= 0 ? $raw : null;
+        }
+        if (!is_string($raw) || !ctype_digit($raw)) {
+            return null;
+        }
+        $id = (int) $raw;
+        return (string) $id === $raw ? $id : null;
+    }
+
+    /**
      * Pure predicate: is the given value a positive integer form id?
      *
      * @phpstan-assert-if-true int $formId
@@ -159,6 +196,28 @@ final class EncounterFormAccess
         if (is_object($form) && method_exists($form, 'set_pid')) {
             $form->set_pid($sessionPid);
         }
+    }
+
+    /**
+     * The patient and encounter a Billing Manager link names, or null when
+     * the request is not one.
+     *
+     * The Billing Manager opens Misc Billing Options for any claim, so the
+     * form's patient is often not the open chart; the form switches to the
+     * link's patient and encounter when it loads. Only that form honors
+     * `isBilling`. For every other form the session patient stays the one
+     * the form must belong to.
+     *
+     * @param InputBag<string> $query the page's query string
+     *
+     * @return array{pid: int, encounter: int}|null
+     */
+    public static function billingLinkTarget(InputBag $query, string $formDir): ?array
+    {
+        if ($formDir !== 'misc_billing_options' || !$query->has('isBilling')) {
+            return null;
+        }
+        return ['pid' => $query->getInt('pid'), 'encounter' => $query->getInt('enc')];
     }
 
     /**

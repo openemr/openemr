@@ -19,7 +19,7 @@ use OpenEMR\Billing\Statement\PatientNetDue;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class PatientNetDueTest extends TestCase
+final class PatientNetDueTest extends TestCase
 {
     /** Owes 30.07 on two visits and is owed 42.59 on a third: nets to -12.52. */
     private const NET_CREDIT_PID = 999911;

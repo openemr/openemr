@@ -73,7 +73,7 @@ class FHIRMedicationKnowledgeDosage extends FHIRBackboneElement implements \Json
      * The type of dosage (for example, prophylaxis, maintenance, therapeutic, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Dosage for the medication for the specific guidelines.
@@ -196,10 +196,8 @@ class FHIRMedicationKnowledgeDosage extends FHIRBackboneElement implements \Json
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->dosage)) {
-            foreach ($this->dosage as $dosage) {
-                $dosage->xmlSerialize(true, $sxe->addChild('dosage'));
-            }
+        foreach ($this->dosage as $dosage) {
+            $dosage->xmlSerialize(true, $sxe->addChild('dosage'));
         }
         if ($returnSXE) {
             return $sxe;
