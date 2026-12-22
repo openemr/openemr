@@ -1154,6 +1154,46 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertSame(3, StatementEnvelope::textRows($line, 55));
     }
 
+    public function testHtmlKeepsAShortAddressTheTextRowsReject(): void
+    {
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
+            'envelope_height' => '3-7/8',
+            'return_height' => '1-3/16',
+            'return_width' => '3-1/2',
+            'return_left' => '3/8',
+            'return_bottom' => '2',
+            'to_height' => '0.55',
+            'to_width' => '4',
+            'to_left' => '3/8',
+            'to_bottom' => '1/2',
+        ]);
+        $lines = ['Pat Example', '1 Main Street', 'Town ND 00000'];
+        $this->assertNotNull($env->geometry());
+        $this->assertFalse($env->recipientFits($lines));
+        $this->assertTrue($env->htmlRecipientFits($lines));
+        $this->assertTrue($env->htmlRemitFits('Clinic', '1 Main', 'Town ND 00000'));
+    }
+
+    public function testHtmlRejectsAnAddressThatWouldBeClipped(): void
+    {
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
+            'envelope_height' => '3-7/8',
+            'return_height' => '1-3/16',
+            'return_width' => '3-1/2',
+            'return_left' => '3/8',
+            'return_bottom' => '2',
+            'to_height' => '0.55',
+            'to_width' => '4',
+            'to_left' => '3/8',
+            'to_bottom' => '1/2',
+        ]);
+        $lines = [];
+        for ($i = 0; $i < 12; $i++) {
+            $lines[] = 'Address line ' . $i;
+        }
+        $this->assertFalse($env->htmlRecipientFits($lines));
+    }
+
     /**
      * Put pdf_size back, including the global array when the key was absent.
      */

@@ -315,12 +315,6 @@ final readonly class StatementEnvelope
     }
 
     /**
-     * The recipient window can hold a name, a street, and a city line,
-     * and the return window can hold one line.
-     * Each baseline clears the glass by a Courier descender.
-     * HTML still uses the shared 8-point check.
-     */
-    /**
      * True when every remit line fits in the return window.
      * A partial return address is not delivered as a windowed text statement.
      */
@@ -379,6 +373,93 @@ final readonly class StatementEnvelope
         $rows = self::textRowsInWindow($geometry['to']['top'], $geometry['to']['h']);
 
         return $wrapped !== [] && count($wrapped) <= $rows;
+    }
+
+    /**
+     * True when the HTML recipient window can show every line.
+     *
+     * Type may shrink to 8 pt. A line that would be dropped does not fit.
+     * This is not the Courier row count used for the plain-text statement.
+     *
+     * @param list<string> $toLines
+     */
+    public function htmlRecipientFits(array $toLines): bool
+    {
+        $geometry = $this->geometry();
+        if ($geometry === null) {
+            return false;
+        }
+
+        return $this->htmlLinesFit($toLines, $geometry['to'], 16.0);
+    }
+
+    /**
+     * True when the HTML return window can show the remit address.
+     */
+    public function htmlRemitFits(string $name, string $street, string $csz): bool
+    {
+        $geometry = $this->geometry();
+        if ($geometry === null) {
+            return false;
+        }
+        $lines = [];
+        $name = trim($name);
+        if ($name !== '') {
+            $lines[] = $name;
+        }
+        foreach (Preg::split("/\n/", $street) ?: [] as $line) {
+            $line = trim($line);
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+        $csz = trim($csz);
+        if ($csz !== '') {
+            $lines[] = $csz;
+        }
+
+        return $this->htmlLinesFit($lines, $geometry['return'], 11.0);
+    }
+
+    /**
+     * True when proportional type at or above 8 pt places every line.
+     *
+     * @param list<string> $lines
+     * @param array{top: float, h: float, w: float, left: float} $box
+     */
+    private function htmlLinesFit(array $lines, array $box, float $maxPt): bool
+    {
+        $inset = self::WINDOW_INSET_IN;
+        $maxW = $box['w'] - (2.0 * $inset);
+        $maxH = $box['h'] - (2.0 * $inset);
+        if ($maxW <= 0.0 || $maxH <= 0.0) {
+            return false;
+        }
+        $cleaned = [];
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line !== '') {
+                $cleaned[] = $line;
+            }
+        }
+        if ($cleaned === []) {
+            return false;
+        }
+        [$pt, $fitted] = self::fitLines($cleaned, $maxW, $maxH, $maxPt);
+        $wrapped = self::wrapLines($cleaned, $maxW, $pt);
+        if ($wrapped === [] || count($fitted) !== count($wrapped)) {
+            return false;
+        }
+        if ((count($fitted) * ($pt / 72.0)) > ($maxH + 1e-6)) {
+            return false;
+        }
+        foreach ($fitted as $line) {
+            if (self::textWidthIn($line, $pt) > ($maxW + 1e-6)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
