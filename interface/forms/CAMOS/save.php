@@ -33,8 +33,9 @@ if (InputString::of(CurrentRequest::get()->query, 'mode') === "delete") {
     // escape_table_name() on a literal handles case-insensitive matching
     // on MySQL installs where the actual table case differs from the code.
     $tbl_camos = escape_table_name("form_CAMOS");
-    $isDelete = InputString::of(CurrentRequest::get()->request, 'delete') !== null;
-    $isUpdate = InputString::of(CurrentRequest::get()->request, 'update') !== null;
+    // Keep the old truthiness check: an absent, empty or "0" button value is not a press.
+    $isDelete = !in_array(InputString::of(CurrentRequest::get()->request, 'delete'), [null, '', '0'], true);
+    $isUpdate = !in_array(InputString::of(CurrentRequest::get()->request, 'update'), [null, '', '0'], true);
     $pid = $session->get('pid');
     $postData = CurrentRequest::get()->request->all();
     foreach ($postData as $key => $val) {
