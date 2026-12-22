@@ -107,6 +107,7 @@ class AuditTableWriteGuardTest extends TestCase
             'an odbc join of another table is allowed' => ["UPDATE { OJ insurance_data LEFT OUTER JOIN patient_data ON insurance_data.pid = patient_data.pid } SET insurance_data.type = 'a'", false],
             'a dollar schema on the audit table is rejected' => ['DELETE FROM openemr$1.log WHERE id = 1', true],
             'a dollar schema on another table is allowed' => ['DELETE FROM openemr$1.patient_data WHERE pid = 1', false],
+            'a dollar in the definer account is not the keyword' => ["CREATE OR REPLACE DEFINER = trigger$1@localhost TRIGGER audit_log_block_update BEFORE UPDATE ON log FOR EACH ROW SET @a = 1", true],
             'delete using the audit table' => ['DELETE FROM l USING log AS l WHERE l.id = 1', true],
             'delete using a quoted audit table' => ['DELETE FROM l USING `log` AS l WHERE l.id = 1', true],
             'join using a column is not an audit table' => ['DELETE FROM patient_data JOIN lists USING (pid) WHERE patient_data.pid = 1', false],

@@ -275,8 +275,10 @@ final class AuditTableWriteGuard
                 strcasecmp($word, 'trigger') === 0
                 && !ctype_alnum($before)
                 && $before !== '_'
+                && $before !== '$'
                 && !ctype_alnum($after)
                 && $after !== '_'
+                && $after !== '$'
             ) {
                 return $i;
             }
