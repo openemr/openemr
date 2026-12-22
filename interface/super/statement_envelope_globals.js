@@ -49,14 +49,23 @@ document.addEventListener('DOMContentLoaded', function () {
     var unitsRow = unitsSel.closest('.row.form-group') || unitsSel.closest('.form-group');
     if (unitsRow) { hideRows.push(unitsRow); }
   }
+  function hasCentimeter(raw) {
+    return /centimet(?:er|re)s?|(?:^|[^a-z])cm(?:[^a-z]|$)/.test(String(raw).toLowerCase());
+  }
+  function hasInch(raw) {
+    return /inches|inch|"|(?:^|[^a-z])in(?:[^a-z]|$)/.test(String(raw).toLowerCase());
+  }
   function explicitUnit(raw) {
-    var s = String(raw).toLowerCase();
-    if (/centimet(?:er|re)s?|\d\s*cm\b|\bcm\b/.test(s)) { return 'cm'; }
-    if (/inches|inch|"|\d\s*in\b|\bin\b/.test(s)) { return 'in'; }
+    var cm = hasCentimeter(raw);
+    var inch = hasInch(raw);
+    if (cm && inch) { return null; }
+    if (cm) { return 'cm'; }
+    if (inch) { return 'in'; }
     return null;
   }
   function parseMeasure(s) {
     s = String(s).trim();
+    if (hasCentimeter(s) && hasInch(s)) { return null; }
     // A unit is only a suffix. "0inch2" is not a measurement.
     s = s.replace(/(?:centimeters|centimetres|centimeter|centimetre|inches|inch|")$/i, '');
     s = s.replace(/\s+(?:centimeters|centimetres|centimeter|centimetre|inches|inch|in|cm)\.?$/i, '');
