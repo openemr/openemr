@@ -66,7 +66,7 @@ final class AuditTableWriteGuard
         );
         foreach (self::TABLES as $table) {
             $pattern = '/(?:\b(?:from|update|into|table|straight_join|join|truncate|replace|using|oj)(?:\s+if\s+exists)?\s*|,\s*)'
-                . '(?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$]+)\s*\.\s*)?`?'
+                . '(?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$\x80-\xFF]+)\s*\.\s*)?`?'
                 . preg_quote($table, '/') . '`?(?![\w$])/i';
             if (Preg::match($pattern, $visible) === 1) {
                 return true;
@@ -82,7 +82,7 @@ final class AuditTableWriteGuard
      */
     private static function dropsAuditTrigger(string $statement): bool
     {
-        if (Preg::match('/^drop\s+trigger\s*(?:if\s+exists\s*)?(?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i', $statement, $match) !== 1) {
+        if (Preg::match('/^drop\s+trigger\s*(?:if\s+exists\s*)?(?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$\x80-\xFF]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i', $statement, $match) !== 1) {
             return false;
         }
         $name = strtolower((string) ($match[1] ?? ''));
@@ -137,7 +137,7 @@ final class AuditTableWriteGuard
         }
         if (Preg::match(
             '/^insert(?:\s+(?:low_priority|delayed|high_priority|ignore))*\s*(?:into\s*)?'
-            . '((?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$]+)\s*\.\s*)?`?[A-Za-z0-9_]+`?)/i',
+            . '((?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$\x80-\xFF]+)\s*\.\s*)?`?[A-Za-z0-9_]+`?)/i',
             $statement,
             $match,
         ) !== 1) {
@@ -226,7 +226,7 @@ final class AuditTableWriteGuard
     private static function replacesAuditTable(string $statement): bool
     {
         if (Preg::match(
-            '/^create\s+or\s+replace\s+table(?:\s+|(?=`))\s*(?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            '/^create\s+or\s+replace\s+table(?:\s+|(?=`))\s*(?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$\x80-\xFF]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
             $statement,
             $match,
         ) !== 1) {
@@ -306,7 +306,7 @@ final class AuditTableWriteGuard
         }
         $after = substr($statement, $at + strlen('trigger'));
         if (Preg::match(
-            '/^\s*(?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            '/^\s*(?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$\x80-\xFF]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
             $after,
             $match,
         ) !== 1) {
@@ -335,7 +335,7 @@ final class AuditTableWriteGuard
             return false;
         }
         if (Preg::match(
-            '/\binto\s+table(?:\s+|(?=`))\s*(?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            '/\binto\s+table(?:\s+|(?=`))\s*(?:(?:`(?:[^`]|``)+`|[A-Za-z0-9_$\x80-\xFF]+)\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
             $visible,
             $match,
         ) !== 1) {
