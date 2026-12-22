@@ -20,13 +20,20 @@ use OpenEMR\Events\ESign\ESignVerifyEvent;
 use OpenEMR\Events\PatientDocuments\DocumentIntegrityCheckEvent;
 use OpenEMR\Events\PatientDocuments\PatientDocumentBeforeEmailEvent;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEvent;
+use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
 use Symfony\Component\EventDispatcher\GenericEvent;
 
 /**
- * Named no-op handlers so Bootstrap can subscribe selectively per setting.
+ * Named handlers so Bootstrap can subscribe selectively per setting.
+ * Email blocking stays active even when no crypto backend is available.
  */
-final class FeatureListenerStub
+final readonly class FeatureListenerStub
 {
+    public function __construct(
+        private ?OpenPgpModuleSettings $settings = null,
+    ) {
+    }
+
     public function onDocumentCreated(PatientDocumentCreatedEvent $event): void
     {
     }
@@ -45,6 +52,23 @@ final class FeatureListenerStub
 
     public function onBeforeEmail(PatientDocumentBeforeEmailEvent $event): void
     {
+        if ($this->settings === null) {
+            return;
+        }
+        $encrypt = $this->settings->isEmailEncryptEnabled();
+        $block = $this->settings->isBlockPlainEmailEnabled();
+        if (!$encrypt && !$block) {
+            return;
+        }
+        if ($block) {
+            $event->cancel(
+                'Unencrypted document email is blocked: OpenPGP encryption is unavailable.'
+            );
+            return;
+        }
+        $event->addWarning(
+            'Document emailed without OpenPGP encryption: crypto backend is unavailable.'
+        );
     }
 
     public function onActionsRenderAnchor(GenericEvent $event): void

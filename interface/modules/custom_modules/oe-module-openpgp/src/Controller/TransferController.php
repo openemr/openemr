@@ -19,6 +19,7 @@ namespace OpenEMR\Modules\OpenPgp\Controller;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Modules\OpenPgp\Crypto\CryptoBackendDetector;
@@ -109,6 +110,12 @@ final readonly class TransferController
         if ($request->isMethod('POST')) {
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $session)) {
                 return new Response('CSRF failed', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST);
+            }
+            if (
+                $request->request->getString('action') === 'import_confirm'
+                && !AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])
+            ) {
+                return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN);
             }
             try {
                 $result = $this->handlePost($request);
@@ -290,12 +297,13 @@ final readonly class TransferController
         }
         $pass = PassphraseEncoding::nfc($request->request->getString('passphrase'));
         $preview = $pass !== ''
-            ? $this->importer->previewWithPassphrase($bytes, $pass, true)
+            ? $this->importer->previewWithPassphrase($bytes, $pass)
             : $this->previewWithSiteSecret($bytes);
         SessionUtil::setSession('openpgp_import_preview', [
             'sha' => $preview->packageSha3_512,
             'manifest' => $preview->manifest->toJson(),
             'files' => array_map(base64_encode(...), $preview->files),
+            'signer' => $preview->signerFingerprint,
         ]);
         return [
             'preview' => $preview,
@@ -312,6 +320,9 @@ final readonly class TransferController
         if ($pid <= 0) {
             throw new OpenPgpCryptoException('OpenPGP operation failed: patient must be selected manually');
         }
+        if (!$this->patientExists($pid)) {
+            throw new OpenPgpCryptoException('OpenPGP operation failed: patient not found');
+        }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $stored = $session->get('openpgp_import_preview');
         if (!is_array($stored)) {
@@ -319,6 +330,13 @@ final readonly class TransferController
         }
         $manifestJson = is_string($stored['manifest'] ?? null) ? (string) $stored['manifest'] : '';
         $sha = is_string($stored['sha'] ?? null) ? (string) $stored['sha'] : '';
+        $postedSha = $request->request->getString('preview_sha');
+        if ($sha === '' || $postedSha === '' || !hash_equals($sha, $postedSha)) {
+            throw new OpenPgpCryptoException('OpenPGP operation failed: preview does not match this package');
+        }
+        $signer = is_string($stored['signer'] ?? null) && $stored['signer'] !== ''
+            ? (string) $stored['signer']
+            : null;
         $filesRaw = is_array($stored['files'] ?? null) ? $stored['files'] : [];
         $files = [];
         foreach ($filesRaw as $path => $b64) {
@@ -333,10 +351,10 @@ final readonly class TransferController
             $files[$path] = $decoded;
         }
         $manifest = \OpenEMR\Modules\OpenPgp\Transfer\TransferManifest::fromJson($manifestJson);
-        $preview = TransferImportPreview::fromParsed($manifest, $files, $sha);
-        $this->importer->recordImportAudit($preview, $pid, $this->authUserId(), null);
-        // Store files through Document::createDocument when available — caller supplies pid by hand.
+        $preview = TransferImportPreview::fromParsed($manifest, $files, $sha, $signer);
+        // Store files through Document::createDocument — caller supplies pid by hand.
         $this->storeImportedFiles($preview, $pid);
+        $this->importer->recordImportAudit($preview, $pid, $this->authUserId(), $signer);
         SessionUtil::unsetSession('openpgp_import_preview');
         return ['flash' => 'Import recorded for patient ' . $pid . '. Review stored documents.'];
     }
@@ -347,7 +365,16 @@ final readonly class TransferController
         if ($site === null) {
             throw new OpenPgpCryptoException('OpenPGP operation failed: passphrase or site secret required');
         }
-        return $this->importer->previewWithSecret($bytes, $site, true);
+        return $this->importer->previewWithSecret($bytes, $site);
+    }
+
+    private function patientExists(int $pid): bool
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT `pid` FROM `patient_data` WHERE `pid` = ? LIMIT 1',
+            [$pid],
+        );
+        return is_array($row) && $row !== [];
     }
 
     /**
@@ -374,32 +401,30 @@ final readonly class TransferController
     private function storeImportedFiles(TransferImportPreview $preview, int $pid): void
     {
         if (!class_exists(\Document::class)) {
-            return;
+            throw new OpenPgpCryptoException('OpenPGP operation failed: document storage unavailable');
         }
         foreach ($preview->files as $path => $contents) {
             $base = basename($path);
             if ($base === '' || $base === 'manifest.json') {
                 continue;
             }
-            try {
-                $doc = new \Document();
-                $data = $contents;
-                $doc->createDocument(
-                    (string) $pid,
-                    0,
-                    $base,
-                    'application/octet-stream',
-                    $data,
-                );
-            } catch (\Throwable $e) {
-                if (!($e instanceof \ErrorException)) {
-                    ServiceContainer::getLogger()->error('OpenPGP import document store failed', [
-                        'path' => $path,
-                        'exception' => $e,
-                    ]);
-                    continue;
-                }
-                throw $e;
+            $doc = new \Document();
+            $data = $contents;
+            $result = $doc->createDocument(
+                (string) $pid,
+                0,
+                $base,
+                'application/octet-stream',
+                $data,
+            );
+            // Local store returns '' on success. A non-empty string is an error,
+            // including remote-storage messages that did not persist locally.
+            if ($result !== '') {
+                ServiceContainer::getLogger()->error('OpenPGP import document store failed', [
+                    'path' => $path,
+                    'pid' => $pid,
+                ]);
+                throw new OpenPgpCryptoException('OpenPGP operation failed: document store');
             }
         }
     }

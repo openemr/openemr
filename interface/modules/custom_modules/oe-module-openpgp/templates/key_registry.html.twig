@@ -38,7 +38,15 @@
         {% for key in keys %}
             <tr>
                 <td><code>{{ key.fingerprint|text }}</code></td>
-                <td>{{ key.user_id is null ? ("site"|xlt) : key.user_id }}</td>
+                <td>
+                    {% if key.user_id is not null %}
+                        {{ key.user_id }}
+                    {% elseif key.has_secret %}
+                        {{ "site"|xlt }}
+                    {% else %}
+                        {{ "unassigned"|xlt }}
+                    {% endif %}
+                </td>
                 <td>{{ key.has_secret ? ("yes"|xlt) : ("no"|xlt) }}</td>
                 <td>
                     {% if key.verified_at %}

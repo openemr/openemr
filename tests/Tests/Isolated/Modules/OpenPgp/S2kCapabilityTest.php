@@ -36,35 +36,32 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $this->assertNotContains('--force-aead', $args);
         }
 
-        public function testResolveIgnoresArgon2UnlessSettingOn(): void
+        public function testResolveIgnoresAeadUnlessSettingOn(): void
         {
             $gpg = TestKeyFactory::gpgOrSkip();
             $cap = new S2kCapability();
-            $method = $cap->resolve($gpg, preferArgon2ForModernGnuPgRecipients: false);
+            $method = $cap->resolve($gpg, preferAeadForModernGnuPgRecipients: false);
             $this->assertSame(S2kMethod::IteratedSaltedMax, $method);
-            fwrite(STDERR, "\nS2kCapability default resolve: " . $method->value . "\n");
         }
 
-        public function testResolveMaySelectArgon2WhenSettingOnAndSupported(): void
+        public function testResolveMaySelectAeadWhenSettingOnAndSupported(): void
         {
             $gpg = TestKeyFactory::gpgOrSkip();
             $cap = new S2kCapability();
-            $method = $cap->resolve($gpg, preferArgon2ForModernGnuPgRecipients: true);
-            fwrite(STDERR, "\nS2kCapability AEAD opt-in resolve: " . $method->value
-                . ' supportsArgon2=' . ($cap->supportsArgon2($gpg) ? 'yes' : 'no') . "\n");
-            if ($cap->supportsArgon2($gpg)) {
-                $this->assertSame(S2kMethod::Argon2, $method);
+            $method = $cap->resolve($gpg, preferAeadForModernGnuPgRecipients: true);
+            if ($cap->supportsAead($gpg)) {
+                $this->assertSame(S2kMethod::Aead, $method);
                 $this->assertContains('--force-aead', $cap->symmetricEncryptArgs($method));
             } else {
                 $this->assertSame(S2kMethod::IteratedSaltedMax, $method);
             }
         }
 
-        public function testArgon2AndDefaultArgsDiffer(): void
+        public function testAeadAndDefaultArgsDiffer(): void
         {
             $cap = new S2kCapability();
             $this->assertNotSame(
-                $cap->symmetricEncryptArgs(S2kMethod::Argon2),
+                $cap->symmetricEncryptArgs(S2kMethod::Aead),
                 $cap->symmetricEncryptArgs(S2kMethod::IteratedSaltedMax),
             );
         }

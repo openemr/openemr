@@ -47,6 +47,7 @@ final readonly class TransferImportService
             $parsed['manifest'],
             $parsed['files'],
             hash('sha3-512', $ciphertext),
+            $parsed['signerFingerprint'],
         );
     }
 
@@ -68,6 +69,7 @@ final readonly class TransferImportService
             $parsed['manifest'],
             $parsed['files'],
             hash('sha3-512', $ciphertext),
+            $parsed['signerFingerprint'],
         );
     }
 

@@ -12,6 +12,17 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\Modules\OpenPgp\Listener {
+    // Unqualified xl() in the listener resolves here during isolated tests,
+    // even if another test already loaded the DB-backed translation layer.
+    if (!function_exists('OpenEMR\Modules\OpenPgp\Listener\xl')) {
+        function xl(string $constant): string
+        {
+            return $constant;
+        }
+    }
+}
+
 namespace {
     require_once __DIR__ . '/OpenPgpTestAutoload.php';
 }

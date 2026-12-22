@@ -22,6 +22,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Modules\OpenPgp\Crypto\CryptoBackendDetector;
 use OpenEMR\Modules\OpenPgp\Crypto\GpgPackageCryptor;
 use OpenEMR\Modules\OpenPgp\Crypto\SignerFactory;
+use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Key\DbKeyRegistry;
 use OpenEMR\Modules\OpenPgp\Key\DbVerifiedRecipientResolver;
 use OpenEMR\Modules\OpenPgp\Listener\DocumentCreatedListener;
@@ -49,8 +50,8 @@ final readonly class ModuleServices
         public DocumentCreatedListener $documentCreated,
         public EsignSignedListener $esignSigned,
         public EsignFormCheckboxListener $esignFormCheckbox,
-        public DocumentIntegrityCheckListener $integrityCheck,
-        public EsignVerifyListener $esignVerify,
+        public ?DocumentIntegrityCheckListener $integrityCheck,
+        public ?EsignVerifyListener $esignVerify,
         public ?DocumentEmailEncryptListener $emailEncrypt = null,
     ) {
     }
@@ -65,8 +66,13 @@ final readonly class ModuleServices
         $signatures = new DbSignatureRepository();
         $factory = new SignerFactory($detector);
         $signer = $factory->createSigner();
-        $verifier = $factory->createVerifier();
-        $verifySvc = new SignatureVerifierService($signatures, $verifier, $keys, $settings);
+        $verifier = null;
+        try {
+            $verifier = $factory->createVerifier();
+        } catch (OpenPgpCryptoException) {
+            // PECL-only hosts can sign; verification and transfer still need gpg.
+            $verifier = null;
+        }
 
         $documentCreated = new DocumentCreatedListener(
             new DocumentSigner($signer, $keys, $signatures),
@@ -77,32 +83,37 @@ final readonly class ModuleServices
             CurrentRequest::get(),
         );
         $esignFormCheckbox = new EsignFormCheckboxListener($keys);
-        $integrityCheck = new DocumentIntegrityCheckListener(
-            $verifySvc,
-            static function (int $documentId): string {
-                $doc = new Document($documentId);
-                $data = $doc->get_data();
-                return is_string($data) ? $data : '';
-            },
-        );
-        $esignVerify = new EsignVerifyListener(
-            $verifySvc,
-            static function (int|string $tableId, string $tableName) use ($signatures): array {
-                $ids = $signatures->findEsignSignatureIdsForTable($tableId, $tableName);
-                $out = [];
-                foreach ($ids as $signatureId) {
-                    $rows = $signatures->findByTarget(SignatureTargetType::Esign, $signatureId);
-                    foreach ($rows as $row) {
-                        $payload = $row->payload;
-                        if ($payload === null || $payload === '') {
-                            continue;
+        $integrityCheck = null;
+        $esignVerify = null;
+        if ($verifier !== null) {
+            $verifySvc = new SignatureVerifierService($signatures, $verifier, $keys, $settings);
+            $integrityCheck = new DocumentIntegrityCheckListener(
+                $verifySvc,
+                static function (int $documentId): string {
+                    $doc = new Document($documentId);
+                    $data = $doc->get_data();
+                    return is_string($data) ? $data : '';
+                },
+            );
+            $esignVerify = new EsignVerifyListener(
+                $verifySvc,
+                static function (int|string $tableId, string $tableName) use ($signatures): array {
+                    $ids = $signatures->findEsignSignatureIdsForTable($tableId, $tableName);
+                    $out = [];
+                    foreach ($ids as $signatureId) {
+                        $rows = $signatures->findByTarget(SignatureTargetType::Esign, $signatureId);
+                        foreach ($rows as $row) {
+                            $payload = $row->payload;
+                            if ($payload === null || $payload === '') {
+                                continue;
+                            }
+                            $out[] = ['signatureId' => $signatureId, 'payload' => $payload];
                         }
-                        $out[] = ['signatureId' => $signatureId, 'payload' => $payload];
                     }
-                }
-                return $out;
-            },
-        );
+                    return $out;
+                },
+            );
+        }
 
         $emailEncrypt = null;
         $gpg = $detector->findGpgBinary();

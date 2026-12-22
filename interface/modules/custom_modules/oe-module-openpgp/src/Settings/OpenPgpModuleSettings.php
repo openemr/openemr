@@ -31,7 +31,7 @@ final readonly class OpenPgpModuleSettings
     public const PASSWORD_FALLBACK = 'openpgp_password_fallback';
     public const UNSIGNED_IS_FAILURE = 'openpgp_unsigned_is_failure';
     public const KEY_MODE = 'openpgp_key_mode';
-    /** Prefer Argon2/AEAD symmetric packages for GnuPG >= 2.4 recipients (off = interoperable default). */
+    /** Prefer AEAD symmetric packages for GnuPG >= 2.4 recipients (off = interoperable default). */
     public const SYMMETRIC_AEAD_GNUPG24 = 'openpgp_symmetric_aead_gnupg24';
     public const PASSPHRASE_LANGUAGE = 'openpgp_passphrase_language';
 
@@ -101,13 +101,13 @@ final readonly class OpenPgpModuleSettings
             ],
             self::KEY_MODE => [
                 'title' => 'OpenPGP key mode',
-                'description' => 'server | browser | hybrid. Only applies when a signing feature above is enabled. Default: server.',
+                'description' => 'server only. Browser and hybrid key modes are not implemented. Default: server.',
                 'type' => GlobalSetting::DATA_TYPE_TEXT,
                 'default' => 'server',
             ],
             self::SYMMETRIC_AEAD_GNUPG24 => [
-                'title' => 'Recipient uses GnuPG >= 2.4 (Argon2/AEAD packages)',
-                'description' => 'When off (default), password packages use AES-256 with max iterated-salted S2K for wide interoperability. When on, packages may use Argon2/AEAD (GnuPG 2.4+ recipients).',
+                'title' => 'Recipient uses GnuPG >= 2.4 (AEAD packages)',
+                'description' => 'When off (default), password packages use AES-256 with max iterated-salted S2K for wide interoperability. When on, packages may use AEAD (GnuPG 2.4+ recipients). The GnuPG CLI cannot request Argon2 S2K.',
                 'type' => GlobalSetting::DATA_TYPE_BOOL,
                 'default' => '',
             ],
@@ -214,16 +214,14 @@ final readonly class OpenPgpModuleSettings
 
     public function getKeyMode(): string
     {
-        $mode = $this->globals->getString(self::KEY_MODE);
-        return match ($mode) {
-            'browser', 'hybrid', 'server' => $mode,
-            default => 'server',
-        };
+        // Only server custody is implemented; ignore unimplemented stored values.
+        return 'server';
     }
 
     /**
-     * When true, symmetric packages may use Argon2/AEAD (for GnuPG >= 2.4
+     * When true, symmetric packages may use AEAD (for GnuPG >= 2.4
      * recipients). Default false = interoperable AES-256 iterated-salted S2K.
+     * The GnuPG CLI cannot emit Argon2 S2K; packets remain iterated-salted.
      */
     public function preferSymmetricAeadForGnuPg24Recipients(): bool
     {

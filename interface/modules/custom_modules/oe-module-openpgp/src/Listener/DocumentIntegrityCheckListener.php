@@ -42,11 +42,10 @@ final class DocumentIntegrityCheckListener
         $id = (int) $documentId;
         $plaintext = ($this->plaintextLoader)($id);
         $status = $this->verifier->statusForDocument($id, $plaintext);
-        // Literal English for now; UI Twig will wrap with xlt when rendered.
         $event->appendMessage(match ($status) {
-            VerificationStatus::Valid => 'OpenPGP signature: valid',
-            VerificationStatus::Failed => 'OpenPGP signature: failed',
-            VerificationStatus::NotSigned => 'OpenPGP signature: not signed',
+            VerificationStatus::Valid => xl('OpenPGP signature: valid'),
+            VerificationStatus::Failed => xl('OpenPGP signature: failed'),
+            VerificationStatus::NotSigned => xl('OpenPGP signature: not signed'),
         });
     }
 }

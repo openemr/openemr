@@ -4,8 +4,9 @@
  * Symmetric S2K / AEAD policy for OpenPGP packages.
  *
  * Default is maximally interoperable: AES-256 + iterated-salted S2K at max
- * count, no AEAD. Argon2/AEAD is only used when an admin setting opts in
- * (recipient uses a modern GnuPG that supports it).
+ * count, no AEAD. AEAD is only requested when an admin setting opts in
+ * (recipient uses GnuPG 2.4+). The GnuPG CLI cannot emit Argon2 S2K; even
+ * with --force-aead the packet remains iterated-salted (s2k 3).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -23,17 +24,17 @@ use Symfony\Component\Process\Process;
 
 enum S2kMethod: string
 {
-    case Argon2 = 'argon2';
+    case Aead = 'aead';
     case IteratedSaltedMax = 'iterated-salted-max';
 }
 
 final class S2kCapability
 {
-    /** Minimum GnuPG major.minor for Argon2/AEAD passphrase packages. */
-    public const ARGON2_MIN_GNUPG_VERSION = '2.4';
+    /** Minimum GnuPG major.minor for optional AEAD passphrase packages. */
+    public const AEAD_MIN_GNUPG_VERSION = '2.4';
 
     /**
-     * Default interoperable method — never assumes Argon2.
+     * Default interoperable method — never assumes AEAD.
      */
     public function defaultMethod(): S2kMethod
     {
@@ -42,12 +43,12 @@ final class S2kCapability
 
     /**
      * Resolve the method to use for encryption given the admin opt-in and
-     * whether this server's gpg can produce Argon2/AEAD packages.
+     * whether this server's gpg can produce AEAD packages.
      */
-    public function resolve(string $gpgBinary, bool $preferArgon2ForModernGnuPgRecipients): S2kMethod
+    public function resolve(string $gpgBinary, bool $preferAeadForModernGnuPgRecipients): S2kMethod
     {
-        if ($preferArgon2ForModernGnuPgRecipients && $this->supportsArgon2($gpgBinary)) {
-            return S2kMethod::Argon2;
+        if ($preferAeadForModernGnuPgRecipients && $this->supportsAead($gpgBinary)) {
+            return S2kMethod::Aead;
         }
         return S2kMethod::IteratedSaltedMax;
     }
@@ -58,7 +59,7 @@ final class S2kCapability
     public function symmetricEncryptArgs(S2kMethod $method): array
     {
         return match ($method) {
-            S2kMethod::Argon2 => [
+            S2kMethod::Aead => [
                 '--force-aead',
                 '--aead-algo', 'OCB',
                 '--cipher-algo', 'AES256',
@@ -73,10 +74,14 @@ final class S2kCapability
         };
     }
 
-    public function supportsArgon2(string $gpgBinary): bool
+    public function supportsAead(string $gpgBinary): bool
     {
-        $version = new Process([$gpgBinary, '--version']);
-        $version->run();
+        try {
+            $version = new Process([$gpgBinary, '--version']);
+            $version->run();
+        } catch (\RuntimeException | \LogicException) {
+            return false;
+        }
         if (!$version->isSuccessful()) {
             return false;
         }
@@ -95,9 +100,13 @@ final class S2kCapability
             return false;
         }
 
-        $dump = new Process([$gpgBinary, '--dump-options']);
-        $dump->run();
+        try {
+            $dump = new Process([$gpgBinary, '--dump-options']);
+            $dump->run();
+        } catch (\RuntimeException | \LogicException) {
+            return false;
+        }
         $opts = strtolower($dump->getOutput() . "\n" . $dump->getErrorOutput());
-        return str_contains($opts, 'argon') || str_contains($opts, 'aead');
+        return str_contains($opts, 'aead');
     }
 }

@@ -25,6 +25,35 @@ Settings offer a language only when:
 1. `<lang>.status` contains `status: reviewed`
 2. The word list file exists and has >= 5793 words (four-word entropy)
 
+## Stage corpora
+
+`build.py` reads local files listed in `pipeline/languages/<lang>.json`. On a
+fresh checkout those paths do not exist yet. Create `/tmp/openpgp-wordlists`
+and place the inputs there before running the build commands.
+
+English (`en-US`):
+
+1. Download Princeton WordNet 3.1 and extract it so both
+   `/tmp/openpgp-wordlists/dict` and `/tmp/openpgp-wordlists/dict/data.noun`
+   exist.
+2. Download FrequencyWords English `en_full.txt` from
+   https://github.com/hermitdave/FrequencyWords and save it as
+   `/tmp/openpgp-wordlists/en_full.txt`.
+
+Russian (`ru`):
+
+1. Download the Zalilex release from https://doi.org/10.5281/zenodo.15235590
+   and extract it so these files exist:
+   `/tmp/openpgp-wordlists/zalilex-v1.0.0/zal_forms.csv`
+   `/tmp/openpgp-wordlists/zalilex-v1.0.0/zal_lexemes.csv`
+2. Download FrequencyWords Russian `ru_full.txt` and save it as
+   `/tmp/openpgp-wordlists/ru_full.txt`.
+
+Norwegian (`nb`) uses `/tmp/openpgp-wordlists/lemma.txt`,
+`fullformsliste.txt`, `no_full.txt`, and `no_50k.txt` as listed in
+`pipeline/languages/nb.json`. A missing frequency file makes the builder exit
+with `frequency file missing`.
+
 ## Build one language
 
 ```bash
@@ -33,8 +62,9 @@ python3 wordlists/pipeline/build.py --lang nb
 python3 wordlists/pipeline/build.py --lang ru
 ```
 
-Outputs go to `wordlists/` as `<lang>.candidate.txt` (never overwrites a
-`reviewed` `.txt` without `--force-ship`). Every word is Unicode NFC.
+`build.py` accepts `--lang`, `--report`, and `--samples`. Outputs go to
+`wordlists/` as `<lang>.candidate.txt` only. The writer does not overwrite a
+reviewed `.txt`. Every word is Unicode NFC.
 
 ## Entropy
 

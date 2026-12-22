@@ -291,6 +291,19 @@ final readonly class GpgPackageCryptor
 
     private function parseValidSignerFingerprint(string $status): ?string
     {
+        // VALIDSIG: signing-key fpr, then later the primary-key fpr when present.
+        if (
+            Preg::match(
+                '/^\[GNUPG:\] VALIDSIG ([A-F0-9]{40,})(?: \S+){8} ([A-F0-9]{40,})/mi',
+                $status,
+                $m,
+            ) === 1
+        ) {
+            $primary = $m[2] ?? null;
+            if (is_string($primary)) {
+                return strtoupper($primary);
+            }
+        }
         if (Preg::match('/^\[GNUPG:\] VALIDSIG ([A-F0-9]{40,})/mi', $status, $m) === 1) {
             $fingerprint = $m[1] ?? null;
             return is_string($fingerprint) ? strtoupper($fingerprint) : null;

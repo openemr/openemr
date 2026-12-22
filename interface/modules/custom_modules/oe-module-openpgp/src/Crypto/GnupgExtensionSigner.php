@@ -56,6 +56,8 @@ final class GnupgExtensionSigner implements SignerInterface
         }
 
         $home = GpgHome::createTemporary();
+        $previousHome = getenv('GNUPGHOME');
+        $hadPreviousHome = $previousHome !== false;
         try {
             // Import via gpg binary into temp home, then point PECL at it when possible.
             // PECL putenv GNUPGHOME is the portable approach.
@@ -79,7 +81,11 @@ final class GnupgExtensionSigner implements SignerInterface
             }
             return $signature;
         } finally {
-            putenv('GNUPGHOME');
+            if ($hadPreviousHome) {
+                putenv('GNUPGHOME=' . $previousHome);
+            } else {
+                putenv('GNUPGHOME');
+            }
             $home->destroy();
         }
     }

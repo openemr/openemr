@@ -35,7 +35,7 @@ that setting is on).
 | `openpgp_password_fallback` | off | Allow password-protected transfer packages using a fixed **four-word** passphrase (never five words) | `openpgp_transfer_enabled`; a **reviewed** passphrase language |
 | `openpgp_unsigned_is_failure` | off | Treat unsigned documents as verification failure | verification UI |
 | `openpgp_key_mode` | `server` | Key custody mode (`server` only for now; `browser` / `hybrid` deferred) | — |
-| `openpgp_symmetric_aead_gnupg24` | off | Prefer Argon2/AEAD for password packages when GnuPG >= 2.4 | password fallback |
+| `openpgp_symmetric_aead_gnupg24` | off | Prefer AEAD for password packages when GnuPG >= 2.4 | password fallback |
 | `openpgp_passphrase_language` | `en-US` | Diceware language for the four-word password fallback | only **reviewed** lists with >= 5793 words |
 
 ### Password fallback (four-word passphrases)
@@ -55,8 +55,8 @@ packages so key IDs are not leaked).
 **Recipient public-key package (Thunderbird / plain gpg):**
 
 ```bash
-gpg --decrypt oe-transfer-….pgp > package.tar
-tar -tf package.tar
+gpg --decrypt oe-transfer-….pgp > package.zip
+unzip -l package.zip
 ```
 
 In Thunderbird, open the `.pgp` attachment with OpenPGP; decrypt with your secret
@@ -66,14 +66,17 @@ email subjects and bodies never include patient name, DOB or ID.
 **Password package** (four-word password fallback):
 
 ```bash
-gpg --decrypt oe-transfer-….pgp > package.tar
+gpg --decrypt oe-transfer-….pgp > package.signed.gpg
+gpg --decrypt package.signed.gpg > package.zip
+unzip -l package.zip
 ```
 
-Type the **four-word** passphrase **exactly**, in Unicode NFC (words separated
-as shown when the package was created). This module NFC-normalizes typed
-passphrases before calling gpg; plain `gpg` does not. If your keyboard or IME
-emits NFD combining characters, compose to NFC or paste an NFC passphrase, or
-decryption will fail.
+The first decrypt unwraps the symmetric layer. The second decrypt unwraps the
+inner signature and writes the ZIP archive. Type the **four-word** passphrase
+**exactly**, in Unicode NFC (words separated as shown when the package was
+created). This module NFC-normalizes typed passphrases before calling gpg; plain
+`gpg` does not. If your keyboard or IME emits NFD combining characters, compose
+to NFC or paste an NFC passphrase, or decryption will fail.
 
 ## Word lists
 

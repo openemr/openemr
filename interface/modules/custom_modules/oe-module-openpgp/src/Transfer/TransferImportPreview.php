@@ -25,6 +25,7 @@ final readonly class TransferImportPreview
         public array $files,
         public array $listing,
         public string $packageSha3_512,
+        public ?string $signerFingerprint = null,
     ) {
     }
 
@@ -35,6 +36,7 @@ final readonly class TransferImportPreview
         TransferManifest $manifest,
         array $files,
         string $packageSha3_512,
+        ?string $signerFingerprint = null,
     ): self {
         $listing = [];
         foreach ($manifest->files as $entry) {
@@ -46,6 +48,6 @@ final readonly class TransferImportPreview
                 'size' => strlen($contents),
             ];
         }
-        return new self($manifest, $files, $listing, $packageSha3_512);
+        return new self($manifest, $files, $listing, $packageSha3_512, $signerFingerprint);
     }
 }
