@@ -149,7 +149,8 @@ function justify_start(evt) {
         const message = response.querySelector('input[name="form_alertmsg"]');
         if (!message || message.value) {
             $("#wait").remove();
-            window.alert(message ? message.value : feeSheetResponseUnavailable);
+            const fallback = 'Unable to confirm the save. Reload the fee sheet before continuing.';
+            window.alert(message ? message.value : (typeof window.top.xl === 'function' ? window.top.xl(fallback) : fallback));
             return;
         }
         // now init justify

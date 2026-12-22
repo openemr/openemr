@@ -958,8 +958,6 @@ function warehouse_changed(sel) {
 }
 
 // Invoked when a line item price level is changed.
-const feeSheetResponseUnavailable = <?php echo xlj('Unable to confirm the save. Reload the fee sheet before continuing.'); ?>;
-
 function pricelevel_changed(sel) {
  var f = document.forms[0];
  var prname = sel.name.replace('pricelevel', 'price');
