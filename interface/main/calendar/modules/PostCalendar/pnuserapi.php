@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\Month;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -22,10 +23,11 @@ use OpenEMR\Events\Core\ScriptFilterEvent;
 use OpenEMR\Events\Core\StyleFilterEvent;
 use OpenEMR\PostCalendar\CalendarRenderer;
 use OpenEMR\PostCalendar\LegacyInputNarrowing;
+use OpenEMR\PostCalendar\ViewModel\CalendarHoverDetails;
 use OpenEMR\PostCalendar\ViewModel\CalendarRenderDataBuilder;
 use OpenEMR\PostCalendar\ViewModel\CalendarViewModel;
 use OpenEMR\PostCalendar\ViewModel\ViewType;
-use OpenEMR\PostCalendar\ViewModel\VisitListDayLoader;
+use OpenEMR\PostCalendar\ViewModel\VisitListLoader;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
 
@@ -56,7 +58,6 @@ if (!defined('__POSTCALENDAR__')) {
  *
  *  To read the license please read the docs/license.txt or visit
  *  http://www.gnu.org/copyleft/gpl.html
- *
  */
 
 //=========================================================================
@@ -71,8 +72,6 @@ require_once("modules/$pcDir/common.api.php");
 unset($pcModInfo, $pcDir);
 
 /**
- *  postcalendar_userapi_buildView
- *
  *  Builds the calendar display
  *  @param string $Date mm/dd/yyyy format (we should use timestamps)
  *  @return string generated html output
@@ -107,16 +106,16 @@ function postcalendar_userapi_buildView($args): string
         for ($minutes = OEGlobalsBag::getInstance()->get('calendar_interval'); $minutes <= 60; $minutes += OEGlobalsBag::getInstance()->get('calendar_interval')) {
             if ($minutes <= '9') {
                 $under_ten = "0" . $minutes;
-                array_push($minute, "$under_ten");
+                $minute[] = "$under_ten";
             } elseif ($minutes >= '60') {
                 break;
             } else {
-                array_push($minute, "$minutes");
+                $minute[] = "$minutes";
             }
         }
 
         foreach ($minute as $m) {
-            array_push($times, ["hour" => $blocknum, "minute" => $m, "mer" => $mer]);
+            $times[] = ["hour" => $blocknum, "minute" => $m, "mer" => $mer];
         }
     }
 
@@ -302,7 +301,7 @@ function postcalendar_userapi_buildView($args): string
         //=================================================================
 
                 //==================================
-                //FACILITY FILTERING (CHEMED)
+                // FACILITY FILTERING (CHEMED)
         $userService = new UserService();
         $pc_facility = $session->get('pc_facility');
         if ($pc_facility) {
@@ -314,7 +313,7 @@ function postcalendar_userapi_buildView($args): string
             $provinfo = $userService->getUsersForCalendar();
         }
 
-                //EOS FACILITY FILTERING (CHEMED)
+                // EOS FACILITY FILTERING (CHEMED)
                 //==================================
 
         $single = [];
@@ -327,14 +326,14 @@ function postcalendar_userapi_buildView($args): string
             if (is_array($pc_username)) {
                 foreach ($pc_username as $uname) {
                     if (!empty($pc_username) && $provider['username'] == $uname) {
-                        array_push($single, $provider);
-                        array_push($provIDs, $provider['id']);
+                        $single[] = $provider;
+                        $provIDs[] = $provider['id'];
                     }
                 }
             } else {
                 if (!empty($pc_username) && $provider['username'] == $pc_username) {
-                    array_push($single, $provider);
-                    array_push($provIDs, $provider['id']);
+                    $single[] = $provider;
+                    $provIDs[] = $provider['id'];
                 }
             }
         }
@@ -363,7 +362,7 @@ function postcalendar_userapi_buildView($args): string
                 $pc_array_pos = 0;
             }
 
-            array_push($daynames, $pc_long_day_names[$pc_array_pos]);
+            $daynames[] = $pc_long_day_names[$pc_array_pos];
             $pc_array_pos++;
         }
 
@@ -375,7 +374,7 @@ function postcalendar_userapi_buildView($args): string
                 $pc_array_pos = 0;
             }
 
-            array_push($sdaynames, $pc_short_day_names[$pc_array_pos]);
+            $sdaynames[] = $pc_short_day_names[$pc_array_pos];
             $pc_array_pos++;
         }
 
@@ -505,7 +504,7 @@ function postcalendar_userapi_buildView($args): string
         }
 
 
-        //$provinfo[count($provinfo) +1] = array("id" => "","lname" => "Other");
+        // $provinfo[count($provinfo) +1] = array("id" => "","lname" => "Other");
 
         if (pnVarCleanFromInput("show_days") != 1) {
         }
@@ -553,9 +552,13 @@ function postcalendar_userapi_buildView($args): string
         // PHPStan level. Narrow each into the typed shape the builder
         // methods expect via LegacyInputNarrowing.
         $aEvents = LegacyInputNarrowing::dateEvents($eventsByDate ?? null);
+        $aEvents = (new CalendarHoverDetails(withPatientDetails: AclMain::aclCheckCore('patients', 'demo')))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
         $dateStr = LegacyInputNarrowing::stringValue($Date);
+        $isTwelveHourFormat = OEGlobalsBag::getInstance()->getInt('time_display_format') === 1;
+        $visitListLoader = new VisitListLoader();
+        $visitLists = $visitListLoader->schedule(array_keys($aEvents), $providersList);
         // TPL_IMAGE_PATH is what pcSmarty's constructor builds at
         // pcSmarty.class.php:120. Re-build it here from the same inputs
         // so the new path doesn't depend on the legacy class.
@@ -571,14 +574,15 @@ function postcalendar_userapi_buildView($args): string
                 $dateStr,
                 $shortDayNames,
                 $apptStyle,
-                $tplImagePath
+                $tplImagePath,
+                $visitLists,
+                $isTwelveHourFormat
             );
         } elseif ($vmType === ViewType::DayPrint) {
             $intervalInt = LegacyInputNarrowing::intValue(
                 OEGlobalsBag::getInstance()->get('calendar_interval'),
                 30
             );
-            $isTwelveHourFormat = OEGlobalsBag::getInstance()->getInt('time_display_format') === 1;
             $renderData = $builder->buildDayPrintRenderData(
                 $aEvents,
                 $providersList,
@@ -588,7 +592,8 @@ function postcalendar_userapi_buildView($args): string
                 $shortDayNames,
                 $apptStyle,
                 $tplImagePath,
-                $isTwelveHourFormat
+                $isTwelveHourFormat,
+                $visitLists
             );
         } elseif ($vmType === ViewType::Month) {
             // Screen view — needs the picker + nav scaffolding.
@@ -638,7 +643,10 @@ function postcalendar_userapi_buildView($args): string
                 $chevRight,
                 LegacyInputNarrowing::stringValue($monthSelectorHtml),
                 !OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility'),
-                $currentMonthLabel
+                $currentMonthLabel,
+                $visitLists,
+                $visitListLoader->statuses(),
+                $isTwelveHourFormat
             );
         } elseif ($vmType === ViewType::Day) {
             // Day-screen: same scaffolding as month-screen plus timed-view
@@ -671,8 +679,6 @@ function postcalendar_userapi_buildView($args): string
                 OEGlobalsBag::getInstance()->get('calendar_interval'),
                 30
             );
-            $isTwelveHourFormat = OEGlobalsBag::getInstance()->getInt('time_display_format') === 1;
-            $visitListDay = new VisitListDayLoader();
 
             $renderData = $builder->buildDayScreenRenderData(
                 $aEvents,
@@ -695,8 +701,8 @@ function postcalendar_userapi_buildView($args): string
                 !OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility'),
                 $dayHeaderLabel,
                 $isTwelveHourFormat,
-                $visitListDay->schedule($dateStr, $providersList),
-                $visitListDay->statuses()
+                $visitLists,
+                $visitListLoader->statuses()
             );
         } elseif ($vmType === ViewType::Week) {
             // Week-screen: like day-screen but 7 day-columns per provider.
@@ -736,7 +742,6 @@ function postcalendar_userapi_buildView($args): string
                 OEGlobalsBag::getInstance()->get('calendar_interval'),
                 30
             );
-            $isTwelveHourFormat = OEGlobalsBag::getInstance()->getInt('time_display_format') === 1;
 
             $renderData = $builder->buildWeekScreenRenderData(
                 $aEvents,
@@ -758,7 +763,9 @@ function postcalendar_userapi_buildView($args): string
                 LegacyInputNarrowing::stringValue($monthSelectorHtml),
                 !OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility'),
                 $weekHeaderLabel,
-                $isTwelveHourFormat
+                $isTwelveHourFormat,
+                visitLists: $visitLists,
+                appointmentStatuses: $visitListLoader->statuses()
             );
         } else {
             $renderData = $builder->buildMonthPrintRenderData(
@@ -766,11 +773,17 @@ function postcalendar_userapi_buildView($args): string
                 $providersList,
                 $dateStr,
                 $shortDayNames,
-                $apptStyle
+                $apptStyle,
+                $visitLists,
+                $isTwelveHourFormat
             );
         }
         $renderData['PRINT_VIEW'] = $print ? 1 : 0;
         $renderData['viewtype'] = $viewtype;
+        // Whether a drag asks before it saves, and whether its times are 9:15am or 09:15
+        // (library/js/calendarDragDrop.js).
+        $renderData['dragConfirm'] = OEGlobalsBag::getInstance()->getString('calendar_drag_confirm', 'date_or_provider');
+        $renderData['twelveHourTimes'] = $isTwelveHourFormat;
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the
@@ -840,7 +853,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
   // link to the events tables
     $table      =  $pntable['postcalendar_events'];
     $cattable   =  $pntable['postcalendar_categories'];
-//RM add address
+// RM add address
     $sql = "SELECT DISTINCT a.pc_eid,  a.pc_informant, a.pc_catid, a.pc_title, " .
     "a.pc_time, a.pc_hometext, a.pc_eventDate, a.pc_duration, a.pc_endDate, " .
     "a.pc_startTime, a.pc_recurrtype, a.pc_recurrfreq, a.pc_recurrspec, " .
@@ -851,7 +864,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
     "concat(u.fname,' ',u.lname) as provider_name, " .
     "concat(pd.fname,' ',pd.lname) as patient_name, " .
     "concat(u2.fname, ' ', u2.lname) as owner_name,  " .
-    "concat (pd.street, ',', pd.street_line_2) as patient_address,"  . "pd.DOB as patient_dob, " .
+    "CONCAT_WS(CHAR(10), NULLIF(CONCAT_WS(', ', NULLIF(pd.street, ''), NULLIF(pd.street_line_2, '')), ''), NULLIF(CONCAT_WS(', ', NULLIF(pd.city, ''), NULLIF(CONCAT_WS(' ', NULLIF(pd.state, ''), NULLIF(pd.postal_code, '')), '')), '')) as patient_address,"  . "pd.DOB as patient_dob, " .
     "a.pc_facility" .
     "FROM  $table AS a " .
     "LEFT JOIN $cattable AS b ON b.pc_catid = a.pc_catid " .
@@ -902,7 +915,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
   //======================================================================
   //  END SEARCH FUNCTIONALITY
   //======================================================================
-  //echo "<Br />sql: $sql<br />";
+  // echo "<Br />sql: $sql<br />";
     try {
         $result = $conn->executeQuery($sql);
     } catch (Doctrine\DBAL\Exception $e) {
@@ -915,7 +928,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
     $i = 0;
     foreach ($result->iterateNumeric() as $row) {
         // get the results from the query
-        //RM include address
+        // RM include address
         $tmp = [];
         [$tmp['eid'], $tmp['uname'], $tmp['catid'], $tmp['title'], $tmp['time'], $tmp['hometext'], $tmp['eventDate'], $tmp['duration'], $tmp['endDate'], $tmp['startTime'], $tmp['recurrtype'], $tmp['recurrfreq'], $tmp['recurrspec'], $tmp['topic'], $tmp['alldayevent'], $tmp['location'], $tmp['conttel'], $tmp['contname'], $tmp['contemail'], $tmp['website'], $tmp['fee'], $tmp['sharing'], $tmp['prefcatid'], $tmp['catcolor'], $tmp['catname'], $tmp['catdesc'], $tmp['pccattype'], $tmp['pid'], $tmp['aid'], $tmp['provider_name'], $tmp['patient_name'], $tmp['owner_name'], $tmp['patient_address'], $tmp['patient_dob'], $tmp['facility']] = $row;
 
@@ -943,7 +956,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
 
         @[$events[$i]['duration_hours'], $dmin] = @explode('.', ($tmp['duration'] / 60 / 60));
         $events[$i]['duration_minutes'] = substr(sprintf('%.2f', '.' . 60 * ($dmin / 100)), 2, 2);
-        //''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
+        // ''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
         $events[$i]['endDate']     = $tmp['endDate'];
         $events[$i]['startTime']   = $tmp['startTime'];
         $events[$i]['recurrtype']  = $tmp['recurrtype'];
@@ -967,7 +980,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
         $events[$i]['patient_name'] = $tmp['patient_name'];
         $events[$i]['provider_name'] = $tmp['provider_name'];
         $events[$i]['owner_name']  = $tmp['owner_name'];
-        $events[$i]['patient_address'] = $tmp['patient_address']; //RM
+        $events[$i]['patient_address'] = $tmp['patient_address']; // RM
         $events[$i]['patient_dob'] = $tmp['patient_dob'];
         $events[$i]['patient_age'] = date("Y") - substr(((string) $tmp['patient_dob']), 0, 4);
         $events[$i]['facility']    = getfacility($tmp['facility']);
@@ -982,6 +995,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
+              $events[$i]['busy_only']   = true; // the hover box shows no patient details
               $events[$i]['title']       = _USER_BUSY_TITLE;
               $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
               $events[$i]['desc']        = _USER_BUSY_MESSAGE;
@@ -997,11 +1011,13 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
               $events[$i]['state']       = '';
               $events[$i]['postal']      = '';
         } else {
+              // As stored, for the hover box to change it from (CalendarHoverCard).
+              $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
               $display_type = substr((string) $tmp['hometext'], 0, 6);
-            if ($display_type == ':text:') {
+            if ($display_type === ':text:') {
                 $prepFunction = 'pcVarPrepForDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
-            } elseif ($display_type == ':html:') {
+            } elseif ($display_type === ':html:') {
                 $prepFunction = 'pcVarPrepHTMLDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
             } else {
@@ -1073,11 +1089,11 @@ function &postcalendar_userapi_pcQueryEvents($args): array
         $pc_username = "__PC_ALL__";
     }
 
-  //echo "DEBUG pc_username: $pc_username \n"; // debugging
+  // echo "DEBUG pc_username: $pc_username \n"; // debugging
 
     $topic = pnVarCleanFromInput('pc_topic');
     $category = pnVarCleanFromInput('pc_category');
-    if (!empty($pc_username) && (strtolower((string) $pc_username) != 'anonymous')) {
+    if (!empty($pc_username) && (strtolower((string) $pc_username) !== 'anonymous')) {
         if ($pc_username == '__PC_ALL__' || $pc_username == -1) {
             $ruserid = -1;
         } else {
@@ -1113,7 +1129,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
     "concat(u.fname,' ',u.lname) as provider_name, " .
     "concat(pd.lname,', ',pd.fname) as patient_name, " .
     "concat(u.fname, ' ', u.lname) as owner_name, " .
-    "concat (pd.street, ', ', pd.street_line_2) as patient_address," .
+    "CONCAT_WS(CHAR(10), NULLIF(CONCAT_WS(', ', NULLIF(pd.street, ''), NULLIF(pd.street_line_2, '')), ''), NULLIF(CONCAT_WS(', ', NULLIF(pd.city, ''), NULLIF(CONCAT_WS(' ', NULLIF(pd.state, ''), NULLIF(pd.postal_code, '')), '')), '')) as patient_address," .
     "DOB as patient_dob, a.pc_facility, pd.pubpid, a.pc_gid, " .
     "tg.group_name, tg.group_type, tg.group_status " .
     "FROM $table AS a " .
@@ -1133,7 +1149,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
     $sql .= " AND $calFilter ";
 
   //==================================
-  //FACILITY FILTERING (lemonsoftware)(CHEMED)
+  // FACILITY FILTERING (lemonsoftware)(CHEMED)
     $sessionPcFacility = $session->get('pc_facility');
     if ($sessionPcFacility) {
             $pc_facility = $sessionPcFacility;
@@ -1147,7 +1163,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
                 " AND u2.facility_id = $pc_facility "; */
     }
 
-  //EOS FACILITY FILTERING (lemonsoftware)
+  // EOS FACILITY FILTERING (lemonsoftware)
   //==================================
 
 
@@ -1222,7 +1238,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
   //======================================================================
   //  END SEARCH FUNCTIONALITY
   //======================================================================
-  //echo "<br />sq: $sql<br />";
+  // echo "<br />sq: $sql<br />";
 
   // echo "<!-- " . $sql . " -->\n"; // debugging
 
@@ -1287,7 +1303,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
             $tmp['owner_name'],
             $tmp['patient_address'],
             $tmp['patient_dob'],
-            //RM
+            // RM
             $tmp['facility'],
             $tmp['pubpid'],
             $tmp['gid'],
@@ -1338,7 +1354,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
         $events[$i]['patient_name'] = $tmp['patient_name'];
         $events[$i]['provider_name'] = $tmp['provider_name'];
         $events[$i]['owner_name']  = $tmp['owner_name'];
-        $events[$i]['patient_address'] = $tmp['patient_address']; //RM
+        $events[$i]['patient_address'] = $tmp['patient_address']; // RM
         $events[$i]['patient_dob'] = $tmp['patient_dob'];
         $events[$i]['patient_age'] = getPatientAge($tmp['patient_dob']);
         $events[$i]['facility_row'] = is_numeric($tmp['facility'])
@@ -1356,6 +1372,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
+              $events[$i]['busy_only']   = true; // the hover box shows no patient details
               $events[$i]['title']       = _USER_BUSY_TITLE;
               $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
               $events[$i]['desc']        = _USER_BUSY_MESSAGE;
@@ -1371,11 +1388,13 @@ function &postcalendar_userapi_pcQueryEvents($args): array
               $events[$i]['state']       = '';
               $events[$i]['postal']      = '';
         } else {
+              // As stored, for the hover box to change it from (CalendarHoverCard).
+              $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
               $display_type = substr((string) $tmp['hometext'], 0, 6);
-            if ($display_type == ':text:') {
+            if ($display_type === ':text:') {
                 $prepFunction = 'pcVarPrepForDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
-            } elseif ($display_type == ':html:') {
+            } elseif ($display_type === ':html:') {
                 $prepFunction = 'pcVarPrepHTMLDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
             } else {
@@ -1647,17 +1666,17 @@ function calculateEvents($days, $events, $viewtype): array
                     break;
                 }
                 if (isset($days[$eventDateKey])) {
-                    array_push($days[$eventDateKey], $event);
+                    $days[$eventDateKey][] = $event;
                     if ($viewtype == "week") {
-                        //echo "non repeating date eventdate: $eventD  startime:$eventS block #: " . getBlockTime($eventS) ."<br />";
+                        // echo "non repeating date eventdate: $eventD  startime:$eventS block #: " . getBlockTime($eventS) ."<br />";
                         fillBlocks($eventDateKey, $days);
-                        //echo "for $eventD loading " . getBlockTime($eventS) . "<br /><br />";
+                        // echo "for $eventD loading " . getBlockTime($eventS) . "<br /><br />";
                         $gbt = getBlockTime($eventS);
                         $days[$eventDateKey]['blocks'][$gbt][$eventDateKey][] = $event;
-                        //echo "event is: " . print_r($days[$eventD]['blocks'][$gbt],true) . " <br />";
-                        //echo "begin printing blocks for $eventD<br />";
-                        //print_r($days[$eventD]['blocks']);
-                        //echo "end printing blocks<br />";
+                        // echo "event is: " . print_r($days[$eventD]['blocks'][$gbt],true) . " <br />";
+                        // echo "begin printing blocks for $eventD<br />";
+                        // print_r($days[$eventD]['blocks']);
+                        // echo "end printing blocks<br />";
                     }
                 }
                 break;
@@ -1715,12 +1734,12 @@ function calculateEvents($days, $events, $viewtype): array
 
                         // push event into the days array
                         if ($excluded == false) {
-                            array_push($days[$occurance], $event);
+                            $days[$occurance][] = $event;
                         }
 
                         if ($viewtype == "week") {
                             fillBlocks($occurance, $days);
-                            //echo "for $occurance loading " . getBlockTime($eventS) . "<br /><br />";
+                            // echo "for $occurance loading " . getBlockTime($eventS) . "<br /><br />";
                             $gbt = getBlockTime($eventS);
                             $dayRow = $days[$occurance] ?? null;
                             if (!is_array($dayRow)) {
@@ -1743,9 +1762,9 @@ function calculateEvents($days, $events, $viewtype): array
                             $blocks[$gbt] = $slot;
                             $dayRow['blocks'] = $blocks;
                             $days[$occurance] = $dayRow;
-                            //echo "begin printing blocks for $eventD<br />";
-                            //print_r($days[$occurance]['blocks']);
-                            //echo "end printing blocks<br />";
+                            // echo "begin printing blocks for $eventD<br />";
+                            // print_r($days[$occurance]['blocks']);
+                            // echo "end printing blocks<br />";
                         }
                     }
 
@@ -1826,12 +1845,12 @@ function calculateEvents($days, $events, $viewtype): array
 
                         // push event into the days array
                         if ($excluded == false) {
-                            array_push($days[$occurance], $event);
+                            $days[$occurance][] = $event;
                         }
 
                         if ($viewtype == "week") {
                             fillBlocks($occurance, $days);
-                            //echo "for $occurance loading " . getBlockTime($eventS) . "<br /><br />";
+                            // echo "for $occurance loading " . getBlockTime($eventS) . "<br /><br />";
                             $gbt = getBlockTime($eventS);
                             $days[$occurance]['blocks'][$gbt][$occurance][] = $event;
                         }

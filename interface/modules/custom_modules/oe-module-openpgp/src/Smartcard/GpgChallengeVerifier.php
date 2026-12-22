@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Smartcard;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Modules\OpenPgp\Crypto\GpgBinaryVerifier;
 use OpenEMR\Modules\OpenPgp\Crypto\GpgHome;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
@@ -79,10 +80,14 @@ final readonly class GpgChallengeVerifier implements ChallengeVerifierInterface
                 $payloadFile,
             ]);
             $status = $stdout . "\n" . $stderr;
-            if (preg_match('/\[GNUPG:\]\s+VALIDSIG\s+([A-F0-9]{40,})/i', $status, $m) !== 1) {
+            if (Preg::match('/\[GNUPG:\]\s+VALIDSIG\s+([A-F0-9]{40,})/i', $status, $m) !== 1) {
                 throw new OpenPgpVerificationException(VerificationFailureReason::BadSignature);
             }
-            return strtoupper($m[1]);
+            $fingerprint = $m[1] ?? null;
+            if (!is_string($fingerprint)) {
+                throw new OpenPgpVerificationException(VerificationFailureReason::BadSignature);
+            }
+            return strtoupper($fingerprint);
         } catch (OpenPgpVerificationException | OpenPgpCryptoException $e) {
             throw $e;
         } catch (Throwable $e) {

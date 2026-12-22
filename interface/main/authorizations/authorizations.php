@@ -105,7 +105,7 @@ if ($imauthorized && $see_auth > 1) {
 //  pnotes
 //  transactions
 
-//fetch billing information:
+// fetch billing information:
     if (
         $res = sqlStatement("select *, concat(u.fname,' ', u.lname) as user " .
         "from billing LEFT JOIN users as u on billing.user = u.id where " .
@@ -125,7 +125,7 @@ if ($imauthorized && $see_auth > 1) {
         }
     }
 
-//fetch transaction information:
+// fetch transaction information:
     if (
         $res = sqlStatement("select * from transactions where " .
         "authorized = 0 and groupname = ?", [$groupname])
@@ -144,7 +144,7 @@ if ($imauthorized && $see_auth > 1) {
     }
 
     if (!OEGlobalsBag::getInstance()->getBoolean('ignore_pnotes_authorization')) {
-          //fetch pnotes information:
+          // fetch pnotes information:
         if (
             $res = sqlStatement("select * from pnotes where authorized = 0 and " .
             "groupname = ?", [$groupname])
@@ -163,7 +163,7 @@ if ($imauthorized && $see_auth > 1) {
         }
     }
 
-//fetch forms information:
+// fetch forms information:
     if (
         $res = sqlStatement("select * from forms where authorized = 0 and " .
         "groupname = ?", [$groupname])

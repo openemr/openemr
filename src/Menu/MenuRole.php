@@ -27,9 +27,6 @@ abstract class MenuRole implements MenuRoleInterface
      */
     protected $menu_update_map;
 
-    /**
-     * Constructor
-     */
     public function __construct()
     {
         // This is where the magic happens to support special menu items.
@@ -189,7 +186,7 @@ abstract class MenuRole implements MenuRoleInterface
             }
 
             if ($includeEntry) {
-                array_push($menu_list_updated, $srcEntry);
+                $menu_list_updated[] = $srcEntry;
             }
         }
     }

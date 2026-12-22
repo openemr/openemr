@@ -34,7 +34,7 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $src = file_get_contents($path);
             self::assertIsString($src);
             $this->assertStringContainsString('isTransferEnabled', $src);
-            $this->assertStringContainsString('404', $src);
+            $this->assertStringContainsString('HTTP_NOT_FOUND', $src);
             $this->assertStringContainsString('Not Found', $src);
         }
     }

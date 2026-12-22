@@ -70,7 +70,7 @@ final readonly class SmartcardController
     {
         $userId = SmartcardRuntime::currentUserId();
         if ($userId <= 0) {
-            return new Response('Unauthorized', 401);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_UNAUTHORIZED);
         }
         $now = new DateTimeImmutable('now');
         $service = $this->cardLoginService();
@@ -78,7 +78,7 @@ final readonly class SmartcardController
         if ($request->isMethod('POST')) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $session)) {
-                return new Response('CSRF failed', 400);
+                return new Response('CSRF failed', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST);
             }
             $result = $service->verify(
                 $userId,
@@ -90,7 +90,7 @@ final readonly class SmartcardController
                 SmartcardRuntime::markCardStepPassed($userId);
                 $this->maybeAudit('card-login user=' . $userId);
                 $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
-                return new Response('', 302, ['Location' => $webRoot . '/interface/main/tabs/main.php']);
+                return new Response('', \Symfony\Component\HttpFoundation\Response::HTTP_FOUND, ['Location' => $webRoot . '/interface/main/tabs/main.php']);
             }
             $error = 'Card verification failed.';
         }
@@ -119,15 +119,15 @@ final readonly class SmartcardController
     {
         $userId = SmartcardRuntime::currentUserId();
         if ($userId <= 0) {
-            return new Response('Unauthorized', 401);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_UNAUTHORIZED);
         }
         if (!$this->settings->isWebAuthnEnabled()) {
-            return new Response('Not Found', 404);
+            return new Response('Not Found', \Symfony\Component\HttpFoundation\Response::HTTP_NOT_FOUND);
         }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if ($request->isMethod('POST')) {
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $session)) {
-                return new Response('CSRF failed', 400);
+                return new Response('CSRF failed', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST);
             }
             $action = $request->request->getString('action');
             if ($action === 'register') {
@@ -141,7 +141,7 @@ final readonly class SmartcardController
                     );
                 } catch (OpenPgpCryptoException $e) {
                     ServiceContainer::getLogger()->error('OpenPGP WebAuthn registration failed', ['exception' => $e]);
-                    return new Response('failed', 403);
+                    return new Response('failed', \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN);
                 }
                 $this->maybeAudit('webauthn-register user=' . $userId);
                 return new Response('registered');
@@ -159,16 +159,16 @@ final readonly class SmartcardController
                 SmartcardRuntime::markCardStepPassed($userId);
                 return new Response('ok');
             }
-            return new Response('failed', 403);
+            return new Response('failed', \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN);
         }
-        return new Response('Method Not Allowed', 405);
+        return new Response('Method Not Allowed', \Symfony\Component\HttpFoundation\Response::HTTP_METHOD_NOT_ALLOWED);
     }
 
     public function heartbeat(Request $request): Response
     {
         $userId = SmartcardRuntime::currentUserId();
         if ($userId <= 0) {
-            return new Response('Unauthorized', 401);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_UNAUTHORIZED);
         }
         $present = $request->request->getString('present') === '1'
             || $request->query->getString('present') === '1';
@@ -177,7 +177,7 @@ final readonly class SmartcardController
         $lock = new CardLockService($settings, $users, new SessionGate($settings));
         $ok = $lock->heartbeat($userId, new DateTimeImmutable('now'), $present);
         if (!$ok) {
-            return new Response('locked', 401);
+            return new Response('locked', \Symfony\Component\HttpFoundation\Response::HTTP_UNAUTHORIZED);
         }
         return new Response('ok');
     }
@@ -186,7 +186,7 @@ final readonly class SmartcardController
     {
         $userId = SmartcardRuntime::currentUserId();
         if ($userId <= 0) {
-            return new Response('Unauthorized', 401);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_UNAUTHORIZED);
         }
         $users = new DbUserSecurityStore();
         $prefs = $users->get($userId);
@@ -198,14 +198,14 @@ final readonly class SmartcardController
     {
         $userId = SmartcardRuntime::currentUserId();
         if ($userId <= 0) {
-            return new Response('Unauthorized', 401);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_UNAUTHORIZED);
         }
         $flash = '';
         $error = '';
         if ($request->isMethod('POST')) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $session)) {
-                return new Response('CSRF failed', 400);
+                return new Response('CSRF failed', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST);
             }
             try {
                 $detector = new CryptoBackendDetector();
@@ -246,7 +246,7 @@ final readonly class SmartcardController
     public function userSecurity(Request $request): Response
     {
         if (!AclMain::aclCheckCore('admin', 'users') && !AclMain::aclCheckCore('admin', 'super')) {
-            return new Response('Unauthorized', 403);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN);
         }
         $userId = $request->query->getInt('user_id');
         if ($userId <= 0) {
@@ -257,7 +257,7 @@ final readonly class SmartcardController
         if ($request->isMethod('POST') && $userId > 0) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $session)) {
-                return new Response('CSRF failed', 400);
+                return new Response('CSRF failed', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST);
             }
             $current = $store->get($userId);
             $store->save(new UserSecurityPreferences(
@@ -286,7 +286,7 @@ final readonly class SmartcardController
     {
         $settings = $this->settings;
         if (!$settings->isSensitiveNotesEnabled()) {
-            return new Response('Not Found', 404);
+            return new Response('Not Found', \Symfony\Component\HttpFoundation\Response::HTTP_NOT_FOUND);
         }
         if (!$settings->canEnableSensitiveNotes()) {
             return $this->render('sensitive_note.html.twig', [
@@ -300,7 +300,7 @@ final readonly class SmartcardController
         $pidRaw = OEGlobalsBag::getInstance()->get('pid');
         $pid = is_int($pidRaw) ? $pidRaw : (is_string($pidRaw) && ctype_digit($pidRaw) ? (int) $pidRaw : 0);
         if ($userId <= 0 || $pid <= 0) {
-            return new Response('Unauthorized', 401);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_UNAUTHORIZED);
         }
         $error = '';
         $flash = '';
@@ -308,7 +308,7 @@ final readonly class SmartcardController
         $detector = new CryptoBackendDetector();
         $gpg = $detector->findGpgBinary();
         if ($gpg === null) {
-            return new Response('OpenPGP unavailable', 503);
+            return new Response('OpenPGP unavailable', \Symfony\Component\HttpFoundation\Response::HTTP_SERVICE_UNAVAILABLE);
         }
         $service = new SensitiveNoteService(
             $settings,
@@ -319,7 +319,7 @@ final readonly class SmartcardController
         if ($request->isMethod('POST')) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $session)) {
-                return new Response('CSRF failed', 400);
+                return new Response('CSRF failed', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST);
             }
             try {
                 if ($fps === []) {
@@ -345,7 +345,7 @@ final readonly class SmartcardController
     public function wotAdmin(Request $request): Response
     {
         if (!AclMain::aclCheckCore('admin', 'super')) {
-            return new Response('Unauthorized', 403);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN);
         }
         $store = new DbWotStore();
         $flash = '';
@@ -353,7 +353,7 @@ final readonly class SmartcardController
         if ($request->isMethod('POST')) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $session)) {
-                return new Response('CSRF failed', 400);
+                return new Response('CSRF failed', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST);
             }
             $action = $request->request->getString('action');
             try {
@@ -381,13 +381,13 @@ final readonly class SmartcardController
     public function smartcardAdmin(Request $request): Response
     {
         if (!AclMain::aclCheckCore('admin', 'super')) {
-            return new Response('Unauthorized', 403);
+            return new Response('Unauthorized', \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN);
         }
         $flash = '';
         if ($request->isMethod('POST')) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $session)) {
-                return new Response('CSRF failed', 400);
+                return new Response('CSRF failed', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST);
             }
             if ($request->request->getString('action') === 'sign_audit' && $this->settings->isAuditChainEnabled()) {
                 $flash = $this->signAuditChain();

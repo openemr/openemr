@@ -146,7 +146,7 @@ final class CryptoGenDecryptionTest extends TestCase
         $ciphertext = self::$fixtureManager->getCiphertext(7);
 
         // Decode, tamper with first byte of HMAC, re-encode
-        $decoded = base64_decode(substr($ciphertext, 3));
+        $decoded = \OpenEMR\Common\Utils\LenientBase64::decode(substr($ciphertext, 3));
         $tampered = chr(ord($decoded[0]) ^ 0xFF) . substr($decoded, 1);
         $tamperedCiphertext = '007' . base64_encode($tampered);
 

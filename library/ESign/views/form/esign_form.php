@@ -39,8 +39,11 @@
 
         <?php
         // Optional module HTML (e.g. OpenPGP checkbox). Empty with no listeners.
-        $extraHtml = $this->form->extraHtml ?? '';
-        if (is_string($extraHtml) && $extraHtml !== '') {
+        $extraHtml = '';
+        if ($this instanceof \ESign\Viewer) {
+            $extraHtml = $this->extraHtml;
+        }
+        if ($extraHtml !== '') {
             echo $extraHtml;
         }
         ?>
@@ -70,8 +73,7 @@
               <input type='button' class="btn btn-primary btn-sm" value='<?php echo xla('Sign'); ?>' id='esign-sign-button-form' />
         </div>
 
-        <input type='hidden' id='formId' name='formId' value='<?php echo attr($this->form->formId); ?>' />
-        <input type='hidden' id='table' name='table' value='<?php echo attr($this->form->table); ?>' />
+        <input type='hidden' id='formId' name='formId' value='<?php echo attr($this->form->formId) . "' />\n        <input type='hidden' id='table' name='table' value='" . attr($this->form->table); ?>' />
         <input type='hidden' id='formDir' name='formDir' value='<?php echo attr($this->form->formDir); ?>' />
         <input type='hidden' id='encounterId' name='encounterId' value='<?php echo attr($this->form->encounterId); ?>' />
         <input type='hidden' id='userId' name='userId' value='<?php echo attr($this->form->userId); ?>' />

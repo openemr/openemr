@@ -28,7 +28,7 @@ function diag_code_types($format = 'json', $sqlEscape = false)
             }
 
             if ($entry !== null) {
-                array_push($diagCodes, $entry);
+                $diagCodes[] = $entry;
             }
         }
     }

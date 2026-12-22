@@ -29,6 +29,7 @@ use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Webmozart\Assert\Assert;
 
 final class FhirImport extends Command
 {
@@ -81,9 +82,7 @@ final class FhirImport extends Command
     private function requireString(InputInterface $input, string $name): string
     {
         $value = $input->getOption($name);
-        if (!is_string($value)) {
-            throw new \InvalidArgumentException("Option --$name must be a string");
-        }
+        Assert::string($value, 'Option --' . $name . ' must be a string');
         return $value;
     }
 }

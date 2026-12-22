@@ -29,7 +29,7 @@ class SmokingStatusType implements IOptionFormType {
     public const COLUMN_TOBACCO_INDEX_SMOKING_STATUS = 3;
     public const COLUMN_TOBACCO_INDEX_SMOKING_PACK_COUNT = 4;
 
-    public function buildPrintView($frow, $currvalue, $value_allowed = true): string
+    public function buildPrintView($frow, ?string $currvalue, $value_allowed = true): string
     {
         $printView = '';
         $field_id    = $frow['field_id'];
@@ -96,7 +96,7 @@ class SmokingStatusType implements IOptionFormType {
         return $printView;
     }
 
-    public function buildPlaintextView($frow, $currvalue): string
+    public function buildPlaintextView($frow, ?string $currvalue): string
     {
         $field_id    = $frow['field_id'];
         $list_id     = $frow['list_id'] ?? null;
@@ -150,7 +150,7 @@ class SmokingStatusType implements IOptionFormType {
         return $s;
     }
 
-    public function buildDisplayView($frow, $currvalue): string
+    public function buildDisplayView($frow, ?string $currvalue): string
     {
         $field_id    = $frow['field_id'];
         $list_id     = $frow['list_id'] ?? null;
@@ -181,7 +181,7 @@ class SmokingStatusType implements IOptionFormType {
 
         // $s .= "<td class='text align-top'>$restype</td></tr>";
         // $s .= "<td class='text align-top'>$resnote</td></tr>";
-       //VicarePlus :: Tobacco field has a listbox, text box, date field and 3 radio buttons.
+       // VicarePlus :: Tobacco field has a listbox, text box, date field and 3 radio buttons.
         // changes on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
         $smoke_codes = getSmokeCodes();
         $code_desc = '';
@@ -211,10 +211,11 @@ class SmokingStatusType implements IOptionFormType {
         return $s;
     }
 
-    public function buildFormView($frow, $currvalue): string
+    public function buildFormView($frow, ?string $currvalue): string
     {
         $formView = '';
         $edit_options = $frow['edit_options'] ?? null;
+        $edit_options = is_string($edit_options) ? $edit_options : null;
         $field_id    = $frow['field_id'];
         $list_id     = $frow['list_id'] ?? null;
         $form_id = $frow['form_id'] ?? null;
@@ -233,7 +234,7 @@ class SmokingStatusType implements IOptionFormType {
         $showEmpty = true;
         if (isset($frow['empty_title'])) {
             if ($frow['empty_title'] == "SKIP") {
-                //do not display an 'empty' choice
+                // do not display an 'empty' choice
                 $showEmpty = false;
                 $empty_title = "Unassigned";
             } else {
@@ -289,8 +290,8 @@ class SmokingStatusType implements IOptionFormType {
             " $string_maxlength" .
             " value='$resnote' $disabled />&nbsp;</td></tr>";
         $formView .= "<td>";
-        //Selection list for smoking status
-        $onchange = 'radioChange(this.options[this.selectedIndex].value)';//VicarePlus :: The javascript function for selection list.
+        // Selection list for smoking status
+        $onchange = 'radioChange(this.options[this.selectedIndex].value)';// VicarePlus :: The javascript function for selection list.
         $formView .= generate_select_list(
             "form_$field_id",
             $list_id,
@@ -362,7 +363,7 @@ class SmokingStatusType implements IOptionFormType {
 
         $formView .= " $disabled />" . xlt('N/A') . "&nbsp;</td>";
         //
-        //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
+        // Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
         $formView .= "<td class='text'><div id='smoke_code'></div></td>";
         $formView .= "</tr>";
         // default display hidden field for cigarette pack years if $restype is not 'never' or 'not_applicable'
@@ -377,7 +378,7 @@ class SmokingStatusType implements IOptionFormType {
         return in_array($restype, ["never" . $field_id, "not_applicable" . $field_id]);
     }
 
-    private function buildFormViewSmokerPacksPerDay(string $defaultDisplayClassname, int $smokingQuantity, string $field_id, ?string $smallform, string $lbfonchange, string $disabled)
+    private function buildFormViewSmokerPacksPerDay(string $defaultDisplayClassname, int $smokingQuantity, string $field_id, ?string $smallform, string $lbfonchange, string $disabled): string|false
     {
         ob_start();
         ?>
@@ -429,13 +430,10 @@ class SmokingStatusType implements IOptionFormType {
         return implode('|', $smokingArray);
     }
 
-    /**
-     * @param string $currvalue
-     * @return array
-     */
-    private function getSmokingData(string $currvalue): array
+    private function getSmokingData(?string $currvalue): array
     {
-        $tmp = explode('|', $currvalue);
+        // An unset field takes the same defaults as an empty one.
+        $tmp = explode('|', $currvalue ?? '');
         $resnote = $tmp[0] ?? '';
         $restype = $tmp[1] ?? '';
         $resdate = !empty($tmp[2]) ? oeFormatShortDate($tmp[2]) : '';

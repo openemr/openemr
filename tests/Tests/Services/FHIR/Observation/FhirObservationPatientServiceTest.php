@@ -16,9 +16,7 @@ use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\Services\FHIR\Observation\FhirObservationPatientService;
-use OpenEMR\Services\ListService;
 use OpenEMR\Services\PatientService;
-use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -30,13 +28,10 @@ use Psr\Log\LoggerInterface;
  * 2. Retrieving and converting them via FhirObservationPatientService
  * 3. Validating against US Core profiles for occupation and sexual orientation observations
  */
-class FhirObservationPatientServiceTest extends TestCase
+final class FhirObservationPatientServiceTest extends TestCase
 {
     private FhirObservationPatientService $fhirService;
     private PatientService $patientService;
-    private UserService $userService;
-    private ListService $listService;
-    private array $createdRecords = [];
     private array $testPatientData = [];
     private array $testUserData = [];
 
@@ -47,11 +42,9 @@ class FhirObservationPatientServiceTest extends TestCase
         $mockLogger = $this->createMock(LoggerInterface::class);
         // AI GENERATED CODE - START: Service initialization
         $this->fhirService = new FhirObservationPatientService();
-        $this->fhirService->setSystemLogger($mockLogger);
+        $this->fhirService->setLogger($mockLogger);
         $this->patientService = new PatientService();
         $this->patientService->setLogger($mockLogger);
-        $this->userService = new UserService();
-        $this->listService = new ListService();
         // AI GENERATED CODE - END
 
         // Create test patient and user data for our tests
@@ -180,14 +173,17 @@ class FhirObservationPatientServiceTest extends TestCase
     /**
      * AI GENERATED CODE - START
      * Update patient data with specific field values
+     *
      * @param array $fieldValues - Field values to update
      * @return bool Success of update operation
      * AI GENERATED CODE - END
      */
     private function updatePatientData(array $fieldValues): bool
     {
-        $updateData = array_merge(['uuid' => $this->testPatientData['uuid']], $fieldValues);
-        $updateResult = $this->patientService->update($this->testPatientData['uuid'], $updateData);
+        $uuid = $this->testPatientData['uuid'];
+        $this->assertIsString($uuid);
+        $updateData = array_merge(['uuid' => $uuid], $fieldValues);
+        $updateResult = $this->patientService->update($uuid, $updateData);
 
         if (!$updateResult->isValid()) {
             $this->fail("Failed to update patient data: " . implode(", ", $updateResult->getInternalErrors()));
@@ -346,9 +342,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test patient context filtering
-     */
     public function testPatientContextFiltering(): void
     {
         // AI GENERATED CODE - START: Test patient context filtering
@@ -372,8 +365,10 @@ class FhirObservationPatientServiceTest extends TestCase
             $this->updatePatientData(['occupation' => 'test_occupation']);
 
             // Update second patient with sexual orientation data
-            $updateData = ['uuid' => $secondPatientResult['uuid'], 'sexual_orientation' => 'test_heterosexual'];
-            $updateResult = $this->patientService->update($secondPatientResult['uuid'], $updateData);
+            $secondUuid = $secondPatientResult['uuid'];
+            $this->assertIsString($secondUuid);
+            $updateData = ['uuid' => $secondUuid, 'sexual_orientation' => 'test_heterosexual'];
+            $updateResult = $this->patientService->update($secondUuid, $updateData);
             $this->assertTrue($updateResult->isValid(), "Should update second patient successfully");
 
             // Search for first patient's observations only
@@ -438,9 +433,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test category filtering
-     */
     public function testCategoryFiltering(): void
     {
         // AI GENERATED CODE - START: Test category filtering
@@ -480,9 +472,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test code filtering
-     */
     public function testCodeFiltering(): void
     {
         // AI GENERATED CODE - START: Test code filtering

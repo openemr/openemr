@@ -96,7 +96,7 @@ final class DocumentIntegrityCheckEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             DocumentIntegrityCheckEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \RuntimeException('integrity listener boom');
             },
         );
@@ -105,7 +105,7 @@ final class DocumentIntegrityCheckEventTest extends TestCase
         $logger->expects($this->once())
             ->method('error')
             ->with(
-                DocumentIntegrityCheckEvent::EVENT_NAME . ' listener failed',
+                'Event listener failed',
                 $this->callback(static fn(array $context): bool => ($context['document_id'] ?? null) === 3
                     && ($context['event'] ?? null) === DocumentIntegrityCheckEvent::EVENT_NAME
                     && isset($context['listener'])
@@ -154,7 +154,7 @@ final class DocumentIntegrityCheckEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             DocumentIntegrityCheckEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \TypeError('forced type error');
             },
         );
@@ -176,7 +176,7 @@ final class DocumentIntegrityCheckEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             DocumentIntegrityCheckEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \Error('hard');
             },
         );

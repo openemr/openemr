@@ -24,6 +24,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -119,7 +120,7 @@ final class AssessmentEntryPoint
     private static function store(): AssessmentRepository
     {
         return new AssessmentRepository(
-            new QuestionnaireAvailabilityService(),
+            new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger()),
             new QuestionnaireService(),
             new QuestionnaireResponseService(),
             new PatientService(),
@@ -146,8 +147,9 @@ final class AssessmentEntryPoint
     }
 
     /**
-     * The OemrUI heading, width and expand script, and the patient menu bar, which the legacy
-     * helpers echo rather than return.
+     * The OemrUI width and expand script, and the patient menu bar with the OemrUI heading
+     * controls at its end, which the legacy helpers echo rather than return. The tab row names
+     * the section, so there is no separate page title.
      */
     private static function chrome(OEGlobalsBag $globals): AssessmentPageChrome
     {
@@ -155,9 +157,8 @@ final class AssessmentEntryPoint
 
         return new AssessmentPageChrome(
             $layout->oeContainer(),
-            $layout->pageHeading(),
             self::captured($layout->oeBelowContainerDiv(...)),
-            self::captured((new PatientMenuRole())->displayHorizNavBarMenu(...)),
+            self::captured(static fn() => (new PatientMenuRole())->displayHorizNavBarMenu($layout->tabRowControls(), 'fhir_assessments', $layout->screenReaderHeading())),
         );
     }
 

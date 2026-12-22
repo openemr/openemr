@@ -20,7 +20,7 @@ use OpenEMR\Events\Facility\FacilityUpdatedEvent;
 use OpenEMR\Services\FacilityService;
 use PHPUnit\Framework\TestCase;
 
-class FacilitySaveTransactionTest extends TestCase
+final class FacilitySaveTransactionTest extends TestCase
 {
     private int $facilityId = 0;
 

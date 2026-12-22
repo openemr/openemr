@@ -40,14 +40,13 @@ final readonly class WotAccessService
         string $reason = 'patient view',
     ): AccessDecision {
         if (!$this->settings->isWotEnabled()) {
-            $decision = new AccessDecision(
+            return new AccessDecision(
                 $rbacAllowed,
                 $rbacAllowed ? TrustLevel::AnchorSigned : TrustLevel::RbacDenied,
                 '',
                 null,
                 $rbacAllowed ? 'wot disabled' : 'rbac denied',
             );
-            return $decision;
         }
 
         if (!$rbacAllowed) {

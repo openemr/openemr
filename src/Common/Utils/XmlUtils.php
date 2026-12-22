@@ -16,6 +16,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Utils;
 
 use SimpleXMLElement;
@@ -43,8 +45,6 @@ class XmlUtils
      * @param int    $extraFlags Additional libxml flags (e.g. LIBXML_NOCDATA). LIBXML_NONET
      *                           is always applied regardless of this argument.
      * @param string $class      SimpleXMLElement subclass to instantiate (rarely needed).
-     *
-     * @return SimpleXMLElement
      *
      * @throws XmlParseException If parsing fails, with the first libxml error message included.
      */
@@ -81,12 +81,6 @@ class XmlUtils
      *
      * Useful in contexts where invalid XML is expected (e.g. user-supplied input that
      * may or may not be XML) and the caller wants to handle the failure gracefully.
-     *
-     * @param string $xml
-     * @param int    $extraFlags
-     * @param string $class
-     *
-     * @return SimpleXMLElement|null
      */
     public static function tryLoadString(
         string $xml,

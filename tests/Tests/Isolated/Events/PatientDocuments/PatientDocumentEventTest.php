@@ -56,7 +56,7 @@ final class PatientDocumentEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentEvent::ACTIONS_RENDER_ANCHOR,
-            static function (): void {
+            static function (): never {
                 throw new \RuntimeException('anchor listener boom');
             },
         );
@@ -70,7 +70,7 @@ final class PatientDocumentEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentEvent::ACTIONS_RENDER_ANCHOR,
-            static function (): void {
+            static function (): never {
                 throw new \TypeError('forced type error');
             },
         );
@@ -84,7 +84,7 @@ final class PatientDocumentEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentEvent::ACTIONS_RENDER_ANCHOR,
-            static function (): void {
+            static function (): never {
                 throw new \Error('hard');
             },
         );

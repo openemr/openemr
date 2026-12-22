@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class PatientFinderColumnListTest extends TestCase
+final class PatientFinderColumnListTest extends TestCase
 {
     public function testBothFinderListsAreColumnLists(): void
     {

@@ -38,6 +38,7 @@ use OpenEMR\Services\QuestionnaireService;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
 use OpenEMR\Tests\E2e\Login\LoginTestData;
 use OpenEMR\Tests\E2e\Login\LoginTrait;
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Panther\PantherTestCase;
@@ -60,7 +61,7 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
 
     /**
      * Approving the held response files it in the chart, lists it in Assessment History, and
-     * audits the write and read as the patient and the decision as the staff user.
+     * audits the write and read as the patient, and the view and decision as the staff user.
      */
     #[Test]
     #[Depends('testLoginAuthorized')]
@@ -103,12 +104,14 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
                 [
                     [self::PORTAL_USERNAME, 'submitted as pending', ''],
                     [self::PORTAL_USERNAME, 'read', ''],
+                    // Shown on Patient App Submissions.
+                    [LoginTestData::username, 'read', ''],
                     // Approved, then completed once it is in the chart.
                     [LoginTestData::username, 'pending to approved', ''],
-                    [LoginTestData::username, 'approved to completed', ''],
+                    [LoginTestData::username, 'approved to completed; written to the chart as QuestionnaireResponse/' . $this->requestUuid, ''],
                 ],
                 $this->auditTrail(),
-                'The write and the read must be audited as the patient, the approval as the staff user'
+                'The write and the read must be audited as the patient, the view and approval as the staff user'
             );
 
             // The chart: the patient's Assessment History lists the response.
@@ -190,6 +193,9 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
                 [
                     [self::PORTAL_USERNAME, 'submitted as pending', ''],
                     [self::PORTAL_USERNAME, 'read', ''],
+                    // Shown on the page, and again after the denial with no reason was refused.
+                    [LoginTestData::username, 'read', ''],
+                    [LoginTestData::username, 'read', ''],
                     [LoginTestData::username, 'pending to denied', 'Answered for the wrong visit'],
                 ],
                 $this->auditTrail(),
@@ -251,7 +257,7 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
 
     /**
      * The patient-review audit entries for the fixture's request, oldest first, as
-     * [user, what happened, note]. Matched on the request id, which is never reused.
+     * [user, what happened, note], where what happened leaves out the resource type and app. Matched on the request id, which is never reused.
      *
      * @return list<array{string, string, string}>
      */
@@ -265,14 +271,24 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
         $suffix = ' for QuestionnaireResponse via API client ' . self::CLIENT_ID;
         $trail = [];
         foreach ($rows as $row) {
-            $comment = is_string($row['comments']) ? base64_decode($row['comments'], true) : false;
-            if ($comment === false || !str_starts_with($comment, $prefix)) {
+            if (!is_string($row['comments'])) {
                 continue;
             }
-            $this->assertStringEndsWith($suffix, $comment, 'The entry must name the resource type and the app');
+            try {
+                $comment = Base64::decode($row['comments'], true);
+            } catch (\RangeException) {
+                continue;
+            }
+            if (!str_starts_with($comment, $prefix)) {
+                continue;
+            }
+            // An approval's completed entry goes on to name the chart record written.
+            $written = (int) strpos($comment, '; written to the chart as ');
+            $named = $written > 0 ? substr($comment, 0, $written) : $comment;
+            $this->assertStringEndsWith($suffix, $named, 'The entry must name the resource type and the app');
             $trail[] = [
                 is_string($row['user']) ? $row['user'] : '',
-                substr($comment, strlen($prefix), -strlen($suffix)),
+                substr($named, strlen($prefix), -strlen($suffix)) . substr($comment, strlen($named)),
                 is_string($row['user_notes']) ? $row['user_notes'] : '',
             ];
         }

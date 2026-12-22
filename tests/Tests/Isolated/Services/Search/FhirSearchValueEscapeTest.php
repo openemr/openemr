@@ -18,7 +18,7 @@ use OpenEMR\Services\Search\FhirSearchValueEscape;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FhirSearchValueEscapeTest extends TestCase
+final class FhirSearchValueEscapeTest extends TestCase
 {
     /**
      * @return array<string, array{string, string, list<string>}>

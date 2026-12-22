@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Crypto;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Passphrase\PassphraseEncoding;
 use Throwable;
@@ -290,8 +291,9 @@ final readonly class GpgPackageCryptor
 
     private function parseValidSignerFingerprint(string $status): ?string
     {
-        if (preg_match('/^\[GNUPG:\] VALIDSIG ([A-F0-9]{40,})/mi', $status, $m) === 1) {
-            return strtoupper($m[1]);
+        if (Preg::match('/^\[GNUPG:\] VALIDSIG ([A-F0-9]{40,})/mi', $status, $m) === 1) {
+            $fingerprint = $m[1] ?? null;
+            return is_string($fingerprint) ? strtoupper($fingerprint) : null;
         }
         return null;
     }

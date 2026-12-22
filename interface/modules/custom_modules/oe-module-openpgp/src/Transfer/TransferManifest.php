@@ -46,21 +46,17 @@ final readonly class TransferManifest
 
     public function toJson(): string
     {
-        $json = json_encode(
-            [
-                'version' => $this->version,
-                'files' => $this->files,
-            ],
-            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
-        );
-        return $json;
+        return \OpenEMR\Common\Utils\Json::encode([
+            'version' => $this->version,
+            'files' => $this->files,
+        ], JSON_UNESCAPED_SLASHES);
     }
 
     public static function fromJson(string $json): self
     {
         try {
             /** @var mixed $data */
-            $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            $data = \OpenEMR\Common\Utils\Json::decode($json);
         } catch (\JsonException) {
             throw new OpenPgpCryptoException('OpenPGP operation failed: invalid transfer manifest');
         }

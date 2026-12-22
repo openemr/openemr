@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Wot;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Modules\OpenPgp\Crypto\GpgHome;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpVerificationException;
@@ -50,11 +51,16 @@ final readonly class CertificationGpgVerifier
                 throw new OpenPgpVerificationException(VerificationFailureReason::BadSignature);
             }
             $validPrimary = '';
-            if (preg_match('/\[GNUPG:\]\s+VALIDSIG\s+([A-F0-9]{40,})\s+.*\s+([A-F0-9]{40,})\s*$/mi', $out, $m) === 1) {
-                $validPrimary = strtoupper($m[2]);
-            } elseif (preg_match('/\[GNUPG:\]\s+VALIDSIG\s+([A-F0-9]{40,})/i', $out, $vs) === 1) {
-                $validPrimary = strtoupper($vs[1]);
+            if (Preg::match('/\[GNUPG:\]\s+VALIDSIG\s+([A-F0-9]{40,})\s+.*\s+([A-F0-9]{40,})\s*$/mi', $out, $m) === 1) {
+                $primary = $m[2] ?? null;
+                $validPrimary = is_string($primary) ? strtoupper($primary) : '';
+            } elseif (Preg::match('/\[GNUPG:\]\s+VALIDSIG\s+([A-F0-9]{40,})/i', $out, $vs) === 1) {
+                $primary = $vs[1] ?? null;
+                $validPrimary = is_string($primary) ? strtoupper($primary) : '';
             } else {
+                throw new OpenPgpVerificationException(VerificationFailureReason::BadSignature);
+            }
+            if ($validPrimary === '') {
                 throw new OpenPgpVerificationException(VerificationFailureReason::BadSignature);
             }
             [, $signerOut] = $home->run($this->gpgBinary, [
@@ -64,8 +70,9 @@ final readonly class CertificationGpgVerifier
                 '--import',
             ], $signerPublicArmored);
             $signerFp = '';
-            if (preg_match('/^fpr:::::::::([A-F0-9]+):/mi', $signerOut, $sm) === 1) {
-                $signerFp = strtoupper($sm[1]);
+            if (Preg::match('/^fpr:::::::::([A-F0-9]+):/mi', $signerOut, $sm) === 1) {
+                $signerCapture = $sm[1] ?? null;
+                $signerFp = is_string($signerCapture) ? strtoupper($signerCapture) : '';
             }
             [, $signedOut] = $home->run($this->gpgBinary, [
                 '--batch',
@@ -74,8 +81,9 @@ final readonly class CertificationGpgVerifier
                 '--import',
             ], $signedKeyArmored);
             $signedFp = '';
-            if (preg_match('/^fpr:::::::::([A-F0-9]+):/mi', $signedOut, $tm) === 1) {
-                $signedFp = strtoupper($tm[1]);
+            if (Preg::match('/^fpr:::::::::([A-F0-9]+):/mi', $signedOut, $tm) === 1) {
+                $signedCapture = $tm[1] ?? null;
+                $signedFp = is_string($signedCapture) ? strtoupper($signedCapture) : '';
             }
             if ($signerFp === '' || $signedFp === '') {
                 throw new OpenPgpCryptoException('OpenPGP operation failed: certification fingerprints');
@@ -84,9 +92,12 @@ final readonly class CertificationGpgVerifier
                 throw new OpenPgpVerificationException(VerificationFailureReason::BadSignature);
             }
             $notations = [];
-            if (preg_match_all('/^spk:.*?:(.*?):(.*?):/mi', $out, $nm, PREG_SET_ORDER) > 0) {
-                foreach ($nm as $row) {
-                    $notations[$row[1]] = $row[2];
+            if (Preg::matchAll('/^spk:.*?:(.*?):(.*?):/mi', $out, $nm) > 0) {
+                foreach ($nm[1] as $i => $notationKey) {
+                    $notationValue = $nm[2][$i] ?? null;
+                    if (is_string($notationValue)) {
+                        $notations[$notationKey] = $notationValue;
+                    }
                 }
             }
             return ['signer' => $signerFp, 'signed' => $signedFp, 'notations' => $notations];

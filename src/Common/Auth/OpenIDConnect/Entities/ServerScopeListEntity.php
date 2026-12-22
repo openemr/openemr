@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Auth\OpenIDConnect\Entities;
 
 class ServerScopeListEntity
@@ -407,6 +409,7 @@ class ServerScopeListEntity
                 $scopes[] = "user/$resource.$actionString";
             }
             $scopes[] = 'user/insurance.$swap-insurance';
+            $scopes[] = 'user/insurance.$reopen-charges';
             $scopes[] = 'user/background_service.$run';
             $patientResources = [
                 'patient' => ['s']
@@ -472,11 +475,6 @@ class ServerScopeListEntity
         return $requiredSmart[$scope] ?? "";
     }
 
-    /**
-     * @param $resource
-     * @param $context
-     * @return string
-     */
     public function lookupDescriptionForResourceScope($resource, $context): string
     {
         $description = "";

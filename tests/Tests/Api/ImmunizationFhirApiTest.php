@@ -22,13 +22,14 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class ImmunizationFhirApiTest extends TestCase
+final class ImmunizationFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/Immunization';
     private const ABSENT_UUID = '11111111-1111-1111-1111-111111111111';
@@ -91,7 +92,7 @@ class ImmunizationFhirApiTest extends TestCase
             $response->getStatusCode(),
             'Seeding the immunization should return 201. Body: ' . $responseBody
         );
-        $created = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+        $created = Json::decode($responseBody);
         $this->assertIsArray($created);
         $uuid = $created['uuid'] ?? null;
         $this->assertIsString($uuid);
@@ -204,24 +205,70 @@ class ImmunizationFhirApiTest extends TestCase
     /**
      * An _id search returns only the seeded immunization.
      *
-     * This checks that every entry is the seeded immunization, not how many entries there are.
-     * ImmunizationService joins the codes table on the code number alone, without a code_type,
-     * so when another code system also has the number 197 the same immunization comes back more
-     * than once. That is a separate defect from the _id filter this test is about.
+     * The fixture's site code is LA, which is also an option_id in the state and
+     * nationality_with_country lists. A site join without a list_id repeated the row once per match.
+     * This test also creates a same-code CVX/CPT4 pair so a code-only vaccine join is deterministic.
      */
     public function testSearchByIdReturnsOnlySeededImmunization(): void
     {
-        $bundle = $this->assertCollectionBundle(
-            $this->testClient->get(self::ENDPOINT, ['_id' => $this->immunizationUuid])
+        $cvxType = QueryUtils::querySingleRow(
+            'SELECT ct_id FROM code_types WHERE ct_key = ?',
+            ['CVX']
         );
-        $entries = $bundle['entry'] ?? null;
-        $this->assertIsArray($entries);
-        $this->assertNotEmpty($entries);
-        foreach ($entries as $entry) {
+        $this->assertIsArray($cvxType);
+        $rawCvxTypeId = $cvxType['ct_id'] ?? null;
+        $this->assertIsNumeric($rawCvxTypeId);
+        $otherType = QueryUtils::querySingleRow(
+            'SELECT ct_id FROM code_types WHERE ct_key = ?',
+            ['CPT4']
+        );
+        $this->assertIsArray($otherType);
+        $rawOtherTypeId = $otherType['ct_id'] ?? null;
+        $this->assertIsNumeric($rawOtherTypeId);
+        $cvxTypeId = (int) $rawCvxTypeId;
+        $otherTypeId = (int) $rawOtherTypeId;
+        $this->assertNotSame($cvxTypeId, $otherTypeId);
+
+        // Give this test its own CVX code and a same-code row in another system.
+        // A code-only join then duplicates the immunization; a CVX-scoped join does not.
+        $collisionCode = 'T' . substr(str_replace('-', '', $this->immunizationUuid), 0, 16);
+        $cvxCodeText = 'immunization-api-test-' . $this->immunizationUuid . '-cvx';
+        $otherCodeText = 'immunization-api-test-' . $this->immunizationUuid . '-cpt4';
+
+        try {
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO codes (code_text, code, code_type) VALUES (?, ?, ?)',
+                [$cvxCodeText, $collisionCode, $cvxTypeId]
+            );
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO codes (code_text, code, code_type) VALUES (?, ?, ?)',
+                [$otherCodeText, $collisionCode, $otherTypeId]
+            );
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE immunizations SET cvx_code = ? WHERE uuid = ?',
+                [$collisionCode, UuidRegistry::uuidToBytes($this->immunizationUuid)]
+            );
+
+            $bundle = $this->assertCollectionBundle(
+                $this->testClient->get(self::ENDPOINT, ['_id' => $this->immunizationUuid])
+            );
+            $entries = $bundle['entry'] ?? null;
+            $this->assertIsArray($entries);
+            $this->assertCount(1, $entries);
+            $entry = $entries[0];
             $this->assertIsArray($entry);
             $resource = $entry['resource'] ?? null;
             $this->assertIsArray($resource);
-            $this->assertSeededImmunization($resource);
+            $this->assertSeededImmunization($resource, $collisionCode);
+        } finally {
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM codes WHERE code_text = ? AND code = ? AND code_type = ?',
+                [$cvxCodeText, $collisionCode, $cvxTypeId]
+            );
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM codes WHERE code_text = ? AND code = ? AND code_type = ?',
+                [$otherCodeText, $collisionCode, $otherTypeId]
+            );
         }
     }
 
@@ -348,7 +395,7 @@ class ImmunizationFhirApiTest extends TestCase
             $response->getStatusCode(),
             'Seeding immunization for second patient should return 201. Body: ' . $responseBody
         );
-        $created = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+        $created = Json::decode($responseBody);
         $this->assertIsArray($created);
         $uuid = $created['uuid'] ?? null;
         $this->assertIsString($uuid);
@@ -362,7 +409,10 @@ class ImmunizationFhirApiTest extends TestCase
      *
      * @param array<array-key, mixed> $resource
      */
-    private function assertSeededImmunization(array $resource): void
+    private function assertSeededImmunization(
+        array $resource,
+        string $expectedCvxCode = self::INFLUENZA_CVX
+    ): void
     {
         $this->assertSame('Immunization', $resource['resourceType'] ?? null);
         $this->assertSame($this->immunizationUuid, $resource['id'] ?? null);
@@ -383,7 +433,7 @@ class ImmunizationFhirApiTest extends TestCase
                 $cvxCodes[] = $coding['code'] ?? null;
             }
         }
-        $this->assertContains(self::INFLUENZA_CVX, $cvxCodes);
+        $this->assertContains($expectedCvxCode, $cvxCodes);
 
         $occurrence = $resource['occurrenceDateTime'] ?? null;
         $this->assertIsString($occurrence);
@@ -437,7 +487,7 @@ class ImmunizationFhirApiTest extends TestCase
      */
     private function decodeJson(ResponseInterface $response): array
     {
-        $body = json_decode($response->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR);
+        $body = Json::decode($response->getBody()->getContents());
         $this->assertIsArray($body);
         return $body;
     }

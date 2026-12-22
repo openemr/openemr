@@ -27,10 +27,7 @@ final class CanonicalPayload
     {
         try {
             $normalized = self::normalize($data);
-            $json = json_encode(
-                $normalized,
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-            );
+            $json = \OpenEMR\Common\Utils\Json::encode($normalized, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (\Throwable $e) {
             throw OpenPgpCryptoException::fromThrowable($e, 'canonical payload');
         }
@@ -38,7 +35,6 @@ final class CanonicalPayload
     }
 
     /**
-     * @param mixed $value
      * @return mixed
      */
     private static function normalize(mixed $value): mixed

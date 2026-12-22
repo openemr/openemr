@@ -2,6 +2,7 @@
 
 /**
  * Holds library functions used by events
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Z&H Consultancy Services Private Limited <sam@zhservices.com>
@@ -10,17 +11,21 @@
  * @author    Ian Jardine ( github.com/epsdky ) ( Modified calendar_arrived )
  * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 require_once(__DIR__ . '/patient_tracker.inc.php');
 
+use OpenEMR\Appointment\Arrival\ArrivalAppointmentPicker;
+use OpenEMR\Appointment\Arrival\ArrivalStatuses;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Encounter\ArrivalEncounterCreator;
+use OpenEMR\Services\FormService;
 
 //===============================================================================
-//This section handles the events of payment screen.
+// This section handles the events of payment screen.
 //===============================================================================
 define('REPEAT_EVERY_DAY', 0);
 define('REPEAT_EVERY_WEEK', 1);
@@ -36,24 +41,32 @@ $today = date('Y-m-d');
 //
 function calendar_arrived($form_pid)
 {
-    $appts = [];
-    $today = date('Y-m-d');
+    // One instant for the day fetched and the time the appointments are ranked against.
+    $now = ServiceContainer::getClock()->now();
+    $today = $now->format('Y-m-d');
     $appts = fetchAppointments($today, $today, $form_pid);
     $appt_count = count($appts); //
     if ($appt_count == 0) {
         echo "<br /><br /><br /><h2 class='text-center'>" . htmlspecialchars(xl('Sorry No Appointment is Fixed'), ENT_QUOTES) . ". " . htmlspecialchars(xl('No Encounter could be created'), ENT_QUOTES) . ".</h2>";
         exit;
-    } elseif ($appt_count == 1) {
-        // The appointment's category and provider, as the calendar and the flow board pass them.
-        $appt = is_array($appts[0]) ? $appts[0] : [];
-        $enc = todaysEncounterCheck($form_pid, '', '', '', '', $appt['uprovider_id'] ?? '', $appt['pc_catid'] ?? '');
-        if ($appts[0]['pc_recurrtype'] == 0) {
-            sqlStatement("UPDATE openemr_postcalendar_events SET pc_apptstatus = '@' WHERE pc_eid = ?", [$appts[0]['pc_eid']]);
-        } else {
-            update_event($appts[0]['pc_eid']);
-        }
-    } elseif ($appt_count > 1) {
+    }
+    // With several appointments today, the one the patient is at, or the nearest now.
+    $chosen = (new ArrivalAppointmentPicker(ArrivalStatuses::fromDatabase()))->pick($appts, $now);
+    if ($chosen === null) {
         echo "<br /><br /><br /><h2 class='text-center'>" . htmlspecialchars(xl('More than one appointment was found'), ENT_QUOTES) . ". " . htmlspecialchars(xl('No Encounter could be created'), ENT_QUOTES) . ".</h2>";
+        exit;
+    }
+    // The appointment's category and provider, as the calendar and the flow board pass them.
+    $appt = is_array($appts[$chosen]) ? $appts[$chosen] : [];
+    $enc = todaysEncounterCheck($form_pid, '', '', '', '', $appt['uprovider_id'] ?? '', $appt['pc_catid'] ?? '');
+    if ($appt['pc_recurrtype'] == 0) {
+        sqlStatement("UPDATE openemr_postcalendar_events SET pc_apptstatus = '@' WHERE pc_eid = ?", [$appt['pc_eid']]);
+    } else {
+        update_event($appt['pc_eid'], $now);
+    }
+    // No encounter (no patient UUID, or the insert failed): stop before a payment is recorded against 0.
+    if (!$enc) {
+        echo "<br /><br /><br /><h2 class='text-center'>" . htmlspecialchars(xl('No Encounter could be created'), ENT_QUOTES) . ".</h2>";
         exit;
     }
     return $enc;
@@ -69,9 +82,9 @@ function todaysEncounterCheck($patient_id, $enc_date = '', $reason = '', $fac_id
     if ($encounter && (int)OEGlobalsBag::getInstance()->get('auto_create_new_encounters') !== 2) {
         if ($return_existing) {
             return $encounter;
-        } else {
-            return 0;
         }
+
+        return 0;
     }
 
     // Insert it through EncounterService so it gets a UUID and fires the save events.
@@ -88,9 +101,9 @@ function todaysTherapyGroupEncounterCheck($group_id, $enc_date = '', $reason = '
     if ($encounter) {
         if ($return_existing) {
             return $encounter;
-        } else {
-            return 0;
         }
+
+        return 0;
     }
 
     if (is_array($provider)) {
@@ -112,7 +125,7 @@ function todaysTherapyGroupEncounterCheck($group_id, $enc_date = '', $reason = '
     $billing_facility = $billing_fac ? (int)$billing_fac : $tmprow['facility_id'];
     $visit_cat = $cat ?: '(NULL)';
     $encounter = QueryUtils::generateId();
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "New Therapy Group Encounter",
         sqlInsert(
@@ -193,7 +206,7 @@ function todaysEncounter($patient_id, $reason = '')
     $facility_id = $tmprow['facility_id'];
     $encounter = QueryUtils::generateId();
     $provider_id = $userauthorized ? $authUserID : 0;
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "New Patient Encounter",
         sqlInsert(
@@ -212,8 +225,8 @@ function todaysEncounter($patient_id, $reason = '')
     return $encounter;
 }
 //===============================================================================
-// get the original event's repeat specs
-function update_event($eid): void
+// get the original event's repeat specs; $day is the day calendar_arrived() chose the appointment for
+function update_event($eid, \DateTimeImmutable $day): void
 {
     $origEventRes = sqlStatement("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
     $origEvent = sqlFetchArray($origEventRes);
@@ -221,7 +234,7 @@ function update_event($eid): void
     $duration = $origEvent['pc_duration'];
     $starttime = $origEvent['pc_startTime'];
     $endtime = $origEvent['pc_endTime'];
-    $selected_date = date("Ymd");
+    $selected_date = $day->format("Ymd");
     if ($oldRecurrspec['exdate'] != "") {
         $oldRecurrspec['exdate'] .= "," . $selected_date;
     } else {
@@ -248,7 +261,7 @@ function update_event($eid): void
                             "event_postal" => ""
                         ];
         $locationspec = serialize($locationspecs);
-        $args['event_date'] = date('Y-m-d');
+        $args['event_date'] = $day->format('Y-m-d');
         $args['duration'] = $duration;
     // this event is forced to NOT REPEAT
         $args['form_repeat'] = "0";
@@ -292,13 +305,9 @@ function check_event_exist($eid)
     if (sqlNumRows($origEvent) > 0) {
         $origEventRow = sqlFetchArray($origEvent);
         return $origEventRow['pc_eid'];
-    } else {
-        if (!str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'))) {//;'20110228'
-            return false;
-        } else {//this happens in delete case
-            return true;
-        }
     }
+    // True in the delete case, when exdate lists today (dates look like '20110228')
+    return str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'));
 }
 //===============================================================================
 // insert an event
@@ -334,12 +343,12 @@ function InsertEvent($args, $from = 'general')
             $args['locationspec'],(int)$args['facility'],(int)$args['billing_facility'],$form_room]
         );
 
-            //Manage tracker status.
+            // Manage tracker status.
         if (!empty($form_pid)) {
             manage_tracker_status($args['event_date'], $args['starttime'], $pc_eid, $form_pid, $session->get('authUser'), $args['form_apptstatus'], $args['form_room']);
         }
 
-            OEGlobalsBag::getInstance()->set('temporary-eid-for-manage-tracker', $pc_eid); //used by manage tracker module to set correct encounter in tracker when check in
+            OEGlobalsBag::getInstance()->set('temporary-eid-for-manage-tracker', $pc_eid); // used by manage tracker module to set correct encounter in tracker when check in
 
             return $pc_eid;
     } elseif ($from == 'payment') {
@@ -362,11 +371,12 @@ function InsertEvent($args, $from = 'general')
 }
 //================================================================================================================
 /**
- *  __increment()
- *  returns the next valid date for an event based on the
- *  current day,month,year,freq and type
- *  @private
- *  @returns string YYYY-MM-DD
+ * __increment()
+ * returns the next valid date for an event based on the
+ * current day,month,year,freq and type
+ *
+ * @private
+ * @returns string YYYY-MM-DD
  */
 function &__increment($d, $m, $y, $f, $t)
 {
@@ -427,11 +437,9 @@ function getTheNextAppointment($appointment_date, $freq)
     foreach ($day_arr as $day) {
         $day = getDayName($day);
         $date = date('Y-m-d', strtotime("next " . $day, strtotime((string) $appointment_date)));
-        array_push($date_arr, $date);
+        $date_arr[] = $date;
     }
-
-    $next_appointment = getEarliestDate($date_arr);
-    return $next_appointment;
+    return getEarliestDate($date_arr);
 }
 
 function getDayName($day_num)

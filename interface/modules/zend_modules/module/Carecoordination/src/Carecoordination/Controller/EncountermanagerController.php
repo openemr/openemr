@@ -33,6 +33,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Cqm\QrdaControllers\QrdaReportController;
 use OpenEMR\Services\FacilityService;
@@ -223,8 +224,7 @@ class EncountermanagerController extends AbstractActionController
 
         $facilityService = new FacilityService();
         $billingLocations = $facilityService->getAllBillingLocations();
-
-        $index = new ViewModel([
+        return new ViewModel([
             'details' => $details,
             'form_data' => $params,
             'current_measures' => $measures,
@@ -235,7 +235,6 @@ class EncountermanagerController extends AbstractActionController
             'providers' => $practitioners,
             'billing_facilities' => $billingLocations
         ]);
-        return $index;
     }
 
     /**
@@ -307,7 +306,6 @@ class EncountermanagerController extends AbstractActionController
     }
 
     /**
-     * @param $content
      * @return false|string
      */
     public function buildCCDAHtml($content)
@@ -479,12 +477,12 @@ class EncountermanagerController extends AbstractActionController
             $view = new ViewModel();
             $view->setTerminal(true);
             return $view;
-        } else {
-            // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
-            $view = new JsonModel();
-            $view->setTerminal(true);
-            return $view;
         }
+
+        // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
+        $view = new JsonModel();
+        $view->setTerminal(true);
+        return $view;
     }
 
     // note this gets called from the frontend javascript (see public/js/application/sendTo.js::send()
@@ -506,7 +504,7 @@ class EncountermanagerController extends AbstractActionController
         }
         $response = new LaminasResponse();
         $response->getHeaders()->addHeaderLine('Content-Type', 'application/json');
-        $response->setContent(json_encode((new EncounterccdadispatchTable())->getPatientReferrals($pid), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+        $response->setContent(Json::encode((new EncounterccdadispatchTable())->getPatientReferrals($pid), JSON_INVALID_UTF8_SUBSTITUTE));
         return $response;
     }
 
@@ -594,7 +592,6 @@ class EncountermanagerController extends AbstractActionController
      * Recursively delete a directory and all its contents.
      *
      * @param string $dir Directory path to delete
-     * @return void
      */
     private function deleteDirectory(string $dir): void
     {
@@ -621,7 +618,6 @@ class EncountermanagerController extends AbstractActionController
      *
      * @param string $sourceDir   Directory to zip (contents included recursively)
      * @param string $zipFilePath Full path to resulting .zip file
-     * @return void
      */
     private function zipDirectory(string $sourceDir, string $zipFilePath): void
     {

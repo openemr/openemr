@@ -91,7 +91,7 @@ final class ESignSignedEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             ESignSignedEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \RuntimeException('esign listener boom');
             },
         );
@@ -100,7 +100,7 @@ final class ESignSignedEventTest extends TestCase
         $logger->expects($this->once())
             ->method('error')
             ->with(
-                ESignSignedEvent::EVENT_NAME . ' listener failed',
+                'Event listener failed',
                 $this->callback(static fn(array $context): bool => ($context['signature_id'] ?? null) === 8
                     && ($context['event'] ?? null) === ESignSignedEvent::EVENT_NAME
                     && isset($context['listener'])
@@ -125,7 +125,7 @@ final class ESignSignedEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             ESignSignedEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \TypeError('forced type error');
             },
         );
@@ -148,7 +148,7 @@ final class ESignSignedEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             ESignSignedEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \Error('hard');
             },
         );

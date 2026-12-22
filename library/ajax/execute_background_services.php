@@ -49,13 +49,13 @@
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Services\Background\BackgroundServiceRunner;
 
-//ajax param should be set by calling ajax scripts
+// ajax param should be set by calling ajax scripts
 $isAjaxCall = filter_has_var(INPUT_POST, 'ajax');
 
-//if false ajax and this is a called from command line, this is a cron job and set up accordingly
+// if false ajax and this is a called from command line, this is a cron job and set up accordingly
 if (!$isAjaxCall && (php_sapi_name() === 'cli')) {
     $ignoreAuth = 1;
-    //process optional arguments when called from cron
+    // process optional arguments when called from cron
     $_GET['site'] = $argv[1] ?? 'default';
     if (isset($argv[2]) && $argv[2] != 'all') {
         $_GET['background_service'] = $argv[2];
@@ -65,21 +65,21 @@ if (!$isAjaxCall && (php_sapi_name() === 'cli')) {
         $_GET['background_force'] = 1;
     }
 
-    //an additional require file can be specified for each service in the background_services table
+    // an additional require file can be specified for each service in the background_services table
     // Since from command line, set $sessionAllowWrite since need to set site_id session and no benefit to set to false
     $sessionAllowWrite = true;
     require_once(__DIR__ . "/../../interface/globals.php");
 } else {
-    //an additional require file can be specified for each service in the background_services table
+    // an additional require file can be specified for each service in the background_services table
     require_once(__DIR__ . "/../../interface/globals.php");
 
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-//Remove time limit so script doesn't time out
+// Remove time limit so script doesn't time out
 set_time_limit(0);
 
-//Safety in case one of the background functions tries to output data
+// Safety in case one of the background functions tries to output data
 ignore_user_abort(1);
 
 $runner = new BackgroundServiceRunner();

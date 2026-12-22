@@ -74,7 +74,8 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
     }
 
     /**
-     *  AI Generated
+     * AI Generated
+     *
      * @return array
      */
     protected function loadSearchParameters(): array
@@ -100,7 +101,6 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -315,16 +315,13 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
 
         if ($encode) {
             return json_encode($conditionResource);
-        } else {
-            return $conditionResource;
         }
+
+        return $conditionResource;
     }
 
     /**
-     *  AI Generated
-     * @param $dataRecord
-     * @param FHIRCondition $conditionResource
-     * @return void
+     * AI Generated
      */
     private function populateEncounter($dataRecord, FHIRCondition $conditionResource): void
     {
@@ -340,10 +337,7 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
     // end AI Generated
 
     /**
-     *  AI Generated
-     * @param $dataRecord
-     * @param FHIRCondition $conditionResource
-     * @return void
+     * AI Generated
      */
     private function populateNote($dataRecord, FHIRCondition $conditionResource): void
     {
@@ -364,6 +358,7 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

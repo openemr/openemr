@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Listener;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Events\PatientDocuments\PatientDocumentBeforeEmailEvent;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Key\SiteSigningKeyProviderInterface;
@@ -84,7 +85,7 @@ final readonly class DocumentEmailEncryptListener
         }
 
         $docId = $event->getDocumentId();
-        $safeName = 'document-' . preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $docId) . '.bin';
+        $safeName = 'document-' . Preg::replace('/[^A-Za-z0-9._-]/', '_', (string) $docId) . '.bin';
         $origName = $event->getAttachmentFilename();
         if ($origName !== '' && !str_contains($origName, '..') && !str_contains($origName, '/')) {
             $safeName = $origName;

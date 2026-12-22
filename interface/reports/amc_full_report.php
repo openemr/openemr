@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Full Automated Measure Calculation (AMC) report with itemized patient data.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2022 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once("../globals.php");
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 // TODO: @adunsulag we need to move ALL this AMC stuff into a namespace.  Any AMC classes should use autoloader not requires.
@@ -176,8 +186,7 @@ function getRuleObjectForId($ruleId)
     try {
         $reportManager = new AmcReportFactory();
         $rule = ReportTypes::getClassName($ruleId);
-        $report = $reportManager->createReport($rule, ['id' => $ruleId], [], [], []);
-        return $report;
+        return $reportManager->createReport($rule, ['id' => $ruleId], [], [], []);
     } catch (\Throwable $error) {
         ServiceContainer::getLogger()->error("Failed to instantiate rule class for rule", ['exception' => $error, 'rule_id' => $ruleId]);
     }

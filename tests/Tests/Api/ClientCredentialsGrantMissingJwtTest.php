@@ -34,10 +34,11 @@ namespace OpenEMR\Tests\Api;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ClientCredentialsGrantMissingJwtTest extends TestCase
+final class ClientCredentialsGrantMissingJwtTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;
@@ -79,12 +80,7 @@ class ClientCredentialsGrantMissingJwtTest extends TestCase
         // required at DCR time for any system scope. The test then
         // omits client_assertion at /token, which is the specific
         // rejection path CustomClientCredentialsGrant enforces.
-        $jwks = json_decode(
-            (string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'),
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
+        $jwks = Json::decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'));
         $reg = $http->post($this->baseUrl . '/oauth2/default/registration', [
             'headers' => ['Content-Type' => 'application/json'],
             'json' => [
@@ -97,7 +93,7 @@ class ClientCredentialsGrantMissingJwtTest extends TestCase
                 'jwks' => $jwks,
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR registration should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR registration should succeed');
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertArrayHasKey('client_id', $clientData);
@@ -121,7 +117,7 @@ class ClientCredentialsGrantMissingJwtTest extends TestCase
             $response->getStatusCode(),
             [400, 401],
             'client_credentials grant with no client_assertion must return 400 or 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -143,12 +139,7 @@ class ClientCredentialsGrantMissingJwtTest extends TestCase
         // JWT-only.
         $http = $this->buildClient();
 
-        $jwks = json_decode(
-            (string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'),
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
+        $jwks = Json::decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'));
         $reg = $http->post($this->baseUrl . '/oauth2/default/registration', [
             'headers' => ['Content-Type' => 'application/json'],
             'json' => [
@@ -161,7 +152,7 @@ class ClientCredentialsGrantMissingJwtTest extends TestCase
                 'jwks' => $jwks,
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR registration should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR registration should succeed');
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertArrayHasKey('client_id', $clientData);
@@ -182,7 +173,7 @@ class ClientCredentialsGrantMissingJwtTest extends TestCase
             $response->getStatusCode(),
             [400, 401],
             'client_credentials grant with client_secret (no client_assertion) '
-                . 'must still be rejected. Body: ' . (string) $response->getBody()
+                . 'must still be rejected. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

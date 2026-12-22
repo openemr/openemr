@@ -108,7 +108,7 @@ final class PatientDocumentCreatedEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentCreatedEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \RuntimeException('listener boom');
             },
         );
@@ -117,7 +117,7 @@ final class PatientDocumentCreatedEventTest extends TestCase
         $logger->expects($this->once())
             ->method('error')
             ->with(
-                PatientDocumentCreatedEvent::EVENT_NAME . ' listener failed',
+                'Event listener failed',
                 $this->callback(static fn(array $context): bool => ($context['document_id'] ?? null) === 5
                     && ($context['event'] ?? null) === PatientDocumentCreatedEvent::EVENT_NAME
                     && isset($context['listener'])
@@ -136,12 +136,53 @@ final class PatientDocumentCreatedEventTest extends TestCase
         );
     }
 
+    public function testNestedDispatchFromListenerIsSkipped(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('debug')
+            ->with(
+                'Skipping nested patient.document.created dispatch',
+                $this->callback(static fn(array $context): bool => ($context['document_id'] ?? null) === 2),
+            );
+        $logger->expects($this->never())->method('error');
+
+        $notifier = new PatientDocumentCreatedEventNotifier($dispatcher, $logger);
+        $nestedCalls = 0;
+        $dispatcher->addListener(
+            PatientDocumentCreatedEvent::EVENT_NAME,
+            static function () use ($notifier, &$nestedCalls): void {
+                $nestedCalls++;
+                $notifier->notify(
+                    2,
+                    'uuid-nested',
+                    1,
+                    'text/plain',
+                    'hash',
+                    static fn (): string => 'nested',
+                );
+            },
+        );
+
+        $notifier->notify(
+            1,
+            'uuid',
+            1,
+            'text/plain',
+            'hash',
+            static fn (): string => 'outer',
+        );
+
+        $this->assertSame(1, $nestedCalls);
+    }
+
     public function testTypeErrorFromListenerPropagates(): void
     {
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentCreatedEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \TypeError('forced type error');
             },
         );
@@ -163,7 +204,7 @@ final class PatientDocumentCreatedEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentCreatedEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \Error('hard');
             },
         );

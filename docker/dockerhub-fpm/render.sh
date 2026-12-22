@@ -28,6 +28,7 @@
 # Defaults the output to stdout. CI passes ${RUNNER_TEMP}/dockerhub-readme.md.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TEMPLATE="${ROOT_DIR}/docker/dockerhub-fpm/overview.md"

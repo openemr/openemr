@@ -49,7 +49,7 @@ class QuestionnaireJsonRepair
         }
         foreach ($node['item'] as $index => $item) {
             if (!is_array($item)) {
-                $log[] = "$path.item[" . (string) $index . "]: item is " . gettype($item) . ", left untouched (read path will skip it)";
+                $log[] = "$path.item[" . $index . "]: item is " . gettype($item) . ", left untouched (read path will skip it)";
                 continue;
             }
             $linkId = isset($item['linkId']) && is_scalar($item['linkId']) ? (string) $item['linkId'] : (string) $index;

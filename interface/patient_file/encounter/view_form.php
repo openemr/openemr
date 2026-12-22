@@ -8,9 +8,11 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2019 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2024 Sophisticated Acquisitions <sophisticated.acquisitions@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,12 +21,12 @@ require_once("../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\EncounterService;
 use Symfony\Component\HttpFoundation\Response;
 
 $clean_id = sanitizeNumber($_GET["id"]);
@@ -49,34 +51,60 @@ if (!str_starts_with((string) $_GET["formname"], 'LBF')) {
 // Mirror load_form.php: drive pid/encounter from the session and confirm any
 // requested form id belongs to the session's opened patient. The prior code
 // let $_GET['pid'] / $_GET['encounter'] override session context directly.
-$requestQuery = CurrentRequest::get()->query;
-$formId = max(0, $requestQuery->getInt('id'));
+$request = CurrentRequest::get();
+$requestQuery = $request->query;
+// Deny an id the included form would read differently from this guard
+// (`00042`, `42abc`, `id[]=`), so the ownership check covers that form.
+$formId = EncounterFormAccess::requestId($requestQuery, 'id');
+if ($formId === null) {
+    AccessDeniedHelper::deny('view_form.php: malformed form id', 'security-access', Response::HTTP_NOT_FOUND);
+}
 $formDir = $requestQuery->getString('formname');
 
-$sessionPid = PatientSessionUtil::getPid();
-$sensitivityEncounterId = EncounterSessionUtil::getEncounter();
+$accessPid = PatientSessionUtil::getPid();
+$accessEncounter = null;
+$viewEncounter = EncounterSessionUtil::getEncounter();
+// Each [pid, encounter] pair the included form may render must pass the sensitivity check
+// below: always the session's, since some forms still render it, plus the link's and the
+// form's own.
+$sensitivityChecks = [[$accessPid, $viewEncounter]];
+
+// The Billing Manager opens Misc Billing Options for a claim whose patient is
+// often not the open chart, and the form switches to it when it loads. Check
+// the request against the link's patient and encounter, which the link may
+// only name with a CSRF token.
+$billingLink = EncounterFormAccess::billingLinkTarget($requestQuery, $formDir);
+if ($billingLink !== null) {
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $billingLink['pid'], $billingLink['encounter']);
+    $accessPid = $billingLink['pid'];
+    $accessEncounter = $billingLink['encounter'];
+    $viewEncounter = $billingLink['encounter'];
+    $sensitivityChecks[] = [$accessPid, $viewEncounter];
+}
 
 if ($formId > 0) {
     $formOwner = EncounterFormAccess::fetchFormOwner($formId, $formDir);
-    if ($formOwner === null || !EncounterFormAccess::isFormOwnedBySession($formOwner['pid'], $sessionPid)) {
+    if (
+        $formOwner === null
+        || !EncounterFormAccess::isFormOwnedBySession($formOwner['pid'], $accessPid, $formOwner['encounter'], $accessEncounter)
+    ) {
         AccessDeniedHelper::deny(
-            sprintf('Form %d/%s not accessible by session pid %d', $formId, $formDir, $sessionPid),
+            sprintf('Form %d/%s not accessible by pid %d', $formId, $formDir, $accessPid),
             'security-access',
             Response::HTTP_NOT_FOUND,
         );
     }
-    $sensitivityEncounterId = $formOwner['encounter'];
+    $viewEncounter = $formOwner['encounter'];
+    $sensitivityChecks[] = [$formOwner['pid'], $viewEncounter];
 }
 
-if ($sensitivityEncounterId > 0) {
-    $sensitivity = (new EncounterService())->getSensitivity($sessionPid, $sensitivityEncounterId);
-    if ($sensitivity !== null && $sensitivity !== '' && !AclMain::aclCheckCore('sensitivities', $sensitivity)) {
-        AccessDeniedHelper::denyWithTemplate('Not authorized to view encounter form.', 'Not authorized');
-    }
+$sensitivityGuard = new EncounterSensitivityGuard();
+foreach ($sensitivityChecks as [$checkPid, $checkEncounter]) {
+    $sensitivityGuard->requireMayOpen($checkPid, $checkEncounter);
 }
 
-$pid = $sessionPid;
-$encounter = $sensitivityEncounterId;
+$pid = $accessPid;
+$encounter = $viewEncounter;
 
 $formLocator = new FormLocator();
 $file = $formLocator->findFile($_GET['formname'], $pageName, 'load_form.php');

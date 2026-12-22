@@ -218,9 +218,6 @@ class GeoTelemetry implements GeoTelemetryInterface
 
     /**
      * Get raw text data from a given URL
-     *
-     * @param string $url
-     * @return string
      */
     protected function fetchText(string $url): string
     {
@@ -263,9 +260,6 @@ class GeoTelemetry implements GeoTelemetryInterface
         }
 
         $statusLine = $responseHeaders[0];
-        if (!is_string($statusLine)) {
-            return;
-        }
 
         if (preg_match('/HTTP\/\d\.\d\s+(\d+)/', $statusLine, $matches)) {
             $statusCode = (int)$matches[1];
@@ -280,9 +274,6 @@ class GeoTelemetry implements GeoTelemetryInterface
 
     /**
      * Get geolocation data from a given URL
-     *
-     * @param string $url
-     * @return array
      */
     protected function fetchJson(string $url): array
     {

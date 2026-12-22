@@ -32,7 +32,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * @see https://github.com/openemr/openemr/issues/11162
  */
-class ControllerRoutingTest extends TestCase
+final class ControllerRoutingTest extends TestCase
 {
     /**
      * Test that dispatch() extracts controller and action regardless of parameter order.
@@ -225,7 +225,7 @@ class ControllerRoutingTest extends TestCase
         /** @var array<string, mixed> $dispatchParams */
         $dispatchParams = [];
         $controller = $this->createPartialMock(\Controller::class, ['dispatch']);
-        $controller->method('dispatch')->willReturnCallback(function (array $params) use (&$dispatchParams) {
+        $controller->method('dispatch')->willReturnCallback(function (array $params) use (&$dispatchParams): string {
             $dispatchParams = $params;
             return '';
         });

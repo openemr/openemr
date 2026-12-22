@@ -33,7 +33,7 @@ namespace OpenEMR\Tests\Isolated\Services {
     use PHPUnit\Framework\Attributes\DataProvider;
     use PHPUnit\Framework\TestCase;
 
-    class NativeQuestionnaireResponseProcessorTest extends TestCase
+    final class NativeQuestionnaireResponseProcessorTest extends TestCase
     {
         private NativeQuestionnaireResponseProcessor $processor;
 

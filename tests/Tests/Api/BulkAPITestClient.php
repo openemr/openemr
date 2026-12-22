@@ -22,7 +22,6 @@ use Psr\Log\NullLogger;
  * @copyright Copyright (c) 2025 Discover and Change, Inc. <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 class BulkAPITestClient extends ApiTestClient
 {
@@ -73,8 +72,13 @@ class BulkAPITestClient extends ApiTestClient
 
         if ($this->client_id === null || $this->client_id === '') {
             $clientEntity = $this->registerClient($authURL, $credentials['jwks']);
-            /** @var string $identifier */
             $identifier = $clientEntity->getIdentifier();
+            if (!is_string($identifier) || $identifier === '') {
+                // @codeCoverageIgnoreStart
+                // Defensive: a working registration endpoint always returns a client_id.
+                throw new \RuntimeException('Client registration returned no client_id');
+                // @codeCoverageIgnoreEnd
+            }
             $this->client_id = $identifier;
         }
 
@@ -150,7 +154,7 @@ class BulkAPITestClient extends ApiTestClient
         $this->client_secret = $clientResponseBody->client_secret;
         // we need to enable the app otherwise we can't use it.
         $clientRepository = new ClientRepository();
-        $clientRepository->setSystemLogger(new NullLogger());
+        $clientRepository->setLogger(new NullLogger());
         $clientEntity = $clientRepository->getClientEntity($this->client_id);
         // @codeCoverageIgnoreStart Defensive guard against ClientRepository contract drift.
         if (!$clientEntity instanceof ClientEntity) {

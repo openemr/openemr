@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class CodeImportSupportedTypeFilterEventTest extends TestCase
+final class CodeImportSupportedTypeFilterEventTest extends TestCase
 {
     public function testConstructorSeedsTheSupportedTypes(): void
     {

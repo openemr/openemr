@@ -29,10 +29,6 @@ final readonly class DocumentCreatedListener
 
     public function __invoke(PatientDocumentCreatedEvent $event): void
     {
-        $documentId = $event->getDocumentId();
-        if (!is_int($documentId) && !ctype_digit($documentId)) {
-            return;
-        }
-        $this->documentSigner->signDocument((int) $documentId, $event->getPlaintext());
+        $this->documentSigner->signDocument($event->getDocumentId(), $event->getPlaintext());
     }
 }

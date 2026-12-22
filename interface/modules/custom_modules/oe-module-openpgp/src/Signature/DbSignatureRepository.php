@@ -112,7 +112,7 @@ final class DbSignatureRepository implements SignatureRepositoryInterface
         if ($type === null) {
             return null;
         }
-        if (!is_int($targetId) && !(is_string($targetId) && ctype_digit($targetId))) {
+        if (!is_int($targetId) && (!is_string($targetId) || !ctype_digit($targetId))) {
             return null;
         }
         $payload = $row['payload'] ?? null;

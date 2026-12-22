@@ -543,9 +543,6 @@ final class PhiMailReceiverTest extends TestCase
         self::assertStringStartsWith('Direct Message Received.' . self::LF, $this->notes->notes[0]['text']);
     }
 
-    /**
-     * Reply lookup failure.
-     */
     public function testReplyLookupFailure(): void
     {
         $this->reply(self::lines('OK', 'MAIL to@direct.example from@direct.example 0 msg-9', 'OK', 'Subject: hello', ''));

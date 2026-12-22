@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\PatientReview;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\PatientReview\Portal\PortalPaymentAmount;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -61,7 +62,7 @@ final class PortalPaymentAmountTest extends TestCase
 
     public function testAnInvoiceTotalIsTheSumOfItsLines(): void
     {
-        $invoice = json_encode([
+        $invoice = Json::encode([
             'radio_type_of_payment' => 'invoice_balance',
             'form_prepayment' => '999.00',
             'form_upay[1687]' => '75.00',
@@ -69,7 +70,7 @@ final class PortalPaymentAmountTest extends TestCase
             'form_upay[1690]' => '0.5',
             'form_bpay[12]' => '9.00',
             'form_paytotal' => '75.50',
-        ], JSON_THROW_ON_ERROR);
+        ]);
 
         $this->assertSame(7550, PortalPaymentAmount::invoiceCents($invoice, self::LINES), 'form_bpay is not posted, so it is not counted');
         $this->assertTrue(PortalPaymentAmount::matchesInvoice('75.50', $invoice, self::LINES));
@@ -80,11 +81,11 @@ final class PortalPaymentAmountTest extends TestCase
 
     public function testAPrepaymentTotalIsThePrepayment(): void
     {
-        $invoice = json_encode([
+        $invoice = Json::encode([
             'radio_type_of_payment' => 'pre_payment',
             'form_prepayment' => ' 50.00 ',
             'form_upay[1687]' => '75.00',
-        ], JSON_THROW_ON_ERROR);
+        ]);
 
         $this->assertSame(5000, PortalPaymentAmount::invoiceCents($invoice, self::LINES));
         $this->assertTrue(PortalPaymentAmount::matchesInvoice('50.00', $invoice, self::LINES));
@@ -93,14 +94,14 @@ final class PortalPaymentAmountTest extends TestCase
 
     public function testAPaymentTypeStaffCannotPostMatchesNothing(): void
     {
-        $other = json_encode(['radio_type_of_payment' => 'other', 'form_upay[1687]' => '75.00'], JSON_THROW_ON_ERROR);
-        $none = json_encode(['form_upay[1687]' => '75.00'], JSON_THROW_ON_ERROR);
+        $other = Json::encode(['radio_type_of_payment' => 'other', 'form_upay[1687]' => '75.00']);
+        $none = Json::encode(['form_upay[1687]' => '75.00']);
 
         $this->assertNull(PortalPaymentAmount::invoiceCents($other, self::LINES));
         $this->assertFalse(PortalPaymentAmount::matchesInvoice('75.00', $other, self::LINES));
         $this->assertFalse(PortalPaymentAmount::matchesInvoice('75.00', $none, self::LINES));
         foreach (['copay', 'cash', 'invoice_balance'] as $type) {
-            $invoice = json_encode(['radio_type_of_payment' => $type, 'form_upay[1687]' => '75.00'], JSON_THROW_ON_ERROR);
+            $invoice = Json::encode(['radio_type_of_payment' => $type, 'form_upay[1687]' => '75.00']);
             $this->assertTrue(PortalPaymentAmount::matchesInvoice('75.00', $invoice, self::LINES), $type);
         }
     }
@@ -112,11 +113,11 @@ final class PortalPaymentAmountTest extends TestCase
     public function testALineThePatientWasNotOfferedMatchesNothing(): void
     {
         foreach (['form_upay[9999]', 'form_upay[not-a-line]', 'form_upay[]', 'form_upay[1687][x]', 'form_upay[01688]', 'form_upay[+1688]', 'form_upay[ 1688]', "form_upay[1688]\n", 'form_upay[99999999999999999999]', 'form_upay[9223372036854775807]', 'form_upay[0]'] as $extra) {
-            $invoice = json_encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[1687]' => '75.00', $extra => '25.00'], JSON_THROW_ON_ERROR);
+            $invoice = Json::encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[1687]' => '75.00', $extra => '25.00']);
             $this->assertNull(PortalPaymentAmount::invoiceCents($invoice, self::LINES), $extra);
             $this->assertFalse(PortalPaymentAmount::matchesInvoice('100.00', $invoice, self::LINES), $extra);
         }
-        $invoice = json_encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[1687]' => '75.00'], JSON_THROW_ON_ERROR);
+        $invoice = Json::encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[1687]' => '75.00']);
         $this->assertFalse(PortalPaymentAmount::matchesInvoice('75.00', $invoice, []), 'another patient has none of these lines');
     }
 
@@ -125,7 +126,7 @@ final class PortalPaymentAmountTest extends TestCase
      */
     public function testAnEncounterZeroLineIsALine(): void
     {
-        $invoice = json_encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[0]' => '5.00', 'form_upay[1687]' => '75.00'], JSON_THROW_ON_ERROR);
+        $invoice = Json::encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[0]' => '5.00', 'form_upay[1687]' => '75.00']);
 
         $this->assertSame(8000, PortalPaymentAmount::invoiceCents($invoice, [0, 1687]));
     }
@@ -135,7 +136,7 @@ final class PortalPaymentAmountTest extends TestCase
      */
     public function testANegativeLineMatchesNothing(): void
     {
-        $invoice = json_encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[1687]' => '100.00', 'form_upay[1688]' => '-50.00'], JSON_THROW_ON_ERROR);
+        $invoice = Json::encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[1687]' => '100.00', 'form_upay[1688]' => '-50.00']);
 
         $this->assertNull(PortalPaymentAmount::invoiceCents($invoice, self::LINES));
         $this->assertFalse(PortalPaymentAmount::matchesInvoice('50.00', $invoice, self::LINES));
@@ -143,16 +144,16 @@ final class PortalPaymentAmountTest extends TestCase
 
     public function testAnUnusableSelectionMatchesNothing(): void
     {
-        $badLine = json_encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[1]' => '20abc'], JSON_THROW_ON_ERROR);
-        $badPrepay = json_encode(['radio_type_of_payment' => 'pre_payment', 'form_prepayment' => '1.005'], JSON_THROW_ON_ERROR);
+        $badLine = Json::encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[1]' => '20abc']);
+        $badPrepay = Json::encode(['radio_type_of_payment' => 'pre_payment', 'form_prepayment' => '1.005']);
 
         $this->assertNull(PortalPaymentAmount::invoiceCents('not json', self::LINES));
         $this->assertNull(PortalPaymentAmount::invoiceCents($badLine, self::LINES));
         $this->assertNull(PortalPaymentAmount::invoiceCents($badPrepay, self::LINES));
         $this->assertFalse(PortalPaymentAmount::matchesInvoice('1.00', $badPrepay, self::LINES));
-        $centsOnlyPrepay = json_encode(['radio_type_of_payment' => 'pre_payment', 'form_prepayment' => '.50'], JSON_THROW_ON_ERROR);
+        $centsOnlyPrepay = Json::encode(['radio_type_of_payment' => 'pre_payment', 'form_prepayment' => '.50']);
         $this->assertFalse(PortalPaymentAmount::matchesInvoice('0.50', $centsOnlyPrepay, self::LINES), 'staff posting refuses ".50" as a prepayment');
-        $centsOnlyLine = json_encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[1687]' => '.50'], JSON_THROW_ON_ERROR);
+        $centsOnlyLine = Json::encode(['radio_type_of_payment' => 'invoice_balance', 'form_upay[1687]' => '.50']);
         $this->assertTrue(PortalPaymentAmount::matchesInvoice('0.50', $centsOnlyLine, self::LINES), 'but accepts it on a line');
         $this->assertFalse(PortalPaymentAmount::matchesInvoice('0.00', '{}', self::LINES), 'nothing to charge');
     }

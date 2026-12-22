@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * @package        OpenEMR
  * @link           https://www.open-emr.org
  * @author         Jerry Padgett <sjpadgett@gmail.com>
@@ -22,19 +21,19 @@ use OpenEMR\Services\Background\BackgroundServiceRegistry;
  */
 class NotificationTaskManager
 {
-    public function getTaskHours($type): int
+    public function __construct(private readonly BackgroundServiceRegistry $registry = new BackgroundServiceRegistry())
     {
-        if ($type == 'email') {
-            $name = 'Notification_Email_Task';
-        } elseif ($type == 'sms') {
-            $name = 'Notification_SMS_Task';
-        } else {
-            return 24;
-        }
+    }
 
-        // Get the interval in minutes
-        $total_minutes = sqlQueryNoLog("SELECT `execute_interval` as hours FROM `background_services` WHERE `name` = ?", [$name])['hours'] ?? 0;
-        return $total_minutes > 0 ? $total_minutes / 60 : 24;
+    public function getTaskHours(string $type): int
+    {
+        $name = match ($type) {
+            'email' => 'Notification_Email_Task',
+            'sms' => 'Notification_SMS_Task',
+            default => null,
+        };
+        $hours = $name === null ? 0 : ($this->registry->get($name)?->executionIntervalHours() ?? 0);
+        return $hours > 0 ? $hours : 24;
     }
 
     /**
@@ -61,10 +60,7 @@ class NotificationTaskManager
      */
     public static function isWithinCronWindow(int $remainHour, int $cronIntervalHours): bool
     {
-        // Clamp to a minimum 1-hour window. getTaskHours() returns int, so
-        // sub-hour intervals (e.g. 30 minutes) truncate to 0; without the
-        // clamp, an interval of 0 would only fire on the exact tick where
-        // remainHour == 0 and silently drop everything else.
+        // Keep a minimum one-hour window for callers that pass a non-positive interval.
         $cronIntervalHours = max(1, $cronIntervalHours);
         return $remainHour <= $cronIntervalHours;
     }
@@ -72,10 +68,8 @@ class NotificationTaskManager
     /**
      * Creates or updates the background Notification task.
      *
-     * $hours is the execution interval in whole hours. When $hours is 0
-     * (the default), the existing DB interval is read via getTaskHours()
-     * and used instead. The value stored in `background_services.execute_interval`
-     * is always in minutes, so both branches convert hours -> minutes.
+     * An explicit interval is in hours. Without one, preserve the stored
+     * minutes instead of rounding them through the reminder window.
      *
      * Returns true when a new service row was created, false when an
      * existing row was updated (or when $type is invalid). Uses
@@ -94,24 +88,20 @@ class NotificationTaskManager
             return false;
         }
 
-        // Callers treat $hours as an integer number of hours, but legacy
-        // code paths pass strings from $_POST. Normalize to int and fall
-        // back to the stored DB interval when no explicit value is given.
-        $hoursInt = is_numeric($hours) ? (int)$hours : 0;
-        $intervalHours = $hoursInt > 0 ? $hoursInt : $this->getTaskHours($type);
-        $total_minutes = $intervalHours * 60;
+        $isNew = $this->registry->get($name) === null;
+        $minutes = is_numeric($hours) ? round((float) $hours * 60) : 0;
+        // execute_interval is a signed INT. Invalid overrides keep the stored schedule.
+        $hasOverride = $minutes > 0 && $minutes <= 2_147_483_647;
 
-        $registry = new BackgroundServiceRegistry();
-        $isNew = !$registry->exists($name);
-        $registry->register(new BackgroundServiceDefinition(
+        $this->registry->register(new BackgroundServiceDefinition(
             name: $name,
             title: 'Scheduled Automated Notifications',
             function: $fn,
             requireOnce: '/interface/modules/custom_modules/oe-module-faxsms/library/run_notifications.php',
-            executeInterval: $total_minutes,
+            executeInterval: $hasOverride ? (int) $minutes : 24 * 60,
             sortOrder: 100,
             active: false,
-        ));
+        ), preservePositiveInterval: !$hasOverride);
 
         return $isNew;
     }

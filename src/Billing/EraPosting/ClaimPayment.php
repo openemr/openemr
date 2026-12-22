@@ -27,6 +27,7 @@ final readonly class ClaimPayment
      * @param string            $serviceDate       the last DTM*472 date read, else the claim date (DTM*232/233)
      * @param int               $crossover         1 when the payer forwarded the claim to the next payer (NM1*TT)
      * @param list<ServiceLine> $serviceLines
+     * @param float             $paymentAmount     CLP04, what the payer paid on the claim
      */
     public function __construct(
         public string $checkNumber,
@@ -41,6 +42,7 @@ final readonly class ClaimPayment
         public string $warnings,
         public int $crossover,
         public array $serviceLines,
+        public float $paymentAmount = 0.0,
     ) {
     }
 
@@ -77,6 +79,7 @@ final readonly class ClaimPayment
                 is_numeric($allowed) ? (float) $allowed : null,
                 is_scalar($remark) ? (string) $remark : null,
                 $adjustments,
+                self::string($svc, 'line_ctrl'),
             );
         }
 
@@ -96,7 +99,41 @@ final readonly class ClaimPayment
             warnings: self::string($out, 'warnings'),
             crossover: is_int($crossover) ? $crossover : 0,
             serviceLines: $serviceLines,
+            paymentAmount: self::float($out, 'amount_approved'),
         );
+    }
+
+    /**
+     * The payer's REF*6R values that can name a billing row, excluding LX01 counters 1–999.
+     *
+     * @return list<int>
+     */
+    public function lineControlNumbers(): array
+    {
+        return LineControlNumbers::fromEra([
+            'line_control_numbers' => array_map(
+                static fn(ServiceLine $line): string => $line->lineControlNumber,
+                $this->serviceLines
+            ),
+        ]);
+    }
+
+    /**
+     * Whether CLP01 has the form of a claim id OpenEMR sends: pid-encounter, which a payer
+     * may return with a space for the hyphen or with something after the encounter. A claim
+     * that is not found and whose id does not have this form was billed from another system.
+     */
+    public function hasOurClaimIdForm(): bool
+    {
+        return preg_match('/^\d+[ -]\d+(?:[ -][^ -]*)?$/', $this->ourClaimId) === 1;
+    }
+
+    /**
+     * The date of service as yyyy-mm-dd, or '' when the ERA gave none.
+     */
+    public function serviceDay(): string
+    {
+        return ClaimPosting::parseDate($this->serviceDate);
     }
 
     /**

@@ -99,6 +99,6 @@ final class DbUserSecurityStore implements UserSecurityStoreInterface
 
     private function flag(mixed $value): bool
     {
-        return $value === 1 || $value === '1' || $value === true;
+        return in_array($value, [1, '1', true], true);
     }
 }

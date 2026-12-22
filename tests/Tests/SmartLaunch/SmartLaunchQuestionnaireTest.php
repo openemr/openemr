@@ -930,12 +930,10 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
         // instead — a different code path from the HMAC check this
         // test is supposed to lock in. Rabbit found that regression in
         // the first version of this fixture.
-        $decoded = base64_decode($realLaunch, true);
-        self::assertNotFalse($decoded, 'real serialize() output must be strict-base64');
+        $decoded = \ParagonIE\ConstantTime\Base64::decode($realLaunch, true);
         self::assertGreaterThan(10, strlen($decoded), 'serialized token should be longer than its 3-byte version prefix');
         $versionPrefix = substr($decoded, 0, 3);
-        $payload = base64_decode(substr($decoded, 3), true);
-        self::assertNotFalse($payload, 'serialized token payload must be strict-base64');
+        $payload = \ParagonIE\ConstantTime\Base64::decode(substr($decoded, 3), true);
         self::assertGreaterThan(
             64,
             strlen($payload),

@@ -23,6 +23,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 if (AuthUtils::useActiveDirectory()) {
     exit();
@@ -30,7 +31,7 @@ if (AuthUtils::useActiveDirectory()) {
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $userid = $session->get('authUserID');
-$user_name = getUserIDInfo($userid);
+$user_name = UserSettingsService::getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 ?>
 <html>
@@ -73,10 +74,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Change Password'),
     'include_patient_name' => false,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => false,
     'help_file_name' => ""
 ];

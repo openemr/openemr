@@ -16,8 +16,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR ServiceRequest Service CRUD Tests
- *
  * ServiceRequest maps to one procedure_order row + N procedure_order_code rows.
  * Insert/update are transactional (delete-then-insert for codes on update per
  * FHIR PUT replace semantics).
@@ -30,12 +28,11 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirServiceRequestServiceCrudTest extends TestCase
+final class FhirServiceRequestServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FHIRServiceRequest $fhirServiceRequestFixture;
     private FhirServiceRequestService $fhirServiceRequestService;
-    private string $patientUuid;
 
     protected function setUp(): void
     {
@@ -49,10 +46,10 @@ class FhirServiceRequestServiceCrudTest extends TestCase
             [$patientFixture['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         $fixture = (array) $this->fixtureManager->getSingleFhirServiceRequestFixture();
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $this->fhirServiceRequestFixture = new FHIRServiceRequest($fixture);
 
         $this->fhirServiceRequestService = new FhirServiceRequestService();

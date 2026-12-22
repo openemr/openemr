@@ -53,7 +53,7 @@ use OpenEMR\RestControllers\FHIR\Operations\FhirOperationExportRestController;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class BulkFhirOperationsApiTest extends TestCase
+final class BulkFhirOperationsApiTest extends TestCase
 {
     private BulkAPITestClient $testClient;
     private ?string $savedSiteAddrOath = null;

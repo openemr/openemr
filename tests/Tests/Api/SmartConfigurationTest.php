@@ -13,25 +13,16 @@ use PHPUnit\Framework\TestCase;
  * @author    Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class SmartConfigurationTest extends TestCase
+final class SmartConfigurationTest extends TestCase
 {
     const SMART_CONFIG_ENDPOINT = "/apis/default/fhir/.well-known/smart-configuration";
 
-    /**
-     * @var ApiTestClient
-     */
-    private $testClient;
+    private ApiTestClient $testClient;
 
     /**
      * @var string
      */
     private $baseUrl;
-
-    /**
-     * Base url endpoint for oauth2 capability uris
-     * @var string
-     */
-    private $oauthBaseUrl;
 
     protected function setUp(): void
     {

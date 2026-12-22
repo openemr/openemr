@@ -238,7 +238,7 @@ if (!empty($_GET)) {
                                         for ($i = 1; $i < ($no - 1); $i++) {
                                             $events .= "-" . $new_event[$i];
                                         }
-                                        if ($events == "disclosure") {
+                                        if ($events === "disclosure") {
                                             $ename_list[$j] = $events;
                                         }
 
@@ -296,7 +296,7 @@ if (!empty($_GET)) {
                                     <a href="javascript:document.theform.submit();" class="btn btn-secondary btn-save"><?php echo xlt('Submit'); ?></a>
                                 </div>
                             </form>
-                            <?php if (!(!empty($_GET['show']) && ($_GET['show'] = 'show') && $start_date && $end_date && ($err_message != 1))) { ?>
+                            <?php if (!(!empty($_GET['show']) && ($_GET['show'] = 'show') && $start_date && $end_date && ($err_message !== 1))) { ?>
                                 <?php if (empty($_GET['show']) || ($_GET['show'] != 'show')) { ?>
                                     <div class="alert alert-info">
                                         <?php echo xlt("Click the Submit button to display the main log"); ?>
@@ -346,11 +346,11 @@ if (!empty($_GET)) {
 
                                             while ($iter = sqlFetchArray($ret)) {
                                                 if (empty($iter['id'])) {
-                                                    //skip empty log items (this means they were deleted and will show up as deleted in the audit log tamper script)
+                                                    // skip empty log items (this means they were deleted and will show up as deleted in the audit log tamper script)
                                                     continue;
                                                 }
 
-                                                //translate comments
+                                                // translate comments
                                                 $patterns = ['/^success/', '/^failure/', '/ encounter/'];
                                                 $replace = [xl('success'), xl('failure'), sprintf(' %s', xl('encounter'))];
 
@@ -381,14 +381,14 @@ if (!empty($_GET)) {
                                                     // base64 decode if applicable (note the $encryptVersion is a misnomer here, we have added in base64 encoding
                                                     //  of comments in OpenEMR 6.0.0 and greater when the comments are not encrypted since they hold binary (uuid) elements)
                                                     if ($encryptVersion >= 4) {
-                                                        $iter["comments"] = base64_decode(is_string($iter["comments"]) ? $iter["comments"] : '');
+                                                        $iter["comments"] = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($iter["comments"]) ? $iter["comments"] : '');
                                                     }
                                                     $trans_comments = preg_replace($patterns, $replace, is_string($iter["comments"]) ? $iter["comments"] : '');
                                                 }
                                                 ?>
                                                 <tr>
                                                     <td><?php echo text(DateFormatterUtils::oeFormatDateTime($iter["date"], 'global', true)); ?></td>
-                                                    <td><?php echo text(preg_replace('/select$/', 'Query', is_string($iter["event"]) ? $iter["event"] : '')); //Convert select term to Query for MU2 requirements ?></td>
+                                                    <td><?php echo text(preg_replace('/select$/', 'Query', is_string($iter["event"]) ? $iter["event"] : '')); // Convert select term to Query for MU2 requirements ?></td>
                                                     <td><?php echo text($iter["category"]); ?></td>
                                                     <td><?php echo text($iter["user"]); ?></td>
                                                     <td><?php echo text($iter["crt_user"]); ?></td>

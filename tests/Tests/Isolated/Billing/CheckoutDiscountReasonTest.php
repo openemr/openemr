@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class CheckoutDiscountReasonTest extends TestCase
+final class CheckoutDiscountReasonTest extends TestCase
 {
     /** What the page passes as the default: xl('Discount'), here untranslated. */
     private const DEFAULT = 'Discount';

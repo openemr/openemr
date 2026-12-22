@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Crypto;
 
+use Composer\Pcre\Preg;
 use DateTimeImmutable;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpVerificationException;
@@ -61,8 +62,8 @@ final readonly class GpgBinaryVerifier implements VerifierInterface
                 $payloadFile,
             ]);
             $status = $stdout . "\n" . $stderr;
-            if (preg_match_all('/\[GNUPG:\]\s+VALIDSIG\s+(.+)$/mi', $status, $lines) === 0) {
-                if (preg_match('/\[GNUPG:\]\s+NO_PUBKEY\b/i', $status) === 1) {
+            if (Preg::matchAll('/\[GNUPG:\]\s+VALIDSIG\s+(.+)$/mi', $status, $lines) === 0) {
+                if (Preg::match('/\[GNUPG:\]\s+NO_PUBKEY\b/i', $status) === 1) {
                     throw new OpenPgpVerificationException(VerificationFailureReason::UnknownKey);
                 }
                 throw new OpenPgpVerificationException(VerificationFailureReason::BadSignature);
@@ -72,7 +73,7 @@ final readonly class GpgBinaryVerifier implements VerifierInterface
             $matched = null;
             foreach ($lines[1] as $fieldsLine) {
                 $fps = [];
-                if (preg_match_all('/\b([A-F0-9]{40})\b/i', $fieldsLine, $hex) > 0) {
+                if (Preg::matchAll('/\b([A-F0-9]{40})\b/i', $fieldsLine, $hex) > 0) {
                     foreach ($hex[1] as $fp) {
                         $fps[] = strtoupper($fp);
                     }

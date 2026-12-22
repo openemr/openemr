@@ -436,8 +436,79 @@ because they tell you whether a PR's shape is actually ready to merge:
 - `OEGlobalsBag` instead of `$GLOBALS`. (`AGENTS.md` → "Database and Global Settings")
 - PSR-20 `ClockInterface` injected instead of `new \DateTimeImmutable()`. (`AGENTS.md` →
   "Dependency Injection")
-- Catch `\Throwable`, not `\Exception`. (`AGENTS.md` → "Error Handling and Logging")
+- A catch that could catch an `\Error` or `\ErrorException` ends with a `throw`. (`AGENTS.md` → "Error Handling and Logging")
 
 Flag a `🔶 residual` if a PR does good work but misses one of these in a way that would
 land a baseline entry, a `mixed` cast, or an un-ignored data provider. The maintainer
 decides whether to merge-with-residual or block.
+
+---
+
+## 11. Reviewing a feature PR
+
+These come from reviews that took more rounds than they needed, most recently
+openemr/openemr#15755. Each one would have saved at least one round there.
+
+### 11.1 Settle the behaviour before suggesting a fix
+
+If a finding is really a design question ("what should happen when..."), write out
+what should happen in each case and agree on it before offering a fix. Don't offer
+"fix: do X or Y" as if both were fine: the author may pick the one that is wrong,
+and the next review has to undo it.
+
+### 11.2 Check the PR's promise against every write path
+
+When a PR promises something ("turning it off never adds a record"), list every path
+that writes (create, update, reopen, delete, fallbacks, inactive rows) and check each
+one in the same review. Before re-approving, check that each fix didn't open a new
+path. Reviewing only the changed lines finds these one per round.
+
+### 11.3 Review all the failure cases together
+
+When a finding is about writes outside the transaction (audit events, files, external
+calls), cover rollback, failed commit, partial delivery, nested transactions and every
+exception type in one review, not one per round.
+
+### 11.4 Check a suggested fix against the project's rules first
+
+Before prescribing code, check it against `AGENTS.md` and `tests/PHPStan/Rules/`. A fix
+that fails a custom PHPStan rule costs the author a round.
+
+### 11.5 Don't call a breaking signature change a nit
+
+A public constructor or method signature change that existing callers can hit (a new
+required parameter, a reordered or removed one) is a breaking change. A new optional
+trailing parameter is not, unless existing classes override or implement the method:
+PHP rejects a method override whose signature lacks the new parameter. The same holds
+for a constructor declared in an interface or as abstract. Only a concrete constructor
+is exempt from that check, so a new optional trailing parameter on a concrete
+constructor isn't breaking. Say so the first time
+you see it, and ask for the **Breaking changes** section (`AGENTS.md` → "Breaking
+Changes").
+
+### 11.6 Out-of-scope asks are follow-ups
+
+If you ask for a refactor that goes beyond the feature, mark it as a follow-up. If the
+author splits it into its own PR:
+
+- **Feature branch in this repository:** target the feature branch.
+- **Feature branch on a fork:** a PR can't target a fork's branch. Open the split PR as a
+  draft against master and review only its own commits. Once the feature merges, have
+  the author rebase it on master, check that its diff no longer contains the feature (a
+  squash merge leaves the feature's original commits on the split branch), and then mark
+  it ready.
+- Either way, don't review it as a normal PR against master while it still contains the
+  feature. The feature gets reviewed twice, and fixes go back and forth between the two.
+
+### 11.7 Test with real data
+
+Fixtures are usually the clean case. Ask for at least one manual run with content as
+sites actually have it (imported questionnaires, real code systems), and ask how the user
+would find out if something was skipped.
+
+### 11.8 Get a fresh read after several fix rounds
+
+Reviews of the author's own fixes tend to accept the last round's framing. After a few
+rounds, get a review that starts from the code and the intended behaviour, not from the
+thread. In a shepherd pass, that review is a subagent that didn't see the earlier rounds
+([per-pr-review §13](per-pr-review.md#13-parallel-subagents-for-batch-reviews)).

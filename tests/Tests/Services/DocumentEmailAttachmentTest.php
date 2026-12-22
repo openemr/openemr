@@ -20,10 +20,12 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services;
 
 use C_Document;
+use Composer\Pcre\Preg;
 use CouchDB;
 use Document;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\LenientBase64;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -243,13 +245,12 @@ final class DocumentEmailAttachmentTest extends TestCase
             self::assertTrue(property_exists($resp, 'data'));
             $stored = $resp->data;
             self::assertTrue(is_string($stored) || is_numeric($stored));
-            return base64_decode((string) $stored);
+            return LenientBase64::decode((string) $stored);
         }
 
         $urlRaw = $document->get_url();
-        self::assertTrue(is_string($urlRaw) || $urlRaw === null);
-        $url = preg_replace('|^(.*)://|', '', (string) $urlRaw);
-        $fromAll = explode('/', (string) $url);
+        $url = Preg::replace('|^(.*)://|', '', $urlRaw ?? '');
+        $fromAll = explode('/', $url);
         $fromFilename = array_pop($fromAll);
         $fromPathnameArray = [];
         for ($i = 0; $i < $document->get_path_depth(); $i++) {

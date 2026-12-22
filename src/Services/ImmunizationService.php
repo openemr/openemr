@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ImmunizationService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -31,9 +29,6 @@ class ImmunizationService extends BaseService
     private const PATIENT_TABLE = "patient_data";
     private readonly ImmunizationValidator $immunizationValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::IMMUNIZATION_TABLE);
@@ -126,8 +121,9 @@ class ImmunizationService extends BaseService
                     ,pid
                     FROM patient_data
                 ) patient ON immunizations.patient_id = patient.pid
-                LEFT JOIN codes as cvx ON cvx.code = immunizations.cvx_code
-                LEFT JOIN list_options as site ON site.option_id = immunizations.administration_site
+                LEFT JOIN code_types as cvx_type ON cvx_type.ct_key = 'CVX'
+                LEFT JOIN codes as cvx ON cvx.code = immunizations.cvx_code AND cvx.code_type = cvx_type.ct_id
+                LEFT JOIN list_options as site ON site.list_id = 'immunization_administered_site' AND site.option_id = immunizations.administration_site
                 LEFT JOIN list_options as dose_unit ON dose_unit.list_id = 'drug_units' AND dose_unit.option_id = immunizations.amount_administered_unit
                 LEFT JOIN (
                     select
@@ -235,6 +231,7 @@ class ImmunizationService extends BaseService
 
     /**
      * Returns a single immunization record by id.
+     *
      * @param $uuid - The immunization uuid identifier in string format.
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
@@ -406,13 +403,13 @@ class ImmunizationService extends BaseService
      * and its bind list. Those builders are untyped, so the shape is asserted here
      * rather than assumed at the call sites.
      *
-     * @param mixed $query
+     * @param array<mixed> $query
      * @return array{0: string, 1: list<mixed>}
      */
-    private function splitColumnQuery($query): array
+    private function splitColumnQuery(array $query): array
     {
-        $set = is_array($query) ? ($query['set'] ?? null) : null;
-        $bind = is_array($query) ? ($query['bind'] ?? null) : null;
+        $set = $query['set'] ?? null;
+        $bind = $query['bind'] ?? null;
 
         return [
             is_string($set) ? $set : '',

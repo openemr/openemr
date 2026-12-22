@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
  * tests make theirs through the API. All are removed in tearDown, with the
  * two fixture patients.
  */
-class TaskFhirApiTest extends TestCase
+final class TaskFhirApiTest extends TestCase
 {
     private ApiTestClient $testClient;
     private ConditionFixtureManager $fixtures;
@@ -89,7 +89,7 @@ class TaskFhirApiTest extends TestCase
     {
         if ($this->tasks !== []) {
             $uuids = array_values($this->tasks);
-            foreach (['task_input', 'task_output'] as $table) {
+            foreach (['task_input', 'task_output', 'task_note'] as $table) {
                 QueryUtils::sqlStatementThrowException(
                     "DELETE FROM $table WHERE task_id IN (SELECT id FROM task WHERE uuid IN (" . implode(',', array_fill(0, count($uuids), '?')) . '))',
                     array_map(UuidRegistry::uuidToBytes(...), $uuids)
@@ -464,16 +464,29 @@ class TaskFhirApiTest extends TestCase
 
     /**
      * A task with no patient compared an unknown Task.for as no patient too, so the update went
-     * through and dropped the reference. It's refused, as a create refuses it.
+     * through and dropped the reference. Such a task is now an office task, which the API doesn't
+     * serve, so the update finds nothing, and the task keeps no patient.
      */
     public function testAnUpdateRefusesAPatientWhoIsNotHere(): void
     {
         $this->tasks['patientless'] = $this->insertTask(null, ['status' => 'requested']);
         $unknown = UuidRegistry::uuidToString((new UuidRegistry(['disable_tracker' => true]))->createUuid());
+        // A task with no patient is an office task, which the API doesn't serve: it isn't found.
         [$status, $result] = $this->update($this->tasks['patientless'], $this->body([], $unknown));
+        $this->assertSame(Response::HTTP_NOT_FOUND, $status, (string)json_encode($result));
+        $patient = QueryUtils::fetchSingleValue('SELECT patient_id FROM task WHERE uuid = ?', 'patient_id', [UuidRegistry::uuidToBytes($this->tasks['patientless'])]);
+        $this->assertNull($patient, 'the task still has no patient');
+    }
+
+    /** A patient's task named with a patient this server doesn't have is refused, as a create refuses it. */
+    public function testAnUpdateRefusesAPatientWhoIsNotHereForAPatientsTask(): void
+    {
+        [, $task] = $this->create($this->body());
+        $uuid = self::text(self::at($task, 'id'));
+        $unknown = UuidRegistry::uuidToString((new UuidRegistry(['disable_tracker' => true]))->createUuid());
+        [$status, $result] = $this->update($uuid, $this->body([], $unknown));
         $this->assertSame(Response::HTTP_BAD_REQUEST, $status, (string)json_encode($result));
         $this->assertArrayHasKey('for', $this->errors($result));
-        $this->assertArrayNotHasKey('for', $this->read($this->tasks['patientless']), 'the task still has no patient');
     }
 
     public function testABadAuthoredOnIsNamedAndAnUpdateIgnoresIt(): void

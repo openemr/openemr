@@ -18,6 +18,7 @@ namespace {
 
 namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
 
+    use Composer\Pcre\Preg;
     use DateInterval;
     use DateTimeImmutable;
     use OpenEMR\Modules\OpenPgp\Audit\AuditChainService;
@@ -273,7 +274,7 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $encryptor = new class implements \OpenEMR\Modules\OpenPgp\Notes\NoteEncryptorInterface {
                 public function encryptTo(string $plaintext, array $recipientPublicKeysArmored): string
                 {
-                    return json_encode(['p' => $plaintext, 'r' => $recipientPublicKeysArmored], JSON_THROW_ON_ERROR);
+                    return \OpenEMR\Common\Utils\Json::encode(['p' => $plaintext, 'r' => $recipientPublicKeysArmored]);
                 }
 
                 public function decryptWithSecret(string $ciphertext, string $armoredSecret, string $passphrase): string
@@ -454,11 +455,11 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $y = str_pad($y, 32, "\x00", STR_PAD_LEFT);
 
             $challenge = 'reg-challenge';
-            $client = json_encode([
+            $client = \OpenEMR\Common\Utils\Json::encode([
             'type' => 'webauthn.create',
             'challenge' => $challenge,
             'origin' => 'https://localhost',
-            ], JSON_THROW_ON_ERROR);
+            ]);
             $credId = 'cred-bytes-123456';
             $cose = $this->cborHead(5, 5)
             . $this->cborValue(1) . $this->cborValue(2)
@@ -486,11 +487,11 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $service = new WebAuthnService($challenges, $store, new WebAuthnAssertionVerifier(), 'localhost');
             $now = new DateTimeImmutable('2026-01-01 12:00:00');
             $issued = $service->issueRegistration(4, $now);
-            $client2 = json_encode([
+            $client2 = \OpenEMR\Common\Utils\Json::encode([
             'type' => 'webauthn.create',
             'challenge' => $issued->payload,
             'origin' => 'https://localhost',
-            ], JSON_THROW_ON_ERROR);
+            ]);
             $service->registerFromAttestation(4, $issued->id, $client2, $attestation, $now);
             $saved = $store->forUser(4);
             $this->assertCount(1, $saved);
@@ -552,11 +553,11 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
          */
         private function makeAssertion(string $privatePem, string $challenge, int $signCount): array
         {
-            $client = json_encode([
+            $client = \OpenEMR\Common\Utils\Json::encode([
             'type' => 'webauthn.get',
             'challenge' => $challenge,
             'origin' => 'https://localhost',
-            ], JSON_THROW_ON_ERROR);
+            ]);
             $auth = hash('sha256', 'localhost', true) . chr(0x01) . pack('N', $signCount);
             $signed = $auth . hash('sha256', $client, true);
             $sig = '';
@@ -587,8 +588,8 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
                 return $this->cborHead(1, -1 - $value);
             }
             if (is_string($value)) {
-                $major = preg_match('/[^\x20-\x7e]/', $value) === 1 ? 2 : 3;
-                if ($value === '' || preg_match('/^[A-Za-z0-9._-]+$/', $value) === 1) {
+                $major = Preg::match('/[^\x20-\x7e]/', $value) === 1 ? 2 : 3;
+                if ($value === '' || Preg::match('/^[A-Za-z0-9._-]+$/', $value) === 1) {
                     $major = 3;
                 }
                 return $this->cborHead($major, strlen($value)) . $value;

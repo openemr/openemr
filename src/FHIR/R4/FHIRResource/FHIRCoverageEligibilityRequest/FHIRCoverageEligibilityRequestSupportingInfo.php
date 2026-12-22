@@ -73,19 +73,19 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
      * A number to uniquely identify supporting information entries.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * Additional data or information such as resources, documents, images etc. including references to the data or the actual inclusion of the data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $information = null;
+    public $information;
 
     /**
      * The supporting materials are applicable for all detail items, product/service categories and specific billing codes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $appliesToAll = null;
+    public $appliesToAll;
 
     /**
      * @var string

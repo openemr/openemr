@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\OpenPgp\Listener;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\ScriptFilterEvent;
@@ -25,6 +26,7 @@ use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
 use OpenEMR\Modules\OpenPgp\Smartcard\DbUserSecurityStore;
 use OpenEMR\Modules\OpenPgp\Smartcard\UserSecurityPreferences;
 use stdClass;
+use Twig\Loader\FilesystemLoader;
 
 final class SmartcardUiListener
 {
@@ -52,8 +54,14 @@ final class SmartcardUiListener
         if ($uid > 0) {
             $href .= '?user_id=' . $uid;
         }
-        echo '<div class="form-group"><a href="' . htmlspecialchars($href, ENT_QUOTES) . '">'
-            . xlt('OpenPGP card and Web of Trust options') . '</a></div>';
+        $twig = ServiceContainer::getTwig();
+        $loader = $twig->getLoader();
+        if ($loader instanceof FilesystemLoader) {
+            $loader->addPath(dirname(__DIR__, 2) . '/templates', 'openpgp');
+        }
+        $event->addHtml($twig->render('@openpgp/user_admin_link.html.twig', [
+            'href' => $href,
+        ]));
     }
 
     public function onUserUpdated(UserUpdatedEvent $event): void

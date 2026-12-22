@@ -18,6 +18,7 @@ namespace {
 
 namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
 
+    use Composer\Pcre\Preg;
     use OpenEMR\Modules\OpenPgp\Crypto\GpgPackageCryptor;
     use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
     use OpenEMR\Modules\OpenPgp\Exception\OpenPgpVerificationException;
@@ -264,7 +265,7 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
                 );
                 $this->assertSame($payload, $parsed['files']['docs/a.txt']);
 
-                $near = preg_replace('/^[^-]+/', 'zzzzzzzz', $built->passphrase) ?? 'zzzz-zzzz-zzzz-zzzz';
+                $near = Preg::replace('/^[^-]+/', 'zzzzzzzz', $built->passphrase);
                 $this->assertNotSame($built->passphrase, $near);
                 $this->expectException(OpenPgpCryptoException::class);
                 $reader->readWithPassphrase($built->ciphertext, $near, $trusted, true);

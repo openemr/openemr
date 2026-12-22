@@ -10,6 +10,8 @@
 # ============================================================================
 
 set -euo pipefail
+# macOS ships Bash 3.2, which lacks inherit_errexit and keeps its old behavior.
+shopt -s inherit_errexit 2>/dev/null || true
 
 RESULTS_DIR="${RESULTS_DIR:-./results}"
 

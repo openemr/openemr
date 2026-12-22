@@ -22,7 +22,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
 
 class Form_Log implements LogIF
 {
-    protected $_viewer = null;
+    protected $_viewer;
 
     /**
      * Create a new instance of Form_Log.

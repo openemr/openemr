@@ -57,12 +57,16 @@ class Form_Controller extends Abstract_Controller
             $form->showLock = true;
         }
 
-        $form->extraHtml = (new ESignFormRenderEventNotifier(
+        $view = $this->_view;
+        if (!$view instanceof Viewer) {
+            throw new \RuntimeException('ESign viewer is not available');
+        }
+        $view->extraHtml = (new ESignFormRenderEventNotifier(
             OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
             ServiceContainer::getLogger(),
         ))->htmlForFormView('form', $form);
 
-        $this->_view->form = $form;
+        $view->form = $form;
         $this->setViewScript('form/esign_form.php');
         $this->render();
     }
@@ -81,7 +85,6 @@ class Form_Controller extends Abstract_Controller
     }
 
     /**
-     *
      * @return string[]
      */
     public function esign_form_submit()

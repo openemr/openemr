@@ -24,10 +24,10 @@ use OpenEMR\Core\OEGlobalsBag;
 /** @var array<string, array<string, mixed>> $code_types */
 $code_types = OEGlobalsBag::getInstance()->get('code_types');
 
-//the maximum number of records to pull out with the search:
+// the maximum number of records to pull out with the search:
 $M = 30;
 
-//the number of records to display before starting a second column:
+// the number of records to display before starting a second column:
 $N = 15;
 
 $code_type = $_GET['type'];
@@ -118,43 +118,41 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "search" && $_POST["text"] != "")
     $count = 0;
     $total = 0;
 
-    if ($result) {
-        foreach ($result as $iter) {
-            if ($count == $N) {
-                echo "</td><td class='align-top'>\n";
-                $count = 0;
-            }
+    foreach ($result as $iter) {
+        if ($count == $N) {
+            echo "</td><td class='align-top'>\n";
+            $count = 0;
+        }
 
-            // Row values arrive from the database as mixed; narrow each one
-            // before it reaches an escaper.
-            $code = is_scalar($iter['code']) ? (string) $iter['code'] : '';
-            $modifier = is_scalar($iter['modifier']) ? (string) $iter['modifier'] : '';
-            $units = is_scalar($iter['units']) ? (string) $iter['units'] : '';
-            $price = is_scalar($iter['pr_price']) ? (string) $iter['pr_price'] : '';
-            $codeText = is_scalar($iter['code_text']) ? (string) $iter['code_text'] : '';
+        // Row values arrive from the database as mixed; narrow each one
+        // before it reaches an escaper.
+        $code = is_scalar($iter['code']) ? (string) $iter['code'] : '';
+        $modifier = is_scalar($iter['modifier']) ? (string) $iter['modifier'] : '';
+        $units = is_scalar($iter['units']) ? (string) $iter['units'] : '';
+        $price = is_scalar($iter['pr_price']) ? (string) $iter['pr_price'] : '';
+        $codeText = is_scalar($iter['code_text']) ? (string) $iter['code_text'] : '';
 
-            echo "<div class='oneresult' style='padding: 3px 0 3px 0;'>";
-            echo "<a target='" . xla('Diagnosis') . "' href='diagnosis.php?mode=add" .
-                "&type="     . attr_url($codeTypeKey) .
-                "&code="     . attr_url($code) .
-                "&modifier=" . attr_url($modifier) .
-                "&units="    . attr_url($units) .
-                "&fee="      . attr_url($price) .
-                "&text="     . attr_url($codeText) .
-                "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) .
-                "' onclick='top.restoreSession()'>";
-            echo ucwords("<b>" . text(strtoupper($code)) . "&nbsp;" . text($modifier) .
-                "</b>" . " " . text(strtolower($codeText)));
-            echo "</a><br />\n";
-            echo "</div>";
+        echo "<div class='oneresult' style='padding: 3px 0 3px 0;'>";
+        echo "<a target='" . xla('Diagnosis') . "' href='diagnosis.php?mode=add" .
+            "&type="     . attr_url($codeTypeKey) .
+            "&code="     . attr_url($code) .
+            "&modifier=" . attr_url($modifier) .
+            "&units="    . attr_url($units) .
+            "&fee="      . attr_url($price) .
+            "&text="     . attr_url($codeText) .
+            "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) .
+            "' onclick='top.restoreSession()'>";
+        echo ucwords("<b>" . text(strtoupper($code)) . "&nbsp;" . text($modifier) .
+            "</b>" . " " . text(strtolower($codeText)));
+        echo "</a><br />\n";
+        echo "</div>";
 
-            $count++;
-            $total++;
+        $count++;
+        $total++;
 
-            if ($total == $M) {
-                echo "</span><span class='alert-custom'>" . xlt('Some codes were not displayed.') . "</span>\n";
-                break;
-            }
+        if ($total == $M) {
+            echo "</span><span class='alert-custom'>" . xlt('Some codes were not displayed.') . "</span>\n";
+            break;
         }
     }
     ?>

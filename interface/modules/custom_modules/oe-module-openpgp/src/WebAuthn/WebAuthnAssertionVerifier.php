@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Modules\OpenPgp\WebAuthn;
 
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
+use ParagonIE\ConstantTime\Base64;
 
 final class WebAuthnAssertionVerifier
 {
@@ -76,11 +77,11 @@ final class WebAuthnAssertionVerifier
         if ($pad > 0) {
             $padded .= str_repeat('=', 4 - $pad);
         }
-        $decoded = base64_decode($padded, true);
-        if ($decoded === false) {
+        try {
+            return Base64::decode($padded, true);
+        } catch (\RangeException) {
             throw new OpenPgpCryptoException('OpenPGP operation failed: webauthn base64');
         }
-        return $decoded;
     }
 
     public static function base64UrlEncode(string $value): string

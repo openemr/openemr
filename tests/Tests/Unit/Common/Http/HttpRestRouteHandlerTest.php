@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Tests dispatching of REST routes to their controllers
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Unit\Common\Http;
 
 use OpenEMR\BC\ServiceContainer;
@@ -54,12 +62,14 @@ class HttpRestRouteHandlerTest extends TestCase
         $request->setRequestUserRole('users');
         $request->setResource($resource);
         $restRouteHandler = new HttpRestRouteHandler($kernel);
-        $controller =  function (HttpRestRequest $request): void {};
+        $controller = static fn(HttpRestRequest $request): HttpRestRequest => $request;
         $restRouteHandler->dispatch([
             'GET /' . $resource . '-2' => function (): void {}
             ,'GET /' . $resource => $controller
         ], $request);
-        $this->assertEquals($controller, $request->attributes->get("_controller"), "Controller should be set correctly for the route");
+        $dispatchedController = $request->attributes->get("_controller");
+        $this->assertInstanceOf(\Closure::class, $dispatchedController);
+        $this->assertSame($request, $dispatchedController(), "Controller should be set correctly for the route");
     }
 
     public function testDispatchWithOperation(): void {
@@ -82,10 +92,12 @@ class HttpRestRouteHandlerTest extends TestCase
         $request->setResource($resource);
         $request->setOperation('$bulkdata-status');
         $restRouteHandler = new HttpRestRouteHandler($kernel);
-        $controller =  function (HttpRestRequest $request): void {};
+        $controller = static fn(HttpRestRequest $request): HttpRestRequest => $request;
         $restRouteHandler->dispatch([
             'GET /' . $path => $controller
         ], $request);
-        $this->assertEquals($controller, $request->attributes->get("_controller"), "Controller should be set correctly for the route");
+        $dispatchedController = $request->attributes->get("_controller");
+        $this->assertInstanceOf(\Closure::class, $dispatchedController);
+        $this->assertSame($request, $dispatchedController(), "Controller should be set correctly for the route");
     }
 }

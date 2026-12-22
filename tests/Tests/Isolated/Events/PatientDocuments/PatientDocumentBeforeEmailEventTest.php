@@ -137,7 +137,7 @@ final class PatientDocumentBeforeEmailEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentBeforeEmailEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \RuntimeException('email listener boom');
             },
         );
@@ -146,7 +146,7 @@ final class PatientDocumentBeforeEmailEventTest extends TestCase
         $logger->expects($this->once())
             ->method('error')
             ->with(
-                PatientDocumentBeforeEmailEvent::EVENT_NAME . ' listener failed',
+                'Event listener failed',
                 $this->callback(static fn(array $context): bool => ($context['event'] ?? null) === PatientDocumentBeforeEmailEvent::EVENT_NAME
                     && isset($context['listener'])
                     && is_string($context['listener'])
@@ -173,7 +173,7 @@ final class PatientDocumentBeforeEmailEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentBeforeEmailEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \TypeError('forced type error');
             },
         );
@@ -196,7 +196,7 @@ final class PatientDocumentBeforeEmailEventTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(
             PatientDocumentBeforeEmailEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 throw new \Error('hard');
             },
         );

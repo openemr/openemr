@@ -18,8 +18,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Immunization Service CRUD Tests
- *
  * @package   OpenEMR
  * @link      http://www.open-emr.org
  * @author    Chris Dickman <chrisd@opencoreemr.com>
@@ -28,12 +26,11 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirImmunizationServiceCrudTest extends TestCase
+final class FhirImmunizationServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FHIRImmunization $fhirImmunizationFixture;
     private FhirImmunizationService $fhirImmunizationService;
-    private string $patientUuid;
 
     protected function setUp(): void
     {
@@ -50,12 +47,12 @@ class FhirImmunizationServiceCrudTest extends TestCase
             [$patientFixture['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         // Load FHIR fixture and set patient reference
         $fixture = (array) $this->fixtureManager->getSingleFhirImmunizationFixture();
         $fixture['patient'] = [
-            'reference' => 'Patient/' . $this->patientUuid
+            'reference' => 'Patient/' . $patientUuid
         ];
         $this->fhirImmunizationFixture = new FHIRImmunization($fixture);
 
