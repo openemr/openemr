@@ -59,6 +59,21 @@ final class PasswordChangeGate
         return $status;
     }
 
+    /**
+     * At sign-in, hold a password sign-in until main_screen.php decides its hold,
+     * so a failure before that decision leaves it held, and drop any hold an
+     * earlier sign-in left on a Google sign-in. The login form posts to
+     * main_screen.php, which is reachable while held.
+     */
+    public static function holdNewSignIn(SessionInterface $session): void
+    {
+        if (self::isPasswordSignIn($session)) {
+            $session->set(self::SESSION_KEY, true);
+            return;
+        }
+        self::release($session);
+    }
+
     /** A session with no recorded first factor counts as a password sign-in. */
     private static function isPasswordSignIn(SessionInterface $session): bool
     {

@@ -99,6 +99,13 @@ class PasswordChangeGateTest extends TestCase
         $this->assertFalse(PasswordChangeGate::isHeld($session));
     }
 
+    public function testAPasswordSignInIsHeldFromTheMomentItIsRecorded(): void
+    {
+        $session = self::session();
+        MfaEnrollmentGate::recordSignIn($session, FirstFactor::Password);
+        $this->assertTrue(PasswordChangeGate::isHeld($session));
+    }
+
     public function testAnUnheldSessionGetsNoSignInLink(): void
     {
         $this->assertNull(PasswordChangeGate::signInUrlAfterChange(self::session()));
@@ -154,6 +161,8 @@ class PasswordChangeGateTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         if ($signedInWith instanceof FirstFactor) {
             MfaEnrollmentGate::recordSignIn($session, $signedInWith);
+            // Start each test after main_screen.php found no change required.
+            PasswordChangeGate::holdIfRequired($session, self::passwordStatus(false));
         }
         return $session;
     }

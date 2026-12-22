@@ -226,8 +226,6 @@ final class WebLoginForcedPasswordChangeTest extends TestCase
 
         // One administrator opens the form against the first password, and another then resets it.
         $stale = $this->editForm($this->admin, $this->username);
-        // last_update_password, which names the password, has one-second resolution.
-        sleep(1);
         $this->saveUser($this->admin, $this->username, [
             'force_new_password' => true,
             'adminPass' => 'pass',

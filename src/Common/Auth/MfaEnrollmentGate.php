@@ -44,8 +44,7 @@ final class MfaEnrollmentGate
     {
         $session->set(self::SIGNED_IN_WITH_KEY, $firstFactor->value);
         self::release($session);
-        // main_screen.php decides the password-change hold again for this sign-in.
-        PasswordChangeGate::release($session);
+        PasswordChangeGate::holdNewSignIn($session);
     }
 
     /**

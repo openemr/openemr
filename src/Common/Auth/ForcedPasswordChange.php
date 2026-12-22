@@ -74,13 +74,14 @@ final class ForcedPasswordChange
     }
 
     /**
-     * When the user's password was last set, which names the password an Edit User
-     * form was opened against. '' when it was never recorded.
+     * Names the password an Edit User form was opened against: a SHA-256 digest of
+     * the stored hash, which a new salt changes on every reset. The digest reveals
+     * neither the hash nor its salt. '' when the user has no password row.
      */
     public static function passwordVersion(int $userId): string
     {
         $version = QueryUtils::fetchSingleValue(
-            'SELECT CAST(`last_update_password` AS CHAR) AS `version` FROM `users_secure` WHERE `id` = ?',
+            'SELECT SHA2(`password`, 256) AS `version` FROM `users_secure` WHERE `id` = ?',
             'version',
             [$userId]
         );
@@ -97,7 +98,7 @@ final class ForcedPasswordChange
         $sql = <<<'SQL'
             UPDATE `users_secure`
             SET `force_new_password` = ?
-            WHERE `id` = ? AND COALESCE(CAST(`last_update_password` AS CHAR), '') = ?
+            WHERE `id` = ? AND SHA2(`password`, 256) = ?
             SQL;
         QueryUtils::sqlStatementThrowException($sql, [$required ? 1 : 0, $userId, $passwordVersion]);
         if (QueryUtils::affectedRows() === 1) {
