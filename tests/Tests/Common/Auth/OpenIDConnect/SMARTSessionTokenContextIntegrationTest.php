@@ -587,7 +587,7 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
             ->method('debug')
             ->with(
                 $this->stringContains('SMARTSessionTokenContextBuilder'),
-                $this->isType('array')
+                $this->isArray()
             );
 
         $scopes = [$this->createMockScope(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE)];
