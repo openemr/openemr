@@ -60,11 +60,6 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
         }
     }
 
-    /**
-     * @param $tracker_id
-     * @param $percentage
-     * @param $yearly_limit
-     */
     private function random_drug_test($tracker_id, int $percentage, int $yearly_limit): void
     {
 
