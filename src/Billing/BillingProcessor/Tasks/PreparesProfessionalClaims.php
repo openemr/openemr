@@ -12,28 +12,35 @@ namespace OpenEMR\Billing\BillingProcessor\Tasks;
 use OpenEMR\Billing\BillingProcessor\BillingClaim;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Events\Billing\ProfessionalClaimRenderEvent;
+use OpenEMR\Events\Billing\ProfessionalClaimPresentationEvent;
 
 trait PreparesProfessionalClaims
 {
-    /** @var array<int,ProfessionalClaimRenderEvent> */
+    /** @var array<int,ProfessionalClaimPresentationEvent> */
     private array $presentation = [];
 
-    /** @param array<BillingClaim> $claims */
+    /** @param array<array-key,mixed> $claims */
     private function preparePresentation(array $claims): void
     {
         $this->presentation = [];
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
-        if (!$dispatcher->hasListeners(ProfessionalClaimRenderEvent::EVENT_NAME)) {
+        if (!$dispatcher->hasListeners(ProfessionalClaimPresentationEvent::EVENT_NAME)) {
             return;
         }
 
         $audit = EventAuditLogger::getInstance();
         try {
             foreach ($claims as $claim) {
+                if (!$claim instanceof BillingClaim || !ctype_digit($claim->getPid()) || !ctype_digit($claim->getEncounter())) {
+                    continue;
+                }
+                $payer = $claim->getSelectedPayerId();
+                if ($payer !== null && !ctype_digit($payer)) {
+                    continue;
+                }
                 $audit->setRequestPatientId((int) $claim->getPid());
-                $event = new ProfessionalClaimRenderEvent($claim->getPid(), $claim->getEncounter(), $claim->getSelectedPayerId());
-                $dispatcher->dispatch($event, ProfessionalClaimRenderEvent::EVENT_NAME);
+                $event = new ProfessionalClaimPresentationEvent((int) $claim->getPid(), (int) $claim->getEncounter(), $payer === null ? null : (int) $payer);
+                $dispatcher->dispatch($event, ProfessionalClaimPresentationEvent::EVENT_NAME);
                 $this->presentation[spl_object_id($claim)] = $event;
             }
         } finally {

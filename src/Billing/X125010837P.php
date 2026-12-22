@@ -22,7 +22,9 @@ namespace OpenEMR\Billing;
 
 use OpenEMR\Billing\Claim;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Events\Billing\ProfessionalClaimRenderEvent;
+use OpenEMR\Events\Billing\PatientPresentationField;
+use OpenEMR\Events\Billing\ProfessionalClaimPresentationEvent;
+use OpenEMR\Events\Billing\SubscriberPresentationField;
 
 class X125010837P
 {
@@ -114,7 +116,7 @@ class X125010837P
         &$edicount = 0,
         &$patSegmentCount = 0,
         ?string $payerId = null,
-        ?ProfessionalClaimRenderEvent $presentation = null
+        ?ProfessionalClaimPresentationEvent $presentation = null
     ) {
         // removed $HLBillingPayToProvider until it's supported in the generators
         $today = time();
@@ -122,7 +124,9 @@ class X125010837P
         $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
         if ($presentation !== null) {
             if ((!is_int($pid) && !is_string($pid)) || (!is_int($encounter) && !is_string($encounter))
-                || $presentation->pid !== (string) $pid || $presentation->encounter !== (string) $encounter || $presentation->payerId !== $payerId) {
+                || !ctype_digit((string) $pid) || !ctype_digit((string) $encounter) || ($payerId !== null && !ctype_digit($payerId))
+                || $presentation->pid !== (int) $pid || $presentation->encounter !== (int) $encounter
+                || $presentation->payerId !== ($payerId === null ? null : (int) $payerId)) {
                 throw new \LogicException('Presentation belongs to a different claim.');
             }
         }
@@ -136,7 +140,9 @@ class X125010837P
         $claim->patientLastName() . ' on ' .
         date('Y-m-d H:i', $today) . ".\n";
 
-        $employerChanged = $presentation?->applyTo($claim) ?? false;
+        if ($presentation !== null) {
+            self::applyPresentation($claim, $presentation, $log);
+        }
 
         $out .= "ISA" .
             "*" . $claim->x12gsisa01() .
@@ -903,7 +909,8 @@ class X125010837P
         }
 
         if ($claim->cliaCode() && ($claim->claimType() === 'MB' || $claim->hasLabService() || $presentation?->isCliaNumberRequested())) {
-            // Extensions can request inclusion. The certificate still comes from the service facility.
+            // Medicare Part B always receives the service facility's certificate. Other payers receive it for a
+            // CLIA-covered procedure in the Laboratory service category or on an explicit presentation request.
             ++$edicount;
             $out .= "REF" .     // Clinical Laboratory Improvement Amendment Number
                 "*" . "X4" .
@@ -1199,7 +1206,7 @@ class X125010837P
                 "*" . $claim->payerSequence($ins) .
                 "*" . $claim->insuredRelationship($ins) .
                 "*" . $claim->groupNumber($ins) .
-                "*" . ($claim->groupNumber($employerChanged ? $ins : 0) ? '' : $claim->groupName($employerChanged ? $ins : 0)) .
+                "*" . ($claim->groupNumber() ? '' : $claim->groupName()) .
                 "*" . $claim->insuredTypeCode($ins) .
                 "*" .
                 "*" .
@@ -1848,5 +1855,59 @@ class X125010837P
             "*" .
             ($provider->npi === '' ? '' : "*" . "XX" . "*" . $provider->npi) .
             "~\n";
+    }
+    private static function applyPresentation(Claim $claim, ProfessionalClaimPresentationEvent $event, string &$log): void
+    {
+        $applied = false;
+        if (is_array($claim->patient_data)) {
+            foreach (PatientPresentationField::cases() as $field) {
+                $value = $event->patientText($field);
+                if ($value === null) {
+                    continue;
+                }
+                $column = match ($field) {
+                    PatientPresentationField::FirstName => 'fname',
+                    PatientPresentationField::MiddleName => 'mname',
+                    PatientPresentationField::LastName => 'lname',
+                    PatientPresentationField::Street => 'street',
+                    PatientPresentationField::City => 'city',
+                };
+                $claim->patient_data[$column] = $value;
+                $applied = true;
+            }
+        }
+        foreach (is_array($claim->payers) ? $claim->payers : [] as $index => $payer) {
+            $policy = $payer['data']['id'] ?? null;
+            if (!is_int($policy) && !(is_string($policy) && ctype_digit($policy))) {
+                continue;
+            }
+            $changes = [];
+            foreach (SubscriberPresentationField::cases() as $field) {
+                $change = $event->subscriberText((int) $policy, $field);
+                if ($change === null) {
+                    continue;
+                }
+                $column = match ($field) {
+                    SubscriberPresentationField::FirstName => 'subscriber_fname',
+                    SubscriberPresentationField::MiddleName => 'subscriber_mname',
+                    SubscriberPresentationField::LastName => 'subscriber_lname',
+                    SubscriberPresentationField::Street => 'subscriber_street',
+                    SubscriberPresentationField::City => 'subscriber_city',
+                    SubscriberPresentationField::Employer => 'subscriber_employer',
+                };
+                if (($payer['data'][$column] ?? '') !== $change->expected) {
+                    $log .= "Skipped subscriber presentation overrides: source value changed.\n";
+                    continue 2;
+                }
+                $changes[$column] = $change->replacement;
+            }
+            if ($changes !== []) {
+                $claim->payers[$index]['data'] = array_replace($payer['data'], $changes);
+                $applied = true;
+            }
+        }
+        if ($applied) {
+            $log .= "Applied claim presentation overrides.\n";
+        }
     }
 }

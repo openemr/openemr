@@ -92,9 +92,7 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      */
     public function setup(array $context)
     {
-        /** @var array<BillingClaim> $claims */
-        $claims = $context['claims'];
-        $this->preparePresentation($claims);
+        $this->preparePresentation($context['claims']);
         $this->batch = new BillingClaimBatch('.txt', $context);
     }
 

@@ -25,7 +25,10 @@ use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorX12Direct;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Events\Billing\ProfessionalClaimRenderEvent;
+use OpenEMR\Events\Billing\PatientPresentationField;
+use OpenEMR\Events\Billing\ProfessionalClaimPresentationEvent;
+use OpenEMR\Events\Billing\SubscriberPresentationField;
+use OpenEMR\Events\Billing\SubscriberTextOverride;
 use PHPUnit\Framework\TestCase;
 
 final class X125010837PTest extends TestCase
@@ -475,14 +478,14 @@ final class X125010837PTest extends TestCase
                     }
                 };
                 $task->setLogger($this->createStub(BillingLogger::class));
-                $dispatcher->addListener(ProfessionalClaimRenderEvent::EVENT_NAME, $listener);
+                $dispatcher->addListener(ProfessionalClaimPresentationEvent::EVENT_NAME, $listener);
                 try {
                     $processor->run($task, $claims);
                     self::fail('Expected the second claim to stop batch generation');
                 } catch (\RuntimeException $e) {
                     self::assertSame('Synthetic listener failure', $e->getMessage());
                 } finally {
-                    $dispatcher->removeListener(ProfessionalClaimRenderEvent::EVENT_NAME, $listener);
+                    $dispatcher->removeListener(ProfessionalClaimPresentationEvent::EVENT_NAME, $listener);
                 }
                 self::assertSame(2, $calls);
                 self::assertSame($baseline, $before());
@@ -495,20 +498,49 @@ final class X125010837PTest extends TestCase
         }
     }
 
+    public function testValidationRendersTheCombinedPresentationOfTwoListeners(): void
+    {
+        $claim = new BillingClaim(self::PID . '-' . self::ENC, ['payer' => 'P' . self::PRIMARY, 'partner' => self::PARTNER], 'validate');
+        $generator = new class ('validate') extends GeneratorX12 {
+            public function output(): string
+            {
+                return $this->batch->getBatContent();
+            }
+        };
+        $generator->setLogger($this->createStub(BillingLogger::class));
+        QueryUtils::sqlStatementThrowException("UPDATE insurance_data SET subscriber_relationship = 'spouse' WHERE pid = ?", [self::PID]);
+        $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
+        $first = static fn(ProfessionalClaimPresentationEvent $event) => $event->setPatientText(PatientPresentationField::FirstName, 'FIRST');
+        $second = static function (ProfessionalClaimPresentationEvent $event): void {
+            self::assertSame('FIRST', $event->patientText(PatientPresentationField::FirstName));
+            $event->setPatientText(PatientPresentationField::FirstName, 'FINAL');
+        };
+        $dispatcher->addListener(ProfessionalClaimPresentationEvent::EVENT_NAME, $first, 1);
+        $dispatcher->addListener(ProfessionalClaimPresentationEvent::EVENT_NAME, $second);
+        try {
+            $generator->setup(['claims' => [$claim]]);
+            $generator->validateOnly($claim);
+            self::assertStringContainsString('NM1*QC*1*TESTPATIENT*FINAL~', $generator->output());
+        } finally {
+            $dispatcher->removeListener(ProfessionalClaimPresentationEvent::EVENT_NAME, $first);
+            $dispatcher->removeListener(ProfessionalClaimPresentationEvent::EVENT_NAME, $second);
+        }
+    }
+
     public function testSubscriberTextFollowsTheRenderedPolicyAndOriginalValue(): void
     {
         $policy = QueryUtils::fetchSingleValue(
             "SELECT id FROM insurance_data WHERE pid = ? AND type = 'secondary'", 'id', [self::PID]
         );
-        $presentation = new ProfessionalClaimRenderEvent((string) self::PID, (string) self::ENC, null);
+        $presentation = new ProfessionalClaimPresentationEvent(self::PID, self::ENC, null);
         self::assertIsNumeric($policy);
-        $presentation->setSubscriberText((int) $policy, 'subscriber_employer', '', 'SECOND GROUP');
+        $presentation->setSubscriberText((int) $policy, SubscriberPresentationField::FirstName, SubscriberTextOverride::replace(expected: 'JANE', with: 'OTHERNAME'));
         [$segments] = $this->generate(presentation: $presentation);
-        self::assertSame('SECOND GROUP', $this->elements($segments, 'SBR')[1][4]);
-        self::assertNotSame('SECOND GROUP', $this->elements($segments, 'SBR')[0][4]);
-        QueryUtils::sqlStatementThrowException("UPDATE insurance_data SET subscriber_employer = 'NEW GROUP' WHERE id = ?", [$policy]);
+        self::assertStringContainsString('*OTHERNAME*', implode('~', $segments));
+        QueryUtils::sqlStatementThrowException("UPDATE insurance_data SET subscriber_fname = 'NEWNAME' WHERE id = ?", [$policy]);
         [$segments] = $this->generate(presentation: $presentation);
-        self::assertStringNotContainsString('SECOND GROUP', implode('~', $segments));
+        self::assertStringNotContainsString('OTHERNAME', implode('~', $segments));
+        self::assertStringContainsString('Skipped subscriber presentation', $this->log);
     }
 
     public function testAListenerCanChangeTheRenderedSubscriberAndRequestCliaForOneClaim(): void
@@ -526,11 +558,12 @@ final class X125010837PTest extends TestCase
             'id',
             [self::PID]
         );
-        $presentation = new ProfessionalClaimRenderEvent((string) self::PID, (string) self::ENC, null);
+        $presentation = new ProfessionalClaimPresentationEvent(self::PID, self::ENC, null);
         self::assertIsNumeric($policyId);
-        $presentation->setSubscriberText((int) $policyId, 'subscriber_fname', 'JANE', 'JANET');
+        $presentation->setSubscriberText((int) $policyId, SubscriberPresentationField::FirstName, SubscriberTextOverride::replace(expected: 'JANE', with: 'JANET'));
+        QueryUtils::sqlStatementThrowException("UPDATE insurance_data SET subscriber_relationship = 'spouse' WHERE id = ?", [$policyId]);
         $presentation->requestCliaNumber();
-        $presentation->setPatientText('fname', 'OUTGOING');
+        $presentation->setPatientText(PatientPresentationField::FirstName, 'OUTGOING');
         try {
             QueryUtils::sqlStatementThrowException(
                 'UPDATE form_encounter SET billing_facility = ? WHERE pid = ? AND encounter = ?',
@@ -539,6 +572,7 @@ final class X125010837PTest extends TestCase
             [$segments, $count] = $this->generate(presentation: $presentation);
             $this->assertTransactionIsWellFormed($segments, $count);
             self::assertStringNotContainsString('OUTGOING', $this->log);
+            $this->assertSame('OUTGOING', $this->elements($segments, 'NM1*QC')[0][4]);
             $this->assertSame('JANET', $this->elements($segments, 'NM1*IL')[0][4]);
             $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
 
@@ -1232,7 +1266,7 @@ final class X125010837PTest extends TestCase
     /**
      * @return array{list<string>, int} the segments without their terminator, and the generator's segment count
      */
-    private function generate(?int $payerId = null, ?ProfessionalClaimRenderEvent $presentation = null): array
+    private function generate(?int $payerId = null, ?ProfessionalClaimPresentationEvent $presentation = null): array
     {
         $log = '';
         $hlCount = 1;

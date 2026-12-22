@@ -93,9 +93,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      */
     public function setup(array $context)
     {
-        /** @var array<BillingClaim> $claims */
-        $claims = $context['claims'];
-        $this->preparePresentation($claims);
+        $this->preparePresentation($context['claims']);
         // We have to prepare our batches here
         // Get all of our x-12 partners and make sure we have
         // directories to write to for them

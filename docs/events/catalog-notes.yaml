@@ -111,11 +111,13 @@
     (the exception is only logged). The failed list holds only modules whose bootstrap file could not
     be read, which core then disables, and its first entry is always an empty array.
 
-'OpenEMR\Events\Billing\ProfessionalClaimRenderEvent':
+'OpenEMR\Events\Billing\ProfessionalClaimPresentationEvent':
   note: >-
     Subscriber text is bound to the policy ID and original field values; changed policies keep their native text.
     Standard and direct 837P generators collect optional presentation values for each selected
     claim before billing writes. Use the patient, encounter and selected payer identifiers to
     prepare patient or subscriber display text. Subscriber overrides are keyed by insurance_data.id.
     requestCliaNumber() requests the service facility's configured certificate. Listener failure
-    during preparation stops the batch before native billing begins.
+    during preparation stops the batch before native billing begins. Listeners must be side-effect-free
+    because validation and retries also dispatch the event. This event targets 837P presentation only;
+    CMS-1500 and institutional billing retain their native rendering.
