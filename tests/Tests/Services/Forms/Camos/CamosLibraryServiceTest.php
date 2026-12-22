@@ -24,6 +24,8 @@ final class CamosLibraryServiceTest extends TestCase
 
     private CamosLibraryService $service;
 
+    private ?string $previousAuthUser;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -58,7 +60,10 @@ final class CamosLibraryServiceTest extends TestCase
 
         // Earlier tests may have cached the table list before these tables existed.
         QueryUtils::clearSchemaCache();
-        SessionWrapperFactory::getInstance()->getActiveSession()->set('authUser', 'admin');
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $previousAuthUser = $session->get('authUser');
+        $this->previousAuthUser = is_string($previousAuthUser) ? $previousAuthUser : null;
+        $session->set('authUser', 'admin');
         $this->deleteTestRows();
         $this->service = new CamosLibraryService();
     }
@@ -66,6 +71,13 @@ final class CamosLibraryServiceTest extends TestCase
     protected function tearDown(): void
     {
         $this->deleteTestRows();
+        // Restore the shared session so later tests see the user they started with.
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        if ($this->previousAuthUser === null) {
+            $session->remove('authUser');
+        } else {
+            $session->set('authUser', $this->previousAuthUser);
+        }
 
         parent::tearDown();
     }
