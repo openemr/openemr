@@ -800,17 +800,24 @@ class EventAuditLogger implements AuditLoggerInterface
         if (Preg::matchWithOffsets('/\swhere\s/i', $refs, $whereMatch) === 1) {
             $refs = substr($refs, 0, $whereMatch[0][1]);
         }
+        $targetKeys = self::deleteTargetKeys($targets);
+        if ($targetKeys === []) {
+            // DELETE FROM t1, t2 USING ... names the targets between FROM and USING.
+            // JOIN ... USING (columns) is not that clause.
+            if (Preg::matchWithOffsets('/\busing\b(?!\s*\()/i', $refs, $usingMatch) !== 1) {
+                return '';
+            }
+            $usingAt = $usingMatch[0][1];
+            $targetKeys = self::deleteTargetKeys(substr($refs, 0, $usingAt));
+            $refs = substr($refs, $usingAt + strlen($usingMatch[0][0]));
+        }
         $aliases = self::updateAliases('UPDATE ' . $refs);
-        if (Preg::matchAll('/`?([A-Za-z_][A-Za-z0-9_]*)`?/', $targets, $names) < 1) {
+        if ($targetKeys === []) {
             return '';
         }
         $other = '';
         $security = '';
-        foreach ($names[1] as $name) {
-            $key = strtolower($name);
-            if (in_array($key, ['delete', 'low_priority', 'quick', 'ignore'], true)) {
-                continue;
-            }
+        foreach ($targetKeys as $key) {
             $table = $aliases[$key] ?? $key;
             $category = self::LOG_TABLES[$table] ?? null;
             if ($category !== null && $category !== EventCategory::SecurityAdministration) {
@@ -834,6 +841,26 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         return $security;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function deleteTargetKeys(string $sql): array
+    {
+        if (Preg::matchAll('/`?([A-Za-z_][A-Za-z0-9_]*)`?/', $sql, $names) < 1) {
+            return [];
+        }
+        $keys = [];
+        foreach ($names[1] as $name) {
+            $key = strtolower($name);
+            if (in_array($key, ['delete', 'from', 'low_priority', 'quick', 'ignore'], true)) {
+                continue;
+            }
+            $keys[] = $key;
+        }
+
+        return $keys;
     }
 
     /**
