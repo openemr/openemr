@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Smoking-status codes shown beside the tobacco field in the Eye Exam issue editor.
+ * Smoking-status codes shown beside the tobacco field.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -12,7 +12,7 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Forms\EyeMag;
+namespace OpenEMR\Common\Forms;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\Json;

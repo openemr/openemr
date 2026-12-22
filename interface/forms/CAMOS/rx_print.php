@@ -85,7 +85,7 @@ if ($result = QueryUtils::fetchArrayFromResultSet($query)) {
 }
 
 // update user information if selected from form
-if (filter_input(INPUT_POST, 'update')) { // OPTION update practice inf
+if (InputString::of(CurrentRequest::get()->request, 'update')) { // OPTION update practice inf
     if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
@@ -130,7 +130,7 @@ if ($userRow = QueryUtils::fetchArrayFromResultSet($query)) {
 // on MySQL installs where the actual table case differs from the code.
 $tbl_camos = escape_table_name("form_CAMOS");
 
-if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_html')) {
+if (InputString::of(CurrentRequest::get()->request, 'print_pdf') || InputString::of(CurrentRequest::get()->request, 'print_html')) {
     if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
@@ -140,7 +140,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
         $allowedRxIds[(string) $allowedRx->id] = true;
     }
     $camos_content = [];
-    $postData = filter_input_array(INPUT_POST) ?: [];
+    $postData = CurrentRequest::get()->request->all();
     foreach ($postData as $key => $val) {
         if (str_starts_with((string) $key, 'ch_')) {
             $chId = filter_var(substr((string) $key, 3), FILTER_VALIDATE_INT);
@@ -183,7 +183,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
         }
     }
 
-    if (!filter_input(INPUT_GET, 'letterhead')) { // OPTION print a prescription with css formatting
+    if (!InputString::of(CurrentRequest::get()->query, 'letterhead')) { // OPTION print a prescription with css formatting
         ?>
   <html>
   <head>
@@ -345,10 +345,10 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
 </body>
 </html>
         <?php
-    } elseif (filter_input(INPUT_GET, 'letterhead')) { // end of printing to rx not letterhead. OPTION print to letterhead
+    } elseif (InputString::of(CurrentRequest::get()->query, 'letterhead')) { // end of printing to rx not letterhead. OPTION print to letterhead
         $firstContent = $camos_content[0] ?? '';
         $content = preg_replace('/PATIENTNAME/i', $patient_name, $firstContent) ?? $firstContent;
-        if (filter_input(INPUT_POST, 'print_html')) { // print letterhead to html
+        if (InputString::of(CurrentRequest::get()->request, 'print_html')) { // print letterhead to html
             ?>
         <html>
         <head>
@@ -398,10 +398,10 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
             print "<div style='font-weight:bold;'>";
             print "<br/>\n";
             print "<br/>\n";
-            if (filter_input(INPUT_GET, 'signer') == 'patient') {
+            if (InputString::of(CurrentRequest::get()->query, 'signer') === 'patient') {
                 print "__________________________________________________________________________________" . "<br/>\n";
                 print xlt("Print name, sign and date.") . "<br/>\n";
-            } elseif (filter_input(INPUT_GET, 'signer') == 'doctor') {
+            } elseif (InputString::of(CurrentRequest::get()->query, 'signer') === 'doctor') {
                 print xlt('Sincerely,') . "<br/>\n";
                 print "<br/>\n";
                 print "<br/>\n";
@@ -438,10 +438,10 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
         $pdf->selectFont('Times-Bold');
         $pdf->ezText('', 12);
         $pdf->ezText('', 12);
-        if (filter_input(INPUT_GET, 'signer') == 'patient') {
+        if (InputString::of(CurrentRequest::get()->query, 'signer') === 'patient') {
             $pdf->ezText("__________________________________________________________________________________", 12);
             $pdf->ezText(xl("Print name, sign and date."), 12);
-        } elseif (filter_input(INPUT_GET, 'signer') == 'doctor') {
+        } elseif (InputString::of(CurrentRequest::get()->query, 'signer') === 'doctor') {
             $pdf->ezText(xl('Sincerely,'), 12);
             $pdf->ezText('', 12);
             $pdf->ezText('', 12);
@@ -521,7 +521,7 @@ return count_turnoff;
 <input type='button' value='<?php echo xla('Select All'); ?>' onClick='checkall()'>
 <input type='button' value='<?php echo xla('Unselect All'); ?>' onClick='uncheckall()'>
 
-    <?php if (filter_input(INPUT_GET, 'letterhead')) { ?>
+    <?php if (InputString::of(CurrentRequest::get()->query, 'letterhead')) { ?>
 <input type=submit name='print_pdf' value='<?php echo xla('Print (PDF)'); ?>'>
 <?php } ?>
 
@@ -566,7 +566,7 @@ return count_turnoff;
     }
     ?>
 
-    <?php if (filter_input(INPUT_GET, 'letterhead')) { ?>
+    <?php if (InputString::of(CurrentRequest::get()->query, 'letterhead')) { ?>
 <input type=submit name='print_pdf' value='<?php echo xla('Print (PDF)'); ?>'>
 <?php } ?>
 
