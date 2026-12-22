@@ -149,7 +149,7 @@ final readonly class StatementFileOutput implements StatementOutput
             $windowed[] = $flag;
         }
         if ($pages === []) {
-            return self::drawTextPdf([], true);
+            return self::drawTextPdf([], false);
         }
         $known = array_values(array_filter(
             $windowed,
@@ -295,6 +295,7 @@ final readonly class StatementFileOutput implements StatementOutput
             'EXECUTIVE' => 'EXECUTIVE',
             'B5' => 'B5',
             'SRA4' => 'SRA4',
+            'FOLIO' => 'FOLIO',
             default => 'Letter',
         };
     }
@@ -305,6 +306,16 @@ final readonly class StatementFileOutput implements StatementOutput
         $lines = Preg::split("/\r\n|\n|\r/", $page);
         if ($lines !== [] && $lines[array_key_last($lines)] === '') {
             array_pop($lines);
+        }
+        if ($windowed) {
+            $columns = StatementEnvelope::textPageColumns();
+            $wrapped = [];
+            foreach ($lines as $line) {
+                foreach (StatementEnvelope::plainTextLines($line, $columns) as $piece) {
+                    $wrapped[] = $piece;
+                }
+            }
+            $lines = $wrapped;
         }
         foreach ($lines as $line) {
             $escaped = str_replace(' ', '&#160;', htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));

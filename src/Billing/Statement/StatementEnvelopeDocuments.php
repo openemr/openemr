@@ -89,9 +89,15 @@ final class StatementEnvelopeDocuments
             return xl('The paper size in Globals is not a size this site can print.') . ' ' . $stopped;
         }
         if ($env->isMisconfigured()) {
+            $short = $env->presetPaperReason() === 'short';
+
             return match ($env->selectedPreset()) {
-                StatementEnvelope::PROFILE_HASH9 => xl('The paper is too tall for a US #9 envelope.') . ' ' . $stopped,
-                StatementEnvelope::PROFILE_HASH10 => xl('The paper is too tall for a US #10 envelope.') . ' ' . $stopped,
+                StatementEnvelope::PROFILE_HASH9 => xl($short
+                    ? 'The paper is too short for a US #9 envelope.'
+                    : 'The paper is too tall for a US #9 envelope.') . ' ' . $stopped,
+                StatementEnvelope::PROFILE_HASH10 => xl($short
+                    ? 'The paper is too short for a US #10 envelope.'
+                    : 'The paper is too tall for a US #10 envelope.') . ' ' . $stopped,
                 default => xl('The custom envelope measurements are blank or do not fit the page.') . ' ' . $stopped,
             };
         }
