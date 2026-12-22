@@ -169,7 +169,7 @@ final class AuditTableWriteGuard
 
         $rest = Preg::replace('/^drop\s+(?:temporary\s+)?table\s+(?:if\s+exists\s+)?/i', '', $statement);
         $rest = Preg::replace('/\s*;\s*$/', '', $rest);
-        $rest = Preg::replace('/\s+(?:restrict|cascade)\s*;?\s*$/i', '', $rest);
+        $rest = Preg::replace('/(?:\s+|(?<=`))(?:restrict|cascade)\s*;?\s*$/i', '', $rest);
         $targets = Preg::split('/\s*,\s*/', trim($rest));
         foreach ($targets as $target) {
             if (self::targetIsGuarded($target)) {
