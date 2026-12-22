@@ -822,8 +822,8 @@ class EventAuditLogger implements AuditLoggerInterface
     {
         $aliases = [];
         if (Preg::matchAll(
-            '/(?:\bupdate\b|\bjoin\b)\s+(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?(?:\s+(?:as\s+)?`?([A-Za-z_][A-Za-z0-9_]*)`?)?/i',
-            $head,
+            '/(?:\bupdate\b|\bjoin\b|,)\s+(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?(?:\s+(?:as\s+)?`?([A-Za-z_][A-Za-z0-9_]*)`?)?/i',
+            self::maskNestedLists($head),
             $matches,
         ) < 1) {
             return $aliases;
@@ -843,6 +843,65 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         return $aliases;
+    }
+
+    /**
+     * Blank a parenthesized list, a string, and a comment.
+     * A comma in one of those is not another table in the header.
+     */
+    private static function maskNestedLists(string $sql): string
+    {
+        $length = strlen($sql);
+        $out = '';
+        $depth = 0;
+        $i = 0;
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if ($depth === 0 && ($ch === "'" || $ch === '"')) {
+                $quote = $ch;
+                $out .= ' ';
+                $i++;
+                while ($i < $length) {
+                    if ($sql[$i] === '\\' && ($i + 1) < $length) {
+                        $out .= '  ';
+                        $i += 2;
+                        continue;
+                    }
+                    $done = $sql[$i] === $quote;
+                    $out .= ' ';
+                    $i++;
+                    if ($done) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($depth === 0 && $ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
+                $end = strpos($sql, '*/', $i + 2);
+                $end = $end === false ? $length : $end + 2;
+                $out .= str_repeat(' ', $end - $i);
+                $i = $end;
+                continue;
+            }
+            if ($ch === '(') {
+                $depth++;
+                $out .= ' ';
+                $i++;
+                continue;
+            }
+            if ($ch === ')') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+                $out .= ' ';
+                $i++;
+                continue;
+            }
+            $out .= $depth === 0 ? $ch : ' ';
+            $i++;
+        }
+
+        return $out;
     }
 
     private static function firstWriteTable(string $sql): string

@@ -1414,6 +1414,77 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('patient-record-update', $captured[0]->event);
     }
 
+    public function testACommaJoinedFormUpdateStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            "UPDATE users u, form_custom f SET f.note = 'x' WHERE f.pid = 9",
+            true,
+        );
+        self::assertSame('patient-record-update', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
+    public function testACommaInsideTheJoinDoesNotReplaceTheForm(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            "UPDATE users u JOIN form_custom f ON f.pid IN (1, f) SET f.note = 'x' WHERE f.pid = 9",
+            true,
+        );
+        self::assertSame('patient-record-update', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
+    public function testACommaJoinedOrderUpdateStaysOnTheOrder(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, [EventCategory::LabOrder]);
+        $logger->auditSQLEvent(
+            "UPDATE users u, procedure_order o SET o.order_status = 'x' WHERE o.provider_id = u.id",
+            true,
+        );
+        self::assertSame('lab-order-update', $captured[0]->event);
+    }
+
     public function testANewlineBeforeSetStillRecordsThePatient(): void
     {
         $captured = [];
