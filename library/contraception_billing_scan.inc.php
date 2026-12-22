@@ -56,12 +56,10 @@ function contraception_billing_scan($patient_id, $encounter_id, $provider_id = 0
     global $contraception_billing_code, $contraception_billing_cyp, $contraception_billing_prov;
 
     // Clear the last visit's result first, as before, so nothing stale is left
-    // if the deprecation notice or the scan throws.
+    // if the scan throws.
     $contraception_billing_code = '';
     $contraception_billing_cyp  = -1;
     $contraception_billing_prov = 0;
-
-    Deprecation::emit('contraception_billing_scan() is deprecated; use OpenEMR\Billing\ContraceptionBillingScan::fromDatabase()->forEncounter().');
 
     $result = ContraceptionBillingScan::fromDatabase()->forEncounter(
         is_numeric($patient_id) ? (int) $patient_id : 0,
@@ -69,8 +67,13 @@ function contraception_billing_scan($patient_id, $encounter_id, $provider_id = 0
         is_numeric($provider_id) ? (int) $provider_id : 0,
     );
     $contraception_billing_code = $result->methodCode;
-    $contraception_billing_cyp  = $result->cyp;
+    // Keep the old int -1 when no method matched.
+    $contraception_billing_cyp  = $result->cyp === -1.0 ? -1 : $result->cyp;
     $contraception_billing_prov = $result->providerId;
+
+    // Emit last, so a caller that catches the notice still reads this visit's result.
+    Deprecation::emit('contraception_billing_scan() is deprecated; use OpenEMR\Billing\ContraceptionBillingScan::fromDatabase()->forEncounter().');
+
     // Match the old !empty() result, which was false for method code '0'.
     return $result->found() && $result->methodCode !== '0';
 }
