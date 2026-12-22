@@ -295,6 +295,14 @@ final class StatementRunHandlerTest extends TestCase
             'The custom envelope measurements are blank or do not fit the page. No statements were printed.',
             $this->handle([self::invoice(1, 11)], StatementDelivery::Print)
         );
+        $this->assertSame(
+            'The custom envelope measurements are blank or do not fit the page. No statements were downloaded.',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Download)
+        );
+        $this->assertSame(
+            'The custom envelope measurements are blank or do not fit the page. No statements were saved as PDF.',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Pdf)
+        );
         $this->assertSame([[11], [11]], $this->steps->recorded);
     }
 
