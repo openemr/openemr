@@ -21,6 +21,7 @@ use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholderLoader;
 use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholders;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateRender;
 use OpenEMR\Services\VitalsService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ClinicalPlaceholderLoaderTest extends TestCase
@@ -169,6 +170,42 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $this->assertStringContainsString('Test Placeholder|Dr. Pat Primary|Family Medicine|21.5|BMI: 21.5', $html);
     }
 
+    public function testRendererReadsEncounterFieldAsVisitWithoutEmbeddedForm(): void
+    {
+        $primary = $this->user('', 'Pat', '', 'Primary', 'Family Medicine');
+        $visit = $this->user('', 'Vic', '', 'Visit', 'Cardiology');
+        $this->patient($primary);
+        $this->encounterWithProvider($visit);
+
+        $html = $this->renderer($primary, self::ENCOUNTER)->doRender(null, '<p>{ProviderName}</p>');
+
+        $this->assertStringContainsString('<p>Vic Visit</p>', $html);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     * @codeCoverageIgnore
+     */
+    public static function embeddedFormProvider(): iterable
+    {
+        yield 'encounter form' => ['{EncounterForm:LBFtest}'];
+        yield 'questionnaire' => ['{Questionnaire:test}'];
+    }
+
+    #[DataProvider('embeddedFormProvider')]
+    public function testRendererIgnoresEncounterFieldWithEmbeddedForm(string $directive): void
+    {
+        $primary = $this->user('', 'Pat', '', 'Primary', 'Family Medicine');
+        $visit = $this->user('', 'Vic', '', 'Visit', 'Cardiology');
+        $this->patient($primary);
+        // The stored form ID happens to match one of the patient's visits.
+        $this->encounterWithProvider($visit);
+
+        $html = $this->renderer($primary, self::ENCOUNTER)->doRender(null, $directive . "\n<p>{ProviderName}</p>");
+
+        $this->assertStringContainsString('<p>Pat Primary</p>', $html);
+    }
+
     public function testRendererReloadsClinicalValuesForEachRender(): void
     {
         $primary = $this->user('', 'Pat', '', 'Primary', 'Family Medicine');
@@ -228,9 +265,18 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
             ->load(self::PID, $encounter);
     }
 
-    private function renderer(int $user): DocumentTemplateRender
+    private function renderer(int $user, ?int $encounter = null): DocumentTemplateRender
     {
-        return new DocumentTemplateRender(self::PID, $user, clinicalLoader: new ClinicalPlaceholderLoader(vitalsAllowed: true));
+        return new DocumentTemplateRender(self::PID, $user, $encounter, clinicalLoader: new ClinicalPlaceholderLoader(vitalsAllowed: true));
+    }
+
+    private function encounterWithProvider(int $providerId): void
+    {
+        $this->insert(
+            'form_encounter',
+            'INSERT INTO form_encounter (pid, encounter, provider_id, date) VALUES (?, ?, ?, ?)',
+            [self::PID, self::ENCOUNTER, $providerId, '2026-02-05 09:00:00'],
+        );
     }
 
     private function user(string $title, string $fname, string $mname, string $lname, string $specialty): int

@@ -48,6 +48,7 @@ class DocumentTemplateRender
     private $enrow = [];
     private $hisrow = [];
     private ?ClinicalPlaceholders $clinical = null;
+    private int $clinicalEncounter = 0;
     private int $inputs_cnt = -1;
     private int $obj_cnt = -1;
     private int $grp_cnt = -1;
@@ -120,6 +121,9 @@ class DocumentTemplateRender
         } else {
             throw new RuntimeException(xlt("No content to render in template render."));
         }
+        // A document with an embedded form keeps the form's ID in its encounter field, so the
+        // field names no visit for the clinical values.
+        $this->clinicalEncounter = self::embedsForm($template) || !is_numeric($this->encounter) ? 0 : (int) $this->encounter;
         if ($json_data) {
             // prepare and include data array from form data by javascript
             // of format [{"name":"","value":"","type":""}] for PHP rendering.
@@ -425,10 +429,7 @@ class DocumentTemplateRender
                 $s = $this->keyReplace($s, $this->dataFixup($this->getIssues('medical_problem'), xl('Problem List')));
             } elseif (($placeholder = ClinicalPlaceholder::at($s, $this->keyLocation)) !== null) {
                 $this->keyLength = strlen($placeholder->value);
-                $this->clinical ??= $this->clinicalLoader->load(
-                    $this->pidInt,
-                    is_numeric($this->encounter) ? (int) $this->encounter : 0,
-                );
+                $this->clinical ??= $this->clinicalLoader->load($this->pidInt, $this->clinicalEncounter);
                 $s = $this->keyReplace($s, ClinicalPlaceholders::encodeQuotesForHtml(
                     $this->dataFixup($this->clinical->value($placeholder), $placeholder->label()),
                 ));
@@ -678,6 +679,12 @@ class DocumentTemplateRender
      * returns an empty string. `attr()` HTML-encodes the value but does not
      * narrow the scheme, so the narrowing happens here before substitution.
      */
+    private static function embedsForm(mixed $template): bool
+    {
+        return is_string($template)
+            && (str_contains($template, '{EncounterForm:') || str_contains($template, '{Questionnaire'));
+    }
+
     private function sanitizeIframeSrc(mixed $src): string
     {
         $raw = is_string($src) ? trim($src) : '';
