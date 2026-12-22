@@ -92,12 +92,12 @@ final class StatementEnvelopeDocuments
             $short = $env->presetPaperReason() === 'short';
 
             return match ($env->selectedPreset()) {
-                StatementEnvelope::PROFILE_HASH9 => xl($short
-                    ? 'The paper is too short for a US #9 envelope.'
-                    : 'The paper is too tall for a US #9 envelope.') . ' ' . $stopped,
-                StatementEnvelope::PROFILE_HASH10 => xl($short
-                    ? 'The paper is too short for a US #10 envelope.'
-                    : 'The paper is too tall for a US #10 envelope.') . ' ' . $stopped,
+                StatementEnvelope::PROFILE_HASH9 => ($short
+                    ? xl('The paper is too short for a US #9 envelope.')
+                    : xl('The paper is too tall for a US #9 envelope.')) . ' ' . $stopped,
+                StatementEnvelope::PROFILE_HASH10 => ($short
+                    ? xl('The paper is too short for a US #10 envelope.')
+                    : xl('The paper is too tall for a US #10 envelope.')) . ' ' . $stopped,
                 default => xl('The custom envelope measurements are blank or do not fit the page.') . ' ' . $stopped,
             };
         }
