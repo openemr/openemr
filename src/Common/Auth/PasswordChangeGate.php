@@ -45,15 +45,18 @@ final class PasswordChangeGate
     /**
      * Hold a password sign-in, read its password status, then hold or release
      * it by that status. A read that throws leaves a password sign-in held, not
-     * free, and never holds a Google sign-in, which the gate doesn't apply to.
+     * free. A Google sign-in uses no local password, so neither a required
+     * change nor expiry applies: skip the read, so nothing can throw before
+     * main_screen.php decides the MFA enrollment hold.
      *
      * @param \Closure(): LoginPasswordStatus $readStatus
      */
     public static function holdUntilDecided(SessionInterface $session, \Closure $readStatus): LoginPasswordStatus
     {
-        if (self::isPasswordSignIn($session)) {
-            $session->set(self::SESSION_KEY, true);
+        if (!self::isPasswordSignIn($session)) {
+            return LoginPasswordStatus::none();
         }
+        $session->set(self::SESSION_KEY, true);
         $status = $readStatus();
         self::holdIfRequired($session, $status);
         return $status;

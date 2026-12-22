@@ -72,14 +72,12 @@ class PasswordChangeGateTest extends TestCase
         $this->assertTrue(PasswordChangeGate::isHeld($session));
     }
 
-    public function testAFailedStatusReadLeavesAGoogleSignInFree(): void
+    public function testAGoogleSignInSkipsTheStatusRead(): void
     {
         $session = self::session(FirstFactor::GoogleSignIn);
-        try {
-            PasswordChangeGate::holdUntilDecided($session, fn(): LoginPasswordStatus => throw new \RuntimeException('read failed'));
-            $this->fail('The read failure should reach the caller');
-        } catch (\RuntimeException) {
-        }
+        $status = PasswordChangeGate::holdUntilDecided($session, fn(): LoginPasswordStatus => throw new \RuntimeException('read failed'));
+        $this->assertFalse($status->mustChange);
+        $this->assertFalse($status->expired);
         $this->assertFalse(PasswordChangeGate::isHeld($session));
     }
 
