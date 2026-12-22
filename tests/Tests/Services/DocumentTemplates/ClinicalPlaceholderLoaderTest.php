@@ -231,8 +231,7 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
             '<p title="{ProviderSpecialty}">{ProviderName}</p>',
         );
 
-        $this->assertStringContainsString('title="Say &quot;Ah&quot;"', $html);
-        $this->assertStringContainsString('Pat O&#039;Neil', $html);
+        $this->assertStringContainsString('<p title="Say &quot;Ah&quot;">Pat O\'Neil</p>', $html);
     }
 
     public function testOmitsVitalsWhenViewerMayNotSeeThem(): void

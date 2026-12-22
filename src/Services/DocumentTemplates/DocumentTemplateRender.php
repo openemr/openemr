@@ -438,9 +438,7 @@ class DocumentTemplateRender
             } elseif (($placeholder = ClinicalPlaceholder::at($s, $this->keyLocation)) !== null) {
                 $this->keyLength = strlen($placeholder->value);
                 $this->clinical ??= $this->clinicalLoader->load($this->pidInt, $this->clinicalEncounter);
-                $s = $this->keyReplace($s, ClinicalPlaceholders::encodeQuotesForHtml(
-                    $this->dataFixup($this->clinical->value($placeholder), $placeholder->label()),
-                ));
+                $s = $this->keyReplace($s, $this->dataFixup($this->clinical->value($placeholder), $placeholder->label()));
             } elseif ($this->keySearch($s, '{GRP}')) {     // This tag indicates the fields from here until {/GRP} are a group of fields
                 // separated by semicolons. Fields with no data are omitted, and fields with
                 // data are prepended with their field label from the form layout.
