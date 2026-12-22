@@ -64,8 +64,11 @@ class SearchQueryConfig
         $config = new SearchQueryConfig();
         // some clients use _limit, but currently FHIR TU uses _maxresults for the same purpose, so we will handle both
         // the links from QueryPagination::getLinks() carry the page size as _count
-        $limit = $queryParams['_maxresults'] ?? $queryParams['_limit'] ?? $queryParams['_count'] ?? 0;
-        $config->pagination = new QueryPagination(intval($limit), intval($queryParams['_offset'] ?? 0));
+        $limitName = isset($queryParams['_maxresults']) ? '_maxresults' : (isset($queryParams['_limit']) ? '_limit' : '_count');
+        $config->pagination = new QueryPagination(
+            self::pageNumber($queryParams, $limitName),
+            self::pageNumber($queryParams, '_offset')
+        );
 
         if (!empty($queryParams['_sort'])) {
             $fields = explode(",", (string) $queryParams['_sort']);
@@ -79,5 +82,22 @@ class SearchQueryConfig
             }
         }
         return $config;
+    }
+
+    /**
+     * @param array<string, mixed> $queryParams
+     * @throws \InvalidArgumentException when the parameter is not a whole number
+     */
+    private static function pageNumber(array $queryParams, string $name): int
+    {
+        $value = $queryParams[$name] ?? '';
+        if ($value === '') {
+            return 0;
+        }
+        $number = filter_var($value, FILTER_VALIDATE_INT);
+        if ($number === false) {
+            throw new \InvalidArgumentException($name . " must be a whole number");
+        }
+        return $number;
     }
 }

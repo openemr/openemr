@@ -231,4 +231,26 @@ final class SearchQueryConfigTest extends TestCase
         $this->assertCount(1, $orders);
         $this->assertSame('name', $orders[0]->getField());
     }
+
+    public function testCreateConfigFromQueryParamsRejectsAPageThatIsNotANumber(): void
+    {
+        foreach (['_maxresults', '_limit', '_count', '_offset'] as $name) {
+            foreach (['abc', '10abc', '1.5', ['1']] as $value) {
+                try {
+                    SearchQueryConfig::createConfigFromQueryParams([$name => $value]);
+                    $this->fail($name . ' accepted ' . json_encode($value));
+                } catch (\InvalidArgumentException $exception) {
+                    $this->assertStringContainsString($name, $exception->getMessage());
+                }
+            }
+        }
+    }
+
+    public function testCreateConfigFromQueryParamsTreatsAnEmptyPageAsUnset(): void
+    {
+        $pagination = SearchQueryConfig::createConfigFromQueryParams(['_limit' => '', '_offset' => ''])->getPagination();
+
+        $this->assertSame(0, $pagination->getLimit());
+        $this->assertSame(0, $pagination->getCurrentOffsetId());
+    }
 }

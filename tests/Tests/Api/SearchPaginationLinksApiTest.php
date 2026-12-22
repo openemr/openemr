@@ -172,9 +172,20 @@ final class SearchPaginationLinksApiTest extends TestCase
     }
 
     #[Test]
+    public function testPatientPageWithoutRecordsKeepsThePageSize(): void
+    {
+        foreach ([['_offset' => '1000000'], ['fname' => 'test-fixture-ApiPaging-nobody']] as $params) {
+            $body = $this->fetch('/apis/default/api/patient', [...$params, '_count' => '1']);
+
+            $this->assertSame([], $this->uuids($body));
+            $this->assertStringEndsWith('&_offset=0&_count=1', $body['links']['first']);
+        }
+    }
+
+    #[Test]
     public function testPatientSearchRejectsAnInvalidPage(): void
     {
-        foreach ([['_count' => '-1'], ['_limit' => '-1'], ['_offset' => '-1']] as $params) {
+        foreach ([['_count' => '-1'], ['_limit' => '-1'], ['_offset' => '-1'], ['_count' => 'abc']] as $params) {
             $response = $this->client->get('/apis/default/api/patient', $params);
             $this->assertSame(400, $response->getStatusCode(), http_build_query($params));
         }
