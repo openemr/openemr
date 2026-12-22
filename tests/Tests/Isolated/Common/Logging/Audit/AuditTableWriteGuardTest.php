@@ -103,6 +103,8 @@ class AuditTableWriteGuardTest extends TestCase
             'a table whose name ends in restrict is allowed' => ['DROP TABLE logRESTRICT', false],
             'alter if exists on the audit table is rejected' => ['ALTER TABLE IF EXISTS log DROP COLUMN event', true],
             'alter if exists on another table is allowed' => ['ALTER TABLE IF EXISTS patient_data DROP COLUMN event', false],
+            'an odbc join into the audit table is rejected' => ["UPDATE { OJ log LEFT OUTER JOIN patient_data ON log.patient_id = patient_data.pid } SET log.event = 'tampered' WHERE log.id = 1", true],
+            'an odbc join of another table is allowed' => ["UPDATE { OJ insurance_data LEFT OUTER JOIN patient_data ON insurance_data.pid = patient_data.pid } SET insurance_data.type = 'a'", false],
             'delete using the audit table' => ['DELETE FROM l USING log AS l WHERE l.id = 1', true],
             'delete using a quoted audit table' => ['DELETE FROM l USING `log` AS l WHERE l.id = 1', true],
             'join using a column is not an audit table' => ['DELETE FROM patient_data JOIN lists USING (pid) WHERE patient_data.pid = 1', false],
