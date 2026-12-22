@@ -789,15 +789,14 @@ class EventAuditLogger implements AuditLoggerInterface
         if (Preg::match('/^update\b/i', $sql) !== 1) {
             return [];
         }
-        $setAt = stripos($sql, ' set ');
-        if ($setAt === false) {
+        if (Preg::matchWithOffsets('/\sset\s/i', $sql, $setMatch) !== 1) {
             return [];
         }
+        $setAt = $setMatch[0][1];
         $head = substr($sql, 0, $setAt);
-        $assignments = substr($sql, $setAt + 5);
-        $whereAt = stripos($assignments, ' where ');
-        if ($whereAt !== false) {
-            $assignments = substr($assignments, 0, $whereAt);
+        $assignments = substr($sql, $setAt + strlen($setMatch[0][0]));
+        if (Preg::matchWithOffsets('/\swhere\s/i', $assignments, $whereMatch) === 1) {
+            $assignments = substr($assignments, 0, $whereMatch[0][1]);
         }
         $aliases = self::updateAliases($head);
         if (Preg::matchAll(

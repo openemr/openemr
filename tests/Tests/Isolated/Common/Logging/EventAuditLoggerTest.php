@@ -1414,6 +1414,30 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('patient-record-update', $captured[0]->event);
     }
 
+    public function testANewlineBeforeSetStillRecordsThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            "UPDATE users u\nJOIN patient_data p ON p.providerID = u.id\nSET p.fname = 'x' WHERE p.pid = 9",
+            true,
+        );
+        self::assertSame('patient-record-update', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
     /**
      * A line comment ends at the newline, so the join is still a read.
      */
