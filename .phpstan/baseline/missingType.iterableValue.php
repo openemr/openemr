@@ -472,6 +472,11 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/procedure_order/common.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Function deleteSpecimen\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/procedure_order/handle_deletions.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Function deleteRemovedOrderCodes\\(\\) has parameter \\$processedSequences with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/procedure_order/procedure_order_save_functions.php',
