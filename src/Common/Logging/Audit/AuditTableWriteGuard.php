@@ -156,6 +156,7 @@ final class AuditTableWriteGuard
         }
 
         $rest = Preg::replace('/^rename\s+table\s+/i', '', $statement);
+        $rest = Preg::replace('/\s*;\s*$/', '', $rest);
         $parts = Preg::split('/\s*,\s*|\s+to\s+/i', $rest);
         foreach ($parts as $target) {
             if (self::targetIsGuarded($target)) {
