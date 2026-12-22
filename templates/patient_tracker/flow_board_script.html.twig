@@ -4,8 +4,7 @@
    Input: statuses, rooms and categories (visit types) (list of {id, title}, titles
    untranslated), providers (list of {id, title}, "Last, First"), dateFormat (the
    date_display_format setting: 0 Y-m-d, 1 m/d/Y, 2 d/m/Y), today (Y-m-d), firstDayOfWeek
-   (the first_day_week setting: 0 Sunday, 1 Monday, 6 Saturday), openPatientSettings
-   ({newTab, newWindow}: the user setting names for where a patient opens)
+   (the first_day_week setting: 0 Sunday, 1 Monday, 6 Saturday)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -22,8 +21,6 @@
         dateFormat: {{ dateFormat|js_escape }},
         today: {{ today|js_escape }},
         firstDayOfWeek: {{ firstDayOfWeek|js_escape }},
-        settingsUrl: {{ (webroot ~ '/library/ajax/user_settings.php')|js_escape }},
-        openPatientSettings: {{ openPatientSettings|js_escape }},
         menus: {
             status: [{% for option in statuses %}{id: {{ option.id|js_escape }}, title: {{ option.title|xlListLabel|js_escape }}}{{ loop.last ? '' : ',' }}{% endfor %}],
             room: [{id: '', title: {{ 'No room'|xlj }}}{% for option in rooms %}, {id: {{ option.id|js_escape }}, title: {{ option.title|xlListLabel|js_escape }}}{% endfor %}],

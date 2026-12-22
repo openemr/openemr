@@ -54,6 +54,18 @@ assets:
     basePath: '%webroot%/library/js/'
     script: utility.js
     autoload: true
+  patient-tab-tagging:
+    # Names the window and patient tab on every request (multi-patient tabs). A classic
+    # script, not a module, so it is in place before the page's own scripts send anything.
+    basePath: '%webroot%/public/js/patient-tabs/'
+    script: request-tagging.js
+    autoload: true
+  reload-guard:
+    basePath: '%webroot%/public/js/patient-tabs/'
+    script:
+    - src: reload-guard.js
+      type: module
+    autoload: true
   main-theme:
     alreadyBuilt: true
     link: '%css_header%'

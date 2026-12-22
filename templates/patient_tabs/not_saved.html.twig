@@ -1,0 +1,41 @@
+{#
+ # Shown in a frame whose page sent a form that PatientTabGuard refused, so nothing was saved:
+ # - while another patient was shown: the main window marks the patient tab, so the user sees
+ #   this on switching back;
+ # - from a window that is no longer the one in use: the main window locks.
+ #
+ # Inputs:
+ # - patientTab     : the ID of the patient tab the form came from ('' for a window refusal)
+ # - windowNotInUse : true when the window was refused rather than the patient tab
+ # - stalePage      : true when the form's page was built for another patient than the one
+ #                    shown in its frame, so going back and saving again would fail the same way
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Brady Miller <brady.g.miller@gmail.com>
+ # @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{{ 'Not saved'|xlt }}</title>
+    {{ setupHeader() }}
+</head>
+<body class="body_top" data-patient-tab-refusal="{{ windowNotInUse ? 'window' : 'not-saved' }}" data-patient-tab="{{ patientTab|attr }}">
+    <div class="container mt-4">
+        <p class="h5">{{ 'Not saved'|xlt }}</p>
+        {% if windowNotInUse %}
+        <p>{{ 'OpenEMR is in use in another window, so this was stopped and nothing was saved.'|xlt }}</p>
+        {% elseif stalePage|default(false) %}
+        <p>{{ 'This page was made for another patient than the one shown, so it was stopped and nothing was saved. Open the right patient\'s chart again, check the form, then save it.'|xlt }}</p>
+        {% else %}
+        <p>{{ 'This was sent while another patient was shown, so it was stopped and nothing was saved. Go back and save it again.'|xlt }}</p>
+        {% endif %}
+        <button type="button" class="btn btn-secondary" data-patient-tab-back>{{ 'Go Back'|xlt }}</button>
+    </div>
+    {# Marks the patient tab "not saved", or locks the window, in the main window; Go Back steps back. #}
+    <script type="module" src="{{ webroot|attr }}/public/js/patient-tabs/refusal-page.js?v={{ assetVersion|attr_url }}"></script>
+</body>
+</html>

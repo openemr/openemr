@@ -20,7 +20,9 @@ class XpathsConstants
 
     public const MODAL_TITLE = '//h5[@class="modal-title"]';
 
-    public const ACTIVE_TAB = "//div[@id='tabs_div']/div/div[not(contains(concat(' ',normalize-space(@class),' '),' tabsNoHover '))]";
+    // The shown tab in the tab row: a tab (not the caret or a divider) that is not greyed. The open
+    // patients' row above it (patient tabs) is not the tab row.
+    public const ACTIVE_TAB = "//div[@id='tabs_div']/div[contains(concat(' ',normalize-space(@class),' '),' tabControls ')]/div[contains(concat(' ',normalize-space(@class),' '),' tabSpan ') and not(contains(concat(' ',normalize-space(@class),' '),' tabsNoHover '))]";
 
     public const ADMIN_IFRAME = "//*[@id='framesDisplay']//iframe[@name='adm']";
 

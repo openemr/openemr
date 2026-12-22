@@ -30,7 +30,7 @@ $scparams = session_get_cookie_params();
 // session data.  onclick="top.restoreSession()" usually does the job.
 //
 var oemr_session_name = <?php echo json_encode(urlencode($session->getName())); ?>;
-var oemr_session_id   = <?php echo json_encode(urlencode($session->getId())); ?>;
+var oemr_session_id   = <?php echo OEGlobalsBag::getInstance()->getInt('restore_sessions') === 0 ? "''" : json_encode(urlencode($session->getId())); /* only cookie swapping needs it */ ?>;
 var oemr_dialog_close_msg = <?php echo (function_exists('xlj')) ? xlj("OK to close this other popup window?") : json_encode("OK to close this other popup window?"); ?>;
 
 var oemr_scp_lifetime = <?php echo js_escape($scparams['lifetime']); ?>;

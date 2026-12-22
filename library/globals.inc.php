@@ -126,7 +126,6 @@ $USER_SPECIFIC_GLOBALS = ['default_top_pane',
     'search_any_patient',
     'default_encounter_view',
     'gbl_pt_list_page_size',
-    'gbl_pt_list_new_window',
     'units_of_measurement',
     'us_weight_format',
     'date_display_format',
@@ -347,18 +346,18 @@ $GLOBALS_METADATA = [
             xl('Number of patients to display per page in the patient list.')
         ],
 
-        'gbl_pt_open_new_window' => [
-            xl('Allow Opening Patients in a New Window'),
-            'bool',                           // data type
-            '1',                              // default = true
-            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
-        ],
-
-        'gbl_pt_list_new_window' => [
-            xl('Patient List New Window'),
-            'bool',                           // data type
-            '0',                              // default = false
-            xl('Default state of New Window checkbox in the patient list. Has no effect when Allow Opening Patients in a New Window is off.')
+        'gbl_pt_max_open' => [
+            xl('Most Patients Open at Once'),
+            [
+                '1' => '1',
+                '2' => '2',
+                '3' => '3',
+                '4' => '4',
+                '5' => '5',
+                '6' => '6',
+            ],
+            '4',
+            xl('How many patients a user may keep open as patient tabs, switching between them without losing work. Opening a patient always opens a patient tab; at this number, the user is asked to close a patient first. Only one patient is shown at a time. Used only when Multiple Patient Tabs (UI/UX Enhancements) is on; otherwise one patient is open at a time.')
         ],
 
         'gbl_pt_list_recent_same_columns' => [
@@ -414,17 +413,6 @@ $GLOBALS_METADATA = [
             ],
             '0',
             xl('What kind of sorting will be in the drop lists.')
-        ],
-
-        'prevent_browser_refresh' => [
-            xl('Prevent Web Browser Refresh') . '*',
-            [
-                '0' => xl('Do not warn or prevent web browser refresh'),
-                '1' => xl('Warn, but do not prevent web browser refresh'),
-                '2' => xl('Warn and prevent web browser refresh')
-            ],
-            '2',                              // default = true
-            xl('Recommended setting is warn and prevent web browser refresh. Only use other settings if needed and use at own risk.')
         ],
 
         'form_actionbar_position' => [
@@ -1118,6 +1106,21 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default false
             xl('Warn if not enough data to graph')
+        ],
+
+    ],
+
+    // UI/UX Enhancements Tab
+    //
+    // Switches for screen features a practice may turn off, such as changes that have not had
+    // clinical safety review yet. Each says whether it is on or off by default.
+    'UI/UX Enhancements' => [
+
+        'gbl_multi_patient_tabs' => [
+            xl('Multiple Patient Tabs'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Let a user keep several patients open and switch between them without losing work (up to Most Patients Open at Once). Calendar, Finder and Flow Board move to a row of badges at the top of the page; Flow Board, Recalls, Messages and Tasks are in a Worklists menu, and each user chooses which of them stay on that row. Off by default: one patient at a time, and opening another patient replaces the one shown.')
         ],
 
     ],

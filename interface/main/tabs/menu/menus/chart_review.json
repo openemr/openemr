@@ -9,6 +9,9 @@
         "acl_req": [
             "patients",
             "demo"
+        ],
+        "global_req_strict": [
+            "!gbl_multi_patient_tabs"
         ]
     },
     {

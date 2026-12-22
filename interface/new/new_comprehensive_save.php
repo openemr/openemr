@@ -20,18 +20,30 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientBeforeCreatedAuxEvent;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactService;
 use OpenEMR\Services\EmployerService;
+use OpenEMR\Tabs\PatientTabs\PatientTabLimitResponse;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 if (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: New Patient", xl("New Patient"));
+}
+
+// The new patient opens in a patient tab: refuse before saving when the most
+// patients that may be open already are, so a patient is never created and
+// then refused.
+$patientTabs = PatientTabService::forCurrentSite();
+if ($patientTabs->isFull($session)) {
+    PatientTabLimitResponse::create(CurrentRequest::get(), $patientTabs->maxOpen(), ServiceContainer::getTwig())->send();
+    exit;
 }
 
 // Validation for non-unique external patient identifier.

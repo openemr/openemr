@@ -17,7 +17,8 @@ class SessionConfigurationBuilder
         return new SessionConfiguration(
             name: SessionUtil::CORE_SESSION_ID,
             cookiePath: $webRoot . '/',
-            cookieHttpOnly: false,
+            // One window per login (patient tabs), so no script needs the cookie.
+            cookieHttpOnly: true,
             readAndClose: $readOnly,
         );
     }

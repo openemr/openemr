@@ -40,9 +40,42 @@
                 ],
                 "global_req_strict": [
                     "!disable_calendar",
-                    "!ippf_specific"
+                    "!ippf_specific",
+                    "!gbl_multi_patient_tabs"
                 ]
             },
+            {
+                "label": "Flow Board",
+                "menu_id": "pfb0",
+                "target": "flb",
+                "url": "/interface/patient_tracker/patient_tracker.php?skip_timeout_reset=1",
+                "children": [],
+                "requirement": 0,
+                "acl_req": [
+                    "patients",
+                    "appt"
+                ],
+                "global_req_strict": [
+                    "!disable_pat_trkr",
+                    "!disable_calendar",
+                    "!gbl_multi_patient_tabs"
+                ]
+            },
+            {
+                "label": "Address Book",
+                "menu_id": "adb0",
+                "target": "msc",
+                "url": "/interface/usergroup/addrbook_list.php",
+                "children": [],
+                "requirement": 0
+            }
+        ],
+        "requirement": 0
+    },
+    {
+        "label": "Worklists",
+        "menu_id": "wkl0",
+        "children": [
             {
                 "label": "Flow Board",
                 "menu_id": "pfb0",
@@ -60,15 +93,22 @@
                 ]
             },
             {
-                "label": "Address Book",
-                "menu_id": "adb0",
-                "target": "msc",
-                "url": "/interface/usergroup/addrbook_list.php",
+                "label": "Messages",
+                "menu_id": "msg0",
+                "target": "msg",
+                "url": "/interface/main/messages/messages.php?form_active=1",
                 "children": [],
-                "requirement": 0
+                "requirement": 0,
+                "acl_req": [
+                    "patients",
+                    "notes"
+                ]
             }
         ],
-        "requirement": 0
+        "requirement": 0,
+        "global_req_strict": [
+            "gbl_multi_patient_tabs"
+        ]
     },
     {
         "label": "Messages",
@@ -80,6 +120,9 @@
         "acl_req": [
             "patients",
             "notes"
+        ],
+        "global_req_strict": [
+            "!gbl_multi_patient_tabs"
         ]
     },
     {
@@ -97,6 +140,9 @@
                 "acl_req": [
                     "patients",
                     "demo"
+                ],
+                "global_req_strict": [
+                    "!gbl_multi_patient_tabs"
                 ]
             },
             {

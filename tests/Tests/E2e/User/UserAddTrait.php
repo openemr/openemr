@@ -180,9 +180,8 @@ trait UserAddTrait
             $this->captureForceRefreshDiagnostics($username, 'pre-refresh');
             // Force close by logging in again. That is the only route back into
             // interface/main/tabs/main.php: main_screen.php mints a fresh
-            // token_main on its login path and redirects there, and tabs/main.php
-            // discards the token after its first render (the prevent_browser_refresh
-            // default), so reloading the current URL lands on the login screen. A
+            // token_main on its login path and redirects there. Reloading the
+            // current URL would stop at the browser's leave-page prompt. A
             // direct GET of main_screen.php is no better: its non-login path runs
             // the CSRF check against POST input and lands on an error page with no
             // menu. Either dead end strands every later step.

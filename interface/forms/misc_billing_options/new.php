@@ -34,7 +34,6 @@ use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
-use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
@@ -64,20 +63,19 @@ if ($isBilling) {
 
     // setpid() clears the global $encounter when the patient changes, so the
     // link's encounter is kept in its own variable until the switch is done.
-    SessionUtil::setSession('billpid', $billPid);
     if ($billPid !== PatientSessionUtil::getPid()) {
         setpid($billPid);
     }
 
-    SessionUtil::setSession('billencounter', $billEncounter);
     if ($billEncounter !== EncounterSessionUtil::getEncounter()) {
         setencounter($billEncounter);
     }
     $pid = $billPid;
     $encounter = $billEncounter;
-} elseif ($session->has('billencounter')) {
-    SessionUtil::unsetSession(['billpid', 'billencounter']);
 }
+// The billing report's claim (patient and encounter) goes with the form to save.php, not in
+// the session, which every open patient shares.
+$billQuery = $isBilling ? '&amp;' . http_build_query(['bill_pid' => $pid, 'bill_encounter' => $encounter], '', '&amp;') : '';
 
 $MBO = new MiscBillingOptions();
 
@@ -134,7 +132,7 @@ $icnBoxHtml = ServiceContainer::getTwig()->render(
         <div class="row">
             <div class="col-sm-12">
                 <?php echo  $oemr_ui->pageHeading() . "\r\n"; ?>
-            <form method=post <?php echo "name='my_form' " . "action='$rootdir/forms/misc_billing_options/save.php?id=" . attr_url($formid) . "'\n"; ?>>
+            <form method=post <?php echo "name='my_form' " . "action='$rootdir/forms/misc_billing_options/save.php?id=" . attr_url($formid) . $billQuery . "'\n"; ?>>
                 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                 <fieldset>
                     <legend><?php echo xlt('Select Options for Current Encounter') ?></legend>

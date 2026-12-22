@@ -19,8 +19,8 @@ declare(strict_types=1);
 require_once("../../globals.php");
 
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
-use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -37,8 +37,17 @@ if ($requestPid > 0) {
     // Switching to another patient or encounter needs a CSRF token in the link.
     // A missing or zero encounter stops below before anything is written.
     PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid, $request->query->getInt('encounter') ?: null);
+    // Through setPid() and setEncounter(), so the open patient tabs follow and the session
+    // never holds this patient with another patient's encounter. Only with the link's own
+    // encounter: setPid() would bring back the encounter the patient's tab kept, and a link
+    // without one must stop at "No active encounter" below, before the patient changes.
+    $linkEncounter = isset($encounter) && is_numeric($encounter) ? (int) $encounter : 0;
+    if ($linkEncounter > 0) {
+        PatientSessionUtil::setPid($requestPid);
+        EncounterSessionUtil::setEncounter((string) $linkEncounter);
+    }
     $pid = $requestPid;
-    SessionUtil::setSession('pid', $pid);
+    $encounter = $linkEncounter;
 } else {
     $pid = $session->get('pid');
 }
@@ -102,7 +111,8 @@ $answer = sqlInsert($sql, [$encounter,$form_name,$newid,$pid,$user,$group,$provi
 // forms table.  view.php reads $encounter from the session (via
 // globals.php) and compares it to the stored encounter; a mismatch
 // returns 404 "Form not found".
-SessionUtil::setSession('encounter', $encounter);
+// $encounter was checked to be a positive number above.
+EncounterSessionUtil::setEncounter(is_numeric($encounter) ? (string) (int) $encounter : '');
 
     formHeader("Redirecting....");
     formJump('./view_form.php?formname=' . $form_folder . '&id=' . attr($newid) . '&pid=' . attr($pid) . '&encounter=' . $encounterAttr);

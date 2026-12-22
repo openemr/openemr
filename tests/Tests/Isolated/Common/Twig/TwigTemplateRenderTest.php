@@ -1620,7 +1620,7 @@ final class TwigTemplateRenderTest extends TestCase
         foreach (PatientNameDisplay::cases() as $display) {
             yield 'interface/main/tabs/patient_name ' . $display->value => [
                 'interface/main/tabs/patient_name.html.twig',
-                ['display' => $display, 'openNewWindow' => true],
+                ['display' => $display],
                 $fixtureDir . '/patient-name-' . $display->value . '.html',
             ];
         }
@@ -1716,12 +1716,6 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/patient-flags-card-flags.html',
         ];
 
-        yield 'interface/main/tabs/patient_name without opening in a new window' => [
-            'interface/main/tabs/patient_name.html.twig',
-            ['display' => PatientNameDisplay::LargeText, 'openNewWindow' => false],
-            $fixtureDir . '/patient-name-no-new-window.html',
-        ];
-
         $finderColumns = [['title' => 'Full Name', 'link' => true], ['title' => 'Date of Birth', 'link' => false]];
         $finder = [
             'oeContainer' => 'container-fluid',
@@ -1734,35 +1728,22 @@ final class TwigTemplateRenderTest extends TestCase
             'recentColumns' => $finderColumns,
             'detailEnabled' => true,
             'canCustomize' => true,
-            'newWindowAllowed' => true,
-            'newWindowChecked' => true,
             'exactSearch' => '',
             'exactChecked' => false,
             'showInactiveChecked' => false,
             'fontSize' => PatientFinderFontSize::Normal->value,
             'fontSizes' => PatientFinderFontSize::menu(),
         ];
-        yield 'patient_finder/finder with opening in a new window' => [
+        yield 'patient_finder/finder' => [
             'patient_finder/finder.html.twig',
             $finder,
-            $fixtureDir . '/patient-finder-new-window.html',
-        ];
-        yield 'patient_finder/finder without opening in a new window' => [
-            'patient_finder/finder.html.twig',
-            ['newWindowAllowed' => false, 'newWindowChecked' => false] + $finder,
-            $fixtureDir . '/patient-finder-no-new-window.html',
+            $fixtureDir . '/patient-finder.html',
         ];
 
-        $flowBoardToolbar = ['selectorsHidden' => false, 'dateRange' => false, 'newWindowAllowed' => true, 'openPatientIn' => 'newWindow'];
-        yield 'patient_tracker/toolbar with opening in a new window' => [
+        yield 'patient_tracker/toolbar' => [
             'patient_tracker/toolbar.html.twig',
-            $flowBoardToolbar,
-            $fixtureDir . '/flow-board-toolbar-new-window.html',
-        ];
-        yield 'patient_tracker/toolbar without opening in a new window' => [
-            'patient_tracker/toolbar.html.twig',
-            ['newWindowAllowed' => false, 'openPatientIn' => 'thisTab'] + $flowBoardToolbar,
-            $fixtureDir . '/flow-board-toolbar-no-new-window.html',
+            ['selectorsHidden' => false, 'dateRange' => false],
+            $fixtureDir . '/flow-board-toolbar.html',
         ];
 
         yield 'interface/main/messages/fax_attachment_link with a viewer' => [
