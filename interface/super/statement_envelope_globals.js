@@ -66,12 +66,9 @@ document.addEventListener('DOMContentLoaded', function () {
   function parseMeasure(s) {
     s = String(s).trim();
     if (hasCentimeter(s) && hasInch(s)) { return null; }
-    // A unit is only a suffix. "0inch2" is not a measurement.
-    s = s.replace(/(?:centimeters|centimetres|centimeter|centimetre|inches|inch|")$/i, '');
-    s = s.replace(/\s+(?:centimeters|centimetres|centimeter|centimetre|inches|inch|in|cm)\.?$/i, '');
-    s = s.replace(/\b(?:in|cm)\.?$/i, '');
-    var glued = s.match(/^(.*?)(?:in|cm)\.?$/i);
-    if (glued && /^[\d.\s/-]+$/.test(glued[1])) { s = glued[1].trim(); }
+    // A unit is only one suffix. "3cminch" names both and is not a measurement.
+    var stripped = s.match(/^(.*?)(?:\s*(?:centimeters|centimetres|centimeter|centimetre|inches|inch|in|cm)\.?|\s*")$/i);
+    if (stripped) { s = stripped[1].trim(); }
     s = s.replace(/\s+/g, ' ').trim();
     var m = s.match(/^(\d+)\s*-\s*(\d+)\s*\/\s*(\d+)$/);
     if (m) {
@@ -88,7 +85,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var den = +m[2];
       return den === 0 ? null : +m[1] / den;
     }
-    if (s !== '' && isFinite(s)) { return +s; }
+    if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s) && isFinite(s)) { return +s; }
     return null;
   }
   function toCm(inches) { return Math.round(inches * 2540000) / 1000000; }

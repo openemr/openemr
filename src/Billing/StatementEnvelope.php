@@ -1043,6 +1043,9 @@ body { margin: 0; padding: 0; }
         if (!is_string($value)) {
             return null;
         }
+        if (self::conflictingUnits($value)) {
+            return null;
+        }
         $s = strtolower(trim($value));
         $s = Preg::replace(
             '/(?:centimeters|centimetres|centimeter|centimetre|inches|inch|cm|in)\.?$/',
