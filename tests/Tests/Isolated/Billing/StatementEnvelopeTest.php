@@ -1201,6 +1201,24 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertSame(3, StatementEnvelope::textRows($line, 55));
     }
 
+    public function testACharacterWiderThanTheWindowDoesNotFit(): void
+    {
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
+            'envelope_height' => '3-7/8',
+            'return_height' => '1-3/16',
+            'return_width' => '0.31',
+            'return_left' => '3/8',
+            'return_bottom' => '2',
+            'to_height' => '1',
+            'to_width' => '0.31',
+            'to_left' => '3/8',
+            'to_bottom' => '1/2',
+        ]);
+        $this->assertNotNull($env->geometry());
+        $this->assertFalse($env->recipientFits(['緯', '1', 'A']));
+        $this->assertFalse($env->remitFits('緯', '1', 'A'));
+    }
+
     public function testHtmlKeepsAShortAddressTheTextRowsReject(): void
     {
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
