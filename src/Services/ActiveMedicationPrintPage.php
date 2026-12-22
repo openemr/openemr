@@ -105,7 +105,11 @@ final class ActiveMedicationPrintPage
     private static function patientRow(int $pid): array
     {
         $patient = [];
-        foreach (getPatientData($pid, 'title, fname, mname, lname') as $column => $value) {
+        $record = getPatientData($pid, 'title, fname, mname, lname');
+        if (!is_array($record)) {
+            return [];
+        }
+        foreach ($record as $column => $value) {
             if (!is_string($column)) {
                 continue;
             }
