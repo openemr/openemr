@@ -69,6 +69,7 @@ class AuditTableWriteGuardTest extends TestCase
             'with update reads log' => ["WITH chosen AS (SELECT 1 FROM log) UPDATE patient_data SET fname = 'x' WHERE pid = 1", false],
             'subquery reads log' => ["UPDATE patient_data SET fname = 'x' WHERE pid = 1 AND EXISTS (SELECT 1 FROM log)", false],
             'parenthesized update' => ['UPDATE (log) SET comments = 1 WHERE id = 1', true],
+            'parenthesized quoted log' => ["UPDATE (`log`) SET comments = 'x' WHERE id = 1", true],
             'parenthesized join updates log' => ["UPDATE (log AS l JOIN patient_data AS p ON p.pid = l.patient_id) SET l.comments = 'x' WHERE l.id = 1", true],
             'parenthesized join of another table' => ["UPDATE (patient_data AS p JOIN lists AS l ON l.pid = p.pid) SET p.fname = 'a'", false],
             'select inside a quoted join condition still updates log' => ["UPDATE (log AS l JOIN patient_data AS p ON p.fname = 'select') SET l.comments = 'x' WHERE l.id = 1", true],

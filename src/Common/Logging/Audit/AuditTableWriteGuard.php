@@ -287,7 +287,8 @@ final class AuditTableWriteGuard
             }
             if ($ch === '`') {
                 $end = strpos($sql, '`', $i + 1);
-                $i = $end === false ? $length : $end + 1;
+                // The for-loop increments after continue, so stop on the closing quote.
+                $i = $end === false ? $length : $end;
                 continue;
             }
             if ($ch === '(') {
