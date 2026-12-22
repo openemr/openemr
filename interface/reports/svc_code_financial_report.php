@@ -231,14 +231,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
 
     if ($_POST['form_csvexport']) {
       // CSV headers:
-        if (true) {
-            echo csvEscape("Procedure codes") . ',';
-            echo csvEscape("Units") . ',';
-            echo csvEscape("Amt Billed") . ',';
-            echo csvEscape("Paid Amt") . ',';
-            echo csvEscape("Adjustment Amt") . ',';
-            echo csvEscape("Balance Amt") . "\n";
-        }
+        echo csvEscape("Procedure codes") . ',';
+        echo csvEscape("Units") . ',';
+        echo csvEscape("Amt Billed") . ',';
+        echo csvEscape("Paid Amt") . ',';
+        echo csvEscape("Adjustment Amt") . ',';
+        echo csvEscape("Balance Amt") . "\n";
     } else {
         ?>
 <div id="report_results">
