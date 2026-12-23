@@ -16,6 +16,7 @@ namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use OpenEMR\Appointment\Arrival\ArrivalStatuses;
 
 final readonly class RescheduleAppointment
 {
@@ -97,15 +98,16 @@ final readonly class RescheduleAppointment
 
     /**
      * Why it stays on its date: the patient was seen, or null when nobody was. With no status
-     * now, only an encounter holds it there (see $seen), so "checked in" would not say why. A
-     * block has no status of its own; its patients' are not told apart.
+     * now, or canceled or a no show (ArrivalStatuses::NOT_SEEN), only an encounter holds it
+     * there (see $seen), so "checked in" would not say why. A block has no status of its own;
+     * its patients' are not told apart.
      */
     public function seenRefusal(): ?RescheduleResult
     {
         if (!$this->seen) {
             return null;
         }
-        return !$this->isBlock && in_array($this->status, ['-', ''], true) ? RescheduleResult::HasEncounter : RescheduleResult::Seen;
+        return !$this->isBlock && in_array($this->status, ['-', '', ...ArrivalStatuses::NOT_SEEN], true) ? RescheduleResult::HasEncounter : RescheduleResult::Seen;
     }
 
     /**

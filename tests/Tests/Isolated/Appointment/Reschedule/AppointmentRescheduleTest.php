@@ -190,6 +190,7 @@ final class AppointmentRescheduleTest extends TestCase
             'several providers' => [FakeRescheduleStore::single(hasCopies: true), '2026-03-16', RescheduleResult::MultipleProviders],
             'checked in' => [FakeRescheduleStore::single(seen: true, status: '@'), '2026-03-16', RescheduleResult::Seen],
             'set back to none, with an encounter' => [FakeRescheduleStore::single(seen: true), '2026-03-16', RescheduleResult::HasEncounter],
+            'canceled, with an encounter' => [FakeRescheduleStore::single(seen: true, status: 'x'), '2026-03-16', RescheduleResult::HasEncounter],
             'a block with a patient seen on it' => [FakeRescheduleStore::single(patientId: 0, isBlock: true, seen: true), '2026-03-16', RescheduleResult::Seen],
             'moved since the calendar showed it' => [FakeRescheduleStore::single(date: '2026-03-10'), '2026-03-16', RescheduleResult::Changed],
             'the same date' => [FakeRescheduleStore::single(), '2026-03-09', RescheduleResult::Unchanged],

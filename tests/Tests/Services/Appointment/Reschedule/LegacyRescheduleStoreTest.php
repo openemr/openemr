@@ -297,7 +297,8 @@ final class LegacyRescheduleStoreTest extends TestCase
             'arrived, then a no show' => [['@', '?'], 0, false],
             'arrived, then set back to none, then reminded' => [['-', '@', '-', '*'], 0, false],
             'canceled, then arrived' => [['x', '@'], 0, true],
-            'checked in again at the tenth status' => [['-', '@', '-', '-', '-', '-', '-', '-', '-', '@'], 0, true],
+            // Coding done last, so only the history, read in number order, holds it.
+            'checked in again at the tenth status' => [['-', '@', '-', '-', '-', '-', '-', '-', '-', '@', '$'], 0, true],
             'arrived, then canceled, with an encounter' => [['-', '@', 'x'], 12, true],
         ];
     }

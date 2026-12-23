@@ -530,11 +530,13 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         }
         $dates = [];
         $statusReset = [];
-        $encounterWhere = [];
-        $encounterBinds = [];
+        // The patient ID and date (Y-m-d) of each appointment.
+        $encounterDays = [];
         foreach (
             QueryUtils::fetchRecords(
-                'SELECT `e`.`pc_eid`, `e`.`pc_pid`, `e`.`pc_eventDate`, (' . self::STATUS_SEEN . ') AS `status_seen`,'
+                // The patient as ENCOUNTER reads pc_pid, so both checks match the same encounters.
+                'SELECT `e`.`pc_eid`, CAST(NULLIF(`e`.`pc_pid`, \'\') AS SIGNED) AS `patient_id`, `e`.`pc_eventDate`,'
+                . ' (' . self::STATUS_SEEN . ') AS `status_seen`,'
                 . ' (' . self::STATUS_RESET . ') AS `status_reset`'
                 . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN (' . self::placeholders($eventIds) . ') FOR UPDATE',
                 $eventIds
@@ -548,20 +550,20 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             if (is_numeric($eventId) && is_string($date)) {
                 $dates[(int) $eventId] = $date;
                 $statusReset[(int) $eventId] = self::number($row['status_reset'] ?? null) === 1;
-                $patientId = self::number($row['pc_pid'] ?? null);
+                $patientId = self::number($row['patient_id'] ?? null);
                 if ($patientId > 0) {
-                    $encounterWhere[] = '(`pid` = ? AND `date` >= ? AND `date` < DATE_ADD(?, INTERVAL 1 DAY))';
-                    array_push($encounterBinds, $patientId, $date, $date);
+                    $encounterDays[] = [$patientId, $date];
                 }
             }
         }
-        if (
-            $encounterWhere !== [] && QueryUtils::fetchRecords(
-                'SELECT 1 AS `seen` FROM `form_encounter` WHERE ' . implode(' OR ', $encounterWhere) . ' LIMIT 1 LOCK IN SHARE MODE',
-                $encounterBinds
-            ) !== []
-        ) {
-            return true;
+        foreach ($encounterDays as [$patientId, $date]) {
+            $encounter = QueryUtils::fetchRecords(
+                'SELECT 1 AS `seen` FROM `form_encounter` WHERE `pid` = ? AND `date` >= ? AND `date` < DATE_ADD(?, INTERVAL 1 DAY) LIMIT 1 LOCK IN SHARE MODE',
+                [$patientId, $date, $date]
+            );
+            if ($encounter !== []) {
+                return true;
+            }
         }
         $trackerIds = [];
         foreach (
@@ -585,13 +587,14 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             return false;
         }
         // As CAME_SINCE_RESET: each row's history in order, a RESET status undoing a check-in.
+        // At one seq a RESET status comes first, since CAME_SINCE_RESET needs one strictly later.
         $came = [];
         foreach (
             QueryUtils::fetchRecords(
                 'SELECT `h`.`pt_tracker_id`, (`h`.`status` IN ' . self::RESET . ') AS `reset`, (`o`.`option_id` IS NOT NULL) AS `came`'
                 . ' FROM `patient_tracker_element` `h` LEFT JOIN `list_options` `o` ON `o`.`option_id` = `h`.`status` AND ' . self::CAME
                 . ' WHERE `h`.`pt_tracker_id` IN (' . implode(',', array_fill(0, count($trackerIds), '?')) . ')'
-                . ' ORDER BY `h`.`pt_tracker_id`, CAST(`h`.`seq` AS UNSIGNED) LOCK IN SHARE MODE',
+                . ' ORDER BY `h`.`pt_tracker_id`, CAST(`h`.`seq` AS UNSIGNED), (`h`.`status` IN ' . self::RESET . ') DESC LOCK IN SHARE MODE',
                 $trackerIds
             ) as $row
         ) {
