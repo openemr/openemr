@@ -179,6 +179,8 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         yield 'plain' => [''];
         yield 'unparsed questionnaire-like text' => ["{QuestionnaireFoo}\n"];
         yield 'unparsed encounter-form-like text' => ["{EncounterForm:bad name}\n"];
+        yield 'incomplete questionnaire' => ["{Questionnaire:\n"];
+        yield 'incomplete LOINC questionnaire' => ["{QuestionnaireURLLoinc|example}\n"];
     }
 
     #[DataProvider('noEmbeddedFormProvider')]

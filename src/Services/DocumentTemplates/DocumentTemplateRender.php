@@ -695,21 +695,25 @@ class DocumentTemplateRender
     }
 
     /**
-     * Restrict an iframe `src` to the schemes the renderer actually needs:
-     * same-origin relative paths and explicit http/https URLs. Anything else
-     * returns an empty string. `attr()` HTML-encodes the value but does not
-     * narrow the scheme, so the narrowing happens here before substitution.
+     * Report whether a template holds an embedded-form directive in a form `doSubs()` parses.
+     * Such a document stores the form's ID in its encounter field instead of a visit.
      */
     private static function embedsForm(mixed $template): bool
     {
         return is_string($template)
             && (
                 Preg::isMatch('/\{EncounterForm:\w+\}/', $template)
-                || str_contains($template, '{Questionnaire:')
-                || str_contains($template, '{QuestionnaireURLLoinc|')
+                || Preg::isMatch('/\{Questionnaire:.*\}/', $template)
+                || Preg::isMatch('/\{QuestionnaireURLLoinc\|.*\|.*\|.*\}/', $template)
             );
     }
 
+    /**
+     * Restrict an iframe `src` to the schemes the renderer actually needs:
+     * same-origin relative paths and explicit http/https URLs. Anything else
+     * returns an empty string. `attr()` HTML-encodes the value but does not
+     * narrow the scheme, so the narrowing happens here before substitution.
+     */
     private function sanitizeIframeSrc(mixed $src): string
     {
         $raw = is_string($src) ? trim($src) : '';
