@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Isolated\Common\Logging;
 
 use Doctrine\DBAL\Exception\InvalidArgumentException;
 use Lcobucci\Clock\FrozenClock;
+use OpenEMR\Common\Database\Middleware\QueryAuditor;
 use OpenEMR\Common\Logging\Audit\Event;
 use OpenEMR\Common\Logging\Audit\SinkInterface;
 use OpenEMR\Common\Logging\AuditConfig;
@@ -1069,7 +1070,9 @@ final class EventAuditLoggerTest extends TestCase
         $logger->flushPendingQuerySummary();
 
         self::assertSame('security-administration-select', $captured[0]->event);
-        self::assertStringNotContainsString('prescriptions', $captured[0]->comments);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringNotContainsString('prescriptions', $comments);
     }
 
     /**
@@ -2404,5 +2407,73 @@ final class EventAuditLoggerTest extends TestCase
         self::assertIsString($comments);
         self::assertStringContainsString($statement, $comments);
         self::assertStringNotContainsString('user action', $comments);
+    }
+
+    public function testLegacyAndDbalReadsShareOneSummaryWithTheRequestPatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            default => null,
+        });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $auditor = new QueryAuditor($logger);
+        $logger->setRequestPatientId(7);
+
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = ?', true, [7]);
+        $auditor->startQuery('SELECT id FROM insurance_data WHERE pid = ?', [7]);
+        $auditor->stopQuery(null);
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+        self::assertSame(7, $captured[0]->patientId);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString('selects=2', $comments);
+        self::assertStringContainsString('tables=patient_data,insurance_data', $comments);
+    }
+
+    public function testDeepRepeatedCteDependenciesResolveOnce(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())->method('record')->willReturnCallback(
+            function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            }
+        );
+        $this->session->method('get')->willReturnCallback(fn (string $key): ?string => match ($key) {
+            'authUser' => 'drwho',
+            'authProvider' => 'default',
+            'pid' => '4',
+            default => null,
+        });
+
+        $parts = ['c0 AS (SELECT pid FROM patient_data)'];
+        for ($level = 1; $level <= 18; $level++) {
+            $prev = 'c' . ($level - 1);
+            $parts[] = sprintf('c%d AS (SELECT a.pid FROM %s a JOIN %s b ON b.pid = a.pid)', $level, $prev, $prev);
+        }
+        $statement = 'WITH ' . implode(', ', $parts) . ' SELECT pid FROM c18';
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent($statement, true);
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString('tables=patient_data', $comments);
     }
 }
