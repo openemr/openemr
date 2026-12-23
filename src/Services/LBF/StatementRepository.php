@@ -122,8 +122,12 @@ class StatementRepository
         if (in_array($op, ['ratio_lt', 'ratio_gt'], true) && $source2 === '') {
             throw new \InvalidArgumentException('A ratio rule needs a second field.');
         }
-        if ($op === 'parse_severity' && trim(Values::asString($data['match_token'] ?? '')) === '') {
+        $matchToken = Values::asString($data['match_token'] ?? '');
+        if ($op === 'parse_severity' && trim($matchToken) === '') {
             throw new \InvalidArgumentException('A list or text rule needs a token.');
+        }
+        if (mb_strlen($matchToken, 'UTF-8') > 255) {
+            throw new \InvalidArgumentException('Match token must be 255 characters or fewer.');
         }
         if (in_array($op, ['band', 'ratio_lt', 'ratio_gt'], true)) {
             $data['min_value'] = self::storedBound($data['min_value'] ?? null);
@@ -155,7 +159,10 @@ class StatementRepository
                     $acquired[] = $lockName;
                 }
                 if ($id !== null && $id > 0) {
-                    $this->requireRuleRow($id);
+                    $existing = $this->requireRuleRow($id);
+                    if (Values::rowString($existing, 'form_id') !== $formId) {
+                        throw new \InvalidArgumentException('Rule does not belong to this layout.');
+                    }
                 }
                 $this->assertBandDoesNotOverlap($data, $id);
                 return $this->writeRule($data, $id);
@@ -512,20 +519,23 @@ class StatementRepository
      */
     private function lockedEnabledBands(string $formId, string $source, string $source2 = ''): array
     {
-        $match = "source_field_id = ? OR source_field_id_2 = ?";
-        $params = [$formId, $source, $source];
         if ($source2 !== '' && $source2 !== $source) {
-            $match .= " OR source_field_id = ? OR source_field_id_2 = ?";
-            $params[] = $source2;
-            $params[] = $source2;
+            $rows = $this->sql->fetchRecords(
+                "SELECT id, form_id, source_field_id, source_field_id_2, op, min_value, max_value, " .
+                "min_inclusive, max_inclusive, match_token, statement_text, seq, enabled " .
+                "FROM module_lbf_statement_rules WHERE form_id = ? AND enabled = 1 AND op = 'band' " .
+                "AND (source_field_id = ? OR source_field_id_2 = ? OR source_field_id = ? OR source_field_id_2 = ?) FOR UPDATE",
+                [$formId, $source, $source, $source2, $source2]
+            );
+        } else {
+            $rows = $this->sql->fetchRecords(
+                "SELECT id, form_id, source_field_id, source_field_id_2, op, min_value, max_value, " .
+                "min_inclusive, max_inclusive, match_token, statement_text, seq, enabled " .
+                "FROM module_lbf_statement_rules WHERE form_id = ? AND enabled = 1 AND op = 'band' " .
+                "AND (source_field_id = ? OR source_field_id_2 = ?) FOR UPDATE",
+                [$formId, $source, $source]
+            );
         }
-        $rows = $this->sql->fetchRecords(
-            "SELECT id, form_id, source_field_id, source_field_id_2, op, min_value, max_value, " .
-            "min_inclusive, max_inclusive, match_token, statement_text, seq, enabled " .
-            "FROM module_lbf_statement_rules WHERE form_id = ? AND enabled = 1 AND op = 'band' " .
-            "AND (" . $match . ") FOR UPDATE",
-            $params
-        );
         $out = [];
         foreach ($rows as $raw) {
             $row = Values::assocRow($raw);

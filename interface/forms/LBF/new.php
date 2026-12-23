@@ -14,6 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -239,13 +240,27 @@ if (!$from_trend_form) {
 
 // If Save was clicked, save the info.
 //
-if (
+$saveRequested =
     !empty($_POST['bn_save']) ||
     !empty($_POST['bn_save_print']) ||
     !empty($_POST['bn_save_continue']) ||
     !empty($_POST['bn_save_checkout']) ||
-    !empty($_POST['bn_save_close'])
-) {
+    !empty($_POST['bn_save_close']);
+$statementField = '';
+$statementLookupFailed = false;
+if ($saveRequested && $formid) {
+    try {
+        $statementField = (new LayoutCatalog())->paragraphField($formname);
+    } catch (SqlQueryException $statementLookupError) {
+        ServiceContainer::getLogger()->error('Could not check statement paragraph field before saving LBF form', [
+            'exception' => $statementLookupError,
+        ]);
+        $statementLookupFailed = true;
+        $alertmsg = xl('Could not check the statement paragraph, so this form was not saved. Try again.');
+    }
+}
+
+if ($saveRequested && !$statementLookupFailed) {
     $columnRows = QueryUtils::fetchRecords(
         "SELECT field_id, source, data_type FROM layout_options "
         . "WHERE form_id = ? AND uor > 0 AND field_id != '' AND "
@@ -283,32 +298,24 @@ if (
 
     $my_form_id = $formid ?: $newid;
 
-    $statementField = '';
     $statementLocked = false;
     $statementLockId = 0;
     $statementKept = false;
-    if ($formid) {
-        try {
-            $statementField = (new LayoutCatalog())->paragraphField($formname);
-        } catch (SqlQueryException) {
-            $statementField = '';
+    if ($formid && $statementField !== '') {
+        // The generator and a signature lock forms.id. form_id is the
+        // layout row, and locking that does not exclude the other save.
+        $formsRow = sqlQuery(
+            "SELECT id FROM forms WHERE form_id = ? AND formdir = ? AND deleted = 0",
+            [$my_form_id, $formname]
+        );
+        $formsId = is_array($formsRow) ? ($formsRow['id'] ?? null) : null;
+        if (is_int($formsId)) {
+            $statementLockId = $formsId;
+        } elseif (is_string($formsId) && ctype_digit($formsId)) {
+            $statementLockId = (int) $formsId;
         }
-        if ($statementField !== '') {
-            // The generator and a signature lock forms.id. form_id is the
-            // layout row, and locking that does not exclude the other save.
-            $formsRow = sqlQuery(
-                "SELECT id FROM forms WHERE form_id = ? AND formdir = ? AND deleted = 0",
-                [$my_form_id, $formname]
-            );
-            $formsId = is_array($formsRow) ? ($formsRow['id'] ?? null) : null;
-            if (is_int($formsId)) {
-                $statementLockId = $formsId;
-            } elseif (is_string($formsId) && ctype_digit($formsId)) {
-                $statementLockId = (int) $formsId;
-            }
-            if ($statementLockId > 0) {
-                $statementLocked = SignatureWriteLock::acquire('forms', $statementLockId);
-            }
+        if ($statementLockId > 0) {
+            $statementLocked = SignatureWriteLock::acquire('forms', $statementLockId);
         }
     }
 
@@ -446,10 +453,6 @@ if (
     if ($statementLocked) {
         SignatureWriteLock::release('forms', $statementLockId);
     }
-    if ($statementKept) {
-        $kept = xl('The statement paragraph changed after this form was opened, so that field was not saved.');
-        $alertmsg = $alertmsg === '' ? $kept : $alertmsg . ' ' . $kept;
-    }
 
     // Save any history data that was collected above.
     if (!empty($newhistorydata)) {
@@ -480,6 +483,11 @@ if (
 
     if (!$alertmsg && !empty($_POST['bn_save_close'])) {
         $alertmsg = FeeSheet::closeVisit($pid, $visitid);
+    }
+
+    if ($statementKept) {
+        $kept = xl('The statement paragraph changed after this form was opened, so that field was not saved.');
+        $alertmsg = $alertmsg === '' ? $kept : $alertmsg . ' ' . $kept;
     }
 
     if (!$formid) {
@@ -1031,6 +1039,9 @@ if (
         echo "<form method='post' class='form-inline' " .
             "action='$rootdir/forms/LBF/new.php?formname=" . attr_url($formname) . "&id=" . attr_url($formid) . "&formOrigin=" . attr_url($form_origin) . "&isPortal=" . attr_url($patient_portal) . "' " .
             "onsubmit='return validate(this)'>\n";
+        $renderedStatementField = '';
+        $renderedStatementText = '';
+        $renderedStatementLoaded = false;
         if ($formid) {
             try {
                 $renderedStatementField = (new LayoutCatalog())->paragraphField($formname);
@@ -1042,13 +1053,13 @@ if (
                     "SELECT field_value FROM lbf_data WHERE form_id = ? AND field_id = ?",
                     [$formid, $renderedStatementField]
                 );
-                $renderedText = '';
                 if (is_array($renderedStored)) {
                     $rawRendered = $renderedStored['field_value'] ?? '';
-                    $renderedText = is_scalar($rawRendered) ? (string) $rawRendered : '';
+                    $renderedStatementText = is_scalar($rawRendered) ? (string) $rawRendered : '';
                 }
+                $renderedStatementLoaded = true;
                 echo "<input type='hidden' name='form_statement_baseline' value='"
-                    . attr(GenerateController::paragraphBaseline((int) $formid, $renderedStatementField, $renderedText))
+                    . attr(GenerateController::paragraphBaseline((int) $formid, $renderedStatementField, $renderedStatementText))
                     . "' />\n";
             }
         }
@@ -1190,7 +1201,11 @@ if (
                             $currvalue = $shrow[$field_id];
                         }
                     } else {
-                        $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
+                        if ($renderedStatementLoaded && $field_id === $renderedStatementField) {
+                            $currvalue = $renderedStatementText;
+                        } else {
+                            $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
+                        }
 
                         if ($currvalue === false) {
                             continue; // column does not exist, should not happen

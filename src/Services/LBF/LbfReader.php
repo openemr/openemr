@@ -84,12 +84,12 @@ class LbfReader
         if ($safe === []) {
             return [];
         }
-        $placeholders = implode(',', array_fill(0, count($safe), '?'));
         $bind = array_merge([$pid, $encounter], $safe);
         $rows = $this->sql->fetchRecords(
             "SELECT f.formdir, f.form_id, f.form_name FROM forms f " .
-            "WHERE f.pid = ? AND f.encounter = ? AND f.deleted = 0 AND f.formdir IN ($placeholders) " .
-            "ORDER BY f.date DESC",
+            "WHERE f.pid = ? AND f.encounter = ? AND f.deleted = 0 AND f.formdir IN (" .
+            implode(',', array_fill(0, count($safe), '?')) .
+            ") ORDER BY f.date DESC",
             $bind
         );
         $out = [];
@@ -126,12 +126,12 @@ class LbfReader
         if ($safe === []) {
             return [];
         }
-        $placeholders = implode(',', array_fill(0, count($safe), '?'));
         $bind = array_merge([$pid], $safe);
         $rows = $this->sql->fetchRecords(
             "SELECT f.formdir FROM forms f " .
-            "WHERE f.pid = ? AND f.deleted = 0 AND f.formdir IN ($placeholders) " .
-            "ORDER BY f.date DESC, f.form_id DESC",
+            "WHERE f.pid = ? AND f.deleted = 0 AND f.formdir IN (" .
+            implode(',', array_fill(0, count($safe), '?')) .
+            ") ORDER BY f.date DESC, f.form_id DESC",
             $bind
         );
         $out = [];
@@ -315,7 +315,6 @@ class LbfReader
         if ($safe === []) {
             return [];
         }
-        $placeholders = implode(',', array_fill(0, count($safe), '?'));
         $bind = array_merge([$pid], $safe);
         $rows = $this->sql->fetchRecords(
             "SELECT f.formdir, f.encounter, fe.sensitivity, fe.pc_catid, " .
@@ -323,8 +322,9 @@ class LbfReader
             "AND np.formdir = 'newpatient' AND np.deleted = 0 ORDER BY np.id LIMIT 1) AS encounter_user " .
             "FROM forms f " .
             "LEFT JOIN form_encounter fe ON fe.pid = f.pid AND fe.encounter = f.encounter " .
-            "WHERE f.pid = ? AND f.deleted = 0 AND f.formdir IN ($placeholders) " .
-            "ORDER BY f.date DESC, f.form_id DESC",
+            "WHERE f.pid = ? AND f.deleted = 0 AND f.formdir IN (" .
+            implode(',', array_fill(0, count($safe), '?')) .
+            ") ORDER BY f.date DESC, f.form_id DESC",
             $bind
         );
         $out = [];

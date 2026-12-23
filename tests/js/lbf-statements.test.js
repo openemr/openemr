@@ -79,4 +79,40 @@ describe('layout statement scripts', () => {
         button.click();
         expect(navigated).toEqual([['/stmt', 'mod']]);
     });
+
+    test('the rules modal matches PHP rounding on a negative half bound', () => {
+        global.$ = function () {
+            return { modal: function () {} };
+        };
+        global.$.fn = { modal: function () {} };
+        document.body.innerHTML = ''
+            + '<div id="ruleModal" data-band-rules="'
+            + '[{&quot;id&quot;:1,&quot;source_field_id&quot;:&quot;ef&quot;,&quot;min_value&quot;:0,&quot;max_value&quot;:1,&quot;min_inclusive&quot;:1,&quot;max_inclusive&quot;:1,&quot;match_token&quot;:&quot;&quot;,&quot;enabled&quot;:1}]'
+            + '">'
+            + '<form>'
+            + '<div id="rule-overlap-msg" class="d-none"></div>'
+            + '<input id="rule_id" value="" />'
+            + '<input id="source_field_id" value="ef" />'
+            + '<input id="source_field_id_2" value="" />'
+            + '<select id="op"><option value="band" selected>band</option></select>'
+            + '<input id="min_value" value="-1" />'
+            + '<input id="max_value" value="-0.00005" />'
+            + '<input id="min_inclusive" type="checkbox" checked />'
+            + '<input id="max_inclusive" type="checkbox" checked />'
+            + '<input id="enabled" type="checkbox" checked />'
+            + '<input id="match_token" value="" />'
+            + '</form>'
+            + '</div>';
+        load('admin.js');
+        const form = document.querySelector('#ruleModal form');
+        const allowed = new Event('submit', { cancelable: true });
+        form.dispatchEvent(allowed);
+        expect(allowed.defaultPrevented).toBe(false);
+
+        document.getElementById('max_value').value = '-0.00004';
+        const overlapping = new Event('submit', { cancelable: true });
+        form.dispatchEvent(overlapping);
+        expect(overlapping.defaultPrevented).toBe(true);
+        delete global.$;
+    });
 });
