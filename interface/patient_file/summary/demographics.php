@@ -1030,11 +1030,19 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         border-radius: 0;
       }
 
-      /* Top-row cards (allergies, problems, medications): a long list scrolls inside its card
-         instead of stretching the row and pushing the rest of the dashboard down. */
-      .pami-list {
+      /* Problems and medications: a long list scrolls inside its card instead of stretching the
+         row and pushing the rest of the dashboard down. Allergies are left whole, so none is ever
+         out of sight, and a printed dashboard shows every row. */
+      .pami-scroll {
           max-height: 15rem;
           overflow-y: auto;
+      }
+
+      @media print {
+          .pami-scroll {
+              max-height: none;
+              overflow: visible;
+          }
       }
 
       <?php

@@ -34,9 +34,12 @@ function tabRequests(top) {
  * @param {(reused: boolean) => void} [afterShown] called once the tab is forward: reused true when
  *   it already showed the page, false once the page it was sent to has loaded (or, for a tab just
  *   made, right away, before its page loads)
+ * @param {boolean} [reuse] whether a tab already showing the page is brought forward as it is,
+ *   for pages holding what the user is typing (portal mail, a denial note, a new task); otherwise
+ *   it is reloaded, so a page such as a result shows what was filed since
  * @returns {boolean} whether it opened in a tab; false outside the tabbed layout
  */
-export function openInTab(url, name, win, afterShown) {
+export function openInTab(url, name, win, afterShown, reuse = false) {
     const top = win.top;
     if (!top || typeof top.navigateTab !== 'function') {
         return false;
@@ -48,9 +51,9 @@ export function openInTab(url, name, win, afterShown) {
     if (typeof top.restoreSession === 'function') {
         top.restoreSession();
     }
-    // Already showing that page: bring the tab forward as it is. Reloading it would drop what the
-    // user has open there, such as a portal message they are still writing.
-    if (!loading.has(name) && showsPage(top, name, url, win) && typeof top.activateTabByName === 'function') {
+    // Already showing that page, where the user may be typing: bring the tab forward as it is.
+    // Reloading it would drop what they have open there, such as a portal message.
+    if (reuse && !loading.has(name) && showsPage(top, name, url, win) && typeof top.activateTabByName === 'function') {
         top.activateTabByName(name, true);
         if (afterShown) {
             afterShown(true);
@@ -130,7 +133,7 @@ export function wireTabLinks(root, win) {
         }
         const target = event.target;
         const link = target && typeof target.closest === 'function' ? target.closest('a[data-task-tab]') : null;
-        if (link && openInTab(link.href, link.dataset.taskTab, win)) {
+        if (link && openInTab(link.href, link.dataset.taskTab, win, undefined, link.hasAttribute('data-task-reuse'))) {
             event.preventDefault();
         }
     });

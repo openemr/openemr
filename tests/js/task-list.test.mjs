@@ -24,7 +24,7 @@ import {
     applyDrafts, applyTemplate, chartPath, focusFirstField, dayAfter, practiceToday, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, openNewTaskForm, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
 } from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
-import { openInTab } from '../../public/js/tasks/open-tab.js';
+import { openInTab, wireTabLinks } from '../../public/js/tasks/open-tab.js';
 
 /**
  * A task panel as the server sends it: marked as the fragment, and seen unless told otherwise.
@@ -914,16 +914,33 @@ describe('links to other pages', () => {
         expect(navigateTab).toHaveBeenCalledWith('http://localhost/openemr/interface/main/patient_app_submissions.php', 'pas', expect.any(Function));
     });
 
-    test('a tab already on that page comes forward without reloading', () => {
+    test('a tab already on a page the user may be typing in comes forward without reloading', () => {
         const navigateTab = jest.fn();
         const activateTabByName = jest.fn();
         const frames = { por: { location: { href: 'http://localhost/openemr/portal/messaging/messages.php' } } };
         const win = fakeWindow({ navigateTab, activateTabByName, frames });
 
-        expect(openInTab('http://localhost/openemr/portal/messaging/messages.php#inbox', 'por', win)).toBe(true);
+        expect(openInTab('http://localhost/openemr/portal/messaging/messages.php#inbox', 'por', win, undefined, true)).toBe(true);
 
         expect(navigateTab).not.toHaveBeenCalled();
         expect(activateTabByName).toHaveBeenCalledWith('por', true);
+    });
+
+    test('a result already open is reloaded, so a corrected result filed since shows', () => {
+        const navigateTab = jest.fn();
+        const url = 'http://localhost/openemr/interface/orders/single_order_results.php?orderid=4';
+        const win = fakeWindow({ navigateTab, activateTabByName: jest.fn(), frames: { res: { location: { href: url } } } });
+        document.body.innerHTML = `<div id="links"><a href="${url}" target="_blank" data-task-tab="res">Open the result</a>
+            <a href="http://localhost/openemr/portal/messaging/messages.php" target="_blank" data-task-tab="pmsg" data-task-reuse>Open portal mail</a></div>`;
+        win.top.frames.pmsg = { location: { href: 'http://localhost/openemr/portal/messaging/messages.php' } };
+        wireTabLinks(document.getElementById('links'), win);
+
+        document.querySelector('[data-task-tab="res"]').click();
+        expect(navigateTab).toHaveBeenCalledWith(url, 'res', expect.any(Function));
+
+        document.querySelector('[data-task-tab="pmsg"]').click();
+        expect(navigateTab).toHaveBeenCalledTimes(1);
+        expect(win.top.activateTabByName).toHaveBeenCalledWith('pmsg', true);
     });
 
     test('a tab on another page loads the new one', () => {
@@ -979,7 +996,7 @@ describe('links to other pages', () => {
         loads[1]();
         expect(activateTabByName).toHaveBeenCalledTimes(1);
 
-        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php', 'pend', win);
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php', 'pend', win, undefined, true);
         expect(win.top.navigateTab).toHaveBeenCalledTimes(2);
     });
 

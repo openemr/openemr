@@ -1493,6 +1493,33 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/rx-card-escaped-row.html',
         ];
 
+        // Allergies card on the patient dashboard: severe, life-threatening and fatal allergies come
+        // first, and the rest follow in the order given, including one with no severity recorded.
+        // The list is never height-capped (no pami-scroll), so none is scrolled out of sight.
+        yield 'patient/card allergies puts severe ones first' => [
+            'patient/card/allergies.html.twig',
+            [
+                'title' => 'Allergies',
+                'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
+                'id' => 'allergy_ps_expand',
+                'forceAlwaysOpen' => false,
+                'initiallyCollapsed' => false,
+                'btnLabel' => 'Edit',
+                'btnLink' => 'return load_location("/interface/patient_file/summary/stats_full.php?active=all&category=allergy")',
+                'linkMethod' => 'javascript',
+                'auth' => true,
+                'listTouched' => true,
+                'list' => [
+                    ['title' => 'Latex', 'severity_al' => 'mild', 'reaction_title' => 'Hives'],
+                    ['title' => 'Peanuts', 'severity_al' => '', 'reaction_title' => 'Anaphylaxis'],
+                    ['title' => 'Sulfa', 'severity_al' => 'moderate_to_severe', 'reaction_title' => 'Rash'],
+                    ['title' => 'Penicillin', 'severity_al' => 'life_threatening_severity', 'reaction_title' => 'Anaphylaxis'],
+                    ['title' => 'Shellfish', 'severity_al' => 'severe', 'reaction_title' => 'Swelling'],
+                ],
+            ],
+            $fixtureDir . '/allergies-card-severe-first.html',
+        ];
+
         // Questionnaire availability manager. The view comes from the controller itself,
         // fed by in-memory fakes, so the fixtures cover the real view model as well as the
         // markup: the grid alone, the limits panel open, a limit being edited, and an empty

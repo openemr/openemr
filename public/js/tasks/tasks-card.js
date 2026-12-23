@@ -39,7 +39,8 @@ export function openTasksTab(path, webroot, win) {
             });
         }
     };
-    if (!openInTab(url, TASKS_TAB, win, newTask ? afterShown : undefined)) {
+    // Only a New task link reuses the tab, for the form; the lists reload to show what changed.
+    if (!openInTab(url, TASKS_TAB, win, newTask ? afterShown : undefined, newTask)) {
         win.location.href = url;
     }
 }

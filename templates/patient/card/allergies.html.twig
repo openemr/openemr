@@ -3,7 +3,7 @@ The Allergy card for the MRD
 
 This template renders a card for the Medical Record Dashboard displaying active
 allergies a patient has. The card provides a direct link to the Issues page,
-showing just the allergies. Some allergies may not be visible without scrolling.
+showing just the allergies. The whole list shows; it is never cut to a scroll.
 Any allergy with a severity of severe, life threatening, or fatal is always
 rendered at the top of the card, regardless of the overflow of the list.
 
@@ -23,8 +23,8 @@ list_group_container_class_list with an array of strings representing class name
 
 {% block content %}
 
-{# Focusable and named, so a keyboard can scroll a long list (the dashboard caps its height). #}
-<div class="{{ list_group_container_class_list|default(['list-group', 'list-group-flush', 'pami-list'])|join(' ') }}" tabindex="0" role="region" aria-label="{{ title|attr }}">
+{# Not height-capped like problems and medications: an allergy is never scrolled out of sight. #}
+<div class="{{ list_group_container_class_list|default(['list-group', 'list-group-flush', 'pami-list'])|join(' ') }}">
 {% if list|length == 0 %}
     {% if listTouched == true %}
         <div class="list-group-item p-0 pl-1">

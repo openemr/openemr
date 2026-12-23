@@ -16,7 +16,7 @@ list that scrolls when it is long.
 {% block content %}
 
 {# Focusable and named, so a keyboard can scroll a long list (the dashboard caps its height). #}
-<div class="{{ list_group_container_class_list|default(['list-group', 'list-group-flush', 'pami-list'])|join(' ') }}" tabindex="0" role="region" aria-label="{{ title|attr }}">
+<div class="{{ list_group_container_class_list|default(['list-group', 'list-group-flush', 'pami-list', 'pami-scroll'])|join(' ') }}" tabindex="0" role="region" aria-label="{{ title|attr }}">
 {% if list|length == 0 %}
     {% if listTouched == true %}
         <div class="list-group-item p-0 pl-1">
