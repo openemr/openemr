@@ -80,6 +80,9 @@ use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\Forms\CarePlanFormService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\PatientService;
@@ -385,18 +388,17 @@ $track_is_registered = (new FormRegistry())->isEnabled('track_anything');
 $result = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
 
 $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
-$result3 = getInsuranceData(
-    $pid,
-    "primary",
-    "copay,
-    provider,
-    DATE_FORMAT(`date`,'%Y-%m-%d') as effdate,
-    DATE_FORMAT(`date_end`,'%Y-%m-%d') as effdate_end"
-);
-$insco_name = "";
-if (!empty($result3['provider'])) {   // Use provider in case there is an ins record w/ unassigned insco
-    $insco_name = getInsuranceProvider($result3['provider']);
-}
+// The Billing card shows the primary policy in force today, not one entered ahead of its start
+// or one that has ended; the Insurance card lists those.
+$policiesToday = PoliciesOnDay::read(new InsuranceService(), $pid, date('Y-m-d'));
+$primaryToday = $policiesToday->row(InsuranceLevel::Primary);
+$result3 = $primaryToday === [] ? [] : [
+    'copay' => $primaryToday['copay'] ?? null,
+    'provider' => $primaryToday['provider'] ?? null,
+    'effdate' => $primaryToday['date'] ?? null,
+    'effdate_end' => $primaryToday['date_end'] ?? null,
+];
+$insco_name = $policiesToday->companyName(InsuranceLevel::Primary);
 
 $arrOeUiSettings = [
     'page_id' => 'core.mrd',
