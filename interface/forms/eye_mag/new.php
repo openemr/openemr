@@ -35,7 +35,7 @@ $pid = EyeFormData::identifier($request->request->get('pid', $request->query->ge
 if ($pid === 0) {
     $pid = EyeFormData::identifier($session->get('pid'));
 } else {
-    PatientSessionUtil::requireCsrfForLinkSwitch($request, $pid);
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $pid, $request->query->getInt('encounter') ?: null);
     SessionUtil::setSession('pid', $pid);
 }
 
