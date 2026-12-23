@@ -316,9 +316,9 @@ function generate_select_list(
             $_options[0]['isSelected'] = false;
         }
         $_options[] = [
-            'value' => attr($currvalue),
+            'value' => attr((string) $currvalue),
             'isSelected' => true,
-            'label' => ($lrow > 0 && !empty($backup_list)) ? text(xl_list_label($lrow['title'])) : text($currvalue),
+            'label' => ($lrow > 0 && !empty($backup_list)) ? text(xl_list_label($lrow['title'])) : text((string) $currvalue),
         ];
         if (!is_array($lrow)) {
             $_metadata['error'] = [
