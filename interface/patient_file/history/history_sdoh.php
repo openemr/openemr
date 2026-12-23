@@ -93,7 +93,7 @@ function render_attrs(array $attrs): string
             $out[] = attr($k) . "='" . attr((string)$v) . "'";
         }
     }
-    return $out ? ' ' . implode(' ', $out) : '';
+    return $out !== [] ? ' ' . implode(' ', $out) : '';
 }
 
 // Render a list select (safe). $attrs is an associative array of extra attributes.

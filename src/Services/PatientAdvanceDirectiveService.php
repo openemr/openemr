@@ -326,7 +326,7 @@ class PatientAdvanceDirectiveService extends BaseService
         }
 
         $summary['document_types'] = array_unique($summary['document_types']);
-        $summary['most_recent_date'] = $dates ? max($dates) : null;
+        $summary['most_recent_date'] = $dates !== [] ? max($dates) : null;
 
         return $summary;
     }

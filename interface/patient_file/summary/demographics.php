@@ -1857,7 +1857,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                         $events = fetchNextXAppts($current_date2, $pid, $apptNum2 + $extraAppts, true);
 
-                        if ($events) {
+                        if ($events !== []) {
                             $selectNum = 0;
                             $apptNumber = count($events);
                             //

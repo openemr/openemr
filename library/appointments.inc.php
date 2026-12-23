@@ -457,7 +457,7 @@ function fetchNextXAppts($from_date, $patient_id, $nextX = 1, $group_id = null):
     $appts = [];
     $nextXAppts = [];
     $appts = fetchAppointments($from_date, null, $patient_id, null, null, null, null, null, null, false, $nextX, $group_id);
-    if ($appts) {
+    if ($appts !== []) {
         $appts = sortAppointments($appts);
         $nextXAppts = array_slice($appts, 0, $nextX);
     }

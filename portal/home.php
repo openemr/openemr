@@ -109,7 +109,7 @@ $appts = fetchNextXAppts($current_date2, $pid, $apptLimit);
 $past_appts = fetchXPastAppts($pid, 10);
 
 $appointments = $past_appointments = [];
-if ($appts) {
+if ($appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';
     $count = 0;
@@ -144,7 +144,7 @@ if ($appts) {
         $appointments[] = $filteredEvent->getAppointment();
     }
 }
-if ($past_appts) {
+if ($past_appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';
     $pastCount = 0;
