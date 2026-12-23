@@ -108,8 +108,8 @@ final class X12RemoteReceiverTest extends TestCase
                 return !str_contains($fromPath, 'stuck');
             }
         };
-        $opener = new class ($reachable ? $remote : null) implements RemoteDirectoryOpener {
-            public function __construct(private readonly ?RemoteDirectory $remote)
+        $opener = new readonly class ($reachable ? $remote : null) implements RemoteDirectoryOpener {
+            public function __construct(private ?RemoteDirectory $remote)
             {
             }
 
