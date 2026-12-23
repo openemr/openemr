@@ -1,12 +1,9 @@
 <?php
 
 /**
- * Statements that keep audit rows from being updated or deleted.
+ * Statements that create and grant the write-only audit database account.
  *
- * A database-wide grant cannot be narrowed by revoking one table, so the
- * enforcement that works for the application account is a trigger. Creating
- * a separate audit account is included when the installer is allowed to
- * create users. Names that are not simple identifiers are refused.
+ * Names that are not simple identifiers are refused.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -30,19 +27,19 @@ final readonly class AuditLogGrantPlan
         public string $auditUser,
         public string $auditHost,
     ) {
-        self::assertPart($database, '/^[A-Za-z0-9_$-]+$/', 'The audit database name is not a simple identifier.');
+        self::assertPart($database, '/^[A-Za-z0-9_$-]+\z/', 'The audit database name is not a simple identifier.');
         foreach ([$applicationUser, $applicationHost, $auditUser, $auditHost] as $name) {
-            self::assertPart($name, '/^[A-Za-z0-9_.:%-]+$/', 'The audit account name is not a simple identifier.');
+            self::assertPart($name, '/^[A-Za-z0-9_.:%-]+\z/', 'The audit account name is not a simple identifier.');
         }
     }
 
     public static function accepts(string $database, string $user, string $host): bool
     {
-        if (Preg::match('/^[A-Za-z0-9_$-]+$/', $database) !== 1) {
+        if (Preg::match('/^[A-Za-z0-9_$-]+\z/', $database) !== 1) {
             return false;
         }
         foreach ([$user, $host] as $name) {
-            if (Preg::match('/^[A-Za-z0-9_.:%-]+$/', $name) !== 1) {
+            if (Preg::match('/^[A-Za-z0-9_.:%-]+\z/', $name) !== 1) {
                 return false;
             }
         }
@@ -78,63 +75,43 @@ final readonly class AuditLogGrantPlan
     }
 
     /**
-     * @return list<string>
+     * Exclusive creation: fails if an account at this identity already exists,
+     * so a pre-existing account password is never rotated.
      */
-    public static function triggerStatements(): array
+    public function createAccountStatement(string $password, string $requireClause = ''): string
     {
-        $blocks = [
-            ['audit_log_block_update', 'log', 'UPDATE'],
-            ['audit_log_block_delete', 'log', 'DELETE'],
-            ['audit_log_comment_block_update', 'log_comment_encrypt', 'UPDATE'],
-            ['audit_log_comment_block_delete', 'log_comment_encrypt', 'DELETE'],
-            ['audit_log_anchor_block_delete', 'log_chain_anchor', 'DELETE'],
-        ];
-        $statements = [];
-        foreach ($blocks as [$name, $table, $event]) {
-            $statements[] = 'CREATE TRIGGER `' . $name . '` BEFORE ' . $event
-                . ' ON `' . $table . '` FOR EACH ROW'
-                . " SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'The audit log cannot be changed.'";
-        }
-
-        return $statements;
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function accountStatements(string $password): array
-    {
-        if (Preg::match('/^[0-9a-f]+$/', $password) !== 1) {
+        if (Preg::match('/^[0-9a-f]+\z/', $password) !== 1) {
             throw new \InvalidArgumentException('The audit password must be hexadecimal.');
         }
+        if (!in_array($requireClause, ['', 'REQUIRE SSL', 'REQUIRE X509'], true)) {
+            throw new \InvalidArgumentException('Unsupported audit transport requirement.');
+        }
         $audit = $this->account($this->auditUser, $this->auditHost);
+        $suffix = $requireClause !== '' ? ' ' . $requireClause : '';
 
-        return [
-            'CREATE USER IF NOT EXISTS ' . $audit . " IDENTIFIED BY '" . $password . "'",
-            'ALTER USER ' . $audit . " IDENTIFIED BY '" . $password . "'",
-            ...$this->grantStatements(),
-        ];
+        return 'CREATE USER ' . $audit . " IDENTIFIED BY '" . $password . "'" . $suffix;
     }
 
     /**
-     * Grants for an account that already has a password. No statement here sets a password.
-     *
      * @return list<string>
      */
-    public function statementsForExistingAccount(): array
+    public function accountStatements(string $password, string $requireClause = ''): array
     {
-        $audit = $this->account($this->auditUser, $this->auditHost);
-
         return [
-            'CREATE USER IF NOT EXISTS ' . $audit,
+            $this->createAccountStatement($password, $requireClause),
             ...$this->grantStatements(),
         ];
+    }
+
+    public function dropAccountStatement(): string
+    {
+        return 'DROP USER ' . $this->account($this->auditUser, $this->auditHost);
     }
 
     /**
      * @return list<string>
      */
-    private function grantStatements(): array
+    public function grantStatements(): array
     {
         $audit = $this->account($this->auditUser, $this->auditHost);
         $database = '`' . $this->database . '`';

@@ -104,22 +104,27 @@ final class AuditDatabaseAccountApplicator
             return 'The application account still appends audit rows.';
         }
         if ($exists) {
-            foreach ($plan->statementsForExistingAccount() as $statement) {
-                try {
-                    QueryUtils::sqlStatementThrowException($statement, [], true);
-                } catch (SqlQueryException) {
-                    return 'A separate audit database account was not created. The application account still appends audit rows.';
-                }
-            }
-
             return 'The audit account already exists. The application account still appends audit rows.';
         }
 
+        $requireClause = self::transportRequirement($parsed['user'], $parsed['host']);
+        if ($requireClause === null) {
+            return 'The application account still appends audit rows.';
+        }
+
         $password = bin2hex(random_bytes(24));
-        foreach ($plan->accountStatements($password) as $statement) {
+        try {
+            QueryUtils::sqlStatementThrowException($plan->createAccountStatement($password, $requireClause), [], true);
+        } catch (SqlQueryException) {
+            return 'A separate audit database account was not created. The application account still appends audit rows.';
+        }
+
+        foreach ($plan->grantStatements() as $statement) {
             try {
                 QueryUtils::sqlStatementThrowException($statement, [], true);
             } catch (SqlQueryException) {
+                self::dropCreatedAccount($plan);
+
                 return 'A separate audit database account was not created. The application account still appends audit rows.';
             }
         }
@@ -127,7 +132,11 @@ final class AuditDatabaseAccountApplicator
         try {
             AuditDatabaseCredential::create($auditUser, $password)->write($siteDir);
         } catch (\RuntimeException) {
-            return 'A separate audit database account may exist, but its credential was not stored.';
+            if (!self::dropCreatedAccount($plan)) {
+                return 'A separate audit database account may exist, but its credential was not stored.';
+            }
+
+            return 'A separate audit database account was not created. The application account still appends audit rows.';
         }
 
         return 'The audit database credential was stored.';
@@ -149,5 +158,44 @@ final class AuditDatabaseAccountApplicator
         }
 
         return is_array($row);
+    }
+
+    /**
+     * Null when the catalog cannot be read or uses a custom certificate clause
+     * that cannot be copied safely.
+     */
+    private static function transportRequirement(string $user, string $host): ?string
+    {
+        try {
+            $row = QueryUtils::querySingleRow(
+                'SELECT ssl_type FROM mysql.user WHERE User = ? AND Host = ? LIMIT 1',
+                [$user, $host],
+                false
+            );
+        } catch (SqlQueryException) {
+            return null;
+        }
+        $sslType = is_array($row) ? ($row['ssl_type'] ?? null) : null;
+        if (!is_string($sslType)) {
+            return null;
+        }
+
+        return match (strtoupper($sslType)) {
+            '' => '',
+            'ANY' => 'REQUIRE SSL',
+            'X509' => 'REQUIRE X509',
+            default => null,
+        };
+    }
+
+    private static function dropCreatedAccount(AuditLogGrantPlan $plan): bool
+    {
+        try {
+            QueryUtils::sqlStatementThrowException($plan->dropAccountStatement(), [], true);
+
+            return true;
+        } catch (SqlQueryException) {
+            return false;
+        }
     }
 }
