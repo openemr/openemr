@@ -314,6 +314,7 @@ class BillingProcessor
         if (!is_string($claimId)) {
             $claimId = '';
         }
+        $claimId = str_replace(["\r", "\n"], '', $claimId);
         $line = xl('Claim held') . ' ' . $claimId . ': ' . $denial->logText();
         $this->logger->printToScreen($line);
         $this->logger->appendToLog($line . "\n");
