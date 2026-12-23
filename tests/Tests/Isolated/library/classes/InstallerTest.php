@@ -2489,8 +2489,10 @@ final class InstallerTest extends TestCase
 
         // Directory does not exist
         $mockInstaller->method('fileExists')
-            ->with('/test/new/site/dir')
-            ->willReturn(false);
+            ->willReturnMap([
+                ['/test/new/site/dir', false],
+                ['/test/new/site/dir/documents/logs_and_misc/audit-chain.key', false],
+            ]);
         $mockInstaller->expects($this->once())->method('recurse_copy')->willReturn(true);
 
         // Mock successful file operations

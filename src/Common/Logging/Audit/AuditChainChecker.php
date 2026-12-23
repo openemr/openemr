@@ -70,9 +70,6 @@ final class AuditChainChecker
     }
 
     /**
-     * @return list<AuditChainFailureItem>
-     */
-    /**
      * How many gap rows the report can still accept, plus one so the
      * next row sets the omitted marker instead of loading the whole table.
      */
@@ -86,6 +83,9 @@ final class AuditChainChecker
         return $unused + 1;
     }
 
+    /**
+     * @return list<AuditChainFailureItem>
+     */
     public function failures(): array
     {
         $items = $this->failures;

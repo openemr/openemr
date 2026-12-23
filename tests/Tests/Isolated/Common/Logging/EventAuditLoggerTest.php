@@ -1815,4 +1815,88 @@ final class EventAuditLoggerTest extends TestCase
         self::assertStringContainsString('OPTIMIZE TABLE form_vitals', $comments);
         self::assertStringNotContainsString('user action', $comments);
     }
+
+    public function testACommonTableExpressionSourceTableIsInTheSummary(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'WITH meds AS (SELECT patient_id FROM prescriptions) SELECT p.pid FROM patient_data p JOIN meds m ON m.patient_id = p.pid',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertSame('patient-record-select', $captured[0]->event);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString('prescriptions', $comments);
+    }
+
+    public function testAStringLiteralInsideSetDoesNotRedirectAUsersUpdate(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, [EventCategory::SecurityAdministration]);
+        $logger->auditSQLEvent(
+            "UPDATE users\nSET username = 'demo, patient_data.fname = x'\nWHERE id = 1",
+            true,
+        );
+
+        self::assertSame('security-administration-update', $captured[0]->event);
+        self::assertSame(0, $captured[0]->patientId);
+    }
+
+    public function testAWhereInsideASetStringDoesNotHideALaterPatientAssignment(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            "UPDATE users u JOIN patient_data p ON p.providerID = u.id SET u.username = 'a where b', p.fname = 'x' WHERE p.pid = 9",
+            true,
+        );
+
+        self::assertSame('patient-record-update', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
 }

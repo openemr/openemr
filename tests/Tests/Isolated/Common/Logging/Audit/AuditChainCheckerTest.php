@@ -91,6 +91,7 @@ class AuditChainCheckerTest extends TestCase
     {
         $directory = sys_get_temp_dir() . '/oemr-audit-chain-' . bin2hex(random_bytes(4));
         self::assertTrue(mkdir($directory));
+        $previousUmask = umask(0022);
         try {
             $first = AuditChainKey::fromSiteDirectory($directory);
             $second = AuditChainKey::fromSiteDirectory($directory);
@@ -105,6 +106,7 @@ class AuditChainCheckerTest extends TestCase
             self::assertIsInt($directoryMode);
             self::assertSame(0001, $directoryMode & 0001);
         } finally {
+            umask($previousUmask);
             $keyFile = $directory . '/documents/logs_and_misc/audit-chain.key';
             if (is_file($keyFile)) {
                 unlink($keyFile);

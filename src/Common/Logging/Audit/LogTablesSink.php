@@ -380,9 +380,10 @@ readonly class LogTablesSink implements BatchSink
             if ($this->conn->isTransactionActive()) {
                 return false;
             }
-            $marks = implode(', ', array_fill(0, count($attemptIds), '?'));
             $row = $this->conn->fetchAssociative(
-                'SELECT log_id FROM log_comment_encrypt WHERE log_id IN (' . $marks . ') LIMIT 1',
+                'SELECT log_id FROM log_comment_encrypt WHERE log_id IN ('
+                . implode(', ', array_fill(0, count($attemptIds), '?'))
+                . ') LIMIT 1',
                 $attemptIds,
             );
         } catch (DbalException) {

@@ -728,7 +728,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $user,
                 $groupName,
             );
-            foreach (self::outerReadTables($scanSql, true) as $readTable) {
+            foreach (self::outerReadTables($statement, true) as $readTable) {
                 if ($readTable !== $matchedTable) {
                     $this->pendingSelects->addReadTable($readTable);
                 }
@@ -794,9 +794,9 @@ class EventAuditLogger implements AuditLoggerInterface
         if (Preg::matchWithOffsets('/\sfrom\s/i', $sql, $fromMatch) !== 1) {
             return '';
         }
-        $fromAt = $fromMatch[0][1];
-        $targets = substr($sql, 0, $fromAt);
-        $refs = substr($sql, $fromAt + strlen($fromMatch[0][0]));
+        $fromOffset = $fromMatch[0][1];
+        $targets = substr($sql, 0, $fromOffset);
+        $refs = substr($sql, $fromOffset + strlen($fromMatch[0][0]));
         if (Preg::matchWithOffsets('/\swhere\s/i', $refs, $whereMatch) === 1) {
             $refs = substr($refs, 0, $whereMatch[0][1]);
         }
@@ -910,12 +910,13 @@ class EventAuditLogger implements AuditLoggerInterface
         if (Preg::match('/^update\b/i', $sql) !== 1) {
             return [];
         }
-        if (Preg::matchWithOffsets('/\sset\s/i', $sql, $setMatch) !== 1) {
+        $masked = self::maskNestedLists($sql);
+        if (Preg::matchWithOffsets('/\sset\s/i', $masked, $setMatch) !== 1) {
             return [];
         }
-        $setAt = $setMatch[0][1];
-        $head = substr($sql, 0, $setAt);
-        $assignments = substr($sql, $setAt + strlen($setMatch[0][0]));
+        $setOffset = $setMatch[0][1];
+        $head = substr($masked, 0, $setOffset);
+        $assignments = substr($masked, $setOffset + strlen($setMatch[0][0]));
         if (Preg::matchWithOffsets('/\swhere\s/i', $assignments, $whereMatch) === 1) {
             $assignments = substr($assignments, 0, $whereMatch[0][1]);
         }
@@ -968,7 +969,7 @@ class EventAuditLogger implements AuditLoggerInterface
 
     /**
      * Blank a parenthesized list, a string, and a comment.
-     * A comma in one of those is not another table in the header.
+     * A comma or keyword in one of those is not a table or clause boundary.
      */
     private static function maskNestedLists(string $sql): string
     {
@@ -978,12 +979,17 @@ class EventAuditLogger implements AuditLoggerInterface
         $i = 0;
         while ($i < $length) {
             $ch = $sql[$i];
-            if ($depth === 0 && ($ch === "'" || $ch === '"')) {
+            if ($ch === "'" || $ch === '"') {
                 $quote = $ch;
                 $out .= ' ';
                 $i++;
                 while ($i < $length) {
                     if ($sql[$i] === '\\' && ($i + 1) < $length) {
+                        $out .= '  ';
+                        $i += 2;
+                        continue;
+                    }
+                    if ($sql[$i] === $quote && ($i + 1) < $length && $sql[$i + 1] === $quote) {
                         $out .= '  ';
                         $i += 2;
                         continue;
@@ -997,11 +1003,25 @@ class EventAuditLogger implements AuditLoggerInterface
                 }
                 continue;
             }
-            if ($depth === 0 && $ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
+            if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
                 $end = strpos($sql, '*/', $i + 2);
                 $end = $end === false ? $length : $end + 2;
                 $out .= str_repeat(' ', $end - $i);
                 $i = $end;
+                continue;
+            }
+            if (
+                $ch === '#'
+                || ($ch === '-' && ($i + 1) < $length && $sql[$i + 1] === '-'
+                    && (($i + 2) >= $length || ctype_space($sql[$i + 2])))
+            ) {
+                $end = strpos($sql, "\n", $i);
+                if ($end === false) {
+                    $out .= str_repeat(' ', $length - $i);
+                    break;
+                }
+                $out .= str_repeat(' ', $end - $i) . "\n";
+                $i = $end + 1;
                 continue;
             }
             if ($ch === '(') {

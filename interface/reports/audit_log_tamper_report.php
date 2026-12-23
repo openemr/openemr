@@ -376,7 +376,8 @@ $check_sum = isset($_GET['check_sum']);
 
     $chainWarnings = 0;
     $chainRows = '';
-    foreach (AuditChainReader::failures($start_date, $end_date) as $chainFailure) {
+    $chainReport = AuditChainReader::report($start_date, $end_date);
+    foreach ($chainReport['failures'] as $chainFailure) {
         $chainId = $chainFailure->id;
         $chainText = match ($chainFailure->kind) {
             AuditChainFailure::Break => xl('Audit log') . ' ' . $chainId . ' ' . xl('does not continue the chain.'),
@@ -388,11 +389,11 @@ $check_sum = isset($_GET['check_sum']);
             AuditChainFailure::Omitted => xl('Further chain breaks were omitted.'),
             AuditChainFailure::Read => xl('The audit chain could not be read.'),
         };
-        if (
-            $chainFailure->kind === AuditChainFailure::Key
-            || $chainFailure->kind === AuditChainFailure::Upgrade
-            || $chainFailure->kind === AuditChainFailure::Read
-        ) {
+        if (in_array($chainFailure->kind, [
+            AuditChainFailure::Key,
+            AuditChainFailure::Upgrade,
+            AuditChainFailure::Read,
+        ], true)) {
             $chainWarnings++;
         } else {
             $dispArr[] = $icnt++;
@@ -401,6 +402,9 @@ $check_sum = isset($_GET['check_sum']);
     }
 
     $chainClear = count($dispArr) === 0 && $chainWarnings === 0;
+    $clearMessage = $chainReport['anchored']
+        ? xlt('The chained rows in this date range match the anchor. A dropped delete trigger or an older anchor put back is not visible here.')
+        : xlt('No chained audit records exist yet.');
     if ($chainClear) {?>
      <TR class="oneresult">
                 <?php
@@ -410,7 +414,7 @@ $check_sum = isset($_GET['check_sum']);
                 }
                 ?>
         <TD class="text" colspan="<?php echo attr($colspan);?>" align="center"><?php }
-    echo $chainRows . ($chainClear ? xlt('The chained rows in this date range match the anchor. A dropped delete trigger or an older anchor put back is not visible here.') : '');
+    echo $chainRows . ($chainClear ? $clearMessage : '');
     if ($chainClear) {
         ?></TD>
      </TR>
