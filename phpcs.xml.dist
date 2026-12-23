@@ -52,7 +52,6 @@
     <exclude name="PSR2.Classes.ClassDeclaration.OpenBraceNewLine"/>
     <exclude name="PSR2.Classes.PropertyDeclaration.Multiple"/>
     <exclude name="PSR2.Classes.PropertyDeclaration.ScopeMissing"/>
-    <exclude name="PSR2.Classes.PropertyDeclaration.SpacingAfterType"/>
     <exclude name="PSR2.Classes.PropertyDeclaration.StaticBeforeVisibility"/>
     <exclude name="PSR2.ControlStructures.SwitchDeclaration.BodyOnNextLineCASE"/>
     <exclude name="PSR2.ControlStructures.SwitchDeclaration.BreakIndent"/>
