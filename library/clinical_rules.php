@@ -1327,7 +1327,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                 // Collect action for title (just use the first one, if more than one)
                 $actionArray = resolve_action_sql($rowRule['id'], $i);
                 // HR: Need to ensure $actionArray is valued before trying to use $actionArray[0]
-                if ($actionArray) {
+                if ($actionArray !== []) {
                     $action = $actionArray[0];
                     if ($mode == "report") {
                         $newRow = ['is_sub' => true, 'action_category' => $action['category'], 'action_item' => $action['item'], 'total_patients' => '', 'excluded' => '', 'pass_filter' => '', 'pass_target' => $pass_target, 'percentage' => $percentage];
