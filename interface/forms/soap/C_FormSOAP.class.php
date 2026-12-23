@@ -21,15 +21,11 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
-use Symfony\Component\HttpFoundation\Request;
 
 class C_FormSOAP extends Controller
 {
-    private readonly Request $request;
-
-    public function __construct(?Request $request = null)
+    public function __construct()
     {
-        $this->request = $request ?? CurrentRequest::get();
         parent::__construct(
             (new TwigContainer($this->getTemplatePath(), OEGlobalsBag::getInstance()->getKernel()))->getTwig(),
         );
@@ -77,7 +73,8 @@ class C_FormSOAP extends Controller
         }
 
         // Empty-string POST id is the new-form case; missing/invalid → 0.
-        $postId = InputInt::of($this->request->request, 'id');
+        // Read the ambient request: populate_object() copies $_POST, id included, onto the form.
+        $postId = InputInt::of(CurrentRequest::get()->request, 'id');
         $formId = $postId !== null && $postId >= 0 ? $postId : 0;
         EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'soap');
 
