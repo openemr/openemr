@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Isolated\Controllers\Interface\Task;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Controllers\Interface\Task\TaskListController;
+use OpenEMR\Services\PatientFlags\FlagAccess;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAccessLevel;
@@ -28,6 +29,8 @@ use OpenEMR\Task\TaskCoverage;
 use OpenEMR\Task\TaskCreated;
 use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskFilter;
+use OpenEMR\Task\TaskFlagAnswerChoice;
+use OpenEMR\Task\TaskFlagDetails;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskNoteEntry;
 use OpenEMR\Task\TaskPage;
@@ -108,7 +111,7 @@ final class TaskListControllerTest extends TestCase
         $this->session->set('authUserID', '7');
     }
 
-    private function controller(?TaskAccess $access = null, bool $enabled = true): TaskListController
+    private function controller(?TaskAccess $access = null, bool $enabled = true, ?FlagAccess $flagAccess = null, bool $managesFlags = true): TaskListController
     {
         $access ??= TaskAccess::everything();
         $twig = new Environment(new ArrayLoader([
@@ -117,9 +120,11 @@ final class TaskListControllerTest extends TestCase
             TaskListController::OFF_TEMPLATE => 'off',
             TaskListController::HISTORY_TEMPLATE => '{{ task.uuid }}:{% for e in entries %}{{ e.kind }}{% endfor %}',
             TaskListController::REPORT_TEMPLATE => '{% for f in figures %}{{ f.title }}:{{ f.open }}/{{ f.done }},{% endfor %}{{ days }}',
-            TaskListController::DETAIL_TEMPLATE => '{{ row.uuid }}|{{ selfQuery|raw }}|{% for e in entries %}{{ e.kind }}{% endfor %}|{{ tomorrow }}',
+            TaskListController::DETAIL_TEMPLATE => '{{ row.uuid }}|{{ selfQuery|raw }}|{% for e in entries %}{{ e.kind }}{% endfor %}|{{ tomorrow }}'
+                . '|{{ flag is null ? "" : flag.flagTitle ~ ":" ~ flag.answerTitle }}|{{ flagHidden ? "hidden" : "" }}',
             TaskListController::QUEUES_TEMPLATE => '{% for s in sources %}{{ s.kind.value }}={{ s.enabled ? "on" : "off" }},{% endfor %}'
-                . '{% for s in setups %}{{ s.queue }}:{{ s.members|join(",") }}:{{ s.escalateAfterHours }}:{{ s.escalateTo }}{% endfor %}|{{ notice }}',
+                . '{% for s in setups %}{{ s.queue }}:{{ s.members|join(",") }}:{{ s.escalateAfterHours }}:{{ s.escalateTo }}{% endfor %}|{{ notice }}'
+                . '|{% for a in flagAnswers %}{{ a.flag }}:{{ a.answer }},{% endfor %}',
         ]));
         $clock = new class implements ClockInterface {
             public function now(): \DateTimeImmutable
@@ -127,7 +132,7 @@ final class TaskListControllerTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, new NullLogger(), $this->settingsLock, $enabled);
+        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, new NullLogger(), $this->settingsLock, $enabled, $flagAccess, $managesFlags);
     }
 
     private static function task(?int $patientId = 3, int $version = 1): TaskSummary
@@ -395,6 +400,56 @@ final class TaskListControllerTest extends TestCase
         self::assertSame('invalid', $this->controller()->change(new InputBag(['action' => 'schedule', 'uuid' => self::TASK, 'version' => '2', 'priority' => 'routine', 'due' => '0999-12-31']), $this->me));
     }
 
+    /**
+     * A flag task's panel reads its flag now: shown to one who may see the flag, and to one who may
+     * not (the flag limited to some users since), only that it is limited.
+     */
+    #[Test]
+    public function aFlagTasksPanelShowsTheFlagOnlyToWhoMaySeeIt(): void
+    {
+        $task = new TaskSummary(
+            self::TASK, 'Follow up on a patient flag', null, TaskStatus::Requested, TaskPriority::Routine, null, 3, null, null,
+            null, null, null, null, null, null, null, null, null, null, 1, source: 'core/flag:31',
+        );
+        $this->list->method('task')->willReturn($task);
+        $this->sources->method('flagForTask')->with('core/flag:31')
+            ->willReturn(new TaskFlagDetails('Interpreter needed', 'Yes', 'Book an interpreter', 'patients|sensitive'));
+        $allowed = new class implements FlagAccess {
+            public function canSee(string $acoSpec): bool
+            {
+                return true;
+            }
+        };
+        $refused = new class implements FlagAccess {
+            public function canSee(string $acoSpec): bool
+            {
+                return $acoSpec === '';
+            }
+        };
+        $request = Request::create('/interface/main/tasks/tasks.php?view=detail&peek=1&uuid=' . self::TASK);
+
+        self::assertStringEndsWith('|Interpreter needed:Yes|', (string)$this->controller(flagAccess: $allowed)->dispatchAction($request)->getContent());
+        self::assertStringEndsWith('||hidden', (string)$this->controller(flagAccess: $refused)->dispatchAction($request)->getContent());
+        self::assertStringEndsWith('||hidden', (string)$this->controller()->dispatchAction($request)->getContent(), 'no flag access given: hidden');
+    }
+
+    /**
+     * Without patients/flags, tasks.php gives no FlagAccess, so even a flag no ACO restricts stays
+     * hidden, as on the flags card and badges.
+     */
+    #[Test]
+    public function anUnrestrictedFlagIsHiddenWithoutFlagAccess(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Follow up on a patient flag', null, TaskStatus::Requested, TaskPriority::Routine, null, 3, null, null,
+            null, null, null, null, null, null, null, null, null, null, 1, source: 'core/flag:31',
+        ));
+        $this->sources->method('flagForTask')->willReturn(new TaskFlagDetails('Fall risk', 'High', 'Bed alarm', ''));
+        $request = Request::create('/interface/main/tasks/tasks.php?view=detail&peek=1&uuid=' . self::TASK);
+
+        self::assertStringEndsWith('||hidden', (string)$this->controller(flagAccess: null)->dispatchAction($request)->getContent());
+    }
+
     /** A panel the list reloads on its own (peek) is shown without marking the task seen. */
     #[Test]
     public function aPanelTheListReloadsOnItsOwnIsNotSeen(): void
@@ -489,7 +544,7 @@ final class TaskListControllerTest extends TestCase
         $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1, 2)->willReturn(true);
 
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?scope=all&q=mri&view=detail&uuid=' . self::TASK));
-        self::assertSame(self::TASK . '|scope=all&q=mri|created|2026-12-07', $shown->getContent());
+        self::assertSame(self::TASK . '|scope=all&q=mri|created|2026-12-07||', $shown->getContent());
 
         $hidden = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))
             ->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=detail&uuid=' . self::TASK));
@@ -600,7 +655,7 @@ final class TaskListControllerTest extends TestCase
 
         $page = $this->controller(TaskAccess::everything())->queueSetup('saved');
         self::assertSame(Response::HTTP_OK, $page->getStatusCode());
-        self::assertSame('result=on,nursing:7:24:providers|saved', $page->getContent());
+        self::assertSame('result=on,nursing:7:24:providers|saved|', $page->getContent());
     }
 
     /** A queue's setup is stored as posted; a wait that isn't whole hours, or a non-administrator, is refused. */
@@ -659,6 +714,57 @@ final class TaskListControllerTest extends TestCase
         $this->settingsLock->heldElsewhere = true;
         self::assertSame('busy', $admin->change($source, $this->me));
         self::assertSame('busy', $admin->change($queue, $this->me));
+    }
+
+    /**
+     * Saving patient flags keeps the days ahead to renew and the ticked answers together, ignoring
+     * anything that isn't an answer's id; days ahead that aren't a whole number are refused, and
+     * another kind of task saves no answers.
+     */
+    #[Test]
+    public function patientFlagsKeepTheirDaysAheadAndTickedAnswers(): void
+    {
+        $saved = [];
+        $this->sources->method('saveSourceSetup')->willReturnCallback(static function (TaskSourceSetup $setup, ?array $answers = null) use (&$saved): void {
+            $saved[] = [$setup, $answers];
+        });
+        $admin = $this->controller(TaskAccess::everything());
+
+        self::assertSame('saved', $admin->change(new InputBag([
+            'action' => 'source_setup', 'source' => 'patient-flag', 'enabled' => '1', 'queue' => 'nursing',
+            'lead_days' => ' 21 ', 'answers' => ['5', 'x', '0', '9'],
+        ]), $this->me));
+        self::assertSame('saved', $admin->change(new InputBag([
+            'action' => 'source_setup', 'source' => 'portal-message', 'enabled' => '1', 'queue' => 'front_desk', 'lead_days' => '7', 'answers' => ['5'],
+        ]), $this->me));
+        self::assertSame('invalid', $admin->change(new InputBag(['action' => 'source_setup', 'source' => 'patient-flag', 'lead_days' => '-3']), $this->me));
+        self::assertEquals([
+            [new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'nursing', 21), [5, 9]],
+            [new TaskSourceSetup(TaskSourceKind::PortalMessage, true, 'front_desk'), null],
+        ], $saved);
+    }
+
+    /**
+     * Someone who may set up the queues but not Patient Flags sees none of the practice's flag
+     * answers there, and saving the patient-flag setup leaves the answers as they were.
+     */
+    #[Test]
+    public function flagAnswersAreForThoseWhoMaySetUpPatientFlags(): void
+    {
+        $this->queueAdmin->method('queueSetups')->willReturn([]);
+        $this->sources->method('flagAnswerChoices')->willReturn([new TaskFlagAnswerChoice(5, 'Interpreter needed', 'Yes', 'Book an interpreter', true)]);
+        $saved = [];
+        $this->sources->method('saveSourceSetup')->willReturnCallback(static function (TaskSourceSetup $setup, ?array $answers = null) use (&$saved): void {
+            $saved[] = $answers;
+        });
+        $queuesOnly = $this->controller(TaskAccess::everything(), managesFlags: false);
+
+        self::assertStringEndsWith('|', (string)$queuesOnly->queueSetup('')->getContent());
+        self::assertStringEndsWith('|Interpreter needed:Yes,', (string)$this->controller(TaskAccess::everything())->queueSetup('')->getContent());
+        self::assertSame('saved', $queuesOnly->change(new InputBag([
+            'action' => 'source_setup', 'source' => 'patient-flag', 'enabled' => '1', 'queue' => 'nursing', 'answers' => ['5'],
+        ]), $this->me));
+        self::assertSame([null], $saved, 'the answers are left as they were');
     }
 
     /** An administrator with no task access reaches the queues page. (The denial elsewhere logs to the database, so isn't run here.) */
