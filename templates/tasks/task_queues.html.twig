@@ -11,6 +11,20 @@
  #}
 {% extends "core/base.html.twig" %}
 
+{# OpenEMR's page heading, with the icon that widens the page or centers it, remembered across the task pages (user setting tasks_xpd). #}
+{% set oemrUiSettings = {
+    'page_id': 'core.tasks',
+    'heading_title': 'Task queues'|xl,
+    'include_patient_name': false,
+    'expandable': true,
+    'expandable_files': ['tasks_xpd'],
+    'action': '',
+    'action_title': '',
+    'action_href': '',
+    'show_help_icon': false,
+    'help_file_name': '',
+} %}
+
 {% block pagetitle %}{{ 'Task queues'|xlt }}{% endblock %}
 
 {% block head %}
@@ -18,8 +32,9 @@
 {% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center flex-wrap mt-3 mb-2">
-    <h2 class="mb-0 mr-3">{{ 'Task queues'|xlt }}</h2>
+{# The heading above is styled text; this is the page title for screen readers' heading navigation. #}
+<h1 class="sr-only">{{ oemrUiSettings.heading_title|text }}</h1>
+<div class="d-flex align-items-center flex-wrap mt-2 mb-2">
     {% if canSeeTasks %}
         <a class="btn btn-link btn-sm ml-auto" href="tasks.php">{{ 'Back to tasks'|xlt }}</a>
     {% endif %}

@@ -255,8 +255,13 @@ It counts only the tasks you may see.
 
 ### The patient dashboard
 
-The **Tasks** card on a patient's dashboard lists that patient's open tasks. It links to the
-patient's tasks in the list, and to a new task for the patient.
+The **Tasks** card on a patient's dashboard, above **Messages**, lists up to five of that
+patient's open tasks, most pressing first. Its title counts all of them, and a red badge counts
+the overdue ones. With no open tasks it is one line. It links to the patient's tasks in the list,
+and to a new task for the patient.
+
+To leave the card off the dashboard, select **Tasks** in **Hide selected cards on patient
+dashboard** (Administration > Config > Appearance).
 
 ## For modules
 
