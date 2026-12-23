@@ -269,6 +269,14 @@ class Controller extends Smarty implements ControllerInterface
             }
         }
 
+        // Call the action method
+        $output = "";
+
+        $callMethod = function (string $method, array $arguments) use ($controllerObj): string {
+            $result = $controllerObj->{$method}(...$arguments);
+            return is_string($result) ? $result : '';
+        };
+
         $isProcessing = ($_POST['process'] ?? '') === 'true';
         $hasProcessMethod = $isProcessing && $this->methodExists($controllerObj, $processMethod);
         $hasActionMethod = $this->methodExists($controllerObj, $actionMethod);
@@ -277,14 +285,6 @@ class Controller extends Smarty implements ControllerInterface
         // that is missing one is rejected before the process method writes anything.
         $processArguments = $hasProcessMethod ? ControllerActionArguments::resolve($controllerObj, $processMethod, $args) : [];
         $actionArguments = $hasActionMethod ? ControllerActionArguments::resolve($controllerObj, $actionMethod, $args) : [];
-
-        // Call the action method
-        $output = "";
-
-        $callMethod = function (string $method, array $arguments) use ($controllerObj): string {
-            $result = $controllerObj->{$method}(...$arguments);
-            return is_string($result) ? $result : '';
-        };
 
         if ($hasProcessMethod) {
             $output .= $callMethod($processMethod, $processArguments);

@@ -90,10 +90,8 @@ final class ControllerActionArguments
     ];
 
     /**
-     * Build the argument array for an action method.
-     *
-     * Parameters are matched to the method's declared parameters by name,
-     * then by a legacy alias. Empty strings become null, matching the old
+     * Match parameters to the method's declared parameters by name, then by
+     * a legacy alias. Empty strings become null, matching the old
      * Controller::act() behavior. A missing required parameter is an error,
      * never guessed from another value: that could swap a patient ID with a
      * document ID. Remaining string-keyed parameters go to a variadic parameter
