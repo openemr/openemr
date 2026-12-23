@@ -1495,7 +1495,6 @@ final class TwigTemplateRenderTest extends TestCase
 
         // Allergies card on the patient dashboard: severe, life-threatening and fatal allergies come
         // first, and the rest follow in the order given, including one with no severity recorded.
-        // The list is never height-capped (no pami-scroll), so none is scrolled out of sight.
         yield 'patient/card allergies puts severe ones first' => [
             'patient/card/allergies.html.twig',
             [

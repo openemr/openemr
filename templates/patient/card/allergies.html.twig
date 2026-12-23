@@ -23,7 +23,6 @@ list_group_container_class_list with an array of strings representing class name
 
 {% block content %}
 
-{# Not height-capped like problems and medications: an allergy is never scrolled out of sight. #}
 <div class="{{ list_group_container_class_list|default(['list-group', 'list-group-flush', 'pami-list'])|join(' ') }}">
 {% if list|length == 0 %}
     {% if listTouched == true %}
@@ -37,7 +36,7 @@ list_group_container_class_list with an array of strings representing class name
     {% endif %}
 {% else %}
     {% set severityAlarms = ["severe", "life_threatening_severity", "fatal"] %}
-    {# Severe, life-threatening and fatal allergies first, so a long list's scroll never hides them. #}
+    {# Severe, life-threatening and fatal allergies first, so they lead the list. #}
     {% for l in list|filter(l => l.severity_al in severityAlarms)|merge(list|filter(l => l.severity_al not in severityAlarms)) %}
         {% set classes = (l.severity_al in severityAlarms) ? 'bg-warning font-weight-bold px-1' : '' %}
         <div class="list-group-item p-1">

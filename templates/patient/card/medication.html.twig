@@ -1,22 +1,8 @@
-{#
-The Medication card for the patient dashboard: the patient's active medications, in a
-list that scrolls when it is long.
-
-@package OpenEMR
-@subpackage Patient
-@link https://www.open-emr.org
-@author Robert Down <robertdown@live.com>
-@author Jerry Padgett <sjpadgett@gmail.com>
-@copyright Copyright (c) 2023 Robert Down <robertdown@live.com>
-@copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
-@license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-#}
 {% extends "patient/card/card_base.html.twig" %}
 
 {% block content %}
 
-{# Focusable and named, so a keyboard can scroll a long list (the dashboard caps its height). #}
-<div class="{{ list_group_container_class_list|default(['list-group', 'list-group-flush', 'pami-list', 'pami-scroll'])|join(' ') }}" tabindex="0" role="region" aria-label="{{ title|attr }}">
+<div class="{{ list_group_container_class_list|default(['list-group', 'list-group-flush', 'pami-list'])|join(' ') }}">
 {% if list|length == 0 %}
     {% if listTouched == true %}
         <div class="list-group-item p-0 pl-1">

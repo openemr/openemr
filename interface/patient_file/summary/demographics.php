@@ -1030,12 +1030,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         border-radius: 0;
       }
 
-      /* Problems and medications scroll a long list in their card; allergies stay whole; print shows all. */
-      .pami-scroll {
-          max-height: 15rem;
-          overflow-y: auto;
-      }
-      @media print { .pami-scroll { max-height: none; overflow: visible; } }
+      /* Short term fix. This ensures the problem list, allergies, medications, and immunization cards handle long lists without interrupting
+         the UI. This should be configurable and should go in a more appropriate place
+      .pami-list {
+          max-height: 200px;
+          overflow-y: scroll;
+      } */
 
       <?php
         if (OEGlobalsBag::getInstance()->getBoolean('right_justify_labels_demographics') && ($session->get('language_direction') == 'ltr')) { ?>
