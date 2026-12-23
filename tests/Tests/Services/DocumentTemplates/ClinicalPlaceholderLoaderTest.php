@@ -170,14 +170,26 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
         $this->assertStringContainsString('Test Placeholder|Dr. Pat Primary|Family Medicine|21.5|BMI: 21.5', $html);
     }
 
-    public function testRendererReadsEncounterFieldAsVisitWithoutEmbeddedForm(): void
+    /**
+     * @return iterable<string, array{string}>
+     * @codeCoverageIgnore
+     */
+    public static function noEmbeddedFormProvider(): iterable
+    {
+        yield 'plain' => [''];
+        yield 'unparsed questionnaire-like text' => ["{QuestionnaireFoo}\n"];
+        yield 'unparsed encounter-form-like text' => ["{EncounterForm:bad name}\n"];
+    }
+
+    #[DataProvider('noEmbeddedFormProvider')]
+    public function testRendererReadsEncounterFieldAsVisitWithoutEmbeddedForm(string $prefix): void
     {
         $primary = $this->user('', 'Pat', '', 'Primary', 'Family Medicine');
         $visit = $this->user('', 'Vic', '', 'Visit', 'Cardiology');
         $this->patient($primary);
         $this->encounterWithProvider($visit);
 
-        $html = $this->renderer($primary, self::ENCOUNTER)->doRender(null, '<p>{ProviderName}</p>');
+        $html = $this->renderer($primary, self::ENCOUNTER)->doRender(null, $prefix . '<p>{ProviderName}</p>');
 
         $this->assertStringContainsString('<p>Vic Visit</p>', $html);
     }

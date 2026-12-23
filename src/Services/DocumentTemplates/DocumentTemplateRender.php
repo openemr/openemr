@@ -21,6 +21,7 @@
 
 namespace OpenEMR\Services\DocumentTemplates;
 
+use Composer\Pcre\Preg;
 use HTMLPurifier;
 use HTMLPurifier_Config;
 use OpenEMR\BC\ServiceContainer;
@@ -702,7 +703,11 @@ class DocumentTemplateRender
     private static function embedsForm(mixed $template): bool
     {
         return is_string($template)
-            && (str_contains($template, '{EncounterForm:') || str_contains($template, '{Questionnaire'));
+            && (
+                Preg::isMatch('/\{EncounterForm:\w+\}/', $template)
+                || str_contains($template, '{Questionnaire:')
+                || str_contains($template, '{QuestionnaireURLLoinc|')
+            );
     }
 
     private function sanitizeIframeSrc(mixed $src): string
