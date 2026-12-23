@@ -91,6 +91,7 @@ final class EraUploadStorageTest extends TestCase
         $this->assertStringContainsString('Ending interchange control number mismatch', $page);
         $this->assertStringNotContainsString(self::POSTING_FORM, $page);
         $this->assertFileDoesNotExist($this->eraPath);
+        $this->assertFileDoesNotExist($this->historyPath);
     }
 
     #[Test]
@@ -101,6 +102,7 @@ final class EraUploadStorageTest extends TestCase
         $this->assertStringContainsString('Unable to open ZIP archive', $page);
         $this->assertStringNotContainsString(self::POSTING_FORM, $page);
         $this->assertFileDoesNotExist($this->eraPath);
+        $this->assertFileDoesNotExist($this->historyPath);
     }
 
     #[Test]
