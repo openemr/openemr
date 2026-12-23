@@ -90,6 +90,9 @@ function getFormNameByFormdir($formdir)
     return sqlQuery("SELECT form_name FROM forms WHERE formdir = ? AND deleted = 0", [$formdir]);
 }
 
+/**
+ * @return list<array<mixed>>|null
+ */
 function getDocumentsByEncounter($patientID = null, $encounterID = null): ?array
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();

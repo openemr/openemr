@@ -24,7 +24,7 @@ class TelehealthRegistrationCodeService
     {
     }
 
-    public function getRegistrationCodeForPatient($pid)
+    public function getRegistrationCodeForPatient($pid): ?string
     {
         $registrationCode = null;
         // first we check to see if the table already has a registration code

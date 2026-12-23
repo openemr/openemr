@@ -64,6 +64,9 @@ class TelehealthConfigurationVerifier
                     // provision the user through the normal process
                     $provider = $this->provisioningService->getOrCreateTelehealthProvider($user);
                 }
+                if (!$provider instanceof TeleHealthUser) {
+                    throw new TelehealthProvisioningServiceRequestException('Could not find the telehealth user after provisioning');
+                }
                 $bridgeSettings = $this->getVerifyBridgeSettings($provider);
                 http_response_code(200);
                 $resultObject['message'] = xlt('Settings verified');

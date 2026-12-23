@@ -72,7 +72,7 @@ class X12RemoteTracker extends BaseService
         $x12_remotes = $remoteTracker->fetchByStatus(self::STATUS_WAITING);
         $cryptoGen = ServiceContainer::getCrypto();
         $sendLock = new X12RemoteSendLock();
-        foreach ($x12_remotes as $x12_remote) {
+        foreach ($x12_remotes ?? [] as $x12_remote) {
             if (!is_array($x12_remote)) {
                 continue;
             }
@@ -374,6 +374,9 @@ class X12RemoteTracker extends BaseService
         ]);
     }
 
+    /**
+     * @return array<mixed>|null
+     */
     public function fetchAll(): ?array
     {
         return self::selectHelper(self::SELECT, [

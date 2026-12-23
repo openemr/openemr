@@ -1466,7 +1466,7 @@ class TeleconferenceRoomController
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getOrCreateTelehealthProvider($user)
+    private function getOrCreateTelehealthProvider($user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         return $this->provisioningService->getOrCreateTelehealthProvider($user);
     }
@@ -1475,7 +1475,7 @@ class TeleconferenceRoomController
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getOrCreateTelehealthPatient($patient)
+    private function getOrCreateTelehealthPatient($patient): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         return $this->provisioningService->getOrCreateTelehealthPatient($patient);
     }

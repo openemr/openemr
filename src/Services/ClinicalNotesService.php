@@ -247,7 +247,7 @@ class ClinicalNotesService extends BaseService
      * @param array<string, mixed> $record
      * @return array<mixed>
      */
-    public function saveArray(array $record)
+    public function saveArray(array $record): array
     {
         $form_id = $record['form_id'] ?? null;
         $id = $record['id'] ?? null;

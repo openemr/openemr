@@ -105,7 +105,8 @@ class FhirDocumentRestController
             }
         }
 
-        if (!$document->can_access($this->session->get('authUser'))) {
+        $authUser = $this->session->get('authUser');
+        if (!$document->can_access(is_string($authUser) ? $authUser : null)) {
             return (new Psr17Factory())->createResponse(StatusCode::UNAUTHORIZED);
         }
 

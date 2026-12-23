@@ -197,6 +197,8 @@ function handleUpdateAddress(array $addressData, int $index, ContactAddressServi
 
 /**
  * Handle inactivating an address
+ *
+ * @return array{contact_address_id: mixed, status: string}|null
  */
 function handleInactivateAddress(array $addressData, int $index, ContactAddressService $cotactAddressService): ?array
 {

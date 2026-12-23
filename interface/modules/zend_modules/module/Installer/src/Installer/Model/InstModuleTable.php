@@ -100,7 +100,7 @@ class InstModuleTable
         return null;
     }
 
-    private function installSQLWithLineSplitter($installScript): bool
+    private function installSQLWithLineSplitter(string $installScript): bool
     {
         if (file_exists($installScript)) {
             if ($sqlarray = @file($installScript)) {
@@ -150,14 +150,14 @@ class InstModuleTable
         return false;
     }
 
-    private function installSQLWithUpgradeService($installScript): bool
+    private function installSQLWithUpgradeService(string $installScript): bool
     {
         if (file_exists($installScript)) {
             try {
                 // TODO: do we want to display any kind of message of the statements that were executed like we do in
                 // sql_upgrade.php ??
-                $fileName = basename((string) $installScript);
-                $dir = dirname((string) $installScript);
+                $fileName = basename($installScript);
+                $dir = dirname($installScript);
                 $sqlUpgradeService = new SQLUpgradeService();
                 $sqlUpgradeService->setThrowExceptionOnError(true);
                 $sqlUpgradeService->setRenderOutputToScreen(false); // we don't really want to display anything here

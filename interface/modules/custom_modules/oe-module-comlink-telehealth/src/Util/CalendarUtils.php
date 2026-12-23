@@ -42,6 +42,9 @@ class CalendarUtils
         return $currentDateTime < $dateTime->add(new \DateInterval("PT15S"));
     }
 
+    /**
+     * @return array<mixed>|null
+     */
     public static function getCalendarCategory($id): ?array
     {
         $sql = "select pc_catid,pc_constant_id,pc_catname,pc_catcolor,pc_catdesc,pc_recurrtype,pc_enddate,pc_recurrspec"

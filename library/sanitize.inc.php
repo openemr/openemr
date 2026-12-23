@@ -14,6 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Http\ClientIpResolver;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\Sanitize\IsAcceptedFileFilterEvent;
@@ -78,15 +79,15 @@ function check_file_dir_name($label)
 }
 
 // Convert all illegal characters to _
-function convert_safe_file_dir_name($label): ?string
+function convert_safe_file_dir_name($label): string
 {
-    return preg_replace('/[^A-Za-z0-9_.-]/', '_', (string) $label);
+    return Preg::replace('/[^A-Za-z0-9_.-]/', '_', (string) $label);
 }
 
 // Convert all non A-Z a-z 0-9 characters to _
-function convert_very_strict_label($label): ?string
+function convert_very_strict_label($label): string
 {
-    return preg_replace('/[^A-Za-z0-9]/', '_', (string) $label);
+    return Preg::replace('/[^A-Za-z0-9]/', '_', (string) $label);
 }
 
 // Check integer
