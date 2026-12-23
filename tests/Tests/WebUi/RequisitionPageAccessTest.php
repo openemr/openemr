@@ -237,6 +237,10 @@ final class RequisitionPageAccessTest extends TestCase
         ]);
 
         $this->assertPrinted($response, 'an order requested with a form post');
+        $documents = $http->get($this->baseUrl . '/controller.php?document&list&patient_id=' . self::$pid);
+        $this->assertSame(200, $documents->getStatusCode(), 'the document list opens');
+        $this->assertStringContainsString('Lab Report', (string)$documents->getBody(), 'the document list shows its categories');
+        $this->assertStringNotContainsString('_order_' . self::$order . '.pdf', (string)$documents->getBody(), 'no requisition is filed');
     }
 
     #[Test]
@@ -261,6 +265,7 @@ final class RequisitionPageAccessTest extends TestCase
 
     /**
      * The order form includes the requisition page when it saves with its "Manual eREQ" button.
+     * The save finishes as usual, and the page's own request handling stays out of it.
      */
     #[Test]
     #[DataProvider('companyProvider')]
@@ -275,7 +280,9 @@ final class RequisitionPageAccessTest extends TestCase
             'form_params' => ['bn_save_ereq' => 'save_ereq'] + $this->orderFields($token, $lab),
         ]);
 
-        $this->assertNotPrinted($saved, 404, 'saving an order while naming another patient\'s');
+        $this->assertSame(200, $saved->getStatusCode(), 'the save finishes');
+        $this->assertStringNotContainsString('_order_' . self::$order . '.pdf', $saved->getHeaderLine('Content-Disposition'), 'the other order does not print');
+        $this->assertLessThanOrEqual(1, substr_count((string)$saved->getBody(), '%PDF-'), 'only the saved order may print');
     }
 
     #[Test]

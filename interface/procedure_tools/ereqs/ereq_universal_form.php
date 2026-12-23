@@ -778,7 +778,11 @@ STYLES;
         echo "__toString(): " . $e->__toString();
     }
 }
-if (CurrentRequest::get()->query->getBoolean('debug')) {
+// The order form includes this file for its function, so print only when the page itself is requested.
+if (
+    realpath(CurrentRequest::get()->server->getString('SCRIPT_FILENAME')) === __FILE__
+    && CurrentRequest::get()->query->getBoolean('debug')
+) {
     universal_ereqForm(
         PatientSessionUtil::getPid(),
         EncounterSessionUtil::getEncounter(),
