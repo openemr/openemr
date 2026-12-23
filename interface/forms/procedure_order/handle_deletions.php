@@ -118,6 +118,8 @@ function deleteProcedure()
 
 /**
  * Soft delete a specimen
+ *
+ * @return array{success: bool, error?: string}
  */
 function deleteSpecimen(): array
 {
