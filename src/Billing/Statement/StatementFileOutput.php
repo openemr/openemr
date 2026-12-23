@@ -365,13 +365,20 @@ final readonly class StatementFileOutput implements StatementOutput
             $dirs[] = $fallback;
         }
         foreach ($dirs as $dir) {
-            $copy = $dir . '/' . $prefix . bin2hex(random_bytes(4)) . '.txt';
+            if (!is_dir($dir) || !is_writable($dir)) {
+                continue;
+            }
+            // tempnam() creates the file exclusively with 0600 permissions.
+            $copy = tempnam($dir, $prefix);
+            if ($copy === false) {
+                continue;
+            }
             register_shutdown_function(static function () use ($copy): void {
                 if (is_file($copy)) {
                     unlink($copy);
                 }
             });
-            if (file_put_contents($copy, $cleaned) !== false) {
+            if (file_put_contents($copy, $cleaned) === strlen($cleaned)) {
                 return $copy;
             }
             if (is_file($copy)) {
