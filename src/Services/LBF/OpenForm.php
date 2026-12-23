@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Services\LBF;
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\LBF\Controller\GenerateController;
@@ -48,7 +49,7 @@ final readonly class OpenForm
             $dest = 'form';
         }
 
-        if ($pid <= 0 || $instanceId <= 0 || !Identifiers::isFieldId($formId)) {
+        if ($pid <= 0 || $instanceId <= 0 || !Identifiers::isLayoutId($formId)) {
             $this->sendText(xlt('Select a patient and form instance.'), 400);
             return;
         }
@@ -82,9 +83,17 @@ final readonly class OpenForm
             return;
         }
 
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $token = '';
+        try {
+            $token = CsrfUtils::collectCsrfToken($session);
+        } catch (\RuntimeException) {
+            $token = '';
+        }
         $url = $webroot . '/interface/patient_file/encounter/encounter_top.php?set_encounter='
             . rawurlencode((string) $encounter)
-            . '&set_pid=' . rawurlencode((string) $pid);
+            . '&set_pid=' . rawurlencode((string) $pid)
+            . '&csrf_token_form=' . rawurlencode($token);
         header('Location: ' . $url, true, 302);
     }
 
@@ -110,7 +119,7 @@ final readonly class OpenForm
                     $categorySpec = $spec;
                 } elseif (is_array($rule)) {
                     $categorySpec = $spec;
-                    $categoryPermitted = AclMain::aclCheckCore($rule['section'], $rule['value']) === true;
+                    $categoryPermitted = AclMain::aclCheckCore($rule['section'], $rule['value']);
                 }
             }
         }

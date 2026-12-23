@@ -32,6 +32,22 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 'Review advised.'
             );
             $this->assertSame("\u{201C}Stable.\u{201D} Review advised.", $out['note']);
+            $paren = $applier->apply(
+                ['note' => '(Stable.)'],
+                [],
+                'append',
+                'note',
+                'Review advised.'
+            );
+            $this->assertSame('(Stable.) Review advised.', $paren['note']);
+            $again = $applier->apply(
+                $paren,
+                [],
+                'append',
+                'note',
+                'Review advised.'
+            );
+            $this->assertSame('(Stable.) Review advised.', $again['note']);
         }
 
         /**

@@ -166,7 +166,9 @@
                                     <label for="source_field_id">{{ "When this field"|xlt }}</label>
                                     <select class="form-control" id="source_field_id" name="source_field_id">
                                         {% for fid, meta in fields %}
+                                            {% if meta.data_type not in [22, 23, 25] and 'H' not in meta.edit_options|default('') %}
                                             <option value="{{ fid|attr }}">{{ meta.title|text }} ({{ fid|text }})</option>
+                                            {% endif %}
                                         {% endfor %}
                                     </select>
                                 </div>
@@ -186,7 +188,9 @@
                                 <select class="form-control" id="source_field_id_2" name="source_field_id_2">
                                     <option value="">{{ "None"|xlt }}</option>
                                     {% for fid, meta in fields %}
+                                        {% if meta.data_type not in [22, 23, 25] and 'H' not in meta.edit_options|default('') %}
                                         <option value="{{ fid|attr }}">{{ meta.title|text }} ({{ fid|text }})</option>
+                                        {% endif %}
                                     {% endfor %}
                                 </select>
                                 <small class="form-text text-muted" id="source2-help-band">{{ "Optional. When the first field is blank, the number is read from here."|xlt }}</small>

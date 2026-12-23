@@ -191,7 +191,7 @@ class StatementApplier
         }
         if (Preg::match('/\R/u', $text) === 1) {
             $out = [];
-            foreach (Preg::split('/\R/u', $text) ?: [] as $line) {
+            foreach (Preg::split('/\R/u', $text) as $line) {
                 foreach ($this->sentenceParts($line) as $part) {
                     $out[] = $part;
                 }
@@ -205,7 +205,7 @@ class StatementApplier
         $length = count($chars);
         for ($i = 0; $i < $length; $i++) {
             $ch = $chars[$i];
-            if ($ch !== '.' && $ch !== '!' && $ch !== '?') {
+            if (!in_array($ch, ['.', '!', '?'], true)) {
                 continue;
             }
             if ($ch === '.' && $this->periodIsAbbreviation($text, $i)) {
@@ -215,7 +215,9 @@ class StatementApplier
             $cursor = $i + 1;
             while ($cursor < $length) {
                 $look = $chars[$cursor] ?? '';
-                if (!in_array($look, ['"', "'", "\u{201C}", "\u{201D}", "\u{2018}", "\u{2019}"], true)) {
+                $isQuote = in_array($look, ['"', "'", "\u{201C}", "\u{201D}", "\u{2018}", "\u{2019}"], true);
+                $isClose = $look !== '' && Preg::match('/\p{Pe}/u', $look) === 1;
+                if (!$isQuote && !$isClose) {
                     break;
                 }
                 $end = $cursor;

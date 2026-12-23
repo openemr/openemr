@@ -19,7 +19,7 @@ use Composer\Pcre\Preg;
 final class Identifiers
 {
     /**
-     * True when $id is a layout form or field id (letters, digits, underscore, hyphen).
+     * True when $id is a field id (letters, digits, underscore, hyphen).
      */
     public static function isFieldId(string $id): bool
     {
@@ -27,11 +27,34 @@ final class Identifiers
     }
 
     /**
-     * Return $id, or throw when it is not a safe layout identifier.
+     * True when $id is a layout id. A layout may contain a dot. A field id may not.
+     */
+    public static function isLayoutId(string $id): bool
+    {
+        if ($id === '' || str_contains($id, '..') || str_contains($id, '/') || str_contains($id, '\\')) {
+            return false;
+        }
+
+        return Preg::match('/^[A-Za-z0-9_.-]+$/', $id) === 1;
+    }
+
+    /**
+     * Return $id, or throw when it is not a safe field id.
      */
     public static function assertFieldId(string $id): string
     {
         if (!self::isFieldId($id)) {
+            throw new \InvalidArgumentException('Invalid identifier');
+        }
+        return $id;
+    }
+
+    /**
+     * Return $id, or throw when it is not a safe layout id.
+     */
+    public static function assertLayoutId(string $id): string
+    {
+        if (!self::isLayoutId($id)) {
             throw new \InvalidArgumentException('Invalid identifier');
         }
         return $id;

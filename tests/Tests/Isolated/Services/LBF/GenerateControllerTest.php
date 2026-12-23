@@ -66,15 +66,20 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
          */
         public function testProposalIsCurrentOnlyWhenTheGeneratedTextMatches(): void
         {
+            $same = ['EF is mildly reduced.'];
             $this->assertTrue(GenerateController::proposalIsCurrent(
-                'EF is mildly reduced.',
-                'EF is mildly reduced.'
+                GenerateController::proposalBaseline($same),
+                $same
             ));
             $this->assertFalse(GenerateController::proposalIsCurrent(
-                'EF is mildly reduced.',
-                'EF is normal.'
+                GenerateController::proposalBaseline($same),
+                ['EF is normal.']
             ));
-            $this->assertFalse(GenerateController::proposalIsCurrent('', 'EF is mildly reduced.'));
+            $this->assertFalse(GenerateController::proposalIsCurrent('', ['EF is mildly reduced.']));
+            $this->assertNotSame(
+                GenerateController::proposalBaseline(['Stable.', 'Review advised.']),
+                GenerateController::proposalBaseline(['Stable. Review advised.'])
+            );
         }
 
         /**
@@ -82,18 +87,17 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
          */
         public function testProposalBaselineIgnoresLineEndings(): void
         {
-            $proposal = "EF is mildly reduced.\nFollow-up advised.";
+            $proposal = ["EF is mildly reduced.\nFollow-up advised."];
             $this->assertTrue(GenerateController::proposalIsCurrent(
                 GenerateController::proposalBaseline($proposal),
-                str_replace("\n", "\r\n", $proposal)
+                ["EF is mildly reduced.\r\nFollow-up advised."]
             ));
-            $this->assertTrue(GenerateController::proposalIsCurrent(
-                "EF is mildly reduced.",
-                "EF is mildly reduced."
-            ));
+            $same = ["EF is mildly reduced."];
+            $fingerprint = strlen("EF is mildly reduced.") . ":EF is mildly reduced.";
+            $this->assertTrue(GenerateController::proposalIsCurrent($fingerprint, $same));
             $this->assertFalse(GenerateController::proposalIsCurrent(
                 GenerateController::proposalBaseline($proposal),
-                'EF is normal.'
+                ['EF is normal.']
             ));
         }
 

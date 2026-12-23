@@ -16,7 +16,6 @@ namespace OpenEMR\Services\LBF\Controller;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\ESign\SignatureWriteLock;
@@ -48,12 +47,20 @@ class GenerateController
     private readonly ScreenAccess $access;
 
     /**
-     * @param Bootstrap         $bootstrap Module Twig and public URL helper.
-     * @param ScreenAccess|null $access    Permission and token checks, or the real ones when omitted.
+     * @param Bootstrap                  $bootstrap Module Twig and public URL helper.
+     * @param ScreenAccess|null          $access    Permission and token checks, or the real ones when omitted.
+     * @param LayoutCatalog|null         $catalog   Layout metadata, or a new catalog when omitted.
+     * @param StatementRepository|null   $rules     Statement rules, or a new repository when omitted.
+     * @param LbfReader|null             $reader    Chart reads, or a new reader when omitted.
+     * @param LbfWriter|null             $writer    Paragraph writes, or a new writer when omitted.
      */
     public function __construct(
         private readonly Bootstrap $bootstrap,
         ?ScreenAccess $access = null,
+        private readonly ?LayoutCatalog $catalog = null,
+        private readonly ?StatementRepository $rules = null,
+        private readonly ?LbfReader $reader = null,
+        private readonly ?LbfWriter $writer = null,
     ) {
         $this->access = $access ?? new ScreenAccess();
     }
@@ -91,13 +98,13 @@ class GenerateController
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authUser = Values::asString($session->get('authUser'));
-        $notesAny = AclMain::aclCheckCore('encounters', 'notes_a');
-        $notesOwn = AclMain::aclCheckCore('encounters', 'notes');
+        $notesAny = $this->access->allows('encounters', 'notes_a');
+        $notesOwn = $this->access->allows('encounters', 'notes');
 
-        $catalog = new LayoutCatalog();
-        $repo = new StatementRepository();
-        $reader = new LbfReader();
-        $writer = new LbfWriter();
+        $catalog = $this->catalog ?? new LayoutCatalog();
+        $repo = $this->rules ?? new StatementRepository();
+        $reader = $this->reader ?? new LbfReader();
+        $writer = $this->writer ?? new LbfWriter();
         $engine = new StatementEngine();
         $applier = new StatementApplier();
 
@@ -114,7 +121,7 @@ class GenerateController
         $error = '';
         $formId = $this->stringParam($request, 'form_id');
         $invalidFormId = false;
-        if ($formId !== '' && !Identifiers::isFieldId($formId)) {
+        if ($formId !== '' && !Identifiers::isLayoutId($formId)) {
             $error = xl('Invalid form.');
             $formId = '';
             $invalidFormId = true;
@@ -233,7 +240,7 @@ class GenerateController
             } elseif (!$invalidFormId && !$request->isMethod('POST') && $formId === '' && count($formChoices) === 1) {
                 $formId = Values::asString($formChoices[0]['form_id'] ?? '');
             }
-            $patient = AclMain::aclCheckCore('patients', 'demo') ? $reader->patientName($pid) : '';
+            $patient = $this->access->allows('patients', 'demo') ? $reader->patientName($pid) : '';
             $layoutWrite = $this->layoutWriteAllowed($catalog, $formId);
             if (!$layoutWrite) {
                 $instances = [];
@@ -252,11 +259,8 @@ class GenerateController
         }
 
         if ($request->isMethod('POST') && $request->request->has('generate')) {
-            try {
-                CsrfUtils::checkCsrfInput(INPUT_POST);
-                $csrfOk = true;
-            } catch (CsrfInvalidException) {
-                $csrfOk = false;
+            $csrfOk = $this->access->csrfValid(INPUT_POST);
+            if (!$csrfOk) {
                 $error = xl('Invalid CSRF token');
             }
             if ($csrfOk && !self::maySaveParagraph(
@@ -271,6 +275,10 @@ class GenerateController
                 $error = xl('This form has no statement rules.');
             } elseif ($csrfOk && $paragraphField === '') {
                 $error = xl('No paragraph field is configured for this form.');
+                $postedParagraph = $request->request->get('paragraph_text');
+                if (is_string($postedParagraph)) {
+                    $keptDraft = $postedParagraph;
+                }
             } elseif ($csrfOk) {
                 $row = $reader->instanceRow($instanceId, $formId);
                 if ($row === null || Values::rowInt($row, 'pid') !== $pid) {
@@ -304,6 +312,10 @@ class GenerateController
                     }
                 } elseif ($this->stringParam($request, 'paragraph_field') !== $paragraphField) {
                     $error = xl('The paragraph field changed after this page was opened. Reload it and try again.');
+                    $postedParagraph = $request->request->get('paragraph_text');
+                    if (is_string($postedParagraph)) {
+                        $keptDraft = $postedParagraph;
+                    }
                 } elseif (!is_string($request->request->get('paragraph_text'))) {
                     $error = xl('The paragraph was not submitted. Reload the page and try again.');
                 } else {
@@ -317,7 +329,7 @@ class GenerateController
                         $error = xl('Choose save, the encounter, or print.');
                     } elseif (!self::proposalIsCurrent(
                         $proposalBaseline,
-                        StatementParagraph::fromActions($actions)
+                        self::proposalSentences($actions)
                     )) {
                         $error = xl('The statement rules changed after this page was opened. Reload it and try again.');
                         $keptDraft = $edited;
@@ -327,6 +339,9 @@ class GenerateController
                     )) {
                         $error = xl('The measurements changed after this page was opened. Reload it and try again.');
                         $keptDraft = $edited;
+                    } elseif ($this->paragraphExceedsMaxLength($meta, $paragraphField, $edited)) {
+                        $error = xl('The paragraph is too long for this field.');
+                        $keepSubmission = true;
                     } else {
                         $newValues = $applier->apply($values, $actions, 'overwrite', $paragraphField, $edited);
                         $actionsToWrite = $applier->writeActions($paragraphField);
@@ -334,10 +349,21 @@ class GenerateController
                         $encounterId = Values::rowInt($row, 'encounter');
                         $lockedForm = false;
                         $lockedEncounter = false;
+                        $layoutLock = LayoutCatalog::layoutLockName($formId);
+                        $layoutQueries = new Queries();
+                        $layoutLocked = $layoutQueries->acquireLock($layoutLock);
+                        if (!$layoutLocked) {
+                            $error = xl('The form could not be saved. Try again.');
+                            $keepSubmission = true;
+                        }
                         try {
-                            $lockedForm = SignatureWriteLock::acquire('forms', $formsId) === true;
+                            if (!$layoutLocked) {
+                                $lockedForm = false;
+                            } else {
+                            $lockedForm = SignatureWriteLock::acquire('forms', $formsId);
                             if ($lockedForm) {
-                                $lockedEncounter = SignatureWriteLock::acquire('form_encounter', $encounterId) === true;
+                                $lockedEncounter = SignatureWriteLock::acquire('form_encounter', $encounterId);
+                            }
                             }
                             if (!$lockedForm || !$lockedEncounter) {
                                 $error = xl('The form could not be saved. Try again.');
@@ -388,7 +414,7 @@ class GenerateController
                                         );
                                         if (!self::proposalIsCurrent(
                                             $proposalBaseline,
-                                            StatementParagraph::fromActions($liveActions)
+                                            self::proposalSentences($liveActions)
                                         )) {
                                             throw new StaleProposalException('The statement rules changed after this page was opened.');
                                         }
@@ -445,6 +471,7 @@ class GenerateController
                                     $keptDraft = $edited;
                                 } catch (MissingFormException) {
                                     $error = xl('That form is no longer on file.');
+                                    $keptDraft = $edited;
                                 } catch (StaleProposalException) {
                                     $error = xl('The statement rules changed after this page was opened. Reload it and try again.');
                                     $keptDraft = $edited;
@@ -496,6 +523,9 @@ class GenerateController
                         } finally {
                             if ($lockedForm) {
                                 SignatureWriteLock::release('forms', $formsId);
+                            }
+                            if ($layoutLocked) {
+                                $layoutQueries->releaseLock($layoutLock);
                             }
                         }
                     }
@@ -576,8 +606,8 @@ class GenerateController
                 . '&pid=' . $pid
                 . '&instance_id=' . $instanceId
                 . '&csrf_token_form=' . rawurlencode($csrfTokenValue);
-            $formUrl = $this->bootstrap->pageUrl('open') . '&' . $openQuery . '&dest=form';
-            $printUrl = $this->bootstrap->pageUrl('open') . '&' . $openQuery . '&dest=print';
+            $formUrl = Bootstrap::pageUrl('open') . '&' . $openQuery . '&dest=form';
+            $printUrl = Bootstrap::pageUrl('open') . '&' . $openQuery . '&dest=print';
             if ($encounter > 0) {
                 $patientSetUrl = OEGlobalsBag::getInstance()->getWebRoot()
                     . '/interface/patient_file/summary/demographics.php?set_pid=' . $pid
@@ -621,12 +651,12 @@ class GenerateController
                 && !$formLocked,
             'formLocked' => $formLocked,
             'reloadRequired' => $reloadRequired,
-            'proposalBaseline' => self::proposalBaseline($paragraphProposed),
-            'canAdmin' => AclMain::aclCheckCore('admin', 'super'),
+            'proposalBaseline' => self::proposalBaseline(self::proposalSentences($actions)),
+            'canAdmin' => $this->access->allows('admin', 'super'),
             'activeTab' => 'generate',
-            'postUrl' => $this->bootstrap->pageUrl('generate'),
-            'generateUrl' => $this->bootstrap->pageUrl('generate'),
-            'adminUrl' => $this->bootstrap->pageUrl('admin'),
+            'postUrl' => Bootstrap::pageUrl('generate'),
+            'generateUrl' => Bootstrap::pageUrl('generate'),
+            'adminUrl' => Bootstrap::pageUrl('admin'),
             'assetBase' => $this->bootstrap->getPublicUrl(),
             'cssUrl' => $this->bootstrap->getStylesheetUrl(),
         ]));
@@ -710,7 +740,7 @@ class GenerateController
         } catch (\RuntimeException) {
             $token = '';
         }
-        $url = $this->bootstrap->pageUrl('open') . '&form_id=' . rawurlencode($formId)
+        $url = Bootstrap::pageUrl('open') . '&form_id=' . rawurlencode($formId)
             . '&pid=' . $pid
             . '&instance_id=' . $instanceId
             . '&dest=' . rawurlencode($dest)
@@ -760,12 +790,18 @@ class GenerateController
             return self::activeLayoutMayBeWritten(false, '', false, false);
         }
         $acoSpec = $catalog->acoSpec($formId);
+        if ($acoSpec === '') {
+            return self::activeLayoutMayBeWritten(true, '', false, false);
+        }
+        $rule = self::categoryRule($acoSpec);
+        $hasLayoutWrite = is_array($rule)
+            && $this->access->allows($rule['section'], $rule['value'], '', 'write');
 
         return self::activeLayoutMayBeWritten(
             true,
             $acoSpec,
-            AclMain::aclCheckCore('admin', 'super'),
-            AclMain::aclCheckAcoSpec($acoSpec, '', 'write')
+            $this->access->allows('admin', 'super'),
+            $hasLayoutWrite
         );
     }
 
@@ -943,8 +979,8 @@ class GenerateController
         }
 
         return self::encounterWritable(
-            AclMain::aclCheckCore('encounters', 'notes_a', '', 'write'),
-            AclMain::aclCheckCore('encounters', 'notes', '', 'write'),
+            $this->access->allows('encounters', 'notes_a', '', 'write'),
+            $this->access->allows('encounters', 'notes', '', 'write'),
             Values::asString($policy['encounter_user']),
             $authUser
         );
@@ -1042,7 +1078,22 @@ class GenerateController
             ? AclMain::aclCheckCore($rule['section'], $rule['value'], '', 'write')
             : AclMain::aclCheckCore($rule['section'], $rule['value']);
 
-        return $permitted === true;
+        return $permitted;
+    }
+
+    /**
+     * A max length of 0 means the layout does not limit the paragraph.
+     *
+     * @param array<string, array{max_length?: int}> $meta
+     */
+    private function paragraphExceedsMaxLength(array $meta, string $fieldId, string $text): bool
+    {
+        $maxLength = $meta[$fieldId]['max_length'] ?? 0;
+        if ($maxLength <= 0) {
+            return false;
+        }
+
+        return mb_strlen($text) > $maxLength;
     }
 
     private function categoryId(LbfReader $reader, int $pid, int $encounter): int
@@ -1129,26 +1180,60 @@ class GenerateController
     /**
      * True when the posted proposal is still the one these rules generate.
      */
-    public static function proposalBaseline(string $proposal): string
+    /**
+     * @param list<string> $sentences
+     */
+    public static function proposalBaseline(array $sentences): string
     {
-        return hash('sha256', self::normalizeProposal($proposal));
+        return hash('sha256', self::proposalFingerprint($sentences));
     }
 
     /**
-     * True when the posted baseline is still this proposal.
+     * True when the posted baseline is still these findings.
      *
-     * A 64-character digest is the value the page submits. Older pages
-     * posted the proposal text. Line endings are ignored either way.
+     * Each sentence is hashed on its own, so two findings do not match
+     * one finding that contains both. A 64-character digest is the value
+     * the page submits. Line endings inside a sentence are ignored.
+     *
+     * @param list<string> $sentences
      */
-    public static function proposalIsCurrent(string $baseline, string $proposal): bool
+    public static function proposalIsCurrent(string $baseline, array $sentences): bool
     {
-        $proposal = self::normalizeProposal($proposal);
+        $fingerprint = self::proposalFingerprint($sentences);
         $baseline = self::normalizeProposal($baseline);
         if (strlen($baseline) === 64 && ctype_xdigit($baseline)) {
-            return hash_equals($baseline, hash('sha256', $proposal));
+            return hash_equals($baseline, hash('sha256', $fingerprint));
         }
 
-        return $baseline === $proposal;
+        return $baseline === $fingerprint;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $actions
+     * @return list<string>
+     */
+    public static function proposalSentences(array $actions): array
+    {
+        $sentences = [];
+        foreach ($actions as $action) {
+            $sentences[] = Values::asString($action['sentence'] ?? '');
+        }
+
+        return $sentences;
+    }
+
+    /**
+     * @param list<string> $sentences
+     */
+    private static function proposalFingerprint(array $sentences): string
+    {
+        $parts = [];
+        foreach ($sentences as $sentence) {
+            $sentence = self::normalizeProposal($sentence);
+            $parts[] = strlen($sentence) . ':' . $sentence;
+        }
+
+        return implode("\n", $parts);
     }
 
     private static function normalizeProposal(string $text): string
@@ -1170,6 +1255,9 @@ class GenerateController
             $rule['source_list_id'] = $source !== '' && isset($meta[$source])
                 ? $meta[$source]['list_id']
                 : '';
+            $rule['source_data_type'] = $source !== '' && isset($meta[$source])
+                ? Values::asInt($meta[$source]['data_type'] ?? 0)
+                : 0;
             $rules[$index] = $rule;
         }
 

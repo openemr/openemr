@@ -37,6 +37,10 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
     use OpenEMR\Services\LBF\Controller\AdminController;
     use OpenEMR\Services\LBF\Controller\GenerateController;
     use OpenEMR\Services\LBF\EncounterToolbar;
+    use OpenEMR\Services\LBF\LayoutCatalog;
+    use OpenEMR\Services\LBF\LbfReader;
+    use OpenEMR\Services\LBF\LbfWriter;
+    use OpenEMR\Services\LBF\StatementRepository;
     use OpenEMR\Services\LBF\OpenForm;
     use OpenEMR\Services\LBF\ScreenAccess;
     use PHPUnit\Framework\TestCase;
@@ -126,6 +130,174 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $toolbar = new EncounterToolbar($this->deny());
             $toolbar->onFormsListRender($event);
             $this->assertSame('', $event->getMarkup());
+        }
+
+        /**
+         * Own-note write does not save another author's encounter.
+         */
+        public function testGenerateRefusesAnotherAuthorsEncounter(): void
+        {
+            $writer = new class extends LbfWriter {
+                public int $writes = 0;
+
+                public function apply(int $instanceId, array $newValues, array $oldValues, array $actions): void
+                {
+                    $this->writes++;
+                }
+            };
+            $catalog = new class extends LayoutCatalog {
+                public function listLbfForms(): array
+                {
+                    return [['form_id' => 'LBFecho', 'title' => 'Echo']];
+                }
+
+                public function isActiveLbfForm(string $formId): bool
+                {
+                    return $formId === 'LBFecho';
+                }
+
+                public function fieldMeta(string $formId): array
+                {
+                    return ['summary' => [
+                        'data_type' => 3,
+                        'title' => 'Summary',
+                        'list_id' => '',
+                        'seq' => 1,
+                        'group_id' => '1',
+                        'source' => 'F',
+                        'edit_options' => '',
+                        'max_length' => 0,
+                    ]];
+                }
+
+                public function paragraphField(string $formId): string
+                {
+                    return 'summary';
+                }
+
+                public function acoSpec(string $formId): string
+                {
+                    return '';
+                }
+            };
+            $rules = new class extends StatementRepository {
+                public function formIdsWithRules(): array
+                {
+                    return ['LBFecho'];
+                }
+
+                public function rulesForForm(string $formId, bool $enabledOnly = true): array
+                {
+                    return [];
+                }
+            };
+            $reader = new class extends LbfReader {
+                public function encountersForPatient(int $pid, array $formIds): array
+                {
+                    return [[
+                        'formdir' => 'LBFecho',
+                        'encounter' => 4,
+                        'sensitivity' => '',
+                        'encounter_user' => 'other',
+                        'pc_catid' => 0,
+                    ]];
+                }
+
+                public function instancesForPatient(string $formId, int $pid): array
+                {
+                    return [[
+                        'instance_id' => 8,
+                        'encounter' => 4,
+                        'date' => '',
+                        'reason' => '',
+                        'form_name' => 'Echo',
+                        'sensitivity' => '',
+                        'encounter_user' => 'other',
+                        'pc_catid' => 0,
+                    ]];
+                }
+
+                public function instanceRow(int $instanceId, string $formDir): ?array
+                {
+                    return [
+                        'id' => 3,
+                        'pid' => 9,
+                        'encounter' => 4,
+                        'formdir' => 'LBFecho',
+                        'form_id' => 8,
+                        'date' => '',
+                    ];
+                }
+
+                public function encounterOwnedBy(int $pid, int $encounter): bool
+                {
+                    return true;
+                }
+
+                public function encounterPolicy(int $pid, int $encounter): ?array
+                {
+                    return [
+                        'sensitivity' => '',
+                        'encounter_user' => 'other',
+                        'pc_catid' => 0,
+                    ];
+                }
+
+                public function readValues(int $instanceId): array
+                {
+                    return ['summary' => ''];
+                }
+
+                public function patientSex(int $pid): string
+                {
+                    return '';
+                }
+
+                public function signatureIsLock(int $tid, string $table): bool
+                {
+                    return false;
+                }
+            };
+            $twig = $this->createMock(\Twig\Environment::class);
+            $seen = [];
+            $twig->method('render')->willReturnCallback(
+                static function (string $name, array $context) use (&$seen): string {
+                    $seen = $context;
+                    return 'rendered';
+                }
+            );
+            $bootstrap = $this->createMock(Bootstrap::class);
+            $bootstrap->method('getTwig')->willReturn($twig);
+            $access = new ScreenAccess(
+                allows: static function (string $section, string $value, string $user, string $permission): bool {
+                    if ($section === 'encounters' && $value === 'notes' && $permission === '') {
+                        return true;
+                    }
+                    if ($section === 'encounters' && $value === 'notes_a' && $permission === '') {
+                        return true;
+                    }
+                    if ($section === 'encounters' && $value === 'notes' && $permission === 'write') {
+                        return true;
+                    }
+                    return false;
+                },
+                csrf: static fn (int $type): bool => true,
+            );
+            $request = Request::create('/interface/forms/LBF/new.php', 'POST', [
+                'generate' => '1',
+                'form_id' => 'LBFecho',
+                'pid' => '9',
+                'instance_id' => '8',
+                'paragraph_field' => 'summary',
+                'paragraph_text' => 'Kept.',
+                'after' => '',
+            ]);
+            $this->capture(function () use ($bootstrap, $access, $catalog, $rules, $reader, $writer, $request): void {
+                $controller = new GenerateController($bootstrap, $access, $catalog, $rules, $reader, $writer);
+                $controller->handle($request);
+            });
+            $this->assertSame(0, $writer->writes);
+            $this->assertSame('Access Denied', $seen['error'] ?? '');
         }
 
         private function deny(): ScreenAccess

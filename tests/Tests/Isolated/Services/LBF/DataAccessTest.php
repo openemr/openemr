@@ -281,8 +281,12 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 ['field_id' => 'notes', 'data_type' => 3, 'title' => 'N', 'list_id' => '', 'seq' => 1, 'group_id' => '1'],
             ];
             $catalog->saveParagraphField('LBFecho', 'notes');
-            $ops = array_column($this->sql->calls, 'op');
-            $this->assertSame('exec', $ops[2] ?? null);
+            $execs = array_values(array_filter(
+                $this->sql->calls,
+                static fn (array $call): bool => $call['op'] === 'exec'
+            ));
+            $this->assertCount(1, $execs);
+            $this->assertStringContainsString('module_lbf_statement_forms', $execs[0]['sql']);
         }
 
         /**
@@ -528,12 +532,17 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 'enabled' => 1,
             ]);
             $expected = StatementRepository::bandLockName('LBFecho', 'n');
+            $layout = LayoutCatalog::layoutLockName('LBFecho');
+            $held = [
+                ['op' => 'get', 'name' => $layout],
+                ['op' => 'get', 'name' => $expected],
+                ['op' => 'release', 'name' => $expected],
+                ['op' => 'release', 'name' => $layout],
+            ];
             $this->assertLessThanOrEqual(32, strlen($expected));
+            $this->assertLessThanOrEqual(32, strlen($layout));
             $this->assertSame(1, $this->sql->transactions);
-            $this->assertSame(
-                [['op' => 'get', 'name' => $expected], ['op' => 'release', 'name' => $expected]],
-                $this->sql->locks
-            );
+            $this->assertSame($held, $this->sql->locks);
 
             $this->sql->locks = [];
             $preview = [
@@ -553,10 +562,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $this->sql->queue[] = [];
             $this->sql->queue[] = ['id' => 9];
             $repo->setEnabled(9, true);
-            $this->assertSame(
-                [['op' => 'get', 'name' => $expected], ['op' => 'release', 'name' => $expected]],
-                $this->sql->locks
-            );
+            $this->assertSame($held, $this->sql->locks);
 
             $this->sql->locks = [];
             $this->sql->queue[] = [[
@@ -585,10 +591,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 ]);
                 $this->fail('expected overlap');
             } catch (BandOverlapException) {
-                $this->assertSame(
-                    [['op' => 'get', 'name' => $expected], ['op' => 'release', 'name' => $expected]],
-                    $this->sql->locks
-                );
+                $this->assertSame($held, $this->sql->locks);
             }
         }
 
@@ -866,10 +869,13 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             ]);
             $this->assertSame(42, $id);
             $lockName = StatementRepository::bandLockName('LBFecho', 'n');
+            $layoutName = LayoutCatalog::layoutLockName('LBFecho');
             $this->assertSame(
                 [
+                    ['op' => 'get', 'name' => $layoutName],
                     ['op' => 'get', 'name' => $lockName],
                     ['op' => 'release', 'name' => $lockName],
+                    ['op' => 'release', 'name' => $layoutName],
                 ],
                 $this->sql->locks
             );

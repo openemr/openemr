@@ -76,7 +76,13 @@ class LbfReader
         }
         $safe = [];
         foreach ($formIds as $id) {
-            $safe[] = Identifiers::assertFieldId($id);
+            if (!Identifiers::isLayoutId($id)) {
+                continue;
+            }
+            $safe[] = $id;
+        }
+        if ($safe === []) {
+            return [];
         }
         $placeholders = implode(',', array_fill(0, count($safe), '?'));
         $bind = array_merge([$pid, $encounter], $safe);
@@ -112,7 +118,13 @@ class LbfReader
         }
         $safe = [];
         foreach ($formIds as $id) {
-            $safe[] = Identifiers::assertFieldId($id);
+            if (!Identifiers::isLayoutId($id)) {
+                continue;
+            }
+            $safe[] = $id;
+        }
+        if ($safe === []) {
+            return [];
         }
         $placeholders = implode(',', array_fill(0, count($safe), '?'));
         $bind = array_merge([$pid], $safe);
@@ -144,7 +156,7 @@ class LbfReader
      */
     public function instancesForPatient(string $formId, int $pid): array
     {
-        Identifiers::assertFieldId($formId);
+        Identifiers::assertLayoutId($formId);
         $rows = $this->sql->fetchRecords(
             "SELECT f.form_id, f.encounter, f.date, f.form_name, " .
             "fe.date AS encounter_date, fe.reason, fe.sensitivity, fe.pc_catid, " .
@@ -195,7 +207,7 @@ class LbfReader
      */
     public function instanceRow(int $instanceId, string $formDir): ?array
     {
-        Identifiers::assertFieldId($formDir);
+        Identifiers::assertLayoutId($formDir);
         return Values::assocRow($this->sql->querySingleRow(
             "SELECT id, pid, encounter, formdir, form_id, date FROM forms " .
             "WHERE form_id = ? AND formdir = ? AND deleted = 0",
@@ -295,7 +307,13 @@ class LbfReader
         }
         $safe = [];
         foreach ($formIds as $id) {
-            $safe[] = Identifiers::assertFieldId($id);
+            if (!Identifiers::isLayoutId($id)) {
+                continue;
+            }
+            $safe[] = $id;
+        }
+        if ($safe === []) {
+            return [];
         }
         $placeholders = implode(',', array_fill(0, count($safe), '?'));
         $bind = array_merge([$pid], $safe);
@@ -367,7 +385,7 @@ class LbfReader
      */
     public function lockFormRow(int $instanceId, string $formDir): void
     {
-        Identifiers::assertFieldId($formDir);
+        Identifiers::assertLayoutId($formDir);
         $row = Values::assocRow($this->sql->querySingleRow(
             "SELECT id FROM forms WHERE form_id = ? AND formdir = ? AND deleted = 0 FOR UPDATE",
             [$instanceId, $formDir]
