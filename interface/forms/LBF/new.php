@@ -293,7 +293,7 @@ if (
     $statementKept = false;
     if ($formid) {
         try {
-            $statementField = (new LayoutCatalog())->configuredParagraphField($formname);
+            $statementField = (new LayoutCatalog())->paragraphField($formname);
         } catch (SqlQueryException) {
             $statementField = '';
         }
@@ -1047,7 +1047,7 @@ if (
             "onsubmit='return validate(this)'>\n";
         if ($formid) {
             try {
-                $renderedStatementField = (new LayoutCatalog())->configuredParagraphField($formname);
+                $renderedStatementField = (new LayoutCatalog())->paragraphField($formname);
             } catch (SqlQueryException) {
                 $renderedStatementField = '';
             }
