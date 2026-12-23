@@ -168,17 +168,26 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
             $a = explode(';', (string) $qrow['options']);
             $i = 0;
             foreach ($a as $aval) {
-                [$desc, $code] = explode(':', $aval);
+                // An entry with no ':' (the '' after a trailing ';') has no code part.
+                [$desc, $code] = array_pad(explode(':', $aval), 2, '');
                 if (empty($code)) {
                     $code = $desc;
+                }
+                // saveProcedureAnswers() stores each answer trimmed, so post and compare the trimmed code.
+                $code = trim($code);
+                // A trailing ';', or an entry of ':' (load_compendium.php writes one when both answer columns are
+                // blank), would draw a blank box whose empty answer goes to the lab.
+                if ($code === '') {
+                    continue;
                 }
 
                 if ($i) {
                     $s .= "<br />";
                 }
 
-                $s .= "<label class='radio-inline'><input class='input-sm' type='checkbox' name='" . attr($qfieldid[$i]) . "' value='" . attr($code) . "'";
-                if (in_array($code, $answers)) {
+                $s .= "<label class='radio-inline'><input class='input-sm' type='checkbox' name='" . attr($qfieldid . '[]') . "' value='" . attr($code) . "'";
+                // Strict: loosely, codes such as "01" and "1" match each other and both boxes would come back checked.
+                if (in_array($code, $answers, true)) {
                     $s .= " checked";
                 }
 
