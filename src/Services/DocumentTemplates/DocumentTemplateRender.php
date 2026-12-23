@@ -21,7 +21,6 @@
 
 namespace OpenEMR\Services\DocumentTemplates;
 
-use Composer\Pcre\Preg;
 use HTMLPurifier;
 use HTMLPurifier_Config;
 use OpenEMR\BC\ServiceContainer;
@@ -49,7 +48,6 @@ class DocumentTemplateRender
     private $enrow = [];
     private $hisrow = [];
     private ?ClinicalPlaceholders $clinical = null;
-    private int $clinicalEncounter = 0;
     private int $inputs_cnt = -1;
     private int $obj_cnt = -1;
     private int $grp_cnt = -1;
@@ -157,10 +155,6 @@ class DocumentTemplateRender
         // Add back escaped directive delimiters so any directives in a URL will be parsed by our engine.
         $edata = str_replace('%7B', '{', $edata);
         $edata = str_replace('%7D', '}', $edata);
-        // A document with an embedded form keeps the form's ID in its encounter field, so the
-        // field names no visit for the clinical values. Check the purified markup, where
-        // encoded directive braces have been decoded.
-        $this->clinicalEncounter = self::embedsForm($edata) || !is_numeric($this->encounter) ? 0 : (int) $this->encounter;
         // do the substitutions (ie. magic)
         $this->markupNonce = bin2hex(random_bytes(16));
         $this->markupFragments = [];
@@ -439,7 +433,9 @@ class DocumentTemplateRender
                 $s = $this->keyReplace($s, $this->dataFixup($this->getIssues('medical_problem'), xl('Problem List')));
             } elseif (($placeholder = ClinicalPlaceholder::at($s, $this->keyLocation)) !== null) {
                 $this->keyLength = strlen($placeholder->value);
-                $this->clinical ??= $this->clinicalLoader->load($this->pidInt, $this->clinicalEncounter);
+                // A portal document names no visit: its encounter field holds an embedded
+                // form's ID, so these are the patient's current values.
+                $this->clinical ??= $this->clinicalLoader->load($this->pidInt, 0);
                 $s = $this->keyReplace($s, $this->dataFixup($this->clinical->value($placeholder), $placeholder->label()));
             } elseif ($this->keySearch($s, '{GRP}')) {     // This tag indicates the fields from here until {/GRP} are a group of fields
                 // separated by semicolons. Fields with no data are omitted, and fields with
@@ -692,20 +688,6 @@ class DocumentTemplateRender
         }
 
         return $return;
-    }
-
-    /**
-     * Report whether a template holds an embedded-form directive in a form `doSubs()` parses.
-     * Such a document stores the form's ID in its encounter field instead of a visit.
-     */
-    private static function embedsForm(mixed $template): bool
-    {
-        return is_string($template)
-            && (
-                Preg::isMatch('/\{EncounterForm:\w+\}/', $template)
-                || Preg::isMatch('/\{Questionnaire:.*\}/', $template)
-                || Preg::isMatch('/\{QuestionnaireURLLoinc\|.*\|.*\|.*\}/', $template)
-            );
     }
 
     /**

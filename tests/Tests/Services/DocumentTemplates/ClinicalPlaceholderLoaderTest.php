@@ -174,49 +174,25 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
      * @return iterable<string, array{string}>
      * @codeCoverageIgnore
      */
-    public static function noEmbeddedFormProvider(): iterable
+    public static function encounterFieldProvider(): iterable
     {
         yield 'plain' => [''];
-        yield 'unparsed questionnaire-like text' => ["{QuestionnaireFoo}\n"];
-        yield 'unparsed encounter-form-like text' => ["{EncounterForm:bad name}\n"];
-        yield 'incomplete questionnaire' => ["{Questionnaire:\n"];
-        yield 'incomplete LOINC questionnaire' => ["{QuestionnaireURLLoinc|example}\n"];
+        yield 'encounter form' => ["{EncounterForm:LBFtest}\n"];
+        yield 'questionnaire' => ["{Questionnaire:test}\n"];
+        yield 'encoded braces' => ["&#123;EncounterForm:LBFtest&#125;\n"];
+        yield 'form directive inside a group separator' => ["{ITEMSEP}{EncounterForm:LBFtest}{/ITEMSEP}\n"];
     }
 
-    #[DataProvider('noEmbeddedFormProvider')]
-    public function testRendererReadsEncounterFieldAsVisitWithoutEmbeddedForm(string $prefix): void
+    #[DataProvider('encounterFieldProvider')]
+    public function testRendererIgnoresDocumentEncounterField(string $prefix): void
     {
         $primary = $this->user('', 'Pat', '', 'Primary', 'Family Medicine');
         $visit = $this->user('', 'Vic', '', 'Visit', 'Cardiology');
         $this->patient($primary);
+        // The field holds an embedded form's ID, which happens to match one of the patient's visits.
         $this->encounterWithProvider($visit);
 
         $html = $this->renderer($primary, self::ENCOUNTER)->doRender(null, $prefix . '<p>{ProviderName}</p>');
-
-        $this->assertStringContainsString('<p>Vic Visit</p>', $html);
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     * @codeCoverageIgnore
-     */
-    public static function embeddedFormProvider(): iterable
-    {
-        yield 'encounter form' => ['{EncounterForm:LBFtest}'];
-        yield 'questionnaire' => ['{Questionnaire:test}'];
-        yield 'encoded braces' => ['&#123;EncounterForm:LBFtest&#125;'];
-    }
-
-    #[DataProvider('embeddedFormProvider')]
-    public function testRendererIgnoresEncounterFieldWithEmbeddedForm(string $directive): void
-    {
-        $primary = $this->user('', 'Pat', '', 'Primary', 'Family Medicine');
-        $visit = $this->user('', 'Vic', '', 'Visit', 'Cardiology');
-        $this->patient($primary);
-        // The stored form ID happens to match one of the patient's visits.
-        $this->encounterWithProvider($visit);
-
-        $html = $this->renderer($primary, self::ENCOUNTER)->doRender(null, $directive . "\n<p>{ProviderName}</p>");
 
         $this->assertStringContainsString('<p>Pat Primary</p>', $html);
     }
