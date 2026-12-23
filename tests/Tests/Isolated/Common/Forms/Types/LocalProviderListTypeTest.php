@@ -30,8 +30,11 @@ final class LocalProviderListTypeTest extends TestCase
 
     public function testGetProviderListQueryDefaultsToTheActiveProviderQuery(): void
     {
-        self::assertStringStartsWith(
-            'SELECT id, fname, lname, specialty FROM users',
+        self::assertSame(
+            "SELECT id, fname, lname, specialty FROM users " .
+            "WHERE active = 1 AND ( info IS NULL OR info NOT LIKE '%Inactive%' ) " .
+            "AND ( authorized = 1 OR ((username = '' OR username IS NULL) AND npi != '' )) " .
+            "ORDER BY lname, fname",
             (new LocalProviderListType())->getProviderListQuery(),
         );
     }
