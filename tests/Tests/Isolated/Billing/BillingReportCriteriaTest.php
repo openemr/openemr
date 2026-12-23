@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class BillingReportCriteriaTest extends TestCase
+final class BillingReportCriteriaTest extends TestCase
 {
     /** @var array<mixed> */
     private array $savedRequest;

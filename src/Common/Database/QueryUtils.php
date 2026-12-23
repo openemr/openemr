@@ -3,6 +3,7 @@
 /**
  * QueryUtils.php  Is a helper class for commonly used database functions.  Eventually everything in the sql.inc.php file
  * could be migrated to this file or at least contained in this namespace.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -32,6 +33,9 @@ class QueryUtils
     /** @var array<string, list<array<mixed>>> */
     private static array $autoIncrementCache = [];
 
+    /** @var array<string, list<string>> */
+    private static array $nullableFieldsCache = [];
+
     /**
      * Drop memoized schema reads. Required after any DDL executed within the
      * same request (which really shouldn't happen), otherwise subsequent reads
@@ -42,6 +46,7 @@ class QueryUtils
         self::$tableListCache = null;
         self::$tableFieldsCache = [];
         self::$autoIncrementCache = [];
+        self::$nullableFieldsCache = [];
     }
 
     /**
@@ -113,6 +118,27 @@ class QueryUtils
         return self::$autoIncrementCache[$table];
     }
 
+    /**
+     * Names of the columns in a table that accept NULL.
+     *
+     * @return list<string>
+     */
+    public static function listNullableTableFields(string $table): array
+    {
+        if (!array_key_exists($table, self::$nullableFieldsCache)) {
+            self::$nullableFieldsCache[$table] = array_values(array_filter(
+                self::fetchTableColumn(
+                    'SHOW COLUMNS FROM ' . self::escapeTableName($table) . ' WHERE `Null` = ?',
+                    'Field',
+                    ['YES'],
+                ),
+                is_string(...),
+            ));
+        }
+
+        return self::$nullableFieldsCache[$table];
+    }
+
     public static function escapeTableName(string $table): string
     {
         // Reject table names containing backticks to prevent identifier-context injection
@@ -182,6 +208,7 @@ class QueryUtils
     }
     /**
      * Executes the SQL statement passed in and returns a list of all of the values contained in the column
+     *
      * @param string $sqlStatement
      * @param string $column column you want returned
      * @param mixed[] $binds
@@ -227,6 +254,7 @@ class QueryUtils
 
     /**
      * Executes the sql statement and returns an associative array for a single column of a table
+     *
      * @param string $sqlStatement The statement to run
      * @param string $column The column you want returned
      * @param mixed[] $binds
@@ -249,14 +277,14 @@ class QueryUtils
      * Function that will allow use of the adodb binding
      * feature to prevent sql-injection.
      * It will act upon the object returned from the
-     * sqlStatement() function (and sqlQ() function).
+     * sqlStatement() function.
      *
      * @param ADORecordSet|false $resultSet
      * @return array<mixed>|false
      */
     public static function fetchArrayFromResultSet($resultSet)
     {
-        //treat as an adodb recordset
+        // treat as an adodb recordset
         if ($resultSet === false) {
             return false;
         }
@@ -265,7 +293,7 @@ class QueryUtils
             return false;
         }
 
-        //ensure it's an object (ie. is set)
+        // ensure it's an object (ie. is set)
         if (!is_object($resultSet)) {
             return false;
         }
@@ -297,7 +325,7 @@ class QueryUtils
             $binds = false;
         }
 
-        //Run a adodb execute
+        // Run a adodb execute
         // Note the auditSQLEvent function is embedded in the
         //   Execute function.
         if ($noLog) {
@@ -318,7 +346,6 @@ class QueryUtils
 
     /**
      * @param string $tableName Table name to check if it exists must conform to the following regex ^[a-zA-Z_]{1}[a-zA-Z0-9_]{1,63}$
-     * @return bool
      */
     public static function existsTable($tableName): bool
     {
@@ -368,7 +395,7 @@ class QueryUtils
             $binds = false;
         }
 
-        //Run a adodb execute
+        // Run a adodb execute
         // Note the auditSQLEvent function is embedded in the
         //   Execute function.
         $recordset = self::getADODB()->Execute($statement, $binds, true);
@@ -420,7 +447,7 @@ class QueryUtils
         $results = [];
 
         while ($row = self::fetchArrayFromResultSet($multipleResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         if ($limit === 1) {
@@ -451,9 +478,31 @@ class QueryUtils
         self::getADODB()->BeginTrans();
     }
 
+    /**
+     * Commits the transaction that startTransaction() began.
+     *
+     * The connection is out of the transaction afterwards even when this
+     * throws. A failed COMMIT means the server did not commit the writes,
+     * except when the connection drops while the COMMIT is in flight: then
+     * nobody knows whether it did.
+     *
+     * The exception's code is the driver's error number, so a caller can
+     * tell a deadlock, after which the server rolled back and a retry is
+     * safe, from a lost connection, where a retry may write twice.
+     *
+     * @throws SqlQueryException if the COMMIT statement failed, for example
+     *     because the connection was lost
+     */
     public static function commitTransaction(): void
     {
-        self::getADODB()->CommitTrans();
+        if (self::getADODB()->CommitTrans() !== true) {
+            throw new SqlQueryException(
+                'COMMIT',
+                'The transaction could not be committed',
+                OEGlobalsBag::getInstance()->getInt('last_mysql_error_no'),
+                sqlError: self::getLastError(),
+            );
+        }
     }
 
     public static function rollbackTransaction(): void
@@ -463,7 +512,9 @@ class QueryUtils
 
     /**
      * Runs the $action within a database transaction, automatically committing
-     * it on success and rolling back if there's an exception.
+     * it on success and rolling back if there's an exception. When $action
+     * returns but the commit fails, it throws commitTransaction()'s
+     * SqlQueryException.
      *
      * @phpstan-template T
      * @param callable(): T $action
@@ -499,6 +550,9 @@ class QueryUtils
      * catches its own failure and carries on has its writes committed with
      * the rest.
      *
+     * A failed COMMIT at the end throws, like a database error inside the
+     * block does.
+     *
      * @phpstan-template T
      * @param callable(): T $action
      * @return T
@@ -515,7 +569,7 @@ class QueryUtils
             throw $e;
         }
         if ($database->CompleteTrans() !== true) {
-            throw new \RuntimeException('The transaction was rolled back after a database error');
+            throw new \RuntimeException('The transaction failed and its writes may not have been saved');
         }
         return $return;
     }

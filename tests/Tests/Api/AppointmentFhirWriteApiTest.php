@@ -30,7 +30,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class AppointmentFhirWriteApiTest extends TestCase
+final class AppointmentFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Appointment';
     private const ID_KEY = 'pc_uuid';

@@ -27,9 +27,6 @@ class SearchFieldComparableValue implements \Stringable
         }
     }
 
-    /**
-     * @return string
-     */
     public function getComparator(): string
     {
         return $this->comparator;

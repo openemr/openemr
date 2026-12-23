@@ -1,8 +1,6 @@
 <?php
 
 /**
- * LegacyScheduleCheck
- *
  * ScheduleCheck as the appointment dialog checks: a holiday or closed date (HolidayService),
  * then the provider's time as the dialog's "Find Available" check reads it
  * (find_appt_popup.php with cktime). A provider is in the office from an In Office event until

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderAppointments
- *
  * The Next Appt and Last Appt values the Patient Finder shows: each patient's soonest
  * appointment after now and latest one before now, leaving out canceled ones. A repeating
  * appointment is stored as one row dated at its series' start, so its dates are worked out

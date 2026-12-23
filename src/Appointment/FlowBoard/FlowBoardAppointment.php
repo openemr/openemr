@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FlowBoardAppointment
- *
  * The parts of a patient appointment that a status or room change on the Flow Board reads.
  *
  * @package   OpenEMR

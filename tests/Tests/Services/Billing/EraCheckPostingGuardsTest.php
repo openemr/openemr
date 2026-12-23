@@ -21,7 +21,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Tests\Services\Billing\EraPosting\OtherConnection;
 use PHPUnit\Framework\TestCase;
 
-class EraCheckPostingGuardsTest extends TestCase
+final class EraCheckPostingGuardsTest extends TestCase
 {
     private const CHECK = 'GUARDCHK1';
     private const OTHER_CHECK = 'GUARDCHK2';

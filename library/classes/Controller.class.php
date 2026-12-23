@@ -71,6 +71,7 @@ class Controller extends Smarty implements ControllerInterface
     public string $template_mod;
     /**
      * Redeclared from parent to fix incorrect type info
+     *
      * @var string|string[]
      */
     protected $template_dir;
@@ -126,9 +127,9 @@ class Controller extends Smarty implements ControllerInterface
             $varname = preg_replace("/[^A-Za-z0-9_]/", "", (string) $varname);
             $func = "set_" . $varname;
             if ((!(str_starts_with("_", (string) $varname))) && is_callable([$obj,$func])) {
-                //echo "c: $func on w: "  . $var . "<br />";
+                // echo "c: $func on w: "  . $var . "<br />";
 
-                $obj->$func($var, $_POST);
+                $obj->{$func}($var, $_POST);
             }
         }
 
@@ -273,7 +274,7 @@ class Controller extends Smarty implements ControllerInterface
         $output = "";
 
         $callMethod = function (string $method) use ($controllerObj, $args): string {
-            $result = $controllerObj->$method(...array_values($args));
+            $result = $controllerObj->{$method}(...array_values($args));
             return is_string($result) ? $result : '';
         };
 
@@ -319,7 +320,7 @@ class Controller extends Smarty implements ControllerInterface
     {
          $url_parts = explode("&", (string) $_SERVER['REQUEST_URI']);
          $link = array_shift($url_parts);
-         //print_r($url_parts);
+         // print_r($url_parts);
 
         $inline_arg = '';
         $first_part = $url_parts[0] ?? '';

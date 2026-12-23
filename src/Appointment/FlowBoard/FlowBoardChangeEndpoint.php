@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FlowBoardChangeEndpoint
- *
  * The response to the Flow Board's dropdowns: a POST of `eid` with `status` or `room` (or
  * both), or with `category` (visit type) or `provider` (or both), ids. {"saved": true} on
  * success; otherwise an error status with {"saved": false, "reason": ...} that the board turns
@@ -73,8 +71,8 @@ final readonly class FlowBoardChangeEndpoint
         }
 
         if (
-            !(is_string($status) || $status === null)
-            || !(is_string($room) || $room === null)
+            !is_string($status) && $status !== null
+            || !is_string($room) && $room !== null
             || ($status === null && $room === null)
             || $status === ''
         ) {

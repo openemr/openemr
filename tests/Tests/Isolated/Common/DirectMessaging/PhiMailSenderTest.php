@@ -170,9 +170,6 @@ final class PhiMailSenderTest extends TestCase
         self::assertSame(['msg-5', PhiMailSender::SUCCESS, false], [$result->messageId, $result->message, $result->logged]);
     }
 
-    /**
-     * An unsent message has no id and says why.
-     */
     public function testAnUnsentMessageHasNoIdAndSaysWhy(): void
     {
         $connections = $this->createMock(PhiMailConnectionFactory::class);
@@ -364,9 +361,6 @@ final class PhiMailSenderTest extends TestCase
         $this->sentCommands();
     }
 
-    /**
-     * A lost acknowledgment keeps the queued message.
-     */
     public function testLostAcknowledgmentKeepsTheQueuedMessage(): void
     {
         HangUpAfterSendStream::$replies = self::lines('OK', 'OK', 'recipient info', 'BEGIN', 'OK', 'OK', 'QUEUED to@direct.example msg-3');
@@ -430,8 +424,8 @@ final class PhiMailSenderTest extends TestCase
 
         return new PhiMailSender(
             config: new PhiMailConfig(new PhiMailServer($enabled, 'tls://phimail.example:32541', true, null), $username, $password, 'admin'),
-            connections: $connections ?? new class ($connection) implements PhiMailConnectionFactory {
-                public function __construct(private readonly PhiMailConnection $connection)
+            connections: $connections ?? new readonly class ($connection) implements PhiMailConnectionFactory {
+                public function __construct(private PhiMailConnection $connection)
                 {
                 }
 

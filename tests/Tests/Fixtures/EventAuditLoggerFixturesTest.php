@@ -22,10 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 final class EventAuditLoggerFixturesTest extends TestCase
 {
-    /**
-     * @var EventAuditLogger
-     */
-    private $eventAuditLogger;
+    private EventAuditLogger $eventAuditLogger;
 
     /**
      * @var array<string, mixed> Original $GLOBALS backup
@@ -127,9 +124,6 @@ final class EventAuditLoggerFixturesTest extends TestCase
         }
     }
 
-    /**
-     * Remove patient portal menu fixtures
-     */
     private function removePatientPortalMenuFixtures(): void
     {
         $sql = "DELETE FROM patient_portal_menu WHERE patient_portal_menu_id IN (1001, 1002, 1003, 1004)";

@@ -6,6 +6,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,10 +26,9 @@ class ContactTelecomService extends BaseService
 {
     public const TABLE_NAME = 'contact_telecom';
 
-    private $listService;
+    private readonly ListService $listService;
 
 
-    // Default constructor
     public function __construct($base_table = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
@@ -42,6 +43,7 @@ class ContactTelecomService extends BaseService
      * @param int $contactId The contact ID to save telecoms for
      * @param array $telecomData Telecom data from form
      * @return array Array of saved ContactTelecom objects
+     * @throws ContactRecordOwnershipException when a submitted telecom belongs to a different contact
      */
     public function saveTelecomsForContact(int $contactId, array $telecomData): array
     {
@@ -64,6 +66,8 @@ class ContactTelecomService extends BaseService
                 return $savedRecords;
             }
 
+            (new ContactRecordOwnership())->assertOwned(ContactRecordTable::Telecom, $contactId, $telecomData);
+
             $systems = $this->getValidTelecomSystems();
             $uses = $this->getValidTelecomUses();
 
@@ -83,7 +87,8 @@ class ContactTelecomService extends BaseService
                     continue;
                 }
 
-                $contactTelecomId = $telecom['contact_telecom_id'] ?? null;
+                // A new telecom never takes the id of an existing one.
+                $contactTelecomId = $action === 'ADD' ? null : ($telecom['contact_telecom_id'] ?? null);
 
                 if ($action != 'ADD' && empty($contactTelecomId)) {
                     $this->getLogger()->warning("Skipping non-ADD action without ID", [
@@ -198,12 +203,8 @@ class ContactTelecomService extends BaseService
     }
 
 
-     /**
+    /**
      * Get all telecoms for a contact
-     *
-     * @param int $contactId
-     * @param bool $includeInactive
-     * @return array
      */
     public function getTelecomsForContact(int $contactId, bool $includeInactive = false): array
     {
@@ -221,10 +222,6 @@ class ContactTelecomService extends BaseService
 
     /**
      * Get primary telecom for a contact by system
-     *
-     * @param int $contactId
-     * @param string $system
-     * @return array|null
      */
     public function getPrimaryTelecomForContact(int $contactId, string $system = 'phone'): ?array
     {
@@ -242,11 +239,6 @@ class ContactTelecomService extends BaseService
 
     /**
      * Set primary telecom for a contact by system
-     *
-     * @param int $contactTelecomId
-     * @param int $contactId
-     * @param string $system
-     * @return bool
      */
     public function setPrimaryTelecomForContact(int $contactTelecomId, int $contactId, string $system): bool
     {
@@ -273,10 +265,6 @@ class ContactTelecomService extends BaseService
 
     /**
      * Deactivate a contact telecom
-     *
-     * @param int $contactTelecomId
-     * @param string $reason
-     * @return bool
      */
     public function deactivateTelecom(int $contactTelecomId, string $reason = ''): bool
     {
@@ -301,9 +289,6 @@ class ContactTelecomService extends BaseService
 
     /**
      * Delete a contact telecom
-     *
-     * @param int $contactTelecomId
-     * @return bool
      */
     public function deleteTelecom(int $contactTelecomId): bool
     {
@@ -318,14 +303,6 @@ class ContactTelecomService extends BaseService
     }
 
 
-    /**
-     * Get telecoms by system
-     *
-     * @param int $contactId
-     * @param string $system
-     * @param bool $includeInactive
-     * @return array
-     */
     public function getTelecomsBySystem(int $contactId, string $system, bool $includeInactive = false): array
     {
         $sql = "SELECT * FROM contact_telecom
@@ -340,14 +317,6 @@ class ContactTelecomService extends BaseService
         return QueryUtils::fetchRecords($sql, [$contactId, $system]) ?? [];
     }
 
-    /**
-     * Get telecoms by use
-     *
-     * @param int $contactId
-     * @param string $use
-     * @param bool $includeInactive
-     * @return array
-     */
     public function getTelecomsByUse(int $contactId, string $use, bool $includeInactive = false): array
     {
         $sql = "SELECT * FROM contact_telecom
@@ -363,11 +332,8 @@ class ContactTelecomService extends BaseService
     }
 
 
-     /**
+    /**
      * Validate telecom data
-     *
-     * @param array $telecomData
-     * @return ProcessingResult
      */
     public function validateTelecom(array $telecomData): ProcessingResult
     {
@@ -434,11 +400,6 @@ class ContactTelecomService extends BaseService
     }
 
 
-    /**
-     * Get valid telecom systems
-     *
-     * @return array
-     */
     public function getValidTelecomSystems(): array
     {
         static $systems = null;
@@ -455,11 +416,6 @@ class ContactTelecomService extends BaseService
     }
 
 
-    /**
-     * Get valid telecom uses
-     *
-     * @return array
-     */
     public function getValidTelecomUses(): array
     {
         static $uses = null;
@@ -478,10 +434,6 @@ class ContactTelecomService extends BaseService
 
     /**
      * Copy telecom to another contact
-     *
-     * @param int $sourceTelecomId
-     * @param int $destinationContactId
-     * @return ContactTelecom|null
      */
     public function copyTelecom(int $sourceTelecomId, int $destinationContactId): ?ContactTelecom
     {
@@ -522,9 +474,6 @@ class ContactTelecomService extends BaseService
 
     /**
      * Get telecom history for a contact
-     *
-     * @param int $contactId
-     * @return array
      */
     public function getTelecomHistory(int $contactId): array
     {

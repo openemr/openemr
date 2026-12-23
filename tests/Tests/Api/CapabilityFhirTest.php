@@ -15,27 +15,17 @@ use PHPUnit\Framework\TestCase;
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class CapabilityFhirTest extends TestCase
+final class CapabilityFhirTest extends TestCase
 {
     const CAPABILITY_FHIR_ENDPOINT = "/apis/default/fhir/metadata";
-    const CAPABILITY_OAUTH_PREFIX = "/oauth2/default";
     const CAPABILITY_FHIR_ENDPOINT_INVALID_SITE = "/apis/baddefault/fhir/metadata";
 
-    /**
-     * @var ApiTestClient
-     */
-    private $testClient;
-
-    /**
-     * @var string
-     */
-    private $baseUrl;
+    private ApiTestClient $testClient;
 
     protected function setUp(): void
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
         $this->testClient = new ApiTestClient($baseUrl, false);
-        $this->baseUrl = $baseUrl;
     }
 
     public function tearDown(): void
@@ -67,7 +57,7 @@ class CapabilityFhirTest extends TestCase
         $this->assertCapabilityHasSMARTRequirements($statement);
     }
 
-    private function assertCapabilityHasSMARTRequirements($statement)
+    private function assertCapabilityHasSMARTRequirements($statement): void
     {
 
         $this->assertArrayHasKey('rest', $statement, "Rest capability must be defined");

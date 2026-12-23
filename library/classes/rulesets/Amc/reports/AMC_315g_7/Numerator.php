@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_7_Numerator handles the numerator AMC checks for the number of transitions of care and referrals in the
  * denominator where a summary of care record was created using CEHRT and exchanged electronically.  IN order for
  * the summary of care record to count it must include the problem list, current medication list, and current
@@ -12,16 +11,12 @@
  * a recipient (such as an HIE) requested the summary of care record, the provider must have documentation of the enquiry
  * which can be used to satisfy the confirmation request.
  *
- * Copyright (C) 2015 Ensoftek, Inc
- * Copyright (C) 2022 Discover and Change, Inc.
-
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright 2022 Discover and Change, Inc.
+ * @copyright Copyright (c) 2022 Discover and Change, Inc.
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
@@ -33,7 +28,7 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_CCDA_NOT_SENT = 'no_ccda_sent';
     const ACTION_DETAILS_KEY_CCDA_INVALID = 'ccda_invalid';
 
-    private $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct()
     {
@@ -45,12 +40,6 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
         return "AMC_315g_7 Numerator";
     }
 
-    /**
-     * @param AmcPatient $patient
-     * @param $beginDate
-     * @param $endDate
-     * @return bool
-     */
     public function test(AmcPatient $patient, $beginDate, $endDate): bool
     {
 
@@ -64,13 +53,13 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
         // transmitting the CCDA then we will check the referral form flag as well for the 'confirmation' of the summary
         // of care.
 
-        //The number of transitions of care and referrals in the denominator where a summary of care record was
+        // The number of transitions of care and referrals in the denominator where a summary of care record was
         // electronically transmitted using CEHRT to a recipient.
         //  (so basically both amc elements of send_sum_amc and send_sum_elec_amc needs to exist)
 
         // The referring clinician must have reasonable certainty of receipt by the receiving clinician to
-        //count the action toward the measure. This may include confirmation of receipt or that a query
-        //of the summary of care record has occurred in order to count the action in the numerator.
+        // count the action toward the measure. This may include confirmation of receipt or that a query
+        // of the summary of care record has occurred in order to count the action in the numerator.
         // this means send_sum_elec_amc_confirmed needs to exist as well
         $amcElementCCDAValid = amcCollect('send_sum_valid_ccda', $patient->id, 'transactions', $patient->object['id']);
         $amcElementElecSent = amcCollect('send_sum_elec_amc', $patient->id, 'transactions', $patient->object['id']);
@@ -101,20 +90,18 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
                 ['type' => self::ACTION_DETAILS_KEY_RECEIPT_CONFIRMED, 'date' => $amcElementConfirmed['date_completed']]
             );
         }
-        if (!empty($amcElementElecSent) && !(empty($amcElementConfirmed))) {
-            // we check the problems, allergies, and medications pieces at the time we generate the send_sum_elec_amc
-            // when OpenEMR is used to generate the CCDA
-            // If a provider is marking these items off on their Referral Form (in transactions) and using some OTHER
-            // 2015 CEHRT product for generating / transmitting the CCDA (such as a smart app), or downloading the CCDA
-            // and emailing it or some other mechanism, then they are responsible for checking that the CCDA had the
-            // required elements.
-            return true;
-        }
-        return false;
+        // we check the problems, allergies, and medications pieces at the time we generate the send_sum_elec_amc
+        // when OpenEMR is used to generate the CCDA
+        // If a provider is marking these items off on their Referral Form (in transactions) and using some OTHER
+        // 2015 CEHRT product for generating / transmitting the CCDA (such as a smart app), or downloading the CCDA
+        // and emailing it or some other mechanism, then they are responsible for checking that the CCDA had the
+        // required elements.
+        return is_array($amcElementElecSent) && is_array($amcElementConfirmed);
     }
 
     /**
      * Returns the itemized data results as a hashmap of action_id => 0|1 where 0 is failed and 1 is passed
+     *
      * @return array
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData
@@ -124,7 +111,6 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentReschedule
- *
  * Moves a patient's appointment to another date from the calendar's hover box (1 week,
  * 2 weeks, 4 weeks, 2 months, or a date picked), keeping its time, provider, facility and
  * everything else. A Visit List patient joins the list on the new date.
@@ -23,6 +21,7 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use Psr\Clock\ClockInterface;
 
 final readonly class AppointmentReschedule
 {
@@ -30,6 +29,7 @@ final readonly class AppointmentReschedule
         private RescheduleStore $store,
         private ScheduleCheck $schedule,
         private AppointmentSetNotice $notice,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -37,8 +37,11 @@ final readonly class AppointmentReschedule
      * @param DateTimeImmutable $from the date the calendar showed the appointment on
      * @param DateTimeImmutable $to   the new date
      * @param bool              $anyway move even on a holiday, or when the provider isn't available
+     * @param bool              $save   false to only check: Allowed when it would be saved
+     * @param bool              $sure   move a Visit List block on a past date, whose patients stay
+     *                                  on that date (the user was asked)
      */
-    public function move(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $anyway = false): RescheduleResult
+    public function move(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $anyway = false, bool $save = true, bool $sure = false): RescheduleResult
     {
         $appointment = $this->store->find($eventId);
         if ($appointment === null) {
@@ -61,12 +64,20 @@ final readonly class AppointmentReschedule
         }
         // A visit already begun belongs to its date; its status, tracking and encounter stay
         // there. A block with such a patient on it stays too, rather than leave the patient behind.
-        if ($appointment->seen) {
-            return RescheduleResult::Seen;
+        $seen = $appointment->seenRefusal();
+        if ($seen !== null) {
+            return $seen;
+        }
+        // A past block's patients are history and stay on its date, off any list: ask first.
+        if (!$sure && $appointment->isPastBlock($this->clock->now())) {
+            return RescheduleResult::PastBlockDate;
         }
         $warning = $anyway ? null : $this->schedule->warning($appointment, $to, $appointment->startTime, $appointment->providerId);
         if ($warning !== null) {
             return $warning->result();
+        }
+        if (!$save) {
+            return RescheduleResult::Allowed;
         }
 
         $moved = match (true) {

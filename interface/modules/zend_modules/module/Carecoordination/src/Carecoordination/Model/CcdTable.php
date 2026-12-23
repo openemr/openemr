@@ -29,7 +29,7 @@ class CcdTable
         $this->ccd_data_array['ip_address']  = $_SERVER['REMOTE_ADDR'];
         $this->ccd_data_array['type']        = '13';
 
-    //Patient Details
+    // Patient Details
         $this->ccd_data_array['field_name_value_array']['patient_data'][1]['fname']        = $xml['recordTarget']['patientRole']['patient']['name']['given'][0];
         $this->ccd_data_array['field_name_value_array']['patient_data'][1]['mname']        = $xml['recordTarget']['patientRole']['patient']['name']['given'][1];
         $this->ccd_data_array['field_name_value_array']['patient_data'][1]['lname']        = $xml['recordTarget']['patientRole']['patient']['name']['family'];

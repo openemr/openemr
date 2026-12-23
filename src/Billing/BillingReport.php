@@ -82,7 +82,7 @@ class BillingReport
             $query_part_day1 = '';
         }
 
-        //Search Criteria section.
+        // Search Criteria section.
         $billstring = '';
         $auth = '';
         $query_part = '';
@@ -110,7 +110,7 @@ class BillingReport
                 } elseif (str_contains((string) $criteria_value, "patient_data.fname|like|")) {
                     $elements = explode('|', (string) $criteria_value);
                     $query_part .= " AND (patient_data.fname like '" . add_escape_custom($elements[2]) . "' or patient_data.lname like '" . add_escape_custom($elements[2]) . "')";
-                } elseif (str_contains((string) $criteria_value, "form_encounter.pid|=|")) {//comes like '781,780'
+                } elseif (str_contains((string) $criteria_value, "form_encounter.pid|=|")) {// comes like '781,780'
                     $elements = explode('|', (string) $criteria_value);
                     $patients = explode(',', $elements[2]);
                     $sanitizedPatients = '';
@@ -120,7 +120,7 @@ class BillingReport
                     $sanitizedPatients = substr($sanitizedPatients, 0, -1);
                     $query_part .= ' AND form_encounter.pid in (' . $sanitizedPatients . ')';
                     $query_part2 .= ' AND pid in (' . $sanitizedPatients . ')';
-                } elseif (str_contains((string) $criteria_value, "form_encounter.encounter|=|")) {//comes like '781,780'
+                } elseif (str_contains((string) $criteria_value, "form_encounter.encounter|=|")) {// comes like '781,780'
                     $elements = explode('|', (string) $criteria_value);
                     $encounters = explode(',', $elements[2]);
                     $sanitizedEncounters = '';
@@ -178,7 +178,7 @@ class BillingReport
         }
     }
 
-    //date must be in nice format (e.g. 2002-07-11)
+    // date must be in nice format (e.g. 2002-07-11)
     public static function getBillsBetween(
         $code_type,
         $cols = "id,date,pid,code_type,code,user,authorized,x12_partner_id"
@@ -202,7 +202,7 @@ class BillingReport
             "LEFT OUTER JOIN insurance_data on insurance_data.pid = form_encounter.pid and insurance_data.type = 'primary' " .
             "WHERE 1=1 $query_part  " . " $auth " . " $billstring " .
             "ORDER BY form_encounter.provider_id, form_encounter.encounter, form_encounter.pid, billing.code_type, billing.code ASC";
-        //echo $sql;
+        // echo $sql;
         $res = sqlStatement($sql, [$code_type]);
         $all = [];
         for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
@@ -235,7 +235,7 @@ class BillingReport
             "LEFT OUTER JOIN insurance_data on insurance_data.pid = form_encounter.pid and insurance_data.type = 'primary' " .
             "WHERE 1=1 $query_part  " . " $auth " . " $billstring " .
             "ORDER BY form_encounter.encounter, form_encounter.pid, billing.code_type, billing.code ASC";
-        //echo $sql;
+        // echo $sql;
         $res = sqlStatement($sql, [$code_type]);
         $all = false;
         for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
@@ -244,7 +244,7 @@ class BillingReport
 
         $query = sqlStatement("SELECT pid, 'COPAY' AS code_type, pay_amount AS code, date(post_time) AS date " .
             "FROM ar_activity where deleted IS NULL $query_part2 and payer_type=0 and account_code='PCP'");
-        //new fees screen copay gives account_code='PCP' openemr payment screen copay gives code='CO-PAY'
+        // new fees screen copay gives account_code='PCP' openemr payment screen copay gives code='CO-PAY'
         for ($iter; $row = sqlFetchArray($query); $iter++) {
             $all[$iter] = $row;
         }
@@ -274,7 +274,7 @@ class BillingReport
             "order by billing.pid, billing.date ASC";
         $res = sqlStatement($sql, [$code_type]);
         for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
-            array_push($array, $row["id"]);
+            $array[] = $row["id"];
         }
         return $array;
     }
@@ -301,7 +301,7 @@ class BillingReport
         self::generateTheQueryPart();
         global $query_part, $billstring, $auth;
 
-        $sql = "SELECT distinct billing.*, concat(patient_data.fname, ' ', patient_data.lname) as name from billing "
+        return "SELECT distinct billing.*, concat(patient_data.fname, ' ', patient_data.lname) as name from billing "
             . "join patient_data on patient_data.pid = billing.pid "
             . "join form_encounter on "
             . "billing.encounter = form_encounter.encounter AND "
@@ -312,12 +312,11 @@ class BillingReport
             . "$auth "
             . "$billstring  $query_part  "
             . "order by billing.pid,billing.encounter";
-
-        return $sql;
     }
 
     /**
      * Parses the database value and prepares for display.
+     *
      * @return string[]
      */
     public static function buildArrayForReport($Query): array
@@ -334,7 +333,7 @@ class BillingReport
         return $array_data;
     }
 
-    //The criteria  "Insurance Company" is coded here.The ajax one
+    // The criteria  "Insurance Company" is coded here.The ajax one
     public static function insuranceCompanyDisplay()
     {
 

@@ -11,11 +11,11 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (C) 2007 Bo Huynh
- * @copyright Copyright (C) 2016 Terry Hill <terry@lillysystems.com>
- * @copyright Copyright (C) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2017-2021 Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (C) 2018 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2007 Bo Huynh
+ * @copyright Copyright (c) 2016 Terry Hill <terry@lillysystems.com>
+ * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2017-2021 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -29,11 +29,14 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\MiscBillingOptions;
 use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
@@ -56,6 +59,8 @@ if ($isBilling) {
     $billPid = $request->query->getInt('pid');
     $billEncounter = $request->query->getInt('enc');
     PatientSessionUtil::requireCsrfForLinkSwitch($request, $billPid, $billEncounter);
+    // The switch makes this the session's encounter, which every encounter form then shows.
+    (new EncounterSensitivityGuard())->requireMayOpen($billPid, $billEncounter);
 
     // setpid() clears the global $encounter when the patient changes, so the
     // link's encounter is kept in its own variable until the switch is done.
@@ -79,13 +84,14 @@ $MBO = new MiscBillingOptions();
 if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
-//only one misc billing form per encounter so grab if exists
+// only one misc billing form per encounter so grab if exists
 $formid = $request->query->getInt('id');
 if (empty($formid)) {
-    $mboquery = sqlquery("SELECT `id` FROM `form_misc_billing_options` WHERE
-                          `encounter` = ?", [$encounter]);
-    if (!empty($mboquery['id'])) {
-        $formid = (int) $mboquery['id'];
+    $mboId = ValidationUtils::parsePositiveInt(
+        QueryUtils::fetchSingleValue('SELECT `id` FROM `form_misc_billing_options` WHERE `encounter` = ?', 'id', [$encounter])
+    );
+    if ($mboId !== null) {
+        $formid = $mboId;
     }
 }
 $fetched = $formid ? formFetch("form_misc_billing_options", $formid) : [];
@@ -113,10 +119,10 @@ $icnBoxHtml = ServiceContainer::getTwig()->render(
         'heading_title' => xl('Miscellaneous Billing Options for HCFA-1500'),
         'include_patient_name' => true,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => [""],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [""],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => true,
         'help_file_name' => "cms_1500_help.php"
     ];

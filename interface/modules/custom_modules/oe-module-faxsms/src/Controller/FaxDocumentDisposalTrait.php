@@ -16,8 +16,10 @@
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2026 Discover and Change, Inc.
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -27,6 +29,7 @@ namespace OpenEMR\Modules\FaxSMS\Controller;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Utils\Json;
 
 /**
  * @internal Used by AppDispatch subclasses that expose $baseDir, $crypto and
@@ -69,10 +72,8 @@ trait FaxDocumentDisposalTrait
             return $this->disposalResponse(['success' => false, 'message' => xlt('Access denied')]);
         }
 
-        $contentRaw = $this->getRequest('content', '');
-        $content = is_string($contentRaw) ? $contentRaw : '';
-        $actionRaw = $this->getRequest('action', '');
-        $action = is_string($actionRaw) ? $actionRaw : '';
+        $content = $this->getRequest('content', '');
+        $action = $this->getRequest('action', '');
 
         if ($action === 'download') {
             // Only allow download of an existing file inside the allowed root.
@@ -165,7 +166,7 @@ trait FaxDocumentDisposalTrait
      */
     private function disposalResponse(array $payload): string
     {
-        return json_encode($payload, JSON_THROW_ON_ERROR);
+        return Json::encode($payload);
     }
 
     /**

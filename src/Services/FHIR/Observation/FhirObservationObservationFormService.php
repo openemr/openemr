@@ -40,7 +40,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
     {
         parent::__construct($fhirApiURL);
         $this->observationService = new ObservationService();
-        $this->observationService->setSystemLogger($this->getSystemLogger());
+        $this->observationService->setLogger($this->getLogger());
     }
 
     public function supportsCategory($category): bool
@@ -58,6 +58,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array
@@ -104,6 +105,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */

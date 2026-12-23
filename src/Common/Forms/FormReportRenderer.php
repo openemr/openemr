@@ -3,6 +3,7 @@
 /**
  * This class is used to render the report for the encounter forms. It takes into account any module
  * forms and will render the report for the form.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -30,8 +31,7 @@ class FormReportRenderer
         global $webroot;
         global $rootdir;
         $isLBF = str_starts_with($formDir, 'LBF');
-        $formLocator = new FormLocator();
-        $formPath = $formLocator->findFile($formDir, 'report.php', $page);
+        $formPath = $this->locator->findFile($formDir, 'report.php', $page);
         include_once $formPath;
         if ($isLBF) {
             lbf_report($attendant_id, $encounter, $columns, $formId, $formDir, $noWrap);

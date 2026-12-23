@@ -76,22 +76,17 @@ class PatientService extends BaseService
         'last_updated',
     ];
 
-    /**
-     * @var PatientValidator
-     */
-    private $patientValidator;
+    private readonly PatientValidator $patientValidator;
 
     private readonly PatientActiveStatus $activeStatus;
 
     /**
      * Key of translated suffix values that can be in a patient's name.
+     *
      * @var array|null
      */
     private $patientSuffixKeys;
 
-    /**
-     * Default constructor.
-     */
     public function __construct($base_table = null, ?PatientActiveStatus $activeStatus = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
@@ -160,7 +155,6 @@ class PatientService extends BaseService
      * returns the newly-created patient data array, or false in the case of
      * an error with the sql insert
      *
-     * @param $data
      * @return false|int
      */
     public function databaseInsert($data)
@@ -205,9 +199,9 @@ class PatientService extends BaseService
         // otherwise return false
         if ($results) {
             return $data;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
@@ -509,9 +503,9 @@ class PatientService extends BaseService
             $processingResult = $this->hydrateSearchResultsFromQueryResource($statementResults, $pagination);
             $processingResult->getPagination()->setTotalCount($uuidCount);
             return $processingResult;
-        } else {
-            return new ProcessingResult();
         }
+
+        return new ProcessingResult();
     }
 
     private function hydrateSearchResultsFromQueryResource($queryResource, ?QueryPagination $pagination = null): ProcessingResult
@@ -573,9 +567,12 @@ class PatientService extends BaseService
         return $processingResult;
     }
 
-    private function hydratePatientAdditionalAddressInformation(&$record): array
+    /**
+     * @param array<string, mixed> $record
+     */
+    private function hydratePatientAdditionalAddressInformation(array &$record): array
     {
-        $address = [
+        return [
             'id' => $record['contact_address_address_id'] ?? null
             ,'contact_id' => $record['contact_address_contact_id'] ?? null
             ,'contact_address_id' => $record['contact_address_id'] ?? null
@@ -592,7 +589,6 @@ class PatientService extends BaseService
             ,'postal_code' => $record['contact_address_postal_code'] ?? ''
             ,'country_code' => $record['contact_address_country'] ?? ''
         ];
-        return $address;
     }
 
     private function hydratedPatientInitialAddressInformation(&$patient): array
@@ -620,6 +616,7 @@ class PatientService extends BaseService
 
     /**
      * Returns a single patient record by patient id.
+     *
      * @param $puuidString - The patient uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
@@ -658,6 +655,16 @@ class PatientService extends BaseService
         ]);
 
         return $patientRow;
+    }
+
+    /**
+     * The patient's public ID, the chart number staff see, or null when no
+     * patient has this pid.
+     */
+    public function getPubpid(int $pid): ?string
+    {
+        $pubpid = QueryUtils::fetchSingleValue('SELECT pubpid FROM patient_data WHERE pid = ? LIMIT 1', 'pubpid', [$pid]);
+        return is_string($pubpid) ? $pubpid : null;
     }
 
     public function hasPictureForPid(mixed $pid): bool
@@ -786,12 +793,12 @@ class PatientService extends BaseService
             $ageYMD = $this->getPatientAgeYMD($dobYMD, $asOfYMD);
             if (OEGlobalsBag::getInstance()->has('age_display_limit') && $ageYMD['age'] <= OEGlobalsBag::getInstance()->getInt('age_display_limit')) {
                 return $ageYMD['ageinYMD'];
-            } else {
-                return $this->getPatientAge($dobYMD, $asOfYMD);
             }
-        } else {
+
             return $this->getPatientAge($dobYMD, $asOfYMD);
         }
+
+        return $this->getPatientAge($dobYMD, $asOfYMD);
     }
 
     // Returns Age
@@ -853,7 +860,7 @@ class PatientService extends BaseService
      *      age_in_months - decimal age in months
      *      ageinYMD - formatted string #y #m #d
      */
-    public function getPatientAgeYMD(string $dob, ?string $date = null)
+    public function getPatientAgeYMD(string $dob, ?string $date = null): array
     {
         if ($date === null) {
             $daynow = date("d");
@@ -874,8 +881,8 @@ class PatientService extends BaseService
         $dobday = substr($dob, 6, 2);
         $dob = $dobyear . $dobmonth . $dobday;
 
-        //to compensate for 30, 31, 28, 29 days/month
-        $mo = $monthnow; //to avoid confusion with later calculation
+        // to compensate for 30, 31, 28, 29 days/month
+        $mo = $monthnow; // to avoid confusion with later calculation
 
         if ($mo == 05 or $mo == 07 or $mo == 10 or $mo == 12) {  // determined by monthnow-1
             $nd = 30; // nd = number of days in a month, if monthnow is 5, 7, 9, 12 then
@@ -891,12 +898,12 @@ class PatientService extends BaseService
             $nd = 31;
         }
 
-        $bdthisyear = $yearnow . $dobmonth . $dobday; //Date current year's birthday falls on
+        $bdthisyear = $yearnow . $dobmonth . $dobday; // Date current year's birthday falls on
         if ($datenow < $bdthisyear) { // if patient hasn't had birthday yet this year
             $age_year = $yearnow - $dobyear - 1;
             if ($daynow < $dobday) {
                 $months_since_birthday = 12 - $dobmonth + $monthnow - 1;
-                $days_since_dobday = $nd - $dobday + $daynow; //did not take into account for month with 31 days
+                $days_since_dobday = $nd - $dobday + $daynow; // did not take into account for month with 31 days
             } else {
                 $months_since_birthday = 12 - $dobmonth + $monthnow;
                 $days_since_dobday = $daynow - $dobday;
@@ -919,12 +926,12 @@ class PatientService extends BaseService
         $age_float = $age_year + $month_as_year_decimal;
 
         $age_in_months = $age_year * 12 + $months_since_birthday_float;
-        $age_in_months = round($age_in_months, 2);  //round the months to xx.xx 2 floating points
+        $age_in_months = round($age_in_months, 2);  // round the months to xx.xx 2 floating points
         $age = round($age_float, 2);
 
         // round the years to 2 floating points
         $ageinYMD = $age_year . "y " . $months_since_birthday . "m " . $days_since_dobday . "d";
-        return compact('age', 'age_in_months', 'ageinYMD');
+        return ['age' => $age, 'age_in_months' => $age_in_months, 'ageinYMD' => $ageinYMD];
     }
 
     public function getProviderIDsForPatientPids(array $patientPids): array
@@ -937,10 +944,8 @@ class PatientService extends BaseService
         . " AND providerID IS NOT NULL AND providerID != 0 ORDER BY pid";
         $providerIds = QueryUtils::fetchRecords($sql, []);
         $mappedPids = [];
-        if (!empty($providerIds)) {
-            foreach ($providerIds as $record) {
-                $mappedPids[$record['pid']] = $record['providerID'];
-            }
+        foreach ($providerIds as $record) {
+            $mappedPids[$record['pid']] = $record['providerID'];
         }
         return $mappedPids;
     }
@@ -955,16 +960,17 @@ class PatientService extends BaseService
             . " AND providerID IS NOT NULL AND providerID != 0 ORDER BY uuid";
         $providerIds = QueryUtils::fetchRecords($sql, $patientUuids);
         $mappedUuids = [];
-        if (!empty($providerIds)) {
-            foreach ($providerIds as $record) {
-                $uuid = UuidRegistry::uuidToString($record['uuid']);
-                $mappedUuids[$uuid] = $record['providerID'];
-            }
+        foreach ($providerIds as $record) {
+            $uuid = UuidRegistry::uuidToString($record['uuid']);
+            $mappedUuids[$uuid] = $record['providerID'];
         }
         return $mappedUuids;
     }
 
-    private function parseSuffixForPatientRecord($patientRecord)
+    /**
+     * @param array<string, mixed> $patientRecord
+     */
+    private function parseSuffixForPatientRecord(array $patientRecord)
     {
         // if we have a suffix populated (that wasn't entered into last name) let's use that.
         if (!empty($patientRecord['suffix'])) {
@@ -995,9 +1001,6 @@ class PatientService extends BaseService
      * If the patient already exists in the list, the old row gets dropped and
      * the patient is added to the front of the array to provide a first in,
      * first out list.
-     *
-     * @param Array $patient
-     * @return void
      */
     public function touchRecentPatientList(array $patient): void
     {
@@ -1082,7 +1085,6 @@ class PatientService extends BaseService
      * Admin > Config > Appearance.
      *
      * @param int $user_id The id of a given user, defaults to the currently logged in user
-     * @return array
      */
     public function getRecentPatientList(int $user_id = 0): array
     {

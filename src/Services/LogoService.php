@@ -9,9 +9,9 @@
  * @subpackage  Login
  * @author      Robert Down <robertdown@live.com>
  * @author      Brady Miller <brady.g.miller@gmail.com>
- * @copyright   Copyright (c) 2023 Robert Down
+ * @copyright Copyright (c) 2023 Robert Down
  * @copyright   Providence Healthtech
- * @copyright   Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
  * @license     https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -47,7 +47,7 @@ class LogoService
      *
      * @var Filesystem
      */
-    private $fs;
+    private readonly Filesystem $fs;
 
     private readonly EventDispatcherInterface $dispatcher;
 
@@ -62,7 +62,7 @@ class LogoService
         $this->dispatcher = $dispatcher ?? OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
     }
 
-    private function resetFinder()
+    private function resetFinder(): void
     {
         $this->finder = new Finder();
     }
@@ -79,9 +79,6 @@ class LogoService
      * core/login/secondary. The fallback paths are automatically matched here,
      * concatenating the $type argument with the images_static_absolute path for
      * all logos.
-     *
-     * @param string $type
-     * @return string
      */
     public function getLogo(string $type, string $filename = "logo.*"): string
     {
@@ -133,9 +130,6 @@ class LogoService
 
     /**
      * Convert a path between absolute and web-friendly paths for sites and images paths
-     *
-     * @param string $path
-     * @return string
      */
     private function convertToWebPath(string $path): string
     {

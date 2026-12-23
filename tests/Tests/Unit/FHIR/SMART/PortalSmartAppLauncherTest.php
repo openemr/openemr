@@ -21,7 +21,7 @@ use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PortalSmartAppLauncherTest extends TestCase
+final class PortalSmartAppLauncherTest extends TestCase
 {
     private const FHIR_URL = 'https://example.test/apis/default/fhir';
 

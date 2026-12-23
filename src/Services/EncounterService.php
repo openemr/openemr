@@ -1,8 +1,6 @@
 <?php
 
 /**
- * EncounterService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -36,14 +34,11 @@ use OpenEMR\Validators\ProcessingResult;
 use Particle\Validator\Validator;
 use OpenEMR\BC\ServiceContainer;
 
-class EncounterService extends BaseService
+class EncounterService extends BaseService implements EncounterSensitivityLookupInterface
 {
     use ServiceEventTrait;
 
-    /**
-     * @var EncounterValidator
-     */
-    private $encounterValidator;
+    private readonly EncounterValidator $encounterValidator;
 
     public const ENCOUNTER_TABLE = "form_encounter";
     private const PATIENT_TABLE = "patient_data";
@@ -94,9 +89,6 @@ class EncounterService extends BaseService
         return ['encounter' => (int) $encounter, 'pid' => (int) $pid];
     }
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('form_encounter');
@@ -157,6 +149,7 @@ class EncounterService extends BaseService
 
     /**
      * Given a patient pid return the most recent patient encounter for that patient
+     *
      * @param $pid The unique public id (pid) for the patient.
      * @return array|null Returns the encounter if found, null otherwise
      */
@@ -367,11 +360,9 @@ class EncounterService extends BaseService
 
             $records = QueryUtils::fetchRecords($sql, $whereFragment->getBoundValues());
 
-            if (!empty($records)) {
-                foreach ($records as $row) {
-                    $resultRecord = $this->createResultRecordFromDatabaseResult($row);
-                    $processingResult->addData($resultRecord);
-                }
+            foreach ($records as $row) {
+                $resultRecord = $this->createResultRecordFromDatabaseResult($row);
+                $processingResult->addData($resultRecord);
             }
         } catch (SqlQueryException $exception) {
             // we shouldn't hit a query exception
@@ -429,7 +420,7 @@ class EncounterService extends BaseService
             $query['bind']
         );
 
-        addForm(
+        (new FormService())->addForm(
             $encounter,
             "New Patient Encounter",
             $results,
@@ -542,8 +533,8 @@ class EncounterService extends BaseService
         $sql .= " WHERE encounter = ?";
         $sql .= " AND pid = ?";
 
-        array_push($query['bind'], $encounter);
-        array_push($query['bind'], $pid);
+        $query['bind'][] = $encounter;
+        $query['bind'][] = $pid;
         $results = sqlStatement(
             $sql,
             $query['bind']
@@ -669,9 +660,7 @@ class EncounterService extends BaseService
         }
         $data['pid'] = $pid;
         $data['eid'] = $eid;
-
-        $updatedRecords = $vitalsService->save($data);
-        return $updatedRecords;
+        return $vitalsService->save($data);
     }
 
     public function insertVital($pid, $eid, $data): array
@@ -695,8 +684,7 @@ class EncounterService extends BaseService
     public function getVitals($pid, $eid)
     {
         $vitalsService = new VitalsService();
-        $vitals = $vitalsService->getVitalsForPatientEncounter($pid, $eid) ?? [];
-        return $vitals;
+        return $vitalsService->getVitalsForPatientEncounter($pid, $eid) ?? [];
     }
 
     public function getVital($pid, $eid, $vid)
@@ -721,7 +709,7 @@ class EncounterService extends BaseService
 
         $results = [];
         while ($row = sqlFetchArray($statementResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         return $results;
@@ -784,7 +772,6 @@ class EncounterService extends BaseService
 
     /**
      * The result of this function returns the format needed by the frontend with the window.left_nav.setPatientEncounter function
-     * @param $pid
      */
     public function getPatientEncounterListWithCategories($pid): array
     {
@@ -804,8 +791,12 @@ class EncounterService extends BaseService
     }
 
     /**
-     * Returns the sensitivity level for the encounter matching the patient and encounter identifier.
-     * Returns null when no matching encounter row exists.
+     * Returns the sensitivity level for the encounter matching the patient and encounter identifier:
+     * an empty string when the encounter has none, and null only when no matching encounter row
+     * exists, so a caller can tell an unknown patient and encounter pair from an unrestricted one.
+     *
+     * @throws \RuntimeException when the lookup fails or returns an unexpected value, so access checks
+     *         fail closed
      */
     public function getSensitivity(mixed $pid, mixed $encounter_id): ?string
     {
@@ -815,11 +806,54 @@ class EncounterService extends BaseService
             ['pid' => is_int($pid) ? (string) $pid : $pid, 'eid' => is_int($encounter_id) ? (string) $encounter_id : $encounter_id],
             options: ['limit' => 1],
         );
+        // search() turns a failed query into an error result with no data, which would otherwise
+        // read as an encounter with no sensitivity.
+        if ($encounterResult->hasErrors()) {
+            throw new \RuntimeException('Encounter sensitivity lookup failed');
+        }
         if (!$encounterResult->hasData()) {
             return null;
         }
-        $sensitivity = $encounterResult->getData()[0]['sensitivity'] ?? null;
-        return is_string($sensitivity) ? $sensitivity : null;
+        return self::sensitivityOf($encounterResult->getData()[0] ?? null);
+    }
+
+    /**
+     * Returns the sensitivity level for the therapy group's encounter: an empty string when the
+     * encounter has none, and null only when the group has no such encounter.
+     *
+     * @throws \RuntimeException when the lookup fails or returns an unexpected value, so access checks
+     *         fail closed
+     */
+    public function getGroupSensitivity(int $groupId, int $encounter): ?string
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT `sensitivity` FROM `form_groups_encounter` WHERE `group_id` = ? AND `encounter` = ?',
+            [$groupId, $encounter],
+        );
+        if ($row === false) {
+            return null;
+        }
+        return self::sensitivityOf($row);
+    }
+
+    /**
+     * The sensitivity column of an encounter row, with a NULL column read as none ('').
+     *
+     * @throws \RuntimeException when the row has no sensitivity column or holds a non-string
+     */
+    private static function sensitivityOf(mixed $row): string
+    {
+        if (!is_array($row) || !array_key_exists('sensitivity', $row)) {
+            throw new \RuntimeException('Encounter sensitivity lookup returned no sensitivity column');
+        }
+        $sensitivity = $row['sensitivity'];
+        if ($sensitivity === null) {
+            return '';
+        }
+        if (is_string($sensitivity)) {
+            return $sensitivity;
+        }
+        throw new \RuntimeException('Encounter sensitivity has an unexpected type');
     }
 
     /**
@@ -866,8 +900,7 @@ class EncounterService extends BaseService
         $dateField = new DateSearchField('date', ['ge' . $startDate, 'le' . $endDate], DateSearchField::DATE_TYPE_DATE, $isAnd = true);
         $encounterResult = $this->search(['date' => $dateField]);
         if ($encounterResult->hasData()) {
-            $result = $encounterResult->getData();
-            return $result;
+            return $encounterResult->getData();
         }
         return [];
     }
@@ -875,7 +908,6 @@ class EncounterService extends BaseService
     /**
      * Returns the default POS code that is set in the facility table.
      *
-     * @param $facility_id
      * @return mixed
      */
     public function getPosCode($facility_id)

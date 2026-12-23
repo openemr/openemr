@@ -19,12 +19,13 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Cqm\Cql;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\Cql\Elm\ElmLibrary;
 use OpenEMR\Cqm\Cql\Elm\ElmRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ElmRepositoryTest extends TestCase
+final class ElmRepositoryTest extends TestCase
 {
     /** The ELM node types the 2025 measures use. */
     private const NODE_TYPES = [
@@ -197,7 +198,7 @@ class ElmRepositoryTest extends TestCase
     private static function measure(string $name): array
     {
         $json = file_get_contents(self::measuresDir() . "/$name/$name.json");
-        $measure = $json === false ? null : json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $measure = $json === false ? null : Json::decode($json);
         if (!is_array($measure)) {
             throw new \RuntimeException("Measure $name is not installed");
         }

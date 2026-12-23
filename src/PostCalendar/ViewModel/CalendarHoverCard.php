@@ -1,8 +1,6 @@
 <?php
 
 /**
- * CalendarHoverCard
- *
  * What the hover box of a calendar event shows: the box that opens when the pointer rests on an
  * appointment, a Visit List patient or a Visit List block in the day, week and month views, or
  * when one of them gets keyboard focus. It replaces the plain-text tooltip with labeled lines and
@@ -31,7 +29,7 @@ use OpenEMR\Appointment\VisitList\VisitListEntry;
  * @phpstan-import-type AppointmentStatus from VisitListDayColumn
  * @phpstan-type RescheduleOption array{label: string, date: string, dateText: string}
  * @phpstan-type RescheduleOffer array{eid: int, from: string, options: list<RescheduleOption>}
- * @phpstan-type ChangeValues array{time: string, provider: string, facility: string, category?: string, status?: string, comment?: string}
+ * @phpstan-type ChangeValues array{order?: string, stop?: string, time: string, provider: string, facility: string, category?: string, status?: string, comment?: string, followup?: string, duration?: string}
  * @phpstan-type HoverCardData array{
  *     kind: 'patient'|'group'|'event'|'block',
  *     heading: string,
@@ -113,6 +111,7 @@ final readonly class CalendarHoverCard
         }
 
         $fields['comment'] = self::comment($event);
+        $fields['followup'] = $kind === 'patient' ? self::followup($event) : '';
         $fields['repeats'] = self::int($event['recurrtype'] ?? null) > 0 ? xl('Repeating appointment') : '';
 
         $card = [
@@ -159,6 +158,7 @@ final readonly class CalendarHoverCard
         ];
         $fields += self::patientFields($event);
         $fields['comment'] = self::comment($event);
+        $fields['followup'] = self::followup($event);
 
         $card = [
             'kind' => 'patient',
@@ -170,7 +170,12 @@ final readonly class CalendarHoverCard
         $offer = self::reschedule($event, $date);
         if ($offer !== null) {
             $card['reschedule'] = $offer;
-            $card['change'] = self::change($event, true);
+            // Its place and stop on the list, as well as the lines an appointment's box changes;
+            // none (NULL or 0, as the save reads it) is ''.
+            $card['change'] = [
+                'order' => $entry->sequence !== null && $entry->sequence > 0 ? (string) $entry->sequence : '',
+                'stop' => $entry->stop !== null && $entry->stop > 0 ? (string) $entry->stop : '',
+            ] + self::change($event, true);
         }
         return $card;
     }
@@ -247,7 +252,8 @@ final readonly class CalendarHoverCard
      */
     /**
      * The values of the lines the box can change (see AppointmentChange), as it posts them.
-     * The time is '' when it can't be changed: a Visit List patient's or an all-day one's.
+     * The time is '' when it can't be changed: a Visit List patient's or an all-day one's. The
+     * duration (seconds) lets a drag's Undo give a timed appointment put on a list its length back.
      *
      * @param array<array-key, mixed> $event
      * @return ChangeValues
@@ -257,7 +263,7 @@ final readonly class CalendarHoverCard
         $allDay = self::int($event['alldayevent'] ?? null) === 1;
         $start = self::string($event['startTime'] ?? null);
         $row = $event['facility_row'] ?? null;
-        return [
+        $change = [
             'time' => $onVisitList || $allDay || preg_match('/^\d{2}:\d{2}/', $start) !== 1 ? '' : substr($start, 0, 5),
             'provider' => (string) self::int($event['aid'] ?? null),
             'facility' => (string) self::int(is_array($row) ? ($row['id'] ?? null) : null),
@@ -265,7 +271,35 @@ final readonly class CalendarHoverCard
             'status' => self::string($event['apptstatus'] ?? null),
             // As stored, so a save can tell whether someone else changed it meanwhile.
             'comment' => self::string($event['comment_raw'] ?? null),
+            'followup' => self::followup($event),
+            'duration' => (string) max(0, self::int($event['duration'] ?? null)),
         ];
+        // A follow-up interval the box doesn't show isn't offered to change either.
+        if (self::followupHidden($event)) {
+            unset($change['followup']);
+        }
+        return $change;
+    }
+
+    /**
+     * The appointment's follow-up interval, or '' when it has none or the box doesn't show it.
+     *
+     * @param array<array-key, mixed> $event
+     */
+    private static function followup(array $event): string
+    {
+        return self::followupHidden($event) ? '' : self::string($event['hover_followup'] ?? null);
+    }
+
+    /**
+     * Whether the box leaves out the follow-up interval: CalendarHoverDetails marks every
+     * appointment so when Show Appointment Follow-up Interval (gbl_appt_followup_interval) is off.
+     *
+     * @param array<array-key, mixed> $event
+     */
+    private static function followupHidden(array $event): bool
+    {
+        return ($event['hover_followup_hidden'] ?? false) === true;
     }
 
     private static function shortDate(DateTimeImmutable $date): string

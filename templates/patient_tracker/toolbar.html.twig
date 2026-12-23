@@ -8,8 +8,9 @@
    outside the board, so a redraw of the board doesn't replace it.
 
    Input: selectorsHidden (bool: the filters start hidden), dateRange (bool: the
-   ptkr_date_range setting; without it the date range menu is hidden), openPatientIn
-   ('thisTab', 'newTab' or 'newWindow')
+   ptkr_date_range setting; without it the date range menu is hidden), newWindowAllowed (bool:
+   the gbl_pt_open_new_window setting; false leaves out the New Window choice), openPatientIn
+   ('thisTab', 'newTab' or 'newWindow'; not 'newWindow' when newWindowAllowed is false)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -52,7 +53,7 @@
             <div id="flb_settings" class="flb-settings card shadow" hidden>
                 <div class="card-body p-2" role="radiogroup" aria-labelledby="flb_settings_title">
                     <div id="flb_settings_title" class="flb-settings-title">{{ 'Open Patient in'|xlt }}</div>
-                    {% for value, label in {thisTab: 'This Tab'|xl, newTab: 'New Tab'|xl, newWindow: 'New Window'|xl} %}
+                    {% for value, label in {thisTab: 'This Tab'|xl, newTab: 'New Tab'|xl}|merge(newWindowAllowed ? {newWindow: 'New Window'|xl} : {}) %}
                     <div class="form-check">
                         <input type="radio" class="form-check-input" name="flb_open_patient" id="flb_open_{{ value|attr }}" value="{{ value|attr }}"{% if value == openPatientIn %} checked{% endif %} />
                         <label class="form-check-label" for="flb_open_{{ value|attr }}">{{ label|text }}</label>

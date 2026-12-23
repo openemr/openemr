@@ -18,7 +18,7 @@ use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\ImmunizationValidator;
 use PHPUnit\Framework\TestCase;
 
-class ImmunizationValidatorTest extends TestCase
+final class ImmunizationValidatorTest extends TestCase
 {
     private ImmunizationValidatorStub $validator;
 

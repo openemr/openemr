@@ -219,70 +219,6 @@ class PhoneNumberService extends BaseService
     }
 
     /**
-     * Format phone number parts for display (legacy array format).
-     *
-     * @param array $phoneData Array with 'area_code', 'prefix', and 'number' keys
-     * @return string Formatted phone number (XXX-XXX-XXXX) or empty string
-     * @deprecated Use PhoneNumber::formatLocal() instead for locale-aware formatting
-     */
-    public static function getPhoneDisplay(array $phoneData): string
-    {
-        $areaCode = $phoneData['area_code'] ?? '';
-        $prefix = $phoneData['prefix'] ?? '';
-        $number = $phoneData['number'] ?? '';
-
-        if (is_numeric($areaCode) && is_numeric($prefix) && is_numeric($number)) {
-            return $areaCode . '-' . $prefix . '-' . $number;
-        }
-
-        return '';
-    }
-
-    /**
-     * Parse a phone number string into its component parts.
-     *
-     * @param string $phone The phone number to parse
-     * @param string $defaultRegion Default region code (default: 'US')
-     * @param bool $strict If true, validates against real area codes
-     * @return array{area_code: string, prefix: string, number: string}
-     * @deprecated Use PhoneNumber::tryParse()->toParts() instead
-     */
-    public static function parsePhone(string $phone, string $defaultRegion = 'US', bool $strict = true): array
-    {
-        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
-        if ($parsed === null) {
-            return ['area_code' => '', 'prefix' => '', 'number' => ''];
-        }
-        $isValid = $strict ? $parsed->isValid() : $parsed->isPossible();
-        if (!$isValid) {
-            return ['area_code' => '', 'prefix' => '', 'number' => ''];
-        }
-        return $parsed->toParts();
-    }
-
-    /**
-     * Format a phone number string for display.
-     *
-     * @param string $phone The phone number to format
-     * @param string $defaultRegion Default region code (default: 'US')
-     * @param bool $strict If true, validates against real area codes
-     * @return string Locale-aware formatted phone number or empty string
-     * @deprecated Use PhoneNumber::tryParse()->formatLocal() instead
-     */
-    public static function formatPhone(string $phone, string $defaultRegion = 'US', bool $strict = false): string
-    {
-        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
-        if ($parsed === null) {
-            return '';
-        }
-        $isValid = $strict ? $parsed->isValid() : $parsed->isPossible();
-        if (!$isValid) {
-            return '';
-        }
-        return $parsed->formatLocal();
-    }
-
-    /**
      * Try to format a phone number, returning original with warning on failure.
      *
      * Use this when you want to display a formatted phone number but need to
@@ -297,77 +233,12 @@ class PhoneNumberService extends BaseService
         if ($phone === '') {
             return '';
         }
-        $formatted = self::formatPhone($phone, $defaultRegion);
+        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
+        $formatted = $parsed?->isPossible() ? $parsed->formatLocal() : '';
         if ($formatted === '') {
             ServiceContainer::getLogger()->warning("Could not format phone number", ['phone' => $phone]);
             return $phone;
         }
         return $formatted;
-    }
-
-    /**
-     * Format a phone number for HL7 messaging.
-     *
-     * @param string $phone The phone number to format
-     * @param string $defaultRegion Default region code (default: 'US')
-     * @return string HL7 formatted phone number (XXX^XXXXXXX)
-     * @deprecated Use PhoneNumber::tryParse()->toHL7() instead
-     */
-    public static function toHL7Phone(string $phone, string $defaultRegion = 'US'): string
-    {
-        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
-        if ($parsed?->isPossible()) {
-            return $parsed->toHL7();
-        }
-        // Fallback for 7-digit numbers
-        $stripped = (string) preg_replace('/\D/', '', $phone);
-        if (strlen($stripped) === 7) {
-            return '000^' . $stripped;
-        }
-        return '000^0000000';
-    }
-
-    /**
-     * Formats a phone number to E.164 format.
-     *
-     * @param string $phone The phone number to format
-     * @param string $defaultRegion Default region code (default: 'US')
-     * @param bool $strict If true, validates against real area codes
-     * @return string|null E.164 formatted number or null if invalid
-     * @deprecated Use PhoneNumber::tryParse()->toE164() instead
-     */
-    public static function toE164(string $phone, string $defaultRegion = 'US', bool $strict = true): ?string
-    {
-        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
-        if ($parsed === null) {
-            return null;
-        }
-        $isValid = $strict ? $parsed->isValid() : $parsed->isPossible();
-        if (!$isValid) {
-            return null;
-        }
-        return $parsed->toE164();
-    }
-
-    /**
-     * Extracts the 10-digit national number from a phone number.
-     *
-     * @param string $phone The phone number to extract digits from
-     * @param string $defaultRegion Default region code (default: 'US')
-     * @param bool $strict If true, validates against real area codes
-     * @return string|null 10-digit national number or null if invalid
-     * @deprecated Use PhoneNumber::tryParse()->getNationalDigits() instead
-     */
-    public static function toNationalDigits(string $phone, string $defaultRegion = 'US', bool $strict = false): ?string
-    {
-        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
-        if ($parsed === null) {
-            return null;
-        }
-        $isValid = $strict ? $parsed->isValid() : $parsed->isPossible();
-        if (!$isValid) {
-            return null;
-        }
-        return $parsed->getNationalDigits();
     }
 }

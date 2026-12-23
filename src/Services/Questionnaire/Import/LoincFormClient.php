@@ -21,6 +21,7 @@ use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 use InvalidArgumentException;
 use JsonException;
+use OpenEMR\Common\Utils\Json;
 
 class LoincFormClient
 {
@@ -86,7 +87,7 @@ class LoincFormClient
     {
         try {
             $response = $this->http->request('GET', $url, ['query' => $query, 'timeout' => self::TIMEOUT_SECONDS]);
-            $decoded = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+            $decoded = Json::decode((string)$response->getBody());
         } catch (GuzzleException | JsonException $e) {
             throw new LoincFormUnavailable('NLM LOINC form request failed', 0, $e);
         }

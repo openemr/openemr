@@ -242,7 +242,8 @@
     }
 
     function openPatient(pid) {
-        if (document.myform.form_new_window.checked) {
+        // The checkbox is left out when the site turns off opening patients in a new window.
+        if ($("#form_new_window:checked").length > 0) {
             openNewTopWindow(pid);
             return;
         }

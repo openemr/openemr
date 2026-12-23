@@ -1,11 +1,11 @@
 <?php
 
- // Copyright (C) 2006-2021 Rod Roark <rod@sunsetsystems.com>
- //
- // This program is free software; you can redistribute it and/or
- // modify it under the terms of the GNU General Public License
- // as published by the Free Software Foundation; either version 2
- // of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2006-2021 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../globals.php");
 require_once("drugs.inc.php");
@@ -78,7 +78,7 @@ if (!$form_show_inactive) {
     $where .= " AND d.active = 1";
 }
 if ($form_consumable) {
-    if ($form_consumable == 1) {
+    if ($form_consumable === 1) {
         $where .= " AND d.consumable = '1'";
     } else {
         $where .= " AND d.consumable != '1'";

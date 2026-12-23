@@ -31,7 +31,7 @@ use const E_USER_WARNING;
 
 #[Group('isolated')]
 #[Group('core')]
-class ErrorHandlerTest extends TestCase
+final class ErrorHandlerTest extends TestCase
 {
     private function createHandler(bool $shouldDisplayErrors = false): ErrorHandler
     {

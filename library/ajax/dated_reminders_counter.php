@@ -16,9 +16,16 @@
 
 require_once(__DIR__ . "/../../interface/globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskBadge;
+use OpenEMR\Task\TaskBadgePoll;
+use OpenEMR\Task\TaskFeature;
+use OpenEMR\Task\TaskRepository;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -41,13 +48,21 @@ if (!empty($_POST['isServicesOther'])) {
     $other_count = GetServiceOtherCounts();
     $total_counts = array_merge($total_counts, $other_count);
 }
-//Collect number of due reminders
+// Collect number of due reminders
 $dueReminders = GetDueReminderCount(5, (new DateTimeImmutable('today'))->getTimestamp());
-//Collect number of active messages
+// Collect number of active messages
 $activeMessages = getPnotesByUser("1", "no", $session->get('authUser'), true);
 // Below for Message Button count display.
 $totalNumber = $dueReminders + $activeMessages;
 $total_counts['reminderText'] = ($totalNumber > 0 ? text((string)$totalNumber) : '');
+// The Tasks button: TaskBadgePoll says what to add (the count; an empty one with tasks turned off;
+// nothing when it can't be read).
+$authUserId = $session->get('authUserID');
+$total_counts += (new TaskBadgePoll(
+    new TaskBadge(new TaskRepository(), ServiceContainer::getClock()),
+    TaskFeature::isOn(OEGlobalsBag::getInstance()),
+    ServiceContainer::getLogger()
+))->counts(is_numeric($authUserId) ? (int)$authUserId : 0, TaskAccess::forCurrentUser());
 
 // Background repeater requests include skip_timeout_reset=1, so this read does
 // not extend the session. An unavailable tracker value is deliberately omitted

@@ -1,28 +1,16 @@
 <?php
 
 /**
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see
- * http://www.gnu.org/licenses/licenses.html#GPL .
- *
- * @package OpenEMR
- * @license http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
- * @author  Sharon Cohen <sharonco@matrix.co.il>
- * @author  Amiel Elboim <amielel@matrix.co.il>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @license   http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
+ * @author    Sharon Cohen <sharonco@matrix.co.il>
+ * @author    Amiel Elboim <amielel@matrix.co.il>
+ * @link      https://www.open-emr.org
  */
 
 class LBF_Validation
 {
-    /*If another library is used the key names can be modified here*/
+    /* If another library is used the key names can be modified here */
     const VJS_KEY_REQUIRED = 'presence';
     /*
  * Function to generate the constraints used in validation.js library
@@ -30,7 +18,7 @@ class LBF_Validation
  */
     public static function generate_validate_constraints($form_id)
     {
-        //to prevent an empty form id error do :
+        // to prevent an empty form id error do :
         if (!$form_id || $form_id == '') {
             return json_encode([]);
         }
@@ -50,7 +38,7 @@ class LBF_Validation
             $id = 'form_' . $frow['field_id'];
             $validation_arr = [];
             $required = [];
-            //Keep "required" option from the LBF form
+            // Keep "required" option from the LBF form
             if ($frow['uor'] == 2) {
                 $required = [self::VJS_KEY_REQUIRED => true];
             }

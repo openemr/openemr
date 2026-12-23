@@ -19,7 +19,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Forms\LockedEncounterBillingForms;
 use PHPUnit\Framework\TestCase;
 
-class LockedEncounterBillingFormsTest extends TestCase
+final class LockedEncounterBillingFormsTest extends TestCase
 {
     /** Marks the fixture rows (form name, signature hash), so cleanup removes only those. */
     private const MARKER = 'locked-encounter-billing-forms-test';

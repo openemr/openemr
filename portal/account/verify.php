@@ -52,7 +52,7 @@ $res2 = sqlStatement("select * from lang_languages where lang_description = ?", 
 for ($iter = 0; $row = sqlFetchArray($res2); $iter++) {
     $result2[$iter] = $row;
 }
-if (count($result2) == 1) {
+if (count($result2) === 1) {
     $defaultLangID = $result2[0]["lang_id"];
     $defaultLangName = $result2[0]["lang_description"];
 } else {
@@ -81,7 +81,7 @@ if ($globalsBag->get('language_menu_login')) {
         $result3[$iter] = $row;
     }
 
-    if (count($result3) == 1) {
+    if (count($result3) === 1) {
         // default to english if only return one language
         $hiddenLanguageField = "<input type='hidden' name='languageChoice' value='1' />\n";
     }
@@ -229,7 +229,7 @@ if ($globalsBag->get('language_menu_login')) {
             <div class="text-center setup-content" id="step-1">
                 <legend class="bg-primary text-white"><?php echo xlt('Contact Information') ?></legend>
                 <div class="jumbotron">
-                    <?php if ($globalsBag->get('language_menu_login') && (count($result3) != 1)) { ?>
+                    <?php if ($globalsBag->get('language_menu_login') && (count($result3) !== 1)) { ?>
                         <div class="form-group">
                             <label class="col-form-label" for="selLanguage"><?php echo xlt('Language'); ?></label>
                             <select class="form-control" id="selLanguage" name="languageChoice">

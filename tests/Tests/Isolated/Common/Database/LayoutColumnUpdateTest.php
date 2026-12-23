@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class LayoutColumnUpdateTest extends TestCase
+final class LayoutColumnUpdateTest extends TestCase
 {
     /**
      * A patient identity column is refused before a statement is built.

@@ -37,6 +37,7 @@ class ClientEntity implements ClientEntityInterface
     /**
      * Confidential apps or apps with a 'launch' scope must be manually authorized by an administrator before their
      * client can be used.
+     *
      * @var bool
      */
     protected $isEnabled;
@@ -244,8 +245,6 @@ class ClientEntity implements ClientEntityInterface
 
     /**
      * Checks if a given entity
-     * @param $scope
-     * @return bool
      */
     public function hasScope($scope): bool
     {
@@ -256,7 +255,6 @@ class ClientEntity implements ClientEntityInterface
      * Returns the registered launch URI (as a string).
      *
      * @params $launchParams string A URL query string params to append to the launch uri.
-     * @return string
      */
     public function getLaunchUri($launchParams = ''): string
     {
@@ -291,6 +289,7 @@ class ClientEntity implements ClientEntityInterface
 
     /**
      * Array of records from the oauth2_trusted_users table
+     *
      * @return array[]
      */
     public function getTrustedUsers(): array
@@ -300,7 +299,6 @@ class ClientEntity implements ClientEntityInterface
 
     /**
      * Set the trusted user records (these come from the oauth2_trusted_users table
-     * @param array $trustedUsers
      */
     public function setTrustedUsers(array $trustedUsers)
     {
@@ -328,9 +326,6 @@ class ClientEntity implements ClientEntityInterface
         return $this->registrationDate;
     }
 
-    /**
-     * @return string
-     */
     public function getLogoutRedirectUris(): string
     {
         return $this->logoutRedirectUris;
@@ -346,7 +341,6 @@ class ClientEntity implements ClientEntityInterface
 
     /**
      * Whether the ehr launch should skip the authorization flow for a logged in user.
-     * @return bool
      */
     public function shouldSkipEHRLaunchAuthorizationFlow(): bool
     {

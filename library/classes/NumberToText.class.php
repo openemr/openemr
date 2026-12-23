@@ -31,6 +31,9 @@ define("N2T_AND", "and");
 * @package NumberToText */
 define("N2T_NEGATIVE", "negative");
 
+/**
+ * @deprecated Use NumberFormatter with the NumberFormatter::SPELLOUT style from ext-intl instead.
+ */
 class NumberToText
 {
     public function __construct(public $number, public $currency = false, public $capitalize = false, public $and = false)

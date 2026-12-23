@@ -1,11 +1,11 @@
 <?php
 
- // Copyright (C) 2011 Ensoftek
- //
- // This program is free software; you can redistribute it and/or
- // modify it under the terms of the GNU General Public License
- // as published by the Free Software Foundation; either version 2
- // of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ensoftek
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
  // This program exports report to PQRI 2009 XML format.
 
@@ -86,7 +86,7 @@ $xml->open_submission();
 $xml->add_file_audit_data();
 
 // Add the registry entries
-if ($nested == 'false') {
+if ($nested === 'false') {
     $xml->add_registry('A');
 } else {
     $xml->add_registry('E');
@@ -94,7 +94,7 @@ if ($nested == 'false') {
 
 
 // Add the measure groups.
-if ($nested == 'false') {
+if ($nested === 'false') {
         // Collect results (note using the batch method to decrease memory overhead and improve performance)
     $dataSheet = test_rules_clinic_batch_method('collate_outer', 'cqm_2011', $target_date, 'report', '', '');
 } else {
@@ -106,7 +106,7 @@ $firstProviderFlag = true;
 $firstPlanFlag = true;
 $existProvider = false;
 
-if ($nested == 'false') {
+if ($nested === 'false') {
      $xml->open_measure_group('X');
 }
 
@@ -159,12 +159,12 @@ foreach ($dataSheet as $row) {
                 $xml->close_provider();
             }
 
-            if ($nested == 'true') {
+            if ($nested === 'true') {
                 $xml->close_measure_group();
             }
         }
 
-        if ($nested == 'true') {
+        if ($nested === 'true') {
             $xml->open_measure_group($row['cqm_measure_group']);
         }
 
@@ -173,7 +173,7 @@ foreach ($dataSheet as $row) {
     }
 }
 
-if ($existProvider == true) {
+if ($existProvider) {
     $xml->close_provider();
     $xml->close_measure_group();
 }

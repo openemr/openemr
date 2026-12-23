@@ -37,7 +37,7 @@ if (!function_exists('attr')) {
 // Note: We don't define xl() here because it may conflict with autoloaded version
 // Instead, our stub class will handle translation inline
 
-class PaginationUtilsTest extends TestCase
+final class PaginationUtilsTest extends TestCase
 {
     private PaginationUtils $paginator;
 
