@@ -66,7 +66,9 @@ final readonly class AuditDatabaseCredential
     {
         $path = self::path($siteDir);
         if (file_exists($path)) {
-            return is_writable($path);
+            // An unreadable file is not a missing credential. Rewriting it
+            // would rotate the database password we can no longer read.
+            return is_readable($path) && is_writable($path);
         }
         $directory = $siteDir . '/documents/logs_and_misc';
         if (is_dir($directory)) {
