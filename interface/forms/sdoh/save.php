@@ -13,6 +13,8 @@
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -41,7 +43,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$formIdInput = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+$formIdInput = InputInt::of(CurrentRequest::get()->query, 'id');
 $formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
 
 if (!$encounter) {
