@@ -238,10 +238,17 @@ task again a few minutes later.
 
 - A task someone else made or changed since you last saw it is **New** to you. It shows in bold
   with a *New* badge, is counted at the top, and is listed by the *New to me* filter. Opening it, or
-  changing it yourself, marks it seen. **Mark as new** undoes that.
+  changing it yourself, marks it seen. **Mark as new** undoes that; a task you had open as you
+  marked it stays new. Each note and change recorded with its revision counts on its own: a note
+  you add doesn't hide a change someone else made before it. Two exceptions: an API change the
+  history doesn't record, such as an output, and history from before revisions were kept. Neither
+  has a revision of its own, so a note you add after it does hide it.
 - **Updates** are tasks you asked for that someone else completed, cancelled, refused or marked
-  failed in the last 14 days, which you haven't seen since. They are counted at the top, linked to a list of their own,
-  and added to the tab bar's count.
+  failed in the last 14 days, whose closing you haven't seen. They are counted at the top, linked to a list of their own,
+  and added to the tab bar's count. A note added after you saw the closing makes the task New but
+  doesn't make it an update again. Two exceptions: a closing from before revisions were kept falls
+  back to the New rule, so a later note by someone else you haven't seen brings it back; and
+  **Mark as new** on a recent closing brings it back to Updates.
 
 ### Bulk changes
 
@@ -360,5 +367,3 @@ The rest don't lose data:
 - A module listener with a bug, failing with a logic error after a save, shows an error although
   the change was saved. A listener's ordinary failure is reported as saved with a warning instead
   ([#16258](https://github.com/openemr/openemr/issues/16258)).
-- A note added after a closure or change can move that closure or change in or out of Updates and
-  New. This happens whenever such a note is added, with no timing involved ([#16261](https://github.com/openemr/openemr/issues/16261)).

@@ -8415,6 +8415,7 @@
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="5" name="old_value" nullable="true" remarks="a change: the value before" size="255" type="VARCHAR" typeCode="12"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="6" name="new_value" nullable="true" remarks="a change: the value after" size="255" type="VARCHAR" typeCode="12"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="7" name="text" nullable="true" remarks="the note, or why the change was made" size="65535" type="TEXT" typeCode="-1"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="8" name="revision" nullable="true" remarks="the task.version this note or change made, so what each user has seen of it can be told; NULL for rows from before it was kept" size="10" type="INT" typeCode="4"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>

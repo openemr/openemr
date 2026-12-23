@@ -385,13 +385,18 @@ class TaskService extends BaseService implements TaskStore
         return $byTask;
     }
 
-    /** One row of a task's notes and history. Values longer than their column are cut, as a note's text never is. */
+    /**
+     * One row of a task's notes and history, with the version of the task it made (revision): it is
+     * written after the task's own write, in the same transaction, so that is the task's version now.
+     * Values longer than their column are cut, as a note's text never is.
+     */
     private static function insertNote(int $taskId, ?int $userId, string $kind, ?string $old, ?string $new, ?string $text): void
     {
         $cut = static fn(?string $value): ?string => $value === null ? null : mb_substr($value, 0, 255);
         QueryUtils::sqlInsert(
-            'INSERT INTO task_note (task_id, author_id, kind, old_value, new_value, `text`) VALUES (?, ?, ?, ?, ?, ?)',
-            [$taskId, $userId, $kind, $cut($old), $cut($new), $text]
+            'INSERT INTO task_note (task_id, author_id, kind, old_value, new_value, `text`, revision)'
+                . ' VALUES (?, ?, ?, ?, ?, ?, (SELECT t.version FROM task AS t WHERE t.id = ?))',
+            [$taskId, $userId, $kind, $cut($old), $cut($new), $text, $taskId]
         );
     }
 
