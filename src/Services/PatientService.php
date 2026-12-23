@@ -860,7 +860,7 @@ class PatientService extends BaseService
      *      age_in_months - decimal age in months
      *      ageinYMD - formatted string #y #m #d
      */
-    public function getPatientAgeYMD(string $dob, ?string $date = null)
+    public function getPatientAgeYMD(string $dob, ?string $date = null): array
     {
         if ($date === null) {
             $daynow = date("d");
@@ -931,7 +931,7 @@ class PatientService extends BaseService
 
         // round the years to 2 floating points
         $ageinYMD = $age_year . "y " . $months_since_birthday . "m " . $days_since_dobday . "d";
-        return compact('age', 'age_in_months', 'ageinYMD');
+        return ['age' => $age, 'age_in_months' => $age_in_months, 'ageinYMD' => $ageinYMD];
     }
 
     public function getProviderIDsForPatientPids(array $patientPids): array
