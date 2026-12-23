@@ -153,6 +153,12 @@ final class QdmPatientCastTest extends TestCase
             'zero month' => ['2025-00-15', null],
             'zero day' => ['2025-05-00', null],
             'MySQL zero date' => ['0000-00-00T00:00:00+00:00', null],
+            'year only with a time' => ['2025T12:00Z', '2025-01-01T12:00:00.000+00:00'],
+            'six-digit year' => ['+002025-03-01T00:00:00Z', '2025-03-01T00:00:00.000+00:00'],
+            'six-digit year of minus zero' => ['-000000-01-01T00:00:00Z', null],
+            'signed four-digit year' => ['+2025-03-01T00:00:00Z', null],
+            '24:00 with an offset' => ['2025-03-01T24:00+0530', '2025-03-01T18:30:00.000+00:00'],
+            '24:00 with an offset out of range' => ['2025-03-01T24:00+0060', null],
         ];
     }
 }

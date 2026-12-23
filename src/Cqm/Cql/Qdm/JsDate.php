@@ -19,19 +19,15 @@ declare(strict_types=1);
 namespace OpenEMR\Cqm\Cql\Qdm;
 
 use Composer\Pcre\Preg;
+use OpenEMR\Cqm\Cql\Types\CqlDateTime;
 
 final class JsDate
 {
-    private const ISO = '/^[+-]?\d{4,6}(-\d{2}(-\d{2})?)?(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/D';
-
+    /** Whether Date.parse gives a truthy time: not NaN, and not 0, which is the epoch. */
     public static function parses(string $value): bool
     {
-        if (!Preg::isMatch(self::ISO, $value) || !self::inRange($value)) {
-            return false;
-        }
-        // Date.parse is NaN (falsy) for an invalid calendar date, and 0 (also falsy) at the epoch.
-        $time = strtotime($value);
-        return $time !== false && $time !== 0;
+        $dateTime = CqlDateTime::fromQdmString($value);
+        return $dateTime instanceof CqlDateTime && $dateTime->toString() !== '1970-01-01T00:00:00.000+00:00';
     }
 
     /**
@@ -41,6 +37,9 @@ final class JsDate
      */
     public static function inRange(string $iso): bool
     {
+        if (str_starts_with($iso, '-000000')) {
+            return false;
+        }
         [$date, $time] = [...explode('T', $iso, 2), ''];
         $calendar = explode('-', ltrim($date, '+-'));
         $month = (int) ($calendar[1] ?? 1);
@@ -52,9 +51,12 @@ final class JsDate
             return true;
         }
         [$hour, $minute, $second, $fraction, $offsetHour, $offsetMinute] = array_map(intval(...), array_pad(array_slice($m, 1), 6, '0'));
+        if ($offsetHour > 23 || $offsetMinute > 59) {
+            return false;
+        }
         if ($hour === 24) {
             return $minute === 0 && $second === 0 && $fraction === 0;
         }
-        return $hour < 24 && $minute < 60 && $second < 60 && $offsetHour < 24 && $offsetMinute < 60;
+        return $hour < 24 && $minute < 60 && $second < 60;
     }
 }
