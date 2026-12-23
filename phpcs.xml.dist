@@ -58,7 +58,6 @@
     <exclude name="PSR2.Classes.PropertyDeclaration.SpacingAfterType"/>
     <exclude name="PSR2.Classes.PropertyDeclaration.StaticBeforeVisibility"/>
     <exclude name="PSR2.ControlStructures.SwitchDeclaration.BodyOnNextLineCASE"/>
-    <exclude name="PSR2.ControlStructures.SwitchDeclaration.BodyOnNextLineDEFAULT"/>
     <exclude name="PSR2.ControlStructures.SwitchDeclaration.BreakIndent"/>
     <exclude name="PSR2.ControlStructures.SwitchDeclaration.BreakNotNewLine"/>
     <exclude name="PSR2.ControlStructures.SwitchDeclaration.TerminatingComment"/>
