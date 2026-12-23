@@ -21,6 +21,7 @@ use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Services\ProcedureOrder\RequisitionClinicalInformation;
 
 function universal_ereqForm($pid, $encounter, $form_id, $reqStr = null, $doDoc = true, $gbl_lab = null): void
 {
@@ -310,11 +311,7 @@ STYLES;
         $pdfContent .= '<tr>';
         $pdfContent .= '<td style="min-height:50px;" class="width50">';
         $pdfContent .= '<table>';
-        if ($pap_proc && $aoe_pap) {
-            $pdfContent .= $aoe_pap;
-        } else {
-            $pdfContent .= '<tr><td style="width:36%;text-align:right;">' . text($procedure['clinical_hx']) . '</td><td style="width:64%;padding-left:8px;">&nbsp;</td></tr>';
-        }
+        $pdfContent .= RequisitionClinicalInformation::tableRows(text($procedure['clinical_hx']), $aoe_pap);
         $pdfContent .= '</table>';
         $pdfContent .= '</td>';
         $pdfContent .= '<td style="min-height:50px;" class="width50">';
