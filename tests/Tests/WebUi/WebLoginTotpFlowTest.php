@@ -386,9 +386,10 @@ final class WebLoginTotpFlowTest extends TestCase
                     'google_signin_token' => 'not-a-google-token',
                 ] + $loginField,
             ]);
+            $this->assertSame(302, $post->getStatusCode(), "The request should redirect ({$case})");
             $this->assertStringContainsString(
                 'login_screen.php',
-                (string) $post->getBody(),
+                $post->getHeaderLine('Location'),
                 "A session that needs enrollment outside a sign-in should be sent to sign in again ({$case})"
             );
             $this->assertStringContainsString(

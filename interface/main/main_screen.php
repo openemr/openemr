@@ -493,8 +493,12 @@ if (MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance())
     // window or by posting login fields) signs in again, since a Google hold
     // waives the password.
     if (!MfaEnrollmentGate::signedInNow(CurrentRequest::get())) {
+        $siteId = $session->get('site_id');
         authCloseSession();
-        authLoginScreen();
+        // Send only this window to sign in. authLoginScreen() would close a
+        // patient window and move its opener, which may hold unsaved edits.
+        header('Location: ' . OEGlobalsBag::getInstance()->getString('login_screen') . '?error=1&site=' . urlencode(is_string($siteId) ? $siteId : ''));
+        exit();
     }
     MfaEnrollmentGate::hold($session);
     header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
