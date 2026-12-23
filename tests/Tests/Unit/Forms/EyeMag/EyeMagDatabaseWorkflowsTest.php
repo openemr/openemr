@@ -19,6 +19,7 @@ use Mpdf\Mpdf;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\EyeFormData;
 use OpenEMR\Forms\EyeMag\ReportRenderer;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -66,7 +67,7 @@ final class EyeMagDatabaseWorkflowsTest extends TestCase
 
     private const REPORT_ARTIFACT_DOC_ID = 994212;
 
-    /** @var array<int,array> saved rows per list_id, to restore in tearDown */
+    /** @var array<string, list<array<string, mixed>>> saved rows per list_id, to restore in tearDown */
     private array $savedListOptions = [];
 
     private string $tempDir;
@@ -104,10 +105,14 @@ final class EyeMagDatabaseWorkflowsTest extends TestCase
 
         // Save and replace seeded Eye lookup lists so tests are hermetic.
         foreach (['Eye_Dilation_Meds', 'Eye_IOP_Methods', 'Eye_Motility_Display'] as $listId) {
-            $this->savedListOptions[$listId] = QueryUtils::fetchRecords(
-                "SELECT option_id, title, activity, notes FROM list_options WHERE list_id = ? ORDER BY seq, option_id",
+            $savedRows = [];
+            foreach (QueryUtils::fetchRecords(
+                "SELECT option_id, title, activity, notes, seq, option_value, is_default FROM list_options WHERE list_id = ? ORDER BY seq, option_id",
                 [$listId]
-            );
+            ) as $savedRow) {
+                $savedRows[] = EyeFormData::row($savedRow);
+            }
+            $this->savedListOptions[$listId] = $savedRows;
             QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = ?", [$listId]);
         }
 
@@ -117,18 +122,20 @@ final class EyeMagDatabaseWorkflowsTest extends TestCase
     protected function tearDown(): void
     {
         try {
+            // Remove the rows the tests created first: cleanup deletes the Eye
+            // lookup lists, so restoring before it would wipe the saved rows.
+            $this->cleanupTestRows();
             // Restore seeded Eye lookup lists removed in setUp.
             foreach ($this->savedListOptions as $listId => $rows) {
                 QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = ?", [$listId]);
                 foreach ($rows as $row) {
                     QueryUtils::sqlStatementThrowException(
-                        "INSERT INTO list_options (list_id, option_id, title, activity, notes, seq, option_value)
-                         VALUES (?,?,?,?,?,?,?)",
-                        [$listId, $row['option_id'], $row['title'], $row['activity'], $row['notes'] ?? '', $row['seq'] ?? 0, $row['option_value'] ?? 0.0]
+                        "INSERT INTO list_options (list_id, option_id, title, activity, notes, seq, option_value, is_default)
+                         VALUES (?,?,?,?,?,?,?,?)",
+                        [$listId, $row['option_id'], $row['title'], $row['activity'], $row['notes'] ?? '', $row['seq'] ?? 0, $row['option_value'] ?? 0.0, $row['is_default'] ?? 0]
                     );
                 }
             }
-            $this->cleanupTestRows();
         } finally {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             if ($this->hadAuthUser) {
