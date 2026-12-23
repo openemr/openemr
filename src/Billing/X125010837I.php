@@ -774,7 +774,7 @@ class X125010837I
             if ($ub04id[391]) {
                 ++$edicount;
                 $out .= "REF" . // operating Physician Secondary Identification
-                    "*" . $claim->$ub04id[391] . "*" . $ub04id[392] . "~\n";
+                    "*" . $claim->{$ub04id}[391] . "*" . $ub04id[392] . "~\n";
             }
         }
 

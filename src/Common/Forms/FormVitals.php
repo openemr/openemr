@@ -474,7 +474,7 @@ class FormVitals extends ORDataObject
         $warnings = [];
 
         foreach (VitalsFieldRanges::getRanges() as $fieldName => $field) {
-            $value = $this->$fieldName;
+            $value = $this->{$fieldName};
             if ($value === null || $value === '') {
                 continue;
             }
@@ -531,7 +531,7 @@ class FormVitals extends ORDataObject
                     // if we have a number 0 we want to let it through.  Originally this failed due to the empty check.
                     if (is_numeric($field) || !empty($field)) {
                         // echo "s: $field_name to: $field <br />";
-                        $this->$func($field);
+                        $this->{$func}($field);
                     }
                 }
             }
