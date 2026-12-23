@@ -118,6 +118,12 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         /**
          * Accept layout ids and reject identifiers with spaces.
          */
+        public function testMeasurementSpanRejectsAnOverflow(): void
+        {
+            $this->assertNull(Values::measurementSpan(str_repeat('9', 400)));
+            $this->assertNull(Values::measurementSpan('1-' . str_repeat('9', 400)));
+        }
+
         public function testIdentifiers(): void
         {
             $this->assertSame('LBFecho', Identifiers::assertFieldId('LBFecho'));

@@ -84,6 +84,9 @@ final class Values
         $number = '[+-]?(?:\d+(?:\.\d*)?|\.\d+)';
         if (Preg::match('/^(' . $number . ')$/', $text, $single) === 1 && isset($single[1])) {
             $numberValue = (float) $single[1];
+            if (!is_finite($numberValue)) {
+                return null;
+            }
 
             return [$numberValue, $numberValue];
         }
@@ -95,7 +98,7 @@ final class Values
         }
         $low = (float) $matches[1];
         $high = (float) $matches[2];
-        if ($high < $low) {
+        if (!is_finite($low) || !is_finite($high) || $high < $low) {
             return null;
         }
 
