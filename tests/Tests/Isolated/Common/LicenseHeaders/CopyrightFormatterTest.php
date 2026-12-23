@@ -192,6 +192,21 @@ final class CopyrightFormatterTest extends TestCase
         );
     }
 
+    public function testLeavesEveryLineOfABareTagValueAlone(): void
+    {
+        $source = "<?php\n/**\n * @copyright\n * Copyright 2019 A\n * Copyright 2020 B\n * @license GPL\n */\n";
+
+        self::assertSame([], $this->formatter()->find(FileType::Php, $source));
+    }
+
+    public function testRewritesANoticeInTheLineCommentAfterABareTag(): void
+    {
+        self::assertSame(
+            "<?php\n// @copyright\n// @copyright Copyright (c) 2019 A\n// @license GPL\n",
+            $this->fix(FileType::Php, "<?php\n// @copyright\n// Copyright 2019 A\n// @license GPL\n"),
+        );
+    }
+
     public function testCarriesProseAcrossARunOfLineComments(): void
     {
         $quoted = "<?php\n// The following notice is quoted from the original library:\n// Copyright (C) 1993 A. All rights reserved.\n// @license GPL\n";

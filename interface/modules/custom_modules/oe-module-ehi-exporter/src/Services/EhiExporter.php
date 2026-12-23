@@ -486,7 +486,7 @@ class EhiExporter
         return $jobTask;
     }
 
-    private function generateZipfile(EhiExportJobTask $jobTask, $exportedResult, ExportState $exportState)
+    private function generateZipfile(EhiExportJobTask $jobTask, $exportedResult, ExportState $exportState): \Document
     {
         $zip = new \ZipArchive();
 
