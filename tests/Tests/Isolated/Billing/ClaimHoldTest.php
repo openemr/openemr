@@ -160,6 +160,17 @@ class ClaimHoldTest extends TestCase
         }
     }
 
+    public function testAHeldClaimLogDropsALineBreakInTheId(): void
+    {
+        $probe = $this->probe(true, ['bn_x12' => '1'], '10101', "13-23\nforged");
+
+        $probe->prepared(BillingProcessor::VALIDATE_ONLY);
+
+        $screen = implode("\n", $probe->screen());
+        $this->assertStringNotContainsString("13-23\n", $screen);
+        $this->assertStringContainsString('13-23forged', $screen);
+    }
+
     public function testAnInstitutionalBatchIsNotThisHold(): void
     {
         $probe = $this->probe(true, ['bn_ub04_x12' => '1']);
