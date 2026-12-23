@@ -276,7 +276,13 @@ class GenerateController
             } elseif ($csrfOk && !in_array($formId, $ruleFormIds, true)) {
                 $error = xl('This form has no statement rules.');
             } elseif ($csrfOk && $paragraphField === '') {
-                $error = xl('No paragraph field is configured for this form.');
+                $owner = $instanceId > 0 && $formId !== '' ? $reader->instanceRow($instanceId, $formId) : null;
+                if ($owner === null || Values::rowInt($owner, 'pid') !== $pid) {
+                    $error = xl('That form does not belong to this patient.');
+                    $instanceId = 0;
+                } else {
+                    $error = xl('No paragraph field is configured for this form.');
+                }
                 $postedParagraph = $request->request->get('paragraph_text');
                 if (is_string($postedParagraph)) {
                     $keptDraft = $postedParagraph;
