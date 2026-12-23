@@ -20,6 +20,8 @@ declare(strict_types=1);
 namespace OpenEMR\Core;
 
 use ReflectionMethod;
+use ReflectionParameter;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 final class ControllerActionArguments
 {
@@ -92,10 +94,9 @@ final class ControllerActionArguments
      *
      * Parameters are matched to the method's declared parameters by name,
      * then by a legacy alias. Empty strings become null, matching the old
-     * Controller::act() behavior. Unmatched required parameters are filled
-     * from any remaining values in query-string order, preserving the old
-     * positional contract for callers that use unrecognized parameter names.
-     * Remaining string-keyed parameters go to a variadic parameter
+     * Controller::act() behavior. A missing required parameter is an error,
+     * never guessed from another value: that could swap a patient ID with a
+     * document ID. Remaining string-keyed parameters go to a variadic parameter
      * (C_PracticeSettings forwards them to a child controller), and are
      * ignored when the method has no variadic parameter.
      *
@@ -103,23 +104,27 @@ final class ControllerActionArguments
      * @param string $method Action method name
      * @param array<string|int, mixed> $params Parameters after controller/action/process were removed
      * @return array<string|int, mixed> Arguments to unpack into the method call
+     * @throws BadRequestHttpException when a required parameter is missing
      */
     public static function resolve(object $controller, string $method, array $params): array
     {
+        $reflection = new ReflectionMethod($controller, $method);
+        $parameters = $reflection->getParameters();
+
         // A positional array, such as a numeric array from internal code,
         // keeps its original positional meaning.
         if (self::hasOnlyIntegerKeys($params)) {
+            self::rejectIfRequired(array_slice($parameters, count($params)));
             return array_map(self::normalize(...), array_values($params));
         }
 
-        $reflection = new ReflectionMethod($controller, $method);
-        $parameters = $reflection->getParameters();
         $aliases = self::LEGACY_PARAMETER_ALIASES[
             $reflection->getDeclaringClass()->getName() . '::' . $reflection->getName()
         ] ?? [];
 
-        $values = [];
+        $arguments = [];
         $consumed = [];
+        $unmatched = [];
 
         foreach ($parameters as $parameter) {
             if ($parameter->isVariadic()) {
@@ -127,38 +132,15 @@ final class ControllerActionArguments
             }
             $name = $parameter->getName();
             $source = self::findSource($name, $aliases[$name] ?? [], $params, $consumed);
-            if ($source !== null) {
-                $values[$name] = self::normalize($params[$source]);
-                $consumed[$source] = true;
-            }
-        }
-
-        // Preserve the old positional contract for legacy callers whose
-        // parameter names are not recognized: fill unmatched required
-        // parameters from the remaining values in query-string order.
-        foreach ($parameters as $parameter) {
-            $name = $parameter->getName();
-            if ($parameter->isVariadic() || $parameter->isOptional() || array_key_exists($name, $values)) {
+            if ($source === null) {
+                $unmatched[] = $parameter;
                 continue;
             }
-            $source = self::findNextUnconsumedSource($params, $consumed);
-            if ($source === null) {
-                break;
-            }
-            $values[$name] = self::normalize($params[$source]);
+            $arguments[$name] = self::normalize($params[$source]);
             $consumed[$source] = true;
         }
 
-        $arguments = [];
-        foreach ($parameters as $parameter) {
-            $name = $parameter->getName();
-            if ($parameter->isVariadic()) {
-                break;
-            }
-            if (array_key_exists($name, $values)) {
-                $arguments[$name] = $values[$name];
-            }
-        }
+        self::rejectIfRequired($unmatched);
 
         $lastParameter = $parameters[count($parameters) - 1] ?? null;
         if ($lastParameter !== null && $lastParameter->isVariadic()) {
@@ -187,18 +169,15 @@ final class ControllerActionArguments
     }
 
     /**
-     * @param array<string|int, mixed> $params
-     * @param array<string|int, true> $consumed
-     * @return string|int|null
+     * @param list<ReflectionParameter> $unmatched Declared parameters the request did not supply
      */
-    private static function findNextUnconsumedSource(array $params, array $consumed): string|int|null
+    private static function rejectIfRequired(array $unmatched): void
     {
-        foreach (array_keys($params) as $key) {
-            if (!isset($consumed[$key])) {
-                return $key;
+        foreach ($unmatched as $parameter) {
+            if (!$parameter->isOptional()) {
+                throw new BadRequestHttpException("Missing required parameter '{$parameter->getName()}'");
             }
         }
-        return null;
     }
 
     /**

@@ -19,6 +19,7 @@ use OpenEMR\Tests\Isolated\Core\Fixture\RecordingController;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 #[Group('isolated')]
 #[Group('core')]
@@ -120,26 +121,32 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
         $this->assertSame(['17', '99', 'false'], $controller->record(...$arguments));
     }
 
-    public function testMissingRequiredParameterIsOmitted(): void
+    /**
+     * @param array<int|string, string> $params
+     */
+    #[DataProvider('missingRequiredParameterProvider')]
+    public function testMissingRequiredParameterIsRejected(array $params, string $missing): void
     {
-        $controller = self::recordingController();
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessage("Missing required parameter '{$missing}'");
 
-        $arguments = ControllerActionArguments::resolve($controller, 'record', ['document_id' => '99']);
-
-        $this->assertSame(['document_id' => '99'], $arguments);
+        ControllerActionArguments::resolve(self::recordingController(), 'record', $params);
     }
 
-    public function testUnrecognizedNamesFillMissingRequiredParametersInOrder(): void
+    /**
+     * @return array<string, array{array<int|string, string>, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function missingRequiredParameterProvider(): array
     {
-        $controller = self::recordingController();
-
-        $arguments = ControllerActionArguments::resolve(
-            $controller,
-            'record',
-            ['patient' => '17', 'document' => '99'],
-        );
-
-        $this->assertSame(['patient_id' => '17', 'document_id' => '99'], $arguments);
+        return [
+            'no parameters' => [[], 'patient_id'],
+            'one of two' => [['document_id' => '99'], 'patient_id'],
+            'positional list too short' => [['17'], 'document_id'],
+            'unrecognized names are not guessed by order' => [['document' => '99', 'patient' => '17'], 'patient_id'],
+            'an extra parameter does not fill the gap' => [['referer_flag' => '1', 'patient_id' => '17', 'doc' => '99'], 'document_id'],
+        ];
     }
 
     public function testExtraParameterDoesNotReplaceMatchedRequiredParameter(): void
@@ -176,19 +183,6 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
             $controller,
             'upload_action',
             ['referer_flag' => '1', 'parent_id' => '5', 'patient_id' => '17'],
-        );
-
-        $this->assertSame(['patient_id' => '17', 'category_id' => '5'], $arguments);
-    }
-
-    public function testDocumentUploadAcceptsUnrecognizedNamesForRequiredParameters(): void
-    {
-        $controller = self::reflectionController(\C_Document::class);
-
-        $arguments = ControllerActionArguments::resolve(
-            $controller,
-            'upload_action',
-            ['patient' => '17', 'category' => '5'],
         );
 
         $this->assertSame(['patient_id' => '17', 'category_id' => '5'], $arguments);

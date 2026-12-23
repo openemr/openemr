@@ -269,26 +269,32 @@ class Controller extends Smarty implements ControllerInterface
             }
         }
 
+        $isProcessing = ($_POST['process'] ?? '') === 'true';
+        $hasProcessMethod = $isProcessing && $this->methodExists($controllerObj, $processMethod);
+        $hasActionMethod = $this->methodExists($controllerObj, $actionMethod);
+
+        // Resolve the arguments of both methods before calling either, so a request
+        // that is missing one is rejected before the process method writes anything.
+        $processArguments = $hasProcessMethod ? ControllerActionArguments::resolve($controllerObj, $processMethod, $args) : [];
+        $actionArguments = $hasActionMethod ? ControllerActionArguments::resolve($controllerObj, $actionMethod, $args) : [];
+
         // Call the action method
         $output = "";
 
-        $callMethod = function (string $method) use ($controllerObj, $args): string {
-            $arguments = ControllerActionArguments::resolve($controllerObj, $method, $args);
+        $callMethod = function (string $method, array $arguments) use ($controllerObj): string {
             $result = $controllerObj->{$method}(...$arguments);
             return is_string($result) ? $result : '';
         };
 
-        $isProcessing = ($_POST['process'] ?? '') === 'true';
-
-        if ($isProcessing && $this->methodExists($controllerObj, $processMethod)) {
-            $output .= $callMethod($processMethod);
+        if ($hasProcessMethod) {
+            $output .= $callMethod($processMethod, $processArguments);
             if ($controllerObj->_state === false) {
                 return $output;
             }
         }
 
-        if ($this->methodExists($controllerObj, $actionMethod)) {
-            $output .= $callMethod($actionMethod);
+        if ($hasActionMethod) {
+            $output .= $callMethod($actionMethod, $actionArguments);
         } else {
             throw new NotFoundHttpException("Action '$action' does not exist on controller: $className");
         }
