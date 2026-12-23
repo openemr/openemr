@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,9 +17,10 @@ require_once(__DIR__ . "/../../globals.php");
 // require_once(__DIR__ . '/../libs/tcpdf/autoload/autoload.php');
 
 use Mpdf\Mpdf;
-
-$form_id = $_REQUEST['formid'];
-// $_REQUEST['debug'] = 'yes';
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\EncounterSessionUtil;
+use OpenEMR\Common\Session\PatientSessionUtil;
 
 /**
  * @param int|string $pid
@@ -783,6 +786,15 @@ STYLES;
         echo "__toString(): " . $e->__toString();
     }
 }
-if ($_REQUEST['debug']) {
-    labcorp_ereqForm($pid, $encounter, $form_id);
+// The order form includes this file for its function, so print only when the page itself is requested.
+if (
+    realpath(CurrentRequest::get()->server->getString('SCRIPT_FILENAME')) === __FILE__
+    && CurrentRequest::get()->query->getBoolean('debug')
+) {
+    labcorp_ereqForm(
+        PatientSessionUtil::getPid(),
+        EncounterSessionUtil::getEncounter(),
+        EncounterFormAccess::requireViewableForm(CurrentRequest::get()->query, 'formid', 'procedure_order', xl('Procedure Order')),
+        doDoc: false,
+    );
 }
