@@ -28,6 +28,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -37,6 +38,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\User\UserCreatedEvent;
 use OpenEMR\Events\User\UserUpdatedEvent;
+use OpenEMR\Services\User\EditUserPasswordSave;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\UserTaxonomyService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
@@ -274,13 +276,10 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
             sqlStatement("DELETE FROM login_mfa_registrations WHERE user_id = ?", [$_POST['id']]);
         }
 
-        if ($_POST["adminPass"] && $_POST["clearPass"]) {
-            $authUtilsUpdatePassword = new AuthUtils();
-            $success = $authUtilsUpdatePassword->updatePassword($session->get('authUserID'), $_POST['id'], $_POST['adminPass'], $_POST['clearPass']);
-            if (!$success) {
-                error_log(errorLogEscape($authUtilsUpdatePassword->getErrorMessage()));
-                $alertmsg .= $authUtilsUpdatePassword->getErrorMessage();
-            }
+        $passwordError = EditUserPasswordSave::save(CurrentRequest::get()->request, SignedInUser::id($session), new AuthUtils());
+        if ($passwordError !== null) {
+            error_log(errorLogEscape($passwordError));
+            $alertmsg .= $passwordError;
         }
 
         $tqvar  = (!empty($_POST["authorized"])) ? 1 : 0;
@@ -382,7 +381,8 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
 
         // TODO: why are we sending $user_data here when its overwritten with just the 'username' of the user updated
         // instead of the entire user data?  This makes the pre event data not very useful w/o doing a database hit...
-        $userUpdatedEvent = new UserUpdatedEvent($user_data, $_POST);
+        // Keep both passwords out of the event.
+        $userUpdatedEvent = new UserUpdatedEvent($user_data, array_diff_key($_POST, ['adminPass' => true, 'clearPass' => true]));
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($userUpdatedEvent, UserUpdatedEvent::EVENT_HANDLE);
     }
 }

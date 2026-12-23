@@ -80,7 +80,7 @@ class ResourceConstraintFilterer {
         // but this allows us to expand this in the future
         if (method_exists($resource, 'get' . ucfirst($key))) {
             $getter = 'get' . ucfirst($key);
-            return $resource->$getter();
+            return $resource->{$getter}();
         }
         // TODO: we could try to map some common keys to resource fields here
         return null;

@@ -64,8 +64,9 @@ final readonly class AppointmentReschedule
         }
         // A visit already begun belongs to its date; its status, tracking and encounter stay
         // there. A block with such a patient on it stays too, rather than leave the patient behind.
-        if ($appointment->seen) {
-            return RescheduleResult::Seen;
+        $seen = $appointment->seenRefusal();
+        if ($seen !== null) {
+            return $seen;
         }
         // A past block's patients are history and stay on its date, off any list: ask first.
         if (!$sure && $appointment->isPastBlock($this->clock->now())) {

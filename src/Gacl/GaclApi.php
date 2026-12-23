@@ -2495,9 +2495,7 @@ class GaclApi extends Gacl {
                 $where[] = 'a.hidden=0';
         }
 
-        if (!empty($where)) {
-                $query .= ' WHERE '. implode(' AND ', $where);
-        }
+        $query .= ' WHERE '. implode(' AND ', $where);
 
            $rs = $this->db->Execute($query);
 

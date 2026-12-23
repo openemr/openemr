@@ -44,6 +44,7 @@ final class MfaEnrollmentGate
     {
         $session->set(self::SIGNED_IN_WITH_KEY, $firstFactor->value);
         self::release($session);
+        PasswordChangeGate::holdNewSignIn($session);
     }
 
     /**

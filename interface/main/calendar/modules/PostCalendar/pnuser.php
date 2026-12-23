@@ -392,9 +392,7 @@ function postcalendar_user_search(): string
         }
 
         $searchargs = [];
-        if (!empty($sqlKeywords)) {
-            $searchargs['s_keywords'] = $sqlKeywords;
-        }
+        $searchargs['s_keywords'] = $sqlKeywords;
 
         if (!empty($s_category)) {
             $searchargs['s_category'] = $s_category;

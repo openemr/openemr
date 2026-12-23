@@ -39,7 +39,7 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitionerrole';
 
-    private PractitionerRoleService $practitionerRoleService;
+    private readonly PractitionerRoleService $practitionerRoleService;
 
     public function __construct()
     {

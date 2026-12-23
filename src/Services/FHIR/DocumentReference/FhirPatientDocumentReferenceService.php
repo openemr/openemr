@@ -55,7 +55,7 @@ class FhirPatientDocumentReferenceService extends FhirServiceBase implements IPa
     /**
      * @var DocumentService
      */
-    private DocumentService $service;
+    private readonly DocumentService $service;
 
     public function __construct($fhirApiURL = null)
     {

@@ -220,7 +220,7 @@ class CodeTypesService
             return "";
         }
         $tmp = explode(':', (string) $code);
-        if (is_array($tmp) && count($tmp ?? []) === 2) {
+        if (count($tmp ?? []) === 2) {
             if (!$oe_format) {
                 return $code;
             }

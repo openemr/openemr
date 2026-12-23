@@ -75,6 +75,6 @@ final class PortalJson
      */
     public static function field(\stdClass $json, string $name, mixed $default = ''): mixed
     {
-        return property_exists($json, $name) ? $json->$name : $default;
+        return property_exists($json, $name) ? $json->{$name} : $default;
     }
 }

@@ -80,7 +80,7 @@ class OEGlobalsBagTypedGettersRector extends AbstractRector
      *
      * @var array<string, string>
      */
-    private array $settingMethodMap;
+    private readonly array $settingMethodMap;
 
     public function __construct()
     {

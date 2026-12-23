@@ -148,9 +148,7 @@ function handleGetMeasuresForPeriod(): array
         ];
     } catch (\Throwable $e) {
         // Restore original period on error
-        if ($originalPeriod !== null) {
-            OEGlobalsBag::getInstance()->set('cqm_performance_period', $originalPeriod);
-        }
+        OEGlobalsBag::getInstance()->set('cqm_performance_period', $originalPeriod);
 
         return [
             'success' => false,

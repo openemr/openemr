@@ -12,20 +12,22 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/../../globals.php");
-require_once("content_parser.php");
-
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\FormService;
 
+require_once(__DIR__ . "/../../globals.php");
+require_once("content_parser.php");
+
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!CsrfUtils::verifyCsrfToken(filter_input(INPUT_POST, 'csrf_token_form') ?? '', session: $session)) {
+if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
     CsrfUtils::csrfNotVerified();
 }
 
 /** @var array{category: string, subcategory: string, item: string, content: string} $field_names */
-$field_names = ['category' => filter_input(INPUT_POST, 'category') ?? '', 'subcategory' => filter_input(INPUT_POST, 'subcategory') ?? '', 'item' => filter_input(INPUT_POST, 'item') ?? '', 'content' => filter_input(INPUT_POST, 'content') ?? ''];
+$field_names = ['category' => InputString::of(CurrentRequest::get()->request, 'category') ?? '', 'subcategory' => InputString::of(CurrentRequest::get()->request, 'subcategory') ?? '', 'item' => InputString::of(CurrentRequest::get()->request, 'item') ?? '', 'content' => InputString::of(CurrentRequest::get()->request, 'content') ?? ''];
 $camos_array = [];
 process_commands($field_names['content'], $camos_array);
 
@@ -51,7 +53,7 @@ if (preg_match("/^[\s\\r\\n\\\\r\\\\n]*$/", $field_names['content']) == 0) { // 
   //   views to support notes within database that still contain placeholders (ie. notes that were created previous to
   //   version 4.0).
     $field_names['content'] = replace($pid, $encounter, $field_names['content']);
-    $newid = formSubmit("form_CAMOS", $field_names, filter_input(INPUT_GET, 'id') ?? '', $userauthorized);
+    $newid = formSubmit("form_CAMOS", $field_names, InputString::of(CurrentRequest::get()->query, 'id') ?? '', $userauthorized);
     (new FormService())->addForm($encounter, $CAMOS_form_name, $newid, "CAMOS", $pid, $userauthorized);
 }
 
@@ -68,7 +70,7 @@ foreach ($camos_array as $val) {
         }
 
         $CAMOS_form_name = "CAMOS-" . $val['category'] . '-' . $val['subcategory'] . '-' . $val['item'];
-        $newid = formSubmit("form_CAMOS", $val, filter_input(INPUT_GET, 'id') ?? '', $userauthorized);
+        $newid = formSubmit("form_CAMOS", $val, InputString::of(CurrentRequest::get()->query, 'id') ?? '', $userauthorized);
         (new FormService())->addForm($encounter, $CAMOS_form_name, $newid, "CAMOS", $pid, $userauthorized);
     }
 }

@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Isolated tests for SvgBarcodeRenderer and BarcodeType.
+ * Isolated tests for SvgBarcodeRenderer, BarcodeGeometry's reading of mPDF
+ * data, and BarcodeType's Code 128.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -15,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Barcode;
 
 use Mpdf\Barcode\BarcodeInterface;
+use OpenEMR\Common\Barcode\BarcodeGeometry;
 use OpenEMR\Common\Barcode\BarcodeType;
 use OpenEMR\Common\Barcode\SvgBarcodeRenderer;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -70,7 +72,7 @@ final class SvgBarcodeRendererTest extends TestCase
             ],
         ]);
 
-        $svg = new \SimpleXMLElement((new SvgBarcodeRenderer(4, 30))->render($barcode));
+        $svg = new \SimpleXMLElement((new SvgBarcodeRenderer(4, 30))->render(BarcodeGeometry::fromBarcode($barcode)));
 
         $this->assertSame('0 0 2.75 3', (string) $svg['viewBox']);
         $this->assertSame('11', (string) $svg['width']);
@@ -90,7 +92,7 @@ final class SvgBarcodeRendererTest extends TestCase
 
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage($message);
-        (new SvgBarcodeRenderer())->render($barcode);
+        BarcodeGeometry::fromBarcode($barcode);
     }
 
     /**
@@ -139,11 +141,10 @@ final class SvgBarcodeRendererTest extends TestCase
     #[DataProvider('characterReferenceProvider')]
     public function testCode128BEncodesCharacterReferencesLiterally(string $text): void
     {
-        $code = BarcodeType::Code128B->encode($text)->getKey('code');
-
-        // mPDF wraps the text in its start, check and stop characters
-        $this->assertIsString($code);
-        $this->assertSame($text, substr($code, 1, -3));
+        // Eleven modules for the start character, each character of the text, and
+        // the check character, thirteen for the stop, and ten of quiet zone each side.
+        // A decoded reference would encode fewer characters and draw a shorter barcode.
+        $this->assertSame(11 * (strlen($text) + 2) + 13 + 20, BarcodeType::Code128B->encode($text)->width);
     }
 
     /**

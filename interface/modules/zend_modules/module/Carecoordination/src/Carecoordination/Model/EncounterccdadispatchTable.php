@@ -1041,8 +1041,9 @@ class EncounterccdadispatchTable
             if (!empty($encounter)) {
                 $encounterService = new EncounterService();
                 $encounterRecord = ProcessingResult::extractDataArray($encounterService->getEncounterById($encounter));
-                if (!empty($encounterRecord[0])) {
-                    $time = $encounterRecord[0]['date'];
+                $encounterDate = $encounterRecord[0]['date'] ?? null;
+                if (is_string($encounterDate)) {
+                    $time = $encounterDate;
                 }
             }
         }
@@ -3125,17 +3126,15 @@ class EncounterccdadispatchTable
         return $image;
     }
 
-    /**
-     * @return null
-     */
-    public function getCarecoordinationModuleSettingValue($field_name)
+    public function getCarecoordinationModuleSettingValue(string $field_name): ?string
     {
         $query = "SELECT field_value FROM modules AS mo "
             . " JOIN module_configuration AS conf ON mo.mod_id=conf.module_id "
             . " WHERE mo.mod_directory='Carecoordination' AND conf.field_name=?";
         $res = QueryUtils::fetchRecords($query, [$field_name]);
         foreach ($res as $result) {
-            return $result['field_value'];
+            $value = $result['field_value'];
+            return is_string($value) ? $value : null;
         }
         return null;
     }
@@ -4617,10 +4616,8 @@ class EncounterccdadispatchTable
             $boundParams[] = $encounter;
         }
         $searchClause = $this->getDateQueryClauseForColumn('date');
-        if (!empty($searchClause)) {
-            $query .= "AND " . $searchClause->getFragment();
-            $boundParams = array_merge($boundParams, $searchClause->getBoundValues());
-        }
+        $query .= "AND " . $searchClause->getFragment();
+        $boundParams = array_merge($boundParams, $searchClause->getBoundValues());
 
         $query .= " ORDER BY id DESC";
         $result = QueryUtils::fetchRecords($query, $boundParams);
