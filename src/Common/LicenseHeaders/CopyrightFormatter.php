@@ -75,9 +75,17 @@ final readonly class CopyrightFormatter
             $previousIsLineComment = $isLineComment;
             $comment = rtrim($comment, "\r\n");
             $nextLine = $firstLine + substr_count($comment, "\n") + 1;
+            // HeaderExtractor joins the lines after a tag into its value until a
+            // blank line or the next tag, within one comment. Lines that fill in
+            // a tag with nothing after it stay that tag's value, so none of them
+            // becomes a credit of its own.
+            $inBareTag = false;
             foreach (explode("\n", $comment) as $index => $rawLine) {
                 $text = $this->extractor->stripDecoration($rawLine);
-                $standard = $this->standardForm($text, $this->startsCredit($previous));
+                if ($text === '' || str_starts_with($text, '@')) {
+                    $inBareTag = Preg::isMatch(self::BARE_TAG, $text);
+                }
+                $standard = $this->standardForm($text, !$inBareTag && $this->startsCredit($previous));
                 if ($text !== '' && $standard !== null && $standard !== $text) {
                     $column = strlen(explode($text, $rawLine, 2)[0]);
                     $lines[] = new CopyrightLine($firstLine + $index, $text, $standard, $offset + $column);
@@ -120,13 +128,9 @@ final readonly class CopyrightFormatter
 
     /**
      * Whether a line after `$previous` sits where a header credit can start.
-     * A line after a tag with no value on its own line is that tag's value.
      */
     private function startsCredit(string $previous): bool
     {
-        if (Preg::isMatch(self::BARE_TAG, $previous)) {
-            return false;
-        }
         return $previous === '' || str_starts_with($previous, '@') || Preg::isMatch(self::UNTAGGED, $previous);
     }
 
