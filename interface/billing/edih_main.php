@@ -19,6 +19,8 @@ require_once(__DIR__ . "/../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -157,7 +159,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         $html_str = edih_user_notes();
     } elseif (isset($_POST['ArchiveRequest'])) {
         // request to archive edi files
-        $req = filter_input(INPUT_POST, 'ArchiveRequest', FILTER_UNSAFE_RAW);
+        $req = InputString::of(CurrentRequest::get()->request, 'ArchiveRequest');
         if ($req == 'requested') {
             $html_str = edih_disp_archive();
         } else {
@@ -165,7 +167,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         }
     } elseif (isset($_POST['ArchiveRestore'])) {
         // request to restore an archive of edi files
-        $req = filter_input(INPUT_POST, 'ArchiveRestore', FILTER_UNSAFE_RAW);
+        $req = InputString::of(CurrentRequest::get()->request, 'ArchiveRestore');
         if ($req == 'restore') {
             $html_str = edih_disp_archive_restore();
         } else {
@@ -194,7 +196,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         $html_str = edih_php_inivals();
     } elseif (isset($_GET['csvtbllist'])) {
         // list of available csv tables
-        $tbl = filter_input(INPUT_GET, 'csvtbllist', FILTER_UNSAFE_RAW);
+        $tbl = InputString::of(CurrentRequest::get()->query, 'csvtbllist');
         //
         if ($tbl == 'yes') {
             $html_str = csv_table_select_list();
@@ -205,7 +207,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         }
     } elseif (isset($_GET['archlist'])) {
         // list of csv archive files
-        $tbl = filter_input(INPUT_GET, 'archlist', FILTER_UNSAFE_RAW);
+        $tbl = InputString::of(CurrentRequest::get()->query, 'archlist');
         if ($tbl == 'yes') {
             $html_str = csv_archive_select_list();
         } else {
@@ -215,7 +217,6 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         }
     } elseif (isset($_GET['loglist'])) {
         // initial setup -- populate log file select { loglist: 'yes' },
-        $la = filter_input(INPUT_GET, 'loglist', FILTER_UNSAFE_RAW);
         $html_str = edih_disp_logfiles();
     } elseif (isset($_GET['archivelog'])) {
         // Notes tab  [archive log files if older than 7 days]
@@ -240,15 +241,15 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         // ========= log user access for user commands ===========
         csv_edihist_log("User: " . $_SERVER['REMOTE_ADDR'] . ' - ' . date("F j, Y, g:i a"));
         // ======================================
-        $gtb = filter_input(INPUT_GET, 'gtbl', FILTER_UNSAFE_RAW);
+        $gtb = InputString::of(CurrentRequest::get()->query, 'gtbl');
         //
         if ($gtb == 'file') {
             $html_str = edih_disp_x12file();
         } elseif ($gtb == 'claim') {
             $html_str = edih_disp_x12trans();
         } elseif ($gtb == 'hist') {
-            $chkd = (isset($_GET['chkdenied'])) ? filter_input(INPUT_GET, 'chkdenied', FILTER_UNSAFE_RAW) : '';
-            $html_str = $chkd == 'yes' ? edih_disp_denied_claims() : edih_disp_x12trans();
+            $chkd = InputString::of(CurrentRequest::get()->query, 'chkdenied') ?? '';
+            $html_str = $chkd === 'yes' ? edih_disp_denied_claims() : edih_disp_x12trans();
         } else {
             $html_str = '<p>Input error: missing parameter</p>';
             csv_edihist_log("GET error: missing parameter, no 'gtbl' value");
@@ -270,7 +271,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         // ========= log user access for user commands ===========
         csv_edihist_log("User: " . $_SERVER['REMOTE_ADDR'] . ' - ' . date("F j, Y, g:i a"));
         // =======================================
-        $la = filter_input(INPUT_GET, 'ckprocessed', FILTER_UNSAFE_RAW);
+        $la = InputString::of(CurrentRequest::get()->query, 'ckprocessed');
         if ($la == 'yes') {
             // ajax request on page load
             $html_str = edih_disp_era_processed();
@@ -281,7 +282,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         // ========= log user access for user commands ===========
         csv_edihist_log("User: " . $_SERVER['REMOTE_ADDR'] . ' - ' . date("F j, Y, g:i a"));
         // =====================================
-        $chkd = filter_input(INPUT_GET, 'chkdenied', FILTER_UNSAFE_RAW);
+        $chkd = InputString::of(CurrentRequest::get()->query, 'chkdenied');
         if ($chkd == 'yes') {
             $html_str = edih_disp_denied_claims();
         } else {
@@ -293,14 +294,14 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         // ========= log user access for user commands ===========
         csv_edihist_log("User: " . $_SERVER['REMOTE_ADDR'] . ' - ' . date("F j, Y, g:i a"));
         // =======================================
-        $lgnm = (isset($_GET['log_select'])) ? filter_input(INPUT_GET, 'log_select', FILTER_UNSAFE_RAW) : '';
-        $la = (isset($_GET['logshowfile'])) ? filter_input(INPUT_GET, 'logshowfile', FILTER_UNSAFE_RAW) : '';
-        $html_str = $la == 'getlog' && $lgnm ? csv_log_html($lgnm) : "Show Log: input parameter error<br />";
+        $lgnm = InputString::of(CurrentRequest::get()->query, 'log_select') ?? '';
+        $la = InputString::of(CurrentRequest::get()->query, 'logshowfile') ?? '';
+        $html_str = $la === 'getlog' && $lgnm ? csv_log_html($lgnm) : "Show Log: input parameter error<br />";
     } elseif (isset($_GET['getnotes'])) {
         // ========= log user access for user commands ===========
         csv_edihist_log("User: " . $_SERVER['REMOTE_ADDR'] . ' - ' . date("F j, Y, g:i a"));
         // =======================================
-        $la = filter_input(INPUT_GET, 'getnotes', FILTER_UNSAFE_RAW);
+        $la = InputString::of(CurrentRequest::get()->query, 'getnotes');
         $html_str = ($la) ? edih_user_notes() : "input parameter error<br />";
     } elseif (isset($_GET['archivereport'])) {
         // ========= log user access for user commands ===========
