@@ -121,7 +121,7 @@ class EmployerService extends BaseService
     /**
      * @param array<mixed>|false $new
      */
-    private function writeEmployerHistory($pid, $new, $create, ?array $patientData)
+    private function writeEmployerHistory(mixed $pid, array|false $new, mixed $create, ?array $patientData): int|string
     {
         // employer_data keeps a history of changes so by inserting occupation and industry we keep a record
         // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
@@ -178,7 +178,7 @@ class EmployerService extends BaseService
      * second save can put back a value the first save cleared. A locking read sees the
      * committed row. The named lock still covers an autocommit read and insert.
      *
-     * @return array<string, mixed>|false
+     * @return array<mixed>|false
      */
     private function latestEmployerRowForUpdate(mixed $pid): array|false
     {
