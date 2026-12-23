@@ -48,7 +48,7 @@ final class AuditBindRedactor
     public static function columns(string $statement): array
     {
         $tokens = self::tokens($statement);
-        $verb = self::firstWord($tokens);
+        $verb = self::statementVerb($tokens);
         if ($verb === 'update') {
             return self::assignmentColumns($tokens);
         }
@@ -81,21 +81,38 @@ final class AuditBindRedactor
         $depth = 0;
         $index = 0;
         $inSelect = false;
+        $base = 0;
         $position = 0;
+        $acceptWrappedSelect = false;
+        $previousWord = '';
         $placeholders = 0;
         $stops = ['from', 'where', 'group', 'having', 'order', 'limit', 'union', 'on'];
         while ($index < $count) {
             $token = $tokens[$index];
             if (!$inSelect) {
-                $depth = self::depth($token, $depth);
-                if ($depth === 0 && $token['k'] === 'word' && strcasecmp($token['t'], 'select') === 0) {
+                $wrapped = $depth === 1 && $acceptWrappedSelect;
+                if (
+                    $token['k'] === 'word'
+                    && strcasecmp($token['t'], 'select') === 0
+                    && ($depth === 0 || $wrapped)
+                ) {
                     $inSelect = true;
+                    $base = $depth;
+                } elseif ($token['k'] === 'ph') {
+                    $names[] = '';
                 }
+                if ($depth === 0 && $token['k'] === 'punct' && $token['t'] === '(') {
+                    $acceptWrappedSelect = strcasecmp($previousWord, 'as') !== 0;
+                }
+                if ($token['k'] === 'word') {
+                    $previousWord = $token['t'];
+                }
+                $depth = self::depth($token, $depth);
                 $index++;
                 continue;
             }
             if (
-                $depth === 0
+                $depth === $base
                 && $token['k'] === 'word'
                 && in_array(strtolower($token['t']), $stops, true)
             ) {
@@ -104,7 +121,7 @@ final class AuditBindRedactor
                 break;
             }
             $nextDepth = self::depth($token, $depth);
-            if ($depth === 0 && $token['k'] === 'punct' && $token['t'] === ',') {
+            if ($depth === $base && $token['k'] === 'punct' && $token['t'] === ',') {
                 self::emitColumn($names, $columns, $position, $placeholders);
                 $position++;
                 $placeholders = 0;
@@ -319,6 +336,7 @@ final class AuditBindRedactor
         $columns = [];
         $depth = 0;
         $collecting = false;
+        $previous = '';
         foreach ($tokens as $token) {
             if (
                 !$collecting
@@ -330,9 +348,10 @@ final class AuditBindRedactor
             }
             if ($token['k'] === 'punct' && $token['t'] === '(') {
                 $depth++;
-                if ($depth === 1) {
+                if ($depth === 1 && strcasecmp($previous, 'partition') !== 0) {
                     $collecting = true;
                 }
+                $previous = '';
                 continue;
             }
             if ($token['k'] === 'punct' && $token['t'] === ')') {
@@ -341,6 +360,11 @@ final class AuditBindRedactor
                 }
                 $depth = max(0, $depth - 1);
                 continue;
+            }
+            if ($token['k'] === 'word' || $token['k'] === 'ident') {
+                $previous = $token['t'];
+            } else {
+                $previous = '';
             }
             if ($collecting && $depth === 1 && ($token['k'] === 'word' || $token['k'] === 'ident')) {
                 $columns[] = $token['t'];
@@ -374,17 +398,17 @@ final class AuditBindRedactor
     {
         $depth = 0;
         foreach ($tokens as $token) {
+            $word = $token['k'] === 'word' ? strtolower($token['t']) : '';
+            $seesSelect = $want === 'select' && $word === 'select' && $depth === 1;
+            if (($depth === 0 || $seesSelect) && $word !== '') {
+                if (in_array($word, $earlier, true)) {
+                    return false;
+                }
+                if ($word === $want) {
+                    return true;
+                }
+            }
             $depth = self::depth($token, $depth);
-            if ($depth !== 0 || $token['k'] !== 'word') {
-                continue;
-            }
-            $word = strtolower($token['t']);
-            if (in_array($word, $earlier, true)) {
-                return false;
-            }
-            if ($word === $want) {
-                return true;
-            }
         }
 
         return false;
@@ -399,6 +423,37 @@ final class AuditBindRedactor
             if ($token['k'] === 'word') {
                 return strtolower($token['t']);
             }
+        }
+
+        return '';
+    }
+
+    /**
+     * The statement verb after a leading WITH clause.
+     *
+     * @param list<array{k: string, t: string}> $tokens
+     */
+    private static function statementVerb(array $tokens): string
+    {
+        $depth = 0;
+        $afterWith = false;
+        foreach ($tokens as $token) {
+            $nextDepth = self::depth($token, $depth);
+            if ($depth === 0 && $token['k'] === 'word') {
+                $word = strtolower($token['t']);
+                if ($word === 'with') {
+                    $afterWith = true;
+                    $depth = $nextDepth;
+                    continue;
+                }
+                if ($afterWith && !in_array($word, ['select', 'update', 'insert', 'replace', 'delete'], true)) {
+                    $depth = $nextDepth;
+                    continue;
+                }
+
+                return $word;
+            }
+            $depth = $nextDepth;
         }
 
         return '';
@@ -440,9 +495,12 @@ final class AuditBindRedactor
             }
             $next = $sql[$index + 1] ?? '';
             if ($character === '-' && $next === '-') {
-                $end = strpos($sql, "\n", $index);
-                $index = $end === false ? $length : $end + 1;
-                continue;
+                $after = $sql[$index + 2] ?? '';
+                if ($after === '' || ctype_space($after) || ord($after) < 32) {
+                    $end = strpos($sql, "\n", $index);
+                    $index = $end === false ? $length : $end + 1;
+                    continue;
+                }
             }
             if ($character === '#') {
                 $end = strpos($sql, "\n", $index);
