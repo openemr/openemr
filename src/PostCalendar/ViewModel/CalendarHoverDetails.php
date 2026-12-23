@@ -39,12 +39,16 @@ final readonly class CalendarHoverDetails
      *                                   (gbl_appt_followup_interval): without it, none is loaded and
      *                                   each appointment is marked hover_followup_hidden, so the box
      *                                   neither shows the line nor offers to change it
+     * @param bool $withBoxDetails whether the site shows the hover box (gbl_calendar_hover_box):
+     *                             without it, nothing is queried, and patient details are still
+     *                             taken out for a user who may not see them
      */
     public function __construct(
         ?callable $fetchRecords = null,
         ?callable $translate = null,
         private bool $withPatientDetails = true,
         private bool $withFollowupInterval = true,
+        private bool $withBoxDetails = true,
     ) {
         $this->fetchRecords = $fetchRecords === null
             ? static fn(string $sql, array $binds): array => QueryUtils::fetchRecords($sql, $binds)
@@ -77,6 +81,10 @@ final readonly class CalendarHoverDetails
                     $patientIds[$patientId] = $patientId;
                 }
             }
+        }
+        if (!$this->withBoxDetails) {
+            $eventIds = [];
+            $patientIds = [];
         }
         if ($eventIds === [] && $this->withPatientDetails) {
             return $eventsByDate;

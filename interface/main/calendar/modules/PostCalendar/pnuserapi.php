@@ -494,15 +494,11 @@ function postcalendar_userapi_buildView($args): string
         // methods expect via LegacyInputNarrowing.
         $aEvents = LegacyInputNarrowing::dateEvents($eventsByDate ?? null);
         $hoverBox = OEGlobalsBag::getInstance()->getBoolean('gbl_calendar_hover_box');
-        $withPatientDetails = AclMain::aclCheckCore('patients', 'demo');
-        // The box's own details are loaded only when it shows. A user who may not see patient
-        // details goes through this either way: it takes them out of the tooltips too.
-        if ($hoverBox || !$withPatientDetails) {
-            $aEvents = (new CalendarHoverDetails(
-                withPatientDetails: $withPatientDetails,
-                withFollowupInterval: OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
-            ))->attach($aEvents);
-        }
+        $aEvents = (new CalendarHoverDetails(
+            withPatientDetails: AclMain::aclCheckCore('patients', 'demo'),
+            withFollowupInterval: OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+            withBoxDetails: $hoverBox,
+        ))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
         $dateStr = LegacyInputNarrowing::stringValue($Date);
