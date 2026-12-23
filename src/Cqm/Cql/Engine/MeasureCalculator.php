@@ -700,4 +700,10 @@ final readonly class MeasureCalculator
     {
         return is_scalar($value) ? (string) $value : '';
     }
+
+    /** Whether a value is a QDM data element (an episode, for episode-of-care measures). */
+    public static function isDataElement(mixed $value): bool
+    {
+        return $value instanceof QdmObject && $value->isDataElement;
+    }
 }
