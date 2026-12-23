@@ -49,10 +49,7 @@
     <exclude name="PSR12.Traits.UseDeclaration.NoBlankLineAfterUse"/>
     <exclude name="PSR12.Traits.UseDeclaration.UseAfterBrace"/>
     <exclude name="PSR2.Classes.ClassDeclaration.CloseBraceAfterBody"/>
-    <exclude name="PSR2.Classes.ClassDeclaration.FirstInterfaceSameLine"/>
-    <exclude name="PSR2.Classes.ClassDeclaration.InterfaceSameLine"/>
     <exclude name="PSR2.Classes.ClassDeclaration.OpenBraceNewLine"/>
-    <exclude name="PSR2.Classes.ClassDeclaration.SpaceBeforeComma"/>
     <exclude name="PSR2.Classes.PropertyDeclaration.Multiple"/>
     <exclude name="PSR2.Classes.PropertyDeclaration.ScopeMissing"/>
     <exclude name="PSR2.Classes.PropertyDeclaration.SpacingAfterType"/>
