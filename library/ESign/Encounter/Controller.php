@@ -119,11 +119,8 @@ class Encounter_Controller extends Abstract_Controller
 
         // If google sign-in enable then valid google sign-in
         if ($force_google ===  1) {
-            $valid = false;
-            $uPayload = AuthUtils::verifyGoogleSignIn($googleSigninToken);
-            if (!empty($uPayload) && isset($uPayload['id']) && $uPayload['id'] == $session->get('authUserID')) {
-                $valid = true;
-            }
+            // Confirm the token is the signed-in user's without changing the session.
+            $valid = AuthUtils::confirmGoogleSignInFor($googleSigninToken, $session->get('authUserID'));
             $gMessage = xlt("Invalid google log in");
         } else {
             $valid = (new AuthUtils())->confirmPassword($session->get('authUser'), $password);

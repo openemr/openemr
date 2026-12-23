@@ -1988,8 +1988,10 @@ class AuthUtils
     }
 
     /**
-     * Validates a google ID token and returns true on success. If validation
-     * fails, return false.
+     * Signs a user in with a Google ID token: on success, the token's linked
+     * user becomes the session's user. Returns false when validation fails.
+     * Only the login may call this; to re-confirm the signed-in user, as
+     * e-signing does, use confirmGoogleSignInFor(), which changes no session.
      *
      * @param ?string $hostedDomain set on success to the token's hd claim, the
      *        account's Google Workspace domain, or null when it has none
@@ -1997,18 +1999,58 @@ class AuthUtils
     public static function verifyGoogleSignIn(#[\SensitiveParameter] $token, ?string &$hostedDomain = null): bool
     {
         $hostedDomain = null;
+        $identity = self::verifyGoogleIdentity($token);
+        if ($identity === null) {
+            return false;
+        }
+
+        // drumroll... the user is authenticated by google
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $identity['username'], $identity['authGroup'], 1, "Auth success via Google LogIn by user with Google mail '" . $identity['email'] . "' : " . $ip['ip_string']);
+        AuthUtils::setUserSessionVariables($identity['username'], $identity['hash'], $identity['user'], $identity['authGroup']);
+        $hostedDomain = $identity['hostedDomain'];
+        return true;
+    }
+
+    /**
+     * Whether a Google ID token belongs to the given user, the one already
+     * signed in. Re-confirms identity (as e-signing does) without changing
+     * the session, so a token for another account cannot switch users.
+     */
+    public static function confirmGoogleSignInFor(#[\SensitiveParameter] mixed $token, mixed $userId): bool
+    {
+        $identity = self::verifyGoogleIdentity($token);
+        if ($identity === null || !is_numeric($userId)) {
+            return false;
+        }
+        if ($identity['userId'] === (int) $userId) {
+            return true;
+        }
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $identity['username'], $identity['authGroup'], 0, "Google Failure: " . $ip['ip_string'] . " Google mail '" . $identity['email'] . "' belongs to a different user than the one signed in");
+        return false;
+    }
+
+    /**
+     * Validates a Google ID token and finds the active user linked to it,
+     * logging any failure. Changes no session state.
+     *
+     * @return ?array{userId: int, username: string, user: array<mixed>, authGroup: string, hash: string, email: string, hostedDomain: ?string}
+     */
+    private static function verifyGoogleIdentity(#[\SensitiveParameter] mixed $token): ?array
+    {
         $event = 'login';
         $beginLog = 'Google Failure';
         $ip = collectIpAddresses();
 
         if (empty($token)) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin attempt failed because of empty token");
-            return false;
+            return null;
         }
 
         if (empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id'))) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin attempt failed because of empty app client id");
-            return false;
+            return null;
         }
 
         // Specify the CLIENT_ID of the app that accesses the backend
@@ -2018,13 +2060,13 @@ class AuthUtils
         // ensure verify id token was successful
         if (empty($payload)) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin verify id attempt failed");
-            return false;
+            return null;
         }
 
         // ensure verify id token returned an email
         if (empty($payload['email'])) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin verify id attempt failed (empty email)");
-            return false;
+            return null;
         }
 
         // collect user info
@@ -2033,13 +2075,13 @@ class AuthUtils
         // ensure user exists
         if (empty($user['id']) || empty($user['username'])) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " Google mail '" . $payload['email'] . "' not in user table");
-            return false;
+            return null;
         }
 
         // ensure user is active
         if (empty($user['active'])) {
             EventAuditLogger::getInstance()->newEvent($event, $user['username'], '', 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' is not active");
-            return false;
+            return null;
         }
 
         // Ensure that the user is in an auth group
@@ -2047,13 +2089,13 @@ class AuthUtils
         $authGroup = $userService->getAuthGroupForUser($user['username']);
         if (empty($authGroup)) {
             EventAuditLogger::getInstance()->newEvent($event, $user['username'], '', 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' does not belong to a group ");
-            return false;
+            return null;
         }
 
         // Check to ensure user is in a acl group
         if (AclExtended::aclGetGroupTitles($user['username']) == 0) {
             EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user with Google mail '" . $payload['email'] . "' is not in any phpGACL groups");
-            return false;
+            return null;
         }
 
         // collect secure user info
@@ -2062,15 +2104,27 @@ class AuthUtils
         // ensure user is configured for login
         if (empty($userSecure['password'])) {
             EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' is not configured for login");
-            return false;
+            return null;
         }
 
-        // drumroll... the user is authenticated by google
-        EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $payload['email'] . "' : " . $ip['ip_string']);
-        AuthUtils::setUserSessionVariables($user['username'], $userSecure['password'], $user, $authGroup);
+        $userId = $user['id'];
+        $username = $user['username'];
+        $hash = $userSecure['password'];
+        $email = $payload['email'];
+        if (!is_numeric($userId) || !is_string($username) || !is_string($authGroup) || !is_string($hash) || !is_string($email)) {
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin found a user record it could not read");
+            return null;
+        }
         $hd = $payload['hd'] ?? null;
-        $hostedDomain = is_string($hd) && $hd !== '' ? $hd : null;
-        return true;
+        return [
+            'userId' => (int) $userId,
+            'username' => $username,
+            'user' => $user,
+            'authGroup' => $authGroup,
+            'hash' => $hash,
+            'email' => $email,
+            'hostedDomain' => is_string($hd) && $hd !== '' ? $hd : null,
+        ];
     }
 
     /**
