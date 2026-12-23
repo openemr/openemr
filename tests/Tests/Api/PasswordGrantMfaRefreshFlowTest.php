@@ -281,11 +281,7 @@ final class PasswordGrantMfaRefreshFlowTest extends TestCase
         $currentPwd = 'pass';
         $scratchPwd = 'ScratchPassword1!';
         $ok = $auth->updatePassword($this->adminUserId, $this->adminUserId, $currentPwd, $scratchPwd);
-        $errMsg = $auth->getErrorMessage();
-        $this->assertTrue(
-            $ok,
-            'updatePassword should succeed: ' . (is_string($errMsg) ? $errMsg : '(no error msg)')
-        );
+        $this->assertTrue($ok, 'updatePassword should succeed: ' . $auth->getErrorMessage());
 
         // Attempt to use the pre-change refresh_token — must be rejected.
         $refreshResp = $http->post($this->baseUrl . '/oauth2/default/token', [

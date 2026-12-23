@@ -424,8 +424,8 @@ final class PhiMailSenderTest extends TestCase
 
         return new PhiMailSender(
             config: new PhiMailConfig(new PhiMailServer($enabled, 'tls://phimail.example:32541', true, null), $username, $password, 'admin'),
-            connections: $connections ?? new class ($connection) implements PhiMailConnectionFactory {
-                public function __construct(private readonly PhiMailConnection $connection)
+            connections: $connections ?? new readonly class ($connection) implements PhiMailConnectionFactory {
+                public function __construct(private PhiMailConnection $connection)
                 {
                 }
 

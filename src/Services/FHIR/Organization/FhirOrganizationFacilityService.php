@@ -40,7 +40,7 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
 {
     use FhirServiceBaseEmptyTrait;
 
-    private FacilityService $facilityService;
+    private readonly FacilityService $facilityService;
 
     public function __construct($fhirApiURL = null)
     {
@@ -48,7 +48,7 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
         $this->facilityService = new FacilityService();
     }
 
-    public function getPrimaryBusinessEntityReference()
+    public function getPrimaryBusinessEntityReference(): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {
 
         $organization = $this->facilityService->getPrimaryBusinessEntity();
@@ -69,7 +69,7 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
      * @param $userUuid The unique user id of the user we are retrieving the reference for.
      * @return FHIRReference|null The reference to the organization the user belongs to
      */
-    public function getOrganizationReferenceForUser($userUuid)
+    public function getOrganizationReferenceForUser($userUuid): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {
         $userService = new UserService();
         $user = $userService->getUserByUUID($userUuid);

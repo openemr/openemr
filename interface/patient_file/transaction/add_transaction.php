@@ -191,7 +191,7 @@ function transaction_end_row(): void
 function transaction_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         transaction_end_row();
         echo " </table>\n";
         echo "</div>\n";

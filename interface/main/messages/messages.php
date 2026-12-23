@@ -24,6 +24,8 @@ require_once("../../globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -347,7 +349,7 @@ if (!empty($_REQUEST['go'])) { ?>
                             // Update alert.
                             $noteid = $_POST['noteid'];
                             $form_message_status = $_POST['form_message_status'];
-                            $reply_to_pid = filter_input(INPUT_POST, 'reply_to', FILTER_VALIDATE_INT) ?: 0;
+                            $reply_to_pid = InputInt::of(CurrentRequest::get()->request, 'reply_to') ?: 0;
                             // IDOR protection: verify note is assigned to current user
                             if (!checkPnotesNoteId($noteid, $session->get('authUser'))) {
                                 die("Message is not assigned to you. Update is disallowed.");

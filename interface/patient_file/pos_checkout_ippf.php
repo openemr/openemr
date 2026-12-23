@@ -58,6 +58,7 @@ require_once("../../custom/code_types.inc.php");
 require_once($srcdir . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\ContraceptionBillingScan;
 use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -2823,9 +2824,12 @@ if (OEGlobalsBag::getInstance()->get('ippf_specific')) {
     // o If there is an initial contraceptive consult, make sure a LBFccicon form exists with that method on it.
     // o If a LBFccicon form exists with a new method on it, make sure the TS initial consult exists.
 
-    require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/contraception_billing_scan.inc.php");
-    contraception_billing_scan($patient_id, $encounter_id);
-    $contraception_billing_code = OEGlobalsBag::getInstance()->get('contraception_billing_code', '');
+    $contraception_billing_code = ContraceptionBillingScan::fromDatabase()
+        ->forEncounter(
+            is_numeric($patient_id) ? (int) $patient_id : 0,
+            is_numeric($encounter_id) ? (int) $encounter_id : 0,
+        )
+        ->methodCode;
 
     $csrow = sqlQuery(
         "SELECT field_value FROM shared_attributes WHERE pid = ? AND encounter = ? AND field_id = 'cgen_MethAdopt'",

@@ -8,9 +8,11 @@
  * @author    Victor Kofia <victor.kofia@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2017 Victor Kofia <victor.kofia@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -661,6 +663,16 @@ class PatientService extends BaseService
         return $patientRow;
     }
 
+    /**
+     * The patient's public ID, the chart number staff see, or null when no
+     * patient has this pid.
+     */
+    public function getPubpid(int $pid): ?string
+    {
+        $pubpid = QueryUtils::fetchSingleValue('SELECT pubpid FROM patient_data WHERE pid = ? LIMIT 1', 'pubpid', [$pid]);
+        return is_string($pubpid) ? $pubpid : null;
+    }
+
     public function hasPictureForPid(mixed $pid): bool
     {
         if (!is_numeric($pid)) {
@@ -781,18 +793,29 @@ class PatientService extends BaseService
      * @param ?string $asOfYMD
      * @return string suitable for displaying patient's age based on preferences
      */
-    public function getPatientAgeDisplay($dobYMD, $asOfYMD = null)
+    public function getPatientAgeDisplay($dobYMD, $asOfYMD = null): string
     {
         if (OEGlobalsBag::getInstance()->get('age_display_format') == '1') {
             $ageYMD = $this->getPatientAgeYMD($dobYMD, $asOfYMD);
             if (OEGlobalsBag::getInstance()->has('age_display_limit') && $ageYMD['age'] <= OEGlobalsBag::getInstance()->getInt('age_display_limit')) {
-                return $ageYMD['ageinYMD'];
+                return self::ageText($ageYMD['ageinYMD']);
             }
 
-            return $this->getPatientAge($dobYMD, $asOfYMD);
+            return self::ageText($this->getPatientAge($dobYMD, $asOfYMD));
         }
 
-        return $this->getPatientAge($dobYMD, $asOfYMD);
+        return self::ageText($this->getPatientAge($dobYMD, $asOfYMD));
+    }
+
+    /**
+     * getPatientAge() returns whole years as an int; display callers need text.
+     */
+    private static function ageText(mixed $age): string
+    {
+        if (is_int($age)) {
+            return (string) $age;
+        }
+        return is_string($age) ? $age : '';
     }
 
     // Returns Age
@@ -854,7 +877,7 @@ class PatientService extends BaseService
      *      age_in_months - decimal age in months
      *      ageinYMD - formatted string #y #m #d
      */
-    public function getPatientAgeYMD(string $dob, ?string $date = null)
+    public function getPatientAgeYMD(string $dob, ?string $date = null): array
     {
         if ($date === null) {
             $daynow = date("d");
@@ -875,29 +898,18 @@ class PatientService extends BaseService
         $dobday = substr($dob, 6, 2);
         $dob = $dobyear . $dobmonth . $dobday;
 
-        // to compensate for 30, 31, 28, 29 days/month
-        $mo = $monthnow; // to avoid confusion with later calculation
+        // nd = number of days in the month before the as-of month
+        $nd = (int) (new \DateTimeImmutable(sprintf('%04d-%02d-01', $yearnow, $monthnow)))->modify('-1 day')->format('j');
 
-        if ($mo == 05 or $mo == 07 or $mo == 10 or $mo == 12) {  // determined by monthnow-1
-            $nd = 30; // nd = number of days in a month, if monthnow is 5, 7, 9, 12 then
-        } elseif ($mo == 03) { // look at April, June, September, November for calculation.  These months only have 30 days.
-            // for march, look to the month of February for calculation, check for leap year
-            $check_leap_Y = $yearnow / 4; // To check if this is a leap year.
-            if (is_int($check_leap_Y)) { // If it true then this is the leap year
-                $nd = 29;
-            } else { // otherwise, it is not a leap year.
-                $nd = 28;
-            }
-        } else { // other months have 31 days
-            $nd = 31;
-        }
-
+        $dobDayOfMonth = (int) $dobday;
+        $dayOfMonthNow = (int) $daynow;
         $bdthisyear = $yearnow . $dobmonth . $dobday; // Date current year's birthday falls on
         if ($datenow < $bdthisyear) { // if patient hasn't had birthday yet this year
             $age_year = $yearnow - $dobyear - 1;
             if ($daynow < $dobday) {
                 $months_since_birthday = 12 - $dobmonth + $monthnow - 1;
-                $days_since_dobday = $nd - $dobday + $daynow; // did not take into account for month with 31 days
+                // A birthday past the end of the previous month counts from that month's last day.
+                $days_since_dobday = $nd - min($dobDayOfMonth, $nd) + $dayOfMonthNow;
             } else {
                 $months_since_birthday = 12 - $dobmonth + $monthnow;
                 $days_since_dobday = $daynow - $dobday;
@@ -907,7 +919,7 @@ class PatientService extends BaseService
             $age_year = (int) $yearnow - (int) $dobyear;
             if ($daynow < $dobday) {
                 $months_since_birthday = $monthnow - $dobmonth - 1;
-                $days_since_dobday = $nd - $dobday + $daynow;
+                $days_since_dobday = $nd - min($dobDayOfMonth, $nd) + $dayOfMonthNow;
             } else {
                 $months_since_birthday = $monthnow - $dobmonth;
                 $days_since_dobday = $daynow - $dobday;
@@ -925,7 +937,7 @@ class PatientService extends BaseService
 
         // round the years to 2 floating points
         $ageinYMD = $age_year . "y " . $months_since_birthday . "m " . $days_since_dobday . "d";
-        return compact('age', 'age_in_months', 'ageinYMD');
+        return ['age' => $age, 'age_in_months' => $age_in_months, 'ageinYMD' => $ageinYMD];
     }
 
     public function getProviderIDsForPatientPids(array $patientPids): array

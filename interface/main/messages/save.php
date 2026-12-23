@@ -15,6 +15,8 @@ require_once "../../globals.php";
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -58,8 +60,8 @@ if ($_REQUEST['go'] == 'Preferences') {
 			`LABELS_local`=?,`LABELS_choice`=?,
 			`combine_time`=?, postcard_top=?";
 
-        $facilities = implode("|", filter_input(INPUT_POST, 'facilities', FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY) ?: []);
-        $providers = implode("|", filter_input(INPUT_POST, 'providers', FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY) ?: []);
+        $facilities = implode("|", InputInt::listOf(CurrentRequest::get()->request, 'facilities'));
+        $providers = implode("|", InputInt::listOf(CurrentRequest::get()->request, 'providers'));
         $HIPAA = ($_REQUEST['ME_hipaa_default_override'] ?: '');
         $country_code = ($_REQUEST['PHONE_country_code'] ?: '1');
 
@@ -170,8 +172,8 @@ if ($_REQUEST['action'] == "new_recall") {
         http_response_code(403);
         exit;
     }
-    $targetPidInput = filter_input(INPUT_POST, 'pid', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if (!is_int($targetPidInput)) {
+    $targetPidInput = InputInt::of(CurrentRequest::get()->request, 'pid');
+    if ($targetPidInput === null || $targetPidInput < 1) {
         http_response_code(400);
         exit;
     }
@@ -226,8 +228,8 @@ if (($_REQUEST['action'] == 'addRecall') || ($_REQUEST['add_new'])) {
         http_response_code(403);
         exit;
     }
-    $targetPidInput = filter_input(INPUT_POST, 'new_pid', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if (!is_int($targetPidInput)) {
+    $targetPidInput = InputInt::of(CurrentRequest::get()->request, 'new_pid');
+    if ($targetPidInput === null || $targetPidInput < 1) {
         http_response_code(400);
         exit;
     }
@@ -242,8 +244,8 @@ if ($_REQUEST['action'] == 'delete_Recall') {
         http_response_code(403);
         exit;
     }
-    $recallIdInput = filter_input(INPUT_POST, 'r_ID', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if (!is_int($recallIdInput)) {
+    $recallIdInput = InputInt::of(CurrentRequest::get()->request, 'r_ID');
+    if ($recallIdInput === null || $recallIdInput < 1) {
         http_response_code(400);
         exit;
     }

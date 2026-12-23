@@ -1125,7 +1125,7 @@ function edih_997_csv_data($obj997): array
                         //
                         $pt_info = edih_rsp_st_match($bht03syn, $rspsttype);
                         //return array ['pt_name']['svcdate']['clm01']['batch_name'];
-                        if ($pt_info) {
+                        if ($pt_info !== []) {
                             $ptname = (isset($pt_info['pt_name']) && strlen($pt_info['pt_name'])) ? $pt_info['pt_name'] : 'Unknown';
                             $have_pt = true;
                         } else {

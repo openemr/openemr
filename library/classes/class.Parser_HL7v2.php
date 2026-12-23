@@ -48,11 +48,11 @@ class Parser_HL7v2
                 if (
                     str_starts_with($method, "get") &&
                     !in_array($method, $segmentMethods) &&
-                    $segment->$method()
+                    $segment->{$method}()
                 ) {
-                    $data = $segment->$method();
+                    $data = $segment->{$method}();
                     if (is_array($data)) {
-                        $data = $this->implode_recursive(', ', $segment->$method());
+                        $data = $this->implode_recursive(', ', $segment->{$method}());
                     }
                     $cmp[$type][] = substr($method, 3) . " " . $data;
                 }

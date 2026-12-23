@@ -328,11 +328,9 @@ class FeeSheet
             [$this->pid, $this->encounter]
         );
         $ret = intval($rowb['checksum']) ^ intval($rowp['checksum']) ^ intval($rowv['checksum']);
-        if (CHECKSUM_LOGGING) {
-            $comment = "Checksum = '$ret'";
-            $comment .= ", Saved = " . ($saved ? "true" : "false");
-            EventAuditLogger::getInstance()->newEvent("checksum", $session->get('authUser'), $session->get('authProvider'), 1, $comment, $this->pid);
-        }
+        $comment = "Checksum = '$ret'";
+        $comment .= ", Saved = " . ($saved ? "true" : "false");
+        EventAuditLogger::getInstance()->newEvent("checksum", $session->get('authUser'), $session->get('authProvider'), 1, $comment, $this->pid);
         return $ret;
     }
 
@@ -624,6 +622,10 @@ class FeeSheet
             $this->hasCharges = true;
         }
 
+        if (is_array($args) && isset($args['invalid_price'])) {
+            $li['invalid_price'] = true;
+            $li['price'] = is_scalar($args['invalid_price']) ? (string) $args['invalid_price'] : '';
+        }
         $this->serviceitems[] = $li;
     }
 
@@ -958,7 +960,7 @@ class FeeSheet
                 $provid    = empty($iter['provid'   ]) ? 0 : intval($iter['provid']);
 
                 $price = 0;
-                if (!empty($iter['price'])) {
+                if ((!$del || $code_type === 'COPAY') && ($iter['price'] ?? false)) {
                     if ($code_type == 'COPAY' || $this->pricesAuthorized()) {
                         $price = 0 + trim($iter['price'] ?? 0);
                     } else {

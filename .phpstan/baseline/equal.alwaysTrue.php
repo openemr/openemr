@@ -17,19 +17,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/billing/print_daysheet_report_num3.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\=\\= between 1 and 1 will always evaluate to true\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/clinic_note/report.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Loose comparison using \\=\\= between \'1\' and \'1\' will always evaluate to true\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/php/eye_mag_functions.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\=\\= between 1 and 1 will always evaluate to true\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/soap/report.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Loose comparison using \\=\\= between \'\' and \'\' will always evaluate to true\\.$#',
@@ -45,16 +35,6 @@ $ignoreErrors[] = [
     'message' => '#^Loose comparison using \\=\\= between \'1\' and \'1\' will always evaluate to true\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/MedEx/API.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\=\\= between \'2100\' and \'2100\' will always evaluate to true\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/edihistory/edih_835_html.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\=\\= between 0 and 0 will always evaluate to true\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/X125010837I.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Loose comparison using \\=\\= between \'2y\' and \'2y\' will always evaluate to true\\.$#',

@@ -71,7 +71,6 @@ try {
         case 'dl':
         case 'report_ccd_download':
             sendZipDownload($cdaService->generateCCDZip($pid));
-            break;
 
         case 'view':
             echo $cdaService->generateCCDHtml($pid);
@@ -120,7 +119,7 @@ function isServiceEnabled(): bool
 /**
  * Send ZIP file as download response.
  */
-function sendZipDownload(string $content): void
+function sendZipDownload(string $content): never
 {
     header("Cache-Control: public");
     header("Content-Description: File Transfer");

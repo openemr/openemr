@@ -144,6 +144,13 @@ five minutes. It:
 Every change it makes is made at the version of the task it read. A change a person makes in the
 meantime wins.
 
+A run reads the task settings once and keeps them still until it ends: saving a queue's setup or an
+automatic-task source on the *Task queues* page, or the *Task Queues* list in **Administration >
+Lists**, waits for a run in progress (up to 15 seconds). If the run is still going, nothing is saved
+and the page says to try again in a minute. While a save is in progress, the run is deferred: the
+background services report it as `deferred`, not `executed`, and the next run, five minutes on, does
+the work.
+
 ## Daily use
 
 ### Views and filters
@@ -202,10 +209,22 @@ show in the list and take notes. Their status changes where it belongs, not here
 
 A task can repeat every day, week, two weeks, month, three months or year. Closing it, as done or
 cancelled, makes the next copy for the same patient, owner and queue, due one interval on. The new
-copy is never already overdue, so there is only ever one open copy of a series.
+copy is never already overdue, so there is only ever one open copy of a series. A task marked
+`entered-in-error` (through the API) was never real work, so it makes no copy: marked so after it
+was closed but before its copy was made, it ends the series.
 
-Months are calendar months. The 31st becomes the last day of a shorter month, and a task due on a
-month's last day stays on the last day.
+Months are calendar months. A monthly, three-monthly or yearly series keeps the day of the month it
+was set on: in a shorter month it falls on that month's last day, then goes back to its own day
+(the 30th, February 28, March 30). A series on the 31st falls on each month's last day. Moving
+the due date to another day, on the task list or through the API, puts the series on that day; a
+series with no due date is on the day it was closed. A series made before this was kept has no day
+stored: its next copy takes the day from its current due date (January 30 gives the 30th, so March
+30 after February 28). One already due on a month's last day when it is copied keeps the last-day
+rule, so a series that had reached February 28 goes on to March 31, until its due date is moved. A copy made later by the sweep still goes back
+to whoever closed the task, when the series has no requester of its own. The next
+copy is made from the closed task as it was saved, together with taking the repeat off it, so a
+change saved through the API at the same moment is either in the copy or makes the sweep copy the
+task again a few minutes later.
 
 ### Snooze, return and put back
 
@@ -219,10 +238,17 @@ month's last day stays on the last day.
 
 - A task someone else made or changed since you last saw it is **New** to you. It shows in bold
   with a *New* badge, is counted at the top, and is listed by the *New to me* filter. Opening it, or
-  changing it yourself, marks it seen. **Mark as new** undoes that.
+  changing it yourself, marks it seen. **Mark as new** undoes that; a task you had open as you
+  marked it stays new. Each note and change recorded with its revision counts on its own: a note
+  you add doesn't hide a change someone else made before it. Two exceptions: an API change the
+  history doesn't record, such as an output, and history from before revisions were kept. Neither
+  has a revision of its own, so a note you add after it does hide it.
 - **Updates** are tasks you asked for that someone else completed, cancelled, refused or marked
-  failed in the last 14 days, which you haven't seen since. They are counted at the top, linked to a list of their own,
-  and added to the tab bar's count.
+  failed in the last 14 days, whose closing you haven't seen. They are counted at the top, linked to a list of their own,
+  and added to the tab bar's count. A note added after you saw the closing makes the task New but
+  doesn't make it an update again. Two exceptions: a closing from before revisions were kept falls
+  back to the New rule, so a later note by someone else you haven't seen brings it back; and
+  **Mark as new** on a recent closing brings it back to Updates.
 
 ### Bulk changes
 
@@ -248,8 +274,13 @@ It counts only the tasks you may see.
 
 ### The patient dashboard
 
-The **Tasks** card on a patient's dashboard lists that patient's open tasks. It links to the
-patient's tasks in the list, and to a new task for the patient.
+The **Tasks** card on a patient's dashboard, above **Messages**, lists up to five of that
+patient's open tasks, most pressing first. Its title counts all of them, and a red badge counts
+the overdue ones. With no open tasks it is one line. It links to the patient's tasks in the list,
+and to a new task for the patient.
+
+To leave the card off the dashboard, select **Tasks** in **Hide selected cards on patient
+dashboard** (Administration > Config > Appearance).
 
 ## For modules
 
@@ -336,12 +367,3 @@ The rest don't lose data:
 - A module listener with a bug, failing with a logic error after a save, shows an error although
   the change was saved. A listener's ordinary failure is reported as saved with a warning instead
   ([#16258](https://github.com/openemr/openemr/issues/16258)).
-- Settings changed while a sweep is running can apply to that sweep one step late. It needs an
-  administrator to change them while a sweep is running ([#16259](https://github.com/openemr/openemr/issues/16259)).
-- A repeating task's next copy is made from the closed task as read, so an API correction landing
-  at the same moment isn't in the copy. Separately, and with no timing involved, a monthly series
-  due on the 29th or 30th lands on February's last day, and from then on is treated as a month-end
-  series, so it falls on the 31st of long months instead of its own day. A copy stores only its due
-  date, not the day the series started on ([#16260](https://github.com/openemr/openemr/issues/16260)).
-- A note added after a closure or change can move that closure or change in or out of Updates and
-  New. This happens whenever such a note is added, with no timing involved ([#16261](https://github.com/openemr/openemr/issues/16261)).

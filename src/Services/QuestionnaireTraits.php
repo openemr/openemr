@@ -23,9 +23,6 @@ use OpenEMR\FHIR\R4\PHPFHIRResponseParser;
 trait QuestionnaireTraits
 {
     /**
-     * @param $group
-     * @param $item
-     * @param $displayName
      * @return mixed|string|null
      */
     public function getInstrumentName($group, $item = null, $displayName = true)
@@ -49,7 +46,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $item
      * @return bool
      */
     public function isRepeating($item): bool
@@ -63,7 +59,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $o
      * @return mixed|null
      */
     public function getValue($o)
@@ -79,7 +74,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $item
      * @return mixed|null
      */
     public function getText($item)
@@ -93,7 +87,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $item
      * @return mixed|null
      */
     public function getLinkId($item)
@@ -106,8 +99,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $group
-     * @param $item
      * @return mixed|null
      */
     public function getInstrumentPath($group, $item = null)
@@ -120,7 +111,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $item
      * @return mixed|null
      */
     public function getType($item)
@@ -133,7 +123,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $data
      * @return array|object|string
      * @throws Exception
      */
@@ -148,7 +137,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $fhirObjectOrArray
      * @return false|string
      * @throws Exception
      */
@@ -159,7 +147,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $fhirObjectOrArray
      * @return array|mixed
      * @throws Exception
      */
@@ -189,7 +176,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $FHIRObject
      * @return false|string
      */
     public function xmlSerialize($FHIRObject)
@@ -201,7 +187,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $mixed
      * @return array|mixed|string
      * @throws Exception
      */
@@ -218,8 +203,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $answer
-     * @param $display
      * @return array|mixed
      */
     private function parseAnswer($answer, $display = false)
@@ -284,7 +267,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $item
      * @return mixed|string
      */
     public function getFieldName($item)
@@ -294,7 +276,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $timestamp
      * @return mixed
      */
     public function formatFHIRDateTime($timestamp)
@@ -303,7 +284,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $mixed
      * @return mixed|DateTime
      */
     private function getDateTime($mixed)
@@ -323,7 +303,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $timestamp
      * @return mixed
      */
     public function formatFHIRTime($timestamp)
@@ -332,7 +311,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $mixed
      * @return mixed
      */
     public function formatOeDateTime($mixed)
@@ -341,7 +319,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $mixed
      * @return mixed
      */
     public function formatOeDateTimeWithSeconds($mixed)
@@ -350,7 +327,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $mixed
      * @return mixed
      */
     public function formatOeTime($mixed)
@@ -359,7 +335,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param      $response
      * @return array|false|string
      * @throws Exception
      */
@@ -379,8 +354,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param $response
-     * @param $meta
      * @return mixed
      * @throws Exception
      */
@@ -405,7 +378,6 @@ trait QuestionnaireTraits
     }
 
     /**
-     * @param      $answer
      * @return array|mixed
      */
     private function setAnswer($answer, bool $display = false)

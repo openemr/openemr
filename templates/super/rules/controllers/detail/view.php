@@ -118,7 +118,7 @@ $rule = $viewBean->rule ?>
                                 (<?php echo xlt('edit'); ?>)
                             </a>
                             <a href="index.php?action=edit!delete_filter&id=<?php echo attr_url($rule->id); ?>&guid=<?php echo attr_url($criteria->guid); ?>"
-                               class="action_link" onclick="top.restoreSession()">
+                               class="action_link post_link" onclick="top.restoreSession()">
                                 (<?php echo xlt('delete'); ?>)
                             </a>
                         </span>
@@ -173,7 +173,7 @@ $rule = $viewBean->rule ?>
                                     (<?php echo xlt('edit'); ?>)
                                 </a>
                                 <a href="index.php?action=edit!delete_target&id=<?php echo attr_url($rule->id); ?>&guid=<?php echo attr_url($criteria->guid); ?>"
-                                   class="action_link" onclick="top.restoreSession()">
+                                   class="action_link post_link" onclick="top.restoreSession()">
                                     (<?php echo xlt('delete'); ?>)
                                 </a>
                             </span>
@@ -217,7 +217,7 @@ $rule = $viewBean->rule ?>
                                class="action_link" onclick="top.restoreSession()">
                                 (<?php echo xlt('edit'); ?>)</a>
                             <a href="index.php?action=edit!delete_action&id=<?php echo attr_url($rule->id); ?>&guid=<?php echo attr_url($action->guid); ?>"
-                               class="action_link" onclick="top.restoreSession()">
+                               class="action_link post_link" onclick="top.restoreSession()">
                                 (<?php echo xlt('delete'); ?>)</a>
                         </span>
                         <span class="end_col"><?php echo text($action->getTitle()); ?></span>

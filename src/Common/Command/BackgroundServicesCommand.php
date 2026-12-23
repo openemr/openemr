@@ -149,6 +149,7 @@ class BackgroundServicesCommand extends Command implements IGlobalsAware
         foreach ($results as $result) {
             match ($result['status']) {
                 'executed' => $io->success("Service '{$result['name']}' executed successfully."),
+                'deferred' => $io->warning("Service '{$result['name']}' deferred its work to a later run."),
                 'skipped' => $io->warning("Service '{$result['name']}' skipped (inactive, already running, or requires --force for manual mode)."),
                 'already_running' => $io->warning("Service '{$result['name']}' is already running (another process holds the lock)."),
                 'not_due' => $io->warning("Service '{$result['name']}' is not yet due to run (interval has not elapsed)."),
@@ -159,7 +160,7 @@ class BackgroundServicesCommand extends Command implements IGlobalsAware
         }
 
         // Non-error outcomes are success at the process level. not_due,
-        // already_running, and skipped are expected states during any cron
+        // already_running, deferred, and skipped are expected states during any cron
         // tick denser than the service interval (or when a prior run is
         // still in progress), not failures. Only hard errors and not_found
         // produce a non-zero exit code so Kubernetes CronJobs, systemd, and

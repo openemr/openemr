@@ -59,7 +59,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
     /**
      * @var PatientService
      */
-    private PatientService $patientService;
+    private readonly PatientService $patientService;
 
     /**
      * @var ?ListService
@@ -1130,7 +1130,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         return $this->searchForOpenEMRRecordsWithConfig($openEMRSearchParameters, new SearchQueryConfig());
     }
 
-    public function createProvenanceResource($dataRecord, $encode = false)
+    public function createProvenanceResource($dataRecord, $encode = false): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
         if (!($dataRecord instanceof FHIRPatient)) {
             throw new \BadMethodCallException("Data record should be correct instance class");

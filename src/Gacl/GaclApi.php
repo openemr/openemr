@@ -248,7 +248,7 @@ class GaclApi extends Gacl {
                                     TRUE,
                                     $return_value,
                                     NULL)
-                                ) {
+            ) {
                 $this->debug_text("add_consolidated_acl(): Error adding new ACL for ACO Section: $aco_section_value ACO Value: $aco_value Return Value: $return_value");
                 return false;
             }
@@ -885,7 +885,7 @@ class GaclApi extends Gacl {
      * @param string $section_value ACL Section Value
      * @param int $acl_id ACL ID # Specific Request
      */
-    public function add_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL, $section_value=NULL, $acl_id=FALSE ) {
+    public function add_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL, $section_value=NULL, $acl_id=FALSE) {
 
         $this->debug_text("add_acl():");
 
@@ -2495,9 +2495,7 @@ class GaclApi extends Gacl {
                 $where[] = 'a.hidden=0';
         }
 
-        if (!empty($where)) {
-                $query .= ' WHERE '. implode(' AND ', $where);
-        }
+        $query .= ' WHERE '. implode(' AND ', $where);
 
            $rs = $this->db->Execute($query);
 

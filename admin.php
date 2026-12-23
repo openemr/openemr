@@ -7,7 +7,7 @@
  * @link    https://www.open-emr.org
  * @author Rod Roark <rod@sunsetsystems.com>
  * @author Ranganath Pathak <pathak@scrs1.org>
- * @copyright Copyright (C) 2010 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2010 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -29,10 +29,9 @@
  * no user authentication.
  */
 
-if (
-    filter_input(INPUT_SERVER, 'OPENEMR_ADMIN_PHP_ENABLED') !== '1'
-    && (getenv('OPENEMR_ADMIN_PHP_ENABLED') ?: '') !== '1'
-) {
+// getenv() also sees Apache SetEnv and FastCGI parameters, so it covers all three ways above.
+// This script loads no autoloader, so it cannot read the Request object.
+if ((getenv('OPENEMR_ADMIN_PHP_ENABLED') ?: '') !== '1') {
     http_response_code(403);
     header('Content-Type: text/plain');
     echo "admin.php is disabled by default. See the header comment in this file to enable.\n";

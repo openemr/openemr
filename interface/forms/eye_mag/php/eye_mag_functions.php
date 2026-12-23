@@ -3940,7 +3940,7 @@ function start_your_engines($FIELDS)
         }
     }
 
-    if (!$clinical_terms) {
+    if ($clinical_terms === []) {
         return;
     }
 

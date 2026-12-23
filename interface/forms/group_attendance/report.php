@@ -51,7 +51,7 @@ function group_attendance_report($pid, $encounter, $cols, $id): void
                 <td><span class='font-weight-bold'><?php echo xlt('Comments'); ?></span></td>
             </tr>
             <?php
-            if ($participants) {
+            if ($participants !== []) {
                 foreach ($participants as $participant) {
                     $name = $participant['lname'] . ', ' . $participant['fname'];
                     $attnStatus = getAttendanceStatus($participant['meeting_patient_status'])

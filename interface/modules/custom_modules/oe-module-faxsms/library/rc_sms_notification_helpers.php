@@ -23,10 +23,10 @@
  * @author             Robert Down
  * @author             Michael A. Smith <michael@opencoreemr.com>
  * @copyright          Unknown
- * @copyright          Copyright (c) 2008 Larry Lart
- * @copyright          Copyright (c) 2018-2024 Jerry Padgett
- * @copyright          Copyright (c) 2021 Robert Down <robertdown@live.com>
- * @copyright          Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2008 Larry Lart
+ * @copyright Copyright (c) 2018-2024 Jerry Padgett
+ * @copyright Copyright (c) 2021 Robert Down <robertdown@live.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  *
  * @codeCoverageIgnore Procedural global-namespace SQL helpers loaded via

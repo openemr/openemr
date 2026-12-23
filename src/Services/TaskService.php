@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
@@ -30,6 +31,7 @@ use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Task\TaskChanges;
+use OpenEMR\Task\TaskRecurrence;
 use OpenEMR\Task\TaskStore;
 use OpenEMR\Validators\ProcessingResult;
 
@@ -211,6 +213,39 @@ class TaskService extends BaseService implements TaskStore
     }
 
     /**
+     * Runs $action in one transaction that insert(), update() and addNote() join, so a task and the
+     * change that depends on it are committed or rolled back together.
+     *
+     * @template T
+     * @param callable(): T $action
+     * @return T
+     *
+     * When $action returns but the transaction can't be committed, this throws SqlQueryException, so
+     * callers handle it as they do any database refusal; what $action throws passes through as is.
+     * (Not a @throws tag: that would hide what $action throws from the callers' catches.)
+     */
+    public function atomically(callable $action): mixed
+    {
+        $returned = false;
+        try {
+            return QueryUtils::inOuterTransaction(
+                /** @return T */
+                static function () use ($action, &$returned): mixed {
+                    $result = $action();
+                    $returned = true;
+                    return $result;
+                }
+            );
+        } catch (\RuntimeException $e) {
+            if (!$returned || $e instanceof SqlQueryException) {
+                throw $e;
+            }
+            // inOuterTransaction() signals a failed commit with a plain RuntimeException.
+            throw new SqlQueryException('COMMIT', 'The task transaction could not be committed', 0, $e);
+        }
+    }
+
+    /**
      * Updates a task and raises its version, only while its version is still the one expected
      * (If-Match) when one is given. False when no row matched: the task is gone, or changed since.
      * Inputs and outputs, when given, replace the task's own in the same transaction; null leaves them.
@@ -225,10 +260,30 @@ class TaskService extends BaseService implements TaskStore
     public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
     {
         $columns = self::columns($fields);
+        // A due date moved to another day without a series day given (as by the API) takes the new
+        // date's day as the series' day, as a move on the task list does (TaskManager::schedule()),
+        // for a task repeating by months; others store none. Set before due_date and recurrence, as
+        // MySQL assigns in order, so it compares with the old date. A row never moved keeps its own.
+        $moveDay = array_key_exists('due_date', $columns) && !array_key_exists('recurrence_day', $columns);
+        $byMonths = array_values(array_map(
+            static fn(TaskRecurrence $r): string => $r->value,
+            array_filter(TaskRecurrence::cases(), static fn(TaskRecurrence $r): bool => $r->byMonths())
+        ));
+        $newRecurrence = array_key_exists('recurrence', $columns) ? TaskRecurrence::tryFrom($columns['recurrence'] ?? '') : null;
+        $byMonthsSql = array_key_exists('recurrence', $columns)
+            ? '?'
+            : 'recurrence IN (' . implode(', ', array_fill(0, count($byMonths), '?')) . ')';
+        $byMonthsBinds = array_key_exists('recurrence', $columns) ? [$newRecurrence?->byMonths() === true ? 1 : 0] : $byMonths;
         $sql = 'UPDATE task SET updated_by = ?, version = version + 1'
+            . ($moveDay ? ', recurrence_day = IF(DATE(due_date) <=> DATE(?), recurrence_day, IF(' . $byMonthsSql . ', DAY(?), NULL))' : '')
             . implode('', array_map(static fn(string $c): string => ", `$c` = ?", array_keys($columns)))
             . ' WHERE uuid = ?' . ($expectedVersion === null ? '' : ' AND version = ?');
-        $binds = array_merge([$userId], array_values($columns), [UuidRegistry::uuidToBytes($uuid)]);
+        $binds = array_merge(
+            [$userId],
+            $moveDay ? array_merge([$columns['due_date']], $byMonthsBinds, [$columns['due_date']]) : [],
+            array_values($columns),
+            [UuidRegistry::uuidToBytes($uuid)]
+        );
         if ($expectedVersion !== null) {
             $binds[] = $expectedVersion;
         }
@@ -329,13 +384,18 @@ class TaskService extends BaseService implements TaskStore
         return $byTask;
     }
 
-    /** One row of a task's notes and history. Values longer than their column are cut, as a note's text never is. */
+    /**
+     * One row of a task's notes and history, with the version of the task it made (revision): it is
+     * written after the task's own write, in the same transaction, so that is the task's version now.
+     * Values longer than their column are cut, as a note's text never is.
+     */
     private static function insertNote(int $taskId, ?int $userId, string $kind, ?string $old, ?string $new, ?string $text): void
     {
         $cut = static fn(?string $value): ?string => $value === null ? null : mb_substr($value, 0, 255);
         QueryUtils::sqlInsert(
-            'INSERT INTO task_note (task_id, author_id, kind, old_value, new_value, `text`) VALUES (?, ?, ?, ?, ?, ?)',
-            [$taskId, $userId, $kind, $cut($old), $cut($new), $text]
+            'INSERT INTO task_note (task_id, author_id, kind, old_value, new_value, `text`, revision)'
+                . ' VALUES (?, ?, ?, ?, ?, ?, (SELECT t.version FROM task AS t WHERE t.id = ?))',
+            [$taskId, $userId, $kind, $cut($old), $cut($new), $text, $taskId]
         );
     }
 
@@ -402,7 +462,7 @@ class TaskService extends BaseService implements TaskStore
     {
         $writable = ['status', 'status_reason', 'business_status', 'intent', 'priority', 'code', 'code_system', 'description',
             'focus_type', 'focus_uuid', 'owner_type', 'owner_uuid', 'requester_type', 'requester_uuid', 'part_of_uuid', 'authored_on',
-            'due_date', 'queue', 'recurrence', 'escalated_at', 'source', 'snoozed_until'];
+            'due_date', 'queue', 'recurrence', 'recurrence_day', 'escalated_at', 'source', 'snoozed_until'];
         $columns = [];
         foreach ($writable as $column) {
             if (array_key_exists($column, $fields)) {

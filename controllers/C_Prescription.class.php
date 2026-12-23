@@ -22,6 +22,8 @@ use GuzzleHttp\Exception\GuzzleException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\oeHttp;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -1065,7 +1067,7 @@ class C_Prescription extends Controller
      */
     public function getDefaultMailClientText_action()
     {
-        $idsGet = filter_input(INPUT_GET, 'ids');
+        $idsGet = InputString::of(CurrentRequest::get()->query, 'ids');
 
         if (empty($idsGet)) {
             $this->function_argument_error();
@@ -1073,7 +1075,7 @@ class C_Prescription extends Controller
         }
         ob_start();
 
-        $ids = preg_split('/::/', substr((string) $idsGet, 1, strlen((string) $idsGet) - 2), -1, PREG_SPLIT_NO_EMPTY);
+        $ids = preg_split('/::/', substr($idsGet, 1, strlen($idsGet) - 2), -1, PREG_SPLIT_NO_EMPTY);
 
         $on_this_page = 0;
         foreach ($ids as $id) {

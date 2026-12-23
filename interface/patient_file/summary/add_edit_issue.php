@@ -163,7 +163,7 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
         }
     }
 
-    if ($codeList2) {
+    if ($codeList2 !== []) {
         $codeList2 = array_unique($codeList2);
         sort($codeList2);
     }

@@ -842,7 +842,7 @@ table.mymaintable td, table.mymaintable th {
         }
         echo "    <option value='" . attr($whid . "/" . $facid) . "'";
         echo " id='fac" . attr($facid) . "'";
-        if (strlen($form_warehouse)  > 0 && $whid == $form_warehouse) {
+        if ($form_warehouse !== '' && $whid == $form_warehouse) {
             echo " selected";
         }
         echo ">" . text(xl_list_label($lrow['title'])) . "</option>\n";

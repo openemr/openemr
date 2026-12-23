@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Draws a barcode as an SVG image from the bars mPDF computes, for pages
- * that show a barcode in HTML rather than in a PDF.
+ * Draws a barcode as an SVG image, for pages that show a barcode in HTML
+ * rather than in a PDF.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -14,8 +14,6 @@
 declare(strict_types=1);
 
 namespace OpenEMR\Common\Barcode;
-
-use Mpdf\Barcode\BarcodeInterface;
 
 final readonly class SvgBarcodeRenderer
 {
@@ -33,86 +31,33 @@ final readonly class SvgBarcodeRenderer
     ) {
     }
 
-    public function render(BarcodeInterface $barcode): string
+    public function render(BarcodeGeometry $barcode): string
     {
-        $data = $barcode->getData();
-        $quietLeft = self::number($data, 'lightmL');
-        $totalWidth = $quietLeft + self::number($data, 'maxw') + self::number($data, 'lightmR');
-
         $rects = '';
-        $x = $quietLeft;
-        foreach (self::bars($data) as $bar) {
-            if ($bar['t'] && $bar['w'] > 0) {
-                $rects .= sprintf(
-                    '<rect x="%s" y="%s" width="%s" height="%s"/>',
-                    self::format($x),
-                    self::format($bar['p']),
-                    self::format($bar['w']),
-                    self::format($bar['h']),
-                );
-            }
-            $x += $bar['w'];
+        foreach ($barcode->rects as $rect) {
+            $rects .= sprintf(
+                '<rect x="%s" y="%s" width="%s" height="%s"/>',
+                self::format($rect['x']),
+                self::format($rect['y']),
+                self::format($rect['w']),
+                self::format($rect['h']),
+            );
         }
 
         return sprintf(
             self::TEMPLATE,
-            (int) ceil($totalWidth * $this->moduleWidth),
+            (int) ceil($barcode->width * $this->moduleWidth),
             $this->height,
-            self::format($totalWidth),
-            self::format(self::number($data, 'maxh')),
+            self::format($barcode->width),
+            self::format($barcode->height),
             $rects,
         );
     }
 
     /** The SVG as a data URI, for an `<img src>`. */
-    public function renderDataUri(BarcodeInterface $barcode): string
+    public function renderDataUri(BarcodeGeometry $barcode): string
     {
         return 'data:image/svg+xml;base64,' . base64_encode($this->render($barcode));
-    }
-
-    /**
-     * mPDF mixes numbers and numeric strings: Code 128 bar widths are digits from its pattern table.
-     *
-     * @param mixed[] $data
-     */
-    private static function number(array $data, string $key): int|float
-    {
-        $value = $data[$key] ?? null;
-        if (is_int($value) || is_float($value)) {
-            return $value;
-        }
-        if (!is_string($value) || !is_numeric($value)) {
-            throw new \UnexpectedValueException(sprintf('Barcode data has no numeric "%s"', $key));
-        }
-        return $value + 0;
-    }
-
-    /**
-     * Bars and spaces left to right: `t` is true for a bar, `w` is its width
-     * in modules, `p` and `h` its top and height in rows.
-     *
-     * @param mixed[] $data
-     * @return list<array{t: bool, w: int|float, h: int|float, p: int|float}>
-     */
-    private static function bars(array $data): array
-    {
-        $codes = $data['bcode'] ?? null;
-        if (!is_array($codes)) {
-            throw new \UnexpectedValueException('Barcode data has no bar list');
-        }
-        $bars = [];
-        foreach ($codes as $code) {
-            if (!is_array($code) || !is_bool($code['t'] ?? null)) {
-                throw new \UnexpectedValueException('Barcode data has a malformed bar');
-            }
-            $bars[] = [
-                't' => $code['t'],
-                'w' => self::number($code, 'w'),
-                'h' => self::number($code, 'h'),
-                'p' => self::number($code, 'p'),
-            ];
-        }
-        return $bars;
     }
 
     private static function format(int|float $value): string

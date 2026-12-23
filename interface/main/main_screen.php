@@ -24,6 +24,8 @@ $sessionAllowWrite = true;
 $resumesPendingMfaLogin = true;
 // It decides whether a user is held at MFA enrollment (force_mfa), so it must run while one is
 $allowedDuringMfaEnrollment = true;
+// It decides the same for a required password change
+$allowedDuringPasswordChange = true;
 require_once('../globals.php');
 
 use OpenEMR\BC\ServiceContainer;
@@ -31,10 +33,13 @@ use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\LoginFacility;
+use OpenEMR\Common\Auth\LoginPasswordStatus;
 use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
+use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Auth\PendingMfaLogin;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
@@ -456,48 +461,55 @@ SessionTracker::setupSessionDatabaseTracker();
 
 $session->set("encounter", '');
 
-// Fetch the password expiration date (note LDAP skips this)
-$is_expired = false;
-if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('password_expiration_days') != 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days')))) {
-    $result = QueryUtils::querySingleRow("select `last_update_password` from `users_secure` where `id` = ?", [$session->get('authUserID')], log: false);
-    $current_date = date('Y-m-d');
-    if (!empty($result['last_update_password'])) {
-        $pwd_last_update = $result['last_update_password'];
-    } else {
-        error_log("OpenEMR ERROR: there is a problem with recording of last_update_password entry in users_secure table");
-        $pwd_last_update = $current_date;
-    }
+// Record a required change before the MFA enrollment exit below, so the hold outlasts force_mfa.
+// LDAP users keep their password in the directory, so neither expiry nor a required change applies.
+$passwordStatus = PasswordChangeGate::holdUntilDecided($session, fn(): LoginPasswordStatus => LoginPasswordStatus::forUser(
+    AuthUtils::useActiveDirectory() ? null : SignedInUser::id($session),
+    OEGlobalsBag::getInstance()->getInt('password_expiration_days'),
+    ServiceContainer::getClock()->now(),
+    ServiceContainer::getLogger(),
+));
+$is_expired = $passwordStatus->expired;
 
-    // Display the password expiration message (will show during the grace time)
-    $pwd_alert_date = date('Y-m-d', strtotime($pwd_last_update . '+' . OEGlobalsBag::getInstance()->getInt('password_expiration_days') . ' days'));
-
-    if (empty(strtotime($pwd_alert_date))) {
-        error_log("OpenEMR ERROR: there is a problem when trying to check if user's password is expired");
-    } elseif (strtotime($current_date) >= strtotime($pwd_alert_date)) {
-        $is_expired = true;
-    }
-}
-
-// When the site requires MFA (force_mfa global), a user with no registered
+// When the site requires MFA for how this user signed in (force_mfa, and
+// force_mfa_google_signin for a Google sign-in), a user with no registered
 // second factor is held at TOTP enrollment: auth.inc.php sends every other page
 // there until a factor is registered. A user who already has a second factor
 // was challenged for it above.
-$forceMfa = OEGlobalsBag::getInstance()->getBoolean('force_mfa');
 $mfaUtils = new MfaUtils($session->get('authUserID'));
 // A held session never answered a second factor. If the user has one by now
-// (registered from another session), sign the held session out to sign in
-// with it; only a session that was never held is released below.
-if (MfaEnrollmentGate::isHeld($session, $forceMfa) && $mfaUtils->isMfaRequired()) {
+// (registered from another session), or the site no longer holds this
+// sign-in, sign the held session out to sign in again; only a session that
+// was never held is released below.
+if (MfaEnrollmentGate::mustSignInAgain($session, OEGlobalsBag::getInstance(), $mfaUtils->isMfaRequired(...))) {
     MfaEnrollmentGate::release($session);
+    $signInAgainUrl = MfaEnrollmentGate::signInAgainUrl(OEGlobalsBag::getInstance(), $session);
     authCloseSession();
-    authLoginScreen();
+    header('Location: ' . $signInAgainUrl);
+    exit();
 }
-if ($forceMfa && $mfaUtils->mustEnrollMfa(true)) {
+if (MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance()) && $mfaUtils->mustEnrollMfa(true)) {
+    // A hold starts only in the request whose login verified a first factor.
+    // Any other session that needs enrollment (one that signed in before the
+    // site required MFA for it, reaching here by opening a patient in a new
+    // window or by posting login fields) signs in again, since a Google hold
+    // waives the password.
+    if (!MfaEnrollmentGate::signedInNow(CurrentRequest::get())) {
+        $signInAgainUrl = MfaEnrollmentGate::signInAgainUrl(OEGlobalsBag::getInstance(), $session);
+        authCloseSession();
+        header('Location: ' . $signInAgainUrl);
+        exit();
+    }
     MfaEnrollmentGate::hold($session);
     header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
     exit();
 }
 MfaEnrollmentGate::release($session);
+
+if (PasswordChangeGate::isHeld($session)) {
+    header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . PasswordChangeGate::CHANGE_PATH);
+    exit();
+}
 
 $listSvc = new ListService();
 $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);

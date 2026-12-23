@@ -80,7 +80,7 @@ class ResourceConstraintFilterer {
         // but this allows us to expand this in the future
         if (method_exists($resource, 'get' . ucfirst($key))) {
             $getter = 'get' . ucfirst($key);
-            return $resource->$getter();
+            return $resource->{$getter}();
         }
         // TODO: we could try to map some common keys to resource fields here
         return null;
@@ -91,8 +91,12 @@ class ResourceConstraintFilterer {
      * (a string, a status enum object, ...) cannot satisfy a constraint and is denied, rather
      * than raising a TypeError and turning a narrowing scope into a 500.
      */
-    private function checkResourceValueWithConstraints(FHIRDomainResource $resource, mixed $resourceValue
-        , array $constraintValues, int|string $key): bool
+    private function checkResourceValueWithConstraints(
+        FHIRDomainResource $resource,
+        mixed $resourceValue,
+        array $constraintValues,
+        int|string $key
+    ): bool
     {
         if ($resourceValue === null) {
             return false;

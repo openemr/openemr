@@ -795,7 +795,7 @@ class X12File
                 $env_ar['ST'][$st_ct]['count'] = (int) $seg_ar[1];
                 // 999 case: expect TA1 before ST, so capture batch icn here
                 if ($st_type == '999' || $st_type == '997') {
-                    if (isset($ta1_icn) && strlen($ta1_icn)) {
+                    if (strlen($ta1_icn)) {
                         $env_ar['ST'][$st_ct]['trace'] = $ta1_icn;
                         $ta1_icn = '';
                     }
@@ -1301,7 +1301,7 @@ class X12File
         if ($file_text) {
             // need to validate file edih_file_text($file_text, $type=false, $delimiters=false, $segments=false)
             $vars = $this->edih_file_text($file_text, true, true, false);
-            if (is_array($vars) && count($vars)) {
+            if (count($vars)) {
                 $f_str = $file_text;
                 $dt = $vars['delimiters']['t'] ?? '';
                 $de = $vars['delimiters']['e'] ?? '';
