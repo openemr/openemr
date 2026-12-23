@@ -75,9 +75,9 @@ class InsuranceService extends BaseService
 
     /**
      * The patient's policy at a level with the latest effective date, in force or not, with its
-     * company's name as provider_name: the policy getInsuranceData() returns, for a screen that
-     * picks a policy on file (the subscriber browser copies one). A screen that shows the policy
-     * a patient has on a day reads PoliciesOnDay instead.
+     * company's name as provider_name, for a screen that picks a policy on file (the subscriber
+     * browser copies one). A screen that shows the policy a patient has on a day reads
+     * PoliciesOnDay instead.
      *
      * @return array<mixed> the insurance_data row and provider_name, or [] when there is none
      */
