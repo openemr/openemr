@@ -34,9 +34,17 @@ class StatementRepository
      */
     public function formIdsWithRules(): array
     {
-        $rows = $this->sql->fetchRecords(
-            "SELECT DISTINCT form_id FROM module_lbf_statement_rules WHERE enabled = 1 ORDER BY form_id"
-        );
+        try {
+            $rows = $this->sql->fetchRecords(
+                "SELECT DISTINCT form_id FROM module_lbf_statement_rules WHERE enabled = 1 ORDER BY form_id"
+            );
+        } catch (SqlQueryException $failure) {
+            ServiceContainer::getLogger()->error('Statement rules could not be listed', [
+                'exception' => $failure,
+            ]);
+
+            return [];
+        }
         $out = [];
         foreach ($rows as $raw) {
             $row = Values::assocRow($raw);
