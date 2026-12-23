@@ -467,4 +467,36 @@ final class LogTablesSinkTest extends TestCase
 
         self::assertSame($legacyRecompute, $capturedLogCommentData['checksum_api']);
     }
+
+    public function testARefusedLogInsertIsWrittenOnTheApplicationConnection(): void
+    {
+        $driver = new class extends \Exception implements \Doctrine\DBAL\Driver\Exception {
+            public function __construct()
+            {
+                parent::__construct('refused', 1045);
+            }
+
+            public function getSQLState(): ?string
+            {
+                return '28000';
+            }
+        };
+        $refused = new \Doctrine\DBAL\Exception\ConnectionException($driver, null);
+
+        $this->connection->expects($this->once())
+            ->method('insert')
+            ->willThrowException($refused);
+
+        $fallback = $this->createMock(Connection::class);
+        $fallback->expects($this->exactly(2))
+            ->method('insert')
+            ->willReturn(1);
+        $fallback->method('lastInsertId')->willReturn('7');
+
+        $sink = new LogTablesSink(
+            conn: $this->connection,
+            fallback: static fn (): Connection => $fallback,
+        );
+        $sink->record($this->createEvent());
+    }
 }

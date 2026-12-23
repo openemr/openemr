@@ -113,8 +113,8 @@ final readonly class AuditLogGrantPlan
         return [
             'CREATE USER IF NOT EXISTS ' . $audit . " IDENTIFIED BY '" . $password . "'",
             'ALTER USER ' . $audit . " IDENTIFIED BY '" . $password . "'",
-            'GRANT SELECT, INSERT ON ' . $database . '.`log` TO ' . $audit,
-            'GRANT SELECT, INSERT ON ' . $database . '.`log_comment_encrypt` TO ' . $audit,
+            'GRANT INSERT ON ' . $database . '.`log` TO ' . $audit,
+            'GRANT INSERT ON ' . $database . '.`log_comment_encrypt` TO ' . $audit,
             'GRANT INSERT ON ' . $database . '.`api_log` TO ' . $audit,
             'GRANT SELECT ON ' . $database . '.`gacl_aro` TO ' . $audit,
             'GRANT SELECT ON ' . $database . '.`gacl_groups_aro_map` TO ' . $audit,

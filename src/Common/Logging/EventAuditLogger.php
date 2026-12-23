@@ -76,8 +76,13 @@ class EventAuditLogger implements AuditLoggerInterface
             $auditConn->close();
         }
 
+        $fallback = null;
+        if ($opts->user !== $appOpts->user) {
+            $fallback = static fn (): \Doctrine\DBAL\Connection => self::openSeparateAuditConnection($appOpts);
+        }
+
         $sinks = [];
-        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
+        $sinks[] = new Audit\LogTablesSink(conn: $auditConn, fallback: $fallback);
 
         $enableAtna = $bag->getBoolean('enable_atna_audit');
         if ($enableAtna) {

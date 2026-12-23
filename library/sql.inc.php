@@ -52,7 +52,7 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
         $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
         $GLOBALS['adodb']['db'] = $database;
         $GLOBALS['dbh'] = $database->_connectionID;
-    } catch (\RuntimeException $failure) {
+    } catch (\OpenEMR\Common\Database\DatabaseConnectException $failure) {
         ServiceContainer::getLogger()->error('Database connection failed', [
             'exception' => $failure,
         ]);

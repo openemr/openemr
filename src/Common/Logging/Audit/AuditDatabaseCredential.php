@@ -35,7 +35,7 @@ final readonly class AuditDatabaseCredential
     public static function read(string $siteDir): ?self
     {
         $path = self::path($siteDir);
-        if (!is_file($path)) {
+        if (!is_file($path) || !is_readable($path)) {
             return null;
         }
         $raw = file_get_contents($path);
@@ -53,6 +53,28 @@ final readonly class AuditDatabaseCredential
         }
 
         return new self($user, $password);
+    }
+
+    /**
+     * True when this process can create the credential file.
+     *
+     * A directory owned by another user looks missing to is_file() and must
+     * not be treated as a reason to rotate the database password. An existing
+     * credential this process cannot rewrite is the same case.
+     */
+    public static function canStore(string $siteDir): bool
+    {
+        $path = self::path($siteDir);
+        if (file_exists($path)) {
+            return is_writable($path);
+        }
+        $directory = $siteDir . '/documents/logs_and_misc';
+        if (is_dir($directory)) {
+            return is_writable($directory);
+        }
+        $parent = dirname($directory);
+
+        return is_dir($parent) && is_writable($parent);
     }
 
     public function write(string $siteDir): void

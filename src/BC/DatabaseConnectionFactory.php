@@ -23,6 +23,7 @@ use Doctrine\DBAL\{
     DriverManager,
 };
 use mysqli;
+use OpenEMR\Common\Database\DatabaseConnectException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use RuntimeException;
@@ -90,7 +91,7 @@ class DatabaseConnectionFactory
             $detail = $driverError !== ''
                 ? $driverError
                 : 'The database connection failed.';
-            throw new RuntimeException($detail);
+            throw new DatabaseConnectException($detail);
         }
 
         $conn->ExecuteNoLog("SET NAMES '$config->charset'");

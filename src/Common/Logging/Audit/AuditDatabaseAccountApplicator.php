@@ -92,6 +92,10 @@ final class AuditDatabaseAccountApplicator
             auditHost: $parsed['host'],
         );
 
+        if (!AuditDatabaseCredential::canStore($siteDir)) {
+            return 'The application account still appends audit rows.';
+        }
+
         $password = bin2hex(random_bytes(24));
         foreach ($plan->accountStatements($password) as $statement) {
             try {
@@ -107,6 +111,6 @@ final class AuditDatabaseAccountApplicator
             return 'A separate audit database account may exist, but its credential was not stored.';
         }
 
-        return 'A separate audit database account now appends audit rows.';
+        return 'The audit database credential was stored.';
     }
 }
