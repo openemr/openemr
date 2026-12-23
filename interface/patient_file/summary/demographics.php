@@ -1030,12 +1030,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         border-radius: 0;
       }
 
-      /* Short term fix. This ensures the problem list, allergies, medications, and immunization cards handle long lists without interrupting
-         the UI. This should be configurable and should go in a more appropriate place
-      .pami-list {
-          max-height: 200px;
-          overflow-y: scroll;
-      } */
+      /* Scroll Long Dashboard Lists: problems and medications scroll in their card; print shows all. */
+      .pami-scroll {
+          max-height: 15rem;
+          overflow-y: auto;
+      }
+      @media print { .pami-scroll { max-height: none; overflow: visible; } }
 
       <?php
         if (OEGlobalsBag::getInstance()->getBoolean('right_justify_labels_demographics') && ($session->get('language_direction') == 'ltr')) { ?>
@@ -1181,6 +1181,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'linkMethod' => "javascript",
                         'list' => filterActiveIssues($_rawPL),
                         'listTouched' => !empty(getListTouch($pid, 'medical_problem')),
+                        'scrollLongList' => OEGlobalsBag::getInstance()->getBoolean('gbl_dashboard_scroll_long_lists'),
                         'auth' => true,
                         'btnLabel' => 'Edit',
                         'btnLink' => "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medical_problem')"
@@ -1203,6 +1204,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'linkMethod' => "javascript",
                         'list' => filterActiveIssues($_rawMedList),
                         'listTouched' => !empty(getListTouch($pid, 'medication')),
+                        'scrollLongList' => OEGlobalsBag::getInstance()->getBoolean('gbl_dashboard_scroll_long_lists'),
                         'auth' => true,
                         'btnLabel' => 'Edit',
                         'btnLink' => "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medication')"
