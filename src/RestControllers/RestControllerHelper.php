@@ -606,7 +606,7 @@ class RestControllerHelper
      * @param  string $serviceClassNameSpace The namespace to find the class in.  Defaults to self::FHIR_SERVICES_NAMESPACE
      * @return string|null  Returns the fully qualified name if the class is found, otherwise it returns null.
      */
-    public function getFullyQualifiedServiceClassForResource(string $resource, string $serviceClassNameSpace = self::FHIR_SERVICES_NAMESPACE)
+    public function getFullyQualifiedServiceClassForResource(string $resource, string $serviceClassNameSpace = self::FHIR_SERVICES_NAMESPACE): ?string
     {
         $serviceClass = $serviceClassNameSpace . $resource . "Service";
         if (class_exists($serviceClass)) {
@@ -809,7 +809,7 @@ class RestControllerHelper
     private static function getResourceTypeForResource(string $resource): string
     {
         $firstChar = $resource[0] ?? '';
-        if ($firstChar == '$') {
+        if ($firstChar === '$') {
             return 'OperationDefinition';
         }
         return $resource;

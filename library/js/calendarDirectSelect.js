@@ -8,7 +8,7 @@
  * @author    Kevin Yeh <kevin.y@integralemr.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    David Eschelbacher <psoas@tampabay.rr.com>
- * @copyright Copyright (C) 2011 IntegralEMR LLC <kevin.y@integralemr.com>
+ * @copyright Copyright (c) 2011 IntegralEMR LLC <kevin.y@integralemr.com>
  * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */

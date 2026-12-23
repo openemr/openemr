@@ -193,7 +193,7 @@ if ($fromencounter === 1) {
     echo "<td>&nbsp;&nbsp;&nbsp;<a class='btn btn-primary' href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/encounter/$returnurl' onclick='top.restoreSession()'><span>" . xlt('Back to encounter') . "</span></a></td>";
 }
 
-if ($fromencounter === 0) {
+if ($fromencounter == 0) {
     echo "<td>&nbsp;&nbsp;&nbsp;<a href='../../patient_file/summary/demographics.php' ";
     echo " class='btn btn-primary' onclick='top.restoreSession()'>";
     echo "<span>" . xlt('Back to Patient') . "</span></a></td>";
@@ -289,7 +289,7 @@ while ($myrow = sqlFetchArray($query)) {
             while ($myrow3 = sqlFetchArray($query3)) {
                 echo "<th class='item'>&nbsp;" . text($myrow3['the_name']) . "&nbsp;</th>"; //
 
-                if ($save_item_flag === 0) {
+                if ($save_item_flag == 0) {
                     $items_n[$items_c] = $myrow3['the_name']; // save item names
                     $items_c++; // count number of items
                 }
@@ -451,7 +451,7 @@ if ($fromencounter === 1) {
     echo "<td>&nbsp;&nbsp;&nbsp;<a class='btn btn-primary' href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/encounter/$returnurl' onclick='top.restoreSession()'><span>" . xlt('Back to encounter') . "</span></a></td>";
 }
 
-if ($fromencounter === 0) {
+if ($fromencounter == 0) {
     echo "<td>&nbsp;&nbsp;&nbsp;<a href='../../patient_file/summary/demographics.php' ";
     echo " class='btn btn-primary' onclick='top.restoreSession()'>";
     echo "<span>" . xlt('Back to Patient') . "</span></a></td>";

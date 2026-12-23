@@ -431,6 +431,49 @@ CREATE TABLE `task_template` (
 ) ENGINE=InnoDB COMMENT='Ready-made tasks staff start from, set by administrators';
 #EndIf
 
+-- v_database 606: a monthly, quarterly or yearly task series keeps its own day of the month.
+#IfMissingColumn task recurrence_day
+ALTER TABLE `task` ADD COLUMN `recurrence_day` tinyint(4) DEFAULT NULL COMMENT 'the day of the month a monthly, quarterly or yearly series is due on, so it goes back to it after a shorter month; NULL: none';
+#EndIf
+
+-- v_database 607: each task note or change keeps the revision it made, and a mark as new is
+-- kept apart from what the user had seen.
+#IfMissingColumn task_note revision
+ALTER TABLE `task_note` ADD COLUMN `revision` int(11) DEFAULT NULL COMMENT 'the task.version this note or change made, so what each user has seen of it can be told; NULL for rows from before it was kept';
+#EndIf
+
+#IfMissingColumn task_seen marked
+ALTER TABLE `task_seen` ADD COLUMN `marked` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether the user marked the task new; version keeps what they had seen';
+#EndIf
+
+-- Outside the guard, so an upgrade stopped after the ALTER still converts the old marks (-1) when rerun.
+UPDATE `task_seen` SET `marked` = 1, `version` = 0 WHERE `version` < 0;
+
+#IfMissingColumn task_seen marks
+ALTER TABLE `task_seen` ADD COLUMN `marks` int(11) NOT NULL DEFAULT 0 COMMENT 'how many times the user marked the task new; a view that read an earlier count does not clear a later mark';
+#EndIf
+
+-- v_database 608: tasks for portal messages patients send to staff, and for patient flag answers
+-- that call for action or are about to lapse (#15721, #15913).
+#IfMissingColumn task_source lead_days
+ALTER TABLE `task_source` ADD `lead_days` int(11) DEFAULT NULL COMMENT 'patient-flag only: days before a flag answer lapses that a task to renew it opens; NULL or 0: none';
+#EndIf
+
+#IfNotRow task_source source portal-message
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('portal-message', 0, 'front_desk', 0, 0);
+#EndIf
+
+#IfNotRow task_source source patient-flag
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`, `lead_days`) VALUES ('patient-flag', 0, 'nursing', 0, 0, 14);
+#EndIf
+
+#IfNotTable task_flag_answer
+CREATE TABLE `task_flag_answer` (
+  `option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id of an answer that opens a task when a patient is given it',
+  PRIMARY KEY (`option_id`)
+) ENGINE=InnoDB COMMENT='The patient flag answers that open a task, ticked by administrators on the Task queues page';
+#EndIf
+
 -- Registered after every task table and column it reads, so a background run can't start the sweep before them.
 #IfNotRow background_services name Task\_Sweep
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
@@ -532,4 +575,52 @@ CREATE TABLE `oidc_token_revocation` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_jti_hash` (`jti_sha256`)
 ) ENGINE=InnoDB COMMENT='OIDC tokens revoked before they expire';
+#EndIf
+
+-- v_database 604: Follow-up interval of an appointment: free text typed in the appointment dialog.
+#IfMissingColumn openemr_postcalendar_events pc_followup_interval
+ALTER TABLE `openemr_postcalendar_events` ADD `pc_followup_interval` varchar(64) DEFAULT NULL COMMENT 'Follow-up interval of this appointment, as typed (such as 4 wks)';
+#EndIf
+
+-- v_database 604: the Appointment Follow-ups list, which the dialog's Follow-up field offers;
+-- each option on its own, so an upgrade stopped part way adds the rest when run again.
+#IfNotRow2D list_options list_id lists option_id appt\_followup\_intervals
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'appt_followup_intervals', 'Appointment Follow-ups', 0, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 1\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '1_wk', '1 wk', 10, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 2\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '2_wk', '2 wk', 20, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 3\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '3_wk', '3 wk', 30, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 4\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '4_wk', '4 wk', 40, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 2\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '2_mo', '2 mo', 50, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 3\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '3_mo', '3 mo', 60, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 6\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '6_mo', '6 mo', 70, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 1\_year
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '1_year', '1 year', 80, 0, 1);
+#EndIf
+
+-- v_database 605: an administrator can require a new password at next sign-in.
+#IfMissingColumn users_secure force_new_password
+ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
 #EndIf

@@ -26,6 +26,7 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -33,6 +34,7 @@ use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
+use OpenEMR\Task\TaskQueueListEdit;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $language_choice = $session->get('language_choice');
@@ -86,7 +88,18 @@ function listChecksum($list_id)
 
 $alertmsg = '';
 
-if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save') {
+// A save or delete of the Task Queues list waits for a task sweep that is running (see
+// TaskQueueListEdit). Before the checksum check, so two saves that waited are compared in turn.
+$listPost = CurrentRequest::get()->request;
+$listAction = $listPost->getString('formaction');
+$taskQueueListEdit = TaskQueueListEdit::forListEditor();
+if (!$taskQueueListEdit->begin($listAction, $list_id, $listPost->getString('list_id'))) {
+    $alertmsg = $listAction === 'save'
+        ? xl('The task sweep is running, so the list was not saved. Try again in a minute.')
+        : xl('The task sweep is running, so the list was not deleted. Try again in a minute.');
+}
+
+if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save' && $alertmsg == '') {
     if ($_POST['form_checksum'] != listChecksum($list_id)) {
         $alertmsg = xl('Save rejected because someone else has changed this list. Please try again.');
     }
@@ -98,7 +111,7 @@ $list_from = (isset($_REQUEST["list_from"]) ? intval($_REQUEST["list_from"]) : 1
 $list_to = (isset($_REQUEST["list_to"]) ? intval($_REQUEST["list_to"]) : 0);
 
 // If we are saving, then save.
-if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
+if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
     $opt = $_POST['opt'];
     if ($list_id === 'feesheet') {
         // special case for the feesheet list
@@ -108,7 +121,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
             $category = trim((string) $iter['category']);
             $option = trim((string) $iter['option']);
             $codes = trim((string) $iter['codes']);
-            if (strlen($category) > 0 && strlen($option) > 0) {
+            if ($category !== '' && $option !== '') {
                 sqlStatement("INSERT INTO fee_sheet_options ( " .
                     "fs_category, fs_option, fs_codes " .
                     ") VALUES ( ?,?,? )", [$category, $option, $codes]);
@@ -137,7 +150,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
             $ct_term = empty($iter['ct_term']) ? 0 : 1;
             $ct_problem = empty($iter['ct_problem']) ? 0 : 1;
             $ct_drug = empty($iter['ct_drug']) ? 0 : 1;
-            if (strlen($ct_key) > 0 && $ct_id > 0) {
+            if ($ct_key !== '' && $ct_id > 0) {
                 sqlStatement(
                     "INSERT INTO code_types ( " .
                     "ct_key, ct_id, ct_seq, ct_mod, ct_just, ct_mask, ct_fee, ct_rel, ct_nofs, ct_diag, ct_active, ct_label, ct_external, ct_claim, ct_proc, ct_term, ct_problem, ct_drug " .
@@ -172,7 +185,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
             $iter = $opt["$lino"];
             $it_category = trim((string) $iter['category']);
             $it_type = trim((string) $iter['type']);
-            if ((strlen($it_category) > 0) && (strlen($it_type) > 0)) {
+            if (($it_category !== '') && ($it_type !== '')) {
                 sqlStatement("INSERT INTO issue_types (" .
                     "`active`,`category`,`ordering`, `type`, `plural`, `singular`, `abbreviation`, `style`, " .
                     "`force_show`, `aco_spec`) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
@@ -204,7 +217,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
             $id = trim((string) $iter['id']);
             $real_id = trim((string) $iter['real_id']);
 
-            if (strlen($real_id) > 0 || strlen($id) > 0) {
+            if ($real_id !== '' || $id !== '') {
                 // Special processing for the immunizations list
                 // Map the entered cvx codes into the immunizations table cvx_code
                 // Ensure the following conditions are met to do this:
@@ -322,7 +335,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
         1,
         "List = $newlistID"
     );
-} elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist')) {
+} elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist') && $alertmsg == '') {
     // delete the lists options
     sqlStatement("DELETE FROM list_options WHERE list_id = ?", [$_POST['list_id']]);
     // delete the list from the master list-of-lists
@@ -335,6 +348,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
         "List = " . $_POST['list_id']
     );
 }
+$taskQueueListEdit->end();
 
 $opt_line_no = 0;
 

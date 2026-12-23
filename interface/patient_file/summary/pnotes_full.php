@@ -30,7 +30,7 @@ use OpenEMR\Services\UserService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$pid = $session->get('pid', 0);
+$pid = PatientSessionUtil::getPid();
 $userauthorized = OEGlobalsBag::getInstance()->get('userauthorized', 0);
 $result_count = 0;
 $result_sent_count = 0;
@@ -557,7 +557,7 @@ function restoreSession() {
                     </td>
                     <td class="text-right">
                         <?php
-                        if ($result_count === $N) {
+                        if ($result_count == $N) {
                             $offsetN = $offset + $N;
                             echo "   <a class='link' href='pnotes_full.php" .
                             "?$urlparms" .
@@ -708,7 +708,7 @@ function restoreSession() {
                     </td>
                     <td>
                         <?php
-                        if ($result_sent_count === $M) {
+                        if ($result_sent_count == $M) {
                             $offsetSentM = $offset_sent + $M;
                             echo "   <a class='link' href='pnotes_full.php" .
                             "?$urlparms" .
@@ -733,7 +733,7 @@ if ($setPid > 0) {
     $ndata = getPatientData($patient_id, "fname, lname, pubpid");
     ?>
  parent.left_nav.setPatient(<?php echo js_escape($ndata['fname'] . " " . $ndata['lname']) . "," .
-     js_escape($patient_id) . "," . js_escape($ndata['pubpid']) . ",window.name, null, " .
+     $patient_id . "," . js_escape($ndata['pubpid']) . ",window.name, null, " .
      ((new PatientService())->hasPictureForPid($patient_id) ? 'true' : 'false'); ?>);
     <?php
 }
@@ -745,9 +745,8 @@ if ($noteid /* && $title == 'New Document' */) {
     $prow = getPnoteById($noteid, 'body');
     if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];
-        $docname = $matches[2];
         ?>
-     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url($patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&<?php echo attr_url($docname);?>&as_file=true',
+     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url((string) $patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&as_file=false',
   '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
         <?php
     }

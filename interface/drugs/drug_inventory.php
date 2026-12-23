@@ -357,7 +357,7 @@ while ($lrow = sqlFetchArray($lres)) {
     }
     echo "    <option value='" . attr("$whid/$facid") . "'";
     echo " id='fac" . attr($facid) . "'";
-    if (strlen($form_warehouse)  > 0 && $whid == $form_warehouse) {
+    if ($form_warehouse !== '' && $whid == $form_warehouse) {
         echo " selected";
     }
     echo ">" . text(xl_list_label($lrow['title'])) . "</option>\n";
@@ -375,7 +375,7 @@ foreach (
     ] as $key => $value
 ) {
     echo "    <option value='" . attr($key) . "'";
-    if ($key === $form_consumable) {
+    if ($key == $form_consumable) {
         echo " selected";
     }
     echo ">" . text($value) . "</option>\n";

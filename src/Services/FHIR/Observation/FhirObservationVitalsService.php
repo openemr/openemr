@@ -104,7 +104,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     /**
      * @var VitalsService
      */
-    private VitalsService $service;
+    private readonly VitalsService $service;
 
     /**
      * @var VitalsCalculatedService the calculated service that manages calculated vital statistics

@@ -232,7 +232,10 @@ function getFacilities($first = '')
 }
 
 // (CHEMED) facility filter
-function getProviderInfo($providerID = "%", $providers_only = true, $facility = '')
+/**
+ * @return array<int, array<mixed>>|null
+ */
+function getProviderInfo($providerID = "%", $providers_only = true, $facility = ''): ?array
 {
     $param1 = "";
     if ($providers_only === 'any') {
@@ -279,16 +282,16 @@ function getProviderInfo($providerID = "%", $providers_only = true, $facility = 
 function getProviderName($providerID, $provider_only = 'any'): string
 {
     $pi = getProviderInfo($providerID, $provider_only);
-    if (!empty($pi[0]["lname"]) && (strlen((string) $pi[0]["lname"]) > 0)) {
-        if (!empty($pi[0]["mname"]) && (strlen((string) $pi[0]["mname"]) > 0)) {
+    if (!empty($pi[0]["lname"])) {
+        if (!empty($pi[0]["mname"])) {
             $pi[0]["fname"] .= " " . $pi[0]["mname"];
         }
 
-        if (!empty($pi[0]["suffix"]) && (strlen((string) $pi[0]["suffix"]) > 0)) {
+        if (!empty($pi[0]["suffix"])) {
             $pi[0]["lname"] .= ", " . $pi[0]["suffix"];
         }
 
-        if (!empty($pi[0]["valedictory"]) && (strlen((string) $pi[0]["valedictory"]) > 0)) {
+        if (!empty($pi[0]["valedictory"])) {
             $pi[0]["lname"] .= ", " . $pi[0]["valedictory"];
         }
 
@@ -595,9 +598,9 @@ function getPatientNameSplit($term)
         }
     } elseif (str_contains($term, ' ')) {
         $names = explode(' ', $term);
-        if (count($names) == 1) {
+        if (count($names) === 1) {
             $n['last'] = $names[0];
-        } elseif (count($names) == 3) {
+        } elseif (count($names) === 3) {
             $n['first'] = $names[0];
             $n['middle'] = $names[1];
             $n['last'] = $names[2];
@@ -730,7 +733,7 @@ function getByPatientDemographicsFilter(
             $where .= " or ";
         }
 
-        if ($val == 'pid') {
+        if ($val === 'pid') {
             $where .= " " . escape_sql_column_name($val, ['patient_data']) . " = ? ";
                 $sqlBindArray[] = $searchTerm;
         } else {
@@ -1446,7 +1449,7 @@ function getPatientAgeInDays($dobYMD, $nowYMD = null)
  * @param ?string $asOfYMD
  * @return string suitable for displaying patient's age based on preferences
  */
-function getPatientAgeDisplay($dobYMD, $asOfYMD = null)
+function getPatientAgeDisplay($dobYMD, $asOfYMD = null): string
 {
     $service = new PatientService();
     return $service->getPatientAgeDisplay($dobYMD, $asOfYMD);

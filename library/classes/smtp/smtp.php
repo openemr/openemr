@@ -53,8 +53,9 @@ class smtp_class
             $string=$this->next_token;
         }
         for ($character=0;$character<strlen((string) $separator);$character++) {
-            if (GetType($position=strpos((string) $string,(string) $separator[$character]))=="integer")
+            if (GetType($position=strpos((string) $string,(string) $separator[$character])) === "integer") {
                 $found=(IsSet($found) ? min($found,$position) : $position);
+            }
         }
         if (IsSet($found)) {
             $this->next_token=substr((string) $string,$found+1);
@@ -68,8 +69,9 @@ class smtp_class
     public Function OutputDebug($message)
     {
         $message.="\n";
-        if ($this->html_debug)
+        if ($this->html_debug) {
             $message=str_replace("\n","<br />\n",HtmlEntities($message));
+        }
         echo $message;
         flush();
     }
@@ -79,9 +81,9 @@ class smtp_class
         $this->error=$error;
         if (function_exists("socket_get_status")) {
             $status=socket_get_status($this->connection);
-            if ($status["timed_out"])
+            if ($status["timed_out"]) {
                 $this->error.=": data access time out";
-            elseif ($status["eof"]) {
+            } elseif ($status["eof"]) {
                 $this->error.=": the server disconnected";
                 $this->disconnected_error=1;
             }
@@ -95,7 +97,7 @@ class smtp_class
                 $this->error="reached the end of data while reading from the SMTP server connection";
                 return("");
             }
-            if (GetType($data=@fgets($this->connection,100))!="string"
+            if (GetType($data=@fgets($this->connection,100)) !== "string"
             || strlen($data)==0) {
                 $this->SetDataAccessError("it was not possible to read line from the SMTP server");
                 return("");
@@ -103,10 +105,11 @@ class smtp_class
             $line.=$data;
             $length=strlen($line);
             if ($length>=2
-            && substr($line,$length-2,2)=="\r\n") {
+            && substr($line,$length-2,2) === "\r\n") {
                 $line=substr($line,0,$length-2);
-                if ($this->debug)
+                if ($this->debug) {
                     $this->OutputDebug("S $line");
+                }
                 return($line);
             }
         }
@@ -114,8 +117,9 @@ class smtp_class
 
     public Function PutLine($line): int
     {
-        if ($this->debug)
+        if ($this->debug) {
             $this->OutputDebug("C $line");
+        }
         if (!@fwrite($this->connection,"$line\r\n")) {
             $this->SetDataAccessError("it was not possible to send a line to the SMTP server");
             return(0);
@@ -126,8 +130,9 @@ class smtp_class
     public Function PutData(&$data): int
     {
         if (strlen((string) $data)) {
-            if ($this->debug)
+            if ($this->debug) {
                 $this->OutputDebug("C $data");
+            }
             if (!@fwrite($this->connection,(string) $data)) {
                 $this->SetDataAccessError("it was not possible to send data to the SMTP server");
                 return(0);
@@ -148,7 +153,7 @@ class smtp_class
                 }
             } else {
                 $this->result_code=$this->Tokenize($line," -");
-                if (GetType($code)=="array") {
+                if (GetType($code) === "array") {
                     for ($codes=0;$codes<count($code) && strcmp((string) $this->result_code,(string) $code[$codes]);$codes++);
                     if ($codes>=count($code)) {
                         $this->error=$line;
@@ -162,8 +167,9 @@ class smtp_class
                 }
             }
             $responses[]=$this->Tokenize("");
-            if (!strcmp((string) $this->result_code,(string) $this->Tokenize($line," ")))
+            if (!strcmp((string) $this->result_code,(string) $this->Tokenize($line," "))) {
                 return(1);
+            }
         }
         return(-1);
     }
@@ -171,13 +177,15 @@ class smtp_class
     public Function FlushRecipients(): int
     {
         if ($this->pending_sender) {
-            if ($this->VerifyResultLines("250",$responses)<=0)
+            if ($this->VerifyResultLines("250",$responses)<=0) {
                 return(0);
+            }
             $this->pending_sender=0;
         }
         for (;$this->pending_recipients;$this->pending_recipients--) {
-            if ($this->VerifyResultLines(["250","251"],$responses)<=0)
+            if ($this->VerifyResultLines(["250","251"],$responses)<=0) {
                 return(0);
+            }
         }
         return(1);
     }
@@ -187,27 +195,34 @@ class smtp_class
         if ($this->ssl) {
             $version=explode(".",function_exists("phpversion") ? phpversion() : "3.0.7");
             $php_version=intval($version[0])*1000000+intval($version[1])*1000+intval($version[2]);
-            if ($php_version<4003000)
+            if ($php_version<4003000) {
                 return("establishing SSL connections requires at least PHP version 4.3.0");
+            }
             if (!function_exists("extension_loaded")
-            || !extension_loaded("openssl"))
+            || !extension_loaded("openssl")) {
                 return("establishing SSL connections requires the OpenSSL extension enabled");
+            }
         }
         if (\OpenEMR\Common\Utils\ValidationUtils::isValidIpAddress((string) $domain, FILTER_FLAG_IPV4)) {
             $ip = $domain;
         } else {
-            if ($this->debug)
+            if ($this->debug) {
                 $this->OutputDebug($resolve_message);
-            if (!strcmp($ip=@gethostbyname($domain),(string) $domain))
+            }
+            if (!strcmp($ip=@gethostbyname($domain),(string) $domain)) {
                 return("could not resolve host \"".$domain."\"");
+            }
         }
         if (strlen((string) $this->exclude_address)
-        && !strcmp(@gethostbyname($this->exclude_address),(string) $ip))
+        && !strcmp(@gethostbyname($this->exclude_address),(string) $ip)) {
             return("domain \"".$domain."\" resolved to an address excluded to be valid");
-        if ($this->debug)
+        }
+        if ($this->debug) {
             $this->OutputDebug("Connecting to host address \"".$ip."\" port ".$port."...");
-        if (($this->connection=($this->timeout ? @fsockopen(($this->ssl ? "ssl://" : "").$ip,$port,$errno,$error,$this->timeout) : @fsockopen(($this->ssl ? "ssl://" : "").$ip,$port))))
+        }
+        if ($this->connection=($this->timeout ? @fsockopen(($this->ssl ? "ssl://" : "").$ip,$port,$errno,$error,$this->timeout) : @fsockopen(($this->ssl ? "ssl://" : "").$ip,$port))) {
             return("");
+        }
         $error=($this->timeout ? strval($error) : "??");
         return match ($error) {
             "-3" => "-3 socket could not be created",
@@ -230,12 +245,15 @@ class smtp_class
         $sasl=new sasl_client_class;
         $sasl->SetCredential("user",$credentials["user"]);
         $sasl->SetCredential("password",$credentials["password"]);
-        if (IsSet($credentials["realm"]))
+        if (IsSet($credentials["realm"])) {
             $sasl->SetCredential("realm",$credentials["realm"]);
-        if (IsSet($credentials["workstation"]))
+        }
+        if (IsSet($credentials["workstation"])) {
             $sasl->SetCredential("workstation",$credentials["workstation"]);
-        if (IsSet($credentials["mode"]))
+        }
+        if (IsSet($credentials["mode"])) {
             $sasl->SetCredential("mode",$credentials["mode"]);
+        }
         do {
             $status=$sasl->Start($mechanisms,$message,$interactions);
         } while ($status==SASL_INTERACT);
@@ -257,8 +275,9 @@ class smtp_class
                 $this->error="Could not send the AUTH command";
                 return(0);
             }
-            if (!$this->VerifyResultLines(["235","334"],$responses))
+            if (!$this->VerifyResultLines(["235","334"],$responses)) {
                 return(0);
+            }
             switch ($this->result_code) {
                 case "235":
                     $response="";
@@ -281,8 +300,9 @@ class smtp_class
                             $this->error="Could not send the authentication step message";
                             return(0);
                         }
-                        if (!$this->VerifyResultLines(["235","334"],$responses))
+                        if (!$this->VerifyResultLines(["235","334"],$responses)) {
                             return(0);
+                        }
                         switch ($this->result_code) {
                             case "235":
                                 $response="";
@@ -319,8 +339,9 @@ class smtp_class
         $this->esmtp_extensions=[];
         $hosts=[];
         if ($this->direct_delivery) {
-            if (strlen((string) $domain)==0)
+            if (strlen((string) $domain)==0) {
                 return(1);
+            }
             $hosts=$weights=$mxhosts=[];
             $getmxrr=$this->getmxrr;
             if (function_exists($getmxrr)
@@ -331,12 +352,14 @@ class smtp_class
                 for (Reset($mxhosts),$host=0;$host<count($mxhosts);Next($mxhosts),$host++)
                     $hosts[$host]=$mxhosts[Key($mxhosts)];
             } else {
-                if (strcmp(@gethostbyname($domain),(string) $domain)!=0)
+                if (strcmp(@gethostbyname($domain),(string) $domain)!=0) {
                     $hosts[]=$domain;
+                }
             }
         } else {
-            if (strlen((string) $this->host_name))
+            if (strlen((string) $this->host_name)) {
                 $hosts[]=$this->host_name;
+            }
             if (strlen((string) $this->pop3_auth_host)) {
                 $user=$this->user;
                 if (strlen((string) $user)==0) {
@@ -350,24 +373,28 @@ class smtp_class
                 }
                 $domain=$this->pop3_auth_host;
                 $this->error=$this->ConnectToHost($domain, $this->pop3_auth_port, "Resolving POP3 authentication host \"".$domain."\"...");
-                if (strlen((string) $this->error))
+                if (strlen((string) $this->error)) {
                     return(0);
-                if (strlen((string) $response=$this->GetLine())==0)
+                }
+                if (strlen((string) $response=$this->GetLine())==0) {
                     return(0);
+                }
                 if (strcmp((string) $this->Tokenize($response," "),"+OK")) {
                     $this->error="POP3 authentication server greeting was not found";
                     return(0);
                 }
                 if (!$this->PutLine("USER ".$this->user)
-                || strlen((string) $response=$this->GetLine())==0)
+                || strlen((string) $response=$this->GetLine())==0) {
                     return(0);
+                }
                 if (strcmp((string) $this->Tokenize($response," "),"+OK")) {
                     $this->error="POP3 authentication user was not accepted: ".$this->Tokenize("\r\n");
                     return(0);
                 }
                 if (!$this->PutLine("PASS ".$password)
-                || strlen((string) $response=$this->GetLine())==0)
+                || strlen((string) $response=$this->GetLine())==0) {
                     return(0);
+                }
                 if (strcmp((string) $this->Tokenize($response," "),"+OK")) {
                     $this->error="POP3 authentication password was not accepted: ".$this->Tokenize("\r\n");
                     return(0);
@@ -390,14 +417,17 @@ class smtp_class
         }
         $timeout=($this->data_timeout ?: $this->timeout);
         if ($timeout
-        && function_exists("socket_set_timeout"))
+        && function_exists("socket_set_timeout")) {
             socket_set_timeout($this->connection,$timeout,0);
-        if ($this->debug)
+        }
+        if ($this->debug) {
             $this->OutputDebug("Connected to SMTP server \"".$domain."\".");
+        }
         if (!strcmp((string) $localhost=$this->localhost,"")
         && !strcmp($localhost=getenv("SERVER_NAME"),"")
-        && !strcmp($localhost=getenv("HOST"),""))
+        && !strcmp($localhost=getenv("HOST"),"")) {
             $localhost="localhost";
+        }
         $success=0;
         if ($this->VerifyResultLines("220",$responses)>0) {
             $fallback=1;
@@ -422,12 +452,15 @@ class smtp_class
                             }
                         }
                     }
-                } else $fallback=0;
+                } else {
+                    $fallback=0;
+                }
             }
             if ($fallback) {
                 if ($this->PutLine("HELO $localhost")
-                && $this->VerifyResultLines("250",$responses)>0)
+                && $this->VerifyResultLines("250",$responses)>0) {
                     $success=1;
+                }
             }
             if ($success
             && strlen((string) $this->user)
@@ -436,9 +469,9 @@ class smtp_class
                     $this->error="server does not require authentication";
                     $success=0;
                 } else {
-                    if (strlen((string) $this->authentication_mechanism))
+                    if (strlen((string) $this->authentication_mechanism)) {
                         $mechanisms=[$this->authentication_mechanism];
-                    else {
+                    } else {
                         $mechanisms=[];
                         for ($authentication=$this->Tokenize($this->esmtp_extensions["AUTH"]," ");strlen((string) $authentication);$authentication=$this->Tokenize(" "))
                             $mechanisms[]=$authentication;
@@ -447,10 +480,12 @@ class smtp_class
                         "user"=>$this->user,
                         "password"=>$this->password
                     ];
-                    if (strlen((string) $this->realm))
+                    if (strlen((string) $this->realm)) {
                         $credentials["realm"]=$this->realm;
-                    if (strlen((string) $this->workstation))
+                    }
+                    if (strlen((string) $this->workstation)) {
                         $credentials["workstation"]=$this->workstation;
+                    }
                     $success=$this->SASLAuthenticate($mechanisms,$credentials,$authenticated,$mechanism);
                     if (!$success
                     && !strcmp((string) $mechanism,"PLAIN")) {
@@ -526,14 +561,17 @@ class smtp_class
             }
         }
         $this->error="";
-        if (!$this->PutLine("MAIL FROM:<$sender>"))
+        if (!$this->PutLine("MAIL FROM:<$sender>")) {
             return(0);
+        }
         if (!IsSet($this->esmtp_extensions["PIPELINING"])
-        && $this->VerifyResultLines("250",$responses)<=0)
+        && $this->VerifyResultLines("250",$responses)<=0) {
             return(0);
+        }
         $this->state="SenderSet";
-        if (IsSet($this->esmtp_extensions["PIPELINING"]))
+        if (IsSet($this->esmtp_extensions["PIPELINING"])) {
             $this->pending_sender=1;
+        }
         $this->pending_recipients=0;
         return(1);
     }
@@ -541,13 +579,15 @@ class smtp_class
     public Function SetRecipient($recipient)
     {
         if ($this->direct_delivery) {
-            if (GetType($at=strrpos((string) $recipient,"@"))!="integer")
+            if (GetType($at=strrpos((string) $recipient,"@")) !== "integer") {
                 return("it was not specified a valid direct recipient");
+            }
             $domain=substr((string) $recipient,$at+1);
             switch ($this->state) {
                 case "Disconnected":
-                    if (!$this->Connect($domain))
+                    if (!$this->Connect($domain)) {
                         return(0);
+                    }
                     if (!$this->MailFrom("")) {
                         $error=$this->error;
                         $this->Disconnect();
@@ -577,17 +617,20 @@ class smtp_class
             }
         }
         $this->error="";
-        if (!$this->PutLine("RCPT TO:<$recipient>"))
+        if (!$this->PutLine("RCPT TO:<$recipient>")) {
             return(0);
+        }
         if (IsSet($this->esmtp_extensions["PIPELINING"])) {
             $this->pending_recipients++;
             if ($this->pending_recipients>=$this->maximum_piped_recipients) {
-                if (!$this->FlushRecipients())
+                if (!$this->FlushRecipients()) {
                     return(0);
+                }
             }
         } else {
-            if ($this->VerifyResultLines(["250","251"],$responses)<=0)
+            if ($this->VerifyResultLines(["250","251"],$responses)<=0) {
                 return(0);
+            }
         }
         $this->state="RecipientSet";
         return(1);
@@ -600,14 +643,17 @@ class smtp_class
             return(0);
         }
         $this->error="";
-        if (!$this->PutLine("DATA"))
+        if (!$this->PutLine("DATA")) {
             return(0);
-        if ($this->pending_recipients) {
-            if (!$this->FlushRecipients())
-                return(0);
         }
-        if ($this->VerifyResultLines("354",$responses)<=0)
+        if ($this->pending_recipients) {
+            if (!$this->FlushRecipients()) {
+                return(0);
+            }
+        }
+        if ($this->VerifyResultLines("354",$responses)<=0) {
             return(0);
+        }
         $this->state="SendingData";
         return(1);
     }
@@ -615,9 +661,11 @@ class smtp_class
     public Function PrepareData(&$data,&$output,$preg=1)
     {
         if ($preg
-        && function_exists("preg_replace"))
+        && function_exists("preg_replace")) {
             $output=preg_replace(["/\n\n|\r\r/","/(^|[^\r])\n/","/\r([^\n]|\$)/D","/(^|\n)\\./"],["\r\n\r\n","\\1\r\n","\r\n\\1","\\1.."],(string) $data);
-        else $output=preg_replace("#(^|\n)\\.#m","\\1..",(string) preg_replace("#\r([^\n]|\$)#m","\r\n\\1",(string) preg_replace("#(^|[^\r])\n#m","\\1\r\n",(string) preg_replace("#\n\n|\r\r#m","\r\n\r\n",(string) $data))));
+        } else {
+            $output=preg_replace("#(^|\n)\\.#m","\\1..",(string) preg_replace("#\r([^\n]|\$)#m","\r\n\\1",(string) preg_replace("#(^|[^\r])\n#m","\\1\r\n",(string) preg_replace("#\n\n|\r\r#m","\r\n\r\n",(string) $data))));
+        }
     }
 
     public Function SendData($data): int
@@ -638,8 +686,9 @@ class smtp_class
         }
         $this->error="";
         if (!$this->PutLine("\r\n.")
-        || $this->VerifyResultLines("250",$responses)<=0)
+        || $this->VerifyResultLines("250",$responses)<=0) {
             return(0);
+        }
         $this->state="Connected";
         return(1);
     }
@@ -658,8 +707,9 @@ class smtp_class
         }
         $this->error="";
         if (!$this->PutLine("RSET")
-        || $this->VerifyResultLines("250",$responses)<=0)
+        || $this->VerifyResultLines("250",$responses)<=0) {
             return(0);
+        }
         $this->state="Connected";
         return(1);
     }
@@ -675,15 +725,19 @@ class smtp_class
         && $quit
         && (!$this->PutLine("QUIT")
         || ($this->VerifyResultLines("221",$responses)<=0
-        && !$this->disconnected_error)))
+        && !$this->disconnected_error))) {
             return(0);
-        if ($this->disconnected_error)
+        }
+        if ($this->disconnected_error) {
             $this->disconnected_error=0;
-        else fclose($this->connection);
+        } else {
+            fclose($this->connection);
+        }
         $this->connection=0;
         $this->state="Disconnected";
-        if ($this->debug)
+        if ($this->debug) {
             $this->OutputDebug("Disconnected.");
+        }
         return(1);
     }
 
@@ -692,8 +746,9 @@ class smtp_class
         if (($success=$this->Connect())) {
             if (($success=$this->MailFrom($sender))) {
                 for ($recipient=0;$recipient<count($recipients);$recipient++) {
-                    if (!($success=$this->SetRecipient($recipients[$recipient])))
+                    if (!($success=$this->SetRecipient($recipients[$recipient]))) {
                         break;
+                    }
                 }
                 if ($success
                 && ($success=$this->StartData())) {
@@ -703,15 +758,18 @@ class smtp_class
                         $this->PrepareData($body,$body_data);
                         $success=$this->SendData($body_data);
                     }
-                    if ($success)
+                    if ($success) {
                         $success=$this->EndSendingData();
+                    }
                 }
             }
             $error=$this->error;
             $disconnect_success=$this->Disconnect($success);
-            if ($success)
+            if ($success) {
                 $success=$disconnect_success;
-            else $this->error=$error;
+            } else {
+                $this->error=$error;
+            }
         }
         return($success);
     }

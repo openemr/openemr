@@ -67,7 +67,7 @@ class C_EncounterVisitForm
     public function __construct(
         $templatePath,
         Kernel $kernel,
-        private array $issueTypes,
+        private readonly array $issueTypes,
     ) {
         // Initialize Twig
         $twig = new TwigContainer($templatePath . '/templates/', OEGlobalsBag::getInstance()->getKernel());
@@ -95,7 +95,7 @@ class C_EncounterVisitForm
         echo RenderFormFieldHelper::shouldDisplayFormField(OEGlobalsBag::getInstance()->get($field), $displayMode) ? '' : 'd-none';
     }
 
-    public function getCareTeamFacilityForPatient($pid)
+    public function getCareTeamFacilityForPatient($pid): ?string
     {
         // TODO: We should put helper methods into CareTeamService for this.
         $care_team_facility = sqlQuery("SELECT `care_team_facility` FROM `patient_data` WHERE `pid` = ?", [$pid]);
@@ -164,7 +164,7 @@ class C_EncounterVisitForm
             $providers[] = [
                 'id' => $user['id'],
                 'name' => $this->providerName($user) . $flag_it,
-                'selected' => ($provider_id === $p_id)
+                'selected' => ($provider_id == $p_id)
             ];
         }
         // A saved encounter keeps its provider even if that user is no longer

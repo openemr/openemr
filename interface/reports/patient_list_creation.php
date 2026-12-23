@@ -751,27 +751,27 @@ if (!empty($_POST['form_refresh'])) {
     }
 
     // WHERE conditions based on persistent inputs
-    if (strlen($patient_id) !== 0) {
+    if (strlen($patient_id) != 0) {
         $whr_stmt .= " AND pd.pid = ?";
         $sqlBindArray[] = $patient_id;
     }
-    if (strlen((string) $provider_id) !== 0) {
+    if (strlen((string) $provider_id) != 0) {
         $whr_stmt .= " AND u.id = ?";
         $sqlBindArray[] = $provider_id;
     }
-    if (strlen((string) $age_from) !== 0) {
+    if (strlen((string) $age_from) != 0) {
         $whr_stmt .= " AND DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 >= ?";
         $sqlBindArray[] = $age_from;
     }
-    if (strlen((string) $age_to) !== 0) {
+    if (strlen((string) $age_to) != 0) {
         $whr_stmt .= " AND DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 <= ?";
         $sqlBindArray[] = $age_to;
     }
-    if (strlen((string) $sql_gender) !== 0) {
+    if (strlen((string) $sql_gender) != 0) {
         $whr_stmt .= " AND pd.sex = ?";
         $sqlBindArray[] = $sql_gender;
     }
-    if (strlen((string) $sql_ethnicity) !== 0) {
+    if (strlen((string) $sql_ethnicity) != 0) {
         $whr_stmt .= " AND (pd.ethnicity = ? OR pd.ethnicity LIKE ? OR pd.ethnicity LIKE ?)";
         $sqlBindArray[] = $sql_ethnicity;
         // catch the item at the beginning of the list
@@ -781,11 +781,11 @@ if (!empty($_POST['form_refresh'])) {
     }
 
     // WHERE conditions based on inputs arising from specific search options
-    if ($srch_option == "prescripts" && strlen($prescription_drug) > 0) {
+    if ($srch_option == "prescripts" && $prescription_drug !== '') {
         $whr_stmt .= " AND rx.drug LIKE ?";
         $sqlBindArray[] = $prescription_drug;
     }
-    if ($srch_option == "comms" && strlen($communication) > 0) {
+    if ($srch_option == "comms" && $communication !== '') {
         if ($communication === "allow_sms") {
             $whr_stmt .= " AND pd.hipaa_allowsms = 'YES' ";
         } elseif ($communication === "allow_voice") {
@@ -796,19 +796,19 @@ if (!empty($_POST['form_refresh'])) {
             $whr_stmt .= " AND pd.hipaa_allowemail  = 'YES' ";
         }
     }
-    if ($srch_option == "insurers" && strlen($insurance_company) > 0 && $insurance_company !== "All") {
+    if ($srch_option == "insurers" && $insurance_company !== '' && $insurance_company !== "All") {
         $whr_stmt .= " AND id.provider = ?";
         $sqlBindArray[] = $insurance_company;
     }
-    if ($srch_option == "encounts" && strlen($encounter_type) > 0 && $encounter_type !== "All") {
+    if ($srch_option == "encounts" && $encounter_type !== '' && $encounter_type !== "All") {
         $whr_stmt .= " AND enc.encounter_type_code = ?";
         $sqlBindArray[] = $encounter_type;
     }
-    if ($srch_option == "observs" && strlen($observation_description) > 0) {
+    if ($srch_option == "observs" && $observation_description !== '') {
         $whr_stmt .= " AND (obs.code LIKE ? OR obs.description LIKE ?)";
         array_push($sqlBindArray, $observation_description, $observation_description);
     }
-    if (strlen($procedure_diagnosis) > 0) {
+    if ($procedure_diagnosis !== '') {
         if ($srch_option_pointer == "diagnosis_check") {
             $whr_stmt .= " AND li.diagnosis LIKE ?";
             $sqlBindArray[] = $procedure_diagnosis;

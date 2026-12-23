@@ -302,7 +302,7 @@ function patient_age(string $birthday, string $date): int
     $day_diff   = (int) $date_day - (int) $birth_day;
     if ($month_diff < 0) {
         $year_diff--;
-    } elseif (($month_diff === 0) && ($day_diff < 0)) {
+    } elseif (($month_diff == 0) && ($day_diff < 0)) {
         $year_diff--;
     }
 

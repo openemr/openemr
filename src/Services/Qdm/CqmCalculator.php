@@ -22,7 +22,7 @@ class CqmCalculator
 {
     protected $measure;
 
-    protected function findCodeByOid($valueSetArray, $oid_code)
+    protected function findCodeByOid($valueSetArray, $oid_code): ?\OpenEMR\Cqm\Qdm\BaseTypes\Code
     {
         $code = null;
         foreach ($valueSetArray as $component) {

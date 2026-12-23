@@ -25,6 +25,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -462,7 +463,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         ServiceContainer::getLogger()->warning('raw POST parse failed', [
             'component' => 'edit_layout',
             'layout_id' => $layout_id,
-            'content_length' => filter_input(INPUT_SERVER, 'CONTENT_LENGTH', FILTER_VALIDATE_INT),
+            'content_length' => filter_var(CurrentRequest::get()->headers->get('Content-Length'), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE),
             'max_input_vars' => filter_var(ini_get('max_input_vars'), FILTER_VALIDATE_INT),
             'exception' => $e,
         ]);
@@ -1626,7 +1627,7 @@ if ($layout_id) {
             continue;
         }
         if ($group_id != $prevgroup) {
-            if ($firstgroup === false) {
+            if ($firstgroup == false) {
                 echo "</tbody></table></div>\n";
                 ?>
                 <div id='<?php echo attr($group_id); ?>' class='group'>

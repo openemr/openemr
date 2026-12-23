@@ -52,6 +52,7 @@ $apiKey = $cryptoGen->decryptStandard($globals->get('gateway_api_key'));
 - `error_log()` function (use `Psr\Log\LoggerInterface` instead, through OpenEMR\BC\ServiceContainer::getLogger() if needed)
 - `preg_match()`, `preg_match_all()`, `preg_replace()`, `preg_replace_callback()`, `preg_replace_callback_array()`, `preg_split()` and `preg_grep()` (use `Composer\Pcre\Preg` instead)
 - `filter_input()`, `filter_input_array()` and `filter_has_var()` (read the Symfony `Request` input bags instead)
+- `base64_decode()` (use `ParagonIE\ConstantTime\Base64::decode()` instead)
 
 **Rationale for SQL functions:** Contributors should use `QueryUtils` or `DatabaseQueryTrait` instead for modern database patterns.
 
@@ -154,6 +155,31 @@ if ($id === 0) {
 ```
 
 `getInt()` and `getString()` throw `BadRequestException` when the client sends an array, and `getInt()` also throws for a value that is not an integer. For a string field that may arrive as an array, `OpenEMR\Common\Http\InputString::of()` returns `null` instead.
+
+**Rationale for base64_decode:** In strict mode it returns `false` on bad input, which a caller can miss and pass on as `''`. Without strict mode it never fails: it drops every byte outside the base64 alphabet, decodes through misplaced padding, and turns bad input into wrong bytes. `ParagonIE\ConstantTime\Base64::decode($s, true)` returns a `string` and throws `RangeException` instead. `base64_encode()` cannot fail and stays allowed. Error identifier: `openemr.forbiddenBase64Decode`.
+
+**Before (❌ Forbidden):**
+```php
+$raw = base64_decode($value, true);
+if ($raw === false) {
+    return null;
+}
+```
+
+**After (✅ Recommended):**
+```php
+use ParagonIE\ConstantTime\Base64;
+
+try {
+    $raw = Base64::decode($value, true);
+} catch (\RangeException) {
+    return null;
+}
+```
+
+`Base64::decode($s, true)` also rejects two inputs that strict `base64_decode()` accepts: whitespace anywhere in the input, and non-zero bits after the last full byte (`YR==`). If the input can carry line breaks, such as MIME or PEM text, remove them on purpose before decoding. `StrictBase64DecodeToConstantTimeRector` converts the strict calls whose `false` handling carries over, and skips the rest.
+
+`OpenEMR\Common\Utils\LenientBase64::decode()` keeps the non-strict behavior for calls whose input has not been checked yet. Don't add new callers; move existing ones to `Base64::decode($s, true)` once their input is known to be canonical.
 
 ### ForbiddenClassesRule
 

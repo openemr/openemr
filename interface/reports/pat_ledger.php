@@ -604,13 +604,11 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
 
     if ($_REQUEST['form_csvexport']) {
       // CSV headers:
-        if (true) {
-            echo csvEscape("Code/Enc Dt") . ',';
-            echo csvEscape("Description") . ',';
-            echo csvEscape("Billed/Who") . ',';
-            echo csvEscape("Type/Units") . ',';
-            echo csvEscape("Chg/Pmt Amount") . "\n";
-        }
+        echo csvEscape("Code/Enc Dt") . ',';
+        echo csvEscape("Description") . ',';
+        echo csvEscape("Billed/Who") . ',';
+        echo csvEscape("Type/Units") . ',';
+        echo csvEscape("Chg/Pmt Amount") . "\n";
     } else {
         $facility = !$form_facility ? $facilityService->getPrimaryBusinessEntity() : $facilityService->getById($form_facility);
 
@@ -774,7 +772,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
             $print .= "<td class='detail' colspan='2'>" . text($code_desc) . "</td>";
             $who = ($erow['name'] == '') ? xl('Self') : xl('Insurance');
             $bill = substr($erow['bill_date'] ?? '', 0, 10);
-            if ($bill === '') {
+            if ($bill == '') {
                 $bill = 'unbilled';
             }
 
@@ -854,13 +852,13 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
             $events = fetchNextXAppts($current_date2, $form_pid);
             $next_appoint_date = oeFormatShortDate($events[0]['pc_eventDate'] ?? null);
             $next_appoint_time = substr(($events[0]['pc_startTime'] ?? ''), 0, 5);
-            if (strlen($events[0]['umname'] ?? '') !== 0) {
+            if (strlen($events[0]['umname'] ?? '') != 0) {
                 $next_appoint_provider = $events[0]['ufname'] . ' ' . $events[0]['umname'] . ' ' .  $events[0]['ulname'];
             } else {
                 $next_appoint_provider = ($events[0]['ufname'] ?? '') . ' ' .  ($events[0]['ulname'] ?? '');
             }
 
-            if (strlen($next_appoint_time) !== 0) { ?>
+            if (strlen($next_appoint_time) != 0) { ?>
                                         <tr>
                                         <td class="title" ><?php echo xlt('Next Appointment Date') . ': ' . text($next_appoint_date) . ' ' . xlt('Time') . ' ' . text($next_appoint_time) . ' ' . xlt('Provider') . ' ' . text($next_appoint_provider); ?></td>
                                         </tr>

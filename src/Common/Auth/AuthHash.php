@@ -38,7 +38,7 @@ class AuthHash
 
         // If SHA512HASH is selected, then ensure CRYPT_SHA512 is supported
         if ($this->algo == "SHA512HASH") {
-            if (CRYPT_SHA512 != 1) {
+            if (CRYPT_SHA512 !== 1) {
                 $this->algo = "DEFAULT";
                 ServiceContainer::getLogger()->warning("SHA512HASH not supported, using DEFAULT instead");
             }

@@ -45,7 +45,7 @@ function ippf_end_row(): void
 function ippf_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         ippf_end_row();
         echo " </table>\n";
         echo "</div>\n";
@@ -140,7 +140,7 @@ function issue_ippf_gcac_form($issue, $thispid): void
             $last_group = $this_group;
             echo "<br /><span class='bold'><input type='checkbox' name='form_cb_" . attr($group_seq) . "' value='1' " .
             "onclick='return divclick(this," . attr_js('div_' . $group_seq) . ");'";
-            if ($display_style == 'block') {
+            if ($display_style === 'block') {
                 echo " checked";
             }
 
@@ -297,7 +297,7 @@ function issue_ippf_con_form($issue, $thispid): void
             $last_group = $this_group;
             echo "<br /><span class='bold'><input type='checkbox' name='form_cb_" . attr($group_seq) . "' value='1' " .
             "onclick='return divclick(this," . attr_js('div_' . $group_seq) . ");'";
-            if ($display_style == 'block') {
+            if ($display_style === 'block') {
                 echo " checked";
             }
 

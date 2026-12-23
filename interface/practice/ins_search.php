@@ -28,6 +28,9 @@
 require_once(__DIR__ . "/../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -41,6 +44,15 @@ $insuranceCompany = new InsuranceCompanyService();
 $phoneNumber = new PhoneNumberService();
 $ins_type_code_array = $insuranceCompany->getInsuranceTypes();
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// A form_id that is present but not a string is tampered input. Refuse it
+// before any output, rather than let saveFromForm() read it as missing and
+// create a company.
+$formIdBag = CurrentRequest::get()->request;
+if ($formIdBag->has('form_id') && InputString::of($formIdBag, 'form_id') === null) {
+    http_response_code(400);
+    exit();
+}
 ?>
 <html>
 <head>
@@ -173,25 +185,31 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 <body class="body_top">
     <?php
-    $post = filter_input_array(INPUT_POST, [
-        'csrf_token_form' => FILTER_UNSAFE_RAW,
-        'form_save' => FILTER_UNSAFE_RAW,
-        'form_update' => FILTER_UNSAFE_RAW,
-        'form_id' => FILTER_UNSAFE_RAW,
-        'form_name' => FILTER_UNSAFE_RAW,
-        'form_attn' => FILTER_UNSAFE_RAW,
-        'form_addr1' => FILTER_UNSAFE_RAW,
-        'form_addr2' => FILTER_UNSAFE_RAW,
-        'form_city' => FILTER_UNSAFE_RAW,
-        'form_state' => FILTER_UNSAFE_RAW,
-        'form_country' => FILTER_UNSAFE_RAW,
-        'form_zip' => FILTER_UNSAFE_RAW,
-        'form_phone' => FILTER_UNSAFE_RAW,
-        'form_cms_id' => FILTER_UNSAFE_RAW,
-        'form_ins_type_code' => FILTER_UNSAFE_RAW,
-        'form_partner' => FILTER_UNSAFE_RAW,
-        'form_cqm_sop' => FILTER_UNSAFE_RAW,
-    ]);
+    $postBag = CurrentRequest::get()->request;
+    $post = [];
+    foreach (
+        [
+            'csrf_token_form',
+            'form_save',
+            'form_update',
+            'form_id',
+            'form_name',
+            'form_attn',
+            'form_addr1',
+            'form_addr2',
+            'form_city',
+            'form_state',
+            'form_country',
+            'form_zip',
+            'form_phone',
+            'form_cms_id',
+            'form_ins_type_code',
+            'form_partner',
+            'form_cqm_sop',
+        ] as $key
+    ) {
+        $post[$key] = InputString::of($postBag, $key);
+    }
 
     // If we are saving, then save and close the window.
     //
@@ -229,7 +247,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     // Default $ins_co to [] (rather than null) so the form-rendering code
     // below can read $ins_co['name'] ?? '' etc. without a PHP 8 warning
     // about offset-access-on-null.
-    $ins_id = filter_input(INPUT_GET, 'ins', FILTER_VALIDATE_INT) ?: null;
+    $ins_id = InputInt::of(CurrentRequest::get()->query, 'ins') ?: null;
     // (array) so that getOneById's untyped return (could be false on
     // miss) collapses to [] for safe offset access below.
     $ins_co = (array) ($ins_id ? (new InsuranceCompanyService())->getOneById($ins_id) : []);

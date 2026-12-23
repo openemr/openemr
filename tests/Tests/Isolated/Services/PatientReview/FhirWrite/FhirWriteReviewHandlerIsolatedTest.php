@@ -58,17 +58,17 @@ final class FhirWriteReviewHandlerIsolatedTest extends TestCase
      */
     private function applier(PatientWritableType $type, bool $fails = false, bool $writable = true): PatientWriteApplierInterface
     {
-        return new class ($type, $fails, $this->applied, $writable, $this->given) implements PatientWriteApplierInterface {
+        return new readonly class ($type, $fails, $this->applied, $writable, $this->given) implements PatientWriteApplierInterface {
             /**
              * @param \ArrayObject<int, string> $applied
              * @param \ArrayObject<int, array{reviewer: string, encounter: ?int}> $given
              */
             public function __construct(
-                private readonly PatientWritableType $type,
-                private readonly bool $fails,
-                private readonly \ArrayObject $applied,
-                private readonly bool $writable,
-                private readonly \ArrayObject $given,
+                private PatientWritableType $type,
+                private bool $fails,
+                private \ArrayObject $applied,
+                private bool $writable,
+                private \ArrayObject $given,
             ) {
             }
 

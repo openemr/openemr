@@ -212,7 +212,7 @@ function generate_select_list(
 
     $got_selected = false;
     $lang_id = $session->get('language_choice', '1');
-    for ($active = 1; $active == 1 || ($active == 0 && $include_inactive); --$active) {
+    for ($active = 1; $active === 1 || ($active == 0 && $include_inactive); --$active) {
         $_optgroup = (bool) $include_inactive;
 
         // List order depends on language translation options.
@@ -257,7 +257,7 @@ function generate_select_list(
             // ai generated code by google-labs-jules starts
             if (
                 ($currvalue === null && $lrow['is_default'] && !$ignore_default) ||
-                (strlen($currvalue ?? '') > 0 && in_array($lrow['option_id'], $selectedValues))
+                ((is_scalar($currvalue) && (string) $currvalue !== '') && in_array($lrow['option_id'], $selectedValues))
             ) {
                 // Deselect the initial empty option if a real selection is made.
                 if (!$multiple && ($_options[0]['value'] ?? '') === '') {
@@ -291,7 +291,7 @@ function generate_select_list(
     /*
       To show the inactive item in the list if the value is saved to database
       */
-    if (!$got_selected && strlen($currvalue ?? '') > 0) {
+    if (!$got_selected && (is_scalar($currvalue) && (string) $currvalue !== '')) {
         $_sql = "SELECT * FROM list_options WHERE list_id = ? AND activity = 0 AND option_id = ? ORDER BY seq, title";
         $lres_inactive = sqlStatement($_sql, [$list_id, $currvalue]);
         $lrow_inactive = sqlFetchArray($lres_inactive);
@@ -307,7 +307,7 @@ function generate_select_list(
         }
     }
 
-    if (!$got_selected && strlen($currvalue ?? '') > 0 && !$multiple) {
+    if (!$got_selected && (is_scalar($currvalue) && (string) $currvalue !== '') && !$multiple) {
         $list_id = $backup_list;
         $lrow = sqlQuery("SELECT title FROM list_options WHERE list_id = ? AND option_id = ?", [$list_id, $currvalue]);
 
@@ -316,9 +316,9 @@ function generate_select_list(
             $_options[0]['isSelected'] = false;
         }
         $_options[] = [
-            'value' => attr($currvalue),
+            'value' => attr((string) $currvalue),
             'isSelected' => true,
-            'label' => ($lrow > 0 && !empty($backup_list)) ? text(xl_list_label($lrow['title'])) : text($currvalue),
+            'label' => ($lrow > 0 && !empty($backup_list)) ? text(xl_list_label($lrow['title'])) : text((string) $currvalue),
         ];
         if (!is_array($lrow)) {
             $_metadata['error'] = [
@@ -326,7 +326,7 @@ function generate_select_list(
                 'text' => xlt('Fix this'),
             ];
         }
-    } elseif (!$got_selected && strlen($currvalue ?? '') > 0 && $multiple) {
+    } elseif (!$got_selected && (is_scalar($currvalue) && (string) $currvalue !== '') && $multiple) {
         // if not found in main list, display all selected values that exist in backup list
         $list_id = $backup_list;
 
@@ -696,7 +696,7 @@ function generate_form_field($frow, $currvalue): void
         if ($data_type == 46) {
             // support for single-selection list with comment support
             $selectedValues = explode("|", (string) $currvalue);
-            if (!str_starts_with((string) $currvalue, 'comment_') || (count($selectedValues) == 1)) {
+            if (!str_starts_with((string) $currvalue, 'comment_') || (count($selectedValues) === 1)) {
                 $display = "display:none";
                 $comment = "";
             } else {
@@ -753,12 +753,12 @@ function generate_form_field($frow, $currvalue): void
         if (str_contains($tmp, '^')) {
             $tmp = '';
         }
-        if ($field_id == 'pubpid' && strlen($tmp) > 0) {
+        if ($field_id == 'pubpid' && $tmp !== '') {
             echo " onkeyup='maskkeyup(this,\"$tmp\")'";
             echo " onblur='maskblur(this,\"$tmp\")'";
         }
 
-        if (LayoutsUtils::isOption($edit_options, '1') && strlen($currescaped) > 0) {
+        if (LayoutsUtils::isOption($edit_options, '1') && $currescaped !== '') {
             echo " readonly";
         }
 
@@ -996,7 +996,7 @@ function generate_form_field($frow, $currvalue): void
             echo ">$optionLabel</option>";
         }
 
-        if (!$got_selected && strlen((string) $currvalue) > 0) {
+        if (!$got_selected && (string) $currvalue !== '') {
             echo "<option value='" . attr($currvalue) . "' selected>* " . text($currvalue) . " *</option>";
             echo "</select>";
             echo " <span class='text-danger' title='" . xla('Please choose a valid selection from the list.') . "'>" . xlt('Fix this') . "!</span>";
@@ -1318,7 +1318,7 @@ function generate_form_field($frow, $currvalue): void
             //
             if (
                 (strlen((string) $currvalue) == 0 && $lrow['is_default']) ||
-                (strlen((string) $currvalue)  > 0 && $option_id == $currvalue)
+                ((string) $currvalue !== '' && $option_id == $currvalue)
             ) {
                 echo " checked";
                 $got_selected = true;
@@ -1337,7 +1337,7 @@ function generate_form_field($frow, $currvalue): void
         }
 
         echo "</table>";
-        if (!$got_selected && strlen((string) $currvalue) > 0) {
+        if (!$got_selected && (string) $currvalue !== '') {
             $fontTitle = htmlspecialchars(xl('Please choose a valid selection.'), ENT_QUOTES);
             $fontText = htmlspecialchars(xl('Fix this'), ENT_NOQUOTES);
             echo "$currescaped <span class='text-danger' title='$fontTitle'>$fontText!</span>";
@@ -2092,7 +2092,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
             }
             echo "<td width='" . attr($tdpct) . "%' nowrap>";
             echo "<input type='radio'";
-            if (strlen((string) $currvalue)  > 0 && $option_id == $currvalue) {
+            if ((string) $currvalue !== '' && $option_id == $currvalue) {
                 // Do not use defaults for these printable forms.
                 echo " checked";
             }
@@ -2241,7 +2241,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
 
             $tmp = $tmp === '' ? '&nbsp;' : htmlspecialchars($tmp, ENT_QUOTES);
 
-            if ($i != 0 && $tmp != '&nbsp;') {
+            if ($i != 0 && $tmp !== '&nbsp;') {
                 echo ",";
             }
 
@@ -2284,7 +2284,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
 
             $tmp = $tmp === '' ? '&nbsp;' : htmlspecialchars((string) $tmp, ENT_QUOTES);
 
-            if ($i != 0 && $tmp != '&nbsp;') {
+            if ($i != 0 && $tmp !== '&nbsp;') {
                 echo ",";
             }
 
@@ -2614,7 +2614,7 @@ function generate_display_field($frow, $currvalue): string
                 $s .= "<tr>";
             }
             $checked = ((strlen((string) $currvalue) == 0 && $lrow['is_default']) ||
-                (strlen((string) $currvalue)  > 0 && $option_id == $currvalue));
+                ((string) $currvalue !== '' && $option_id == $currvalue));
             if (!$show_unchecked && $checked) {
                 $s .= "<td nowrap>";
                 $s .= text(xl_list_label($lrow['title'])) . '&nbsp;&nbsp;';
@@ -3183,7 +3183,7 @@ function disp_end_row(): void
 function disp_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         disp_end_row();
     }
 }
@@ -3218,7 +3218,7 @@ function bs_disp_end_row(): void
 function bs_disp_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         bs_disp_end_row();
     }
 }
@@ -3884,11 +3884,11 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
         // Check the children of each top-level group to see if any of them are initially open.
         // If not, make the first such child initially open.
         foreach ($grparr as $tmprow1) {
-            if (strlen((string) $tmprow1['grp_group_id']) == 1) {
+            if (strlen((string) $tmprow1['grp_group_id']) === 1) {
                 $got_init_open = false;
                 $keyfirst = false;
                 foreach ($grparr as $key2 => $tmprow2) {
-                    if (substr((string) $tmprow2['grp_group_id'], 0, 1) == $tmprow1['grp_group_id'] && strlen((string) $tmprow2['grp_group_id']) == 2) {
+                    if (substr((string) $tmprow2['grp_group_id'], 0, 1) == $tmprow1['grp_group_id'] && strlen((string) $tmprow2['grp_group_id']) === 2) {
                         if (!$keyfirst) {
                             $keyfirst = $key2;
                         }
@@ -3973,7 +3973,7 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
                             attr($gs_group_seq) . "' value='1' " .
                             "onclick='return divclick(this," . attr_js('div_' . $gs_group_seq) . ");'";
                         $gs_display_style = $gs_init_open ? 'block' : 'none';
-                        if ($gs_display_style == 'block') {
+                        if ($gs_display_style === 'block') {
                             echo " checked";
                         }
                         echo " /><b>" . text(xl_layout_label($gs_group_name)) . "</b></span>\n";
@@ -4130,7 +4130,7 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
         } // End this group.
 
         // Close any groups still open.
-        while (strlen($gs_group_levels) > 0) {
+        while ($gs_group_levels !== '') {
             $gs_group_name = $grparr[$gs_group_levels]['grp_title'];
             if (strlen($gs_group_levels) > 1) {
                 // No div for an empty sub-group name.

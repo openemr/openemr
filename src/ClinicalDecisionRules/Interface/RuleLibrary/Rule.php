@@ -213,8 +213,8 @@ class Rule
         ];
 // Check each field and set default if empty
         foreach ($fields as $field) {
-            if (empty($this->$field)) {
-                $this->$field = $message ?? ''; // if its null we need to set it to empty string
+            if (empty($this->{$field})) {
+                $this->{$field} = $message ?? ''; // if its null we need to set it to empty string
             }
         }
     }

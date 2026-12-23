@@ -106,8 +106,8 @@ function genWarehouseList($tag_name, $currvalue, $title, $class = ''): int
         echo "<option value='" . attr("$whid|$facid") . "'";
 
         if (
-            (strlen((string)$currvalue) === 0 && $lrow['is_default']) ||
-            (strlen((string)$currvalue) > 0 && $whid == $currvalue)
+            (strlen((string)$currvalue) == 0 && $lrow['is_default']) ||
+            ((string)$currvalue !== '' && $whid == $currvalue)
         ) {
             echo " selected";
             $got_selected = true;
@@ -118,7 +118,7 @@ function genWarehouseList($tag_name, $currvalue, $title, $class = ''): int
         ++$count;
     }
 
-    if (!$got_selected && strlen((string)$currvalue) > 0) {
+    if (!$got_selected && (string)$currvalue !== '') {
         echo "<option value='" . attr($currvalue) . "' selected>* " . text($currvalue) . " *</option>";
         echo "</select>";
         echo " <span class='text-danger' title='" .
@@ -386,7 +386,7 @@ if (!$drug_id) {
         } elseif ($form_trans_type === 7) { // consumption
             $form_quantity = -$form_quantity;
             $form_cost = 0;
-        } elseif ($form_trans_type === 0) { // no transaction
+        } elseif ($form_trans_type == 0) { // no transaction
             $form_quantity = 0;
             $form_cost = 0;
         }
@@ -632,7 +632,7 @@ if (!$drug_id) {
                             ) {
                                 echo " disabled";
                             } else {
-                                if (isset($_POST['form_trans_type']) && $key === $form_trans_type) {
+                                if (isset($_POST['form_trans_type']) && $key == $form_trans_type) {
                                     echo " selected";
                                 }
                             }

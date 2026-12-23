@@ -65,7 +65,7 @@ function DistributionInsert(int $CountRow, $created_time, $user_id): void
     $Affected = false;
     // watch for payments less than $1, thanks @snailwell
     if (!empty($_POST["Payment$CountRow"]) && (floatval($_POST["Payment$CountRow"]) > 0)) {
-        if (trimPost('type_name') == 'insurance') {
+        if (trimPost('type_name') === 'insurance') {
             if (trimPost("HiddenIns$CountRow") == 1) {
                 $AccountCode = "IPP";
             }
@@ -77,7 +77,7 @@ function DistributionInsert(int $CountRow, $created_time, $user_id): void
             if (trimPost("HiddenIns$CountRow") == 3) {
                 $AccountCode = "ITP";
             }
-        } elseif (trimPost('type_name') == 'patient') {
+        } elseif (trimPost('type_name') === 'patient') {
             $AccountCode = "PP";
         }
 
@@ -99,10 +99,10 @@ function DistributionInsert(int $CountRow, $created_time, $user_id): void
     }
 
     if (!empty($_POST["AdjAmount$CountRow"]) && (floatval($_POST["AdjAmount$CountRow"] ?? null)) != 0) {
-        if (trimPost('type_name') == 'insurance') {
+        if (trimPost('type_name') === 'insurance') {
             $AdjustString = "Ins adjust Ins" . trimPost("HiddenIns$CountRow");
             $AccountCode = "IA";
-        } elseif (trimPost('type_name') == 'patient') {
+        } elseif (trimPost('type_name') === 'patient') {
             $AdjustString = "Pt adjust";
             $AccountCode = "PA";
         }
@@ -181,7 +181,7 @@ function DistributionInsert(int $CountRow, $created_time, $user_id): void
     }
 
     if ($Affected) {
-        if (trimPost('type_name') != 'patient') {
+        if (trimPost('type_name') !== 'patient') {
             $ferow = sqlQuery('SELECT last_level_closed FROM form_encounter WHERE pid=? AND encounter=?', [
                 trimPost('hidden_patient_code'),
                 trimPost("HiddenEncounter$CountRow"),

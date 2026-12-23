@@ -1024,7 +1024,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
         // Find the number of target groups
         $targetGroups = returnTargetGroups($rowRule['id']);
 
-        if ((count($targetGroups) == 1) || ($mode == "report")) {
+        if ((count($targetGroups) === 1) || ($mode == "report")) {
             // If report itemization is turned on, then iterate the rule id iterator
             if (!empty(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'))) {
                 OEGlobalsBag::getInstance()->set('report_itemized_test_id_iterator', OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator') + 1);
@@ -1110,9 +1110,9 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                         // Set date counter and reminder token (applicable for reminders only)
                         // HR: $reminder_due is the status the reminder will have if the current value of $dateFocus passes the target
                         // If target does not pass on last (3rd) pass, the status of 'past_due' will be used
-                        if ($dateCounter == 1) {
+                        if ($dateCounter === 1) {
                             $reminder_due = "not_due";
-                        } elseif ($dateCounter == 2) {
+                        } elseif ($dateCounter === 2) {
                             $reminder_due = "soon_due";
                         } else { // $dateCounter == 3
                             $reminder_due = "due";
@@ -1143,7 +1143,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
 
                             if (
                                 ($mode != "report") &&
-                                (($mode == "reminders-all") || (($mode != "reminders-all") && ($reminder_due != "not_due")))
+                                (($mode == "reminders-all") || (($mode != "reminders-all") && ($reminder_due !== "not_due")))
                             ) {
                                 // Place the actions into the reminder return array.
                                 // There are 2 reminder modes, reminders-due and reminders-all. The not_due reminders are not
@@ -1162,7 +1162,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                             break;
                         }
 
-                        if (($mode != "report") && ($dateCounter == 3)) {
+                        if (($mode != "report") && ($dateCounter === 3)) {
                             // Did not pass any of the target dates, so place the past_due actions into the reminder
                             //  return array when running in one of the reminders mode (either reminders-due mode
                             //  or reminders-all mode).
@@ -1254,9 +1254,9 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                             }
 
                             // Set date counter and reminder token (applicable for reminders only)
-                            if ($dateCounter == 1) {
+                            if ($dateCounter === 1) {
                                 $reminder_due = "not_due";
-                            } elseif ($dateCounter == 2) {
+                            } elseif ($dateCounter === 2) {
                                 $reminder_due = "soon_due";
                             } else { // $dateCounter == 3
                                 $reminder_due = "due";
@@ -1276,7 +1276,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
 
                                 if (
                                     ($mode != "report") &&
-                                    (($mode == "reminders-all") || (($mode != "reminders-all") && ($reminder_due != "not_due")))
+                                    (($mode == "reminders-all") || (($mode != "reminders-all") && ($reminder_due !== "not_due")))
                                 ) {
                                     // Place the actions into the reminder return array.
                                     // There are 2 reminder modes, reminders-due and reminders-all. The not_due reminders are not
@@ -1295,7 +1295,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                                 break;
                             }
 
-                            if (($mode != "report") && ($dateCounter == 3)) {
+                            if (($mode != "report") && ($dateCounter === 3)) {
                                 // Did not pass any of the target dates, so place the past_due actions into the reminder
                                 //  return array when running in one of the reminders mode (either reminders-due mode
                                 //  or reminders-all mode).
@@ -1327,7 +1327,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                 // Collect action for title (just use the first one, if more than one)
                 $actionArray = resolve_action_sql($rowRule['id'], $i);
                 // HR: Need to ensure $actionArray is valued before trying to use $actionArray[0]
-                if ($actionArray) {
+                if ($actionArray !== []) {
                     $action = $actionArray[0];
                     if ($mode == "report") {
                         $newRow = ['is_sub' => true, 'action_category' => $action['category'], 'action_item' => $action['item'], 'total_patients' => '', 'excluded' => '', 'pass_filter' => '', 'pass_target' => $pass_target, 'percentage' => $percentage];
@@ -1638,9 +1638,7 @@ function test_filter($patient_id, $rule, $dateTarget)
     // Min age (year) Filter (assume that there in not more than one of each)
     $filter = resolve_filter_sql($rule, 'filt_age_min');
     if (!empty($filter)) {
-        if ($anySuccess === '') {
-            $anySuccess = false; // change from empty string to false to indicate that at least one inclusion filter has been found
-        }
+        $anySuccess = false; // change from empty string to false to indicate that at least one inclusion filter has been found
         $row = $filter[0];
         if ($row ['method_detail'] == "year") {
             if ($row['value']) {
@@ -1828,9 +1826,7 @@ function test_filter($patient_id, $rule, $dateTarget)
 
     // HR: split out conditions to facilitate logging
     if ((!empty($filter))) {
-        if ($anyExcludesFound === '') {
-            $anyExcludesFound = false; // change from empty string to false to indicate that at least one exclusion filter has been found
-        }
+        $anyExcludesFound = false; // change from empty string to false to indicate that at least one exclusion filter has been found
         // look for lists data entered prior to $dateTarget timepoint
         $lc = lists_check($patient_id, $filter, $dateTarget);
         if ($lc === false) {
@@ -1932,9 +1928,7 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
     $target = resolve_target_sql($rule, $group_id, 'target_database');
     // HR: split out logic to facilitate logging
     if ((!empty($target))) {
-        if ($anySuccess === '') {
-            $anySuccess = false; // change from empty string to false to indicate that at least one target has been found
-        }
+        $anySuccess = false; // change from empty string to false to indicate that at least one target has been found
         // HR: for targets, database_check is passed the target interval. Modified to look for patient data valid
         // between $dateFocus - interval -> $dateTarget
         // Was previously looking for patient data valid between $dateTarget - interval and $dateTarget
@@ -2709,8 +2703,8 @@ function exist_database_item($patient_id, $table, ?string $column = null, $data_
             "WHERE " . add_escape_custom($patient_id_label) . "=? " . $customSQL, [$patient_id]);
     } else {
         // mdsupport : Allow trailing '**' in the strings to perform LIKE searches
-        if ((str_ends_with((string) $data, '**')) && (($compSql == "=") || ($compSql == "!="))) {
-            $compSql = ($compSql == "!=" ? " NOT" : "") . " LIKE CONCAT('%',?,'%') ";
+        if ((str_ends_with((string) $data, '**')) && (($compSql === "=") || ($compSql === "!="))) {
+            $compSql = ($compSql === "!=" ? " NOT" : "") . " LIKE CONCAT('%',?,'%') ";
             $data = substr_replace($data, '', -2);
         } else {
             $compSql .= "? ";
@@ -2830,8 +2824,8 @@ function exist_procedure_item($patient_id, $proc_title, $proc_code, $result_comp
     }
 
     // mdsupport : Allow trailing '**' in the strings to perform LIKE searches
-    if ((str_ends_with((string) $result_data, '**')) && (($compSql == "=") || ($compSql == "!="))) {
-        $compSql = ($compSql == "!=" ? " NOT" : "") . " LIKE CONCAT('%',?,'%') ";
+    if ((str_ends_with((string) $result_data, '**')) && (($compSql === "=") || ($compSql === "!="))) {
+        $compSql = ($compSql === "!=" ? " NOT" : "") . " LIKE CONCAT('%',?,'%') ";
         $result_data = substr_replace($result_data, '', -2);
     } else {
         $compSql .= "? ";
@@ -2949,7 +2943,7 @@ function exist_lists_item($patient_id, $type, $value, $dateTarget): bool
 
     // Attempt to explode the value into a code type and code (if applicable)
     $value_array = explode("::", $value);
-    if (count($value_array) == 2) {
+    if (count($value_array) === 2) {
         // Collect the code type and code
         $code_type = $value_array[0];
         $code = $value_array[1];
@@ -2963,7 +2957,7 @@ function exist_lists_item($patient_id, $type, $value, $dateTarget): bool
             $sqloper = "=?";
         }
 
-        if ($code_type == 'CUSTOM') {
+        if ($code_type === 'CUSTOM') {
             // Deal with custom code type first (title column in lists table)
             $response = sqlQueryCdrEngine("SELECT * FROM `lists` " .
                 "WHERE `type`=? " .

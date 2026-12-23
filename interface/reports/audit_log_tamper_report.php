@@ -207,13 +207,13 @@ $check_sum = isset($_GET['check_sum']);
     $tevent = "";
     $gev = "";
     $getevent = "";
-    if ($eventname != "" && $type_event !== "") {
+    if ($eventname != "" && $type_event != "") {
         $getevent = $eventname . "-" . $type_event;
     }
 
-    if (($eventname == "") && ($type_event !== "")) {
+    if (($eventname == "") && ($type_event != "")) {
         $tevent = $type_event;
-    } elseif ($type_event === "" && $eventname != "") {
+    } elseif ($type_event == "" && $eventname != "") {
         $gev = $eventname;
     } elseif ($eventname == "") {
         $gev = "";
@@ -343,7 +343,7 @@ $check_sum = isset($_GET['check_sum']);
         }
     }
 
-    if (count($dispArr) === 0) {?>
+    if (count($dispArr) == 0) {?>
      <TR class="oneresult">
                 <?php
                 $colspan = 4;

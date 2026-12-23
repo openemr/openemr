@@ -3940,7 +3940,7 @@ function start_your_engines($FIELDS)
         }
     }
 
-    if (!$clinical_terms) {
+    if ($clinical_terms === []) {
         return;
     }
 
@@ -3994,7 +3994,7 @@ function start_your_engines($FIELDS)
                 $side2 = "L";
             }
 
-            if (($amihere['codes'] > '') && ($option_values === "")) { // did the user define a code for this term in list Eye_Coding_Terms?
+            if (($amihere['codes'] > '') && ($option_values == "")) { // did the user define a code for this term in list Eye_Coding_Terms?
                 // If so process - we are primed and don't need the carburetor for the Builder
                 // eg ICD10:H02.891
                 if (stripos((string) $amihere['codes'], ":") !== false) {
@@ -4481,7 +4481,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
             $j =  $i - 1;
             if ($visit['ODIOPTARGET'] > '') {
                 $ODIOPTARGETS[$i] = $visit['ODIOPTARGET'];
-            } elseif ($i === 0) { // this should be set on in view/page load.  Keep for reports though...
+            } elseif ($i == 0) { // this should be set on in view/page load.  Keep for reports though...
                 $ODIOPTARGETS[$i] = $ODIOPTARGET;
             } elseif (!$ODIOPTARGETS[$j]) {
                 $ODIOPTARGETS[$i] = $ODIOPTARGET;
@@ -4491,7 +4491,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
 
             if ($visit['OSIOPTARGET'] > '') {
                 $OSIOPTARGETS[$i] = $visit['OSIOPTARGET'];
-            } elseif ($i === 0) {
+            } elseif ($i == 0) {
                 $OSIOPTARGETS[$i] = $OSIOPTARGET;
             } elseif (!$OSIOPTARGETS[$j]) {
                 $OSIOPTARGETS[$i] = $OSIOPTARGET;
@@ -4829,7 +4829,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
                         if (!empty($GONIO[$i]['list'])) {
                             $GONIO = rtrim(((string) $GONIO[$i]['list']), ",");
                         }
-                        if ($count === 0) {
+                        if ($count == 0) {
                             $gonios = "<tr><td colspan='3' class='GFS_td_1' style='text-align:center;'>" . xlt('Not documented') . "</td></tr>";
                         }
                         ?>

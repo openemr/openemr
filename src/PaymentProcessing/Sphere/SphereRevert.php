@@ -68,10 +68,10 @@ class SphereRevert
 
         $this->cryptoGen = ServiceContainer::getCrypto();
         try {
-            if ($front == 'patient') {
+            if ($front === 'patient') {
                 $this->custid = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_patientfront_trxcustid'));
                 $this->custpass = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_ecomm_tc_link_pass'));
-            } elseif ($front == 'clinic-retail') {
+            } elseif ($front === 'clinic-retail') {
                 $this->custid = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_clinicfront_retail_trxcustid'));
                 $this->custpass = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_retail_tc_link_pass'));
             } else { // $front == 'clinic-phone'
@@ -94,7 +94,7 @@ class SphereRevert
      */
     public function getToken(string $action, string $transid, string $confirmPinInput, string $uuidTx): string
     {
-        if (($action != 'void') && ($action != 'credit')) {
+        if (($action !== 'void') && ($action !== 'credit')) {
             $this->logger->error("SphereRevert getToken action needs to be void or credit. Exiting.");
             exit;
         }
@@ -125,7 +125,7 @@ class SphereRevert
 
         // for testing of token, need to trim off the = at end if it exists
         $trimmedToken = trim($token, '=');
-        if ((strlen($trimmedToken) == 43) && (ctype_alnum($trimmedToken))) {
+        if ((strlen($trimmedToken) === 43) && (ctype_alnum($trimmedToken))) {
             // success, so return token
             return $token;
         }

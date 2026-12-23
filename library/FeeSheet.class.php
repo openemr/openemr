@@ -135,7 +135,7 @@ class FeeSheet
         // Get some information about the patient.
         $patientrow = getPatientData($this->pid, "DOB, sex, pricelevel");
         $this->patient_age = static::getAge($patientrow['DOB'], $this->visit_date);
-        $this->patient_male = strtoupper(substr((string) $patientrow['sex'], 0, 1)) == 'M' ? 1 : 0;
+        $this->patient_male = strtoupper(substr((string) $patientrow['sex'], 0, 1)) === 'M' ? 1 : 0;
         $this->patient_pricelevel = $patientrow['pricelevel'];
     }
 
@@ -328,11 +328,9 @@ class FeeSheet
             [$this->pid, $this->encounter]
         );
         $ret = intval($rowb['checksum']) ^ intval($rowp['checksum']) ^ intval($rowv['checksum']);
-        if (CHECKSUM_LOGGING) {
-            $comment = "Checksum = '$ret'";
-            $comment .= ", Saved = " . ($saved ? "true" : "false");
-            EventAuditLogger::getInstance()->newEvent("checksum", $session->get('authUser'), $session->get('authProvider'), 1, $comment, $this->pid);
-        }
+        $comment = "Checksum = '$ret'";
+        $comment .= ", Saved = " . ($saved ? "true" : "false");
+        EventAuditLogger::getInstance()->newEvent("checksum", $session->get('authUser'), $session->get('authProvider'), 1, $comment, $this->pid);
         return $ret;
     }
 
@@ -624,6 +622,10 @@ class FeeSheet
             $this->hasCharges = true;
         }
 
+        if (is_array($args) && isset($args['invalid_price'])) {
+            $li['invalid_price'] = true;
+            $li['price'] = is_scalar($args['invalid_price']) ? (string) $args['invalid_price'] : '';
+        }
         $this->serviceitems[] = $li;
     }
 
@@ -958,7 +960,7 @@ class FeeSheet
                 $provid    = empty($iter['provid'   ]) ? 0 : intval($iter['provid']);
 
                 $price = 0;
-                if (!empty($iter['price'])) {
+                if ((!$del || $code_type === 'COPAY') && ($iter['price'] ?? false)) {
                     if ($code_type == 'COPAY' || $this->pricesAuthorized()) {
                         $price = 0 + trim($iter['price'] ?? 0);
                     } else {
@@ -1117,15 +1119,15 @@ class FeeSheet
 
                             foreach ($tmparr as $key => $value) {
                                 if ($tmp[$key] != $value) {
-                                    if ('fee'         == $key) {
+                                    if ('fee' === $key) {
                                         $this->logFSMessage(xl('Price changed'), $value, $logarr);
                                     }
 
-                                    if ('units'       == $key) {
+                                    if ('units' === $key) {
                                         $this->logFSMessage(xl('Quantity changed'), $value, $logarr);
                                     }
 
-                                    if ('provider_id' == $key) {
+                                    if ('provider_id' === $key) {
                                         $this->logFSMessage(xl('Service provider changed'), $value, $logarr);
                                     }
 
@@ -1163,7 +1165,7 @@ class FeeSheet
 
         // if modifier is not inserted during loop update the record using the first
         // non-empty modifier and code
-        if ($copay_update == true && $update_session_id != '' && $mod0 != '') {
+        if ($copay_update && $update_session_id != '' && $mod0 != '') {
             sqlStatement(
                 "UPDATE ar_activity SET code_type = ?, code = ?, modifier = ?" .
                 " WHERE deleted IS NULL AND pid = ? AND encounter = ? AND account_code = 'PCP' AND session_id = ?",
@@ -1269,19 +1271,19 @@ class FeeSheet
                             ) {
                                 if ($tmprow[$key] != $value) {
                                                   $somechange = true;
-                                    if ('fee'        == $key) {
+                                    if ('fee' === $key) {
                                         $this->logFSMessage(xl('Price changed'), $value, $logarr);
                                     }
 
-                                    if ('pricelevel' == $key) {
+                                    if ('pricelevel' === $key) {
                                         $this->logFSMessage(xl('Price level changed'), $value, $logarr);
                                     }
 
-                                    if ('selector'   == $key) {
+                                    if ('selector' === $key) {
                                         $this->logFSMessage(xl('Template selector changed'), $value, $logarr);
                                     }
 
-                                    if ('quantity'   == $key) {
+                                    if ('quantity' === $key) {
                                         $this->logFSMessage(xl('Quantity changed'), $value, $logarr);
                                     }
 
@@ -1289,7 +1291,7 @@ class FeeSheet
                                                       "UPDATE drug_sales SET `$key` = ? WHERE sale_id = ? AND pid = ? AND encounter = ?",
                                                       [$value, $sale_id, $this->pid, $this->encounter]
                                                   );
-                                    if ($key == 'quantity' && $tmprow['inventory_id']) {
+                                    if ($key === 'quantity' && $tmprow['inventory_id']) {
                                         sqlStatement(
                                             "UPDATE drug_inventory SET on_hand = on_hand - ? WHERE inventory_id = ?",
                                             [$inv_units - $tmprow['quantity'], $tmprow['inventory_id']]
@@ -1554,7 +1556,7 @@ class FeeSheet
     {
         global $code_types;
         [$codetype, $code, $selector] = explode(':', (string) $codes);
-        if ($codetype == 'PROD') {
+        if ($codetype === 'PROD') {
             $crow = sqlQuery(
                 "SELECT sale_id " .
                 "FROM drug_sales WHERE pid = ? AND encounter = ? AND drug_id = ? " .
