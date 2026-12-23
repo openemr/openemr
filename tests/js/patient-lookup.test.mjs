@@ -655,6 +655,7 @@ describe('the appointment dialog', () => {
                 </div>
                 <input type="hidden" name="form_pid" value="${pid}" />
                 <input type="hidden" name="form_action" value="save" />
+                <input name="form_followup_interval" value="2 weeks" />
                 <input type="button" id="form_save" />
                 <input type="button" id="form_duplicate" />
                 <div id="recurr_popup">
@@ -742,6 +743,43 @@ describe('the appointment dialog', () => {
 
         expect(seen).toEqual([before]);
         expect(form.elements.form_pid.value).toBe('7');
+    });
+
+    test.each(['form_save', 'form_duplicate', 'all_events'])(
+        'saving with the box emptied drops the follow-up of the patient it named (%s)',
+        (button) => {
+            const { form, win, group } = dialog('7');
+            setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+
+            type(form.elements.form_patient, '');
+            expect(form.elements.form_followup_interval.value).toBe('2 weeks');
+            document.getElementById(button).click();
+
+            expect(form.elements.form_followup_interval.value).toBe('');
+            expect(win.alert).not.toHaveBeenCalled();
+        }
+    );
+
+    test('saving keeps the follow-up of a patient not changed, or of no patient from the start', () => {
+        ['7', ''].forEach((pid) => {
+            const { form, win, group } = dialog(pid);
+            setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+
+            document.getElementById('form_save').click();
+
+            expect(form.elements.form_followup_interval.value).toBe('2 weeks');
+        });
+    });
+
+    test('a save stopped because no patient was chosen keeps the follow-up', () => {
+        const { form, win, group } = dialog('7');
+        setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+
+        type(form.elements.form_patient, 'Smi');
+        document.getElementById('form_save').click();
+
+        expect(win.alert).toHaveBeenCalled();
+        expect(form.elements.form_followup_interval.value).toBe('2 weeks');
     });
 
     test('choosing without an edit leaves the patient setpatient() compares with alone', async () => {

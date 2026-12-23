@@ -76,7 +76,15 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
     // first), so an appointment is never saved for a patient the box does not name.
     form.ownerDocument.addEventListener('click', (event) => {
         const button = event.target instanceof Element ? event.target.closest(SAVE_BUTTONS) : null;
-        if (!button || !form.contains(button) || !patientNotChosen(input, pid)) {
+        if (!button || !form.contains(button)) {
+            return;
+        }
+        if (!patientNotChosen(input, pid)) {
+            // The box was emptied, to save with no patient: the follow-up was for the one it named.
+            const followup = form.elements.namedItem('form_followup_interval');
+            if (pid.value === '' && previousPid !== '' && followup) {
+                followup.value = '';
+            }
             return;
         }
         // The repeating-appointment buttons also finish a delete, which needs no patient.
