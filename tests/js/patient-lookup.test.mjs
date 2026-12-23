@@ -745,41 +745,60 @@ describe('the appointment dialog', () => {
         expect(form.elements.form_pid.value).toBe('7');
     });
 
-    test.each(['form_save', 'form_duplicate', 'all_events'])(
-        'saving with the box emptied drops the follow-up of the patient it named (%s)',
-        (button) => {
-            const { form, win, group } = dialog('7');
-            setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+    // What form.submit() would send: jsdom does not fire the formdata event itself.
+    function sentFollowup(form) {
+        const formData = new FormData(form);
+        form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
+        return formData.get('form_followup_interval');
+    }
 
-            type(form.elements.form_patient, '');
-            expect(form.elements.form_followup_interval.value).toBe('2 weeks');
-            document.getElementById(button).click();
-
-            expect(form.elements.form_followup_interval.value).toBe('');
-            expect(win.alert).not.toHaveBeenCalled();
-        }
-    );
-
-    test('saving keeps the follow-up of a patient not changed, or of no patient from the start', () => {
-        ['7', ''].forEach((pid) => {
-            const { form, win, group } = dialog(pid);
-            setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
-
-            document.getElementById('form_save').click();
-
-            expect(form.elements.form_followup_interval.value).toBe('2 weeks');
-        });
-    });
-
-    test('a save stopped because no patient was chosen keeps the follow-up', () => {
+    test('saving with the box emptied sends no follow-up, and leaves the field alone', () => {
         const { form, win, group } = dialog('7');
         setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
 
-        type(form.elements.form_patient, 'Smi');
+        type(form.elements.form_patient, '');
         document.getElementById('form_save').click();
 
-        expect(win.alert).toHaveBeenCalled();
+        expect(win.alert).not.toHaveBeenCalled();
+        expect(sentFollowup(form)).toBe('');
         expect(form.elements.form_followup_interval.value).toBe('2 weeks');
+    });
+
+    test('the same patient chosen again after a cancelled save keeps the follow-up', async () => {
+        const { form, win, group } = dialog('7');
+        const lookup = setUpAppointmentPatient(group, win, {
+            delay: 1000,
+            fetchFn: fakeFetch({ patients: [patient()], more: false }),
+        });
+        type(form.elements.form_patient, '');
+        document.getElementById('form_save').click();
+        document.getElementById('recurr_cancel').click();
+        type(form.elements.form_patient, 'smi');
+        await lookup.search();
+
+        rows()[0].click();
+
+        expect(sentFollowup(form)).toBe('2 weeks');
+    });
+
+    test.each([
+        ['a patient not changed', '7'],
+        ['no patient from the start', ''],
+    ])('saving sends the follow-up with %s', (_name, saved) => {
+        const { form, win, group } = dialog(saved);
+        setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+
+        expect(sentFollowup(form)).toBe('2 weeks');
+    });
+
+    test('a form without the follow-up field sends none', () => {
+        const { form, win, group } = dialog('7');
+        form.elements.form_followup_interval.remove();
+        setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+
+        type(form.elements.form_patient, '');
+
+        expect(sentFollowup(form)).toBeNull();
     });
 
     test('choosing without an edit leaves the patient setpatient() compares with alone', async () => {
