@@ -191,6 +191,12 @@
             {% endif %}
             {% elseif not canSave %}
             <div class="border p-3 bg-light mb-3" id="paragraph_text">{{ paragraphEditor|text }}</div>
+            {% if keptDraft %}
+                <div class="alert alert-warning" role="status">
+                    <p class="mb-1">{{ "The text you submitted was not saved."|xlt }}</p>
+                    <pre class="mb-0">{{ keptDraft|text }}</pre>
+                </div>
+            {% endif %}
             <p class="text-muted">{{ "Saving this paragraph needs permission to write encounter notes."|xlt }}</p>
             {% if formUrl %}
                 <a class="btn btn-outline-secondary" href="{{ formUrl|attr }}">{{ "Open encounter"|xlt }}</a>
@@ -199,6 +205,12 @@
                 <a class="btn btn-outline-secondary" href="{{ printUrl|attr }}">{{ "Print"|xlt }}</a>
             {% endif %}
             {% else %}
+            {% if keptDraft %}
+                <div class="alert alert-warning" role="status">
+                    <p class="mb-1">{{ "The text you submitted was not saved."|xlt }}</p>
+                    <pre class="mb-0">{{ keptDraft|text }}</pre>
+                </div>
+            {% endif %}
             {% if formUrl %}
                 <a class="btn btn-outline-secondary" href="{{ formUrl|attr }}">{{ "Open encounter"|xlt }}</a>
             {% endif %}

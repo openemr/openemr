@@ -237,6 +237,27 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 'Stretch.',
                 $this->paragraph('LBFdemo', ['num' => '10-10.0001'], [$point, $stretch])
             );
+            $this->assertSame(
+                'Stretch.',
+                $this->paragraph('LBFdemo', ['num' => '10-10.00001'], [$point, $stretch])
+            );
+        }
+
+        /**
+         * A textbox list stores option id and text. A token does not match that pair.
+         */
+        public function testALabeledListDoesNotMatchItsText(): void
+        {
+            $rules = [[
+                'form_id' => 'LBFdemo',
+                'source_field_id' => 'grade',
+                'op' => 'parse_severity',
+                'match_token' => 'mild',
+                'source_data_type' => 22,
+                'statement_text' => 'Mild.',
+                'enabled' => 1,
+            ]];
+            $this->assertSame('', $this->paragraph('LBFdemo', ['grade' => 'severity:mild'], $rules));
         }
 
         /**

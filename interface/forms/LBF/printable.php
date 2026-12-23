@@ -38,43 +38,55 @@ $FONTSIZE = 9;
 
 // The form name is passed to us as a GET parameter.
 $formname = $_GET['formname'] ?? '';
-
-// Use session patient/encounter for authorization — never trust request parameters for these.
-$patientid = (int) $pid;
-// PDF header information
-$patientname = getPatientName($patientid);
-$patientdob = getPatientData($patientid, "DOB");
-$dateofservice = fetchDateService($encounter);
-
-$visitid = isset($_REQUEST['visitid']) ? (int) $_REQUEST['visitid'] : 0;
-if ($visitid <= 0) {
-    $visitid = (int) $encounter;
-}
-
 $formid = isset($_REQUEST['formid']) ? (int) $_REQUEST['formid'] : 0;
+$visitid = isset($_REQUEST['visitid']) ? (int) $_REQUEST['visitid'] : 0;
 
-// Verify the requested form belongs to the session's active patient and encounter.
+// A saved form is authorized from its own row. The address bar's patient id is not used,
+// and this request does not change the session chart.
 if ($formid > 0) {
     $formOwner = QueryUtils::querySingleRow(
-        "SELECT pid, encounter FROM forms WHERE form_id = ? AND formdir LIKE 'LBF%' AND deleted = 0",
+        "SELECT pid, encounter, formdir FROM forms WHERE form_id = ? AND formdir LIKE 'LBF%' AND deleted = 0",
         [$formid]
     );
-    if ($formOwner === null || (int) $formOwner['pid'] !== $patientid || (int) $formOwner['encounter'] !== $visitid) {
+    $ownerPid = is_array($formOwner) ? (int) $formOwner['pid'] : 0;
+    $ownerEncounter = is_array($formOwner) ? (int) $formOwner['encounter'] : 0;
+    $reader = new \OpenEMR\Services\LBF\LbfReader();
+    $policy = $ownerPid > 0 ? $reader->encounterPolicy($ownerPid, $ownerEncounter) : null;
+    $mayPrint = is_array($formOwner)
+        && $ownerPid > 0
+        && $ownerEncounter > 0
+        && $reader->encounterOwnedBy($ownerPid, $ownerEncounter)
+        && is_array($policy)
+        && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($policy);
+    if (!$mayPrint) {
         ServiceContainer::getLogger()->warning(
-            "An attempt was made to view an LBF form belonging to a different patient or encounter",
-            ['user-id' => $session->get('authUserID') ?? '', 'requested-formid' => $formid, 'session-pid' => $patientid, 'session-encounter' => $visitid]
+            "An attempt was made to view an LBF form the user may not open",
+            ['user-id' => $session->get('authUserID') ?? '', 'requested-formid' => $formid]
         );
         EventAuditLogger::getInstance()->newEvent(
             "security-access",
             $session->get('authUser') ?? '',
             $session->get('authProvider') ?? '',
             0,
-            "Unauthorized attempt to view LBF form " . $formid . " for pid " . $patientid
+            "Unauthorized attempt to view LBF form " . $formid
         );
         http_response_code(404);
         die(xlt('Form not found'));
     }
+    $patientid = $ownerPid;
+    $visitid = $ownerEncounter;
+    $formname = (string) $formOwner['formdir'];
+    $dateofservice = fetchDateService($visitid);
+} else {
+    $patientid = (int) $pid;
+    if ($visitid <= 0) {
+        $visitid = (int) $encounter;
+    }
+    $dateofservice = fetchDateService($encounter);
 }
+
+$patientname = getPatientName($patientid);
+$patientdob = getPatientData($patientid, "DOB");
 
 // True if to display as a form to complete, false to display as information.
 $isblankform = empty($_REQUEST['isform']) ? 0 : 1;
