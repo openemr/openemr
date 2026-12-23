@@ -1322,6 +1322,16 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/sql.inc.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Function prevSetting\\(\\) should return Prior but returns mixed\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/user.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Function removeUserSetting\\(\\) should return null but returns mixed\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/user.inc.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Method xmltoarray_parser_htmlfix\\:\\:createArray\\(\\) should return array but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
@@ -8385,6 +8395,11 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Rx\\\\RxListTest\\:\\:invokeParseToTokens\\(\\) should return array but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Isolated/Rx/RxListTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Services\\\\JWTClientAuthenticationServiceExpiryTest\\:\\:assertion\\(\\) should return non\\-empty\\-string but returns string\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Services/JWTClientAuthenticationServiceExpiryTest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Services\\\\JWTClientAuthenticationServiceSigningKeyTest\\:\\:assertion\\(\\) should return non\\-empty\\-string but returns string\\.$#',
