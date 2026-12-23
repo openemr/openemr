@@ -86,8 +86,16 @@ $isPdfOrPrintRequest = (
     (string) (CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '') === '1'
     || (string) (CurrentRequest::get()->request->get('print_view', CurrentRequest::get()->query->get('print_view')) ?? '') === '1'
 );
+// Never let a request-supplied pid reach a write path: the dispense
+// update/remove, RXTYPE autosave and the dispensed-history page are all
+// scoped to the session patient. A print/save flag on the same request must
+// not relax that scoping.
+$requestMode = (string) (CurrentRequest::get()->request->get('mode', CurrentRequest::get()->query->get('mode')) ?? '');
+$isMutationRequest = in_array($requestMode, ['update', 'remove'], true)
+    || CurrentRequest::get()->request->has('dispensed')
+    || CurrentRequest::get()->query->has('dispensed');
 $pid = PatientSessionUtil::getPid();
-if ($pid <= 0 && $isPdfOrPrintRequest) {
+if ($pid <= 0 && $isPdfOrPrintRequest && !$isMutationRequest) {
     // Read-only print/save path: fall back to the explicit request pid so the
     // PDF can be generated and the print view rendered even when the session
     // patient context hasn't been refreshed.
@@ -125,8 +133,15 @@ $query = "select  *,form_encounter.date as encounter_date
                     forms.pid=? ";
 
     $data = QueryUtils::querySingleRow($query, [$form_id, CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? '', $pid]) ?: [];
-    $data['ODMPDD'] = $data['ODPDMeasured'] ?? null;
-    $data['OSMPDD'] = $data['OSPDMeasured'] ?? null;
+// Measured monocular PDs are a fallback only: keep a monocular value the
+// refraction row already carries instead of overwriting it with the
+// (possibly empty) measured column.
+if (trim(EyeFormData::text($data['ODMPDD'] ?? '')) === '' && is_numeric($data['ODPDMeasured'] ?? null)) {
+    $data['ODMPDD'] = $data['ODPDMeasured'];
+}
+if (trim(EyeFormData::text($data['OSMPDD'] ?? '')) === '' && is_numeric($data['OSPDMeasured'] ?? null)) {
+    $data['OSMPDD'] = $data['OSPDMeasured'];
+}
     $data['BPDD']   = trim(EyeFormData::text($data['BPDD'] ?? ''));
 if ($data['BPDD'] === '' && is_numeric($data['ODMPDD']) && is_numeric($data['OSMPDD'])) {
     $data['BPDD'] = rtrim(rtrim(number_format(EyeFormData::number($data['ODMPDD']) + EyeFormData::number($data['OSMPDD']), 2, '.', ''), '0'), '.');
@@ -160,6 +175,8 @@ if ($pdCandidates !== []) {
     $encounter = CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? $session->get('encounter');
     $ODPDMeasured ??= '';
     $OSPDMeasured ??= '';
+    $ODMPDD ??= '';
+    $OSMPDD ??= '';
     $ODHPD ??= '';
     $ODHBASE ??= '';
     $ODVPD ??= '';
@@ -261,8 +278,14 @@ if ($pdCandidates !== []) {
     $CTLOSQUANTITY ??= '';
 
 if (!isset($refType) || !in_array($refType, [RefType::W, RefType::OR], true)) {
-    $ODMPDD = $ODPDMeasured;
-    $OSMPDD = $OSPDMeasured;
+    // Fill a missing monocular PD from the measured column; never erase one
+    // that came from the joined refraction row.
+    if (trim(EyeFormData::text($ODMPDD)) === '') {
+        $ODMPDD = $ODPDMeasured;
+    }
+    if (trim(EyeFormData::text($OSMPDD)) === '') {
+        $OSMPDD = $OSPDMeasured;
+    }
 }
     $BPDD = trim(EyeFormData::text($data['BPDD']));
 if ($BPDD === '' && is_numeric($data['ODMPDD'] ?? null) && is_numeric($data['OSMPDD'] ?? null)) {
@@ -346,7 +369,34 @@ if ((CurrentRequest::get()->request->get('mode', CurrentRequest::get()->query->g
         if ((bool) ($treatPicked)) {
             $fields['LENS_TREATMENTS'] = implode('|', $treatPicked);
         }
-        $fields['RXTYPE'] = $RXTYPE;
+        // The near/mid ADD controls post as ODADD2/ODMIDADD (and OS equivalents)
+        // while the dispense columns are ODADD/ODMIDADD: map the near control
+        // onto its column so an edit is not silently dropped.
+        $postedFields = CurrentRequest::get()->request->all();
+        foreach (['OD' => 'ODADD2', 'OS' => 'OSADD2'] as $side => $control) {
+            if (isset($postedFields[$control]) && is_scalar($postedFields[$control])) {
+                $fields[$side . 'ADD'] = EyeFormData::text($postedFields[$control]);
+            }
+        }
+        // An explicitly cleared combined prism must also clear the legacy
+        // horizontal/vertical components, or the display fallback brings the
+        // old prism back.
+        foreach (['OD', 'OS'] as $side) {
+            $postedPrism = CurrentRequest::get()->request->get($side . 'PRISM');
+            if (is_string($postedPrism) && trim($postedPrism) === '') {
+                $fields[$side . 'HPD'] = '';
+                $fields[$side . 'HBASE'] = '';
+                $fields[$side . 'VPD'] = '';
+                $fields[$side . 'VBASE'] = '';
+            }
+        }
+        // Only overwrite RXTYPE with a real selection; the hidden field is
+        // empty on some autosave requests and clobbering the row with '' lost it.
+        $postedRxTypeName = CurrentRequest::get()->request->get('RXTYPE');
+        $postedRxType = is_string($postedRxTypeName) ? RxType::fromLabel($postedRxTypeName) : null;
+        if ($postedRxType !== null) {
+            $fields['RXTYPE'] = $postedRxType->name;
+        }
         $insert_this_id = formUpdate($table_name, $fields, $updateId, $session->get('userauthorized'));
     }
 
@@ -527,7 +577,7 @@ if ($refType !== null) {
                 $s = strtoupper(trim(EyeFormData::text($v)));
                 if ($s === '') {
                     return ['h' => 0.0, 'v' => 0.0, 'has' => false]; }
-                if (preg_match_all('/([+-]?\d+(?:\.\d+)?)\s*(BI|BO|BU|BD)/', $s, $m, PREG_SET_ORDER)) {
+                if (preg_match_all('/([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*(BI|BO|BU|BD)/', $s, $m, PREG_SET_ORDER)) {
                     foreach ($m as $p) {
                         $amt = (float)$p[1];
                         $base = $p[2];
@@ -612,10 +662,9 @@ if ($refType !== null) {
                     $C = $round025($Craw);
                     $S = $round025($Sraw);
                     $A = (int)round($Araw);
-                    if (abs($C - $round025($cyl)) < 0.00001 && abs($round025($dCyl)) > 0.00001) {
-                        $C = $round025($cyl);
-                        $S = $round025($sph + $dSph);
-                    }
+                    // Keep the sphere the vector sum produced. Re-deriving it as
+                    // sph+dSph discards the cylinder contribution and disagreed
+                    // with the JS implementation.
                     $axisChanged = ((int)round($axis) !== (int)round($A)) || (abs($C - $round025($cyl)) > 0.00001);
                 }
                 if (abs($C) < 0.00001) {
@@ -650,7 +699,13 @@ if ($refType !== null) {
                 $aStr = '';
                 if (abs($C) > 0.00001) {
                     $cStr = $fmt($C);
-                    $aStr = $A > 0 ? str_pad((string)((int)round($A)), 3, '0', STR_PAD_LEFT) : '';
+                    // Axis 0 and 180 are the same meridian; render a nonzero
+                    // cylinder's axis as 180 rather than blank.
+                    $axisDeg = ((int) round($A)) % 180;
+                    if ($axisDeg === 0) {
+                        $axisDeg = 180;
+                    }
+                    $aStr = str_pad((string) $axisDeg, 3, '0', STR_PAD_LEFT);
                 } elseif (!is_numeric($cylRaw)) {
                     // Plano cylinder written as SPH on the wearing Rx stays SPH in the final.
                     $cStr = $cylRaw;
@@ -795,6 +850,11 @@ if ($refType !== null) {
         }
     }
 
+    // Single-vision lenses carry no near or intermediate add. The dialog hides
+    // those controls for Single, so their values must not leak into the
+    // dispense row (the inputs stay populated so switching Rx type still works).
+    $singleVision = $rxType === RxType::Single;
+
     //Since we selected the Print Icon, we must be dispensing this - add to dispensed table now.
     // Skip for save_pdf: that only renders/saves the PDF and doesn't dispense.
     // Skip for render_only refreshes (asset editor reloads): keep the
@@ -818,6 +878,17 @@ if ($refType !== null) {
                     $fields[$dispense_field] = ${$dispense_field};
                 }
             }
+
+            // The near ADD control is ODADD2/OSADD2 while the dispense column
+            // is ODADD/OSADD (the contact-lens add keeps its own column). The
+            // mid ADD is ODMIDADD on both sides. Map them so over-refraction
+            // and wear additions reach the dispensed record.
+            if (!$refType->isContactLens()) {
+                $fields['ODADD'] = EyeFormData::text($singleVision ? '' : $ODADD2);
+                $fields['OSADD'] = EyeFormData::text($singleVision ? '' : $OSADD2);
+            }
+            $fields['ODMIDADD'] = EyeFormData::text($singleVision ? '' : $ODMIDADD);
+            $fields['OSMIDADD'] = EyeFormData::text($singleVision ? '' : $OSMIDADD);
 
             $fields['RXTYPE'] = $RXTYPE;
             $fields['REFDATE'] = $data['date'];
@@ -1370,13 +1441,43 @@ if ($isPdfRequest) {
     // sends it (the clinician may have edited fields since the dialog
     // opened). The browser print uses the live DOM; mirror that here by
     // letting the posted snapshot win over the stored exam/Wear values.
-    foreach (['ODSPH','ODCYL','ODAXIS','OSSPH','OSCYL','OSAXIS','ODADD','OSADD','ODADD2','OSADD2','ODMIDADD','OSMIDADD','ODPRISM','OSPRISM','ODHPD','ODHBASE','ODVPD','ODVBASE','OSHPD','OSHBASE','OSVPD','OSVBASE','ODVA','OSVA','BPDD','BPDN','COMMENTS'] as $rxSnapshotField) {
+    $rxSnapshotFields = [
+        'ODSPH', 'ODCYL', 'ODAXIS', 'OSSPH', 'OSCYL', 'OSAXIS',
+        'ODADD', 'OSADD', 'ODADD2', 'OSADD2', 'ODMIDADD', 'OSMIDADD',
+        'ODPRISM', 'OSPRISM', 'ODHPD', 'ODHBASE', 'ODVPD', 'ODVBASE',
+        'OSHPD', 'OSHBASE', 'OSVPD', 'OSVBASE', 'ODVA', 'OSVA',
+        'BPDD', 'BPDN', 'COMMENTS',
+        'ODSLABOFF', 'OSSLABOFF', 'ODVERTEXDIST', 'OSVERTEXDIST',
+    ];
+    // Contact lenses post their fields as CTL<side>..., while the panel
+    // renders the shared OD/OS variables; map them onto what the PDF shows.
+    $rxSnapshotAliases = [
+        'CTLODSPH' => 'ODSPH', 'CTLODCYL' => 'ODCYL', 'CTLODAXIS' => 'ODAXIS',
+        'CTLODBC' => 'ODBC', 'CTLODDIAM' => 'ODDIAM', 'CTLODADD' => 'ODADD',
+        'CTLOSPH' => 'OSSPH', 'CTLOSCYL' => 'OSCYL', 'CTLOSAXIS' => 'OSAXIS',
+        'CTLOSBC' => 'OSBC', 'CTLOSDIAM' => 'OSDIAM', 'CTLOSADD' => 'OSADD',
+        'CTLODQUANTITY' => 'CTLODQUANTITY', 'CTLOSQUANTITY' => 'CTLOSQUANTITY',
+    ];
+    foreach (array_merge($rxSnapshotFields, array_keys($rxSnapshotAliases)) as $rxSnapshotField) {
         if (CurrentRequest::get()->request->has($rxSnapshotField)) {
             $rxPostedValue = CurrentRequest::get()->request->get($rxSnapshotField);
             if (is_string($rxPostedValue) || is_numeric($rxPostedValue)) {
-                ${$rxSnapshotField} = EyeFormData::text($rxPostedValue);
+                ${$rxSnapshotAliases[$rxSnapshotField] ?? $rxSnapshotField} = EyeFormData::text($rxPostedValue);
             }
         }
+    }
+    if ($refType?->isContactLens()) {
+        // The contact-lens panel reads its comments from CTL_COMMENTS even
+        // though the textarea posts as COMMENTS.
+        $CTL_COMMENTS = $COMMENTS;
+    }
+    if (($rxType ?? null) === RxType::Single) {
+        // Single vision has no near/intermediate add; the controls are hidden
+        // in the dialog, so a stale posted value must not reach the PDF.
+        $ODADD2 = '';
+        $OSADD2 = '';
+        $ODMIDADD = '';
+        $OSMIDADD = '';
     }
 }
 
@@ -2002,13 +2103,29 @@ if ($isPdfRequest) {
             if (providerId) params.set('provider_id', String(providerId));
             const url = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/eye_mag/asset_manager.php'); ?> + '?' + params.toString();
             top.restoreSession();
+            // Snapshot the prescription fields first: the render_only refresh
+            // below reloads the page, and edits made since the last autosave
+            // would otherwise be discarded. The snapshot is reapplied on load.
+            var snapshot = {};
+            $('#Spectacle').find('input, select, textarea').each(function () {
+                if (!this.name) { return; }
+                if (this.type === 'checkbox' || this.type === 'radio') {
+                    if (this.checked) { snapshot[this.name + '::' + this.value] = true; }
+                } else {
+                    snapshot[this.name] = $(this).val();
+                }
+            });
+            try { sessionStorage.setItem('eyeMagRxAssetSnapshot', JSON.stringify(snapshot)); } catch (e) {}
             const editor = dlgopen(
                 url,
                 asset === 'signature' ? 'eye_signature' : 'eye_practice_logo',
                 asset === 'signature' ? 780 : 720,
                 asset === 'signature' ? 720 : 470,
                 '',
-                asset === 'signature' ? <?php echo xlj('My Signature'); ?> : <?php echo xlj('Practice Logo'); ?>
+                asset === 'signature' ? <?php echo xlj('My Signature'); ?> : <?php echo xlj('Practice Logo'); ?>,
+                // dlgopen resolves its promise on 'init' by default; wait for
+                // the editor to actually close before refreshing.
+                {resolvePromiseOn: 'close'}
             );
             if (editor && typeof editor.then === 'function') {
                 editor.then(function () {
@@ -2481,6 +2598,23 @@ if ($refType?->isContactLens()) {
 </body>
 <script>
     $(function () {
+        // Reapply the prescription snapshot taken before the asset-editor reload
+        // (see openEyeAssetEditor). Unknown names are ignored.
+        try {
+            var rxSnapshotRaw = sessionStorage.getItem('eyeMagRxAssetSnapshot');
+            if (rxSnapshotRaw) {
+                sessionStorage.removeItem('eyeMagRxAssetSnapshot');
+                var rxSnapshot = JSON.parse(rxSnapshotRaw);
+                $('#Spectacle').find('input, select, textarea').each(function () {
+                    if (!this.name) { return; }
+                    if (this.type === 'checkbox' || this.type === 'radio') {
+                        if (rxSnapshot[this.name + '::' + this.value]) { this.checked = true; }
+                    } else if (Object.prototype.hasOwnProperty.call(rxSnapshot, this.name)) {
+                        $(this).val(rxSnapshot[this.name]);
+                    }
+                });
+            }
+        } catch (e) {}
         $('.header').click(function () {
             var $this = $(this);
             $(this).nextUntil('tr.header').slideToggle(100).promise().done(function () {
