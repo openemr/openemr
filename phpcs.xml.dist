@@ -99,9 +99,13 @@
   <!-- Checks that the opening PHP tag is the first content in a file. -->
   <rule ref="Generic.PHP.CharacterBeforePHPOpeningTag"/>
 
-  <rule ref="Squiz.WhiteSpace.SuperfluousWhitespace">
-    <exclude name="Squiz.WhiteSpace.SuperfluousWhitespace.EndFile"/>
-    <exclude name="Squiz.WhiteSpace.SuperfluousWhitespace.EmptyLines"/>
+  <!--
+      PSR-12 turns off SuperfluousWhitespace's StartFile, EndFile and
+      EmptyLines codes. Turn StartFile back on so phpcbf removes whitespace
+      before the opening tag.
+  -->
+  <rule ref="Squiz.WhiteSpace.SuperfluousWhitespace.StartFile">
+    <severity>5</severity>
   </rule>
 
   <!--
