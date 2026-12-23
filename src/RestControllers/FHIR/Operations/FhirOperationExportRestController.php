@@ -195,7 +195,7 @@ class FhirOperationExportRestController
         }
         $type = $exportParams['_type'] ?? '';
         $groupId = $exportParams['groupId'] ?? null;
-        $resources = is_string($type) && $type !== '' && $type !== '0' ? explode(",", $type) : [];
+        $resources = is_string($type) && $type !== '' && $type !== '0' ? array_values(array_unique(explode(',', $type))) : [];
 
         $this->logger->debug(self::class . " Patient export call made", [
             '_outputFormat' => $outputFormat,
@@ -564,7 +564,8 @@ class FhirOperationExportRestController
         $owner = 0;  // userID
         $tmpFile = null;
 
-        $expirationDate = $job->getStartTime()
+        // Copy the start time: add() would change it for every later file of the job.
+        $expirationDate = \DateTimeImmutable::createFromMutable($job->getStartTime())
             ->add(new \DateInterval(self::MAX_DOCUMENT_ACCESS_TIME))
             ->format("Y-m-d H:i:s");
 

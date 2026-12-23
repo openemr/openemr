@@ -18,6 +18,7 @@
  *   - Happy start of system /$export (asserts async 202 + Content-Location shape)
  *   - `_type` filter (limits the output; a type outside the token's scope
  *     → 401 OperationOutcome, on all three export routes)
+ *   - Export files all expire one hour after the job started
  *   - Accept-header gate (missing header or wrong value → 400 OperationOutcome)
  *   - Prefer-header gate (missing or non-`respond-async` → 400 OperationOutcome)
  *   - Status with nonexistent job uuid → 404 OperationOutcome
@@ -52,6 +53,8 @@ namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\FHIR\Export\ExportJob;
 use OpenEMR\RestControllers\FHIR\Operations\FhirOperationExportRestController;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -217,7 +220,7 @@ final class BulkFhirOperationsApiTest extends TestCase
 
     public function testExportReturnsOnlyRequestedTypes(): void
     {
-        $manifest = $this->exportTypes('Patient,Organization');
+        $manifest = $this->exportTypes('Patient,Organization,Patient');
         $this->assertSame(['Patient', 'Organization'], array_column($manifest['output'], 'type'));
         $this->assertSame([], $manifest['error']);
     }
@@ -236,6 +239,28 @@ final class BulkFhirOperationsApiTest extends TestCase
         $this->assertCount(1, $urls);
         $this->assertIsString($urls[0]);
         $this->assertStringContainsString('/fhir/Binary/', $urls[0]);
+    }
+
+    /**
+     * Every file of a job, error files included, expires one hour after
+     * the job started, however many files came before it.
+     */
+    public function testExportFilesAllExpireOneHourAfterJobStart(): void
+    {
+        $this->exportTypes('Binary,Patient,Organization');
+        $lifetimes = QueryUtils::fetchTableColumn(
+            <<<'SQL'
+            SELECT
+                TIMESTAMPDIFF(MINUTE, export_job.start_time, documents.date_expires)
+                    AS lifetime
+            FROM documents
+            INNER JOIN export_job ON documents.foreign_reference_id = export_job.id
+            WHERE documents.foreign_reference_table = ? AND export_job.uuid = ?
+            SQL,
+            'lifetime',
+            [ExportJob::TABLE_NAME, UuidRegistry::uuidToBytes($this->kickedOffJobs[0] ?? '')]
+        );
+        $this->assertEquals([60, 60, 60], $lifetimes);
     }
 
     /**
