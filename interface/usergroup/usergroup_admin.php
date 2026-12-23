@@ -32,6 +32,8 @@ use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
@@ -343,12 +345,12 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         }
 
         if (isset($_POST["main_menu_role"])) {
-              $mainMenuRole = filter_input(INPUT_POST, 'main_menu_role');
+              $mainMenuRole = InputString::of(CurrentRequest::get()->request, 'main_menu_role') ?? '';
               sqlStatement("update `users` set `main_menu_role` = ? where `id` = ? ", [$mainMenuRole, $_POST["id"]]);
         }
 
         if (isset($_POST["patient_menu_role"])) {
-            $patientMenuRole = filter_input(INPUT_POST, 'patient_menu_role');
+            $patientMenuRole = InputString::of(CurrentRequest::get()->request, 'patient_menu_role') ?? '';
             sqlStatement("update `users` set `patient_menu_role` = ? where `id` = ? ", [$patientMenuRole, $_POST["id"]]);
         }
 
@@ -439,21 +441,19 @@ if (isset($_POST["mode"])) {
                 'supervisor_id'        => ['supervisor_id', 0],
             ];
 
-            $filters = array_fill_keys(array_keys($stringFields), FILTER_UNSAFE_RAW)
-                + array_fill_keys(array_keys($intFields), FILTER_VALIDATE_INT)
-                + ['google_signin_email' => FILTER_UNSAFE_RAW];
-            $input = filter_input_array(INPUT_POST, $filters);
+            $post = CurrentRequest::get()->request;
 
             $userData = ['password' => 'NoLongerUsed'];
             foreach ($stringFields as $postKey => $column) {
-                $userData[$column] = trim((string) ($input[$postKey] ?? ''));
+                $userData[$column] = trim(InputString::of($post, $postKey) ?? '');
             }
             foreach ($intFields as $postKey => [$column, $default]) {
-                $userData[$column] = (int) ($input[$postKey] ?? $default);
+                // A present but non-integer value saves as 0, as filter_input_array() did.
+                $userData[$column] = $post->has($postKey) ? (InputInt::of($post, $postKey) ?? 0) : $default;
             }
 
             // google_signin_email has a unique key constraint — store NULL for empty
-            $googleSigninEmail = trim((string) ($input['google_signin_email'] ?? ''));
+            $googleSigninEmail = trim(InputString::of($post, 'google_signin_email') ?? '');
             $userData['google_signin_email'] = $googleSigninEmail !== '' ? $googleSigninEmail : null;
 
             // Precomputed integer fields

@@ -19,6 +19,7 @@
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -41,14 +42,8 @@ $fe_array = [];
 
 // Paging parameters.  -1 means not applicable.
 //
-$iDisplayStart  = filter_input(INPUT_GET, 'iDisplayStart', FILTER_VALIDATE_INT);
-$iDisplayLength = filter_input(INPUT_GET, 'iDisplayLength', FILTER_VALIDATE_INT);
-if (!is_int($iDisplayStart)) {
-    $iDisplayStart = -1;
-}
-if (!is_int($iDisplayLength)) {
-    $iDisplayLength = -1;
-}
+$iDisplayStart  = InputInt::of(CurrentRequest::get()->query, 'iDisplayStart') ?? -1;
+$iDisplayLength = InputInt::of(CurrentRequest::get()->query, 'iDisplayLength') ?? -1;
 $limit = '';
 $limitBinds = [];
 if ($iDisplayStart >= 0 && $iDisplayLength >= 0) {

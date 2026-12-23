@@ -366,7 +366,7 @@ class C_Document extends Controller
         // document via foreign_id; restrict it to a document the caller can
         // access in the current patient context so an arbitrary document cannot
         // be emailed out or annotated.
-        $documentForeignId = filter_input(INPUT_POST, 'foreign_id');
+        $documentForeignId = InputString::of(CurrentRequest::get()->request, 'foreign_id');
         if (is_string($documentForeignId) && $documentForeignId !== '') {
             $patientContext = is_scalar($patient_id) ? (string) $patient_id : null;
             $this->authorizeDocumentWrite($patientContext, $documentForeignId);

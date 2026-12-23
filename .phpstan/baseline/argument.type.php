@@ -16892,7 +16892,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ajax/upload.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#7 \\$patient_id_or_simple_directory of function addNewDocument expects string, string\\|false\\|null given\\.$#',
+    'message' => '#^Parameter \\#7 \\$patient_id_or_simple_directory of function addNewDocument expects string, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ajax/upload.php',
 ];
@@ -16902,7 +16902,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ajax/upload.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#8 \\$category_id of function addNewDocument expects int, string\\|false\\|null given\\.$#',
+    'message' => '#^Parameter \\#8 \\$category_id of function addNewDocument expects int, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ajax/upload.php',
 ];

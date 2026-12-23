@@ -42,6 +42,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\DayOfWeek;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -66,9 +67,9 @@ if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 /* Things that might be passed by our opener. */
-$eid           = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0; // only for existing events
+$eid           = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
 $date          = $_GET['date'] ?? null;        // this and below only for new events
-$userid        = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
+$userid        = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
 $default_catid = !empty($_GET['catid']) ? $_GET['catid'] : (!empty(OEGlobalsBag::getInstance()->getString('default_visit_category') ?? '') ? OEGlobalsBag::getInstance()->getString('default_visit_category') : '5');
 
 // form logic fails if not set to boolean
@@ -383,10 +384,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         // Parse as int at the HTTP boundary: the builder has strict int
         // parameters, and "0 + $_POST[...]" would yield a float for crafted
         // decimal input, triggering TypeError before the builder can reject
-        // it. FILTER_VALIDATE_INT returns int or false/null, and the builder
+        // it. InputInt::of() returns int or null, and the builder
         // validates the 0 -> out-of-bounds case itself.
-        $my_repeat_freq = filter_input(INPUT_POST, 'form_repeat_freq', FILTER_VALIDATE_INT) ?: 0;
-        $my_repeat_type = filter_input(INPUT_POST, 'form_repeat_type', FILTER_VALIDATE_INT) ?: 0;
+        $my_repeat_freq = InputInt::of(CurrentRequest::get()->request, 'form_repeat_freq') ?: 0;
+        $my_repeat_type = InputInt::of(CurrentRequest::get()->request, 'form_repeat_type') ?: 0;
         $my_repeat_on_num  = 1;
         $my_repeat_on_day  = 0;
         $my_repeat_on_freq = 0;
@@ -1196,13 +1197,13 @@ $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEv
         $normal = " active";
     }
 
-        $eid     = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0;
-        $startm  = filter_input(INPUT_GET, 'startampm', FILTER_VALIDATE_INT) ?: 0;
-        $starth  = filter_input(INPUT_GET, 'starttimeh', FILTER_VALIDATE_INT) ?: 0;
-        $uid     = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
-        $starttm = filter_input(INPUT_GET, 'starttimem', FILTER_VALIDATE_INT) ?: 0;
+        $eid     = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0;
+        $startm  = InputInt::of(CurrentRequest::get()->query, 'startampm') ?: 0;
+        $starth  = InputInt::of(CurrentRequest::get()->query, 'starttimeh') ?: 0;
+        $uid     = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
+        $starttm = InputInt::of(CurrentRequest::get()->query, 'starttimem') ?: 0;
         $dt      = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
-        $cid     = filter_input(INPUT_GET, 'catid', FILTER_VALIDATE_INT) ?: 0;
+        $cid     = InputInt::of(CurrentRequest::get()->query, 'catid') ?: 0;
 
         $tabParams = array_filter([
             'eid'        => $eid,
