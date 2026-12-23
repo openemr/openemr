@@ -57,4 +57,11 @@ describe('PHQ-9 severity label', () => {
         window.update_score(3, '3');
         expect(document.querySelector('td b').innerText).toMatch(/^10 - +Moderate depressive disorder$/);
     });
+
+    test('question 10 is updated even when the label script did not load', () => {
+        window.phq9SeverityLabel = undefined;
+        window.manage_question_10 = jest.fn();
+        expect(() => window.update_score(0, '1')).toThrow();
+        expect(window.manage_question_10).toHaveBeenCalledWith('undef');
+    });
 });
