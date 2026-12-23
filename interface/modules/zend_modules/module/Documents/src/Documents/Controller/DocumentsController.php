@@ -68,9 +68,21 @@ class DocumentsController extends AbstractActionController
     */
     public function uploadAction($request = null)
     {
-        if (!$request) {
-            $request = $this->getRequest();
+        $request = $request ?: $this->getRequest();
+        if (!$request instanceof \Laminas\Http\Request) {
+            throw new \UnexpectedValueException('Document upload needs an HTTP request');
         }
+        $this->storeUploadedDocuments($request);
+    }
+
+    /**
+     * Save the uploaded XML files as documents.
+     *
+     * @return list<int> the ids of the documents that were saved
+     */
+    public function storeUploadedDocuments(\Laminas\Http\Request $request): array
+    {
+        $savedIds = [];
         if ($request->isPost()) {
             $error = false;
             $files = [];
@@ -126,8 +138,13 @@ class DocumentsController extends AbstractActionController
 
                 $ob = new Document();
                 $ret = $ob->createDocument($pid, $category_id, $file_name, $file['type'], $filetext, '', 1, 0);
+                $savedId = $ob->get_id();
+                if (is_numeric($savedId) && (int) $savedId > 0) {
+                    $savedIds[] = (int) $savedId;
+                }
             }
         }
+        return $savedIds;
     }
 
     /*

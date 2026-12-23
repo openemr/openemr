@@ -22,7 +22,7 @@ use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\Cda\XmlExtended;
 
@@ -56,17 +56,13 @@ class CcdController extends AbstractActionController
         $unreadable       = 0;
 
         if ($upload == 1) {
-            $time_start         = date('Y-m-d H:i:s');
-            $obj_doc            = $this->documentsController;
-            $cdoc               = $obj_doc->uploadAction($request);
-            $uploaded_documents = [];
-            $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $uploaded_documents = $this->getCarecoordinationTable()->fetch_uploaded_documents(['user' => $session->get('authUserID'), 'time_start' => $time_start, 'time_end' => date('Y-m-d H:i:s')]);
+            // Import the document this request saved, by its id, so the result belongs to this file.
+            $savedIds = $this->documentsController->storeUploadedDocuments($request);
             $imported = false;
-            if ($uploaded_documents[0]['id'] > 0) {
-                $_REQUEST["document_id"]    = $uploaded_documents[0]['id'];
+            if ($savedIds !== []) {
+                $_REQUEST["document_id"]    = $savedIds[0];
                 $_REQUEST["batch_import"]   = 'YES';
-                $imported = $this->importDocument(self::parseDocumentId($uploaded_documents[0]['id']));
+                $imported = $this->importDocument((string) $savedIds[0]);
             }
             // The uploader reads this to tell staff about a file that was saved but not imported.
             $response = new Response();
@@ -115,12 +111,22 @@ class CcdController extends AbstractActionController
         if ($documentId) {
             $documentId = self::parseDocumentId($documentId);
             $_REQUEST["document_id"] = $documentId;
-            // Read the document before moving it to the CCD category, so one that can't be read
-            // stays where it was.
-            $array = $this->readDocument($documentId);
+            // Staging moves the document into the CCD category, so the user needs access to that
+            // category as well as the document's own. Read the document before moving it, so one that
+            // can't be read stays where it was.
+            $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
+            $ccdCategory = $category_details[0] ?? [];
+            $acoSpec = is_array($ccdCategory) && is_string($ccdCategory['aco_spec'] ?? null) ? $ccdCategory['aco_spec'] : '';
+            if (AclMain::aclCheckAcoSpec($acoSpec)) {
+                $array = $this->readDocument($documentId);
+            } else {
+                ServiceContainer::getLogger()->warning('CCD import refused: no access to the CCD category', [
+                    'document_id' => $documentId,
+                ]);
+                $array = null;
+            }
             $imported = $array !== null;
             if ($imported) {
-                $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
                 $this->getDocumentsTable()->updateDocumentCategory($category_details[0]['id'], $documentId);
                 $this->getCcdTable()->import($array, $documentId);
             }
