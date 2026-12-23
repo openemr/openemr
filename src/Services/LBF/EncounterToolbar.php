@@ -42,8 +42,13 @@ class EncounterToolbar
         if ($pid <= 0 || $encounter <= 0) {
             return;
         }
+        $reader = new LbfReader();
+        $policy = $reader->encounterPolicy($pid, $encounter);
+        if (!is_array($policy) || !OpenForm::mayOpenEncounter($policy)) {
+            return;
+        }
         $formIds = (new StatementRepository())->formIdsWithRules();
-        $items = (new LbfReader())->instancesOnEncounter($pid, $encounter, $formIds);
+        $items = $reader->instancesOnEncounter($pid, $encounter, $formIds);
         if ($items === []) {
             return;
         }

@@ -112,6 +112,11 @@ class AdminController
                         $notice = 'paragraph';
                     } catch (\InvalidArgumentException) {
                         $error = xl('Choose a textarea on this layout.');
+                    } catch (\RuntimeException $failure) {
+                        if ($failure->getMessage() !== 'The layout could not be locked.') {
+                            throw $failure;
+                        }
+                        $error = xl('The layout could not be saved. Try again.');
                     }
                 } elseif ($action === 'ensure_paragraph' && $formId !== '') {
                     try {
@@ -120,6 +125,11 @@ class AdminController
                         $notice = 'added';
                     } catch (\InvalidArgumentException) {
                         $error = xl('This layout already has a paragraph field that is not a textarea.');
+                    } catch (\RuntimeException $failure) {
+                        if ($failure->getMessage() !== 'The layout could not be locked.') {
+                            throw $failure;
+                        }
+                        $error = xl('The layout could not be saved. Try again.');
                     }
                 } elseif ($action === 'toggle') {
                     $rid = Values::asInt($this->stringParam($request, 'rule_id'));

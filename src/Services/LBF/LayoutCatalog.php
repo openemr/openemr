@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\LBF;
 
+use OpenEMR\Common\Database\SqlQueryException;
+
 class LayoutCatalog
 {
     /**
@@ -259,7 +261,13 @@ class LayoutCatalog
         try {
             return $action();
         } finally {
-            $this->sql->releaseLock($name);
+            try {
+                $this->sql->releaseLock($name);
+            } catch (SqlQueryException $releaseFailure) {
+                \OpenEMR\BC\ServiceContainer::getLogger()->error('Could not release the layout lock', [
+                    'exception' => $releaseFailure,
+                ]);
+            }
         }
     }
 

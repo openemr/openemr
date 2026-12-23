@@ -45,7 +45,7 @@
                 <label for="paragraph_field_id">{{ "Paragraph field"|xlt }}</label>
                 <select class="form-control" id="paragraph_field_id" name="paragraph_field_id">
                     {% for fid, meta in fields %}
-                        {% if meta.data_type == 3 and (meta.source == '' or meta.source == 'F') %}
+                        {% if meta.data_type == 3 and (meta.source == '' or meta.source == 'F') and 'H' not in meta.edit_options and '0' not in meta.edit_options %}
                             <option value="{{ fid|attr }}" {% if paragraphField == fid %}selected{% endif %}>{{ meta.title|text }} ({{ fid|text }})</option>
                         {% endif %}
                     {% endfor %}
