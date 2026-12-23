@@ -1875,21 +1875,6 @@ if ($_REQUEST['canvas'] ?? '') {
             $rasterBase = $decodedRaster;
         }
     }
-    QueryUtils::sqlStatementThrowException(
-        "INSERT INTO form_eye_mag_drawing_overlays
-            (form_id, pid, zone, overlay_json, background_key, updated_at)
-         VALUES (?, ?, ?, ?, ?, NOW())
-         ON DUPLICATE KEY UPDATE pid=VALUES(pid), overlay_json=VALUES(overlay_json),
-             background_key=VALUES(background_key), updated_at=NOW()",
-        [EyeFormData::integer($id), EyeFormData::integer($pid), $zone, $overlayJson, $backgroundKey]
-    );
-    if ($zone === 'NEURO') {
-        QueryUtils::sqlStatementThrowException(
-            "UPDATE form_eye_neuro SET NEURO_DRAWING_JSON=? WHERE id=? AND pid=?",
-            [$overlayJson, EyeFormData::integer($id), EyeFormData::integer($pid)]
-        );
-    }
-
     // Retain the previous image until the replacement and its separate raster are saved.
     $sql = "SELECT * from documents where documents.name = ? AND foreign_id = ? AND encounter_id = ? AND deleted = 0 ORDER BY id DESC";
     $ans1 = sqlQuery($sql, [$filename, EyeFormData::integer($pid), EyeFormData::integer($encounter)]);
@@ -1915,6 +1900,24 @@ if ($_REQUEST['canvas'] ?? '') {
     }
     $sql = "UPDATE documents set encounter_id=? where id=?"; //link it to this encounter
     sqlQuery($sql, [$encounter, $doc_id]);
+
+    // Commit the drawing metadata only after the replacement image is stored:
+    // a failed addNewDocument() above exits without touching the overlay row,
+    // so the saved annotation never points at an image that does not exist.
+    QueryUtils::sqlStatementThrowException(
+        "INSERT INTO form_eye_mag_drawing_overlays
+            (form_id, pid, zone, overlay_json, background_key, updated_at)
+         VALUES (?, ?, ?, ?, ?, NOW())
+         ON DUPLICATE KEY UPDATE pid=VALUES(pid), overlay_json=VALUES(overlay_json),
+             background_key=VALUES(background_key), updated_at=NOW()",
+        [EyeFormData::integer($id), EyeFormData::integer($pid), $zone, $overlayJson, $backgroundKey]
+    );
+    if ($zone === 'NEURO') {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE form_eye_neuro SET NEURO_DRAWING_JSON=? WHERE id=? AND pid=?",
+            [$overlayJson, EyeFormData::integer($id), EyeFormData::integer($pid)]
+        );
+    }
 
     if ($zone === 'NEURO') {
         // Do not write patient image bytes into the SQL audit log.
