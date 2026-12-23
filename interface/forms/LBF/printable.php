@@ -52,12 +52,22 @@ if ($formid > 0) {
     $ownerEncounter = is_array($formOwner) ? (int) $formOwner['encounter'] : 0;
     $reader = new \OpenEMR\Services\LBF\LbfReader();
     $policy = $ownerPid > 0 ? $reader->encounterPolicy($ownerPid, $ownerEncounter) : null;
+    $layoutAllowed = true;
+    if (is_array($formOwner) && !AclMain::aclCheckCore('admin', 'super')) {
+        $layoutSpec = (new \OpenEMR\Services\LBF\LayoutCatalog())->acoSpec((string) $formOwner['formdir']);
+        if ($layoutSpec !== '') {
+            $layoutRule = \OpenEMR\Services\LBF\Controller\GenerateController::categoryRule($layoutSpec);
+            $layoutAllowed = is_array($layoutRule)
+                && AclMain::aclCheckCore($layoutRule['section'], $layoutRule['value']);
+        }
+    }
     $mayPrint = is_array($formOwner)
         && $ownerPid > 0
         && $ownerEncounter > 0
         && $reader->encounterOwnedBy($ownerPid, $ownerEncounter)
         && is_array($policy)
-        && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($policy);
+        && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($policy)
+        && $layoutAllowed;
     if (!$mayPrint) {
         ServiceContainer::getLogger()->warning(
             "An attempt was made to view an LBF form the user may not open",
