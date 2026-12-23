@@ -33,6 +33,9 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '1'));
         $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', '1', 'external_provider'));
         $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', '2', 'spe'));
+        $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', '1', 'EXTERNAL_PROVIDER'));
+        $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', '2', 'SPE'));
+        $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', '1', 'External_Provider'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '1', 'oth'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '2', 'ccda'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '1', 'external_org'));
