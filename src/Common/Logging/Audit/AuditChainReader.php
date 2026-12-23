@@ -37,13 +37,21 @@ final class AuditChainReader
      */
     public static function failures(string $start, string $end): array
     {
+        return self::report($start, $end)['failures'];
+    }
+
+    /**
+     * @return array{failures: list<AuditChainFailureItem>, anchored: bool}
+     */
+    public static function report(string $start, string $end): array
+    {
         try {
             $found = QueryUtils::querySingleRow("SHOW TABLES LIKE 'log_chain_anchor'", [], false);
         } catch (SqlQueryException $failure) {
-            return self::reported($failure);
+            return ['failures' => self::reported($failure), 'anchored' => false];
         }
         if (!is_array($found)) {
-            return [new AuditChainFailureItem(AuditChainFailure::Upgrade)];
+            return ['failures' => [new AuditChainFailureItem(AuditChainFailure::Upgrade)], 'anchored' => false];
         }
 
         try {
@@ -52,7 +60,7 @@ final class AuditChainReader
                 false,
             )->value();
         } catch (\RuntimeException) {
-            return [new AuditChainFailureItem(AuditChainFailure::Key)];
+            return ['failures' => [new AuditChainFailureItem(AuditChainFailure::Key)], 'anchored' => false];
         }
 
         // One snapshot, so a row committed while the report runs cannot
@@ -66,7 +74,7 @@ final class AuditChainReader
                 QueryUtils::sqlStatementThrowException(self::repeatableReadStatement(), [], true);
                 QueryUtils::startTransaction();
             } catch (SqlQueryException $failure) {
-                return self::reported($failure);
+                return ['failures' => self::reported($failure), 'anchored' => false];
             }
         }
         try {
@@ -81,7 +89,7 @@ final class AuditChainReader
                 QueryUtils::rollbackTransaction();
             }
             if ($failure instanceof SqlQueryException) {
-                return self::reported($failure);
+                return ['failures' => self::reported($failure), 'anchored' => false];
             }
             throw $failure;
         }
@@ -148,11 +156,6 @@ final class AuditChainReader
     }
 
     /**
-     * The same walk, with the queries supplied by the caller.
-     *
-     * @return list<AuditChainFailureItem>
-     */
-    /**
      * The report's own transaction reads one snapshot.
      * OpenEMR does not set the server isolation level.
      */
@@ -161,13 +164,28 @@ final class AuditChainReader
         return 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ';
     }
 
+    /**
+     * The same walk, with the queries supplied by the caller.
+     *
+     * @return list<AuditChainFailureItem>
+     */
     public static function failuresFrom(AuditChainRows $rows, string $start, string $end, string $key): array
+    {
+        return self::reportFrom($rows, $start, $end, $key)['failures'];
+    }
+
+    /**
+     * The same walk, returning whether a stored anchor was compared.
+     *
+     * @return array{failures: list<AuditChainFailureItem>, anchored: bool}
+     */
+    public static function reportFrom(AuditChainRows $rows, string $start, string $end, string $key): array
     {
         return self::check($rows, $start, $end, $key);
     }
 
     /**
-     * @return list<AuditChainFailureItem>
+     * @return array{failures: list<AuditChainFailureItem>, anchored: bool}
      */
     private static function check(AuditChainRows $rows, string $start, string $end, string $key): array
     {
@@ -241,7 +259,7 @@ final class AuditChainReader
                 $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
             }
 
-            return $failures;
+            return ['failures' => $failures, 'anchored' => false];
         }
 
         $anchorLogId = self::scalar($anchor['log_id'] ?? null);
@@ -251,7 +269,7 @@ final class AuditChainReader
                 $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
             }
 
-            return $failures;
+            return ['failures' => $failures, 'anchored' => false];
         }
 
         $stored = $rows->one(
@@ -259,7 +277,8 @@ final class AuditChainReader
             [$anchorLogId],
         );
         $storedChain = is_array($stored) ? ($stored['chain'] ?? null) : null;
-        if (AuditChainChecker::anchorDeleted($anchorLogId, $anchorChain, is_string($storedChain) ? $storedChain : null)) {
+        $anchorDeleted = AuditChainChecker::anchorDeleted($anchorLogId, $anchorChain, is_string($storedChain) ? $storedChain : null);
+        if ($anchorDeleted) {
             $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
         }
         $newer = $rows->one(
@@ -269,11 +288,12 @@ final class AuditChainReader
             . " AND log_id > ? LIMIT 1",
             [$anchorLogId],
         );
-        if (is_array($newer)) {
+        $hasNewer = is_array($newer);
+        if ($hasNewer) {
             $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
         }
 
-        return $failures;
+        return ['failures' => $failures, 'anchored' => !$anchorDeleted && !$hasNewer];
     }
 
     /**

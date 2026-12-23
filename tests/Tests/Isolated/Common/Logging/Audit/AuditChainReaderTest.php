@@ -375,7 +375,7 @@ class AuditChainReaderTest extends TestCase
         self::assertSame($stored, AuditChain::digestForDisplay($stored, ['other']));
     }
 
-public function testADeletedLogRowIsNotThePreviousLink(): void
+    public function testADeletedLogRowIsNotThePreviousLink(): void
     {
         $orphan = AuditChain::link(AuditChain::genesis(), '2', '', self::KEY);
         $rowChain = AuditChain::link($orphan, '3', '', self::KEY);
@@ -415,9 +415,6 @@ public function testADeletedLogRowIsNotThePreviousLink(): void
         $this->assertContains(AuditChainFailure::Break, $this->readerKinds($rows));
     }
 
-    /**
-     * @return list<AuditChainFailure>
-     */
     public function testAClearedVersionFiveChainIsStillALink(): void
     {
         $rows = new ScriptedChainRows(
@@ -432,6 +429,36 @@ public function testADeletedLogRowIsNotThePreviousLink(): void
         $this->assertContains(AuditChainFailure::Anchor, $this->readerKinds($rows));
     }
 
+    public function testReportDistinguishesAnEmptyLedgerFromAVerifiedAnchor(): void
+    {
+        $empty = AuditChainReader::reportFrom(new ScriptedChainRows([], []), '2026-01-01', '2026-01-02', self::KEY);
+        self::assertSame([], $empty['failures']);
+        self::assertFalse($empty['anchored']);
+
+        $chain = AuditChain::link(AuditChain::genesis(), '10', '', self::KEY);
+        $anchored = AuditChainReader::reportFrom(
+            new ScriptedChainRows(
+                [
+                    'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
+                    'MIN(log_id)' => ['min_id' => '10'],
+                    'log_chain_anchor' => ['log_id' => '10', 'chain' => $chain],
+                    'WHERE log_id = ?' => ['chain' => $chain],
+                ],
+                [
+                    'c.log_id >= ?' => [['log_id' => '10', 'checksum' => '', 'chain' => $chain]],
+                ],
+            ),
+            '2026-01-01',
+            '2026-01-02',
+            self::KEY,
+        );
+        self::assertSame([], $anchored['failures']);
+        self::assertTrue($anchored['anchored']);
+    }
+
+    /**
+     * @return list<AuditChainFailure>
+     */
     private function readerKinds(AuditChainRows $rows): array
     {
         return array_map(
