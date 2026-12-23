@@ -122,7 +122,15 @@ final class AuditBindRedactor
             self::emitColumn($names, $columns, $position, $placeholders);
         }
         while ($index < $count) {
-            if ($tokens[$index]['k'] === 'ph') {
+            $token = $tokens[$index];
+            if (
+                $token['k'] === 'word'
+                && strcasecmp($token['t'], 'on') === 0
+                && self::duplicateUpdateAt($tokens, $index)
+            ) {
+                return array_merge($names, self::duplicateAssignments($tokens, $index));
+            }
+            if ($token['k'] === 'ph') {
                 $names[] = '';
             }
             $index++;

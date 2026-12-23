@@ -143,6 +143,19 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringContainsString("'4'", $comment);
     }
 
+
+    public function testAnInsertSelectDuplicateUpdateRedactsTheSsColumn(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) SELECT fname, ? FROM staging WHERE id = ? ON DUPLICATE KEY UPDATE ss = ?',
+            ['111-11-1111', 4, '222-22-2222']
+        );
+
+        $this->assertStringNotContainsString('111-11-1111', $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
     public function testInsertSelectRedactsTheSsColumnOnly(): void
     {
         $statement = 'INSERT INTO patient_data (fname, ss) SELECT fname, ? FROM staging WHERE id = ?';
