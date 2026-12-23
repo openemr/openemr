@@ -193,7 +193,7 @@ class CarecoordinationTable
             $xml_to_array = new XmlExtended();
             $xml = $xml_to_array->fromString($this->conditionedXmlContent);
         } catch (\Throwable $e) {
-            throw new Exception($e->getMessage());
+            throw new Exception($e->getMessage(), previous: $e);
         }
         // Document various sectional components
         $components = $xml['component']['structuredBody']['component'];

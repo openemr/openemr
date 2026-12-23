@@ -355,7 +355,7 @@ class OneTimeAuth
             }
         } catch (OneTimeAuthExpiredException $e) {
             $this->systemLogger->error("Failed " . $e->getMessage());
-            throw new OneTimeAuthException(xlt("Decode Authentication Failed! Contact administrator."));
+            throw new OneTimeAuthException(xlt("Decode Authentication Failed! Contact administrator."), previous: $e);
         }
         if (!empty($auth['error'] ?? null)) {
             $this->systemLogger->error("Failed " . $auth['error']);
