@@ -284,7 +284,7 @@ class CodeTypesService
      * @param bool  $useOid
      * @return string|null
      */
-    public function getSystemForCodeType($codeType, $useOid = false)
+    public function getSystemForCodeType($codeType, $useOid = false): ?string
     {
         $system = null;
 

@@ -239,7 +239,7 @@ function decorateString($fmt, $str): string
  * @param mixed $field The input to process
  * @return string The string with only digits remaining
  */
-function Digits($field)
+function Digits($field): ?string
 {
     return preg_replace("/\D/", "", (string) $field);
 }
@@ -442,7 +442,7 @@ function getListItem($listid, $value)
  * @param string $s The date string
  * @return string The date with only digits
  */
-function hl7Date($s)
+function hl7Date($s): ?string
 {
     return preg_replace('/[^\d]/', '', (string) $s);
 }

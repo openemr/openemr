@@ -43,7 +43,7 @@ class TelehealthRegistrationCodeService
         return RandomGenUtils::createUniqueToken($this->globalConfig->getAppRegistrationCodeLength());
     }
 
-    private function getTelehealthUserForPid($pid)
+    private function getTelehealthUserForPid($pid): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $patientService = new PatientService();
         $patient = $patientService->findByPid($pid);

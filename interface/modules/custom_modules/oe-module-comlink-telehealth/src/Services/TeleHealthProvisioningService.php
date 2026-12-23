@@ -26,7 +26,7 @@ class TeleHealthProvisioningService
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    public function getOrCreateTelehealthProvider($user)
+    public function getOrCreateTelehealthProvider($user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $providerTelehealthSettings = $this->telehealthUserRepo->getUser($user['uuid']);
         if (empty($providerTelehealthSettings)) {
@@ -52,7 +52,7 @@ class TeleHealthProvisioningService
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    public function getOrCreateTelehealthPatient($patient)
+    public function getOrCreateTelehealthPatient($patient): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $telehealthSettings = $this->telehealthUserRepo->getUser($patient['uuid']);
         if (empty($telehealthSettings)) {

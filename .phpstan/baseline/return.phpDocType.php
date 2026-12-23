@@ -37,6 +37,11 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/BillingClaim.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^PHPDoc tag @return with type mixed is not subtype of native type string\\|null\\.$#',
+    'count' => 8,
+    'path' => __DIR__ . '/../../src/Common/Forms/FormQuestionnaireAssessment.php',
+];
+$ignoreErrors[] = [
     'message' => '#^PHPDoc tag @return with type string\\|null is incompatible with native type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Events/UserInterface/BaseActionButtonHelper.php',

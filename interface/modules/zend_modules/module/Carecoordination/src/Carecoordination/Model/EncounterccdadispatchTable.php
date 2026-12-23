@@ -873,7 +873,7 @@ class EncounterccdadispatchTable
     /**
      * @return array|null
      */
-    public function getProvenanceForRecord($recordAuthor, $pid, $encounter)
+    public function getProvenanceForRecord($recordAuthor, $pid, $encounter): ?array
     {
         if (empty($recordAuthor['author_id']) || !is_numeric($recordAuthor['author_id'])) {
             $details = $this->getDocumentAuthorRecord($pid, $encounter);
@@ -957,7 +957,7 @@ class EncounterccdadispatchTable
     /**
      * @return null
      */
-    private function getDocumentAuthorRecord($pid, $encounter)
+    private function getDocumentAuthorRecord($pid, $encounter): ?array
     {
         $details = $this->getDetails('hie_author_id');
         $authUserID = $this->session->get('authUserID');
@@ -3142,7 +3142,7 @@ class EncounterccdadispatchTable
     /**
      * @return array|null
      */
-    public function getCarecoordinationProvenanceForField($field_name)
+    public function getCarecoordinationProvenanceForField($field_name): ?array
     {
         $query = "SELECT updated_by AS provenance_updated_by, date_modified FROM modules AS mo "
             . " JOIN module_configuration AS conf ON mo.mod_id=conf.module_id "

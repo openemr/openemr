@@ -237,7 +237,7 @@ class Claim
      * @param string $str
      * @return string
      */
-    public function x12Clean($str)
+    public function x12Clean($str): ?string
     {
         return preg_replace('/[^A-Z0-9!"\\&\'()+,\\-.\\/;?=@ ]/', '', strtoupper((string) $str));
     }
@@ -246,7 +246,7 @@ class Claim
      * @param string $zip
      * @return string
      */
-    public function x12Zip($zip)
+    public function x12Zip($zip): ?string
     {
         // this will take out anything non-numeric
         return preg_replace('/[^0-9]/', '', (string) $zip);

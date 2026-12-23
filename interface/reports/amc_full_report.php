@@ -180,7 +180,7 @@ function collectItemizedPatientData($report_id, $itemized_test_id): array
     return ['patients' => $aggregatedPatientRecords, 'numeratorHeaders' => $numHeaders, 'denominatorHeaders' => $denomHeaders];
 }
 
-function getRuleObjectForId($ruleId)
+function getRuleObjectForId($ruleId): ?object
 {
 
     try {

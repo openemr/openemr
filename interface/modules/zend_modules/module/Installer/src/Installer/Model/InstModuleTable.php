@@ -79,7 +79,7 @@ class InstModuleTable
         return false;
     }
 
-    private function getInstallScript($dir)
+    private function getInstallScript($dir): ?string
     {
         if (file_exists($dir . "/sql")) {
             $fulldir = $dir . "/sql";
@@ -1043,7 +1043,7 @@ class InstModuleTable
      * @param  $moduleDirectory The directory path of the module.
      * @return string|null The filepath of the directory for the config file or null if there is none found
      */
-    private function getModuleConfigFilePathForDirectory($moduleDirectory)
+    private function getModuleConfigFilePathForDirectory($moduleDirectory): ?string
     {
         // could add the custom here, but it doesn't use the ModuleConfig syntax..
         $searchDirectories = [

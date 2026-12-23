@@ -693,7 +693,7 @@ class Document extends ORDataObject
     /**
      * get the url without the protocol handler
      */
-    public function get_url_filepath()
+    public function get_url_filepath(): ?string
     {
         return preg_replace("|^(.*)://|", "", (string) $this->url);
     }
@@ -702,7 +702,7 @@ class Document extends ORDataObject
      * OpenEMR installation media can be moved to other instances, to get the real filesystem path we use this method.
      * If the document is a couch db document this will return null;
      */
-    protected function get_filesystem_filepath()
+    protected function get_filesystem_filepath(): ?string
     {
         if ($this->get_storagemethod() === self::STORAGE_METHOD_COUCHDB) {
             return null;

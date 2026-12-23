@@ -364,7 +364,7 @@ class X12RemoteTracker extends BaseService
      * @param string $status
      * @return array
      */
-    public function fetchByStatus($status = self::STATUS_WAITING)
+    public function fetchByStatus($status = self::STATUS_WAITING): ?array
     {
         return self::selectHelper(self::SELECT, [
             'join' => "JOIN x12_partners P ON P.id = R.x12_partner_id",
@@ -374,7 +374,7 @@ class X12RemoteTracker extends BaseService
         ]);
     }
 
-    public function fetchAll()
+    public function fetchAll(): ?array
     {
         return self::selectHelper(self::SELECT, [
             'join' => "JOIN x12_partners P ON P.id = R.x12_partner_id",

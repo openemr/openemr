@@ -155,7 +155,7 @@ class FhirDocumentRestController
         $this->mimeTypeHandlers[$mimeType] = $handler;
     }
 
-    private function findDocumentForDocumentId(string $documentId)
+    private function findDocumentForDocumentId(string $documentId): ?\Document
     {
         if (ValidationUtils::isValidUuid($documentId)) {
             $document = \Document::getDocumentForUuid($documentId);

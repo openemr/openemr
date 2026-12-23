@@ -403,7 +403,7 @@ function rhl7UpdateReportWithSpecimen(&$amain, $specimen, $d2): void
  * @param string $obx23 Encoding type from OBX25.
  * @param string $obx23 New line character.
  */
-function getPerformingOrganizationDetails($obx23, $obx24, $obx25, $componentdelimiter, $commentdelim)
+function getPerformingOrganizationDetails($obx23, $obx24, $obx25, $componentdelimiter, $commentdelim): ?string
 {
     $s = null;
 

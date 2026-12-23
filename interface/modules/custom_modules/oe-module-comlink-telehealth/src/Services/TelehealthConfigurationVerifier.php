@@ -86,7 +86,7 @@ class TelehealthConfigurationVerifier
         return $providerTelehealthSettings instanceof TeleHealthUser;
     }
 
-    private function suspendAndActivateUser(array $user)
+    private function suspendAndActivateUser(array $user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $providerTelehealthSettings = $this->userRepository->getUser($user['uuid']);
         $didSuspend = $this->telehealthRegistration->suspendUser($providerTelehealthSettings->getUsername(), $providerTelehealthSettings->getAuthToken());
