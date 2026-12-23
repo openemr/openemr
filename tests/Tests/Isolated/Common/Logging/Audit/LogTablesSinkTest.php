@@ -476,7 +476,7 @@ final class LogTablesSinkTest extends TestCase
                 parent::__construct('refused', 1045);
             }
 
-            public function getSQLState(): ?string
+            public function getSQLState(): string
             {
                 return '28000';
             }
@@ -498,5 +498,81 @@ final class LogTablesSinkTest extends TestCase
             fallback: static fn (): Connection => $fallback,
         );
         $sink->record($this->createEvent());
+    }
+
+    public function testALostQueryResponseIsNotRetriedOnTheApplicationConnection(): void
+    {
+        $driver = new class extends \Exception implements \Doctrine\DBAL\Driver\Exception {
+            public function __construct()
+            {
+                parent::__construct('Lost connection during query', 2013);
+            }
+
+            public function getSQLState(): string
+            {
+                return 'HY000';
+            }
+        };
+        $lost = new \Doctrine\DBAL\Exception\DriverException($driver, null);
+
+        $this->connection->expects($this->once())
+            ->method('insert')
+            ->willThrowException($lost);
+
+        $fallbackCalled = false;
+        $fallback = $this->createMock(Connection::class);
+        $sink = new LogTablesSink(
+            conn: $this->connection,
+            fallback: static function () use (&$fallbackCalled, $fallback): Connection {
+                $fallbackCalled = true;
+
+                return $fallback;
+            },
+        );
+
+        try {
+            $sink->record($this->createEvent());
+            self::fail('Expected lost query response to propagate.');
+        } catch (\Doctrine\DBAL\Exception\DriverException) {
+            self::assertFalse($fallbackCalled);
+        }
+    }
+
+    public function testAConnectionLostErrorIsNotRetriedOnTheApplicationConnection(): void
+    {
+        $driver = new class extends \Exception implements \Doctrine\DBAL\Driver\Exception {
+            public function __construct()
+            {
+                parent::__construct('MySQL server has gone away', 2006);
+            }
+
+            public function getSQLState(): string
+            {
+                return 'HY000';
+            }
+        };
+        $lost = new \Doctrine\DBAL\Exception\ConnectionLost($driver, null);
+
+        $this->connection->expects($this->once())
+            ->method('insert')
+            ->willThrowException($lost);
+
+        $fallbackCalled = false;
+        $fallback = $this->createMock(Connection::class);
+        $sink = new LogTablesSink(
+            conn: $this->connection,
+            fallback: static function () use (&$fallbackCalled, $fallback): Connection {
+                $fallbackCalled = true;
+
+                return $fallback;
+            },
+        );
+
+        try {
+            $sink->record($this->createEvent());
+            self::fail('Expected ConnectionLost to propagate.');
+        } catch (\Doctrine\DBAL\Exception\ConnectionLost) {
+            self::assertFalse($fallbackCalled);
+        }
     }
 }

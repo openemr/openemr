@@ -120,7 +120,7 @@ readonly class LogTablesSink implements SinkInterface
 
             return $this->conn;
         } catch (\Doctrine\DBAL\Exception $failure) {
-            if ($this->fallback === null || !$this->isConnectFailure($failure)) {
+            if ($this->fallback === null || !self::isConnectFailure($failure)) {
                 throw $failure;
             }
         }
@@ -131,22 +131,24 @@ readonly class LogTablesSink implements SinkInterface
         return $fallback;
     }
 
-    private function isConnectFailure(\Doctrine\DBAL\Exception $failure): bool
+    /**
+     * True only for errors known to fail before statement execution.
+     * ConnectionLost (2006/4031) and 2013 (lost response during query) are
+     * excluded because an INSERT may already have committed.
+     */
+    public static function isConnectFailure(\Doctrine\DBAL\Exception $failure): bool
     {
-        $codes = ['1044', '1045', '1049', '2002', '2003', '2006', '2013'];
-        $current = $failure;
-        while ($current instanceof \Throwable) {
+        $codes = ['1044', '1045', '1049', '2002', '2003'];
+        for ($current = $failure; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof \Doctrine\DBAL\Exception\ConnectionLost) {
+                return false;
+            }
             if ($current instanceof \Doctrine\DBAL\Exception\ConnectionException) {
                 return true;
             }
             if (in_array((string) $current->getCode(), $codes, true)) {
                 return true;
             }
-            $previous = $current->getPrevious();
-            if (!$previous instanceof \Throwable) {
-                return false;
-            }
-            $current = $previous;
         }
 
         return false;

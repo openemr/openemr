@@ -19,15 +19,32 @@ use PHPUnit\Framework\TestCase;
 
 final class AuditAccountStatementTest extends TestCase
 {
-    public function testAnExistingAccountIsNotGivenAPassword(): void
+    public function testAccountCreationIsExclusiveAndNeverAltersExistingPasswords(): void
     {
         $plan = new AuditLogGrantPlan('openemr', 'app', 'localhost', 'oe_audit_abc', 'localhost');
-        $statements = $plan->statementsForExistingAccount();
+        $statements = $plan->accountStatements('deadbeef');
         $this->assertNotSame([], $statements);
+        $this->assertSame(
+            "CREATE USER 'oe_audit_abc'@'localhost' IDENTIFIED BY 'deadbeef'",
+            $statements[0],
+        );
         foreach ($statements as $statement) {
-            $this->assertStringNotContainsString('IDENTIFIED BY', $statement);
+            $this->assertStringNotContainsString('IF NOT EXISTS', $statement);
             $this->assertStringNotContainsString('ALTER USER', $statement);
         }
-        $this->assertStringContainsString('CREATE USER IF NOT EXISTS', $statements[0]);
+        $this->assertSame("DROP USER 'oe_audit_abc'@'localhost'", $plan->dropAccountStatement());
+    }
+
+    public function testAccountCreationPreservesServerTransportRequirements(): void
+    {
+        $plan = new AuditLogGrantPlan('openemr', 'app', 'localhost', 'oe_audit_abc', 'localhost');
+        $this->assertSame(
+            "CREATE USER 'oe_audit_abc'@'localhost' IDENTIFIED BY 'deadbeef' REQUIRE SSL",
+            $plan->createAccountStatement('deadbeef', 'REQUIRE SSL'),
+        );
+        $this->assertSame(
+            "CREATE USER 'oe_audit_abc'@'localhost' IDENTIFIED BY 'deadbeef' REQUIRE X509",
+            $plan->createAccountStatement('deadbeef', 'REQUIRE X509'),
+        );
     }
 }

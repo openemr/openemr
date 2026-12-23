@@ -70,6 +70,7 @@ class EventAuditLogger implements AuditLoggerInterface
                         'exception' => $closeFailure::class,
                     ]);
                 }
+                $opts = $appOpts;
                 $auditConn = self::openSeparateAuditConnection($appOpts);
                 $auditConn->close();
             }
@@ -127,7 +128,7 @@ class EventAuditLogger implements AuditLoggerInterface
             sink: new Audit\MultiSink($sinks),
             session: SessionWrapperFactory::getInstance()->getActiveSession(),
             config: $auditConfig,
-            breakglassChecker: new BreakglassChecker($auditConn),
+            breakglassChecker: new BreakglassChecker($auditConn, $fallback),
             clock: ServiceContainer::getClock(),
         );
     }
