@@ -226,7 +226,7 @@ function demographics_end_row(): void
 function demographics_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         demographics_end_row();
         echo " </table>\n";
         echo "</div>\n";
@@ -267,7 +267,7 @@ while ($frow = sqlFetchArray($fres)) {
         // nasty html2pdf bug. When a table overflows to the next page, vertical
         // positioning for whatever follows it is off and can cause overlap.
         // TODO - now use mPDF, so should test if still need this fix
-        if (strlen((string) $last_group) > 0) {
+        if ((string) $last_group !== '') {
             echo "</nobreak><br /><div><table><tr><td>&nbsp;</td></tr></table></div><br />\n";
         }
 
@@ -352,7 +352,7 @@ demographics_end_group();
 
 // Ending the last nobreak section for html2pdf.
 // TODO - now use mPDF, so should test if still need this fix
-if (strlen((string) $last_group) > 0) {
+if ((string) $last_group !== '') {
     echo "</nobreak>\n";
 }
 ?>

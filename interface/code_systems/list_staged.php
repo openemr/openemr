@@ -444,7 +444,7 @@ if ($supported_file === 1) {
             }
         }
 
-        if (strlen($action) > 0) {
+        if ($action !== '') {
             $rf = "rf1";
             if (!empty($rf2)) {
                 $rf = "rf2";

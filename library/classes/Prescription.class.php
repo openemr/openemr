@@ -1114,7 +1114,7 @@ class Prescription extends ORDataObject
         $string .= date("F j, Y", $startTimestamp !== false ? $startTimestamp : 0) . "\n";
         $string .= "\n";
         $string .= strtoupper($this->drug) . " " . $this->size  . " " . ($this->unit_array[$this->unit] ?? '') . "\n";
-        if (strlen($this->note) > 0) {
+        if ($this->note !== '') {
             $string .= "Notes: \n" . $this->note . "\n";
         }
 

@@ -108,7 +108,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
             $category = trim((string) $iter['category']);
             $option = trim((string) $iter['option']);
             $codes = trim((string) $iter['codes']);
-            if (strlen($category) > 0 && strlen($option) > 0) {
+            if ($category !== '' && $option !== '') {
                 sqlStatement("INSERT INTO fee_sheet_options ( " .
                     "fs_category, fs_option, fs_codes " .
                     ") VALUES ( ?,?,? )", [$category, $option, $codes]);
@@ -137,7 +137,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
             $ct_term = empty($iter['ct_term']) ? 0 : 1;
             $ct_problem = empty($iter['ct_problem']) ? 0 : 1;
             $ct_drug = empty($iter['ct_drug']) ? 0 : 1;
-            if (strlen($ct_key) > 0 && $ct_id > 0) {
+            if ($ct_key !== '' && $ct_id > 0) {
                 sqlStatement(
                     "INSERT INTO code_types ( " .
                     "ct_key, ct_id, ct_seq, ct_mod, ct_just, ct_mask, ct_fee, ct_rel, ct_nofs, ct_diag, ct_active, ct_label, ct_external, ct_claim, ct_proc, ct_term, ct_problem, ct_drug " .
@@ -172,7 +172,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
             $iter = $opt["$lino"];
             $it_category = trim((string) $iter['category']);
             $it_type = trim((string) $iter['type']);
-            if ((strlen($it_category) > 0) && (strlen($it_type) > 0)) {
+            if (($it_category !== '') && ($it_type !== '')) {
                 sqlStatement("INSERT INTO issue_types (" .
                     "`active`,`category`,`ordering`, `type`, `plural`, `singular`, `abbreviation`, `style`, " .
                     "`force_show`, `aco_spec`) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
@@ -204,7 +204,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
             $id = trim((string) $iter['id']);
             $real_id = trim((string) $iter['real_id']);
 
-            if (strlen($real_id) > 0 || strlen($id) > 0) {
+            if ($real_id !== '' || $id !== '') {
                 // Special processing for the immunizations list
                 // Map the entered cvx codes into the immunizations table cvx_code
                 // Ensure the following conditions are met to do this:
