@@ -485,6 +485,53 @@ final class ActiveMedicationListServiceTest extends TestCase
         ], $doses);
     }
 
+    public function testMergeKeepsACommaDecimalStrength(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [],
+            [
+                [
+                    'drug' => 'Apixaban',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'tablet',
+                    'interval_title' => 'BID',
+                    'size' => '5,0',
+                    'unit_title' => 'mg',
+                    'start_date' => '2026-02-01',
+                ],
+                [
+                    'drug' => 'Apixaban',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'tablet',
+                    'interval_title' => 'BID',
+                    'size' => '2,5',
+                    'unit_title' => 'mg',
+                    'start_date' => '2026-01-01',
+                ],
+                [
+                    'drug' => 'Apixaban',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'tablet',
+                    'interval_title' => 'BID',
+                    'size' => '0,0',
+                    'unit_title' => 'mg',
+                    'start_date' => '2026-01-15',
+                ],
+            ]
+        );
+        $this->assertCount(3, $rows);
+        $doses = array_column($rows, 'dose');
+        sort($doses);
+        $this->assertSame([
+            '1 tablet BID',
+            '1 tablet BID 2,5 mg',
+            '1 tablet BID 5,0 mg',
+        ], $doses);
+    }
+
     /**
      * Free-text instructions stay as written, and a missing note stays blank.
      */
