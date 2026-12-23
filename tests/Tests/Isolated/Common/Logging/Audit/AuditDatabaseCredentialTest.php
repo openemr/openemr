@@ -41,6 +41,28 @@ final class AuditDatabaseCredentialTest extends TestCase
         }
     }
 
+    public function testAWriteOnlyCredentialIsNotReplaced(): void
+    {
+        $root = sys_get_temp_dir() . '/oe-audit-cred-' . bin2hex(random_bytes(4));
+        $site = $root . '/site';
+        $logs = $site . '/documents/logs_and_misc';
+        mkdir($logs, 0700, true);
+        $path = AuditDatabaseCredential::path($site);
+        file_put_contents($path, '{"user":"oe_audit_x","password":"secret"}');
+        chmod($path, 0200);
+        try {
+            $this->assertNull(AuditDatabaseCredential::read($site));
+            $this->assertFalse(AuditDatabaseCredential::canStore($site));
+        } finally {
+            chmod($path, 0600);
+            unlink($path);
+            rmdir($logs);
+            rmdir($site . '/documents');
+            rmdir($site);
+            rmdir($root);
+        }
+    }
+
     public function testAMissingCredentialCanBeStored(): void
     {
         $root = sys_get_temp_dir() . '/oe-audit-cred-' . bin2hex(random_bytes(4));
