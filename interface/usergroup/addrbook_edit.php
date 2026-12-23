@@ -630,6 +630,7 @@ if ($type) { // note this only happens when its new
 <?php
 $rawType = $row['abook_type'] ?? null;
 $currentType = is_string($rawType) ? AddressBookReferrerFields::asString($rawType) : '';
+$initialType = $rawType;
 $typeOptionsJs = '';
 if ($currentType !== '') {
     $inactiveType = QueryUtils::querySingleRow(
@@ -640,6 +641,8 @@ if ($currentType !== '') {
         $rawId = $inactiveType['option_id'] ?? null;
         $inactiveId = is_string($rawId) ? AddressBookReferrerFields::asString($rawId) : '';
         if ($inactiveId !== '') {
+            // Use the canonical option_id so typeSelect() matches type_options_js and the select value.
+            $initialType = $inactiveId;
             $typeOptionsJs = " type_options_js[" . js_escape($inactiveId) . "]=" . js_escape(AddressBookReferrerFields::optionValueText(AddressBookReferrerFields::rowText($inactiveType['option_value'] ?? null))) . ";\n";
         }
     }
@@ -647,7 +650,7 @@ if ($currentType !== '') {
 ?>
  $(function () {
   // customize the form via the type options
-  <?php echo $typeOptionsJs . 'typeSelect(' . js_escape($row['abook_type'] ?? null) . ');'; ?>
+  <?php echo $typeOptionsJs . 'typeSelect(' . js_escape($initialType) . ');'; ?>
   if(typeof abook_type != 'undefined' && abook_type == 'ord_lab') {
     $('#cpoe_span').css('display','inline');
    }
