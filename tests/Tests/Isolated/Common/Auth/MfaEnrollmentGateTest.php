@@ -21,6 +21,7 @@ use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
@@ -55,6 +56,20 @@ class MfaEnrollmentGateTest extends TestCase
             $GLOBALS[$key] = $value;
         }
         $this->savedGlobals = [];
+    }
+
+    public function testOnlyAMarkedRequestSignedInNow(): void
+    {
+        // Login fields posted by the client do not make a request a sign-in.
+        $request = Request::create('/interface/main/main_screen.php', 'POST', [
+            'new_login_session_management' => '1',
+            MfaEnrollmentGate::SIGNED_IN_NOW_ATTRIBUTE => '1',
+        ]);
+        $this->assertFalse(MfaEnrollmentGate::signedInNow($request));
+
+        MfaEnrollmentGate::markSignedInNow($request);
+        $this->assertTrue(MfaEnrollmentGate::signedInNow($request));
+        $this->assertFalse(MfaEnrollmentGate::signedInNow(Request::create('/interface/main/main_screen.php')));
     }
 
     public function testAFreshSessionIsNotHeld(): void

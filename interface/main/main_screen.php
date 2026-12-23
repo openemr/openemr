@@ -145,8 +145,7 @@ function generate_html_end(): int
     return 0;
 }
 
-$signingIn = isset($_POST['new_login_session_management']);
-if ($signingIn) {
+if (isset($_POST['new_login_session_management'])) {
 ///////////////////////////////////////////////////////////////////////
 // Begin code to support U2F and APP Based TOTP logic.
 ///////////////////////////////////////////////////////////////////////
@@ -488,10 +487,12 @@ if (MfaEnrollmentGate::mustSignInAgain($session, OEGlobalsBag::getInstance(), $m
     authLoginScreen();
 }
 if (MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance()) && $mfaUtils->mustEnrollMfa(true)) {
-    // A hold starts only at sign-in. A session that signed in before the site
-    // required MFA for it (and reaches here by opening a patient in a new
-    // window) signs in again, since a Google hold waives the password.
-    if (!$signingIn) {
+    // A hold starts only in the request whose login verified a first factor.
+    // Any other session that needs enrollment (one that signed in before the
+    // site required MFA for it, reaching here by opening a patient in a new
+    // window or by posting login fields) signs in again, since a Google hold
+    // waives the password.
+    if (!MfaEnrollmentGate::signedInNow(CurrentRequest::get())) {
         authCloseSession();
         authLoginScreen();
     }

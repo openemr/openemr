@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Auth;
 
 use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 final class MfaEnrollmentGate
@@ -48,6 +49,9 @@ final class MfaEnrollmentGate
 
     /** The Workspace domain (the ID token's hd claim) of a Google sign-in, recorded by auth.inc.php. */
     public const GOOGLE_DOMAIN_KEY = 'mfa_google_signin_domain';
+
+    /** The request attribute markSignedInNow() sets. */
+    public const SIGNED_IN_NOW_ATTRIBUTE = 'mfa_signed_in_now';
 
     /** The page a held user is sent to, relative to the web root. */
     public const ENROLLMENT_PATH = '/interface/usergroup/mfa_totp.php?action=reg1';
@@ -77,6 +81,26 @@ final class MfaEnrollmentGate
         }
         self::release($session);
         PasswordChangeGate::holdNewSignIn($session);
+    }
+
+    /**
+     * Mark the request in which the login verified a first factor. Only
+     * auth.inc.php may call this, right after recordSignIn(). Request
+     * attributes never come from the client, so a later request cannot claim
+     * to be a sign-in by posting a field.
+     */
+    public static function markSignedInNow(Request $request): void
+    {
+        $request->attributes->set(self::SIGNED_IN_NOW_ATTRIBUTE, true);
+    }
+
+    /**
+     * Whether this request verified a first factor. Only such a request may
+     * start a hold; any other session that needs enrollment signs in again.
+     */
+    public static function signedInNow(Request $request): bool
+    {
+        return $request->attributes->get(self::SIGNED_IN_NOW_ATTRIBUTE) === true;
     }
 
     /**
