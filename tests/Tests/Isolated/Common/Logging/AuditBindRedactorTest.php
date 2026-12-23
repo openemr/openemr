@@ -175,4 +175,59 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('123-45-6789', $comment);
         $this->assertStringContainsString("'4'", $comment);
     }
+
+    public function testAParenthesizedSelectStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) (SELECT fname, ? FROM staging WHERE id = ?)',
+            ['123-45-6789', 4]
+        );
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testACteBindBeforeTheSelectListDoesNotShiftSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) WITH cte AS (SELECT ? AS fname) SELECT fname, ? FROM cte',
+            ['Ada', '123-45-6789']
+        );
+
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+    }
+
+    public function testAnUpdateAfterWithStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'WITH cte AS (SELECT pid FROM other WHERE code = ?) UPDATE patient_data SET ss = ? WHERE pid IN (SELECT pid FROM cte)',
+            [4, '123-45-6789']
+        );
+
+        $this->assertStringContainsString("'4'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+    }
+
+    public function testAPartitionClauseIsNotTheColumnList(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data PARTITION (p0) (fname, ss) VALUES (?, ?)',
+            ['Ada', '123-45-6789']
+        );
+
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+    }
+
+    public function testADoubleDashInsideANumberIsNotAComment(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'UPDATE patient_data SET pid = 1--2, ss = ? WHERE id = ?',
+            ['123-45-6789', 4]
+        );
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
 }
