@@ -135,11 +135,11 @@ class PasswordChangeGateTest extends TestCase
     public function testLoginHoldSendsAHeldUserToTheChangePageUnlessThePageOptsIn(): void
     {
         $session = self::session(FirstFactor::Password);
-        $this->assertNull(LoginHold::redirectPath($session, false, false, false));
+        $this->assertNull(LoginHold::redirectPath($session, false, false));
 
         PasswordChangeGate::holdIfRequired($session, self::passwordStatus(true));
-        $this->assertSame(PasswordChangeGate::CHANGE_PATH, LoginHold::redirectPath($session, false, false, false));
-        $this->assertNull(LoginHold::redirectPath($session, false, false, true));
+        $this->assertSame(PasswordChangeGate::CHANGE_PATH, LoginHold::redirectPath($session, false, false));
+        $this->assertNull(LoginHold::redirectPath($session, false, true));
     }
 
     public function testLoginHoldSendsMfaEnrollmentFirst(): void
@@ -148,10 +148,12 @@ class PasswordChangeGateTest extends TestCase
         MfaEnrollmentGate::hold($session);
         PasswordChangeGate::holdIfRequired($session, self::passwordStatus(true));
 
-        $this->assertSame(MfaEnrollmentGate::ENROLLMENT_PATH, LoginHold::redirectPath($session, true, false, false));
+        $this->assertSame(MfaEnrollmentGate::ENROLLMENT_PATH, LoginHold::redirectPath($session, false, false));
         // The enrollment page stays reachable, or the two holds would redirect to each other.
-        $this->assertNull(LoginHold::redirectPath($session, true, true, false));
-        $this->assertSame(PasswordChangeGate::CHANGE_PATH, LoginHold::redirectPath($session, false, false, false));
+        $this->assertNull(LoginHold::redirectPath($session, true, false));
+        // Once enrollment ends, the pending password change applies.
+        MfaEnrollmentGate::release($session);
+        $this->assertSame(PasswordChangeGate::CHANGE_PATH, LoginHold::redirectPath($session, false, false));
     }
 
     private static function session(?FirstFactor $signedInWith = null): Session

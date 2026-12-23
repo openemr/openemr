@@ -471,21 +471,35 @@ $passwordStatus = PasswordChangeGate::holdUntilDecided($session, fn(): LoginPass
 ));
 $is_expired = $passwordStatus->expired;
 
-// When the site requires MFA (force_mfa global), a user with no registered
+// When the site requires MFA for how this user signed in (force_mfa, and
+// force_mfa_google_signin for a Google sign-in), a user with no registered
 // second factor is held at TOTP enrollment: auth.inc.php sends every other page
 // there until a factor is registered. A user who already has a second factor
 // was challenged for it above.
-$forceMfa = OEGlobalsBag::getInstance()->getBoolean('force_mfa');
 $mfaUtils = new MfaUtils($session->get('authUserID'));
 // A held session never answered a second factor. If the user has one by now
-// (registered from another session), sign the held session out to sign in
-// with it; only a session that was never held is released below.
-if (MfaEnrollmentGate::isHeld($session, $forceMfa) && $mfaUtils->isMfaRequired()) {
+// (registered from another session), or the site no longer holds this
+// sign-in, sign the held session out to sign in again; only a session that
+// was never held is released below.
+if (MfaEnrollmentGate::mustSignInAgain($session, OEGlobalsBag::getInstance(), $mfaUtils->isMfaRequired(...))) {
     MfaEnrollmentGate::release($session);
+    $signInAgainUrl = MfaEnrollmentGate::signInAgainUrl(OEGlobalsBag::getInstance(), $session);
     authCloseSession();
-    authLoginScreen();
+    header('Location: ' . $signInAgainUrl);
+    exit();
 }
-if ($forceMfa && $mfaUtils->mustEnrollMfa(true)) {
+if (MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance()) && $mfaUtils->mustEnrollMfa(true)) {
+    // A hold starts only in the request whose login verified a first factor.
+    // Any other session that needs enrollment (one that signed in before the
+    // site required MFA for it, reaching here by opening a patient in a new
+    // window or by posting login fields) signs in again, since a Google hold
+    // waives the password.
+    if (!MfaEnrollmentGate::signedInNow(CurrentRequest::get())) {
+        $signInAgainUrl = MfaEnrollmentGate::signInAgainUrl(OEGlobalsBag::getInstance(), $session);
+        authCloseSession();
+        header('Location: ' . $signInAgainUrl);
+        exit();
+    }
     MfaEnrollmentGate::hold($session);
     header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
     exit();

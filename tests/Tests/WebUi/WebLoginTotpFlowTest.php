@@ -264,7 +264,7 @@ final class WebLoginTotpFlowTest extends TestCase
 
         $resp = $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1');
         $this->assertSame(302, $resp->getStatusCode(), 'A held session should be sent away once the user has a factor');
-        $this->assertStringContainsString('/interface/logout.php', $resp->getHeaderLine('Location'));
+        $this->assertStringContainsString('login_screen.php', $resp->getHeaderLine('Location'));
         $this->assertStringContainsString(
             'login_screen.php',
             (string) $held->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php?site=default')->getBody(),
@@ -303,7 +303,7 @@ final class WebLoginTotpFlowTest extends TestCase
         );
         $this->assertStringContainsString(
             'login_screen.php',
-            (string) $resp->getBody(),
+            $resp->getHeaderLine('Location'),
             'A held session should get the login screen once the user has a factor'
         );
         $this->assertStringContainsString(
@@ -355,7 +355,8 @@ final class WebLoginTotpFlowTest extends TestCase
     /**
      * Only a verified Google sign-in skips the password step at enrollment. A
      * password-held session that posts Google sign-in fields to main_screen.php
-     * without signing in must still be asked for its password.
+     * without signing in is signed out, never held as a Google sign-in, even
+     * when it also posts the login form's new_login_session_management field.
      */
     #[Test]
     public function testForceMfaHeldPasswordSessionCannotClaimGoogleSignIn(): void
@@ -368,40 +369,35 @@ final class WebLoginTotpFlowTest extends TestCase
             self::GOOGLE_CLIENT_ID => 'force-mfa-test.apps.googleusercontent.com',
         ]);
 
-        $held = $this->buildHttp(allowRedirects: false);
-        $login = $this->signInWithoutMfa($held);
-        $this->assertStringContainsString('mfa_totp.php?action=reg1', $login->getHeaderLine('Location'));
-        $reg1 = (string) $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1')->getBody();
+        foreach (['without the login field' => [], 'with the login field' => ['new_login_session_management' => '1']] as $case => $loginField) {
+            $held = $this->buildHttp(allowRedirects: false);
+            $login = $this->signInWithoutMfa($held);
+            $this->assertStringContainsString('mfa_totp.php?action=reg1', $login->getHeaderLine('Location'));
+            $reg1 = (string) $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1')->getBody();
 
-        // Google sign-in fields with no token check behind them, on an ordinary
-        // main_screen.php request (no auth=login).
-        $held->post($this->baseUrl . '/interface/main/main_screen.php?site=default', [
-            'form_params' => [
-                'csrf_token_form' => $this->extractCsrfToken($reg1, 'held reg1'),
-                'used_google_signin' => '1',
-                'google_signin_token' => 'not-a-google-token',
-            ],
-        ]);
-
-        $after = (string) $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1')->getBody();
-        $this->assertMatchesRegularExpression(
-            '/<input type="password"[^>]*name="clearPass"/',
-            $after,
-            'A password-held session must still be asked for its password'
-        );
-        $reg2 = $held->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
-            'form_params' => [
-                'csrf_token_form' => $this->extractCsrfToken($after, 'held reg1 after the post'),
-                'action' => 'reg2',
-                'clearPass' => '',
-                'error' => '',
-            ],
-        ]);
-        $this->assertStringContainsString(
-            'error=auth',
-            $reg2->getHeaderLine('Location'),
-            'Enrollment without the password must be refused'
-        );
+            // Google sign-in fields with no token check behind them, on a
+            // main_screen.php request with no auth=login. A hold starts only
+            // in the request whose login verified a first factor, so this
+            // request signs the session out rather than holding it anew.
+            $post = $held->post($this->baseUrl . '/interface/main/main_screen.php?site=default', [
+                'form_params' => [
+                    'csrf_token_form' => $this->extractCsrfToken($reg1, "held reg1 {$case}"),
+                    'used_google_signin' => '1',
+                    'google_signin_token' => 'not-a-google-token',
+                ] + $loginField,
+            ]);
+            $this->assertSame(302, $post->getStatusCode(), "The request should redirect ({$case})");
+            $this->assertStringContainsString(
+                'login_screen.php',
+                $post->getHeaderLine('Location'),
+                "A session that needs enrollment outside a sign-in should be sent to sign in again ({$case})"
+            );
+            $this->assertStringContainsString(
+                'login_screen.php',
+                (string) $held->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php?site=default')->getBody(),
+                "The session should be closed, not held at enrollment without its password ({$case})"
+            );
+        }
     }
 
     /**
