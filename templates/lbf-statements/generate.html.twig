@@ -115,6 +115,13 @@
             </div>
         {% endif %}
 
+        {% if keptDraft and not instance_id %}
+            <div class="alert alert-warning" role="status">
+                <p class="mb-2">{{ "The paragraph was not saved."|xlt }}</p>
+                <pre class="mb-0">{{ keptDraft|text }}</pre>
+            </div>
+        {% endif %}
+
         {% if instance_id %}
             {% if measurements %}
                 <h3 class="h5">{{ "Measurements"|xlt }}</h3>

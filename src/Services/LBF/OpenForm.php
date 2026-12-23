@@ -73,10 +73,10 @@ final readonly class OpenForm
             return;
         }
 
-        $spec = (new LayoutCatalog())->acoSpec($formId);
-        if ($spec !== '' && str_contains($spec, '|')) {
-            [$section, $value] = explode('|', $spec, 2);
-            if ($section !== '' && $value !== '' && !AclMain::aclCheckCore($section, $value)) {
+        if (!$this->access->allows('admin', 'super')) {
+            $rule = GenerateController::categoryRule((new LayoutCatalog())->acoSpec($formId));
+            $allowed = $rule === null || (is_array($rule) && $this->access->allows($rule['section'], $rule['value']));
+            if (!$allowed) {
                 $this->sendText(xlt('Access Denied'), 401);
                 return;
             }
