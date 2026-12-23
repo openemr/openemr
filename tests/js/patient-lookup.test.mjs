@@ -715,6 +715,54 @@ describe('the appointment dialog', () => {
         expect(form.elements.form_pid.value).toBe('');
     });
 
+    // setpatient() (interface/main/calendar/add_edit_event.js) drops the follow-up when
+    // form_pid holds another patient, so it must hold the patient named before the edit.
+    test.each([
+        ['another patient', '3', '3'],
+        ['the same patient', '7', '7'],
+        ['the first patient', '', ''],
+    ])('choosing %s after an edit tells setpatient() who was there before', async (_name, saved, before) => {
+        const { form, win, group } = dialog(saved);
+        const seen = [];
+        const { setpatient } = win;
+        win.setpatient = (...args) => {
+            seen.push(form.elements.form_pid.value);
+            setpatient(...args);
+        };
+        const lookup = setUpAppointmentPatient(group, win, {
+            delay: 1000,
+            fetchFn: fakeFetch({ patients: [patient()], more: false }),
+        });
+        type(form.elements.form_patient, 'sm');
+        type(form.elements.form_patient, 'smi');
+        expect(form.elements.form_pid.value).toBe('');
+        await lookup.search();
+
+        rows()[0].click();
+
+        expect(seen).toEqual([before]);
+        expect(form.elements.form_pid.value).toBe('7');
+    });
+
+    test('choosing without an edit leaves the patient setpatient() compares with alone', async () => {
+        const { form, win, group } = dialog('3');
+        const lookup = setUpAppointmentPatient(group, win, {
+            delay: 1000,
+            fetchFn: fakeFetch({ patients: [patient()], more: false }),
+        });
+        type(form.elements.form_patient, 'smi');
+        win.setpatient('9', 'Brown', 'Al', '');
+        let before = null;
+        win.setpatient = () => {
+            before = form.elements.form_pid.value;
+        };
+        await lookup.search();
+
+        rows()[0].click();
+
+        expect(before).toBe('9');
+    });
+
     test('when no one matches, the list stays closed and adding a patient is offered', async () => {
         const { form, win, group } = dialog();
         const lookup = setUpAppointmentPatient(group, win, {

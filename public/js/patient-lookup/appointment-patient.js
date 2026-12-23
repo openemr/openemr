@@ -49,15 +49,22 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
         return null;
     }
     const addPatient = group.querySelector('.patient-lookup-add');
+    // The patient the box named before it was edited, which clears form_pid.
+    let previousPid = '';
     const lookup = attachPatientLookup(input, {
         ...lookupSettings(group),
         anchor: input,
         noneElement: addPatient ?? undefined,
         onChoose(patient) {
+            // setpatient() compares the two, so another patient starts without this one's follow-up.
+            if (pid.value === '') {
+                pid.value = previousPid;
+            }
             win.setpatient(String(patient.pid), patient.lname, patient.fname, patient.dob);
             input.value = patient.name;
         },
         onEdit() {
+            previousPid = pid.value;
             pid.value = '';
         },
         ...overrides,
