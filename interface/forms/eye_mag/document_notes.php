@@ -62,8 +62,12 @@ if ($request->isMethod('POST')) {
     }
     $body = trim(EyeFormData::text($posted['note'] ?? ''));
     if ($body !== '') {
-        $noteId = addPnote($patientId, $body, EyeFormData::integer($session->get('userauthorized')), 1, 'Clinical', EyeFormData::text($session->get('authUser')));
-        setGpRelation(1, $docid, 6, $noteId);
+        // The note and its link to the document are one write: a failure
+        // linking must not leave an orphaned note behind.
+        QueryUtils::inTransaction(function () use ($patientId, $body, $session, $docid): void {
+            $noteId = addPnote($patientId, $body, EyeFormData::integer($session->get('userauthorized')), 1, 'Clinical', EyeFormData::text($session->get('authUser')));
+            setGpRelation(1, $docid, 6, $noteId);
+        });
     }
     header('Location: document_notes.php?docid=' . urlencode((string) $docid));
     exit;
@@ -194,7 +198,16 @@ $substitutions = [
         textarea.setSelectionRange(start + text.length, start + text.length);
     });
     select.addEventListener('dblclick', function () { button.click(); });
-    document.getElementById('document-note-form').addEventListener('submit', function () {
+    document.getElementById('document-note-form').addEventListener('submit', function (event) {
+        // Save barrier: a second submit while the first POST is in flight
+        // would store the same note twice.
+        if (this.dataset.saving === '1') {
+            event.preventDefault();
+            return;
+        }
+        this.dataset.saving = '1';
+        var submitButton = this.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
         if (typeof top !== 'undefined' && typeof top.restoreSession === 'function') top.restoreSession();
     });
 })();

@@ -35,6 +35,10 @@
 
         var materialsSaving = false;
         var materialsSaveAgain = false;
+        // True while the latest selection is not yet confirmed saved. Kept
+        // across a failed request so the report stays blocked instead of
+        // silently generating from an unsaved selection.
+        var materialsDirty = false;
         var reportActions = document.querySelectorAll('#BUTTON_PRINT_report, #BUTTON_PRINT_report_2');
         var saveStatus = document.getElementById('MATERIALS_REPORT_SAVE_STATUS');
         /** Keep report generation from racing an unsaved document selection. */
@@ -56,6 +60,7 @@
         /** Serialize autosaves so a change during an in-flight save is sent afterward. */
         function saveMaterialsSelection() {
             if (typeof window.submit_form !== 'function') return;
+            materialsDirty = true;
             if (materialsSaving) {
                 materialsSaveAgain = true;
                 return;
@@ -64,19 +69,30 @@
             setReportSaving(true);
             var request = window.submit_form('1');
             /** Release the material-save lock and send any selection changes queued during that request. */
-            function finished() {
+            function finished(saved) {
                 materialsSaving = false;
+                if (saved) {
+                    materialsDirty = false;
+                }
                 if (materialsSaveAgain) {
                     materialsSaveAgain = false;
                     saveMaterialsSelection();
                 } else {
-                    setReportSaving(false);
+                    // On failure keep the report blocked: the selection is
+                    // still unsaved and must not be printed as if it were.
+                    setReportSaving(materialsDirty);
                 }
             }
             if (request && typeof request.always === 'function') {
-                request.fail(function () { window.alert(docT('materialsSaveFailed', 'The report selection could not be saved. Please try again.')); });
-                request.always(finished);
-            } else { window.alert(docT('materialsSaveFailed', 'The report selection could not be saved. Please try again.')); finished(); }
+                request.done(function () { finished(true); });
+                request.fail(function () {
+                    window.alert(docT('materialsSaveFailed', 'The report selection could not be saved. Please try again.'));
+                    finished(false);
+                });
+            } else {
+                window.alert(docT('materialsSaveFailed', 'The report selection could not be saved. Please try again.'));
+                finished(false);
+            }
         }
 
         /** Collapse whitespace and shorten material text for the included-material summary. */
