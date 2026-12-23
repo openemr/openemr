@@ -3,8 +3,8 @@
 /**
  * The EOB Posting page keeps an uploaded ERA only when it unpacks and parses without error.
  *
- * Admin signs in and posts the upload form over HTTP, then the test looks in documents/era.
- * UploadedEraStoreTest covers the EDI History copy.
+ * Admin signs in and posts the upload form over HTTP, then the test looks in documents/era and in
+ * EDI History, which gets a copy of every ERA the page keeps.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -28,6 +28,7 @@ use function Symfony\Component\String\u;
 final class EraUploadStorageTest extends TestCase
 {
     private const ERA_PAGE = '/interface/billing/sl_eob_search.php';
+    private const HISTORY_PAGE = '/interface/billing/edih_main.php';
 
     /** The posting form, which the page shows only for an ERA it kept. */
     private const POSTING_FORM = 'Process ERA File';
@@ -75,11 +76,14 @@ final class EraUploadStorageTest extends TestCase
             // @codeCoverageIgnoreEnd
         }
         $this->signIn();
+        // The first visit to EDI History creates its folders, and the upload page copies an ERA
+        // there only once they exist.
+        $this->http->get($this->baseUrl . self::HISTORY_PAGE);
+        $this->assertDirectoryExists(dirname($this->historyPath), 'EDI History is set up');
     }
 
     protected function tearDown(): void
     {
-        // A site that has used EDI History also gets a copy there.
         $this->files->remove([$this->eraPath, $this->historyPath]);
     }
 
@@ -112,6 +116,7 @@ final class EraUploadStorageTest extends TestCase
 
         $this->assertStringContainsString(self::POSTING_FORM, $page);
         $this->assertStringEqualsFile($this->eraPath, $this->era());
+        $this->assertStringEqualsFile($this->historyPath, $this->era());
     }
 
     #[Test]
@@ -121,6 +126,7 @@ final class EraUploadStorageTest extends TestCase
 
         $this->assertStringContainsString(self::POSTING_FORM, $page);
         $this->assertStringEqualsFile($this->eraPath, $this->era());
+        $this->assertStringEqualsFile($this->historyPath, $this->era());
     }
 
     /**
