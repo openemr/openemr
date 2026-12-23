@@ -49,8 +49,8 @@ final class TestKeyFactory
             ], $passphrase . "\n");
             Assert::assertSame(0, $code, $err);
 
-            [$c2, $out2] = $home->run($gpgBinary, ['--batch', '--with-colons', '--list-secret-keys']);
-            Assert::assertSame(0, $c2);
+            [$c2, $out2, $err2] = $home->run($gpgBinary, ['--batch', '--with-colons', '--list-secret-keys']);
+            Assert::assertSame(0, $c2, $err2);
             if (Preg::match('/^fpr:::::::::([A-F0-9]+):/m', $out2, $m) !== 1) {
                 Assert::fail('fingerprint not found in secret key listing');
             }
@@ -59,9 +59,9 @@ final class TestKeyFactory
                 Assert::fail('fingerprint not found in secret key listing');
             }
 
-            [$c3, $pub] = $home->run($gpgBinary, ['--batch', '--armor', '--export', $fingerprint]);
-            Assert::assertSame(0, $c3);
-            [$c4, $sec] = $home->run($gpgBinary, [
+            [$c3, $pub, $err3] = $home->run($gpgBinary, ['--batch', '--armor', '--export', $fingerprint]);
+            Assert::assertSame(0, $c3, $err3);
+            [$c4, $sec, $err4] = $home->run($gpgBinary, [
                 '--batch',
                 '--armor',
                 '--pinentry-mode', 'loopback',
@@ -69,7 +69,7 @@ final class TestKeyFactory
                 '--export-secret-keys',
                 $fingerprint,
             ], $passphrase . "\n");
-            Assert::assertSame(0, $c4);
+            Assert::assertSame(0, $c4, $err4);
 
             return [
                 'fingerprint' => $fingerprint,
