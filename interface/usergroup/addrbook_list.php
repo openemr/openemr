@@ -10,8 +10,10 @@
  * @author    tony@mi-squared.com
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2006-2010, 2016 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,6 +26,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\AddressBookReferrerFields;
 
 if (!AclMain::aclCheckCore('admin', 'practice')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/practice: Address Book", xl("Address Book"));
@@ -49,9 +52,11 @@ $form_abook_type = trim($_REQUEST['form_abook_type'] ?? '');
 $form_external = !empty($_POST['form_external']) ? 1 : 0;
 
 $sqlBindArray = [];
-$query = "SELECT u.*, lo.option_id AS ab_name, lo.option_value as ab_option FROM users AS u " .
+// An inactive type still names the row. Filtering on activity would drop
+// a lab, vendor, or organization, and the list would warn as if it were a person.
+$query = "SELECT u.*, lo.option_id AS ab_name, lo.option_value as ab_option, lo.title AS ab_title, lo.activity AS ab_activity FROM users AS u " .
   "LEFT JOIN list_options AS lo ON " .
-  "list_id = 'abook_type' AND option_id = u.abook_type AND activity = 1 " .
+  "list_id = 'abook_type' AND option_id = u.abook_type " .
   "WHERE u.active = 1 AND ( u.authorized = 1 OR ( u.username = '' OR u.username IS NULL )) ";
 if ($form_organization) {
     $query .= "AND u.organization LIKE ? ";
@@ -118,6 +123,9 @@ $res = sqlStatement($query, $sqlBindArray);
     <div class="nav navbar-fixed-top body_title">
         <div class="col-md-12">
             <h3><?php echo xlt('Address Book'); ?></h3>
+            <?php if (AddressBookReferrerFields::npiRequired()) { ?>
+            <p class="text-muted mb-1"><?php echo xlt('Person entries used as referring providers need an NPI and mailing address. Open the row and use Lookup to fill them from NPPES.'); ?></p>
+            <?php } ?>
 
         <form class='navbar-form' method='post' action='addrbook_list.php' onsubmit='return top.restoreSession()'>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
@@ -142,14 +150,14 @@ $res = sqlStatement($query, $sqlBindArray);
                     <input type='text' class="form-control inputtext" name='form_specialty' size='10' value='<?php echo attr($form_specialty); ?>' title='<?php echo xla("Any part of the desired specialty") ?>'/>&nbsp;
                     </div>
                     <div class="col-sm-2">
-                    <label for="form_npi"><?php echo xlt('Specialty') ?>:</label>
+                    <label for="form_npi"><?php echo xlt('NPI') ?>:</label>
                     <input type='text' class="form-control inputtext" name='form_npi' size='10' value='<?php echo attr($form_npi); ?>' title='<?php echo xla("Any part of the desired NPI") ?>'/>&nbsp;
                     </div>
                     <div class="col-sm-2">
                     <?php
-                    echo '<label>' . xlt('Type') . ": " . '</label>';
-                    // Generates a select list named form_abook_type:
-                    echo generate_select_list("form_abook_type", "abook_type", $form_abook_type, '', 'All');
+                    // Generates a select list named form_abook_type.
+                    echo '<label>' . xlt('Type') . ": " . '</label>'
+                        . generate_select_list("form_abook_type", "abook_type", $form_abook_type, '', 'All');
                     ?>
                     </div>
                     </div>
@@ -193,31 +201,56 @@ while ($row = sqlFetchArray($res)) {
         $displayName .= ", " . $row['suffix'];
     }
 
+    $person = AddressBookReferrerFields::isExternalPerson(
+        AddressBookReferrerFields::rowText($row['username'] ?? null),
+        AddressBookReferrerFields::rowText($row['ab_option'] ?? null),
+        AddressBookReferrerFields::rowText($row['abook_type'] ?? null)
+    );
+    $rulesOn = $person && AddressBookReferrerFields::npiRequired();
+    $npi_missing = $rulesOn
+        && AddressBookReferrerFields::npiMissingOnList(AddressBookReferrerFields::rowText($row['npi'] ?? null));
+    $addr_missing = $rulesOn && !AddressBookReferrerFields::mailingAddressComplete(
+        AddressBookReferrerFields::rowText($row['street'] ?? null),
+        AddressBookReferrerFields::rowText($row['city'] ?? null),
+        AddressBookReferrerFields::rowText($row['state'] ?? null),
+        AddressBookReferrerFields::rowText($row['zip'] ?? null)
+    );
+    $warn = $npi_missing || $addr_missing;
+    $trClass = 'address_names detail';
+    if ($warn) {
+        $trClass .= ' table-warning';
+    }
+
     if (AclMain::aclCheckCore('admin', 'practice') || (empty($username) && empty($row['ab_name']))) {
        // Allow edit, since have access or (no item type and not a local user)
         $trTitle = xl('Edit') . ' ' . $displayName;
-        echo " <tr class='address_names detail' style='cursor:pointer' " .
+        echo " <tr class='" . attr($trClass) . "' style='cursor:pointer' " .
         "onclick='doedclick_edit(" . attr_js($row['id']) . ")' title='" . attr($trTitle) . "'>\n";
     } else {
        // Do not allow edit, since no access and (item is a type or is a local user)
         $trTitle = $displayName . " (" . xl("Not Allowed to Edit") . ")";
-        echo " <tr class='address_names detail' title='" . attr($trTitle) . "'>\n";
+        echo " <tr class='" . attr($trClass) . "' title='" . attr($trTitle) . "'>\n";
     }
 
+    $missing = "<span class='text-danger'>" . xlt('Missing') . "</span>";
     echo "  <td>" . text($row['organization']) . "</td>\n";
     echo "  <td>" . text($displayName) . "</td>\n";
     echo "  <td>" . ($username ? '*' : '') . "</td>\n";
-    echo "  <td>" . generate_display_field(['data_type' => '1','list_id' => 'abook_type'], $row['ab_name']) . "</td>\n";
+    $inactiveType = AddressBookReferrerFields::inactiveTypeTitle(
+        AddressBookReferrerFields::rowText($row['ab_activity'] ?? null),
+        AddressBookReferrerFields::rowText($row['ab_title'] ?? null)
+    );
+    echo "  <td>" . ($inactiveType !== null ? text(xl_list_label($inactiveType)) : generate_display_field(['data_type' => '1','list_id' => 'abook_type'], $row['ab_name'])) . "</td>\n";
     echo "  <td>" . text($row['specialty']) . "</td>\n";
-    echo "  <td>" . text($row['npi'])       . "</td>\n";
+    echo "  <td>" . ($npi_missing ? $missing : text($row['npi'])) . "</td>\n";
     echo "  <td>" . text($row['phonew1'])   . "</td>\n";
     echo "  <td>" . text($row['phonecell']) . "</td>\n";
     echo "  <td>" . text($row['fax'])       . "</td>\n";
     echo "  <td>" . text($row['email'])     . "</td>\n";
-    echo "  <td>" . text($row['street'])    . "</td>\n";
-    echo "  <td>" . text($row['city'])      . "</td>\n";
-    echo "  <td>" . text($row['state'])     . "</td>\n";
-    echo "  <td>" . text($row['zip'])       . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::rowText($row['street'] ?? null) === '' ? $missing : text($row['street'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::rowText($row['city'] ?? null) === '' ? $missing : text($row['city'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::rowText($row['state'] ?? null) === '' ? $missing : text($row['state'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::rowText($row['zip'] ?? null) === '' ? $missing : text($row['zip'])) . "</td>\n";
     echo " </tr>\n";
 }
 ?>
