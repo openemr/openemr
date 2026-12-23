@@ -431,6 +431,11 @@ CREATE TABLE `task_template` (
 ) ENGINE=InnoDB COMMENT='Ready-made tasks staff start from, set by administrators';
 #EndIf
 
+-- v_database 606: a monthly, quarterly or yearly task series keeps its own day of the month.
+#IfMissingColumn task recurrence_day
+ALTER TABLE `task` ADD COLUMN `recurrence_day` tinyint(4) DEFAULT NULL COMMENT 'the day of the month a monthly, quarterly or yearly series is due on, so it goes back to it after a shorter month; NULL: none';
+#EndIf
+
 -- Registered after every task table and column it reads, so a background run can't start the sweep before them.
 #IfNotRow background_services name Task\_Sweep
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
@@ -580,9 +585,4 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 -- v_database 605: an administrator can require a new password at next sign-in.
 #IfMissingColumn users_secure force_new_password
 ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
-#EndIf
-
--- v_database 606: a monthly, quarterly or yearly task series keeps its own day of the month.
-#IfMissingColumn task recurrence_day
-ALTER TABLE `task` ADD COLUMN `recurrence_day` tinyint(4) DEFAULT NULL COMMENT 'the day of the month a monthly, quarterly or yearly series is due on, so it goes back to it after a shorter month; NULL: none';
 #EndIf
