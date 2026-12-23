@@ -25,6 +25,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Acl\EncounterSignAccess;
 use OpenEMR\Common\Acl\SigningUser;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -120,7 +121,9 @@ class Encounter_Controller extends Abstract_Controller
         // If google sign-in enable then valid google sign-in
         if ($force_google ===  1) {
             // Confirm the token is the signed-in user's without changing the session.
-            $valid = AuthUtils::confirmGoogleSignInFor($googleSigninToken, $session->get('authUserID'));
+            $signedInId = SignedInUser::id($session);
+            $valid = is_string($googleSigninToken) && $signedInId !== null
+                && AuthUtils::confirmGoogleSignInFor($googleSigninToken, $signedInId);
             $gMessage = xlt("Invalid google log in");
         } else {
             $valid = (new AuthUtils())->confirmPassword($session->get('authUser'), $password);

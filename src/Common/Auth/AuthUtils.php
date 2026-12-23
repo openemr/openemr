@@ -42,6 +42,7 @@
 
 namespace OpenEMR\Common\Auth;
 
+use Composer\Pcre\Preg;
 use Google_Client;
 use MyMailer;
 use OpenEMR\Common\Acl\AclExtended;
@@ -2083,28 +2084,32 @@ class AuthUtils
     }
 
     /**
+     * Signs a user in with a Google ID token and reports only success.
+     * Use signInWithGoogle(), which also returns the identity.
+     */
+    public static function verifyGoogleSignIn(#[\SensitiveParameter] $token): bool
+    {
+        return self::signInWithGoogle(is_string($token) ? $token : '') instanceof GoogleIdentity;
+    }
+
+    /**
      * Signs a user in with a Google ID token: on success, the token's linked
-     * user becomes the session's user. Returns false when validation fails.
+     * user becomes the session's user. Returns null when validation fails.
      * Only the login may call this; to re-confirm the signed-in user, as
      * e-signing does, use confirmGoogleSignInFor(), which changes no session.
-     *
-     * @param ?string $hostedDomain set on success to the token's hd claim, the
-     *        account's Google Workspace domain, or null when it has none
      */
-    public static function verifyGoogleSignIn(#[\SensitiveParameter] $token, ?string &$hostedDomain = null): bool
+    public static function signInWithGoogle(#[\SensitiveParameter] string $token): ?GoogleIdentity
     {
-        $hostedDomain = null;
         $identity = self::verifyGoogleIdentity($token);
-        if ($identity === null) {
-            return false;
+        if (!$identity instanceof GoogleIdentity) {
+            return null;
         }
 
         // drumroll... the user is authenticated by google
         $ip = collectIpAddresses();
-        EventAuditLogger::getInstance()->newEvent('login', $identity['username'], $identity['authGroup'], 1, "Auth success via Google LogIn by user with Google mail '" . $identity['email'] . "' : " . $ip['ip_string']);
-        AuthUtils::setUserSessionVariables($identity['username'], $identity['hash'], $identity['user'], $identity['authGroup']);
-        $hostedDomain = $identity['hostedDomain'];
-        return true;
+        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $identity->email . "' : " . $ip['ip_string']);
+        AuthUtils::setUserSessionVariables($identity->username, $identity->hash, $identity->user, $identity->authGroup);
+        return $identity;
     }
 
     /**
@@ -2112,27 +2117,25 @@ class AuthUtils
      * signed in. Re-confirms identity (as e-signing does) without changing
      * the session, so a token for another account cannot switch users.
      */
-    public static function confirmGoogleSignInFor(#[\SensitiveParameter] mixed $token, mixed $userId): bool
+    public static function confirmGoogleSignInFor(#[\SensitiveParameter] string $token, int $userId): bool
     {
         $identity = self::verifyGoogleIdentity($token);
-        if ($identity === null || !is_numeric($userId)) {
+        if (!$identity instanceof GoogleIdentity) {
             return false;
         }
-        if ($identity['userId'] === (int) $userId) {
+        if ($identity->userId === $userId) {
             return true;
         }
         $ip = collectIpAddresses();
-        EventAuditLogger::getInstance()->newEvent('login', $identity['username'], $identity['authGroup'], 0, "Google Failure: " . $ip['ip_string'] . " Google mail '" . $identity['email'] . "' belongs to a different user than the one signed in");
+        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 0, 'Google Failure: ' . $ip['ip_string'] . " Google mail '" . $identity->email . "' belongs to a different user than the one signed in");
         return false;
     }
 
     /**
      * Validates a Google ID token and finds the active user linked to it,
      * logging any failure. Changes no session state.
-     *
-     * @return ?array{userId: int, username: string, user: array<mixed>, authGroup: string, hash: string, email: string, hostedDomain: ?string}
      */
-    private static function verifyGoogleIdentity(#[\SensitiveParameter] mixed $token): ?array
+    private static function verifyGoogleIdentity(#[\SensitiveParameter] string $token): ?GoogleIdentity
     {
         $event = 'login';
         $beginLog = 'Google Failure';
@@ -2206,20 +2209,22 @@ class AuthUtils
         $username = $user['username'];
         $hash = $userSecure['password'];
         $email = $payload['email'];
-        if (!is_numeric($userId) || !is_string($username) || !is_string($authGroup) || !is_string($hash) || !is_string($email)) {
-            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin found a user record it could not read");
+        // The exact digit match leaves the int conversion nothing to coerce.
+        $idIsDigits = is_int($userId) || (is_string($userId) && Preg::isMatch('/^[1-9][0-9]{0,17}$/', $userId));
+        if (!$idIsDigits || !is_string($username) || !is_string($authGroup) || !is_string($hash) || !is_string($email)) {
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin found a user record it could not read');
             return null;
         }
         $hd = $payload['hd'] ?? null;
-        return [
-            'userId' => (int) $userId,
-            'username' => $username,
-            'user' => $user,
-            'authGroup' => $authGroup,
-            'hash' => $hash,
-            'email' => $email,
-            'hostedDomain' => is_string($hd) && $hd !== '' ? $hd : null,
-        ];
+        return new GoogleIdentity(
+            userId: (int) $userId,
+            username: $username,
+            user: $user,
+            authGroup: $authGroup,
+            hash: $hash,
+            email: $email,
+            hostedDomain: is_string($hd) && $hd !== '' ? $hd : null,
+        );
     }
 
     /**

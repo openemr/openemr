@@ -21,6 +21,7 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
+use OpenEMR\Common\Auth\GoogleIdentity;
 use OpenEMR\Common\Auth\LoginHold;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\PendingMfaLogin;
@@ -76,7 +77,10 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     $googleDomain = null;
     if ($firstFactor === FirstFactor::GoogleSignIn) {
         // google sign-in
-        $login_success = AuthUtils::verifyGoogleSignIn($_POST['google_signin_token'], $googleDomain);
+        $googleToken = $_POST['google_signin_token'] ?? '';
+        $googleIdentity = AuthUtils::signInWithGoogle(is_string($googleToken) ? $googleToken : '');
+        $login_success = $googleIdentity instanceof GoogleIdentity;
+        $googleDomain = $googleIdentity?->hostedDomain;
     } else {
         // normal login
         $login_success = (new AuthUtils('login'))->confirmPassword($_POST['authUser'], $passTemp);
