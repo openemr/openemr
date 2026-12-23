@@ -91,7 +91,7 @@ class EncounterToolbar
             [$formId]
         ));
         if ($row === null) {
-            return true;
+            return false;
         }
         $spec = Values::rowString($row, 'grp_aco_spec');
         if ($spec === '' || !str_contains($spec, '|')) {
