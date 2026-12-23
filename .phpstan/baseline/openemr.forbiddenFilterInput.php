@@ -8,7 +8,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 3,
+    'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
@@ -25,41 +25,6 @@ $ignoreErrors[] = [
     'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../gacl/admin/acl_test.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 12,
-    'path' => __DIR__ . '/../../interface/billing/edih_main.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 3,
-    'path' => __DIR__ . '/../../interface/billing/edit_payment.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 5,
-    'path' => __DIR__ . '/../../interface/billing/new_payment.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/billing/print_daysheet_report_num1.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/billing/print_daysheet_report_num2.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/billing/print_daysheet_report_num3.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/billing/ub04_helpers.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
@@ -203,11 +168,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 78,
-    'path' => __DIR__ . '/../../interface/new/new_comprehensive_save.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/patient_file/encounter/find_code_dynamic_ajax.php',
 ];
@@ -275,11 +235,6 @@ $ignoreErrors[] = [
     'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/ajax/upload.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 38,
-    'path' => __DIR__ . '/../../library/edihistory/edih_io.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Read the Symfony Request input bags instead of filter_input\\(\\), which signals errors by returning false or null\\.$#',

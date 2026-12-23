@@ -76,6 +76,7 @@ final class MfaEnrollmentGate
             $session->remove(self::GOOGLE_DOMAIN_KEY);
         }
         self::release($session);
+        PasswordChangeGate::holdNewSignIn($session);
     }
 
     /**

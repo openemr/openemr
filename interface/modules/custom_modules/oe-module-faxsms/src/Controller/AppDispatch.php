@@ -51,8 +51,8 @@ abstract class AppDispatch
 {
     const ACTION_DEFAULT = 'index';
 
-    static $_apiService;
-    static mixed $_apiModule;
+    public static $_apiService;
+    public static mixed $_apiModule;
     public string $authErrorDefault;
     public static $timeZone;
     protected CryptoInterface $crypto;
@@ -207,7 +207,7 @@ abstract class AppDispatch
             $this->assertCsrf();
         }
         $this->setResponse(
-            $this->$action()
+            $this->{$action}()
         );
     }
 

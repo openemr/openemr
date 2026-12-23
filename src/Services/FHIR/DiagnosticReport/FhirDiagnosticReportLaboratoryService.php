@@ -53,7 +53,7 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
     /**
      * @var ProcedureService
      */
-    private ProcedureService $service;
+    private readonly ProcedureService $service;
 
     const LAB_CATEGORY = "LAB";
 

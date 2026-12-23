@@ -42,9 +42,9 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
     use VersionedProfileTrait;
     use MappedServiceCodeTrait;
 
-    private ConditionService $conditionService;
+    private readonly ConditionService $conditionService;
 
-    private FhirConditionProblemListItemService $problemListItemService;
+    private readonly FhirConditionProblemListItemService $problemListItemService;
 
     public function __construct()
     {

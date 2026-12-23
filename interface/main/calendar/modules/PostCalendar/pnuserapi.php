@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
+use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\Month;
 use OpenEMR\Common\Database\QueryUtils;
@@ -308,7 +309,7 @@ function postcalendar_userapi_buildView($args): string
     foreach ($provinfo as $provider) {
         if (is_array($pc_username)) {
             foreach ($pc_username as $uname) {
-                if ($provider['username'] == $uname) {
+                if ($provider['username'] === $uname) {
                     $single[] = $provider;
                     $provIDs[] = $provider['id'];
                 }
@@ -451,27 +452,7 @@ function postcalendar_userapi_buildView($args): string
     //  Populate the template
     //=================================================================
     $all_categories = pnModAPIFunc(__POSTCALENDAR__, 'user', 'getCategories');
-    if (isset($calendarView)) {
-    }
-    if ($viewtype == "week") {
-        $last_blocks = [];
-        foreach ($eventsByDate as $cdate => $day) {
-            if (!empty($day['blocks'])) {
-                $tblock = array_reverse($day['blocks']);
-                $last_blocks[$cdate] = count($tblock) - 1;
-                for ($i = 0; $i < count($tblock); $i++) {
-                    if (!empty($tblock[$i])) {
-                        $last_blocks[$cdate] = count($tblock) - $i;
-                        break;
-                    }
-                }
-            }
-        }
-
-    }
     // $provinfo[count($provinfo) +1] = array("id" => "","lname" => "Other");
-    if (pnVarCleanFromInput("show_days") != 1) {
-    }
     // we fire off events to grab any additional module scripts or css files that desire to adjust the calendar
     $scriptFilterEvent = new ScriptFilterEvent('pnuserapi.php');
     $scriptFilterEvent->setContextArgument('viewtype', $viewtype);
@@ -512,7 +493,10 @@ function postcalendar_userapi_buildView($args): string
         // PHPStan level. Narrow each into the typed shape the builder
         // methods expect via LegacyInputNarrowing.
         $aEvents = LegacyInputNarrowing::dateEvents($eventsByDate ?? null);
-        $aEvents = (new CalendarHoverDetails(withPatientDetails: AclMain::aclCheckCore('patients', 'demo')))->attach($aEvents);
+        $aEvents = (new CalendarHoverDetails(
+            withPatientDetails: AclMain::aclCheckCore('patients', 'demo'),
+            withFollowupInterval: OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+        ))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
         $dateStr = LegacyInputNarrowing::stringValue($Date);
@@ -744,6 +728,7 @@ function postcalendar_userapi_buildView($args): string
         // (library/js/calendarDragDrop.js).
         $renderData['dragConfirm'] = OEGlobalsBag::getInstance()->getString('calendar_drag_confirm', 'date_or_provider');
         $renderData['twelveHourTimes'] = $isTwelveHourFormat;
+        $renderData['followupChoices'] = OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval') ? FollowupInterval::choices() : [];
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the
@@ -1045,7 +1030,8 @@ function &postcalendar_userapi_pcQueryEvents($args): array
   // $pc_username = pnVarCleanFromInput('pc_username');
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $pc_username = $session->get('pc_username') ?? ''; // from Michael Brinson 2006-09-19
-    if (empty($pc_username) || is_array($pc_username)) {
+    // "0" counts as unset, as it did when this used empty().
+    if (!is_string($pc_username) || $pc_username === '' || $pc_username === '0') {
         $pc_username = "__PC_ALL__";
     }
 
@@ -1053,8 +1039,8 @@ function &postcalendar_userapi_pcQueryEvents($args): array
 
     $topic = pnVarCleanFromInput('pc_topic');
     $category = pnVarCleanFromInput('pc_category');
-    if (strtolower((string) $pc_username) !== 'anonymous') {
-        if ($pc_username == '__PC_ALL__' || $pc_username == -1) {
+    if (strtolower($pc_username) !== 'anonymous') {
+        if ($pc_username === '__PC_ALL__' || $pc_username === '-1') {
             $ruserid = -1;
         } else {
             $user = (new UserService())->getIdByUsername($pc_username);

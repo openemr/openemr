@@ -35,9 +35,9 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
     use BulkExportSupportAllOperationsTrait;
     use FhirBulkExportDomainResourceTrait;
 
-    private AppointmentService $appointmentService;
+    private readonly AppointmentService $appointmentService;
 
-    private ListService $listOptionService;
+    private readonly ListService $listOptionService;
 
     /**
      * NB: started w Device as a base, but DocumentReference is what I needed... no underlying service either

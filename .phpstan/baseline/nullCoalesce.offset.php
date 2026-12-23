@@ -233,7 +233,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset \'2\\.16\\.840\\.1\\.113883…\' on array\\{\'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.147\'\\: \'fetchAllergyIntoler…\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.41\'\\: \'fetchMedicationData\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.42\'\\: \'fetchMedicationData\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.139\'\\: \'fetchMedicationData\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.105\'\\: \'fetchMedicationData\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.137\'\\: \'fetchMedicalProblem…\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.138\'\\: \'fetchMedicalProblem…\', \'2\\.16\\.840\\.1\\.113883\\.10\\.20\\.24\\.3\\.140\'\\: \'fetchImmunizationDa…\', \\.\\.\\.\\} on left side of \\?\\? always exists and is not nullable\\.$#',
-    'count' => 4,
+    'count' => 2,
     'path' => __DIR__ . '/../../src/Services/Cda/CdaTemplateParse.php',
 ];
 $ignoreErrors[] = [

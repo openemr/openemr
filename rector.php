@@ -28,6 +28,7 @@ use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
 use Rector\Symfony\CodeQuality\Rector\BinaryOp\ResponseStatusCodeRector;
 use Rector\Symfony\CodeQuality\Rector\Class_\EventSubscriberMethodReturnVoidRector;
@@ -102,6 +103,9 @@ return RectorConfig::configure()
         // SafeIdenticalOverEqualRector runs instead until Rector handles this:
         // https://github.com/openemr/openemr/issues/16668
         UseIdenticalOverEqualWithSameTypeRector::class,
+        // Typed class constants touch about 1,068 files, so they land in batches:
+        // https://github.com/openemr/openemr/issues/16767
+        AddTypeToConstRector::class,
         // The Firehed container compiler inlines closure source code into the
         // compiled container; first-class callables have no closure body to
         // extract, so this rule breaks container compilation for definitions
@@ -155,13 +159,6 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Services/Billing/MiscBillingOptionsTest.php',
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
             __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
-        ],
-        // _contraception_billing_check() sets $contraception_billing_prov
-        // through `global`, which static analysis cannot see, so the provider
-        // fallback looks always true. Remove when the globals are replaced:
-        // https://github.com/openemr/openemr/issues/16734
-        RemoveAlwaysTrueIfConditionRector::class => [
-            __DIR__ . '/library/contraception_billing_scan.inc.php',
         ],
         // Base64::decode() throws on whitespace that strict base64_decode()
         // skips. Key files can be provisioned by hand with a trailing newline,
@@ -226,7 +223,7 @@ return RectorConfig::configure()
     )
     // FIXME rector should pick the php version from composer.json
     // but that doesn't seem to be working, so hard-coding for now.
-    ->withPhpVersion(PhpVersion::PHP_82)
+    ->withPhpVersion(PhpVersion::PHP_83)
     ->withRules([
         AddClosureNeverReturnTypeRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,

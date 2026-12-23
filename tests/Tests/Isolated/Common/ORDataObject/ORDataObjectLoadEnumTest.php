@@ -162,9 +162,9 @@ final class ORDataObjectLoadEnumTest extends TestCase
      */
     private function createDbStub(array $columns): object
     {
-        return new class ($columns) {
+        return new readonly class ($columns) {
             /** @param list<object> $columns */
-            public function __construct(private readonly array $columns)
+            public function __construct(private array $columns)
             {
             }
 

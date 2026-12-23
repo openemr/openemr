@@ -554,8 +554,8 @@ class X125010837I
         }
 
         // Segment CRC (EPSDT Referral) omitted.
-        // Diagnoses, up to $max_per_seg per HI segment. Check this
-        $max_per_seg = 18;
+        // Diagnoses: only the principal one is sent, see
+        // https://github.com/openemr/openemr/issues/16737
         $da = $claim->diagArray();
         $diag_type_code = 'ABK'; // ICD10
         $tmp = 0;
@@ -563,13 +563,8 @@ class X125010837I
             if ($tmp === 1) {
                 continue;
             }
-            if ($tmp) {
-                $out .= "~\n";
-            }
             ++$edicount;
-            $out .= "HI";
-            // Health Diagnosis Codes
-
+            $out .= "HI"; // Health Diagnosis Codes
             $out .= "*" . $diag_type_code . ":" . $diag;
             $diag_type_code = $claim->diagtype == "ICD9" ? 'BF' : 'ABF';
 
@@ -779,7 +774,7 @@ class X125010837I
             if ($ub04id[391]) {
                 ++$edicount;
                 $out .= "REF" . // operating Physician Secondary Identification
-                    "*" . $claim->$ub04id[391] . "*" . $ub04id[392] . "~\n";
+                    "*" . $claim->{$ub04id}[391] . "*" . $ub04id[392] . "~\n";
             }
         }
 

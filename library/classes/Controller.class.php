@@ -129,7 +129,7 @@ class Controller extends Smarty implements ControllerInterface
             if ((!(str_starts_with("_", (string) $varname))) && is_callable([$obj,$func])) {
                 // echo "c: $func on w: "  . $var . "<br />";
 
-                $obj->$func($var, $_POST);
+                $obj->{$func}($var, $_POST);
             }
         }
 
@@ -274,7 +274,7 @@ class Controller extends Smarty implements ControllerInterface
         $output = "";
 
         $callMethod = function (string $method) use ($controllerObj, $args): string {
-            $result = $controllerObj->$method(...array_values($args));
+            $result = $controllerObj->{$method}(...array_values($args));
             return is_string($result) ? $result : '';
         };
 

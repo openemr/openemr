@@ -71,7 +71,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
     /**
      * @var CareTeamService
      */
-    private CareTeamService $careTeamService;
+    private readonly CareTeamService $careTeamService;
 
     public function __construct()
     {

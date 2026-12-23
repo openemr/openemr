@@ -72,7 +72,7 @@ class ActionRouter
         $actionMethod = '_action_' . $action;
 
         if (method_exists($this->controller, $actionMethod)) {
-            $result = $this->controller->$actionMethod();
+            $result = $this->controller->{$actionMethod}();
         } else {
             $result = $this->controller->_action_default();
         }

@@ -37,15 +37,25 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         . ' AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`';
     private const NO_COPIES = ' AND `c`.`pc_eid` IS NULL';
 
-    /** The appointment `e` has a check-in or check-out status. */
-    private const STATUS_SEEN = "EXISTS (SELECT 1 FROM `list_options` `o` WHERE `o`.`list_id` = 'apptstat' AND `o`.`option_id` = `e`.`pc_apptstatus`"
-        . ' AND (`o`.`toggle_setting_1` = 1 OR `o`.`toggle_setting_2` = 1))';
     /**
-     * Whether the appointment `e` has been seen on its date: a Flow Board row for it (which an
-     * encounter made from the board hangs on), or a check-in or check-out status.
+     * The status `o` (list_options, list apptstat) means the patient came: it checks in or out,
+     * or is In exam room, which has no setting for it, so it is the code OpenEMR ships with.
      */
-    private const SEEN = 'EXISTS (SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`)'
-        . ' OR ' . self::STATUS_SEEN;
+    private const CAME = "`o`.`list_id` = 'apptstat' AND (`o`.`toggle_setting_1` = 1 OR `o`.`toggle_setting_2` = 1 OR `o`.`option_id` = '<')";
+    /** The appointment `e` has such a status. */
+    private const STATUS_SEEN = 'EXISTS (SELECT 1 FROM `list_options` `o` WHERE `o`.`option_id` = `e`.`pc_apptstatus` AND ' . self::CAME . ')';
+    /** The appointment `e` has no status: a check-in it had was taken back. */
+    private const STATUS_NONE = "`e`.`pc_apptstatus` IN ('-', '')";
+    /**
+     * Whether the appointment `e` has been seen on its date: it has such a status, or its Flow
+     * Board row for that date has an encounter, or had such a status and the appointment still
+     * has one (a later status, such as Coding done, may not be one). A row alone says nothing:
+     * saving the appointment dialog adds one to any appointment, whatever its status.
+     */
+    private const SEEN = self::STATUS_SEEN
+        . ' OR EXISTS (SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`'
+        . ' AND (`t`.`encounter` > 0 OR NOT (' . self::STATUS_NONE . ') AND EXISTS (SELECT 1 FROM `patient_tracker_element` `h`'
+        . ' INNER JOIN `list_options` `o` ON `o`.`option_id` = `h`.`status` WHERE `h`.`pt_tracker_id` = `t`.`id` AND ' . self::CAME . ')))';
 
     /**
      * The appointment `e` still has the date, start time, length, provider and category it was
@@ -53,6 +63,12 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
      */
     private const CHECKED = ' AND `e`.`pc_eventDate` = ? AND COALESCE(LEFT(`e`.`pc_startTime`, 5), \'\') = ?'
         . ' AND COALESCE(`e`.`pc_duration`, 0) = ? AND `e`.`pc_aid` = ? AND `e`.`pc_catid` = ?';
+
+    /**
+     * The appointment is still for the patient it was read with, so a line changed for one
+     * patient never lands on another's. No patient is stored as '', NULL or 0.
+     */
+    private const SAME_PATIENT = "CAST(COALESCE(NULLIF(`e`.`pc_pid`, ''), '0') AS SIGNED) = ?";
 
     /** The status of an appointment with none (apptstat), which a moved appointment starts with. */
     private const NO_STATUS = '-';
@@ -75,7 +91,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         $row = QueryUtils::querySingleRow(
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
-            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
+            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_followup_interval`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
             . ' (' . self::SEEN . ') AS `seen`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
@@ -114,6 +130,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             seen: $seen,
             sequence: self::number($row['pc_visit_seq'] ?? null) > 0 ? self::number($row['pc_visit_seq'] ?? null) : null,
             stop: self::number($row['pc_visit_stop'] ?? null) > 0 ? self::number($row['pc_visit_stop'] ?? null) : null,
+            followupInterval: self::text($row['pc_followup_interval'] ?? null),
         );
     }
 
@@ -481,8 +498,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     /**
      * As patientsSeen(), inside a block move's transaction, with locking reads: they see what is
      * committed now rather than the transaction's first snapshot, and they hold the patients'
-     * appointments and their tracker rows (the `eid` index range), so a check-in can't change
-     * the one or add the other until the move commits or rolls back.
+     * appointments, their tracker rows (the `eid` index range) and those rows' history, so a
+     * check-in can't change or add to them until the move commits or rolls back.
      */
     private function patientsSeenLocked(?VisitListBlockSave $before): bool
     {
@@ -491,9 +508,11 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             return false;
         }
         $dates = [];
+        $statusNone = [];
         foreach (
             QueryUtils::fetchRecords(
-                'SELECT `e`.`pc_eid`, `e`.`pc_eventDate`, (' . self::STATUS_SEEN . ') AS `status_seen`'
+                'SELECT `e`.`pc_eid`, `e`.`pc_eventDate`, (' . self::STATUS_SEEN . ') AS `status_seen`,'
+                . ' (' . self::STATUS_NONE . ') AS `status_none`'
                 . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN (' . self::placeholders($eventIds) . ') FOR UPDATE',
                 $eventIds
             ) as $row
@@ -505,20 +524,36 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             $date = $row['pc_eventDate'] ?? null;
             if (is_numeric($eventId) && is_string($date)) {
                 $dates[(int) $eventId] = $date;
+                $statusNone[(int) $eventId] = self::number($row['status_none'] ?? null) === 1;
             }
         }
+        $trackerIds = [];
         foreach (
             QueryUtils::fetchRecords(
-                'SELECT `eid`, `apptdate` FROM `patient_tracker` WHERE `eid` IN (' . self::placeholders($eventIds) . ') LOCK IN SHARE MODE',
+                'SELECT `id`, `eid`, `apptdate`, `encounter` FROM `patient_tracker` WHERE `eid` IN (' . self::placeholders($eventIds) . ') LOCK IN SHARE MODE',
                 $eventIds
             ) as $row
         ) {
             $eventId = $row['eid'] ?? null;
-            if (is_numeric($eventId) && ($dates[(int) $eventId] ?? null) === ($row['apptdate'] ?? null)) {
+            if (!is_numeric($eventId) || ($dates[(int) $eventId] ?? null) !== ($row['apptdate'] ?? null)) {
+                continue;
+            }
+            if (self::number($row['encounter'] ?? null) > 0) {
                 return true;
             }
+            if (!($statusNone[(int) $eventId] ?? false)) {
+                $trackerIds[] = self::number($row['id'] ?? null);
+            }
         }
-        return false;
+        if ($trackerIds === []) {
+            return false;
+        }
+        $came = QueryUtils::fetchRecords(
+            'SELECT 1 AS `came` FROM `patient_tracker_element` `h` INNER JOIN `list_options` `o` ON `o`.`option_id` = `h`.`status`'
+            . ' WHERE `h`.`pt_tracker_id` IN (' . implode(',', array_fill(0, count($trackerIds), '?')) . ') AND ' . self::CAME . ' LOCK IN SHARE MODE',
+            $trackerIds
+        );
+        return $came !== [];
     }
 
     /**
@@ -603,6 +638,13 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             // Byte for byte: the column's collation would take a comment differing only in case
             // or trailing spaces for the one the box showed.
             ChangeField::Comment => ['`e`.`pc_hometext` = ?', [$value], "BINARY COALESCE(`e`.`pc_hometext`, '') = BINARY ?", [$expect]],
+            // None is stored as NULL.
+            ChangeField::FollowupInterval => [
+                '`e`.`pc_followup_interval` = ?',
+                [$value === '' ? null : $value],
+                "BINARY COALESCE(`e`.`pc_followup_interval`, '') = BINARY ?",
+                [$expect],
+            ],
             // A place on a list renumbers the others: change() places it.
             ChangeField::Order => throw new LogicException('An Order # is placed, not written'),
         };
@@ -610,8 +652,11 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES
             . ' SET ' . $set . ', `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
             . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?' . self::NO_COPIES
-            . self::CHECKED . ' AND ' . $where,
-            [...$setBinds, $this->informant, $appointment->eventId, $appointment->onVisitList ? 1 : 0, ...self::checked($appointment), ...$whereBinds]
+            . self::CHECKED . ' AND ' . self::SAME_PATIENT . ' AND ' . $where,
+            [
+                ...$setBinds, $this->informant, $appointment->eventId, $appointment->onVisitList ? 1 : 0, ...self::checked($appointment),
+                $appointment->patientId, ...$whereBinds,
+            ]
         );
         return QueryUtils::affectedRows() === 1;
     }
