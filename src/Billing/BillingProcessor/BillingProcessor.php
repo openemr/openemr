@@ -31,17 +31,21 @@
  * @author    Terry Hill <terry@lilysystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@growlingflea.com>
  * @copyright Copyright (c) 2014-2020 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2016 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (c) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Billing\BillingProcessor;
 
+use OpenEMR\Billing\Claim;
+use OpenEMR\Billing\FacilityZipDenial;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -67,9 +71,10 @@ class BillingProcessor
      * @param mixed $post Post from the billing manager form
      */
     public function __construct(
-        protected $post
+        protected $post,
+        ?BillingLogger $logger = null,
     ) {
-        $this->logger = new BillingLogger();
+        $this->logger = $logger ?? new BillingLogger();
     }
 
     /**
@@ -102,6 +107,8 @@ class BillingProcessor
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $bn_x12 = $session->get('bn_x12') ?? '';
         $claims = [];
+        // Direct writes the billing provider on the first claim of a partner only.
+        $billingLoopOpen = [];
         // Build the claims we actually want to process from the post
         // The form posts all claims whether they were selected or not, and we
         // just want the claims that were selected by the user, which have 'bill'
@@ -112,7 +119,10 @@ class BillingProcessor
                 // [ pid-encounter => [ 'partner' => partnerId, 'payor' => 'p'.payorId ], ... ]
                 // Since the format is cryptic, we use the BillingClaim constructor to parse that into meaningful
                 // attributes
-                $billingClaim = new BillingClaim($claimId, $partner_and_payor, $processing_task_action);
+                if (!is_array($partner_and_payor)) {
+                    continue;
+                }
+                $billingClaim = $this->makeBillingClaim($claimId, $partner_and_payor, $processing_task_action);
                 // A claim without a valid patient ID can't be audited against its
                 // patient, and isn't one the billing page lists, so don't process it.
                 // The round trip through int rejects IDs beyond PHP_INT_MAX, which
@@ -126,6 +136,21 @@ class BillingProcessor
                     // If the x-12 partner is unassigned, don't process it.
                     $this->logger->printToScreen(xl("No X-12 partner assigned for claim " . $billingClaim->getId()));
                     continue;
+                }
+                $partnerKey = $billingClaim->getPartner();
+                $partnerKey = is_int($partnerKey) || is_string($partnerKey) ? (string) $partnerKey : '';
+                $billingAlreadySent = $this->directGroupsByPartner() && ($billingLoopOpen[$partnerKey] ?? false);
+                $heldDenial = $this->denialHeldFromBatch($billingClaim, $billingAlreadySent);
+                if ($heldDenial !== null) {
+                    $this->logHeldClaim($billingClaim, $heldDenial);
+                    // Validate Only names the claim and still checks it.
+                    // The claim is not in the generated file, so it does not
+                    // open the billing provider loop for the next claim.
+                    if ($processing_task_action !== self::VALIDATE_ONLY) {
+                        continue;
+                    }
+                } elseif ($this->directGroupsByPartner()) {
+                    $billingLoopOpen[$partnerKey] = true;
                 }
 
                 $claims[] = $billingClaim;
@@ -243,5 +268,98 @@ class BillingProcessor
         }
 
         return $action;
+    }
+
+    /**
+     * @param array<mixed, mixed> $partnerAndPayor
+     */
+    protected function makeBillingClaim(mixed $claimId, array $partnerAndPayor, mixed $action): BillingClaim
+    {
+        return new BillingClaim($claimId, $partnerAndPayor, $action);
+    }
+
+    /**
+     * The denial a normal batch would leave out of the file, or null when
+     * this claim would be sent. Direct writes loop 2010AA once per partner,
+     * so a later claim does not repeat a billing ZIP that was already sent.
+     */
+    private function denialHeldFromBatch(BillingClaim $billingClaim, bool $billingAlreadySent): ?FacilityZipDenial
+    {
+        if (!$this->x12ProfessionalSelected()) {
+            return null;
+        }
+        if (!OEGlobalsBag::getInstance()->getBoolean('gbl_hold_claims_that_will_deny')) {
+            return null;
+        }
+        $denial = $this->zipDenialFor($billingClaim);
+        if ($billingAlreadySent) {
+            $denial = $denial->withoutBillingLoop();
+        }
+        if (!$denial->willDeny()) {
+            return null;
+        }
+
+        return $denial;
+    }
+
+    /**
+     * The same line the 837 log writes, on the screen and in the billing log.
+     */
+    private function logHeldClaim(BillingClaim $billingClaim, FacilityZipDenial $denial): void
+    {
+        $claimId = $billingClaim->getId();
+        if (is_int($claimId)) {
+            $claimId = sprintf('%d', $claimId);
+        }
+        if (!is_string($claimId)) {
+            $claimId = '';
+        }
+        $claimId = str_replace(["\r", "\n"], '', $claimId);
+        $line = xl('Claim held') . ' ' . $claimId . ': ' . $denial->logText();
+        $this->logger->printToScreen($line);
+        $this->logger->appendToLog($line . "\n");
+    }
+
+    /**
+     * 837P generation. Institutional X12 and the other formats are not this hold.
+     */
+    private function x12ProfessionalSelected(): bool
+    {
+        $post = $this->post;
+        if (!is_array($post)) {
+            return false;
+        }
+
+        return isset($post['bn_x12']) || isset($post['bn_x12_encounter']);
+    }
+
+    /**
+     * X12 Direct puts every claim for one partner in one transaction set.
+     * The billing provider loop is on the first of those claims.
+     */
+    private function directGroupsByPartner(): bool
+    {
+        if (!OEGlobalsBag::getInstance()->getBoolean('gen_x12_based_on_ins_co')) {
+            return false;
+        }
+
+        return $this->x12ProfessionalSelected();
+    }
+
+    protected function zipDenialFor(BillingClaim $billingClaim): FacilityZipDenial
+    {
+        $auditLogger = EventAuditLogger::getInstance();
+        $pid = $billingClaim->getPid();
+        $auditLogger->setRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
+        try {
+            return FacilityZipDenial::forClaim(new Claim(
+                $billingClaim->getPid(),
+                $billingClaim->getEncounter(),
+                $billingClaim->getPartner(),
+                $billingClaim->getSelectedPayerId(),
+            ));
+        } finally {
+            $auditLogger->setRequestPatientId(null);
+        }
     }
 }
