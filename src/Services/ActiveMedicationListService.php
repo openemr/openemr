@@ -319,7 +319,7 @@ MYSQL,
             }
         } elseif (is_string($size)) {
             $trimmed = trim($size);
-            if (is_numeric($trimmed) && (float) $trimmed > 0) {
+            if (self::positiveSize($trimmed)) {
                 $text = $trimmed;
             }
         }
@@ -331,6 +331,31 @@ MYSQL,
             $text,
             self::cell($row['unit_title'] ?? null),
         ]);
+    }
+
+    /**
+     * A combination product stores more than one number in the size, separated by slashes.
+     */
+    private static function positiveSize(string $trimmed): bool
+    {
+        if ($trimmed === '') {
+            return false;
+        }
+        if (is_numeric($trimmed)) {
+            return (float) $trimmed > 0;
+        }
+        $parts = explode('/', $trimmed);
+        if (count($parts) < 2) {
+            return false;
+        }
+        foreach ($parts as $part) {
+            $part = trim($part);
+            if ($part === '' || !is_numeric($part) || (float) $part <= 0) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

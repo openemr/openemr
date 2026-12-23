@@ -414,6 +414,42 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertSame('1 tablet BID', $rows[0]['dose']);
     }
 
+    public function testMergeKeepsEachCombinationStrength(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [],
+            [
+                [
+                    'drug' => 'Lisinopril-HCTZ',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'tablet',
+                    'interval_title' => 'daily',
+                    'size' => '20/12.5',
+                    'unit_title' => 'mg',
+                    'start_date' => '2026-02-01',
+                ],
+                [
+                    'drug' => 'Lisinopril-HCTZ',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'tablet',
+                    'interval_title' => 'daily',
+                    'size' => '10/12.5',
+                    'unit_title' => 'mg',
+                    'start_date' => '2026-01-01',
+                ],
+            ]
+        );
+        $this->assertCount(2, $rows);
+        $doses = array_column($rows, 'dose');
+        sort($doses);
+        $this->assertSame([
+            '1 tablet daily 10/12.5 mg',
+            '1 tablet daily 20/12.5 mg',
+        ], $doses);
+    }
+
     /**
      * Free-text instructions stay as written, and a missing note stays blank.
      */
