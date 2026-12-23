@@ -999,12 +999,22 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/a_issue.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
+    'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/help.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/js/eye_base.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/new.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -2725,6 +2735,36 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-faxsms/version.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-medex/ModuleManagerListener.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-medex/moduleConfig.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-medex/openemr.bootstrap.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-medex/show_help.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-medex/src/Bootstrap.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-medex/version.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -7165,6 +7205,11 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/translation.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/user.inc.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
