@@ -312,8 +312,9 @@ class sasl_client_class
                     switch ($status) {
                         case SASL_NOMECH:
                             $this->driver = null;
-                            if (strlen((string) $no_mechanism_error)==0)
+                            if (strlen((string) $no_mechanism_error)==0) {
                                 $no_mechanism_error=$this->error;
+                            }
                             $this->error="";
                             break;
                         case SASL_CONTINUE:
@@ -326,8 +327,9 @@ class sasl_client_class
                     }
                 } else {
                     $this->driver = null;
-                    if (strlen((string) $no_mechanism_error)==0)
+                    if (strlen((string) $no_mechanism_error)==0) {
                         $no_mechanism_error=$this->error;
+                    }
                     $this->error="";
                 }
             }
