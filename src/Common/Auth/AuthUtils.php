@@ -42,7 +42,6 @@
 
 namespace OpenEMR\Common\Auth;
 
-use Composer\Pcre\Preg;
 use Google_Client;
 use MyMailer;
 use OpenEMR\Common\Acl\AclExtended;
@@ -2153,7 +2152,13 @@ class AuthUtils
 
         // Specify the CLIENT_ID of the app that accesses the backend
         $client = new Google_Client(['client_id' => OEGlobalsBag::getInstance()->getString('google_signin_client_id')]);
-        $payload = $client->verifyIdToken($token);
+        try {
+            $payload = $client->verifyIdToken($token);
+        } catch (\UnexpectedValueException) {
+            // The JWT library throws this for a token that is not a JWT at all.
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin verify id attempt failed (malformed token)');
+            return null;
+        }
 
         // ensure verify id token was successful
         if (empty($payload)) {
@@ -2209,15 +2214,15 @@ class AuthUtils
         $username = $user['username'];
         $hash = $userSecure['password'];
         $email = $payload['email'];
-        // The exact digit match leaves the int conversion nothing to coerce.
-        $idIsDigits = is_int($userId) || (is_string($userId) && Preg::isMatch('/^[1-9][0-9]{0,17}$/', $userId));
-        if (!$idIsDigits || !is_string($username) || !is_string($authGroup) || !is_string($hash) || !is_string($email)) {
+        // FILTER_VALIDATE_INT accepts only an exact integer within PHP's range.
+        $userId = filter_var($userId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (!is_int($userId) || !is_string($username) || !is_string($authGroup) || !is_string($hash) || !is_string($email)) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin found a user record it could not read');
             return null;
         }
         $hd = $payload['hd'] ?? null;
         return new GoogleIdentity(
-            userId: (int) $userId,
+            userId: $userId,
             username: $username,
             user: $user,
             authGroup: $authGroup,
