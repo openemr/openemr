@@ -201,6 +201,7 @@ final class ClaimPosting
         // run: another claim payment (CLP) in this ERA may cover the same claim.
         $pendedCodes = [];
         $answeredCodes = [];
+        $skippedLines = 0;
 
         // The invoice's codes split into procedure and modifiers, for matching a
         // line the payer returned without its modifier.
@@ -238,6 +239,9 @@ final class ClaimPosting
                 // leaves out lines without a fee, so the code is missing there though it was
                 // billed; there is nothing to post for it, and no reason to refuse the claim.
                 $this->message(ReportStyle::Info, "$codekey has no charge; nothing to post");
+                // It still answers the line if an earlier CLP pended it.
+                $answeredCodes[] = $codekey;
+                $skippedLines++;
                 continue;
             }
 
@@ -409,6 +413,7 @@ final class ClaimPosting
         // reported by the invoice error path. A CLP in error posted nothing, so its
         // lines don't settle anything.
         $hasClaimIdentity = $pid > 0 && $encounter > 0;
+        $pendedBefore = $hasClaimIdentity ? $this->checkPosting->pendedLineCount($pid, $encounter, $level) : 0;
         if ($hasClaimIdentity) {
             $this->checkPosting->recordClaimPayment($pid, $encounter, $level, $pendedCodes, $error ? [] : $answeredCodes);
         }
@@ -416,7 +421,12 @@ final class ClaimPosting
         // Report any existing service items not mentioned in the ERA, and
         // determine if any of them are still missing an insurance response
         // (if so, then insurance is not yet done with the claim).
-        $insuranceDone = true;
+        // A claim of only lines without a charge posts nothing, so nothing on file would show
+        // it was posted: leave its level alone, or each re-post would queue the secondary
+        // again. Unless it settles a line pended earlier in this run.
+        $insuranceDone = $skippedLines === 0
+            || $skippedLines < count($claim->serviceLines)
+            || $pendedBefore > 0;
         foreach ($codes as $code => $prev) {
             if (!is_array($prev)) {
                 continue;

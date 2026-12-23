@@ -457,6 +457,39 @@ final class ClaimPostingTest extends TestCase
         $this->assertSame(1, $this->closedLevel());
     }
 
+    public function testAClaimOfOnlyLinesWithoutAChargeLeavesTheLevelAlone(): void
+    {
+        // No line with a fee is left to keep the level open.
+        QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid = ? AND encounter = ?', [self::PID, self::ENC]);
+        $this->addCharge('G9551', '', 0.00);
+        $line = new ServiceLine('G9551', '', 0.0, 0.0, null, 'N620', []);
+
+        $result = $this->post($this->claim([$line]));
+
+        $this->assertSame([], $result->issues);
+        $this->assertContains('Info: G9551 has no charge; nothing to post', $this->report($result));
+        $this->assertFalse($result->levelClosed);
+        $this->assertFalse($result->secondaryQueued);
+        $this->assertSame(0, $this->closedLevel());
+    }
+
+    public function testALineWithoutAChargeSettlesItsEarlierPend(): void
+    {
+        $this->addCharge('G9551', '', 0.00);
+        $run = new EraCheckPosting(self::PRIMARY);
+        $pended = new ServiceLine('G9551', '', 0.0, 0.0, null, 'N4', [new Adjustment('CO', '133', 0.0)]);
+        $answered = new ServiceLine('G9551', '', 0.0, 0.0, null, 'N620', []);
+
+        $first = $this->post($this->claim([$this->paidLine(), $pended]), addUnmatchedCodes: true, run: $run);
+        $second = $this->post($this->claim([$answered]), addUnmatchedCodes: true, run: $run);
+
+        $this->assertSame([ClaimIssue::LinesPended], $first->issues);
+        $this->assertFalse($first->levelClosed);
+        $this->assertSame([], $second->issues);
+        $this->assertTrue($second->levelClosed);
+        $this->assertSame(1, $this->closedLevel());
+    }
+
     public function testNoSecondaryOnTheEncounterDateOnlyReopensTheClaim(): void
     {
         // The secondary starts after the encounter date but before the ERA's date of
