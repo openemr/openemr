@@ -138,4 +138,15 @@ class HeaderTest extends TestCase
             );
         }
     }
+
+    /**
+     * The tabbed shell asks for tab-scroll by name; it is a module and no other page gets it.
+     */
+    public function testTabScrollIsAModuleLoadedOnlyWhenAskedFor(): void
+    {
+        $selected = Header::setupHeader(['tab-scroll'], false);
+        $this->assertMatchesRegularExpression('#<script[^>]*tab-scroll-init\.js[^>]*type="module"#', $selected);
+
+        $this->assertStringNotContainsString('tab-scroll-init.js', Header::setupHeader([], false));
+    }
 }
