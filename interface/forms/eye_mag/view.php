@@ -113,6 +113,18 @@ if ($id > 0) {
         http_response_code(404);
         die(xlt('Form not found'));
     }
+
+    // Older encounters can be missing one or more form_eye_* child rows (the
+    // tables were added over time). Create them before the form accepts edits,
+    // so a save updates a row instead of silently dropping the change.
+    foreach (['form_eye_hpi', 'form_eye_ros', 'form_eye_vitals', 'form_eye_acuity', 'form_eye_refraction',
+        'form_eye_biometrics', 'form_eye_external', 'form_eye_antseg', 'form_eye_postseg', 'form_eye_neuro',
+        'form_eye_locking'] as $childTable) {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT IGNORE INTO " . $childTable . " (id, pid) VALUES (?, ?)",
+            [$id, $pid]
+        );
+    }
 }
 
 
@@ -151,7 +163,13 @@ $encounter_data = sqlQuery($query10, [$id, $pid, $encounter]);
 if (!is_array($encounter_data)) {
     $encounter_data = [];
 }
+// The joined row carries pid/encounter columns of its own; keep the values that
+// were verified against the form owner above.
+$verifiedPid = $pid;
+$verifiedEncounter = $encounter;
 @extract($encounter_data);
+$pid = $verifiedPid;
+$encounter = $verifiedEncounter;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $iopMethodOptions = eye_mag_iop_method_options();
 // Default columns from joined form_eye_* tables so PHPStan can verify them after @extract.
@@ -1164,6 +1182,12 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                     $field.val(sourceValue(data, field));
                                 }
                             });
+                            // Keep the acuity copy mirrors in step with the imported values.
+                            ['ODVA', 'OSVA', 'ODNEARVA', 'OSNEARVA'].forEach(function(field) {
+                                const value = $('#' + field + '_' + slot).val();
+                                $('#' + field + '_' + slot + '_copy').val(value);
+                                $('#' + field + '_' + slot + '_copy_brd').val(value);
+                            });
 
                             let rxType = data.RX_TYPE != null ? data.RX_TYPE : (data.RXTYPE != null ? data.RXTYPE : '0');
                             const rxTypeMap = {Single: '0', Bifocal: '1', Trifocal: '2', Progressive: '3'};
@@ -1203,6 +1227,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                             if (imported < priorWear.length) {
                                 alert(<?php echo xlj('Some prior Wear prescriptions could not be added because all five Wear panels are in use.'); ?>);
                             }
+                            // Persist the import before the Rx can be dispensed from it.
+                            if (imported > 0) submit_form('eye_mag');
                         });
 
                         $(document).on('click', '#Import_Last_Rx', function() {
@@ -1217,6 +1243,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                 return;
                             }
                             populateSlot(slot, lastRx, <?php echo xlj('Last Rx{{last refraction}}'); ?>);
+                            // Persist the import before the Rx can be dispensed from it.
+                            submit_form('eye_mag');
                         });
                     })(jQuery);
                 </script>
