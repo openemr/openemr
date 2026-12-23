@@ -54,7 +54,7 @@ if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
         }
         // update the recorded disclosure in the extended_log table.
         $updated = EventAuditLogger::getInstance()->updateRecordedDisclosure($dates, $event, $recipient_name, $disclosure_desc, $disclosure_id, $pid);
-        if ($updated !== true) {
+        if (!$updated) {
             $disclosureNotice = xl('That disclosure is not on the open chart.');
         }
     } else {
@@ -66,7 +66,7 @@ if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
         EventAuditLogger::getInstance()->recordDisclosure($dates, $event, $pid, $recipient_name, $disclosure_desc, $uname);
     }
     // added ajax submit to record_disclosure thus an exit() 12/19/17
-    exit($disclosureNotice === '' ? '' : text($disclosureNotice));
+    exit($disclosureNotice);
 }
 
 if (isset($_GET['deletelid'])) {
@@ -80,7 +80,7 @@ if (isset($_GET['deletelid'])) {
     $deletelid = $_GET['deletelid'];
     // function to delete the recorded disclosures
     $deleted = EventAuditLogger::getInstance()->deleteDisclosure($deletelid, $pid);
-    if ($deleted === true) {
+    if ($deleted) {
         header("Location: disclosure_full.php");
         exit;
     }
@@ -100,8 +100,11 @@ $active = $_GET['active'] ?? '';
 <div class="container mt-3">
     <div class="row">
         <div class="col-12">
+            <?php if ($disclosureNotice !== '') { ?>
+                <p class="text-danger"><?php echo text($disclosureNotice); ?></p>
+            <?php } ?>
             <h2 class="title">
-                <?php echo $disclosureNotice !== '' ? text($disclosureNotice) : xlt('Disclosures'); ?>
+                <?php echo xlt('Disclosures'); ?>
                 <?php echo xlt('for'); ?>&nbsp;
                 <a href="../summary/demographics.php" onclick="top.restoreSession()">
                     <?php $pname = getPatientName($pid);
