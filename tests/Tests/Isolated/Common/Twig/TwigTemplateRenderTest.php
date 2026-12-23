@@ -1539,6 +1539,49 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/allergies-card-severe-first.html',
         ];
 
+        // Medical Problems and Medications cards on the patient dashboard. With Scroll Long Dashboard
+        // Lists off (the default) the list is a plain container, as before; on, it carries pami-scroll
+        // (height-capped in demographics.php, lifted for print) and can take focus as a named region.
+        $issueCard = [
+            'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
+            'forceAlwaysOpen' => false,
+            'initiallyCollapsed' => false,
+            'linkMethod' => 'javascript',
+            'listTouched' => true,
+            'auth' => true,
+            'btnLabel' => 'Edit',
+        ];
+        $problems = $issueCard + [
+            'title' => 'Medical Problems',
+            'id' => 'medical_problem_ps_expand',
+            'btnLink' => "return load_location('/interface/patient_file/summary/stats_full.php?active=all&category=medical_problem')",
+            'list' => [['title' => 'Hypertension'], ['title' => 'Type 2 diabetes']],
+        ];
+
+        yield 'patient/card medical problems, lists not scrolled' => [
+            'patient/card/medical_problems.html.twig',
+            $problems,
+            $fixtureDir . '/medical-problems-card.html',
+        ];
+
+        yield 'patient/card medical problems, long lists scroll' => [
+            'patient/card/medical_problems.html.twig',
+            $problems + ['scrollLongList' => true],
+            $fixtureDir . '/medical-problems-card-scroll.html',
+        ];
+
+        yield 'patient/card medication, long lists scroll' => [
+            'patient/card/medication.html.twig',
+            $issueCard + [
+                'title' => 'Medications',
+                'id' => 'medication_ps_expand',
+                'btnLink' => "return load_location('/interface/patient_file/summary/stats_full.php?active=all&category=medication')",
+                'list' => [['title' => 'Lisinopril', 'drug_dosage_instructions' => '10 mg daily']],
+                'scrollLongList' => true,
+            ],
+            $fixtureDir . '/medication-card-scroll.html',
+        ];
+
         // Questionnaire availability manager. The view comes from the controller itself,
         // fed by in-memory fakes, so the fixtures cover the real view model as well as the
         // markup: the grid alone, the limits panel open, a limit being edited, and an empty
