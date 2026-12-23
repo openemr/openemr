@@ -36,6 +36,9 @@ final class QuestionOptionIsolatedTest extends TestCase
             'empty code' => ['Beta:', 'Beta', 'Beta'],
             'empty choice' => ['', '', ''],
             'text after a second colon' => ['a:b:c', 'a', 'b'],
+            'spaces around the code' => ['Two: 2 ', 'Two', '2'],
+            'blank code' => ['Beta: ', 'Beta', 'Beta'],
+            'blank choice' => [' : ', ' ', ''],
         ];
     }
 
@@ -47,5 +50,33 @@ final class QuestionOptionIsolatedTest extends TestCase
 
         $this->assertSame($label, $option->label);
         $this->assertSame($code, $option->code);
+    }
+
+    /**
+     * @return array<string, array{string, list<string>, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function savedAnswers(): array
+    {
+        return [
+            'saved code' => ['No:0', ['0'], true],
+            'one of several' => ['Two:2', ['1', '2'], true],
+            'nothing saved' => ['No:0', [], false],
+            'another code' => ['No:0', ['1'], false],
+            'numerically equal code' => ['Unknown:00', ['0'], false],
+            'label saved for a code of zero' => ['No:0', ['No'], true],
+            'label of any other code' => ['Yes:1', ['Yes'], false],
+        ];
+    }
+
+    /**
+     * @param list<string> $answers
+     */
+    #[Test]
+    #[DataProvider('savedAnswers')]
+    public function selectsTheSavedAnswer(string $choice, array $answers, bool $selected): void
+    {
+        $this->assertSame($selected, QuestionOption::fromChoice($choice)->isSelected($answers));
     }
 }

@@ -36,6 +36,9 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
 
     private const string QUESTION_CODE = 'Q1';
 
+    /** Order id no real order uses, so tearDown deletes only this test's answers. */
+    private const int ORDER_ID = 987654322;
+
     private int $procedureTypeId = 0;
 
     public static function setUpBeforeClass(): void
@@ -61,6 +64,10 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
 
     protected function tearDown(): void
     {
+        QueryUtils::sqlStatementThrowException(
+            'DELETE FROM procedure_answers WHERE procedure_order_id = ? AND procedure_code = ?',
+            [self::ORDER_ID, self::PROCEDURE_CODE]
+        );
         QueryUtils::sqlStatementThrowException(
             'DELETE FROM procedure_questions WHERE lab_id = ? AND procedure_code = ?',
             [self::LAB_ID, self::PROCEDURE_CODE]
@@ -119,20 +126,7 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
     #[DataProvider('optionsProvider')]
     public function testOptionsWithoutCodeRenderWithoutWarnings(string $fldtype, string $options, array $expected): void
     {
-        QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            INSERT INTO procedure_questions
-            SET
-                lab_id = ?,
-                procedure_code = ?,
-                question_code = ?,
-                question_text = 'Question',
-                fldtype = ?,
-                options = ?,
-                activity = 1
-            SQL,
-            [self::LAB_ID, self::PROCEDURE_CODE, self::QUESTION_CODE, $fldtype, $options]
-        );
+        $this->addQuestion($fldtype, $options);
 
         // phpunit.xml does not fail on warnings, so turn them into exceptions.
         set_error_handler(static function (int $errno, string $errstr, string $errfile, int $errline): never {
@@ -151,5 +145,63 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
             $matches[2]
         );
         $this->assertSame($expected, $rendered);
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function savedZeroProvider(): array
+    {
+        return [
+            'checkboxes' => ['M', 'Unknown:00;No:0;Yes:1', '0'],
+            'radio buttons' => ['S', 'Unknown:00;No:0;Yes:1', '0'],
+            'drop list' => ['S', 'Unknown:00;No:0;a:1;b:2;c:3;d:4', '0'],
+            'drop list saved with the label' => ['S', 'Unknown:00;No:0;a:1;b:2;c:3;d:4', 'No'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('savedZeroProvider')]
+    public function reopeningAnOrderSelectsOnlyTheSavedZero(string $fldtype, string $options, string $saved): void
+    {
+        $this->addQuestion($fldtype, $options);
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO procedure_answers
+            SET
+                procedure_order_id = ?,
+                procedure_order_seq = 1,
+                question_code = ?,
+                answer_seq = 1,
+                answer = ?,
+                procedure_code = ?
+            SQL,
+            [self::ORDER_ID, self::QUESTION_CODE, $saved, self::PROCEDURE_CODE]
+        );
+
+        $html = generate_qoe_html($this->procedureTypeId, self::ORDER_ID, 1);
+
+        Preg::matchAllStrictGroups("/value='([^']*)' (?:checked|selected)/", $html, $matches);
+        $this->assertSame(['0'], $matches[1]);
+    }
+
+    private function addQuestion(string $fldtype, string $options): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO procedure_questions
+            SET
+                lab_id = ?,
+                procedure_code = ?,
+                question_code = ?,
+                question_text = 'Question',
+                fldtype = ?,
+                options = ?,
+                activity = 1
+            SQL,
+            [self::LAB_ID, self::PROCEDURE_CODE, self::QUESTION_CODE, $fldtype, $options]
+        );
     }
 }

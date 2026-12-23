@@ -171,8 +171,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
             foreach ($a as $aval) {
                 $option = QuestionOption::fromChoice($aval);
                 $desc = $option->label;
-                // saveProcedureAnswers() stores each answer trimmed, so post and compare the trimmed code.
-                $code = trim($option->code);
+                $code = $option->code;
                 // A trailing ';', or an entry of ':' (load_compendium.php writes one when both answer columns are
                 // blank), would draw a blank box whose empty answer goes to the lab.
                 if ($code === '') {
@@ -184,8 +183,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                 }
 
                 $s .= "<label class='radio-inline'><input class='input-sm' type='checkbox' name='" . attr($qfieldid . '[]') . "' value='" . attr($code) . "'";
-                // Strict: loosely, codes such as "01" and "1" match each other and both boxes would come back checked.
-                if (in_array($code, $answers, true)) {
+                if ($option->isSelected($answers)) {
                     $s .= " checked";
                 }
 
@@ -204,7 +202,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                     $code = $option->code;
 
                     $s .= "<option value='" . attr($code) . "'";
-                    if (in_array($code, $answers)) {
+                    if ($option->isSelected($answers)) {
                         $s .= " selected";
                     }
 
@@ -224,7 +222,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                     }
 
                     $s .= "<label class='radio-inline'><input type='radio' name='" . attr($qfieldid) . "' value='" . attr($code) . "'";
-                    if (in_array($code, $answers)) {
+                    if ($option->isSelected($answers)) {
                         $s .= " checked";
                     }
 

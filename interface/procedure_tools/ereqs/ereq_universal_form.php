@@ -301,7 +301,7 @@ STYLES;
         $pdfContent .= '<tbody>';
         $pdfContent .= '<tr>';
         if (!empty($pap_proc)) {
-            $pdfContent .= "<td class='width50' style='padding-left:8px;'><b>text($pap_proc)</b></td>";
+            $pdfContent .= "<td class='width50' style='padding-left:8px;'><b>" . text($pap_proc) . "</b></td>";
         } else {
             $pdfContent .= '<td class="width50" style="padding-left:8px;"><b>Clinical Information:</b></td>';
         }

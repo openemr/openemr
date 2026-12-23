@@ -27,13 +27,27 @@ final readonly class QuestionOption
     }
 
     /**
-     * Parses one ";"-separated choice. Text after a second ":" is ignored.
+     * Parses one ";"-separated choice. Text after a second ":" is ignored. The
+     * code is trimmed because saveProcedureAnswers() stores answers trimmed.
      */
     public static function fromChoice(string $choice): self
     {
         $parts = explode(':', $choice);
         $label = $parts[0];
-        $code = $parts[1] ?? '';
-        return new self($label, $code === '' ? $label : $code);
+        $code = trim($parts[1] ?? '');
+        return new self($label, $code === '' ? trim($label) : $code);
+    }
+
+    /**
+     * Whether this choice is among the saved answers. Codes compare strictly, so
+     * "0" and "00" stay distinct. Older orders hold the label for a code of "0",
+     * because the form used to post it.
+     *
+     * @param array<mixed> $answers
+     */
+    public function isSelected(array $answers): bool
+    {
+        return in_array($this->code, $answers, true)
+            || ($this->code === '0' && in_array(trim($this->label), $answers, true));
     }
 }
