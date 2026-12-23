@@ -218,8 +218,15 @@ final class BillingProcessorAuditPatientTest extends TestCase
             );
             $reads = 0;
             foreach ($statements as $comments) {
-                $statement = is_string($comments) ? base64_decode($comments, true) : false;
-                if (is_string($statement) && str_contains($statement, 'FROM `patient_data` WHERE pid = ?') && str_contains($statement, "'" . $readPid . "'")) {
+                if (!is_string($comments)) {
+                    continue;
+                }
+                try {
+                    $statement = Base64::decode($comments, true);
+                } catch (\RangeException) {
+                    continue;
+                }
+                if (str_contains($statement, 'FROM `patient_data` WHERE pid = ?') && str_contains($statement, "'" . $readPid . "'")) {
                     $reads++;
                 }
             }
