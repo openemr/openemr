@@ -81,6 +81,9 @@ final class AuditDatabaseAccountApplicator
         }
         $parsed = AuditLogGrantPlan::parseAccount($account);
         $auditUser = 'oe_audit_' . substr(hash('sha256', $options->dbname), 0, 12);
+        if ($parsed['user'] === $auditUser || $options->user === $auditUser) {
+            return 'The application account still appends audit rows.';
+        }
         if (!AuditLogGrantPlan::accepts($options->dbname, $parsed['user'], $parsed['host'])) {
             return 'The application account still appends audit rows.';
         }
