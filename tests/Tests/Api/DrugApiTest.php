@@ -27,7 +27,7 @@ namespace OpenEMR\Tests\Api;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class DrugApiTest extends TestCase
+final class DrugApiTest extends TestCase
 {
     private const DRUG_API_ENDPOINT = "/apis/default/api/drug";
 
@@ -61,12 +61,10 @@ class DrugApiTest extends TestCase
     {
         // Format-valid UUID that is extremely unlikely to exist as a
         // drug.uuid in demo data. Asserts both the HTTP status
-        // (`DrugRestController::getOne` calls `handleProcessingResult(…,
-        // 404)` when the service returns zero rows) AND the body shape
+        // (`DrugRestController::getOne` returns a 404 response when the
+        // service returns zero rows) AND the body shape
         // (empty data array). Catches two distinct regression classes:
-        //   - a listener/controller regression that drops the 404
-        //     status (ViewRendererListener preserves http_response_code
-        //     under this PR — before this fix, the response was 200);
+        //   - a controller regression that drops the 404 status;
         //   - a routing regression that returns an arbitrary drug for
         //     a bogus UUID (data array still has to be empty).
         $response = $this->testClient->getOne(self::DRUG_API_ENDPOINT, "00000000-0000-4000-8000-000000000000");

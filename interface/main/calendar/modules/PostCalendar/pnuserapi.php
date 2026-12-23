@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
+use OpenEMR\Appointment\FollowupInterval;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\Month;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -22,6 +24,7 @@ use OpenEMR\Events\Core\ScriptFilterEvent;
 use OpenEMR\Events\Core\StyleFilterEvent;
 use OpenEMR\PostCalendar\CalendarRenderer;
 use OpenEMR\PostCalendar\LegacyInputNarrowing;
+use OpenEMR\PostCalendar\ViewModel\CalendarHoverDetails;
 use OpenEMR\PostCalendar\ViewModel\CalendarRenderDataBuilder;
 use OpenEMR\PostCalendar\ViewModel\CalendarViewModel;
 use OpenEMR\PostCalendar\ViewModel\ViewType;
@@ -56,7 +59,6 @@ if (!defined('__POSTCALENDAR__')) {
  *
  *  To read the license please read the docs/license.txt or visit
  *  http://www.gnu.org/copyleft/gpl.html
- *
  */
 
 //=========================================================================
@@ -71,8 +73,6 @@ require_once("modules/$pcDir/common.api.php");
 unset($pcModInfo, $pcDir);
 
 /**
- *  postcalendar_userapi_buildView
- *
  *  Builds the calendar display
  *  @param string $Date mm/dd/yyyy format (we should use timestamps)
  *  @return string generated html output
@@ -107,16 +107,16 @@ function postcalendar_userapi_buildView($args): string
         for ($minutes = OEGlobalsBag::getInstance()->get('calendar_interval'); $minutes <= 60; $minutes += OEGlobalsBag::getInstance()->get('calendar_interval')) {
             if ($minutes <= '9') {
                 $under_ten = "0" . $minutes;
-                array_push($minute, "$under_ten");
+                $minute[] = "$under_ten";
             } elseif ($minutes >= '60') {
                 break;
             } else {
-                array_push($minute, "$minutes");
+                $minute[] = "$minutes";
             }
         }
 
         foreach ($minute as $m) {
-            array_push($times, ["hour" => $blocknum, "minute" => $m, "mer" => $mer]);
+            $times[] = ["hour" => $blocknum, "minute" => $m, "mer" => $mer];
         }
     }
 
@@ -161,365 +161,305 @@ function postcalendar_userapi_buildView($args): string
     // pnModAPIFunc returns mixed; the @return string on this function
     // means we have to narrow it before concatenating + returning.
     $output = is_string($pageSetupResult) ? $pageSetupResult : '';
-
-    if (true) {
-        //=================================================================
-        //  Let's just finish setting things up
-        //=================================================================
-        $the_year   = substr($Date, 0, 4);
-        $the_month  = substr($Date, 4, 2);
-        $the_day    = substr($Date, 6, 2);
-        $last_day = Date_Calc::daysInMonth($the_month, $the_year);
-
-        //=================================================================
-        //  populate the template object with information for
-        //  Month Names, Long Day Names and Short Day Names
-        //  as translated in the language files
-        //  (may be adding more here soon - based on need)
-        //=================================================================
-        $pc_month_names = [_CALJAN,_CALFEB,_CALMAR,_CALAPR,_CALMAY,_CALJUN,
-            _CALJUL,_CALAUG,_CALSEP,_CALOCT,_CALNOV,_CALDEC];
-
-        $pc_short_day_names = [_CALSUNDAYSHORT, _CALMONDAYSHORT,
-            _CALTUESDAYSHORT, _CALWEDNESDAYSHORT,
-            _CALTHURSDAYSHORT, _CALFRIDAYSHORT,
-            _CALSATURDAYSHORT];
-
-        $pc_long_day_names = [_CALSUNDAY, _CALMONDAY,
-            _CALTUESDAY, _CALWEDNESDAY,
-            _CALTHURSDAY, _CALFRIDAY,
-            _CALSATURDAY];
-        //=================================================================
-        //  here we need to set up some information for later
-        //  variable creation.  This helps us establish the correct
-        //  date ranges for each view.  There may be a better way
-        //  to handle all this, but my brain hurts, so your comments
-        //  are very appreciated and welcomed.
-        //=================================================================
-        switch (_SETTING_FIRST_DAY_WEEK) {
-            case _IS_MONDAY:
-                $pc_array_pos = 1;
-                $first_day  = date('w', mktime(0, 0, 0, $the_month, 0, $the_year));
-                $week_day   = date('w', mktime(0, 0, 0, $the_month, $the_day - 1, $the_year));
-                $end_dow    = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
-                $the_last_day = $end_dow != 0 ? $last_day + (7 - $end_dow) : $last_day;
-                break;
-            case _IS_SATURDAY:
-                $pc_array_pos = 6;
-                $first_day  = date('w', mktime(0, 0, 0, $the_month, 2, $the_year));
-                $week_day   = date('w', mktime(0, 0, 0, $the_month, $the_day + 1, $the_year));
-                $end_dow    = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
-                if ($end_dow == 6) {
-                    $the_last_day = $last_day + 6;
-                } elseif ($end_dow != 5) {
-                    $the_last_day = $last_day + (5 - $end_dow);
-                } else {
-                    $the_last_day = $last_day;
-                }
-                break;
-            case _IS_SUNDAY:
-            default:
-                $pc_array_pos = 0;
-                $first_day  = date('w', mktime(0, 0, 0, $the_month, 1, $the_year));
-                $week_day   = date('w', mktime(0, 0, 0, $the_month, $the_day, $the_year));
-                $end_dow    = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
-                $the_last_day = $end_dow != 6 ? $last_day + (6 - $end_dow) : $last_day;
-                break;
-        }
-
-        // passing the times array to the tpl the times array is for the days schedule
-        // load the table width to the template
-
-        //=================================================================
-        //  Week View is a bit of a pain in the ass, so we need to
-        //  do some extra setup for that view.  This section will
-        //  find the correct starting and ending dates for a given
-        //  seven day period, based on the day of the week the
-        //  calendar is setup to run under (Sunday, Saturday, Monday)
-        //=================================================================
-        $first_day_of_week = sprintf('%02d', $the_day - $week_day);
-        $week_first_day = date('m/d/Y', mktime(0, 0, 0, $the_month, $first_day_of_week, $the_year));
-        [$week_first_day_month, $week_first_day_date, $week_first_day_year] = explode('/', $week_first_day);
-        $week_first_day_month_name = pnModAPIFunc(
-            __POSTCALENDAR__,
-            'user',
-            'getmonthname',
-            ['Date' => mktime(0, 0, 0, $week_first_day_month, $week_first_day_date, $week_first_day_year)]
-        );
-        $week_last_day = date('m/d/Y', mktime(0, 0, 0, $the_month, $first_day_of_week + 6, $the_year));
-        [$week_last_day_month, $week_last_day_date, $week_last_day_year] = explode('/', $week_last_day);
-        $week_last_day_month_name = pnModAPIFunc(
-            __POSTCALENDAR__,
-            'user',
-            'getmonthname',
-            ['Date' => mktime(0, 0, 0, $week_last_day_month, $week_last_day_date, $week_last_day_year)]
-        );
-
-        $week_view_start = date('Y-m-d', mktime(0, 0, 0, $the_month, $first_day_of_week, $the_year));
-        $week_view_end = date('Y-m-d', mktime(0, 0, 0, $the_month, $first_day_of_week + 6, $the_year));
-
-        //=================================================================
-        //  Setup some information so we know the actual month's dates
-        //  also get today's date for later use and highlighting
-        //=================================================================
-        $month_view_start = date('Y-m-d', mktime(0, 0, 0, $the_month, 1, $the_year));
-        $month_view_end   = date('Y-m-t', mktime(0, 0, 0, $the_month, 1, $the_year));
-        $today_date = postcalendar_today('%Y-%m-%d');
-
-        //=================================================================
-        //  Setup the starting and ending date ranges for pcGetEvents()
-        //=================================================================
-        switch ($viewtype) {
-            case 'day':
-                $starting_date = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_day, $the_year));
-                $ending_date   = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_day, $the_year));
-                break;
-            case 'week':
-                $starting_date = "$week_first_day_month/$week_first_day_date/$week_first_day_year";
-                $ending_date   = "$week_last_day_month/$week_last_day_date/$week_last_day_year";
-                $calendarView  = Date_Calc::getCalendarWeek(
-                    $week_first_day_date,
-                    $week_first_day_month,
-                    $week_first_day_year,
-                    '%Y-%m-%d'
-                );
-                break;
-            case 'month':
-                $starting_date = date('m/d/Y', mktime(0, 0, 0, $the_month, 1 - $first_day, $the_year));
-                $ending_date   = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_last_day, $the_year));
-                $calendarView  = Date_Calc::getCalendarMonth($the_month, $the_year, '%Y-%m-%d');
-                break;
-            case 'year':
-                $starting_date = date('m/d/Y', mktime(0, 0, 0, 1, 1, $the_year));
-                $ending_date   = date('m/d/Y', mktime(0, 0, 0, 1, 1, $the_year + 1));
-                $calendarView  = Date_Calc::getCalendarYear($the_year, '%Y-%m-%d');
-                break;
-        }
-
-
-        //=================================================================
-        //  Identify the Providers whose schedules we should load
-        //=================================================================
-
-                //==================================
-                //FACILITY FILTERING (CHEMED)
-        $userService = new UserService();
-        $pc_facility = $session->get('pc_facility');
-        if ($pc_facility) {
-            $provinfo = $userService->getUsersForCalendar($pc_facility);
-            if (!$provinfo) {
-                $provinfo = $userService->getUserForCalendar($session->get('authUserID'));
-            }
-        } else {
-            $provinfo = $userService->getUsersForCalendar();
-        }
-
-                //EOS FACILITY FILTERING (CHEMED)
-                //==================================
-
-        $single = [];
-                $provIDs = [];  // array of numeric provider IDs
-
-        // filter the display on the requested username, the provinfo array is
-        // used to build columns in the week view.
-
-        foreach ($provinfo as $provider) {
-            if (is_array($pc_username)) {
-                foreach ($pc_username as $uname) {
-                    if (!empty($pc_username) && $provider['username'] == $uname) {
-                        array_push($single, $provider);
-                        array_push($provIDs, $provider['id']);
-                    }
-                }
+    //=================================================================
+    //  Let's just finish setting things up
+    //=================================================================
+    $the_year   = substr($Date, 0, 4);
+    $the_month  = substr($Date, 4, 2);
+    $the_day    = substr($Date, 6, 2);
+    $last_day = Date_Calc::daysInMonth($the_month, $the_year);
+    //=================================================================
+    //  populate the template object with information for
+    //  Month Names, Long Day Names and Short Day Names
+    //  as translated in the language files
+    //  (may be adding more here soon - based on need)
+    //=================================================================
+    $pc_month_names = [_CALJAN,_CALFEB,_CALMAR,_CALAPR,_CALMAY,_CALJUN,
+        _CALJUL,_CALAUG,_CALSEP,_CALOCT,_CALNOV,_CALDEC];
+    $pc_short_day_names = [_CALSUNDAYSHORT, _CALMONDAYSHORT,
+        _CALTUESDAYSHORT, _CALWEDNESDAYSHORT,
+        _CALTHURSDAYSHORT, _CALFRIDAYSHORT,
+        _CALSATURDAYSHORT];
+    $pc_long_day_names = [_CALSUNDAY, _CALMONDAY,
+        _CALTUESDAY, _CALWEDNESDAY,
+        _CALTHURSDAY, _CALFRIDAY,
+        _CALSATURDAY];
+    //=================================================================
+    //  here we need to set up some information for later
+    //  variable creation.  This helps us establish the correct
+    //  date ranges for each view.  There may be a better way
+    //  to handle all this, but my brain hurts, so your comments
+    //  are very appreciated and welcomed.
+    //=================================================================
+    switch (_SETTING_FIRST_DAY_WEEK) {
+        case _IS_MONDAY:
+            $pc_array_pos = 1;
+            $first_day  = date('w', mktime(0, 0, 0, $the_month, 0, $the_year));
+            $week_day   = date('w', mktime(0, 0, 0, $the_month, $the_day - 1, $the_year));
+            $end_dow    = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
+            $the_last_day = $end_dow != 0 ? $last_day + (7 - $end_dow) : $last_day;
+            break;
+        case _IS_SATURDAY:
+            $pc_array_pos = 6;
+            $first_day  = date('w', mktime(0, 0, 0, $the_month, 2, $the_year));
+            $week_day   = date('w', mktime(0, 0, 0, $the_month, $the_day + 1, $the_year));
+            $end_dow    = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
+            if ($end_dow == 6) {
+                $the_last_day = $last_day + 6;
+            } elseif ($end_dow != 5) {
+                $the_last_day = $last_day + (5 - $end_dow);
             } else {
-                if (!empty($pc_username) && $provider['username'] == $pc_username) {
-                    array_push($single, $provider);
-                    array_push($provIDs, $provider['id']);
+                $the_last_day = $last_day;
+            }
+            break;
+        case _IS_SUNDAY:
+        default:
+            $pc_array_pos = 0;
+            $first_day  = date('w', mktime(0, 0, 0, $the_month, 1, $the_year));
+            $week_day   = date('w', mktime(0, 0, 0, $the_month, $the_day, $the_year));
+            $end_dow    = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
+            $the_last_day = $end_dow != 6 ? $last_day + (6 - $end_dow) : $last_day;
+            break;
+    }
+    // passing the times array to the tpl the times array is for the days schedule
+    // load the table width to the template
+    //=================================================================
+    //  Week View is a bit of a pain in the ass, so we need to
+    //  do some extra setup for that view.  This section will
+    //  find the correct starting and ending dates for a given
+    //  seven day period, based on the day of the week the
+    //  calendar is setup to run under (Sunday, Saturday, Monday)
+    //=================================================================
+    $first_day_of_week = sprintf('%02d', $the_day - $week_day);
+    $week_first_day = date('m/d/Y', mktime(0, 0, 0, $the_month, $first_day_of_week, $the_year));
+    [$week_first_day_month, $week_first_day_date, $week_first_day_year] = explode('/', $week_first_day);
+    $week_first_day_month_name = pnModAPIFunc(
+        __POSTCALENDAR__,
+        'user',
+        'getmonthname',
+        ['Date' => mktime(0, 0, 0, $week_first_day_month, $week_first_day_date, $week_first_day_year)]
+    );
+    $week_last_day = date('m/d/Y', mktime(0, 0, 0, $the_month, $first_day_of_week + 6, $the_year));
+    [$week_last_day_month, $week_last_day_date, $week_last_day_year] = explode('/', $week_last_day);
+    $week_last_day_month_name = pnModAPIFunc(
+        __POSTCALENDAR__,
+        'user',
+        'getmonthname',
+        ['Date' => mktime(0, 0, 0, $week_last_day_month, $week_last_day_date, $week_last_day_year)]
+    );
+    $week_view_start = date('Y-m-d', mktime(0, 0, 0, $the_month, $first_day_of_week, $the_year));
+    $week_view_end = date('Y-m-d', mktime(0, 0, 0, $the_month, $first_day_of_week + 6, $the_year));
+    //=================================================================
+    //  Setup some information so we know the actual month's dates
+    //  also get today's date for later use and highlighting
+    //=================================================================
+    $month_view_start = date('Y-m-d', mktime(0, 0, 0, $the_month, 1, $the_year));
+    $month_view_end   = date('Y-m-t', mktime(0, 0, 0, $the_month, 1, $the_year));
+    $today_date = postcalendar_today('%Y-%m-%d');
+    //=================================================================
+    //  Setup the starting and ending date ranges for pcGetEvents()
+    //=================================================================
+    switch ($viewtype) {
+        case 'day':
+            $starting_date = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_day, $the_year));
+            $ending_date   = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_day, $the_year));
+            break;
+        case 'week':
+            $starting_date = "$week_first_day_month/$week_first_day_date/$week_first_day_year";
+            $ending_date   = "$week_last_day_month/$week_last_day_date/$week_last_day_year";
+            $calendarView  = Date_Calc::getCalendarWeek(
+                $week_first_day_date,
+                $week_first_day_month,
+                $week_first_day_year,
+                '%Y-%m-%d'
+            );
+            break;
+        case 'month':
+            $starting_date = date('m/d/Y', mktime(0, 0, 0, $the_month, 1 - $first_day, $the_year));
+            $ending_date   = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_last_day, $the_year));
+            $calendarView  = Date_Calc::getCalendarMonth($the_month, $the_year, '%Y-%m-%d');
+            break;
+        case 'year':
+            $starting_date = date('m/d/Y', mktime(0, 0, 0, 1, 1, $the_year));
+            $ending_date   = date('m/d/Y', mktime(0, 0, 0, 1, 1, $the_year + 1));
+            $calendarView  = Date_Calc::getCalendarYear($the_year, '%Y-%m-%d');
+            break;
+    }
+    //=================================================================
+    //  Identify the Providers whose schedules we should load
+    //=================================================================
+    //==================================
+    // FACILITY FILTERING (CHEMED)
+    $userService = new UserService();
+    $pc_facility = $session->get('pc_facility');
+    if ($pc_facility) {
+        $provinfo = $userService->getUsersForCalendar($pc_facility);
+        if (!$provinfo) {
+            $provinfo = $userService->getUserForCalendar($session->get('authUserID'));
+        }
+    } else {
+        $provinfo = $userService->getUsersForCalendar();
+    }
+    // EOS FACILITY FILTERING (CHEMED)
+    //==================================
+    $single = [];
+    $provIDs = []; // array of numeric provider IDs
+    // filter the display on the requested username, the provinfo array is
+    // used to build columns in the week view.
+    foreach ($provinfo as $provider) {
+        if (is_array($pc_username)) {
+            foreach ($pc_username as $uname) {
+                if ($provider['username'] === $uname) {
+                    $single[] = $provider;
+                    $provIDs[] = $provider['id'];
                 }
             }
-        }
-
-        if ($single != null) {
-            $provinfo = $single;
-        }
-
-        //=================================================================
-        //  Load the events
-        //=================================================================
-        if ($viewtype != 'year') {
-            $eventsByDate =& postcalendar_userapi_pcGetEvents(['start' => $starting_date,'end' => $ending_date, 'viewtype' => $viewtype, 'provider_id' => $provIDs]);
         } else {
-            $eventsByDate = [];
-        }
-
-
-        //=================================================================
-        //  Create an array with the day names in the correct order
-        //=================================================================
-        $daynames = [];
-        $numDays = count($pc_long_day_names);
-        for ($i = 0; $i < $numDays; $i++) {
-            if ($pc_array_pos >= $numDays) {
-                $pc_array_pos = 0;
+            if (!empty($pc_username) && $provider['username'] == $pc_username) {
+                $single[] = $provider;
+                $provIDs[] = $provider['id'];
             }
-
-            array_push($daynames, $pc_long_day_names[$pc_array_pos]);
-            $pc_array_pos++;
+        }
+    }
+    if ($single != null) {
+        $provinfo = $single;
+    }
+    //=================================================================
+    //  Load the events
+    //=================================================================
+    if ($viewtype != 'year') {
+        $eventsByDate =& postcalendar_userapi_pcGetEvents(['start' => $starting_date,'end' => $ending_date, 'viewtype' => $viewtype, 'provider_id' => $provIDs]);
+    } else {
+        $eventsByDate = [];
+    }
+    //=================================================================
+    //  Create an array with the day names in the correct order
+    //=================================================================
+    $daynames = [];
+    $numDays = count($pc_long_day_names);
+    for ($i = 0; $i < $numDays; $i++) {
+        if ($pc_array_pos >= $numDays) {
+            $pc_array_pos = 0;
         }
 
-        unset($numDays);
-        $sdaynames = [];
-        $numDays = count($pc_short_day_names);
-        for ($i = 0; $i < $numDays; $i++) {
-            if ($pc_array_pos >= $numDays) {
-                $pc_array_pos = 0;
-            }
-
-            array_push($sdaynames, $pc_short_day_names[$pc_array_pos]);
-            $pc_array_pos++;
+        $daynames[] = $pc_long_day_names[$pc_array_pos];
+        $pc_array_pos++;
+    }
+    unset($numDays);
+    $sdaynames = [];
+    $numDays = count($pc_short_day_names);
+    for ($i = 0; $i < $numDays; $i++) {
+        if ($pc_array_pos >= $numDays) {
+            $pc_array_pos = 0;
         }
 
-        unset($numDays);
-
-        //=================================================================
-        //  Prepare some values for the template
-        //=================================================================
-        $prev_month = Date_Calc::beginOfPrevMonth(1, $the_month, $the_year, '%Y%m%d');
-        $next_month = Date_Calc::beginOfNextMonth(1, $the_month, $the_year, '%Y%m%d');
-
-        $pc_prev = pnModURL(
-            __POSTCALENDAR__,
-            'user',
-            'view',
-            ['viewtype' => 'month',
-            'Date' => $prev_month,
-            'pc_username' => $pc_username,
-            'pc_category' => $category,
-            'pc_topic' => $topic]
-        );
-
-        $pc_next = pnModURL(
-            __POSTCALENDAR__,
-            'user',
-            'view',
-            ['viewtype' => 'month',
-            'Date' => $next_month,
-            'pc_username' => $pc_username,
-            'pc_category' => $category,
-            'pc_topic' => $topic]
-        );
-
-        $prev_day = Date_Calc::prevDay($the_day, $the_month, $the_year, '%Y%m%d');
-        $next_day = Date_Calc::nextDay($the_day, $the_month, $the_year, '%Y%m%d');
-        $pc_prev_day = pnModURL(
-            __POSTCALENDAR__,
-            'user',
-            'view',
-            ['viewtype' => 'day',
-            'Date' => $prev_day,
-            'pc_username' => $pc_username,
-            'pc_category' => $category,
-            'pc_topic' => $topic]
-        );
-
-        $pc_next_day = pnModURL(
-            __POSTCALENDAR__,
-            'user',
-            'view',
-            ['viewtype' => 'day',
-            'Date' => $next_day,
-            'pc_username' => $pc_username,
-            'pc_category' => $category,
-            'pc_topic' => $topic]
-        );
-
-        $prev_week = date('Ymd', mktime(0, 0, 0, $week_first_day_month, $week_first_day_date - 7, $week_first_day_year));
-        $next_week = date('Ymd', mktime(0, 0, 0, $week_last_day_month, $week_last_day_date + 1, $week_last_day_year));
-        $pc_prev_week = pnModURL(
-            __POSTCALENDAR__,
-            'user',
-            'view',
-            ['viewtype' => 'week',
-            'Date' => $prev_week,
-            'pc_username' => $pc_username,
-            'pc_category' => $category,
-            'pc_topic' => $topic]
-        );
-        $pc_next_week = pnModURL(
-            __POSTCALENDAR__,
-            'user',
-            'view',
-            ['viewtype' => 'week',
-            'Date' => $next_week,
-            'pc_username' => $pc_username,
-            'pc_category' => $category,
-            'pc_topic' => $topic]
-        );
-
-        $prev_year = date('Ymd', mktime(0, 0, 0, 1, 1, $the_year - 1));
-        $next_year = date('Ymd', mktime(0, 0, 0, 1, 1, $the_year + 1));
-        $pc_prev_year = pnModURL(
-            __POSTCALENDAR__,
-            'user',
-            'view',
-            ['viewtype' => 'year',
-            'Date' => $prev_year,
-            'pc_username' => $pc_username,
-            'pc_category' => $category,
-            'pc_topic' => $topic]
-        );
-        $pc_next_year = pnModURL(
-            __POSTCALENDAR__,
-            'user',
-            'view',
-            ['viewtype' => 'year',
-            'Date' => $next_year,
-            'pc_username' => $pc_username,
-            'pc_category' => $category,
-            'pc_topic' => $topic]
-        );
-
-        //=================================================================
-        //  Populate the template
-        //=================================================================
-        $all_categories = pnModAPIFunc(__POSTCALENDAR__, 'user', 'getCategories');
-
-        if (isset($calendarView)) {
-        }
-
-        if ($viewtype == "week") {
-            $last_blocks = [];
-            foreach ($eventsByDate as $cdate => $day) {
-                if (!empty($day['blocks'])) {
-                    $tblock = array_reverse($day['blocks']);
-                    $last_blocks[$cdate] = count($tblock) - 1;
-                    for ($i = 0; $i < count($tblock); $i++) {
-                        if (!empty($tblock[$i])) {
-                            $last_blocks[$cdate] = count($tblock) - $i;
-                            break;
-                        }
-                    }
-                }
-            }
-
-        }
-
-
-        //$provinfo[count($provinfo) +1] = array("id" => "","lname" => "Other");
-
-        if (pnVarCleanFromInput("show_days") != 1) {
-        }
-
-        // we fire off events to grab any additional module scripts or css files that desire to adjust the calendar
-        $scriptFilterEvent = new ScriptFilterEvent('pnuserapi.php');
-        $scriptFilterEvent->setContextArgument('viewtype', $viewtype);
-        $calendarScripts = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($scriptFilterEvent, ScriptFilterEvent::EVENT_NAME);
-
-        $styleFilterEvent = new StyleFilterEvent('pnuserapi.php');
-        $styleFilterEvent->setContextArgument('viewtype', $viewtype);
-        $calendarStyles = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($styleFilterEvent, StyleFilterEvent::EVENT_NAME);
-
-    };
+        $sdaynames[] = $pc_short_day_names[$pc_array_pos];
+        $pc_array_pos++;
+    }
+    unset($numDays);
+    //=================================================================
+    //  Prepare some values for the template
+    //=================================================================
+    $prev_month = Date_Calc::beginOfPrevMonth(1, $the_month, $the_year, '%Y%m%d');
+    $next_month = Date_Calc::beginOfNextMonth(1, $the_month, $the_year, '%Y%m%d');
+    $pc_prev = pnModURL(
+        __POSTCALENDAR__,
+        'user',
+        'view',
+        ['viewtype' => 'month',
+        'Date' => $prev_month,
+        'pc_username' => $pc_username,
+        'pc_category' => $category,
+        'pc_topic' => $topic]
+    );
+    $pc_next = pnModURL(
+        __POSTCALENDAR__,
+        'user',
+        'view',
+        ['viewtype' => 'month',
+        'Date' => $next_month,
+        'pc_username' => $pc_username,
+        'pc_category' => $category,
+        'pc_topic' => $topic]
+    );
+    $prev_day = Date_Calc::prevDay($the_day, $the_month, $the_year, '%Y%m%d');
+    $next_day = Date_Calc::nextDay($the_day, $the_month, $the_year, '%Y%m%d');
+    $pc_prev_day = pnModURL(
+        __POSTCALENDAR__,
+        'user',
+        'view',
+        ['viewtype' => 'day',
+        'Date' => $prev_day,
+        'pc_username' => $pc_username,
+        'pc_category' => $category,
+        'pc_topic' => $topic]
+    );
+    $pc_next_day = pnModURL(
+        __POSTCALENDAR__,
+        'user',
+        'view',
+        ['viewtype' => 'day',
+        'Date' => $next_day,
+        'pc_username' => $pc_username,
+        'pc_category' => $category,
+        'pc_topic' => $topic]
+    );
+    $prev_week = date('Ymd', mktime(0, 0, 0, $week_first_day_month, $week_first_day_date - 7, $week_first_day_year));
+    $next_week = date('Ymd', mktime(0, 0, 0, $week_last_day_month, $week_last_day_date + 1, $week_last_day_year));
+    $pc_prev_week = pnModURL(
+        __POSTCALENDAR__,
+        'user',
+        'view',
+        ['viewtype' => 'week',
+        'Date' => $prev_week,
+        'pc_username' => $pc_username,
+        'pc_category' => $category,
+        'pc_topic' => $topic]
+    );
+    $pc_next_week = pnModURL(
+        __POSTCALENDAR__,
+        'user',
+        'view',
+        ['viewtype' => 'week',
+        'Date' => $next_week,
+        'pc_username' => $pc_username,
+        'pc_category' => $category,
+        'pc_topic' => $topic]
+    );
+    $prev_year = date('Ymd', mktime(0, 0, 0, 1, 1, $the_year - 1));
+    $next_year = date('Ymd', mktime(0, 0, 0, 1, 1, $the_year + 1));
+    $pc_prev_year = pnModURL(
+        __POSTCALENDAR__,
+        'user',
+        'view',
+        ['viewtype' => 'year',
+        'Date' => $prev_year,
+        'pc_username' => $pc_username,
+        'pc_category' => $category,
+        'pc_topic' => $topic]
+    );
+    $pc_next_year = pnModURL(
+        __POSTCALENDAR__,
+        'user',
+        'view',
+        ['viewtype' => 'year',
+        'Date' => $next_year,
+        'pc_username' => $pc_username,
+        'pc_category' => $category,
+        'pc_topic' => $topic]
+    );
+    //=================================================================
+    //  Populate the template
+    //=================================================================
+    $all_categories = pnModAPIFunc(__POSTCALENDAR__, 'user', 'getCategories');
+    // $provinfo[count($provinfo) +1] = array("id" => "","lname" => "Other");
+    // we fire off events to grab any additional module scripts or css files that desire to adjust the calendar
+    $scriptFilterEvent = new ScriptFilterEvent('pnuserapi.php');
+    $scriptFilterEvent->setContextArgument('viewtype', $viewtype);
+    $calendarScripts = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($scriptFilterEvent, ScriptFilterEvent::EVENT_NAME);
+    $styleFilterEvent = new StyleFilterEvent('pnuserapi.php');
+    $styleFilterEvent->setContextArgument('viewtype', $viewtype);
+    $calendarStyles = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($styleFilterEvent, StyleFilterEvent::EVENT_NAME);
 
     // Year view has no template — it falls through to the page-setup
     // output without a rendered body, same behavior the legacy "if no
@@ -553,6 +493,10 @@ function postcalendar_userapi_buildView($args): string
         // PHPStan level. Narrow each into the typed shape the builder
         // methods expect via LegacyInputNarrowing.
         $aEvents = LegacyInputNarrowing::dateEvents($eventsByDate ?? null);
+        $aEvents = (new CalendarHoverDetails(
+            withPatientDetails: AclMain::aclCheckCore('patients', 'demo'),
+            withFollowupInterval: OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+        ))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
         $dateStr = LegacyInputNarrowing::stringValue($Date);
@@ -780,6 +724,11 @@ function postcalendar_userapi_buildView($args): string
         }
         $renderData['PRINT_VIEW'] = $print ? 1 : 0;
         $renderData['viewtype'] = $viewtype;
+        // Whether a drag asks before it saves, and whether its times are 9:15am or 09:15
+        // (library/js/calendarDragDrop.js).
+        $renderData['dragConfirm'] = OEGlobalsBag::getInstance()->getString('calendar_drag_confirm', 'date_or_provider');
+        $renderData['twelveHourTimes'] = $isTwelveHourFormat;
+        $renderData['followupChoices'] = OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval') ? FollowupInterval::choices() : [];
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the
@@ -849,7 +798,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
   // link to the events tables
     $table      =  $pntable['postcalendar_events'];
     $cattable   =  $pntable['postcalendar_categories'];
-//RM add address
+// RM add address
     $sql = "SELECT DISTINCT a.pc_eid,  a.pc_informant, a.pc_catid, a.pc_title, " .
     "a.pc_time, a.pc_hometext, a.pc_eventDate, a.pc_duration, a.pc_endDate, " .
     "a.pc_startTime, a.pc_recurrtype, a.pc_recurrfreq, a.pc_recurrspec, " .
@@ -860,7 +809,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
     "concat(u.fname,' ',u.lname) as provider_name, " .
     "concat(pd.fname,' ',pd.lname) as patient_name, " .
     "concat(u2.fname, ' ', u2.lname) as owner_name,  " .
-    "concat (pd.street, ',', pd.street_line_2) as patient_address,"  . "pd.DOB as patient_dob, " .
+    "CONCAT_WS(CHAR(10), NULLIF(CONCAT_WS(', ', NULLIF(pd.street, ''), NULLIF(pd.street_line_2, '')), ''), NULLIF(CONCAT_WS(', ', NULLIF(pd.city, ''), NULLIF(CONCAT_WS(' ', NULLIF(pd.state, ''), NULLIF(pd.postal_code, '')), '')), '')) as patient_address,"  . "pd.DOB as patient_dob, " .
     "a.pc_facility" .
     "FROM  $table AS a " .
     "LEFT JOIN $cattable AS b ON b.pc_catid = a.pc_catid " .
@@ -911,7 +860,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
   //======================================================================
   //  END SEARCH FUNCTIONALITY
   //======================================================================
-  //echo "<Br />sql: $sql<br />";
+  // echo "<Br />sql: $sql<br />";
     try {
         $result = $conn->executeQuery($sql);
     } catch (Doctrine\DBAL\Exception $e) {
@@ -924,7 +873,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
     $i = 0;
     foreach ($result->iterateNumeric() as $row) {
         // get the results from the query
-        //RM include address
+        // RM include address
         $tmp = [];
         [$tmp['eid'], $tmp['uname'], $tmp['catid'], $tmp['title'], $tmp['time'], $tmp['hometext'], $tmp['eventDate'], $tmp['duration'], $tmp['endDate'], $tmp['startTime'], $tmp['recurrtype'], $tmp['recurrfreq'], $tmp['recurrspec'], $tmp['topic'], $tmp['alldayevent'], $tmp['location'], $tmp['conttel'], $tmp['contname'], $tmp['contemail'], $tmp['website'], $tmp['fee'], $tmp['sharing'], $tmp['prefcatid'], $tmp['catcolor'], $tmp['catname'], $tmp['catdesc'], $tmp['pccattype'], $tmp['pid'], $tmp['aid'], $tmp['provider_name'], $tmp['patient_name'], $tmp['owner_name'], $tmp['patient_address'], $tmp['patient_dob'], $tmp['facility']] = $row;
 
@@ -952,7 +901,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
 
         @[$events[$i]['duration_hours'], $dmin] = @explode('.', ($tmp['duration'] / 60 / 60));
         $events[$i]['duration_minutes'] = substr(sprintf('%.2f', '.' . 60 * ($dmin / 100)), 2, 2);
-        //''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
+        // ''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
         $events[$i]['endDate']     = $tmp['endDate'];
         $events[$i]['startTime']   = $tmp['startTime'];
         $events[$i]['recurrtype']  = $tmp['recurrtype'];
@@ -976,7 +925,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
         $events[$i]['patient_name'] = $tmp['patient_name'];
         $events[$i]['provider_name'] = $tmp['provider_name'];
         $events[$i]['owner_name']  = $tmp['owner_name'];
-        $events[$i]['patient_address'] = $tmp['patient_address']; //RM
+        $events[$i]['patient_address'] = $tmp['patient_address']; // RM
         $events[$i]['patient_dob'] = $tmp['patient_dob'];
         $events[$i]['patient_age'] = date("Y") - substr(((string) $tmp['patient_dob']), 0, 4);
         $events[$i]['facility']    = getfacility($tmp['facility']);
@@ -991,6 +940,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
+              $events[$i]['busy_only']   = true; // the hover box shows no patient details
               $events[$i]['title']       = _USER_BUSY_TITLE;
               $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
               $events[$i]['desc']        = _USER_BUSY_MESSAGE;
@@ -1006,11 +956,13 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
               $events[$i]['state']       = '';
               $events[$i]['postal']      = '';
         } else {
+              // As stored, for the hover box to change it from (CalendarHoverCard).
+              $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
               $display_type = substr((string) $tmp['hometext'], 0, 6);
-            if ($display_type == ':text:') {
+            if ($display_type === ':text:') {
                 $prepFunction = 'pcVarPrepForDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
-            } elseif ($display_type == ':html:') {
+            } elseif ($display_type === ':html:') {
                 $prepFunction = 'pcVarPrepHTMLDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
             } else {
@@ -1078,16 +1030,17 @@ function &postcalendar_userapi_pcQueryEvents($args): array
   // $pc_username = pnVarCleanFromInput('pc_username');
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $pc_username = $session->get('pc_username') ?? ''; // from Michael Brinson 2006-09-19
-    if (empty($pc_username) || is_array($pc_username)) {
+    // "0" counts as unset, as it did when this used empty().
+    if (!is_string($pc_username) || $pc_username === '' || $pc_username === '0') {
         $pc_username = "__PC_ALL__";
     }
 
-  //echo "DEBUG pc_username: $pc_username \n"; // debugging
+  // echo "DEBUG pc_username: $pc_username \n"; // debugging
 
     $topic = pnVarCleanFromInput('pc_topic');
     $category = pnVarCleanFromInput('pc_category');
-    if (!empty($pc_username) && (strtolower((string) $pc_username) != 'anonymous')) {
-        if ($pc_username == '__PC_ALL__' || $pc_username == -1) {
+    if (strtolower($pc_username) !== 'anonymous') {
+        if ($pc_username === '__PC_ALL__' || $pc_username === '-1') {
             $ruserid = -1;
         } else {
             $user = (new UserService())->getIdByUsername($pc_username);
@@ -1122,7 +1075,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
     "concat(u.fname,' ',u.lname) as provider_name, " .
     "concat(pd.lname,', ',pd.fname) as patient_name, " .
     "concat(u.fname, ' ', u.lname) as owner_name, " .
-    "concat (pd.street, ', ', pd.street_line_2) as patient_address," .
+    "CONCAT_WS(CHAR(10), NULLIF(CONCAT_WS(', ', NULLIF(pd.street, ''), NULLIF(pd.street_line_2, '')), ''), NULLIF(CONCAT_WS(', ', NULLIF(pd.city, ''), NULLIF(CONCAT_WS(' ', NULLIF(pd.state, ''), NULLIF(pd.postal_code, '')), '')), '')) as patient_address," .
     "DOB as patient_dob, a.pc_facility, pd.pubpid, a.pc_gid, " .
     "tg.group_name, tg.group_type, tg.group_status " .
     "FROM $table AS a " .
@@ -1142,7 +1095,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
     $sql .= " AND $calFilter ";
 
   //==================================
-  //FACILITY FILTERING (lemonsoftware)(CHEMED)
+  // FACILITY FILTERING (lemonsoftware)(CHEMED)
     $sessionPcFacility = $session->get('pc_facility');
     if ($sessionPcFacility) {
             $pc_facility = $sessionPcFacility;
@@ -1156,7 +1109,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
                 " AND u2.facility_id = $pc_facility "; */
     }
 
-  //EOS FACILITY FILTERING (lemonsoftware)
+  // EOS FACILITY FILTERING (lemonsoftware)
   //==================================
 
 
@@ -1231,7 +1184,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
   //======================================================================
   //  END SEARCH FUNCTIONALITY
   //======================================================================
-  //echo "<br />sq: $sql<br />";
+  // echo "<br />sq: $sql<br />";
 
   // echo "<!-- " . $sql . " -->\n"; // debugging
 
@@ -1296,7 +1249,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
             $tmp['owner_name'],
             $tmp['patient_address'],
             $tmp['patient_dob'],
-            //RM
+            // RM
             $tmp['facility'],
             $tmp['pubpid'],
             $tmp['gid'],
@@ -1347,7 +1300,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
         $events[$i]['patient_name'] = $tmp['patient_name'];
         $events[$i]['provider_name'] = $tmp['provider_name'];
         $events[$i]['owner_name']  = $tmp['owner_name'];
-        $events[$i]['patient_address'] = $tmp['patient_address']; //RM
+        $events[$i]['patient_address'] = $tmp['patient_address']; // RM
         $events[$i]['patient_dob'] = $tmp['patient_dob'];
         $events[$i]['patient_age'] = getPatientAge($tmp['patient_dob']);
         $events[$i]['facility_row'] = is_numeric($tmp['facility'])
@@ -1365,6 +1318,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
+              $events[$i]['busy_only']   = true; // the hover box shows no patient details
               $events[$i]['title']       = _USER_BUSY_TITLE;
               $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
               $events[$i]['desc']        = _USER_BUSY_MESSAGE;
@@ -1380,11 +1334,13 @@ function &postcalendar_userapi_pcQueryEvents($args): array
               $events[$i]['state']       = '';
               $events[$i]['postal']      = '';
         } else {
+              // As stored, for the hover box to change it from (CalendarHoverCard).
+              $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
               $display_type = substr((string) $tmp['hometext'], 0, 6);
-            if ($display_type == ':text:') {
+            if ($display_type === ':text:') {
                 $prepFunction = 'pcVarPrepForDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
-            } elseif ($display_type == ':html:') {
+            } elseif ($display_type === ':html:') {
                 $prepFunction = 'pcVarPrepHTMLDisplay';
                 $tmp['hometext'] = substr((string) $tmp['hometext'], 6);
             } else {
@@ -1656,17 +1612,17 @@ function calculateEvents($days, $events, $viewtype): array
                     break;
                 }
                 if (isset($days[$eventDateKey])) {
-                    array_push($days[$eventDateKey], $event);
+                    $days[$eventDateKey][] = $event;
                     if ($viewtype == "week") {
-                        //echo "non repeating date eventdate: $eventD  startime:$eventS block #: " . getBlockTime($eventS) ."<br />";
+                        // echo "non repeating date eventdate: $eventD  startime:$eventS block #: " . getBlockTime($eventS) ."<br />";
                         fillBlocks($eventDateKey, $days);
-                        //echo "for $eventD loading " . getBlockTime($eventS) . "<br /><br />";
+                        // echo "for $eventD loading " . getBlockTime($eventS) . "<br /><br />";
                         $gbt = getBlockTime($eventS);
                         $days[$eventDateKey]['blocks'][$gbt][$eventDateKey][] = $event;
-                        //echo "event is: " . print_r($days[$eventD]['blocks'][$gbt],true) . " <br />";
-                        //echo "begin printing blocks for $eventD<br />";
-                        //print_r($days[$eventD]['blocks']);
-                        //echo "end printing blocks<br />";
+                        // echo "event is: " . print_r($days[$eventD]['blocks'][$gbt],true) . " <br />";
+                        // echo "begin printing blocks for $eventD<br />";
+                        // print_r($days[$eventD]['blocks']);
+                        // echo "end printing blocks<br />";
                     }
                 }
                 break;
@@ -1724,12 +1680,12 @@ function calculateEvents($days, $events, $viewtype): array
 
                         // push event into the days array
                         if ($excluded == false) {
-                            array_push($days[$occurance], $event);
+                            $days[$occurance][] = $event;
                         }
 
                         if ($viewtype == "week") {
                             fillBlocks($occurance, $days);
-                            //echo "for $occurance loading " . getBlockTime($eventS) . "<br /><br />";
+                            // echo "for $occurance loading " . getBlockTime($eventS) . "<br /><br />";
                             $gbt = getBlockTime($eventS);
                             $dayRow = $days[$occurance] ?? null;
                             if (!is_array($dayRow)) {
@@ -1752,9 +1708,9 @@ function calculateEvents($days, $events, $viewtype): array
                             $blocks[$gbt] = $slot;
                             $dayRow['blocks'] = $blocks;
                             $days[$occurance] = $dayRow;
-                            //echo "begin printing blocks for $eventD<br />";
-                            //print_r($days[$occurance]['blocks']);
-                            //echo "end printing blocks<br />";
+                            // echo "begin printing blocks for $eventD<br />";
+                            // print_r($days[$occurance]['blocks']);
+                            // echo "end printing blocks<br />";
                         }
                     }
 
@@ -1835,12 +1791,12 @@ function calculateEvents($days, $events, $viewtype): array
 
                         // push event into the days array
                         if ($excluded == false) {
-                            array_push($days[$occurance], $event);
+                            $days[$occurance][] = $event;
                         }
 
                         if ($viewtype == "week") {
                             fillBlocks($occurance, $days);
-                            //echo "for $occurance loading " . getBlockTime($eventS) . "<br /><br />";
+                            // echo "for $occurance loading " . getBlockTime($eventS) . "<br /><br />";
                             $gbt = getBlockTime($eventS);
                             $days[$occurance]['blocks'][$gbt][$occurance][] = $event;
                         }

@@ -18,7 +18,7 @@ use OpenEMR\Billing\BillingProcessor\SftpConnector;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
-class SftpConnectorTest extends TestCase
+final class SftpConnectorTest extends TestCase
 {
     /**
      * Nothing listens here, so the lazy connect inside phpseclib's login()

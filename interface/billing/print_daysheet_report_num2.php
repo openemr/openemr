@@ -21,16 +21,18 @@ require_once("../globals.php");
 use OpenEMR\Billing\BillingReport;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob or acct/bill: Billing Manager", xl("Billing Manager"));
 }
 
-//global variables:
+// global variables:
 if (!isset($_GET["mode"])) {
     $from_date = !isset($_GET["from_date"]) ? date("Y-m-d") : $_GET["from_date"];
 
@@ -126,7 +128,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 
     $all4 = array_natsort($ret, 'pid', 'fulname', 'asc');
 
-    if (filter_input(INPUT_POST, 'end_of_day_totals_only', FILTER_VALIDATE_INT) === 1) {
+    if (InputInt::of(CurrentRequest::get()->request, 'end_of_day_totals_only') === 1) {
         $totals_only = 1;
     }
 
@@ -155,13 +157,13 @@ if ($ret = getBillsBetweendayReport($code_type)) {
         $user_totals[$u]['patadj'] += is_numeric($patAdjVal) ? (float) $patAdjVal : 0.0;
         $user_totals[$u]['patpay'] += is_numeric($patCodeVal) ? (float) $patCodeVal : 0.0;
 
-        if ($the_first_time == 1) {
+        if ($the_first_time === 1) {
               $user = $iter['user'];
               $first_user = $iter['user'];
               $the_first_time = 0;
         }
 
-        if ($totals_only != 1) {
+        if ($totals_only !== 1) {
             if ($old_pid != $iter['pid'] and ($iter['code_type'] != 'payment_info')) {
                // $name has patient information
                 $name = getPatientData($iter["pid"]);
@@ -198,7 +200,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
                     print "</span></td><td></tr><tr>\n";
                 }
 
-                //Next patient
+                // Next patient
                 $old_pid = $iter["pid"];
             }
 
@@ -342,7 +344,7 @@ $user_info = array_values(array_filter(
         || $t['patpay'] != 0,
 ));
 
-if ($totals_only == 1) {
+if ($totals_only === 1) {
     $query_part_day = OEGlobalsBag::getInstance()->getString('query_part_day');
     $from_date = oeFormatShortDate(substr($query_part_day, 37, 10));
     $to_date = oeFormatShortDate(substr($query_part_day, 63, 10));

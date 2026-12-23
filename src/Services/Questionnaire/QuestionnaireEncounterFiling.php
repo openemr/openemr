@@ -26,6 +26,7 @@ namespace OpenEMR\Services\Questionnaire;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 
 final readonly class QuestionnaireEncounterFiling
 {
@@ -42,9 +43,12 @@ final readonly class QuestionnaireEncounterFiling
      * @param ?\Closure(string): bool $allowsSensitivity whether the signed-in user may open an
      *        encounter with this sensitivity; by default the user's `sensitivities` ACL, as the
      *        encounter screens check it
+     * @param QuestionnaireObservationExtraction $observations moves what a filed response recorded
      */
-    public function __construct(?\Closure $allowsSensitivity = null)
-    {
+    public function __construct(
+        ?\Closure $allowsSensitivity = null,
+        private QuestionnaireObservationExtraction $observations = new QuestionnaireObservationExtraction(),
+    ) {
         $this->allowsSensitivity = $allowsSensitivity
             ?? static fn(string $sensitivity): bool => AclMain::aclCheckCore('sensitivities', $sensitivity);
     }
@@ -132,7 +136,8 @@ final readonly class QuestionnaireEncounterFiling
 
     /**
      * Files the patient's Questionnaire Assessment form, which is in no encounter, and the
-     * response it shows into one of the patient's encounters. Both change or neither does.
+     * response it shows into one of the patient's encounters, with the observations recorded
+     * from the response. All change or none do.
      *
      * @param int $formId form_questionnaire_assessments.id
      * @param int $encounter form_encounter.encounter
@@ -145,29 +150,38 @@ final readonly class QuestionnaireEncounterFiling
             throw new \InvalidArgumentException('The encounter is not one of the patient\'s');
         }
         QueryUtils::inTransaction(function () use ($formId, $encounter, $pid): void {
-            // Read with a lock inside the transaction: a competing filing of the same form waits
-            // here, then finds it already in an encounter and is refused.
-            $form = QueryUtils::querySingleRow(
-                'SELECT f.`id`, a.`response_id` FROM `forms` AS f'
-                . ' JOIN `form_questionnaire_assessments` AS a ON a.`id` = f.`form_id`'
-                . " WHERE f.`formdir` = 'questionnaire_assessments' AND f.`form_id` = ? AND f.`pid` = ?"
-                . ' AND f.`deleted` = 0 AND f.`encounter` = 0 FOR UPDATE',
+            // The response is locked before the form, the order a delete and a recording take
+            // their locks in, so a filing never deadlocks with either.
+            $responseId = $this->observations->lockAssessmentResponse($formId, $pid);
+            // Then the form, with a lock: a competing filing of the same form waits here, then
+            // finds it already in an encounter and is refused; a delete that went first leaves
+            // it deleted, and it is refused too. The row is found with a plain read and locked by
+            // its primary key, which locks no gap in the non-unique form_id index; the locking
+            // read sees the latest deleted and encounter values.
+            $formsId = self::int(QueryUtils::fetchSingleValue(
+                "SELECT `id` FROM `forms` WHERE `formdir` = 'questionnaire_assessments' AND `form_id` = ? AND `pid` = ?"
+                . ' ORDER BY `id` LIMIT 1',
+                'id',
                 [$formId, $pid]
-            );
-            $formsId = is_array($form) ? self::int($form['id'] ?? null) : null;
-            if (!is_array($form) || $formsId === null) {
+            ));
+            $formsId = $formsId === null ? null : self::int(QueryUtils::fetchSingleValue(
+                'SELECT `id` FROM `forms` WHERE `id` = ? AND `deleted` = 0 AND `encounter` = 0 FOR UPDATE',
+                'id',
+                [$formsId]
+            ));
+            if ($formsId === null) {
                 throw new \InvalidArgumentException("The form is not one of the patient's forms waiting for an encounter");
             }
-            $responseId = $form['response_id'] ?? null;
 
             // FHIR reads name the encounter of a filed form by its uuid.
             $this->giveUuidIfMissing($pid, $encounter);
             QueryUtils::sqlStatementThrowException('UPDATE `forms` SET `encounter` = ? WHERE `id` = ?', [$encounter, $formsId]);
-            if (is_string($responseId) && $responseId !== '') {
+            if ($responseId !== null) {
                 QueryUtils::sqlStatementThrowException(
                     'UPDATE `questionnaire_response` SET `encounter` = ? WHERE `response_id` = ? AND `patient_id` = ?',
                     [$encounter, $responseId, $pid]
                 );
+                $this->observations->moveToEncounter($responseId, $pid, $encounter);
             }
         });
     }

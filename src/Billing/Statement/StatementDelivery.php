@@ -21,4 +21,16 @@ enum StatementDelivery
     case Pdf;
     case Email;
     case Portal;
+
+    /**
+     * patient_statements.method: printed, downloaded and PDF statements are mailed.
+     */
+    public function logMethod(): string
+    {
+        return match ($this) {
+            self::Print, self::Download, self::Pdf => 'mail',
+            self::Email => 'email',
+            self::Portal => 'portal',
+        };
+    }
 }

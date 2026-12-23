@@ -110,7 +110,7 @@ function isServiceEnabled(): bool
     if (IS_PORTAL && $setting < 2) {
         return false;
     }
-    if (IS_DASHBOARD && $setting != 1 && $setting != 3) {
+    if (IS_DASHBOARD && $setting !== 1 && $setting !== 3) {
         return false;
     }
 

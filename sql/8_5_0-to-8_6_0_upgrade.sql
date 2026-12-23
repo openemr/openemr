@@ -674,68 +674,81 @@ CREATE TABLE `users_taxonomy` (
 ) ENGINE=InnoDB COMMENT='additional taxonomy codes of a provider (users.taxonomy is the primary)';
 #EndIf
 
--- v_database 588: claim filing history (#15530 step 2): every claim status a 277 reports,
--- kept when a 277 is processed or received, so acknowledgments can be found by encounter
--- without opening files. The CSV tables are unchanged.
-#IfNotTable x12_claim_ack_277
-CREATE TABLE `x12_claim_ack_277` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `file_sha256` char(64) NOT NULL COMMENT 'sha256 of the file content: one indexing per content, whatever its name',
-  `file_name` varchar(255) NOT NULL DEFAULT '' COMMENT 'name it is stored under in EDI History',
-  `block_ordinal` int(11) NOT NULL COMMENT 'position of the claim block in the file, from 0',
-  `interchange_control_number` varchar(32) NOT NULL DEFAULT '' COMMENT 'ISA13',
-  `transaction_control_number` varchar(32) NOT NULL DEFAULT '' COMMENT 'ST02',
-  `interchange_date` date DEFAULT NULL COMMENT 'ISA09; NULL when absent or not a date',
-  `claim_reference` varchar(64) NOT NULL DEFAULT '' COMMENT 'TRN02, the submitter''s claim number (CLM01 of the 837) in a 277CA',
-  `pid` bigint(20) NOT NULL DEFAULT 0 COMMENT '0 when the reference is not pid-encounter',
-  `encounter` bigint(20) NOT NULL DEFAULT 0 COMMENT '0 when the reference is not pid-encounter',
-  `patient_last_name` varchar(255) NOT NULL DEFAULT '',
-  `patient_first_name` varchar(255) NOT NULL DEFAULT '',
-  `service_date_from` date DEFAULT NULL COMMENT 'DTP*472, or the first day of a range',
-  `service_date_to` date DEFAULT NULL COMMENT 'the same date, or the last day of a range',
-  `source_entity_code` varchar(8) NOT NULL DEFAULT '' COMMENT 'NM101 of the information source, PR or AY',
-  `source_kind` varchar(16) NOT NULL DEFAULT '' COMMENT 'ClaimStatusSourceKind: Payer, Clearinghouse or Other',
-  `source_name` varchar(255) NOT NULL DEFAULT '' COMMENT 'NM103',
-  `source_id_qualifier` varchar(8) NOT NULL DEFAULT '' COMMENT 'NM108, what kind of ID the identifier is',
-  `source_id` varchar(64) NOT NULL DEFAULT '' COMMENT 'NM109',
-  `source_received_date` date DEFAULT NULL COMMENT 'DTP*050, the date the source says it received the claims',
-  `indexed_at` datetime NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `file_block` (`file_sha256`,`block_ordinal`),
-  KEY `patient_encounter` (`pid`,`encounter`),
-  KEY `claim_reference` (`claim_reference`)
-) ENGINE=InnoDB;
+-- v_database 588: the taxonomy code an encounter was done under, one of the provider's codes (users.taxonomy or users_taxonomy).
+#IfMissingColumn form_encounter provider_taxonomy
+ALTER TABLE `form_encounter` ADD COLUMN `provider_taxonomy` VARCHAR(30) DEFAULT NULL COMMENT 'taxonomy code the visit was done under, one of the provider codes; empty means the primary' AFTER `provider_id`;
 #EndIf
 
-#IfNotTable x12_claim_status_277
-CREATE TABLE `x12_claim_status_277` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `ack_id` bigint(20) NOT NULL COMMENT 'x12_claim_ack_277.id',
-  `position` int(11) NOT NULL COMMENT 'position of the status in the claim block, from 0',
-  `category` varchar(8) NOT NULL DEFAULT '' COMMENT 'STC status category, e.g. A1 received, A2 accepted',
-  `code` varchar(8) NOT NULL DEFAULT '' COMMENT 'STC status code',
-  `entity_code` varchar(8) NOT NULL DEFAULT '' COMMENT 'the entity the status code is about, when it needs one',
-  `effective_date` date DEFAULT NULL COMMENT 'STC02; NULL when absent or not a date',
-  `action_code` varchar(8) NOT NULL DEFAULT '' COMMENT 'STC03',
-  `amount` varchar(31) NOT NULL DEFAULT '' COMMENT 'STC04, as written in the file',
-  `status_text` varchar(511) NOT NULL DEFAULT '' COMMENT 'STC12, the source''s free text',
-  `service_line` varchar(64) NOT NULL DEFAULT '' COMMENT 'SVC01 for a service line status; empty for a claim status',
-  `rejected` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'ClaimStatus::isRejected()',
-  `accepted` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'ClaimStatus::isAccepted()',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `ack_position` (`ack_id`,`position`),
-  KEY `category` (`category`)
-) ENGINE=InnoDB;
+-- v_database 589: observations and vitals recorded from a questionnaire's answers name the item
+-- and answer they came from, so recording them again updates them instead of adding more.
+#IfMissingColumn form_observation questionnaire_item_link_id
+ALTER TABLE `form_observation` ADD `questionnaire_item_link_id` varbinary(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from; binary, so it compares case-sensitively, as FHIR linkIds do';
 #EndIf
 
-#IfNotTable x12_claim_ref_277
-CREATE TABLE `x12_claim_ref_277` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `ack_id` bigint(20) NOT NULL COMMENT 'x12_claim_ack_277.id',
-  `qualifier` varchar(8) NOT NULL DEFAULT '' COMMENT 'REF01, e.g. 1K payer claim number, D9 clearinghouse trace',
-  `ref_value` varchar(64) NOT NULL DEFAULT '' COMMENT 'REF02',
-  PRIMARY KEY (`id`),
-  KEY `ack` (`ack_id`),
-  KEY `qualifier_value` (`qualifier`,`ref_value`)
-) ENGINE=InnoDB;
+#IfMissingColumn form_observation answer_index
+ALTER TABLE `form_observation` ADD `answer_index` int(11) DEFAULT NULL COMMENT 'which answer to that item, from 0, in response order';
+#EndIf
+
+#IfNotIndex form_observation questionnaire_answer
+ALTER TABLE `form_observation` ADD UNIQUE KEY `questionnaire_answer` (`questionnaire_response_id`, `questionnaire_item_link_id`, `answer_index`);
+#EndIf
+
+#IfMissingColumn form_vitals questionnaire_response_id
+ALTER TABLE `form_vitals` ADD `questionnaire_response_id` bigint(21) DEFAULT NULL COMMENT 'questionnaire_response.id the vitals were recorded from';
+#EndIf
+
+#IfNotIndex form_vitals questionnaire_response
+ALTER TABLE `form_vitals` ADD KEY `questionnaire_response` (`questionnaire_response_id`);
+#EndIf
+
+-- v_database 589: Observation form ids come from one sequence row, so two saves at once can no
+-- longer both take MAX + 1. It starts at the largest id or form_id already used.
+#IfNotTable form_observation_sequence
+CREATE TABLE `form_observation_sequence` (
+  `id` bigint(20) unsigned NOT NULL DEFAULT 0 COMMENT 'the last form_id given to an Observation form; one row'
+) ENGINE=InnoDB COMMENT='Hands out form_observation.form_id, through the ObservationFormIds service';
+#EndIf
+
+-- Seeded apart from the create, and only while the table is empty, so an upgrade stopped
+-- between the two seeds it on the next run, and a seeded table is never seeded again.
+#IfTable form_observation_sequence
+INSERT INTO `form_observation_sequence` (`id`) SELECT `seed`.`id` FROM (SELECT GREATEST(COALESCE(MAX(`id`), 0), COALESCE(MAX(`form_id`), 0)) AS `id` FROM `form_observation`) AS `seed` WHERE NOT EXISTS (SELECT 1 FROM `form_observation_sequence`);
+#EndIf
+
+-- v_database 590: a questionnaire can be kept from starting new recordings of observations and
+-- vitals from its answers, from Questionnaire Availability. Existing questionnaires keep recording.
+#IfMissingColumn questionnaire_repository record_observations
+ALTER TABLE `questionnaire_repository` ADD `record_observations` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether accepted answers may start recording observations and vitals; 0 starts no new recording, and one already made is kept up to date';
+#EndIf
+
+-- v_database 591: recording a questionnaire response again changes only the vital signs it wrote,
+-- and only while they still hold the value it wrote, so a clinician's edits in the Vitals form are
+-- kept. Vitals forms recorded before this treat every reading they hold as the response's, which
+-- is how they were rewritten until now. Seeded in the same block as the create, so it runs once.
+-- Every value is cast, so each branch of the UNION has the connection's collation.
+#IfNotTable questionnaire_vitals_recorded
+CREATE TABLE `questionnaire_vitals_recorded` (
+  `form_vitals_id` bigint(20) NOT NULL COMMENT 'form_vitals.id of the Vitals form a questionnaire response recorded',
+  `vital_column` varchar(31) NOT NULL COMMENT 'a form_vitals column the response wrote',
+  `recorded_value` varchar(255) DEFAULT NULL COMMENT 'the value it wrote, as stored; a different value now means someone edited it, and NULL that someone has',
+  PRIMARY KEY (`form_vitals_id`, `vital_column`)
+) ENGINE=InnoDB COMMENT='Which vital signs a questionnaire response wrote, so recording again leaves edits by hand alone';
+INSERT INTO `questionnaire_vitals_recorded` (`form_vitals_id`, `vital_column`, `recorded_value`)
+SELECT `id`, 'bps', CAST(`bps` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `bps` IS NOT NULL AND `bps` <> ''
+UNION ALL SELECT `id`, 'bpd', CAST(`bpd` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `bpd` IS NOT NULL AND `bpd` <> ''
+UNION ALL SELECT `id`, 'weight', CAST(`weight` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `weight` IS NOT NULL AND `weight` <> 0
+UNION ALL SELECT `id`, 'height', CAST(`height` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `height` IS NOT NULL AND `height` <> 0
+UNION ALL SELECT `id`, 'temperature', CAST(`temperature` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `temperature` IS NOT NULL AND `temperature` <> 0
+UNION ALL SELECT `id`, 'pulse', CAST(`pulse` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `pulse` IS NOT NULL AND `pulse` <> 0
+UNION ALL SELECT `id`, 'respiration', CAST(`respiration` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `respiration` IS NOT NULL AND `respiration` <> 0
+UNION ALL SELECT `id`, 'BMI', CAST(`BMI` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `BMI` IS NOT NULL AND `BMI` <> 0
+UNION ALL SELECT `id`, 'head_circ', CAST(`head_circ` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `head_circ` IS NOT NULL AND `head_circ` <> 0
+UNION ALL SELECT `id`, 'oxygen_saturation', CAST(`oxygen_saturation` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `oxygen_saturation` IS NOT NULL AND `oxygen_saturation` <> 0;
+#EndIf
+
+-- 6.0.0-to-6.1.0 seeded a WenoExchange background service pointing at /library/weno_log_sync.php
+-- and start_weno(), neither of which exists in core. The Weno module registers its own
+-- WenoExchange row (scripts/weno_log_sync.php, downloadWenoPrescriptionLog) when it is installed.
+#IfRow2D background_services name WenoExchange require_once /library/weno_log_sync.php
+DELETE FROM `background_services` WHERE `name` = 'WenoExchange' AND `require_once` = '/library/weno_log_sync.php';
 #EndIf

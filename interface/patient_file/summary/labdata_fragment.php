@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 require_once("../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
@@ -25,11 +27,16 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+// The dashboard shows the lab card only to users with patients/lab.
+if (!AclMain::aclCheckCore('patients', 'lab')) {
+    AccessDeniedHelper::deny('ACL check failed for patients/lab: Lab Data fragment');
+}
+
 ?>
 <div id='labdata' style='margin-top: 3px; margin-left: 10px; margin-right: 10px'><!--outer div-->
 <br />
 <?php
-//retrieve most recent set of labdata.
+// retrieve most recent set of labdata.
 $spell = "SELECT procedure_report.date_collected AS thedate, " .
             "procedure_order_code.procedure_name AS theprocedure, " .
             "procedure_order.encounter_id AS theencounter " .
@@ -40,7 +47,7 @@ $spell = "SELECT procedure_report.date_collected AS thedate, " .
             "ORDER BY procedure_report.date_collected DESC ";
 $result = sqlQuery($spell, [$pid]);
 
-if (!$result) { //If there are no lab data recorded
+if (!$result) { // If there are no lab data recorded
     ?>
   <span class='text'> <?php echo xlt("No lab data documented.");
     ?>

@@ -197,7 +197,7 @@
             </tr>
             {% for day in provider.days %}
                 {% if day.isStartOfWeek %}<tr>{% endif %}
-                <td class="schedule {{ day.classForWeekend|attr }}">
+                <td class="schedule {{ day.classForWeekend|attr }}" data-date="{{ day.dateYmd|attr }}"{% if day.isHolidayDay %} data-holiday="1"{% endif %}>
                     <div class="calendar_day">
                         <div class="month_daylink">
                             <a href="{{ day.gotoUrl|safe_href }}" alt="{{ 'Go to'|xla }} {{ day.dateAttrTitle|attr }}" title="{{ 'Go to'|xla }} {{ day.dateAttrTitle|attr }}">{{ day.dateDisplay|text }}</a>
@@ -210,6 +210,7 @@
                                 <div data-eid="{{ event.eid|attr }}"
                                      class="{{ event.evtClass|attr }} month_event visit-list-compact"
                                      title="{{ event.tooltip|attr }}"
+                                     {% if event.hover is defined %}data-hover="{{ event.hover|json_encode|attr }}"{% endif %}
                                      id="{{ event.eventDate|attr }}-{{ event.eid|attr }}-{{ event.pccattype|attr }}">
                                     {% include 'calendar/default/views/_visit_list.html.twig' with {visitList: event.visitList, compact: true, addDisabled: day.isHolidayDay} only %}
                                 </div>
@@ -218,6 +219,7 @@
                                  class="{{ event.evtClass|attr }} month_event"
                                  style="background-color: {{ event.displayBgColor }};"
                                  title="{{ event.tooltip|attr }}"
+                                 {% if event.hover is defined %}data-hover="{{ event.hover|json_encode|attr }}"{% endif %}
                                  id="{{ event.eventDate|attr }}-{{ event.eid|attr }}-{{ event.pccattype|attr }}">
                                 {{ event.displayContentHtml|raw }}
                             </div>

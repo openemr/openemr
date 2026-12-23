@@ -16,8 +16,8 @@ namespace OpenEMR\Billing\EraAutoPost;
 
 use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Billing\EraPosting\ClaimPosting;
+use OpenEMR\Billing\EraPosting\PostingLock;
 use OpenEMR\Billing\EraReversal;
-use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\PaymentProcessing\Recorder;
 
@@ -25,93 +25,58 @@ final readonly class EngineCheckPoster implements CheckPoster
 {
     /**
      * @param bool $addUnmatchedCodes the global add_unmatched_code_from_ins_co_era_to_billing
+     * @param int  $lockWaitSeconds   how long a run waits for another posting of the same check to
+     *                                finish before it holds the check
      */
-    public function __construct(private bool $addUnmatchedCodes)
+    public function __construct(private bool $addUnmatchedCodes, private int $lockWaitSeconds = 10)
     {
     }
 
     public function payerFor(RemittanceCheck $check): string
     {
-        $votes = [];
-        foreach ($check->claims as $claim) {
-            // A reversal's status does not say which level it was paid at.
-            if ($claim->claimStatusCode === '22') {
-                continue;
-            }
-            $key = [
-                'our_claim_id' => $claim->ourClaimId,
-                'patient_lname' => $claim->patientLastName,
-                'patient_fname' => $claim->patientFirstName,
-            ];
-            [$pid, $encounter] = SLEOB::slInvoiceNumber($key);
-            if (!is_numeric($pid) || (int) $pid <= 0 || !is_numeric($encounter) || (int) $encounter <= 0) {
-                continue;
-            }
-            $serviceDate = ClaimPosting::parseDate($claim->serviceDate);
-            if ($serviceDate === '') {
-                $encounterDate = QueryUtils::fetchSingleValue(
-                    'SELECT `date` FROM `form_encounter` WHERE `pid` = ? AND `encounter` = ?',
-                    'date',
-                    [(int) $pid, (int) $encounter]
-                );
-                $serviceDate = is_string($encounterDate) ? substr($encounterDate, 0, 10) : '';
-            }
-            $payer = SLEOB::arGetPayerID((int) $pid, $serviceDate, ClaimPosting::levelFor($claim->claimStatusCode));
-            if (is_numeric($payer) && (int) $payer > 0) {
-                $votes[(int) $payer] = ($votes[(int) $payer] ?? 0) + 1;
-            }
-        }
-        if ($votes === []) {
-            return '';
-        }
-        // Most claims first; among equals the lowest id, so a second look gives the same answer.
-        ksort($votes);
-        arsort($votes);
-        return (string) array_key_first($votes);
+        return CheckPayerVote::payerFor($check->claims);
     }
 
     public function postedForAnotherPayer(RemittanceCheck $check, string $payerId): bool
     {
-        [$bare, $era] = EraCheckPosting::references($check->checkNumber);
-        $count = QueryUtils::fetchSingleValue(
-            'SELECT COUNT(*) AS n FROM `ar_session` WHERE `reference` IN (?, ?) AND `payer_id` != ?'
-            . " AND `payment_type` = 'insurance' AND (? = '' OR `check_date` = ?)",
-            'n',
-            [$bare, $era, $payerId, $check->checkDate, $check->checkDate]
-        );
-        return is_numeric($count) && (int) $count > 0;
+        return (new EraCheckPosting($payerId))->otherPayers($check->checkNumber, $check->checkDate) !== [];
     }
 
     public function post(RemittanceCheck $check, string $payerId, int $postUser, \DateTimeImmutable $today): CheckRecord
     {
         $run = new EraCheckPosting($payerId);
-        // Looking for the check's session and creating it must not interleave with another
-        // run doing the same, or the check would end up with two sessions.
-        $lock = 'era_check_' . sha1($payerId . "\0" . $check->checkNumber . "\0" . $check->checkDate);
-        $locked = QueryUtils::fetchSingleValue('SELECT GET_LOCK(?, 30) AS locked', 'locked', [$lock]);
-        if (!is_numeric($locked) || (int) $locked !== 1) {
-            throw new \RuntimeException('Another run is posting this check');
+        // One posting of a check at a time, from looking for its session to its last claim
+        // payment: a person posting it in the posting window takes the same lock. Both look
+        // for what was posted before and then post, and side by side would each see nothing.
+        $lock = PostingLock::forCheck($check->checkNumber, $check->checkDate);
+        if (!PostingLock::acquire($lock, $this->lockWaitSeconds)) {
+            return CheckRecord::held($check, HoldReason::BeingPosted, $payerId);
         }
         try {
+            // The run looked for another company's posting of the check before it asked for
+            // the lock, and a person may have finished one while it waited.
+            if ($run->otherPayers($check->checkNumber, $check->checkDate) !== []) {
+                return CheckRecord::held($check, HoldReason::PostedForAnotherPayer, $payerId);
+            }
             $sessionId = $this->session($run, $check, $payerId, $postUser, $today);
+            $posting = new ClaimPosting(
+                checkPosting: $run,
+                reversal: new EraReversal($payerId),
+                recorder: new Recorder(),
+                postUser: $postUser,
+                payerId: $payerId,
+                withoutUpdate: false,
+                payDate: '',
+                addUnmatchedCodes: $this->addUnmatchedCodes,
+            );
+            $claims = [];
+            foreach ($check->claims as $claim) {
+                $claims[] = ClaimRecord::fromResult($claim, $posting->post($claim, $sessionId));
+            }
+            return new CheckRecord($check, CheckStatus::Posted, null, $payerId, $sessionId, $claims);
         } finally {
-            QueryUtils::fetchSingleValue('SELECT RELEASE_LOCK(?) AS released', 'released', [$lock]);
+            PostingLock::release($lock);
         }
-        $posting = new ClaimPosting(
-            checkPosting: $run,
-            reversal: new EraReversal($payerId),
-            recorder: new Recorder(),
-            postUser: $postUser,
-            payerId: $payerId,
-            withoutUpdate: false,
-            payDate: '',
-            addUnmatchedCodes: $this->addUnmatchedCodes,
-        );
-        $claims = [];
-        foreach ($check->claims as $claim) {
-            $claims[] = ClaimRecord::fromResult($claim, $posting->post($claim, $sessionId));
-        }
-        return new CheckRecord($check, CheckStatus::Posted, null, $payerId, $sessionId, $claims);
     }
 
     /**

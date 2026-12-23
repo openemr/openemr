@@ -123,7 +123,7 @@ class ReceiptsByMethodReportTest extends PantherTestCase
         // Core\ErrorHandler appends this to a page that has already started when an exception escapes.
         $page = $this->client->executeScript('return document.body.textContent;');
         $this->assertIsString($page);
-        $this->assertFalse(str_contains($page, 'An error has occurred'), 'The report stopped: the page says "An error has occurred."');
+        $this->assertStringNotContainsString('An error has occurred', $page, 'The report stopped: the page says "An error has occurred."');
         $rows = $this->client->executeScript(
             'return Array.from(document.querySelectorAll("#mymaintable tbody tr"))'
             . '.map(r => Array.from(r.cells).map(c => c.textContent.replace(/\s+/g, " ").trim()));'

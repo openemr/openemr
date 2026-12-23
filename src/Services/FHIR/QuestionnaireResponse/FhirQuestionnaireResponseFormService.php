@@ -20,6 +20,8 @@ use InvalidArgumentException;
 use JsonException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\DomainModels\OpenEMRFhirQuestionnaireResponse;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -43,6 +45,7 @@ use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\PatientSearchTrait;
 use OpenEMR\Services\FHIR\UtilsService;
 use OpenEMR\Services\PatientService;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
 use OpenEMR\Services\QuestionnaireResponseService;
 use OpenEMR\Services\QuestionnaireService;
@@ -76,7 +79,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     /**
      * @var QuestionnaireResponseService
      */
-    private QuestionnaireResponseService $service;
+    private readonly QuestionnaireResponseService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -93,7 +96,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
      * and the R4 models keep their top-level members as the raw decoded values, so
      * `getMeta()->getVersionId()` and friends are reading a plain array on this path.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -178,7 +180,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     private static function toPayloadArray(FHIRDomainResource $fhirResource): array
     {
         try {
-            $json = json_decode(json_encode($fhirResource, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+            $json = Json::decode(Json::encode($fhirResource));
         } catch (JsonException $exception) {
             throw new InvalidArgumentException("QuestionnaireResponse could not be serialized", 0, $exception);
         }
@@ -234,7 +236,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     /**
      * @param array $dataRecord
      * @param bool $encode
-     * @return OpenEMRFhirQuestionnaireResponse
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): OpenEMRFhirQuestionnaireResponse
     {
@@ -262,7 +263,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
         // will have to be covered by a different service to support that functionality.
         try {
             // parse the json data in dataRecord questionnaire
-            $innerData = json_decode((string) $dataRecord['questionnaire_response'], true, 512, JSON_THROW_ON_ERROR);
+            $innerData = Json::decode((string) $dataRecord['questionnaire_response']);
             if (!isset($innerData['_questionnaire']) && isset($dataRecord['questionnaire_name'])) {
                 // if we don't have an US Core 8.0 compliant questionnaire response then we will fallback on the questionnaire_title if we have one
                 $innerData['_questionnaire'] = [
@@ -355,9 +356,9 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
      * This method returns the FHIR search definition objects that are used to map FHIR search fields to OpenEMR fields.
      * Since the mapping can be one FHIR search object to many OpenEMR fields, we use the search definition objects.
      * Search fields can be combined as Composite fields and represent a host of search options.
+     *
      * @see https://www.hl7.org/fhir/search.html to see the types of search operations, and search types that are available
      * for use.
-     * @return array
      */
     protected function loadSearchParameters(): array
     {
@@ -389,7 +390,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -399,6 +399,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     /**
      * Healthcare resources often need to provide an AUDIT trail of who last touched a resource and when was it modified.
      * The ownership and AUDIT trail in FHIR is done via the Provenance record.
+     *
      * @param FHIRDomainResource $dataRecord The record we are generating a provenance from
      * @param bool $encode Whether to serialize the record or not
      */
@@ -652,6 +653,11 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
             $processingResult->setInternalErrors("Server Error in saving QuestionnaireResponse resource");
             return $processingResult;
         }
+        if ($issuedUuid === null && $patientId !== null) {
+            // A staff write (a patient's is held for review, and approving it records there), so
+            // the answers are accepted into the chart now.
+            $this->recordObservations($savedResponseId, $patientId);
+        }
 
         if (!$isUpdate) {
             // the create response carries the ids of the new record, matching the other FHIR writes
@@ -674,6 +680,29 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
         }
         $processingResult->addData($storedRecord);
         return $processingResult;
+    }
+
+    /**
+     * Records the observations and vital signs the saved response's questionnaire asks for, as
+     * the API user, in a transaction of its own after the save: a completed response records,
+     * an amended one updates what it recorded, and one entered in error takes it back. A
+     * failure is not caught: it rolls back only the recording and fails the request, so the
+     * client learns the chart did not take the answers; the saved response is kept, and writing
+     * it again records them.
+     */
+    private function recordObservations(string $responseId, int $patientId): void
+    {
+        $user = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUser');
+        QueryUtils::inTransaction(fn(): int => $this->getQuestionnaireObservationExtraction()
+            ->recordByResponseId($responseId, $patientId, is_string($user) ? $user : ''));
+    }
+
+    /**
+     * Seam so unit tests can substitute the recording.
+     */
+    protected function getQuestionnaireObservationExtraction(): QuestionnaireObservationExtraction
+    {
+        return new QuestionnaireObservationExtraction();
     }
 
     /**

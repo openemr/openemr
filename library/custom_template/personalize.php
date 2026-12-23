@@ -52,7 +52,7 @@ if (isset($_REQUEST['submitform']) && $_REQUEST['submitform'] == 'save') {
         }
     }
 
-    //Add new Categories
+    // Add new Categories
     foreach ($personalized as $value) {
         $arr = explode("|", (string) $value);
         if ($arr[1]) {

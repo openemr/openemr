@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class DocumentTest extends TestCase
+final class DocumentTest extends TestCase
 {
     /**
      * @return array<string, array{
@@ -111,10 +111,6 @@ class DocumentTest extends TestCase
         ];
     }
 
-    /**
-     * @param int|string $patientId
-     * @param int|string $expectedPatientId
-     */
     #[DataProvider('calculateStoragePathProvider')]
     public function testCalculateStoragePath(
         string $higherLevelPath,

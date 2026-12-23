@@ -28,6 +28,7 @@ use ESign\Api;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\MainScreenToken;
 use OpenEMR\Common\Session\MainScreenTokenDecision;
@@ -37,6 +38,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEEnvBag;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Main\Tabs\RenderEvent;
+use OpenEMR\Events\Messaging\ServiceInboxEvent;
 use OpenEMR\Menu\MainMenuData;
 use OpenEMR\Services\LogoService;
 use OpenEMR\Services\ProductRegistrationService;
@@ -67,6 +69,10 @@ if ($disableTelemetry) {
     $allowRegisterDialog = false;
     $allowTelemetry = false;
 }
+
+// A messaging module supplies the inboxes behind the Services menu, which stays hidden without one.
+$serviceInbox = new ServiceInboxEvent();
+OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($serviceInbox, ServiceInboxEvent::EVENT_NAME);
 
 // If running unit tests, then disable the registration dialog
 if ($session->get('testing_mode', false)) {
@@ -170,9 +176,9 @@ $twig = ServiceContainer::getTwig();
         jsGlobals.assetVersion = <?php echo js_escape(OEGlobalsBag::getInstance()->get('v_js_includes')); ?>;
         var WindowTitleAddPatient = <?php echo(OEGlobalsBag::getInstance()->getBoolean('window_title_add_patient_name') ? 'true' : 'false'); ?>;
         var WindowTitleBase = <?php echo js_escape(OEGlobalsBag::getInstance()->getString('openemr_name')); ?>;
-        const isSms = "<?php echo !empty(OEGlobalsBag::getInstance()->get('oefax_enable_sms') ?? null); ?>";
-        const isFax = "<?php echo !empty(OEGlobalsBag::getInstance()->get('oefax_enable_fax')) ?? null?>";
-        const isServicesOther = (isSms || isFax);
+        const smsInboxUrl = <?php echo js_escape($serviceInbox->getSmsInboxUrl() ?? ''); ?>;
+        const faxInboxUrl = <?php echo js_escape($serviceInbox->getFaxInboxUrl() ?? ''); ?>;
+        const isServicesOther = (smsInboxUrl !== '' || faxInboxUrl !== '');
         var telemetryEnabled = <?php echo js_escape((new TelemetryService())->isTelemetryEnabled()); ?>;
         var noBackgroundTasks = <?php echo $noBackgroundTasks ? 'true' : 'false'; ?>;
         const sessionTimeoutWarningSeconds = 60;
@@ -456,9 +462,7 @@ $twig = ServiceContainer::getTwig();
             let request = new FormData;
             request.append("skip_timeout_reset", "1");
             request.append("isPortal", isPortalEnabled);
-            request.append("isServicesOther", isServicesOther);
-            request.append("isSms", isSms);
-            request.append("isFax", isFax);
+            request.append("isServicesOther", isServicesOther ? "1" : "");
             request.append("csrf_token_form", csrf_token_js);
             fetch(webroot_url + "/library/ajax/dated_reminders_counter.php", {
                 method: 'POST',
@@ -527,7 +531,7 @@ $twig = ServiceContainer::getTwig();
                     }
                 }
                 // Always send reminder count text to model
-                app_view_model.application_data.user().messages(data.reminderText);
+                showUserWorkCounts(app_view_model.application_data.user(), data);
             }).catch(function (error) {
                 console.log('Request failed', error);
             });
@@ -590,7 +594,7 @@ $twig = ServiceContainer::getTwig();
         }
     </script>
 
-    <?php Header::setupHeader(['knockout', 'tabs-theme', 'i18next', 'hotkeys', 'i18formatting']); ?>
+    <?php Header::setupHeader(['knockout', 'tabs-theme', 'i18next', 'hotkeys', 'i18formatting', 'tab-scroll']); ?>
     <script>
         // set up global translations for js
         function setupI18n(lang_id) {
@@ -740,12 +744,13 @@ $twig = ServiceContainer::getTwig();
     $disp_mainBox = '';
     $app1 = $session->get('app1');
     if (!empty($app1)) {
-        $rs = sqlquery(
-            "SELECT title app_url FROM list_options WHERE activity=1 AND list_id=? AND option_id=?",
+        $appUrl = QueryUtils::fetchSingleValue(
+            'SELECT title app_url FROM list_options WHERE activity=1 AND list_id=? AND option_id=?',
+            'app_url',
             ['apps', $app1]
         );
-        if ($rs['app_url'] != "main/main_screen.php") {
-            echo '<iframe name="app1" src="../../' . attr($rs['app_url']) . '"
+        if (is_string($appUrl) && $appUrl !== 'main/main_screen.php') {
+            echo '<iframe name="app1" src="../../' . attr($appUrl) . '"
             style="position: absolute; left: 0; top: 0; height: 100%; width: 100%; border: none;" />';
             $disp_mainBox = 'style="display: none;"';
         }
@@ -759,7 +764,12 @@ $twig = ServiceContainer::getTwig();
                 $logoTitleDefault = xl('OpenEMR Website');
                 $logoLink = trim($bag->getString('main_menu_logo_link', $logoLinkDefault));
                 $logoTitle = trim($bag->getString('main_menu_logo_title', $logoTitleDefault));
-                $logoImg = '<img src="' . attr($menuLogo) . '" class="d-inline-block align-middle" height="16" alt="' . xla('Main Menu Logo') . '">';
+                // Mark the stock logo (not a site or module logo) so themes can restyle it,
+                // e.g. the dark theme inverts the black SVG. Compare the exact web path,
+                // ignoring the cache-busting query string.
+                $stockMenuLogo = $bag->getKernel()->getImagesRelative() . '/logos/core/menu/primary/logo.svg';
+                $logoClass = explode('?', $menuLogo, 2)[0] === $stockMenuLogo ? ' oe-stock-menu-logo' : '';
+                $logoImg = '<img src="' . attr($menuLogo) . '" class="d-inline-block align-middle' . $logoClass . '" height="16" alt="' . xla('Main Menu Logo') . '">';
                 if ($logoLink !== '') {
                     echo '<a class="navbar-brand" href="' . attr($logoLink) . '" title="' . attr($logoTitle) . '" rel="noopener" target="_blank">' . $logoImg . '</a>' . "\n";
                 } else {

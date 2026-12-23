@@ -19,6 +19,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
+use OpenEMR\Forms\FeeSheet\Review\ReviewCodes;
 
 if (!AclMain::aclCheckCore('acct', 'bill')) {
     AccessDeniedHelper::deny('Unauthorized access to fee sheet justification');
@@ -37,13 +38,10 @@ switch ($task) {
     case 'retrieve':
         $retval = [];
         $patient = issue_diagnoses($req_pid, $req_encounter);
-        $common = common_diagnoses();
+        $common = (new ReviewCodes())->mostCommonDiagnoses();
         $retval['patient'] = $patient;
         $retval['common'] = $common;
-        $fee_sheet_diags = [];
-        $fee_sheet_procs = [];
-        fee_sheet_items($req_pid, $req_encounter, $fee_sheet_diags, $fee_sheet_procs);
-        $retval['current'] = $fee_sheet_diags;
+        $retval['current'] = (new ReviewCodes())->forEncounter($req_encounter)['diagnoses'];
         echo json_encode($retval);
         return;
     case 'update':

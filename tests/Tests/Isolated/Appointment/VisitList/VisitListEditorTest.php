@@ -27,6 +27,7 @@ use OpenEMR\Appointment\VisitList\VisitListBlockSave;
 use OpenEMR\Appointment\VisitList\VisitListCopies;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\Appointment\VisitList\VisitListEntry;
+use OpenEMR\Appointment\VisitList\VisitListForm;
 use OpenEMR\Appointment\VisitList\VisitListRepeatScope;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Core\OEGlobalsBag;
@@ -34,7 +35,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
-class VisitListEditorTest extends TestCase
+final class VisitListEditorTest extends TestCase
 {
     /** @var list<array{string, array<mixed>}> Each query run: SQL and binds. */
     private array $queries = [];
@@ -235,7 +236,7 @@ class VisitListEditorTest extends TestCase
         $editor->afterSave(self::post('save', ['form_visit_seq' => ' 3 ', 'form_visit_stop' => '2']), 42, null);
 
         $this->assertCount(1, $this->statements);
-        $this->assertSame([3, 2, '09:00:00', 42], $this->statements[0][1]);
+        $this->assertSame([3, 2, '09:00:00', 42, '7', '2026-03-09'], $this->statements[0][1]);
     }
 
     public function testDuplicatingAVisitListPatientPlacesTheCopy(): void
@@ -253,7 +254,7 @@ class VisitListEditorTest extends TestCase
 
         $editor->afterSave(self::post('save', ['form_visit_seq' => 'x', 'form_visit_stop' => '0']), 42, null);
 
-        $this->assertSame([null, null, '09:00:00', 42], $this->statements[0][1]);
+        $this->assertSame([null, null, '09:00:00', 42, '7', '2026-03-09'], $this->statements[0][1]);
     }
 
     public function testSavingUsesTheCopiesNotedBefore(): void
@@ -419,8 +420,11 @@ class VisitListEditorTest extends TestCase
         $message = $editor->afterSave(new ParameterBag(['form_action' => 'delete']), 42, $release);
 
         $this->assertSame('', $message);
-        $this->assertCount(2, $this->statements);
+        // Each patient's new time; the second's Flow Board tracking follows it (the first keeps its start).
+        $this->assertCount(3, $this->statements);
         $this->assertStringContainsString('`pc_visit_list` = 0', $this->statements[0][0]);
+        $this->assertStringContainsString('`patient_tracker`', $this->statements[2][0]);
+        $this->assertSame(['09:15:00', '09:15:00', 11, '2026-03-09', '09:00:00'], $this->statements[2][1]);
         $this->assertSame(['09:00:00', '09:15:00', 900, 10, '7', '2026-03-09', '09:00:00'], $this->statements[0][1]);
         $this->assertSame(['09:15:00', '09:30:00', 900, 11, '7', '2026-03-09', '09:00:00'], $this->statements[1][1]);
         $this->assertStringContainsString('`pc_aid` = ? AND `pc_eventDate` = ? AND `pc_startTime` = ?', $this->statements[0][0], 'only while the patient is still where it was');
@@ -450,7 +454,7 @@ class VisitListEditorTest extends TestCase
         $this->assertSame(21, $warning['categoryId'] ?? null);
         $this->assertSame(['all'], array_keys($warning['messages']), 'a block that does not repeat has one date');
         $this->assertStringStartsWith('2 patients are scheduled in this Visit List on ', $warning['messages']['all'] ?? '');
-        $this->assertStringContainsString('15 minutes apart', $warning['messages']['all'] ?? '');
+        $this->assertStringContainsString('15 minutes apart', $warning['messages']['all']);
         $this->assertStringStartsWith('Deleting this event cannot be undone.', $warning['deleteText']);
     }
 
@@ -468,6 +472,71 @@ class VisitListEditorTest extends TestCase
     {
         $event = self::appointmentRow(42, 7) + ['pc_catid' => '21', 'pc_recurrtype' => '0'];
 
-        $this->assertSame([], $this->blockEditor('2026-03-10 08:00')->form(1, 42, $event, new ParameterBag(), '2026-03-09')->blockWarning);
+        $form = $this->untranslated(fn (): VisitListForm => $this->blockEditor('2026-03-10 08:00')->form(1, 42, $event, new ParameterBag(), '2026-03-09'));
+
+        $this->assertSame([], $form->blockWarning);
+    }
+
+    public function testAVisitListBlockOnAPastDateAsksBeforeItIsSavedOnAnother(): void
+    {
+        $translation = OEGlobalsBag::getInstance()->getBoolean('disable_translation');
+        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        try {
+            $event = self::appointmentRow(42, 7) + ['pc_catid' => '21', 'pc_recurrtype' => '0'];
+            $past = $this->blockEditor('2026-03-10 08:00')->form(1, 42, $event, new ParameterBag(), '2026-03-09')->pastBlock;
+        } finally {
+            OEGlobalsBag::getInstance()->set('disable_translation', $translation);
+        }
+
+        $this->assertNotSame([], $past);
+        $this->assertSame('2026-03-09', $past['date']);
+        $this->assertSame(['7'], $past['providers'], 'its provider, so a new one asks too');
+        $this->assertStringStartsWith('This Visit List is on ', $past['message']);
+        $this->assertStringContainsString("\n- The Visit List block moves to the new date or provider.\n", $past['message']);
+        $this->assertStringContainsString('- Its 2 patients stay on ', $past['message'], 'the patients on that date, counted');
+        $this->assertStringContainsString('They leave this Visit List. Unless another Visit List block covers their time', $past['message']);
+        $this->assertStringEndsWith("\n\nClick Cancel to leave the block where it is.", $past['message']);
+    }
+
+    public function testAPastBlockWithNoPatientsNamesEveryProviderItIsFor(): void
+    {
+        // One block for providers 7 and 8 (copies sharing pc_multiple), with no patients.
+        $copies = [
+            ['pc_multiple' => '5', 'pc_catid' => '21', 'pc_recurrtype' => '0'] + self::appointmentRow(42, 7),
+            ['pc_multiple' => '5', 'pc_catid' => '21', 'pc_recurrtype' => '0'] + self::appointmentRow(43, 8),
+        ];
+
+        $past = $this->untranslated(fn (): VisitListForm => $this->editor($copies, now: '2026-03-10 08:00')->form(1, 42, $copies[0], new ParameterBag(), '2026-03-09'))->pastBlock;
+
+        $this->assertNotSame([], $past);
+        $this->assertSame(['7', '8'], $past['providers'], 'both, as the dialog selects them, so a time change alone does not ask');
+    }
+
+    public function testTodaysVisitListBlockAndOneOfAnotherCategoryDoNotAsk(): void
+    {
+        $block = self::appointmentRow(42, 7) + ['pc_catid' => '21', 'pc_recurrtype' => '0'];
+        $other = self::appointmentRow(42, 7) + ['pc_catid' => '9', 'pc_recurrtype' => '0'];
+
+        $today = $this->untranslated(fn (): VisitListForm => $this->blockEditor('2026-03-09 08:00')->form(1, 42, $block, new ParameterBag(), '2026-03-09'));
+        $otherCategory = $this->untranslated(fn (): VisitListForm => $this->blockEditor('2026-03-10 08:00')->form(1, 42, $other, new ParameterBag(), '2026-03-09'));
+
+        $this->assertSame([], $today->pastBlock);
+        $this->assertSame([], $otherCategory->pastBlock);
+    }
+
+    /**
+     * Runs the form with translation off, so its messages need no database.
+     *
+     * @param callable(): VisitListForm $form
+     */
+    private function untranslated(callable $form): VisitListForm
+    {
+        $translation = OEGlobalsBag::getInstance()->getBoolean('disable_translation');
+        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        try {
+            return $form();
+        } finally {
+            OEGlobalsBag::getInstance()->set('disable_translation', $translation);
+        }
     }
 }

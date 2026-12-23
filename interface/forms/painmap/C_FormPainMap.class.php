@@ -31,13 +31,13 @@ class C_FormPainMap extends C_AbstractClickmap
      *
      * @var string
      */
-    static $FORM_TITLE = "Graphical Pain Map";
+    public static $FORM_TITLE = "Graphical Pain Map";
     /**
      * The 'code' of the form, also used when calling addform().
      *
      * @var string
      */
-    static $FORM_CODE = "painmap";
+    public static $FORM_CODE = "painmap";
 
     /* initializer, just calls parent's initializer. */
     public function __construct()
@@ -67,9 +67,9 @@ class C_FormPainMap extends C_AbstractClickmap
     {
         if ($form_id != "") {
             return new FormPainMap($form_id);
-        } else {
-            return new FormPainMap();
         }
+
+        return new FormPainMap();
     }
 
     /**

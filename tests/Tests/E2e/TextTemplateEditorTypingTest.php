@@ -37,6 +37,7 @@ class TextTemplateEditorTypingTest extends PantherTestCase
     use LoginTrait;
 
     private const TYPED_TEXT = 'typed by e2e';
+    private const INSERTED_TEXT = 'inserted by e2e';
     private const EDITOR_IFRAME = '//iframe[contains(@src, "custom_template.php")]';
     private const EDITABLE = '.ck-editor__editable';
 
@@ -55,6 +56,13 @@ class TextTemplateEditorTypingTest extends PantherTestCase
             // Type with real keystrokes: editor.model.change() writes past a
             // read-only lock, so inserting through the API proves nothing.
             $this->client->findElement(WebDriverBy::cssSelector(self::EDITABLE))->click();
+            $this->client->wait(10)->until(
+                static fn(JavaScriptExecutor $driver): bool => $driver->executeScript(
+                    'return document.activeElement === document.querySelector(arguments[0]);',
+                    [self::EDITABLE]
+                ) === true,
+                'The Text Templates editor did not receive focus'
+            );
             $this->client->getKeyboard()->sendKeys(self::TYPED_TEXT);
             try {
                 $this->client->wait(10)->until(
@@ -71,6 +79,53 @@ class TextTemplateEditorTypingTest extends PantherTestCase
                 ));
             }
             // @codeCoverageIgnoreEnd
+        } finally {
+            if (isset($this->client)) {
+                $this->client->quit();
+            }
+        }
+    }
+
+    /**
+     * Inserting a template fires input and change on the field, as typing does,
+     * so a form that tracks its fields through those events sees the text.
+     */
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testInsertedTemplateTextFiresInputAndChange(): void
+    {
+        try {
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->openTemplateEditor();
+
+            $this->switchToSoapForm();
+            $this->client->executeScript(
+                <<<'JS'
+                    window.templateEvents = [];
+                    const field = document.querySelector('textarea[name="subjective"]');
+                    ['input', 'change'].forEach((type) => field.addEventListener(type, () => window.templateEvents.push(type)));
+                    JS
+            );
+
+            $this->switchToTemplateEditor();
+            $this->client->executeScript(
+                'document.querySelector(arguments[0]).ckeditorInstance.setData(arguments[1]);',
+                [self::EDITABLE, self::INSERTED_TEXT]
+            );
+            $this->client->executeScript(
+                'Array.from(document.querySelectorAll(".btn-transmit")).find((button) => button.offsetParent !== null).click();'
+            );
+
+            $this->switchToSoapForm();
+            $this->client->wait(10)->until(
+                static fn(JavaScriptExecutor $driver): bool => $driver->executeScript(
+                    'return document.querySelector(\'textarea[name="subjective"]\').value.includes(arguments[0]);',
+                    [self::INSERTED_TEXT]
+                ) === true,
+                'The inserted template text never reached the SOAP form'
+            );
+            $this->assertSame(['input', 'change'], $this->client->executeScript('return window.templateEvents;'));
         } finally {
             if (isset($this->client)) {
                 $this->client->quit();
@@ -127,6 +182,18 @@ class TextTemplateEditorTypingTest extends PantherTestCase
                 'The text-only template warning did not go away when dismissed'
             );
         }
+    }
+
+    private function switchToSoapForm(): void
+    {
+        $this->client->switchTo()->defaultContent();
+        $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath(XpathsConstants::ENCOUNTER_IFRAME)));
+    }
+
+    private function switchToTemplateEditor(): void
+    {
+        $this->client->switchTo()->defaultContent();
+        $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath(self::EDITOR_IFRAME)));
     }
 
     /**

@@ -73,25 +73,25 @@ class FHIRSubstancePolymerStartingMaterial extends FHIRBackboneElement implement
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $material = null;
+    public $material;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $isDefining = null;
+    public $isDefining;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceAmount
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string

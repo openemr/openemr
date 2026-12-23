@@ -87,7 +87,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
     private const LIST_ID_ENCOUNTER_TYPES = 'encounter-types';
     private const LIST_ID_IMMUNIZATION_REFUSAL = 'immunization_refusal_reason';
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             SQLUpgradeEvent::EVENT_UPGRADE_POST => 'onSqlUpgradeEvent'
@@ -130,10 +130,10 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
 
     public function onCodeTypeInstalledEvent(CodeTypeInstalledEvent $event)
     {
-        if ($event->getCodeType() == "SNOMED") {
+        if ($event->getCodeType() === "SNOMED") {
             // check if we have SNOMED codes installed and update our list options
             $this->updateSNOMEDCTMappings();
-        } elseif ($event->getCodeType() == "CPT4" && $this->shouldUpdateCPT4Mappings()) {
+        } elseif ($event->getCodeType() === "CPT4" && $this->shouldUpdateCPT4Mappings()) {
             // check if we have CPT4 codes installed and update our list options
             $this->updateCPT4Mappings();
         }
@@ -144,7 +144,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         return in_array($codeType, [self::CODE_TYPE_SNOMED, self::CODE_TYPE_SNOMED_CT, self::CODE_TYPE_SNOMED_PR]);
     }
 
-    private function is_code_type_active($codeType): bool
+    private function is_code_type_active(string $codeType): bool
     {
         // make sure our table is installed
         $table_records = QueryUtils::fetchRecords("select * from code_types WHERE `ct_active`=1 AND ct_key = ? ", [$codeType]);
@@ -186,20 +186,17 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         if ($this->shouldUpdateListWithSnomedCodes(self::SNOMED_ENCOUNTER_TYPE_MAPPINGS, self::LIST_ID_ENCOUNTER_TYPES)) {
             return true;
         }
-
-        if (
-            $this->shouldUpdateListWithSnomedCodes(
-                self::SNOMED_IMMUNIZATION_REFUSAL_REASON_MAPPINGS,
-                self::LIST_ID_IMMUNIZATION_REFUSAL
-            )
-        ) {
-            return true;
-        }
         // no upgrade needed
-        return false;
+        return $this->shouldUpdateListWithSnomedCodes(
+            self::SNOMED_IMMUNIZATION_REFUSAL_REASON_MAPPINGS,
+            self::LIST_ID_IMMUNIZATION_REFUSAL
+        );
     }
 
-    private function shouldUpdateListWithSnomedCodes($mappings, $list_id): bool
+    /**
+     * @param array<string, string> $mappings
+     */
+    private function shouldUpdateListWithSnomedCodes(array $mappings, string $list_id): bool
     {
         foreach ($mappings as $option_id => $code_id) {
             $sql = "SELECT codes FROM list_options WHERE list_id=? AND option_id=?";
@@ -211,7 +208,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         return false;
     }
 
-    private function updateSNOMEDCTMappings($logger = null)
+    private function updateSNOMEDCTMappings($logger = null): void
     {
         $this->updateSNOMEDCTMappingsForList(
             self::SNOMED_ENCOUNTER_TYPE_MAPPINGS,
@@ -225,7 +222,10 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         );
     }
 
-    private function updateSNOMEDCTMappingsForList($mappings, $list_id, $logger = null)
+    /**
+     * @param array<string, string> $mappings
+     */
+    private function updateSNOMEDCTMappingsForList(array $mappings, string $list_id, $logger = null): void
     {
         // update our list options
         $sql = null;
@@ -234,7 +234,8 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
             QueryUtils::inTransaction(function () use ($mappings, $list_id, $logger, &$sql, &$values): void {
                 foreach ($mappings as $option_id => $code_id) {
                     $sql = <<<'SQL'
-                    UPDATE list_options SET codes = CONCAT('SNOMED-CT:', ?) WHERE list_id = ? AND option_id = ?
+                    UPDATE list_options SET codes = CONCAT('SNOMED-CT:', ?)
+                    WHERE list_id = ? AND option_id = ?
                     SQL;
                     $values = [$code_id, $list_id, $option_id];
                     QueryUtils::sqlStatementThrowException($sql, $values);
@@ -251,7 +252,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         }
     }
 
-    private function updateCPT4Mappings($logger = null)
+    private function updateCPT4Mappings($logger = null): void
     {
         // update our list options
         try {
@@ -260,8 +261,12 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
                     $code_id = QueryUtils::fetchSingleValue(
                         <<<'SQL'
                         SELECT `code` FROM codes
-                        WHERE code_text = ?
-                          AND code_type IN (SELECT ct_id FROM code_types WHERE ct_key = 'CPT4')
+                        WHERE
+                            code_text = ?
+                            AND code_type IN (
+                                SELECT ct_id FROM code_types
+                                WHERE ct_key = 'CPT4'
+                            )
                         SQL,
                         'code',
                         [$code_text]
@@ -274,7 +279,8 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
                         continue;
                     }
                     $sql = <<<'SQL'
-                    UPDATE list_options SET codes = CONCAT('CPT4:', ?) WHERE list_id = ? AND option_id = ?
+                    UPDATE list_options SET codes = CONCAT('CPT4:', ?)
+                    WHERE list_id = ? AND option_id = ?
                     SQL;
                     $values = [$code_id, self::LIST_ID_ENCOUNTER_TYPES, $option_id];
                     if (is_callable($logger)) {

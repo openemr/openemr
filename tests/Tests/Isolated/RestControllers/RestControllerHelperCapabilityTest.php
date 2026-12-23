@@ -22,8 +22,9 @@ namespace OpenEMR\Tests\Isolated\RestControllers;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementResource;
 use OpenEMR\RestControllers\RestControllerHelper;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 
-class RestControllerHelperCapabilityTest extends TestCase
+final class RestControllerHelperCapabilityTest extends TestCase
 {
     private RestControllerHelper $helper;
 
@@ -100,7 +101,7 @@ class RestControllerHelperCapabilityTest extends TestCase
         );
 
         $response = $handler(null);
-        $this->assertSame(405, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_METHOD_NOT_ALLOWED, $response->getStatusCode());
         $body = (string) $response->getContent();
         $this->assertStringContainsString('not-supported', $body);
         $this->assertStringContainsString('pharmacy persistence varies by deployment', $body);
@@ -113,7 +114,7 @@ class RestControllerHelperCapabilityTest extends TestCase
         // Instance routes are invoked as ($uuid, $request); the handler must
         // tolerate the extra argument.
         $response = $handler('9c1f2a44-0000-4000-8000-000000000000', null);
-        $this->assertSame(405, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_METHOD_NOT_ALLOWED, $response->getStatusCode());
     }
 
     /**

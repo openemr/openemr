@@ -2,29 +2,9 @@
 
 $ignoreErrors = [];
 $ignoreErrors[] = [
-    'message' => '#^Call to function sqlQuery\\(\\) with incorrect case\\: sqlquery$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/eRxStore.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function sqlQuery\\(\\) with incorrect case\\: sqlquery$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/misc_billing_options/new.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to function convertWeightToUs\\(\\) with incorrect case\\: convertWeightToUS$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/growthchart/chart.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function sqlQuery\\(\\) with incorrect case\\: SqlQuery$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/language/lang_constant.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function sqlQuery\\(\\) with incorrect case\\: SqlQuery$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/language/lang_language.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to function header\\(\\) with incorrect case\\: Header$#',
@@ -37,29 +17,14 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/pnuserapi.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to function sqlQuery\\(\\) with incorrect case\\: sqlquery$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/tabs/main.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to function header\\(\\) with incorrect case\\: Header$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-weno/templates/weno_users.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to function substr\\(\\) with incorrect case\\: Substr$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/patient_file/barcode_label.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to function ctGenCbox\\(\\) with incorrect case\\: ctGenCBox$#',
     'count' => 12,
     'path' => __DIR__ . '/../../interface/super/edit_list.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function sqlStatement\\(\\) with incorrect case\\: sqlstatement$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ajax/imm_autocomplete/search.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to function gettype\\(\\) with incorrect case\\: GetType$#',

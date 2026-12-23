@@ -80,61 +80,61 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * Canonical identifier for this contract, represented as a URI (globally unique).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * An edition identifier used for business purposes to label business significant variants.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * The status of the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContractResourceStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * Legal states of the formation of a legal instrument, which is a formally executed written document that can be formally attributed to its author, records and formally expresses a legally enforceable act, process, or contractual duty, obligation, or right, and therefore evidences that act, process, or agreement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $legalState = null;
+    public $legalState;
 
     /**
      * The URL pointing to a FHIR-defined Contract Definition that is adhered to in whole or part by this Contract.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $instantiatesCanonical = null;
+    public $instantiatesCanonical;
 
     /**
      * The URL pointing to an externally maintained definition that is adhered to in whole or in part by this Contract.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $instantiatesUri = null;
+    public $instantiatesUri;
 
     /**
      * The minimal content derived from the basal information source at a specific stage in its lifecycle.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $contentDerivative = null;
+    public $contentDerivative;
 
     /**
      * When this  Contract was issued.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $issued = null;
+    public $issued;
 
     /**
      * Relevant time or time-period when this Contract is applicable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $applies = null;
+    public $applies;
 
     /**
      * Event resulting in discontinuation or termination of this Contract instance by one or more parties to the contract.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $expirationType = null;
+    public $expirationType;
 
     /**
      * The target entity impacted by or of interest to parties to the agreement.
@@ -164,19 +164,19 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * A natural language name identifying this Contract definition, derivative, or instance in any legal state. Provides additional information about its content. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short, descriptive, user-friendly title for this Contract definition, derivative, or instance in any legal state.t giving additional information about its content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * An explanatory or alternate user-friendly title for this Contract definition, derivative, or instance in any legal state.t giving additional information about its content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $subtitle = null;
+    public $subtitle;
 
     /**
      * Alternative representation of the title for this Contract definition, derivative, or instance in any legal state., e.g., a domain specific contract number related to legislation.
@@ -188,29 +188,29 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * The individual or organization that authored the Contract definition, derivative, or instance in any legal state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * A selector of legal concerns for this Contract definition, derivative, or instance in any legal state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $scope = null;
+    public $scope;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $topicCodeableConcept = null;
+    public $topicCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $topicReference = null;
+    public $topicReference;
 
     /**
      * A high-level category for the legal instrument, whether constructed as a Contract definition, derivative, or instance in any legal state.  Provides additional information about its content within the context of the Contract's scope to distinguish the kinds of systems that would be interested in the contract.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Sub-category for the Contract that distinguishes the kinds of systems that would be interested in the Contract within the context of the Contract's scope.
@@ -222,7 +222,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * Precusory content developed with a focus and intent of supporting the formation a Contract instance, which may be associated with and transformable into a Contract.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractContentDefinition
      */
-    public $contentDefinition = null;
+    public $contentDefinition;
 
     /**
      * One or more Contract Provisions, which may be related and conveyed as a group, and may contain nested groups.
@@ -269,12 +269,12 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $legallyBindingAttachment = null;
+    public $legallyBindingAttachment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $legallyBindingReference = null;
+    public $legallyBindingReference;
 
     /**
      * @var string
@@ -1356,10 +1356,8 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
     {
         $sxe ??= new \SimpleXMLElement('<Contract xmlns="http://hl7.org/fhir"></Contract>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));
@@ -1391,25 +1389,17 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->expirationType)) {
             $this->expirationType->xmlSerialize(true, $sxe->addChild('expirationType'));
         }
-        if (0 < count($this->subject)) {
-            foreach ($this->subject as $subject) {
-                $subject->xmlSerialize(true, $sxe->addChild('subject'));
-            }
+        foreach ($this->subject as $subject) {
+            $subject->xmlSerialize(true, $sxe->addChild('subject'));
         }
-        if (0 < count($this->authority)) {
-            foreach ($this->authority as $authority) {
-                $authority->xmlSerialize(true, $sxe->addChild('authority'));
-            }
+        foreach ($this->authority as $authority) {
+            $authority->xmlSerialize(true, $sxe->addChild('authority'));
         }
-        if (0 < count($this->domain)) {
-            foreach ($this->domain as $domain) {
-                $domain->xmlSerialize(true, $sxe->addChild('domain'));
-            }
+        foreach ($this->domain as $domain) {
+            $domain->xmlSerialize(true, $sxe->addChild('domain'));
         }
-        if (0 < count($this->site)) {
-            foreach ($this->site as $site) {
-                $site->xmlSerialize(true, $sxe->addChild('site'));
-            }
+        foreach ($this->site as $site) {
+            $site->xmlSerialize(true, $sxe->addChild('site'));
         }
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));
@@ -1420,10 +1410,8 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->subtitle)) {
             $this->subtitle->xmlSerialize(true, $sxe->addChild('subtitle'));
         }
-        if (0 < count($this->alias)) {
-            foreach ($this->alias as $alias) {
-                $alias->xmlSerialize(true, $sxe->addChild('alias'));
-            }
+        foreach ($this->alias as $alias) {
+            $alias->xmlSerialize(true, $sxe->addChild('alias'));
         }
         if (isset($this->author)) {
             $this->author->xmlSerialize(true, $sxe->addChild('author'));
@@ -1440,48 +1428,32 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->subType)) {
-            foreach ($this->subType as $subType) {
-                $subType->xmlSerialize(true, $sxe->addChild('subType'));
-            }
+        foreach ($this->subType as $subType) {
+            $subType->xmlSerialize(true, $sxe->addChild('subType'));
         }
         if (isset($this->contentDefinition)) {
             $this->contentDefinition->xmlSerialize(true, $sxe->addChild('contentDefinition'));
         }
-        if (0 < count($this->term)) {
-            foreach ($this->term as $term) {
-                $term->xmlSerialize(true, $sxe->addChild('term'));
-            }
+        foreach ($this->term as $term) {
+            $term->xmlSerialize(true, $sxe->addChild('term'));
         }
-        if (0 < count($this->supportingInfo)) {
-            foreach ($this->supportingInfo as $supportingInfo) {
-                $supportingInfo->xmlSerialize(true, $sxe->addChild('supportingInfo'));
-            }
+        foreach ($this->supportingInfo as $supportingInfo) {
+            $supportingInfo->xmlSerialize(true, $sxe->addChild('supportingInfo'));
         }
-        if (0 < count($this->relevantHistory)) {
-            foreach ($this->relevantHistory as $relevantHistory) {
-                $relevantHistory->xmlSerialize(true, $sxe->addChild('relevantHistory'));
-            }
+        foreach ($this->relevantHistory as $relevantHistory) {
+            $relevantHistory->xmlSerialize(true, $sxe->addChild('relevantHistory'));
         }
-        if (0 < count($this->signer)) {
-            foreach ($this->signer as $signer) {
-                $signer->xmlSerialize(true, $sxe->addChild('signer'));
-            }
+        foreach ($this->signer as $signer) {
+            $signer->xmlSerialize(true, $sxe->addChild('signer'));
         }
-        if (0 < count($this->friendly)) {
-            foreach ($this->friendly as $friendly) {
-                $friendly->xmlSerialize(true, $sxe->addChild('friendly'));
-            }
+        foreach ($this->friendly as $friendly) {
+            $friendly->xmlSerialize(true, $sxe->addChild('friendly'));
         }
-        if (0 < count($this->legal)) {
-            foreach ($this->legal as $legal) {
-                $legal->xmlSerialize(true, $sxe->addChild('legal'));
-            }
+        foreach ($this->legal as $legal) {
+            $legal->xmlSerialize(true, $sxe->addChild('legal'));
         }
-        if (0 < count($this->rule)) {
-            foreach ($this->rule as $rule) {
-                $rule->xmlSerialize(true, $sxe->addChild('rule'));
-            }
+        foreach ($this->rule as $rule) {
+            $rule->xmlSerialize(true, $sxe->addChild('rule'));
         }
         if (isset($this->legallyBindingAttachment)) {
             $this->legallyBindingAttachment->xmlSerialize(true, $sxe->addChild('legallyBindingAttachment'));

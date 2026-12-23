@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListDayColumn
- *
  * The Visit List part of one provider's day in a calendar view: a column of the day or week
  * view, a cell of the month view, or a day of a print view. Patients on a Visit List are taken
  * out of the day's other events, and each Visit List block of the day gets the rows of its list
@@ -31,6 +29,7 @@ use OpenEMR\Appointment\VisitList\VisitListSchedule;
 
 /**
  * @phpstan-type AppointmentStatus array{title: string, color: string}
+ * @phpstan-import-type HoverCardData from CalendarHoverCard
  * @phpstan-type VisitListRow array{
  *     eid: int,
  *     pid: int,
@@ -43,7 +42,8 @@ use OpenEMR\Appointment\VisitList\VisitListSchedule;
  *     statusTitle: string,
  *     bgColor: string,
  *     tooltip: string,
- *     patientTooltip: string
+ *     patientTooltip: string,
+ *     hover: HoverCardData
  * }
  * @phpstan-type VisitListData array{
  *     title: string,
@@ -53,7 +53,8 @@ use OpenEMR\Appointment\VisitList\VisitListSchedule;
  *     startHour: string,
  *     startMinute: string,
  *     count: int,
- *     rows: list<VisitListRow>
+ *     rows: list<VisitListRow>,
+ *     hover: HoverCardData
  * }
  */
 final readonly class VisitListDayColumn
@@ -103,6 +104,7 @@ final readonly class VisitListDayColumn
             }
         }
 
+        $hoverCards = new CalendarHoverCard($statuses, $isTwelveHourFormat);
         $lists = [];
         $shownEntryEids = [];
         foreach ($schedule->lists as $list) {
@@ -118,25 +120,35 @@ final readonly class VisitListDayColumn
                 continue;
             }
 
+            $title = self::string($blockEvent['catname'] ?? null);
+            $timeLabel = self::timeLabel($list, $isTwelveHourFormat);
             $rows = [];
             foreach ($list->entries as $entry) {
                 $entryEvent = $eventsByEid[$entry->eventId] ?? null;
                 if ($entryEvent === null) {
                     continue;
                 }
-                $rows[] = self::row($viewModel, $entry, $entryEvent, $eventDateYmd, $statuses);
+                $rows[] = self::row(
+                    $viewModel,
+                    $entry,
+                    $entryEvent,
+                    $eventDateYmd,
+                    $statuses,
+                    $hoverCards->forVisitListPatient($entryEvent, $entry, $title . ' ' . $timeLabel, $eventDate)
+                );
                 $shownEntryEids[$entry->eventId] = true;
             }
 
             $lists[$block->eventId] = [
-                'title' => self::string($blockEvent['catname'] ?? null),
-                'timeLabel' => self::timeLabel($list, $isTwelveHourFormat),
+                'title' => $title,
+                'timeLabel' => $timeLabel,
                 'providerId' => $block->providerId,
                 'eventDate' => $eventDateYmd,
                 'startHour' => $block->start->format('G'),
                 'startMinute' => $block->start->format('i'),
                 'count' => count($rows),
                 'rows' => $rows,
+                'hover' => $hoverCards->forVisitListBlock($blockEvent, $title, $timeLabel, count($rows), $eventDate),
             ];
         }
 
@@ -317,6 +329,7 @@ final readonly class VisitListDayColumn
     /**
      * @param array<string, mixed>             $event
      * @param array<string, AppointmentStatus> $statuses
+     * @param HoverCardData                    $hover    the row's hover box
      * @return VisitListRow
      */
     private static function row(
@@ -324,7 +337,8 @@ final readonly class VisitListDayColumn
         VisitListEntry $entry,
         array $event,
         string $eventDateYmd,
-        array $statuses
+        array $statuses,
+        array $hover
     ): array {
         $name = $viewModel->parsePatientName(self::string($event['patient_name'] ?? null));
         $patientName = $name['fname'] === '' ? $name['lname'] : $name['lname'] . ', ' . $name['fname'];
@@ -370,6 +384,7 @@ final readonly class VisitListDayColumn
             'bgColor' => $bgColor,
             'tooltip' => $tooltip,
             'patientTooltip' => $patientName . "\n(" . xl('Click to view') . ')',
+            'hover' => $hover,
         ];
     }
 

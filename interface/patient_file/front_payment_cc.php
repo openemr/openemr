@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Front Payment CC and Terminal Readers support.
+ * Front Payment CC and Terminal Readers support.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -17,10 +17,19 @@ $pid = $session->get('pid', 0);
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\PaymentGateway;
+use OpenEMR\Billing\StripeAppInfoClient;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use Stripe\PaymentIntent;
 use Stripe\Stripe;
 use Stripe\Terminal\ConnectionToken;
+
+// Identify OpenEMR to Stripe on every SDK call below (terminal and payment-intent modes).
+Stripe::setAppInfo(
+    'OpenEMR',
+    StripeAppInfoClient::openemrVersion(),
+    'https://www.open-emr.org'
+);
 
 if ($_POST['mode'] == 'AuthorizeNet') {
     $form_pid = $_POST['form_pid'];
@@ -89,10 +98,10 @@ if ($_POST['mode'] == 'Stripe') {
         $cc = [];
         $cc["cardHolderName"] = $_POST["cardHolderName"];
         $cc['status'] = $response->isSuccessful() ? "ok" : "failed";
-        $cc['authCode'] = $r['fingerprint'];
+        $cc['authCode'] = $r['fingerprint'] ?? null;
         $cc['transId'] = $response->getTransactionReference();
-        $cc['cardNumber'] = "******** " . $r['last4'];
-        $cc['cc_type'] = $r['brand'];
+        $cc['cardNumber'] = "******** " . ($r['last4'] ?? '');
+        $cc['cc_type'] = $r['brand'] ?? null;
         $cc['zip'] = $r['address_zip'] ?? null;
         $ccaudit = json_encode($cc);
     } catch (\Throwable $ex) {
@@ -118,10 +127,10 @@ if ($_GET['mode'] == 'terminal_token') {
 
     try {
         $connectionToken = ConnectionToken::create();
-        echo json_encode(['secret' => $connectionToken->secret], JSON_THROW_ON_ERROR);
+        echo Json::encode(['secret' => $connectionToken->secret]);
     } catch (\Throwable $e) {
         http_response_code(500);
-        echo json_encode(['error' => $e->getMessage()], JSON_THROW_ON_ERROR);
+        echo Json::encode(['error' => $e->getMessage()]);
     }
 }
 if ($_GET['mode'] == 'cancel_intent') {
@@ -163,7 +172,7 @@ if ($_GET['mode'] == 'terminal_capture') {
         echo json_encode($intent);
     } catch (\Throwable $e) {
         http_response_code(500);
-        echo json_encode(['error' => $e->getMessage()], JSON_THROW_ON_ERROR);
+        echo Json::encode(['error' => $e->getMessage()]);
     }
 }
 
@@ -197,9 +206,9 @@ if ($_GET['mode'] == 'terminal_create') {
                 'Invoice Total' => number_format(($json_obj->amount / 100), 2, '.', '')
                 ]
         ]);
-        echo json_encode(['client_secret' => $intent->client_secret], JSON_THROW_ON_ERROR);
+        echo Json::encode(['client_secret' => $intent->client_secret]);
     } catch (\Throwable $e) {
         http_response_code(500);
-        echo json_encode(['error' => $e->getMessage()], JSON_THROW_ON_ERROR);
+        echo Json::encode(['error' => $e->getMessage()]);
     }
 }

@@ -59,10 +59,7 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
      */
     const PROCEDURE_ORDER_TEST_TYPE = "laboratory_test";
 
-    /**
-     * @var ProcedureService
-     */
-    private $service;
+    private readonly ProcedureService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure';
 
@@ -90,9 +87,6 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
         ];
     }
 
-    /**
-     * @return FhirSearchParameterDefinition|null
-     */
     public function getLastModifiedSearchField(): ?FhirSearchParameterDefinition
     {
         return new FhirSearchParameterDefinition('_lastUpdated', SearchFieldType::DATETIME, ['report_date']);
@@ -320,9 +314,9 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
 
         if ($encode) {
             return json_encode($procedureResource);
-        } else {
-            return $procedureResource;
         }
+
+        return $procedureResource;
     }
 
     /**
@@ -339,22 +333,18 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
         }
         $fhirProvenanceService = new FhirProvenanceService();
         $reference = null;
-        if (!empty($dataRecord->getPerformer()) && count($dataRecord->getPerformer()) == 1) {
+        if (!empty($dataRecord->getPerformer()) && count($dataRecord->getPerformer()) === 1) {
             $reference = $dataRecord->getPerformer()[0]->getActor();
         }
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $reference);
 
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
-    /**
-     * @param string|null $hint
-     * @return string|null
-     */
     private function normalizeProcedureCodingSystem(?string $hint): ?string
     {
         if (!$hint) {

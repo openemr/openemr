@@ -14,6 +14,7 @@ namespace OpenEMR\Tests\Acceptance\Support\OAuth2;
 
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\LoginFlow;
 use OpenEMR\Tests\Acceptance\Support\ResponseHeaders;
@@ -234,14 +235,14 @@ final class AuthCodeFlow
     {
         $browser = ArtifactBrowser::create();
         $browser->followRedirects(false);
-        $regBody = json_encode([
+        $regBody = Json::encode([
             'application_type' => 'private',
             'redirect_uris' => [self::REDIRECT_URI],
             'client_name' => $clientName,
             'token_endpoint_auth_method' => 'client_secret_post',
             'contacts' => ['acceptance-harness@openemr.example'],
             'scope' => $scope,
-        ], JSON_THROW_ON_ERROR);
+        ]);
         $browser->request(
             'POST',
             $baseUrl . '/oauth2/default/registration',
@@ -250,18 +251,13 @@ final class AuthCodeFlow
             ['CONTENT_TYPE' => 'application/json'],
             $regBody,
         );
-        // Acceptance tests run against a packaged OpenEMR (potentially
-        // older than the current branch), so the DCR status may be
-        // either 200 (pre-15449 behavior) or 201 (RFC 7591 §3.2.1
-        // compliant, 15449+). Accept exactly those two; a stray 202
-        // or 204 would still be a regression. Strict 201 pin lives
-        // in the api-tier test suite that runs against branch code.
+        // 200 before 8.6.0, 201 from 8.6.0 on; see DcrStatus.
         Assert::assertContains(
             $browser->getResponse()->getStatusCode(),
-            [200, 201],
-            'DCR should return 200 (pre-15449) or 201 (RFC 7591 §3.2.1) — 404 means the OAuth server is unreachable, 400 means the registration body was rejected',
+            DcrStatus::expected(),
+            DcrStatus::describe() . ' — 404 means the OAuth server is unreachable, 400 means the registration body was rejected',
         );
-        $client = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $client = Json::decode($browser->getResponse()->getContent());
         Assert::assertIsArray($client);
         Assert::assertArrayHasKey('client_id', $client, 'DCR response must include client_id');
         Assert::assertArrayHasKey('client_secret', $client, 'DCR response must include client_secret — empty secret usually means application_type was not "private"');
@@ -282,7 +278,7 @@ final class AuthCodeFlow
      * JWT assertions — reusing it means no per-test key generation and
      * keeps the "what's this key?" answer in one place.
      *
-     * @return array{string, Key, Key} [client_id, private key, public key]
+     * @return array{non-empty-string, Key, Key} [client_id, private key, public key]
      */
     private static function registerJwtClient(string $baseUrl, string $clientName, string $scope): array
     {
@@ -293,7 +289,7 @@ final class AuthCodeFlow
 
         $browser = ArtifactBrowser::create();
         $browser->followRedirects(false);
-        $regBody = json_encode([
+        $regBody = Json::encode([
             'application_type' => 'private',
             'redirect_uris' => [self::REDIRECT_URI],
             'client_name' => $clientName,
@@ -301,7 +297,7 @@ final class AuthCodeFlow
             'contacts' => ['acceptance-harness@openemr.example'],
             'scope' => $scope,
             'jwks' => $jwks,
-        ], JSON_THROW_ON_ERROR);
+        ]);
         $browser->request(
             'POST',
             $baseUrl . '/oauth2/default/registration',
@@ -310,19 +306,23 @@ final class AuthCodeFlow
             ['CONTENT_TYPE' => 'application/json'],
             $regBody,
         );
-        // Accept 200 or 201 per the packaged-OpenEMR compat rule
-        // documented above the first DCR assertion in this file.
         Assert::assertContains(
             $browser->getResponse()->getStatusCode(),
-            [200, 201],
-            'DCR (private_key_jwt) should return 200 (pre-15449) or 201 (RFC 7591 §3.2.1) — 400 usually means the JWKS payload was rejected or token_endpoint_auth_method is not accepted',
+            DcrStatus::expected(),
+            '(private_key_jwt) ' . DcrStatus::describe() . ' — 400 usually means the JWKS payload was rejected or token_endpoint_auth_method is not accepted',
         );
-        $client = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $client = Json::decode($browser->getResponse()->getContent());
         Assert::assertIsArray($client);
         Assert::assertArrayHasKey('client_id', $client, 'DCR response must include client_id');
-        Assert::assertIsString($client['client_id']);
+        $clientId = $client['client_id'];
+        if (!is_string($clientId) || $clientId === '') {
+            // @codeCoverageIgnoreStart
+            // Defensive: a working DCR endpoint always returns a non-empty client_id.
+            Assert::fail('DCR response must include a non-empty client_id');
+            // @codeCoverageIgnoreEnd
+        }
 
-        return [$client['client_id'], $privateKey, $publicKey];
+        return [$clientId, $privateKey, $publicKey];
     }
 
     private static function enableClient(string $baseUrl, string $clientId, string $clientName): void
@@ -407,7 +407,7 @@ final class AuthCodeFlow
             $browser->getResponse()->getStatusCode(),
             'Token exchange should return 200 — 401 invalid_client means the client-enable step did not stick, the client_secret was wrong, or the JWT client assertion failed validation; 400 means the code was invalid/expired/reused',
         );
-        $tokens = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $tokens = Json::decode($browser->getResponse()->getContent());
         Assert::assertIsArray($tokens);
         Assert::assertArrayHasKey('access_token', $tokens, 'Token response must include access_token');
         Assert::assertIsString($tokens['access_token']);

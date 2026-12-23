@@ -16,17 +16,14 @@ use Symfony\Component\HttpFoundation\Response;
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class ApiTestClientTest extends TestCase
+final class ApiTestClientTest extends TestCase
 {
     const EXAMPLE_API_ENDPOINT = "/apis/default/api/facility";
     const EXAMPLE_API_ENDPOINT_INVALID_SITE = "/apis/baddefault/api/facility";
     const EXAMPLE_API_ENDPOINT_SCOPE = "user/facility.read";
     const API_ROUTE_SCOPE = "api:oemr";
 
-    /**
-     * @var ApiTestClient
-     */
-    private $client;
+    private ApiTestClient $client;
 
     /**
      * Configures the test client using environment variables and reasonable defaults

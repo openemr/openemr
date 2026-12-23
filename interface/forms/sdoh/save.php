@@ -17,6 +17,7 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -50,7 +51,7 @@ if (!$encounter) {
 $formid = null;
 if ($_GET["mode"] == "new") {
     $newid = formSubmit("form_sdoh", $_POST, '', $userauthorized);
-    addForm($encounter, "Social Screening Tool", $newid, "sdoh", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "Social Screening Tool", $newid, "sdoh", $pid, $userauthorized);
     $formid = $newid;
 } elseif ($_GET["mode"] == "update") {
     EncounterFormAccess::requirePositiveFormId($formId, 'sdoh');

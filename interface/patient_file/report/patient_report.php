@@ -83,10 +83,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Patient Reports'),
     'include_patient_name' => true,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "report_dashboard_help.php"
 ];
@@ -377,7 +377,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         $html_strings = [];
                                         $registry_form_name = [];
                                         while ($result2 = sqlFetchArray($res2)) {
-                                            array_push($registry_form_name, trim((string) $result2['name']));
+                                            $registry_form_name[] = trim((string) $result2['name']);
                                         }
 
                                         while ($result = sqlFetchArray($res)) {
@@ -402,7 +402,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                     // AI-generated code (Claude Code) - end
                                                     $html_strings = [];
                                                     echo "</div>\n"; // end DIV encounter_forms
-                                                    echo "</div>\n\n";  //end DIV encounter_data
+                                                    echo "</div>\n\n";  // end DIV encounter_data
                                                     echo "<br />";
                                                 }
                                                 $isfirst = 0;
@@ -426,10 +426,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 echo "<div class='encounter_forms'>\n";
                                             } else {
                                                 $form_name = trim((string) $result["form_name"]);
-                                                //if form name is not in registry, look for the closest match by
+                                                // if form name is not in registry, look for the closest match by
                                                 // finding a registry name which is  at the start of the form name.
-                                                //this is to allow for forms to put additional helpful information
-                                                //in the database in the same string as their form name after the name
+                                                // this is to allow for forms to put additional helpful information
+                                                // in the database in the same string as their form name after the name
                                                 $form_name_found_flag = 0;
                                                 foreach ($registry_form_name as $var) {
                                                     if ($var == $form_name) {
@@ -448,12 +448,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 if (empty($html_strings[$form_name]) || !is_array($html_strings[$form_name])) {
                                                     $html_strings[$form_name] = [];
                                                 }
-                                                array_push($html_strings[$form_name], "<input type='checkbox' " .
+                                                $html_strings[$form_name][] = "<input type='checkbox' " .
                                                     " name='" . attr($result["formdir"]) . "_" . attr($result["form_id"]) . "'" .
                                                     " id='" . attr($result["formdir"]) . "_" . attr($result["form_id"]) . "'" .
                                                     " value='" . attr($result["encounter"]) . "'" .
                                                     " class='encounter_form' " .
-                                                    ">" . text(xl_form_title($result["form_name"])) . "<br />\n");
+                                                    ">" . text(xl_form_title($result["form_name"])) . "<br />\n";
                                             }
                                         }
 
@@ -773,7 +773,7 @@ $(function () {
     <?php } ?>
 
     <?php
-        //event dispatch
+        // event dispatch
         $eventDispatcher->dispatch(new GenericEvent(), PatientReportEvent::JAVASCRIPT_READY_POST);
 
     ?>

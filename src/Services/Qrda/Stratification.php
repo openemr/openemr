@@ -8,17 +8,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Qrda;
 
 class Stratification
 {
-    /**
-     * Stratification constructor.
-     *
-     * @param $id
-     * @param $value
-     * @param $observation
-     */
     public function __construct(public $id, public $value, public $observation)
     {
     }

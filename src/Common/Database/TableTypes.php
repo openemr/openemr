@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Database;
 
 /**
@@ -245,6 +247,7 @@ namespace OpenEMR\Common\Database;
  *   last_stmt_date: ?string,
  *   stmt_count: numeric-string,
  *   provider_id: ?numeric-string,
+ *   provider_taxonomy: ?string,
  *   supervisor_id: ?numeric-string,
  *   invoice_refno: string,
  *   referral_source: string,
@@ -332,7 +335,9 @@ namespace OpenEMR\Common\Database;
  *   external_id: ?string,
  *   pricelevel: ?string,
  *   revenue_code: string,
- *   chargecat: ?string
+ *   chargecat: ?string,
+ *   referring_provider_id: ?numeric-string,
+ *   ordering_provider_id: ?numeric-string
  * }
  *
  * @phpstan-type BackgroundServicesRow array{
@@ -394,6 +399,7 @@ namespace OpenEMR\Common\Database;
  *   ped_bmi: ?numeric-string,
  *   ped_head_circ: ?numeric-string,
  *   inhaled_oxygen_concentration: ?numeric-string,
+ *   questionnaire_response_id: ?numeric-string,
  *   last_updated: string
  * }
  *

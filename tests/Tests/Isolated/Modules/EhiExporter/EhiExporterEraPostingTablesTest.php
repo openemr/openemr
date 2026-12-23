@@ -41,7 +41,7 @@ namespace OpenEMR\Tests\Isolated\Modules\EhiExporter {
     use PHPUnit\Framework\TestCase;
     use SimpleXMLElement;
 
-    class EhiExporterEraPostingTablesTest extends TestCase
+    final class EhiExporterEraPostingTablesTest extends TestCase
     {
         private const EHI_DOCS = '/Documentation/EHI_Export/';
         private const SCHEMA = 'docs/openemr.openemr.xml';

@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class DefaultTabsFilterTest extends TestCase
+final class DefaultTabsFilterTest extends TestCase
 {
     /**
      * Real file inside the repository that every fixture can resolve to.

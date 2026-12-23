@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class CarePlanFormServiceIsolatedTest extends TestCase
+final class CarePlanFormServiceIsolatedTest extends TestCase
 {
     private CarePlanFormService $service;
 

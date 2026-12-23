@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIREncounter;
 use OpenEMR\Services\FHIR\FhirEncounterService;
@@ -32,7 +33,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class GoalFhirApiTest extends TestCase
+final class GoalFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/Goal';
     private const ABSENT_ID = '11111111-1111-1111-1111-111111111111-SK-1';
@@ -313,7 +314,7 @@ class GoalFhirApiTest extends TestCase
             $response->getStatusCode(),
             'Seeding the goal should return 201. Body: ' . $responseBody
         );
-        $created = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+        $created = Json::decode($responseBody);
         $this->assertIsArray($created);
         $id = $created['uuid'] ?? null;
         $this->assertIsString($id);
@@ -403,7 +404,7 @@ class GoalFhirApiTest extends TestCase
      */
     private function decodeJson(ResponseInterface $response): array
     {
-        $body = json_decode($response->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR);
+        $body = Json::decode($response->getBody()->getContents());
         $this->assertIsArray($body);
         return $body;
     }

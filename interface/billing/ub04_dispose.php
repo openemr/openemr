@@ -53,7 +53,7 @@ function ub04_dispose(): void
             AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill: UB04 Dispose", xl("UB04 Claim"));
         }
         $terminator = new RequestTerminator();
-        if ($dispose == "edit_save") {
+        if ($dispose === "edit_save") {
             $ub04id = $request->getString('ub04id');
             $pid = $request->getInt('pid');
             $encounter = $request->getInt('encounter');
@@ -74,7 +74,7 @@ function ub04_dispose(): void
             }
             saveTemplate($encounter, $pid, $decoded, $action);
             exit();
-        } elseif ($dispose == "payer_save") {
+        } elseif ($dispose === "payer_save") {
             $ub04id = $request->getString('ub04id');
             $payerid = $request->getInt('payerid');
             if ($ub04id === '' || $payerid <= 0) {
@@ -82,7 +82,7 @@ function ub04_dispose(): void
             }
             savePayerTemplate($payerid, $ub04id);
             exit("done");
-        } elseif ($dispose == "batch_save") {
+        } elseif ($dispose === "batch_save") {
             $pid = $request->getInt('pid');
             $encounter = $request->getInt('encounter');
             $ub04id = $request->getString('ub04id');
@@ -105,7 +105,7 @@ function ub04_dispose(): void
             }
             saveTemplate($encounter, $pid, $ub04id, $dispose);
             exit("done");
-        } elseif ($dispose == "reset_claim") {
+        } elseif ($dispose === "reset_claim") {
             $pid = $request->getInt('pid');
             $encounter = $request->getInt('encounter');
             if ($pid <= 0 || $encounter <= 0) {
@@ -136,9 +136,9 @@ function get_payer_defaults($payerid)
     $p = sqlQuery("SELECT insurance_companies.* FROM insurance_companies WHERE insurance_companies.id = ?", [$payerid]);
     if ($p['claim_template']) {
         return $p['claim_template'];
-    } else {
-        return json_encode([]);
     }
+
+    return json_encode([]);
 }
 
 function savePayerTemplate($payerid, $ub04id): void
@@ -260,12 +260,12 @@ function exist_ub04_claim($pid, $encounter, $flag = false)
         if (!empty($row['submitted_claim'])) {
             if ($flag === false) {
                 return $row['submitted_claim'];
-            } else {
-                return true;
             }
-        } else {
-            return false;
+
+            return true;
         }
+
+        return false;
     }
     return false;
 }
@@ -292,7 +292,7 @@ function get_ub04_array($pid, $encounter, &$log = "")
     $ub04id[10] = substr($tmp, 0, 3) . '-' . substr($tmp, 3, 3) . '-' . substr($tmp, 6);
     $ub04id[3] = $pid . ' ' . $encounter; /* 3a. PATIENT CONTROL NUMBER */
     $ub04id[6] = $pid; /* 3b. MEDICAL/HEALTH RECORD NUMBER */
-    $ub04id[7] = ! empty($ub04id[7]) ? $ub04id[7] : '831'; /* 4. TYPE OF BILL */
+    $ub04id[7] = '831'; /* 4. TYPE OF BILL */
     $ub04id[12] = $claim->facilityETIN(); /* 5. FEDERAL TAX NUMBER */
 
     $tmp = $claim->serviceDate();
@@ -374,7 +374,7 @@ function get_ub04_array($pid, $encounter, &$log = "")
         if ($pcnt < 6) {
             $ub04id[$dos++] = $revcode2[$mcnt]['code']; /* 74. PRINCIPAL PROCEDURE CODE */
             $ub04id[$dos++] = $sdate; /* 74. PRINCIPAL PROCEDURE DATE */
-            if ($dos == 388) {
+            if ($dos === 388) {
                 $dos = 393;
             }
             $pcnt++;
@@ -406,7 +406,7 @@ function get_ub04_array($pid, $encounter, &$log = "")
     foreach ($claim->diagArray() as $diag) {
         $diagnosis[] = $diag;
         if (! empty($diag)) {
-            if ($os == 362) {
+            if ($os === 362) {
                 $ub04id[$os++] = substr((string) $diag, 0, 7);
                 $ub04id[366] = "";
                 continue;
@@ -414,10 +414,10 @@ function get_ub04_array($pid, $encounter, &$log = "")
             $ub04id[$os++] = substr((string) $diag, 0, 7);
             $ub04id[$os++] = "";
         }
-        if ($os == 346) {
+        if ($os === 346) {
             $os = 348;
         }
-        if ($os == 365) {
+        if ($os === 365) {
             break;
         }
     }
@@ -437,8 +437,8 @@ function get_ub04_array($pid, $encounter, &$log = "")
     $ub04id[285] = 'Y'; /* 52a. RELEASE OF INFORMATION CERTIFICATION INDICATOR, PRIMARY PAYER */
     $tmp = $claim->billingFacilityAssignment() ? 'Y' : 'N';
     $ub04id[286] = $tmp; /* 53a. ASSIGNMENT OF BENEFITS CERTIFICATION INDICATOR, PRIMARY PAYER */
-    //$ub04id[287] = ''; /* 54a. PRIMARY PAYER PRIOR PAYMENTS */
-    //$ub04id[288] = ''; /* 55a. PRIMARY PAYER ESTIMATED AMOUNT DUE */
+    // $ub04id[287] = ''; /* 54a. PRIMARY PAYER PRIOR PAYMENTS */
+    // $ub04id[288] = ''; /* 55a. PRIMARY PAYER ESTIMATED AMOUNT DUE */
     if (!empty($claim->payerName($payer_os + 1))) {
         $ub04id[290] = $claim->payerName($payer_os + 1); /* 50b. SECONDARY PAYER NAME */
         $ub04id[291] = $claim->planName($payer_os + 1); /* 51b. SECONDARY PAYER HEALTH PLAN ID */

@@ -73,25 +73,25 @@ class FHIRSubstanceNucleicAcidLinkage extends FHIRBackboneElement implements \Js
      * The entity that links the sugar residues together should also be captured for nearly all naturally occurring nucleic acid the linkage is a phosphate group. For many synthetic oligonucleotides phosphorothioate linkages are often seen. Linkage connectivity is assumed to be 3’-5’. If the linkage is either 3’-3’ or 5’-5’ this should be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $connectivity = null;
+    public $connectivity;
 
     /**
      * Each linkage will be registered as a fragment and have an ID.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Each linkage will be registered as a fragment and have at least one name. A single name shall be assigned to each linkage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Residues shall be captured as described in 5.3.6.8.3.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $residueSite = null;
+    public $residueSite;
 
     /**
      * @var string

@@ -52,7 +52,7 @@ final readonly class PortalReviewController
             return new Response(
                 'Redirecting in about 5 secs. Session shared with Onsite Portal<br /> Shared session not allowed!.',
                 Response::HTTP_OK,
-                ['refresh' => '5;url= ./provider'],
+                ['Refresh' => '5;url= ./provider'],
             );
         }
 

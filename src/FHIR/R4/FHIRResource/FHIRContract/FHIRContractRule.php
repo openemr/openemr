@@ -72,12 +72,12 @@ class FHIRContractRule extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $contentAttachment = null;
+    public $contentAttachment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $contentReference = null;
+    public $contentReference;
 
     /**
      * @var string

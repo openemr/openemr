@@ -1,6 +1,17 @@
+{#
+Patient portal top navigation bar.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Jerry Padgett <sjpadgett@gmail.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2021 Jerry Padgett <sjpadgett@gmail.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 <nav id="topNav" class="navbar navbar-expand-lg navbar-light bg-light sticky-top mx-3">
     <a class="navbar-brand" href="home.php">
-        <img class="d-inline-block align-top" height="{{ primaryMenuLogoHeight|attr }}" src="{{ menuLogo | attr }}"/>
+        <img class="d-inline-block align-top" height="{{ primaryMenuLogoHeight|attr }}" src="{{ menuLogo|safe_href }}"/>
     </a>
     {% if navMenu|length > 0 %}
     <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,7 +28,7 @@
         <ul class="navbar-nav mt-2 mt-lg-0">
             {% for item in navMenu %}
                 <li class="nav-item {% if item.children %}dropdown h4 m-0 mr-4{% endif %}">
-                    <a class="nav-link {% if item.children %}dropdown-toggle{% endif %}" href="{{ item.url | attr }}" {% if item.children %} data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" {% else %} data-toggle="{{ item.dataToggle | attr }}" data-parent="#cardgroup" {% endif %}>
+                    <a class="nav-link {% if item.children %}dropdown-toggle{% endif %}" href="{{ item.url|safe_href }}" {% if item.children %} data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" {% else %} data-toggle="{{ item.dataToggle | attr }}" data-parent="#cardgroup" {% endif %}>
                         {% if item.icon %}
                             <i class="fas {{ item.icon | attr}}"></i>
                         {% endif %}
@@ -32,7 +43,7 @@
                             {% for child in item.children %}
                                 {% if not child.hide %}
                                     <li class="m-2">
-                                        <a class="dropdown-item" {% if child.id %}id="{{ child.id | attr}}"{% endif %}  {% if child.target_blank %} target="_blank" {% endif %} href="{{ child.url | attr }}" {% if child.children %} data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" {% endif %} {% if child.dataToggle %} data-toggle="{{ child.dataToggle | attr }}" data-parent="#cardgroup" {% endif %}>
+                                        <a class="dropdown-item" {% if child.id %}id="{{ child.id | attr}}"{% endif %}  {% if child.target_blank %} target="_blank" {% endif %} href="{{ child.url|safe_href }}" {% if child.children %} data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" {% endif %} {% if child.dataToggle %} data-toggle="{{ child.dataToggle | attr }}" data-parent="#cardgroup" {% endif %}>
                                             {% if child.icon %}
                                                 <i class="fas {{ child.icon | attr }}"></i>
                                             {% endif %}

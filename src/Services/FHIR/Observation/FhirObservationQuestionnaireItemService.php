@@ -1,13 +1,22 @@
 <?php
 
-/*
- * FhirObservationObservationFormService.php
+/**
+ * Observation parsing for questionnaire answers, with no data source of its own.
+ *
+ * FhirObservationService does not register it: observations recorded from questionnaire
+ * answers are form_observation rows linked to their response, which
+ * FhirObservationObservationFormService serves with the screening-assessment profile. It is
+ * kept as the subject of the FhirObservationTrait tests, and it names the reason Observation
+ * writes for questionnaire answers are refused.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Services\FHIR\Observation;
 
@@ -36,6 +45,7 @@ class FhirObservationQuestionnaireItemService extends FhirServiceBase implements
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array

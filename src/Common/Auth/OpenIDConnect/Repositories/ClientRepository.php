@@ -17,22 +17,26 @@ namespace OpenEMR\Common\Auth\OpenIDConnect\Repositories;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\HttpUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
+use Psr\SimpleCache\CacheInterface;
 
 class ClientRepository implements ClientRepositoryInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private CryptoInterface $cryptoGen;
 
-    public function __construct()
+    public function __construct(private readonly ?CacheInterface $jwksCache = null)
     {
         $this->cryptoGen = ServiceContainer::getCrypto();
     }
@@ -42,9 +46,6 @@ class ClientRepository implements ClientRepositoryInterface
         return $this->cryptoGen;
     }
 
-    /**
-     * @return ClientRepository
-     */
     public function setCryptoGen(CryptoInterface $cryptoGen): ClientRepository
     {
         $this->cryptoGen = $cryptoGen;
@@ -80,7 +81,7 @@ class ClientRepository implements ClientRepositoryInterface
 
         if (
             $scopeRepo->hasScopesThatRequireManualApproval(
-                $is_confidential_client == 1,
+                $is_confidential_client === 1,
                 $scopes,
                 OEGlobalsBag::getInstance()->get('oauth_app_manual_approval') ?? '0'
             )
@@ -139,6 +140,20 @@ class ClientRepository implements ClientRepositoryInterface
     }
 
     /**
+     * The client's `oauth_clients` row as stored, without hydrating a ClientEntity.
+     *
+     * @return array<mixed>|null null when no client has this id
+     */
+    public function getRawClientRow(string $clientId): ?array
+    {
+        $row = QueryUtils::querySingleRow('SELECT * FROM `oauth_clients` WHERE `client_id` = ?', [$clientId]);
+        if ($row === false || $row === []) {
+            return null;
+        }
+        return $row;
+    }
+
+    /**
      * @return ClientEntity[]
      */
     public function listClientEntities(): array
@@ -159,14 +174,14 @@ class ClientRepository implements ClientRepositoryInterface
 
         // Check if client is registered
         if ($clients === false) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->getClientEntity() no client found for identifier ",
                 ["client" => $clientIdentifier]
             );
             return false;
         }
 
-        $this->getSystemLogger()->debug(
+        $this->logger()->debug(
             "ClientRepository->getClientEntity() client found",
             [
                 "client" => [
@@ -181,7 +196,7 @@ class ClientRepository implements ClientRepositoryInterface
 
     public function validateClient($clientIdentifier, $clientSecret, $grantType): bool
     {
-        $this->getSystemLogger()->debug(
+        $this->logger()->debug(
             "ClientRepository->validateClient() checking client validation",
             ["client" => $clientIdentifier, "grantType" => $grantType]
         );
@@ -206,7 +221,7 @@ class ClientRepository implements ClientRepositoryInterface
 
         // Check if client is registered
         if ($client === false) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->validateClient() no client found for identifier ",
                 ["client" => $clientIdentifier]
             );
@@ -223,7 +238,7 @@ class ClientRepository implements ClientRepositoryInterface
         // Confidential client. A missing client_secret is a failed
         // validation, not a permit-with-no-check.
         if (empty($clientSecret)) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->validateClient() Confidential client did not present client secret. Validation failed",
                 ["client" => $clientIdentifier, "grantType" => $grantType]
             );
@@ -240,7 +255,7 @@ class ClientRepository implements ClientRepositoryInterface
         }
         $secretMatches = hash_equals(is_string($clientSecret) ? $clientSecret : '', $secret);
         if (!$secretMatches) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->validateClient() Confidential client sent invalid client secret.  Validation failed",
                 ["client" => $clientIdentifier, "grantType" => $grantType]
             );
@@ -250,8 +265,7 @@ class ClientRepository implements ClientRepositoryInterface
 
     /**
      * Set a client in the database to be enabled if $isEnabled is true or disabled if $isEnabled is false.
-     * @param ClientEntity $client
-     * @param $isEnabled
+     *
      * @return bool True if it succeeded
      * @throws \RuntimeException If there is a database error in saving.
      */
@@ -267,13 +281,10 @@ class ClientRepository implements ClientRepositoryInterface
             // TODO: adunsulag is there a better exception to throw here in OpenEMR than runtime?
             throw new \RuntimeException("Failed to save oauth_clients is_enabled flag.  Check logs for sql error");
         }
+        $this->forgetCachedJwks($client->getJwksUri());
         return true;
     }
 
-    /**
-     * @param $client_record
-     * @return ClientEntity
-     */
     private function hydrateClientEntityFromArray($client_record): ClientEntity
     {
         // note redirect_uris in the database is actually named redirect_uri
@@ -323,7 +334,7 @@ class ClientRepository implements ClientRepositoryInterface
     {
         // TODO: adunsulag do we want to eventually just have a save() method.. it would be very handy but not sure
         // we want any oauth2 values being overwritten.
-        $skipFlowValue = $skipFlow === true ? 1 : 0;
+        $skipFlowValue = $skipFlow ? 1 : 0;
         $clientId = $client->getIdentifier();
         $params = [$skipFlowValue, $clientId];
         $res = sqlStatement("UPDATE oauth_clients SET skip_ehr_launch_authorization_flow=? WHERE client_id = ?", $params);
@@ -331,6 +342,7 @@ class ClientRepository implements ClientRepositoryInterface
             // TODO: adunsulag is there a better exception to throw here in OpenEMR than runtime?
             throw new \RuntimeException("Failed to save oauth_clients skip_ehr_launch_authorization_flow flag.  Check logs for sql error");
         }
+        $this->forgetCachedJwks($client->getJwksUri());
         return true;
     }
 
@@ -344,6 +356,7 @@ class ClientRepository implements ClientRepositoryInterface
             [implode('|', $grantTypes), $client->getIdentifier()]
         );
         $client->setGrantTypes($grantTypes);
+        $this->forgetCachedJwks($client->getJwksUri());
     }
 
     /**
@@ -357,6 +370,7 @@ class ClientRepository implements ClientRepositoryInterface
             [$uuid === null ? null : UuidRegistry::uuidToBytes($uuid), $client->getIdentifier()]
         );
         $client->setAddressBookUuid($uuid);
+        $this->forgetCachedJwks($client->getJwksUri());
     }
 
     /**
@@ -403,6 +417,7 @@ class ClientRepository implements ClientRepositoryInterface
         });
         if ($saved) {
             $client->setScopes($scopes);
+            $this->forgetCachedJwks($client->getJwksUri());
         }
         return $saved;
     }
@@ -410,5 +425,30 @@ class ClientRepository implements ClientRepositoryInterface
     public function remove(ClientEntity $clientEntity, bool $noLog = false)
     {
         QueryUtils::sqlStatementThrowException("DELETE FROM oauth_clients WHERE client_id = ?", [$clientEntity->getIdentifier()], $noLog);
+        $this->forgetCachedJwks($clientEntity->getJwksUri());
+    }
+
+    /**
+     * Drop the cached key set of a client this repository just wrote, so the next assertion fetches
+     * its keys and the change applies at once rather than when the cached copy expires.
+     */
+    private function forgetCachedJwks(?string $jwksUri): void
+    {
+        if ($jwksUri === null || $jwksUri === '') {
+            return;
+        }
+        try {
+            JsonWebKeySet::forgetCachedSet($this->jwksCache ?? ServiceContainer::getCache(), $jwksUri);
+        } catch (JWKValidatorException $exception) {
+            ($this->logger ?? ServiceContainer::getLogger())->warning(
+                'Failed to clear the cached JWKS of a changed client',
+                ['jwks_uri' => $jwksUri, 'exception' => $exception],
+            );
+        }
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

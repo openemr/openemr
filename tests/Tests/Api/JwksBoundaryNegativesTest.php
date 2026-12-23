@@ -30,13 +30,15 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class JwksBoundaryNegativesTest extends TestCase
+final class JwksBoundaryNegativesTest extends TestCase
 {
     private string $baseUrl;
+    /** @var ?non-empty-string */
     private ?string $clientId = null;
 
     protected function setUp(): void
@@ -88,6 +90,7 @@ class JwksBoundaryNegativesTest extends TestCase
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // Also strip any client-secret so the JWT branch is taken at
@@ -122,7 +125,7 @@ class JwksBoundaryNegativesTest extends TestCase
             401,
             $response->getStatusCode(),
             'JWT auth against a client with no JWKS must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -156,6 +159,7 @@ class JwksBoundaryNegativesTest extends TestCase
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // Simulate an out-of-band mutation: clear jwks and set jwks_uri
@@ -189,7 +193,7 @@ class JwksBoundaryNegativesTest extends TestCase
             $response->getStatusCode(),
             'JWT auth against a client whose stored jwks_uri points at a '
                 . 'loopback address must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -224,6 +228,7 @@ class JwksBoundaryNegativesTest extends TestCase
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // .invalid TLD is reserved (RFC 2606) and guaranteed
@@ -256,7 +261,7 @@ class JwksBoundaryNegativesTest extends TestCase
             401,
             $response->getStatusCode(),
             'JWT auth against an unreachable jwks_uri must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -272,7 +277,7 @@ class JwksBoundaryNegativesTest extends TestCase
         // auth" invariant.
         $http = $this->buildClient();
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
-        $jwks = json_decode((string) file_get_contents($keyLocation . 'jwk-public-valid.json'), true, 512, JSON_THROW_ON_ERROR);
+        $jwks = Json::decode((string) file_get_contents($keyLocation . 'jwk-public-valid.json'));
         $reg = $http->post($this->baseUrl . '/oauth2/default/registration', [
             'headers' => ['Content-Type' => 'application/json'],
             'json' => [
@@ -289,6 +294,7 @@ class JwksBoundaryNegativesTest extends TestCase
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
+        $this->assertNotSame('', $data['client_id']);
         $this->clientId = $data['client_id'];
 
         // Corrupt the stored JWKS to malformed JSON.
@@ -319,7 +325,7 @@ class JwksBoundaryNegativesTest extends TestCase
             401,
             $response->getStatusCode(),
             'JWT auth against a client with malformed JWKS JSON must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -343,13 +349,14 @@ class JwksBoundaryNegativesTest extends TestCase
                 'token_endpoint_auth_method' => 'private_key_jwt',
                 'contacts' => ['e2e@test.example'],
                 'scope' => 'openid',
-                'jwks' => json_decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'), true, 512, JSON_THROW_ON_ERROR),
+                'jwks' => Json::decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json')),
             ],
         ]);
         $this->assertSame(201, $reg->getStatusCode());
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
+        $this->assertNotSame('', $data['client_id']);
         $this->clientId = $data['client_id'];
 
         QueryUtils::sqlStatementThrowException(
@@ -380,7 +387,7 @@ class JwksBoundaryNegativesTest extends TestCase
             401,
             $response->getStatusCode(),
             'JWT auth against a client with empty JWKS keys array must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -406,13 +413,14 @@ class JwksBoundaryNegativesTest extends TestCase
                 'token_endpoint_auth_method' => 'private_key_jwt',
                 'contacts' => ['e2e@test.example'],
                 'scope' => 'openid',
-                'jwks' => json_decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json'), true, 512, JSON_THROW_ON_ERROR),
+                'jwks' => Json::decode((string) file_get_contents(__DIR__ . '/../data/Unit/Common/Auth/Grant/jwk-public-valid.json')),
             ],
         ]);
         $this->assertSame(201, $reg->getStatusCode());
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
+        $this->assertNotSame('', $data['client_id']);
         $this->clientId = $data['client_id'];
 
         QueryUtils::sqlStatementThrowException(
@@ -443,7 +451,7 @@ class JwksBoundaryNegativesTest extends TestCase
             401,
             $response->getStatusCode(),
             'JWT auth against a client with null JWKS keys must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

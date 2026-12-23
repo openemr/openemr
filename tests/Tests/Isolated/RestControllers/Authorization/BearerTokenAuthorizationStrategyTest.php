@@ -26,10 +26,10 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\RestControllers\Authorization\BearerTokenAuthorizationStrategy;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFactory;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class BearerTokenAuthorizationStrategyTest extends TestCase
+final class BearerTokenAuthorizationStrategyTest extends TestCase
 {
     const TEST_CLIENT_ID = 'gCz3kd1r322a8yffyNgVj-nglCBRU4yVwRsXq9ScEvo';
     const ISSUER = 'http://example.com';
@@ -63,7 +63,6 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws \PHPUnit\Framework\MockObject\Exception
      */
     public function testShouldProcessRequest(): void
@@ -115,7 +114,10 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         return $request;
     }
 
-    private function getMockAccessTokenRepository(AccessTokenEntity $accessToken, $scopes): AccessTokenRepository
+    /**
+     * @param list<string> $scopes
+     */
+    private function getMockAccessTokenRepository(AccessTokenEntity $accessToken, array $scopes): AccessTokenRepository
     {
         foreach ($scopes as $scope) {
             $entity = new ScopeEntity();
@@ -131,8 +133,6 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
     }
 
     /**
-     * @param array $user
-     * @return UserService
      * @throws \PHPUnit\Framework\MockObject\Exception
      */
     private function getMockUserServiceForUser(array $user): UserService
@@ -150,7 +150,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         // TODO: @adunsulag do we want to assert any of the audit logger events?
         $auditLogger = $this->createMock(EventAuditLogger::class);
         $mockLogger = $this->createMock(LoggerInterface::class);
-        $strategy = new BearerTokenAuthorizationStrategy(new OEGlobalsBag(), $auditLogger, $mockLogger);
+        $strategy = new BearerTokenAuthorizationStrategy($auditLogger, $mockLogger);
         $strategy->setClientRepository($this->clientRepositoryReturning($this->enabledClient(true)));
         return $strategy;
     }
@@ -174,6 +174,9 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
      * Mints a signed access token whose iat/nbf are offset from now, mirroring the claim set
      * OpenEMR's AccessTokenEntity::convertToJWT() produces.
      *
+     * @param non-empty-string $tokenId
+     * @param non-empty-string $userUuid
+     * @param non-empty-string $clientId
      * @param list<string> $scopes
      */
     private function mintTokenIssuedAt(
@@ -242,7 +245,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         $trustedUserService->method('isTrustedUser')->willReturn(true);
         $strategy->setTrustedUserService($trustedUserService);
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn('users');
@@ -361,6 +364,9 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
      * test pin the claim it wants to probe without the "nbf = iat, exp = iat + 1h"
      * coupling that `mintTokenIssuedAt()` applies.
      *
+     * @param non-empty-string $tokenId
+     * @param non-empty-string $userUuid
+     * @param non-empty-string $clientId
      * @param list<string> $scopes
      */
     private function mintTokenWithClaimTimes(
@@ -426,7 +432,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         $trustedUserService->method('isTrustedUser')->willReturn(true);
         $strategy->setTrustedUserService($trustedUserService);
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn('users');
@@ -483,7 +489,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         $strategy->setTrustedUserService($trustedUserService);
 
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn('users');
@@ -526,7 +532,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         $strategy->setTrustedUserService($trustedUserService);
 
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn('users');
@@ -569,7 +575,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         $trustedUserService->method('isTrustedUser')->willReturn(true);
         $strategy->setTrustedUserService($trustedUserService);
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn('users');
@@ -623,7 +629,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         $trustedUserService->method('isTrustedUser')->willReturn(true);
         $strategy->setTrustedUserService($trustedUserService);
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn(UuidUserAccount::USER_ROLE_SYSTEM);

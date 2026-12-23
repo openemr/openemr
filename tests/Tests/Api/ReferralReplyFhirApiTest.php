@@ -43,7 +43,7 @@ use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class ReferralReplyFhirApiTest extends TestCase
+final class ReferralReplyFhirApiTest extends TestCase
 {
     private const FHIR_URL = '/apis/default/fhir/';
 
@@ -1222,9 +1222,6 @@ class ReferralReplyFhirApiTest extends TestCase
         $this->assertSame($new, UuidRegistry::uuidToString($told[1]['task_uuid']));
     }
 
-    /**
-     * With notices off the recipient is not told.
-     */
     public function testWithNoticesOffTheRecipientIsNotTold(): void
     {
         $this->setGlobal(GlobalConnectorsEnum::FHIR_REFERRAL_NOTIFY_RECIPIENT->value, '0');
@@ -1330,7 +1327,7 @@ class ReferralReplyFhirApiTest extends TestCase
             /**
              * Notes the referral's Reply Date as the Task is updated, then fails.
              */
-            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null): bool
+            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
             {
                 $date = QueryUtils::fetchSingleValue("SELECT field_value FROM lbt_data WHERE field_id = 'reply_date' AND form_id = (SELECT id FROM transactions WHERE uuid = (SELECT focus_uuid FROM task WHERE uuid = ?))", 'field_value', [UuidRegistry::uuidToBytes($uuid)]);
                 $this->replyDateDuringUpdate = is_string($date) ? $date : null;
@@ -1373,7 +1370,7 @@ class ReferralReplyFhirApiTest extends TestCase
             /**
              * Saves a Reply Date as a user on the Transactions screen would, then fails.
              */
-            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null): bool
+            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
             {
                 QueryUtils::sqlStatementThrowException("REPLACE INTO lbt_data SET form_id = ?, field_id = 'reply_date', field_value = '2026-01-02'", [$this->referralId]);
                 throw new \RuntimeException('database went away');
@@ -2174,7 +2171,8 @@ class ReferralReplyFhirApiTest extends TestCase
     private static function tasksThatFailToUpdate(): TaskService
     {
         return new class extends TaskService {
-            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null): bool
+            /** Fails every update, as a store whose write breaks. */
+            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
             {
                 throw new \RuntimeException('the Task could not be updated');
             }
@@ -2277,13 +2275,14 @@ class ReferralReplyFhirApiTest extends TestCase
                 parent::__construct();
             }
 
-            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null): bool
+            /** Lands the other writer's change first, once, then writes this one. */
+            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
             {
                 if (!$this->raced) {
                     $this->raced = true;
                     parent::update($uuid, $this->change, null, null, null, $this->theirOutputs);
                 }
-                return parent::update($uuid, $fields, $userId, $expectedVersion, $inputs, $outputs);
+                return parent::update($uuid, $fields, $userId, $expectedVersion, $inputs, $outputs, $reason);
             }
         };
         return new ReferralTaskService(new UserService(), taskService: $tasks, logger: $logger ?? self::logger(), documentFactory: $documentFactory);

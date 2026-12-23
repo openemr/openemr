@@ -80,7 +80,7 @@ class OEGlobalsBagTypedGettersRector extends AbstractRector
      *
      * @var array<string, string>
      */
-    private array $settingMethodMap;
+    private readonly array $settingMethodMap;
 
     public function __construct()
     {
@@ -417,10 +417,7 @@ CODE_SAMPLE
         if ($node instanceof Int_ && $node->value === 1) {
             return true;
         }
-        if ($node instanceof Node\Expr\ConstFetch && $node->name->toLowerString() === 'true') {
-            return true;
-        }
-        return false;
+        return $node instanceof Node\Expr\ConstFetch && $node->name->toLowerString() === 'true';
     }
 
     /**

@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class UploadErrorsTest extends TestCase
+final class UploadErrorsTest extends TestCase
 {
     private function errors(): UploadErrors
     {
@@ -96,6 +96,13 @@ class UploadErrorsTest extends TestCase
         $e->addIfText(true);
         $e->addIfText('');
         $this->assertSame('', $e->text());
+    }
+
+    public function testDecryptionFailedNamesTheFile(): void
+    {
+        $e = $this->errors();
+        $e->decryptionFailed('secret.pdf');
+        $this->assertSame('Unable to decrypt the file with the given passphrase, so did not upload secret.pdf.' . chr(10), $e->text());
     }
 
     public function testTheTranslationFunctionIsUsed(): void

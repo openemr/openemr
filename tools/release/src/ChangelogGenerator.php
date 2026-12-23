@@ -26,26 +26,15 @@ use Psr\Clock\ClockInterface;
 
 /**
  * @phpstan-type CategorizedPr array{
- *     number: int, category: string, area: string,
+ *     number: int, category: ChangelogCategory, area: string,
  *     title: string, url: string, is_dev: bool,
  * }
  * @phpstan-type Advisory array{ghsa_id: string, severity: string, summary: string, url: string}
  */
 class ChangelogGenerator
 {
-    private const CATEGORY_MAP = [
-        'feat' => 'Added',
-        'fix' => 'Fixed',
-        'deps' => 'Dependencies',
-    ];
-
-    /** @var list<string> */
-    private const SECTION_ORDER = ['Fixed', 'Added', 'Changed', 'Dependencies'];
-
-    private const DEFAULT_CATEGORY = 'Changed';
-
     /** @var string */
-    private const CC_PATTERN = '/^(feat|fix|deps|chore|refactor|docs|perf|test|ci|build|style)(\(.+?\))?!?:\s*(.+)$/i';
+    private const CC_PATTERN = '/^(feat|fix|deps|chore|refactor|docs|perf|test|ci|build|style|revert)(\(.+?\))?(!?):\s*(.+)$/i';
 
     /**
      * Labels that are process/meta labels rather than functional areas.
@@ -345,12 +334,15 @@ class ChangelogGenerator
     private function categorize(array $pr): array
     {
         $title = $pr['title'];
-        $category = self::DEFAULT_CATEGORY;
+        $category = ChangelogCategory::Changed;
+        $isBreaking = false;
 
         if (preg_match(self::CC_PATTERN, $title, $matches) === 1) {
-            $type = strtolower($matches[1]);
-            $category = self::CATEGORY_MAP[$type] ?? self::DEFAULT_CATEGORY;
-            $title = trim($matches[3]);
+            $isBreaking = $matches[3] === '!';
+            $category = $isBreaking
+                ? ChangelogCategory::Breaking
+                : ChangelogCategory::fromCommitType(strtolower($matches[1]));
+            $title = trim($matches[4]);
         }
 
         $isDev = false;
@@ -373,7 +365,10 @@ class ChangelogGenerator
             'area' => $area,
             'title' => $title,
             'url' => $pr['url'],
-            'is_dev' => $isDev,
+            // Keep a breaking change in the main list even when it is
+            // labeled `developers`: module and site code is what breaks,
+            // and the developer bucket renders last.
+            'is_dev' => $isDev && !$isBreaking,
         ];
     }
 
@@ -513,7 +508,7 @@ class ChangelogGenerator
     {
         $lines = [];
 
-        foreach (self::SECTION_ORDER as $section) {
+        foreach (ChangelogCategory::cases() as $section) {
             $sectionLines = $this->formatByCategory($prs, $section, $depth);
             $lines = array_merge($lines, $sectionLines);
         }
@@ -528,7 +523,7 @@ class ChangelogGenerator
      * @param int $depth Markdown heading depth for the category heading
      * @return list<string>
      */
-    private function formatByCategory(array $prs, string $category, int $depth = 3): array
+    private function formatByCategory(array $prs, ChangelogCategory $category, int $depth = 3): array
     {
         $matches = array_values(array_filter($prs, static fn(array $i): bool => $i['category'] === $category));
         if (count($matches) === 0) {
@@ -544,7 +539,7 @@ class ChangelogGenerator
         ksort($byArea);
 
         $heading = str_repeat('#', $depth);
-        $lines = ["{$heading} {$category}", ''];
+        $lines = ["{$heading} {$category->heading()}", ''];
 
         // Unlabeled PRs first (empty area key)
         if (isset($byArea[''])) {

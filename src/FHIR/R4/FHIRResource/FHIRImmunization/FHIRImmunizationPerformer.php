@@ -73,13 +73,13 @@ class FHIRImmunizationPerformer extends FHIRBackboneElement implements \JsonSeri
      * Describes the type of performance (e.g. ordering provider, administering provider, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $function = null;
+    public $function;
 
     /**
      * The practitioner or organization who performed the action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $actor = null;
+    public $actor;
 
     /**
      * @var string

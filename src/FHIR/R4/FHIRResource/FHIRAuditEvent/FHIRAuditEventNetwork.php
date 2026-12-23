@@ -73,13 +73,13 @@ class FHIRAuditEventNetwork extends FHIRBackboneElement implements \JsonSerializ
      * An identifier for the network access point of the user device for the audit event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $address = null;
+    public $address;
 
     /**
      * An identifier for the type of network access point that originated the audit event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAuditEventAgentNetworkType
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var string

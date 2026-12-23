@@ -7,6 +7,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Appointments;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -45,8 +47,6 @@ class CalendarFilterEvent extends Event
     }
 
     /**
-     * @param $customWhereFilter
-     *
      * Add a custom filter to the WHERE clause of calendar event query
      */
     public function setCustomWhereFilter($customWhereFilter)
