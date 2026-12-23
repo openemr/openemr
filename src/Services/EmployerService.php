@@ -140,7 +140,7 @@ class EmployerService extends BaseService
         // outside the Add New Patient form. Merging into nothing used to
         // discard every submitted value, so save them as the first row, as a
         // create does.
-        $old = $create ? false : $this->getMostRecentEmployerData($pid);
+        $old = $create ? false : $this->latestEmployerRowForUpdate($pid);
         if ($old !== false) {
             $valuesToSave = [];
             foreach ($old as $key => $oldValue) {
@@ -168,17 +168,30 @@ class EmployerService extends BaseService
 
     private static function patientLockId(mixed $pid): int
     {
-        if (is_int($pid) && $pid > 0) {
-            return $pid;
+        return EmployerLockId::from($pid);
+    }
+
+    /**
+     * The newest employer row, locked when this write is already inside a transaction.
+     *
+     * A plain select keeps the snapshot from the first read in that transaction, so a
+     * second save can put back a value the first save cleared. A locking read sees the
+     * committed row. The named lock still covers an autocommit read and insert.
+     *
+     * @return array<string, mixed>|false
+     */
+    private function latestEmployerRowForUpdate(mixed $pid): array|false
+    {
+        $sql = "SELECT * FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1";
+        if (QueryUtils::isInTransaction()) {
+            $sql .= " FOR UPDATE";
         }
-        if (is_string($pid)) {
-            $pid = trim($pid);
-        }
-        if (is_string($pid) && $pid !== '' && ctype_digit($pid)) {
-            return (int) $pid;
+        $resultSet = QueryUtils::fetchRecords($sql, [$pid]);
+        if (!empty($resultSet)) {
+            return $resultSet[0];
         }
 
-        return 0;
+        return false;
     }
 
     private static function acquireEmployerLock(int $lockId): bool
