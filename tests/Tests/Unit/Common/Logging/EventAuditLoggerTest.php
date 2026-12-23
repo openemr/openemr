@@ -943,7 +943,7 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertFalse($removed);
         $this->assertCount(4, $seen);
         $this->assertStringContainsString('UPDATE extended_log', $seen[0][0]);
-        $this->assertStringContainsString('SELECT event, recipient, description', $seen[1][0]);
+        $this->assertStringContainsString("SELECT\n    event,\n    recipient,\n    description", $seen[1][0]);
         $this->assertIsArray($seen[1][1]);
         $this->assertSame([456, 123], $seen[1][1]);
         $this->assertStringContainsString('UPDATE extended_log', $seen[2][0]);
@@ -999,8 +999,58 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertStringContainsString('AND patient_id = ?', $seen[0][0]);
         $this->assertIsArray($seen[0][1]);
         $this->assertSame([456, 123], array_slice($seen[0][1], -2));
-        $this->assertStringContainsString('SELECT event, recipient, description', $seen[1][0]);
+        $this->assertStringContainsString("SELECT\n    event,\n    recipient,\n    description", $seen[1][0]);
         $this->assertSame([456, 123], $seen[1][1]);
+    }
+
+    public function testOverLengthDisclosureRecipientIsRejected(): void
+    {
+        $tooLong = str_repeat('a', 256);
+        $seen = $this->captureDisclosureSql(1, function () use ($tooLong): void {
+            try {
+                $this->eventAuditLogger->recordDisclosure(
+                    '2025-01-01 12:00:00',
+                    'disclosure',
+                    123,
+                    $tooLong,
+                    'Test disclosure description',
+                    'testuser',
+                );
+                $this->fail('Expected over-length recipient to be rejected on record.');
+            } catch (\InvalidArgumentException) {
+            }
+
+            try {
+                $this->eventAuditLogger->updateRecordedDisclosure(
+                    '2025-01-01 12:00:00',
+                    'disclosure-updated',
+                    $tooLong,
+                    'Updated disclosure description',
+                    456,
+                    123,
+                );
+                $this->fail('Expected over-length recipient to be rejected on update.');
+            } catch (\InvalidArgumentException) {
+            }
+        });
+
+        $this->assertSame([], $seen);
+
+        $saved = false;
+        $maxRecipient = str_repeat('é', 255);
+        $seen = $this->captureDisclosureSql(1, function () use ($maxRecipient, &$saved): void {
+            $saved = $this->eventAuditLogger->updateRecordedDisclosure(
+                '2025-01-01 12:00:00',
+                'disclosure-updated',
+                $maxRecipient,
+                'Updated disclosure description',
+                456,
+                123,
+            );
+        });
+
+        $this->assertTrue($saved);
+        $this->assertPatientPredicate($seen, 'UPDATE extended_log', 456, 123);
     }
 
     /**

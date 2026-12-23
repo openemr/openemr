@@ -21,6 +21,8 @@ use OpenEMR\Common\Database\QueryUtils;
 
 final class PhiAccessDisclosureService
 {
+    public const MAX_RECIPIENT_LENGTH = 255;
+
     public function record(
         mixed $date,
         mixed $event,
@@ -29,13 +31,14 @@ final class PhiAccessDisclosureService
         mixed $description,
         mixed $user,
     ): void {
+        $recipientValue = self::recipient($recipient);
         $this->write(
             'INSERT INTO extended_log (date, event, user, recipient, patient_id, description) VALUES (?, ?, ?, ?, ?, ?)',
             [
                 self::text($date),
                 self::text($event),
                 self::text($user),
-                self::text($recipient),
+                $recipientValue,
                 self::id($patientId),
                 self::text($description),
             ],
@@ -59,12 +62,13 @@ final class PhiAccessDisclosureService
         if ($idValue === null || $patientValue === null) {
             return false;
         }
+        $recipientValue = self::recipient($recipient);
         $affected = $this->write(
             'UPDATE extended_log SET event = ?, date = ?, recipient = ?, description = ? WHERE id = ? AND patient_id = ?',
             [
                 self::text($event),
                 self::text($date),
-                self::text($recipient),
+                $recipientValue,
                 self::text($description),
                 $idValue,
                 $patientValue,
@@ -74,7 +78,7 @@ final class PhiAccessDisclosureService
             return true;
         }
 
-        return $this->owns($idValue, $patientValue, $event, $recipient, $description);
+        return $this->owns($idValue, $patientValue, $event, $recipientValue, $description);
     }
 
     /**
@@ -84,7 +88,10 @@ final class PhiAccessDisclosureService
     {
         $row = QueryUtils::querySingleRow(
             <<<'SQL'
-            SELECT event, recipient, description
+            SELECT
+                event,
+                recipient,
+                description
             FROM extended_log
             WHERE id = ? AND patient_id = ?
             SQL,
@@ -95,9 +102,9 @@ final class PhiAccessDisclosureService
             return false;
         }
 
-        return (string) ($row['event'] ?? '') === self::text($event)
-            && (string) ($row['recipient'] ?? '') === self::text($recipient)
-            && (string) ($row['description'] ?? '') === self::text($description);
+        return self::text($row['event'] ?? '') === self::text($event)
+            && self::text($row['recipient'] ?? '') === self::text($recipient)
+            && self::text($row['description'] ?? '') === self::text($description);
     }
 
     /**
@@ -127,6 +134,16 @@ final class PhiAccessDisclosureService
         $affected = QueryUtils::affectedRows();
 
         return is_int($affected) ? $affected : 0;
+    }
+
+    private static function recipient(mixed $value): string
+    {
+        $recipient = self::text($value);
+        if (mb_strlen($recipient, 'UTF-8') > self::MAX_RECIPIENT_LENGTH) {
+            throw new \InvalidArgumentException('Recipient must be 255 characters or fewer');
+        }
+
+        return $recipient;
     }
 
     private static function text(mixed $value): string
