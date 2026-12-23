@@ -408,7 +408,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                     function comprehensive_end_group(): void
                     {
                         global $last_group, $SHORT_FORM;
-                        if (strlen((string) $last_group) > 0) {
+                        if ((string) $last_group !== '') {
                             comprehensive_end_row();
                             echo "</div>\n"; // end BS container
                             if (!$SHORT_FORM) {
