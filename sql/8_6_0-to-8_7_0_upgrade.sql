@@ -479,6 +479,7 @@ UPDATE `icd10_pcs_order_code` SET
   `short_desc` = RTRIM(`short_desc`),
   `long_desc` = RTRIM(TRIM(TRAILING '\r' FROM TRIM(TRAILING '\n' FROM `long_desc`)));
 
+#EndIf
 -- An upgrade that starts at 8.6.0 does not run the earlier file.
 -- The flag stays off. A site that already has a value keeps it.
 #IfNotRow globals gl_name addrbook_require_npi
