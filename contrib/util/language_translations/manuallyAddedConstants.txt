@@ -423,7 +423,9 @@ Mien
 Migrant or seasonal worker?
 Mil/CU.MM
 Mild
+Mild depressive disorder
 Mild to moderate
+Minimal depressive disorder
 Minimum Age
 Minute
 Misc
@@ -434,7 +436,9 @@ MMR 1
 MMR 2
 Mobile Phone
 Moderate
+Moderate depressive disorder
 Moderate to severe
+Moderately severe depressive disorder
 Mother's Name
 Mr.
 Mrs.
@@ -467,6 +471,7 @@ New Orders
 Newspaper
 Next of Kin Relationship
 Niece/Nephew
+No depressive disorder
 No reminder/recall
 No Show
 Noninsulin Dependent Diabetes
@@ -666,6 +671,7 @@ Service Category
 Service provided by specialist
 Services Provided
 Severe
+Severe depressive disorder
 Severe Migraine
 Shortness Of Breath
 Shortness Of Breath 2
