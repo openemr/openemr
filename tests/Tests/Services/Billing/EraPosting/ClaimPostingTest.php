@@ -29,6 +29,7 @@ use OpenEMR\Billing\EraReversal;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\PaymentProcessing\Recorder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ClaimPostingTest extends TestCase
@@ -285,6 +286,72 @@ final class ClaimPostingTest extends TestCase
         $this->assertSame([ClaimIssue::CodeNotOnInvoice], $result->issues);
         $this->assertCount(3, $this->activity(), 'The lines before it still post');
         $this->assertFalse($result->levelClosed);
+    }
+
+    /**
+     * Medicare returns the quality measure codes billed at 0.00 with the claim.
+     *
+     * @param list<Adjustment> $adjustments
+     */
+    #[DataProvider('addUnmatchedCodesAndAdjustments')]
+    public function testAReportingCodeWithoutAChargeDoesNotStopTheClaim(bool $addUnmatchedCodes, array $adjustments): void
+    {
+        $this->addCharge('G9551', '', 0.00);
+        $line = new ServiceLine('G9551', '', 0.0, 0.0, null, 'N620', $adjustments);
+
+        // First, so the paid line comes after it.
+        $result = $this->post($this->claim([$line, $this->paidLine()]), addUnmatchedCodes: $addUnmatchedCodes);
+
+        $this->assertSame([], $result->issues);
+        $this->assertSame(70.0, $result->paymentsPosted);
+        $this->assertSame(20.0, $result->adjustmentsPosted);
+        $this->assertCount(3, $this->activity(), 'Only the paid line posts');
+        $this->assertTrue($result->levelClosed);
+        $this->assertTrue($result->secondaryQueued);
+        $this->assertSame(
+            ['1'],
+            $this->row("SELECT COUNT(*) AS n FROM billing WHERE pid = ? AND encounter = ? AND code = 'G9551'"),
+            'The code is not added again'
+        );
+        $this->assertContains('Info: G9551 has no charge; nothing to post', $this->report($result));
+    }
+
+    /**
+     * @return array<string, array{bool, list<Adjustment>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function addUnmatchedCodesAndAdjustments(): array
+    {
+        return [
+            'no adjustment' => [false, []],
+            'reporting only, zero amount' => [false, [new Adjustment('CO', '246', 0.0)]],
+            'unmatched codes are added' => [true, []],
+        ];
+    }
+
+    #[DataProvider('linesThatAreNotZeroLines')]
+    public function testAnUnmatchedLineWithAnAmountStillStopsTheClaim(ServiceLine $line, ClaimIssue $issue): void
+    {
+        $result = $this->post($this->claim([$line, $this->paidLine()]));
+
+        $this->assertContains($issue, $result->issues);
+        $this->assertSame([], $this->activity());
+        $this->assertFalse($result->levelClosed);
+    }
+
+    /**
+     * @return array<string, array{ServiceLine, ClaimIssue}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function linesThatAreNotZeroLines(): array
+    {
+        return [
+            'a payment' => [new ServiceLine('G9551', '', 0.0, 5.0, null, null, []), ClaimIssue::CodeNotOnInvoice],
+            'an adjustment' => [new ServiceLine('G9551', '', 0.0, 0.0, null, null, [new Adjustment('CO', '45', 5.0)]), ClaimIssue::CodeNotOnInvoice],
+            'pended' => [new ServiceLine('G9551', '', 0.0, 0.0, null, null, [new Adjustment('CO', '133', 0.0)]), ClaimIssue::LinesPended],
+        ];
     }
 
     public function testACodeNotOnTheInvoiceIsAddedWhenTheGlobalSaysSo(): void

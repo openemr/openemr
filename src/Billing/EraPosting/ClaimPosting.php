@@ -233,6 +233,14 @@ final class ClaimPosting
             }
             $codetype = '';
 
+            if (!is_array($prev) && self::isZeroLine($svc)) {
+                // A reporting code (e.g. a quality measure G-code) billed at 0.00. The invoice
+                // leaves out lines without a fee, so the code is missing there though it was
+                // billed; there is nothing to post for it, and no reason to refuse the claim.
+                $this->message(ReportStyle::Info, "$codekey has no charge; nothing to post");
+                continue;
+            }
+
             if (is_array($prev) && $prev !== []) {
                 // Report the detail lines already on file for this service item.
                 $prevCodeType = $prev['code_type'] ?? 'none';
@@ -488,6 +496,23 @@ final class ClaimPosting
             secondaryQueued: $secondaryQueued,
             lines: $this->lines,
         );
+    }
+
+    /**
+     * Whether the line has no charge, payment or adjustment amount. A line the payer
+     * pended (adjustment reason 133) isn't one: it still waits for an answer.
+     */
+    private static function isZeroLine(ServiceLine $svc): bool
+    {
+        if ($svc->charge !== 0.0 || $svc->paid !== 0.0) {
+            return false;
+        }
+        foreach ($svc->adjustments as $adj) {
+            if ($adj->amount !== 0.0 || $adj->reasonCode === '133') {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
