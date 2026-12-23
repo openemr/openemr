@@ -27,7 +27,7 @@ class FormPainMap extends AbstractClickmapModel
      *
      * @var string
      */
-    static $TABLE_NAME = "form_painmap";
+    public static $TABLE_NAME = "form_painmap";
 
     /* Initializer. just calls parent's initializer. */
     public function __construct($id = "")

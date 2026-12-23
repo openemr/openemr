@@ -485,7 +485,7 @@ class C_FormVitals
             if ((!(str_starts_with("_", (string) $varname))) && is_callable([$obj,$func])) {
                 // echo "c: $func on w: "  . $var . "<br />";
 
-                $obj->$func($var, $_POST);
+                $obj->{$func}($var, $_POST);
             }
         }
 

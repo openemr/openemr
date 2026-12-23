@@ -67,7 +67,7 @@ class C_EncounterVisitForm
     public function __construct(
         $templatePath,
         Kernel $kernel,
-        private array $issueTypes,
+        private readonly array $issueTypes,
     ) {
         // Initialize Twig
         $twig = new TwigContainer($templatePath . '/templates/', OEGlobalsBag::getInstance()->getKernel());

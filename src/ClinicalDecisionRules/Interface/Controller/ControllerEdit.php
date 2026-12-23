@@ -73,7 +73,7 @@ class ControllerEdit extends BaseController
             // TODO: could write a validator here
         foreach ($values as $val) {
             if (property_exists($rule, $val)) {
-                $rule->$val = Common::post('fld_' . $val, '');
+                $rule->{$val} = Common::post('fld_' . $val, '');
             }
         }
         // its a new rule submit

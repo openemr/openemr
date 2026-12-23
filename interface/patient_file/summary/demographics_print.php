@@ -49,7 +49,7 @@ if ($patientid < 0) {
 // True if to display as a form to complete, false to display as information.
 $isform = empty($_REQUEST['isform']) ? 0 : 1;
 
-$PDF_OUTPUT = ($patientid && $isform) ? false : true;
+$PDF_OUTPUT = !$patientid || !$isform;
 
 if ($PDF_OUTPUT) {
     $config_mpdf = Config_Mpdf::getConfigMpdf();
