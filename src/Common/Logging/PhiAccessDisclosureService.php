@@ -54,6 +54,11 @@ final class PhiAccessDisclosureService
         mixed $id,
         mixed $patientId,
     ): bool {
+        $idValue = self::positiveId($id);
+        $patientValue = self::positiveId($patientId);
+        if ($idValue === null || $patientValue === null) {
+            return false;
+        }
         $affected = $this->write(
             'UPDATE extended_log SET event = ?, date = ?, recipient = ?, description = ? WHERE id = ? AND patient_id = ?',
             [
@@ -61,33 +66,38 @@ final class PhiAccessDisclosureService
                 self::text($date),
                 self::text($recipient),
                 self::text($description),
-                self::id($id),
-                self::id($patientId),
+                $idValue,
+                $patientValue,
             ],
         );
         if ($affected > 0) {
             return true;
         }
 
-        return $this->owns($id, $patientId);
+        return $this->owns($idValue, $patientValue, $event, $recipient, $description);
     }
 
     /**
      * True when extended_log still has this id for this patient.
      */
-    private function owns(mixed $id, mixed $patientId): bool
+    private function owns(int $id, int $patientId, mixed $event, mixed $recipient, mixed $description): bool
     {
         $row = QueryUtils::querySingleRow(
             <<<'SQL'
-            SELECT id
+            SELECT event, recipient, description
             FROM extended_log
             WHERE id = ? AND patient_id = ?
             SQL,
-            [self::id($id), self::id($patientId)],
+            [$id, $patientId],
             log: false,
         );
+        if (!is_array($row)) {
+            return false;
+        }
 
-        return is_array($row);
+        return (string) ($row['event'] ?? '') === self::text($event)
+            && (string) ($row['recipient'] ?? '') === self::text($recipient)
+            && (string) ($row['description'] ?? '') === self::text($description);
     }
 
     /**
@@ -95,9 +105,14 @@ final class PhiAccessDisclosureService
      */
     public function delete(mixed $id, mixed $patientId): bool
     {
+        $idValue = self::positiveId($id);
+        $patientValue = self::positiveId($patientId);
+        if ($idValue === null || $patientValue === null) {
+            return false;
+        }
         $affected = $this->write(
             'DELETE FROM extended_log WHERE id = ? AND patient_id = ?',
-            [self::id($id), self::id($patientId)],
+            [$idValue, $patientValue],
         );
 
         return $affected > 0;
@@ -133,5 +148,23 @@ final class PhiAccessDisclosureService
         }
 
         return 0;
+    }
+
+    /**
+     * Null when the value is not a disclosure id or a patient id.
+     * Zero and an empty string would match a patient_id of 0.
+     */
+    private static function positiveId(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (is_string($value) && ctype_digit($value)) {
+            $number = (int) $value;
+
+            return $number > 0 ? $number : null;
+        }
+
+        return null;
     }
 }
