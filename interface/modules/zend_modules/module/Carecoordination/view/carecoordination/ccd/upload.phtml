@@ -140,6 +140,7 @@
 
     async function handleFileUpload(files, obj) {
         fnames = '';
+        let notImported = [];
         var uploadURL = "<?php echo $this->basePath();?>/ccd/upload";
         for (let i = 0; i < files.length; i++) {
             let status = new createStatusbar(obj);
@@ -164,15 +165,24 @@
                 continue;
             }
             // replaced ajax call in sendFileToServer().
-            await fetch(uploadURL, {
+            const response = await fetch(uploadURL, {
                 method: "POST",
                 body: fd
-            }).then((response) => {
-                response.text();
-            }).then(function (data) {
-                status.setProgress(100);
-                $('#status1').show('clip', '', 500, '');
             });
+            let result = null;
+            try {
+                result = await response.json();
+            } catch (e) {
+                result = null;
+            }
+            if (!response.ok || result === null || result.imported !== true) {
+                notImported.push(files[i].name);
+            }
+            status.setProgress(100);
+            $('#status1').show('clip', '', 500, '');
+        }
+        if (notImported.length > 0) {
+            alert(<?php echo xlj('These files could not be imported. Check that each is a well-formed CCD that does not use XInclude'); ?> + ': ' + notImported.join(', '));
         }
         if (fnames != '') {
             console.error("Could not get file name. Files was of length " + files.length + ". Objects are: ", files);

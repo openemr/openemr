@@ -17,11 +17,13 @@ use Carecoordination\Model\CarecoordinationTable;
 use Carecoordination\Model\CcdTable;
 use Documents\Controller\DocumentsController;
 use Documents\Model\DocumentsTable;
+use Laminas\Http\Response;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\Cda\XmlExtended;
 
 /**
@@ -41,10 +43,12 @@ class CcdController extends AbstractActionController
         $this->listenerObject = new Listener();
     }
 
-    /*
-    * Upload CCD file
-    */
-    public function uploadAction(): ViewModel
+    /**
+     * Upload a CCD file, or import the pending CCD documents and list them.
+     *
+     * @return ViewModel|Response JSON saying whether the file was imported for an upload, otherwise the list page
+     */
+    public function uploadAction(): ViewModel|Response
     {
         $request          = $this->getRequest();
         $upload           = $request->getPost('upload');
@@ -58,13 +62,17 @@ class CcdController extends AbstractActionController
             $uploaded_documents = [];
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             $uploaded_documents = $this->getCarecoordinationTable()->fetch_uploaded_documents(['user' => $session->get('authUserID'), 'time_start' => $time_start, 'time_end' => date('Y-m-d H:i:s')]);
+            $imported = false;
             if ($uploaded_documents[0]['id'] > 0) {
                 $_REQUEST["document_id"]    = $uploaded_documents[0]['id'];
                 $_REQUEST["batch_import"]   = 'YES';
-                if (!$this->importDocument(self::parseDocumentId($uploaded_documents[0]['id']))) {
-                    $unreadable++;
-                }
+                $imported = $this->importDocument(self::parseDocumentId($uploaded_documents[0]['id']));
             }
+            // The uploader reads this to tell staff about a file that was saved but not imported.
+            $response = new Response();
+            $response->getHeaders()->addHeaderLine('Content-Type', 'application/json');
+            $response->setContent(Json::encode(['imported' => $imported]));
+            return $response;
         } else {
             $result = \Documents\Plugin\Documents::fetchXmlDocuments();
             foreach ($result as $row) {
