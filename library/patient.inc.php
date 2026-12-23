@@ -1446,7 +1446,7 @@ function getPatientAgeInDays($dobYMD, $nowYMD = null)
  * @param ?string $asOfYMD
  * @return string suitable for displaying patient's age based on preferences
  */
-function getPatientAgeDisplay($dobYMD, $asOfYMD = null)
+function getPatientAgeDisplay($dobYMD, $asOfYMD = null): string
 {
     $service = new PatientService();
     return $service->getPatientAgeDisplay($dobYMD, $asOfYMD);
