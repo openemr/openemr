@@ -24,7 +24,7 @@
                 <h2>{{ "Nothing to upgrade"|xlt }}</h2>
                 <p>{{ "This site's database already matches this version of OpenEMR."|xlt }}</p>
                 {% if auditStatus|default('') != '' %}
-                    <p>{{ auditStatus|text }}</p>
+                    <p class="{{ auditFailed|default(false) ? 'text-danger' : 'text-success' }}">{{ auditStatus|text }}</p>
                 {% endif %}
                 <a class="btn btn-primary" href="index.php?site={{ siteId|attr_url }}">{{ "Log in"|xlt }}</a>
             {% endif %}

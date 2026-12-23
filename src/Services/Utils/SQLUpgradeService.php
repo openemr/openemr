@@ -837,6 +837,10 @@ class SQLUpgradeService implements ISQLUpgradeService
                     // ALTER on an audit table is the upgrade's job. The
                     // application connection refuses that statement.
                     $schemaChange = AuditTableWriteGuard::isUpgradeSchemaChange($query);
+                    if ($schemaChange) {
+                        $globalsBag->set('last_mysql_error', '');
+                        $globalsBag->set('last_mysql_error_no', 0);
+                    }
                     if (!QueryUtils::sqlStatementThrowException($query, [], $schemaChange)) {
                         if ($this->isThrowExceptionOnError()) {
                             $error = QueryUtils::getLastError();
@@ -882,6 +886,10 @@ class SQLUpgradeService implements ISQLUpgradeService
     private function alterTextColumnForUpgrade(string $sql): bool
     {
         $skipLog = AuditTableWriteGuard::isUpgradeSchemaChange($sql);
+        if ($skipLog) {
+            OEGlobalsBag::getInstance()->set('last_mysql_error', '');
+            OEGlobalsBag::getInstance()->set('last_mysql_error_no', 0);
+        }
         try {
             QueryUtils::sqlStatementThrowException($sql, [], $skipLog);
         } catch (SqlQueryException $exception) {

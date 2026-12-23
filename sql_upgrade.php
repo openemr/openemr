@@ -91,6 +91,7 @@ use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -190,13 +191,12 @@ $pendingUpgrades = $installedVersion === null
 // duplicate Clinicians 'write' ACLs, so those duplicates are pending work too.
 $aclMerger = new DuplicateAclMerger(new GaclApi());
 $aclRepairPending = $aclMerger->pending('Clinicians', 'write') !== [];
-if (!$isCli && !$pendingUpgrades->any() && !$aclRepairPending) {
+$noSchemaOrAclWork = !$isCli && !$pendingUpgrades->any() && !$aclRepairPending;
+$auditTriggersPending = $noSchemaOrAclWork && AuditLogPrivilegeApplicator::pending();
+if ($noSchemaOrAclWork && !$auditTriggersPending) {
     (new Response(ServiceContainer::getTwig()->render(
         'core/upgrade-not-needed.html.twig',
-        [
-            'siteId' => $session->get('site_id'),
-            'auditStatus' => \OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::ensure(),
-        ],
+        ['siteId' => $session->get('site_id')],
     )))->send();
     return;
 }
@@ -209,6 +209,28 @@ $upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftw
 $signInResponse = $upgradePage->respond(CurrentRequest::get(), $session, 'sql_upgrade.php', $webStartVersions[0] ?? $initialDbHumanVersion);
 if ($signInResponse instanceof Response) {
     $signInResponse->send();
+    return;
+}
+if ($auditTriggersPending) {
+    $upgradeLock = UpgradeLock::forSiteDatabase();
+    $repairGate = ($upgradeLock->heldByAnotherRun() ? $upgradePage->busy() : null)
+        ?? $upgradePage->confirmRun(CurrentRequest::get(), $session, 'sql_upgrade.php', xl('Install Audit Triggers'))
+        ?? ($upgradeLock->acquire('sql_upgrade.php') ? null : $upgradePage->busy());
+    if ($repairGate instanceof Response) {
+        $repairGate->send();
+        return;
+    }
+    register_shutdown_function($upgradeLock->release(...));
+    $auditStatus = AuditLogPrivilegeApplicator::ensure();
+    $upgradeLock->release();
+    (new Response(ServiceContainer::getTwig()->render(
+        'core/upgrade-not-needed.html.twig',
+        [
+            'siteId' => $session->get('site_id'),
+            'auditStatus' => $auditStatus,
+            'auditFailed' => !str_starts_with($auditStatus, 'Audit rows reject'),
+        ],
+    )))->send();
     return;
 }
 $postedForm = CurrentRequest::get()->request;
@@ -646,7 +668,7 @@ header('Content-type: text/html; charset=utf-8');
                             ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
                             : 'Updating version indicators';
 
-                        $triggerMessage = \OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::ensure();
+                        $triggerMessage = AuditLogPrivilegeApplicator::ensure();
                         $triggerStatus = ServiceContainer::getTwig()->render(
                             'core/audit-trigger-status.html.twig',
                             [

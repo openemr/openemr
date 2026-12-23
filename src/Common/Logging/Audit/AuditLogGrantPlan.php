@@ -85,6 +85,32 @@ final readonly class AuditLogGrantPlan
     }
 
     /**
+     * @return list<string>
+     */
+    public static function triggerNames(): array
+    {
+        $names = [];
+        foreach (self::triggerStatements() as $statement) {
+            $name = self::triggerName($statement);
+            if ($name !== null) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
+    }
+
+    public static function triggerName(string $statement): ?string
+    {
+        if (Preg::match('/^CREATE TRIGGER `([A-Za-z0-9_]+)`/', $statement, $match) !== 1) {
+            return null;
+        }
+        $name = $match[1] ?? null;
+
+        return is_string($name) && $name !== '' ? $name : null;
+    }
+
+    /**
      * Skip a trigger whose table is not installed yet. The chain table
      * arrives with the chain schema, and a missing table is not a failure.
      *

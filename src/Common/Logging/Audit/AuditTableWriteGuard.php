@@ -366,7 +366,10 @@ final class AuditTableWriteGuard
             return false;
         }
 
-        return Preg::match('/\b(?:update|delete|replace|truncate)\b/i', self::withoutParentheses($statement)) === 1;
+        return Preg::match(
+            '/\b(?:update|delete|replace|truncate)\b/i',
+            self::withoutParentheses(self::withoutStringLiterals($statement)),
+        ) === 1;
     }
 
     /**

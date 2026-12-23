@@ -458,7 +458,7 @@ class Installer implements InstallerInterface
             $sql_results .= $sql_results_temp;
         }
         if ($this->unclonedTriggers !== '') {
-            $sql_results .= "Triggers not copied: " . $this->unclonedTriggers . "\n";
+            $sql_results .= "Triggers not copied: " . htmlspecialchars($this->unclonedTriggers, ENT_QUOTES, 'UTF-8') . "\n";
         }
 
         return $sql_results;
@@ -1556,6 +1556,11 @@ $config = ' . $configMarker . '; /////////////
         if (! $this->load_dumpfiles()) {
             return false;
         }
+        if ($this->unclonedTriggers !== '') {
+            $this->logger->warning('Non-audit triggers were not copied during database clone', [
+                'triggers' => $this->unclonedTriggers,
+            ]);
+        }
 
         $triggerFailures = $this->installAuditTriggers();
         if ($triggerFailures !== 0) {
@@ -1671,7 +1676,15 @@ $config = ' . $configMarker . '; /////////////
             if ($plan === 'skip') {
                 continue;
             }
-            if ($plan === 'fail' || $this->execute_sql($sql) === false) {
+            if ($plan === 'fail') {
+                $this->logger->error(
+                    'An existing audit trigger does not match the expected definition and was left in place',
+                    ['trigger' => \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::triggerName($sql) ?? $sql],
+                );
+                $failures++;
+                continue;
+            }
+            if ($this->execute_sql($sql) === false) {
                 $failures++;
             }
         }
@@ -2007,26 +2020,50 @@ $config = ' . $configMarker . '; /////////////
      */
     private function noteUnclonedTriggers(string $host, string $login, string $pass, string $database, string $backupFile): void
     {
+        $this->unclonedTriggers = '';
         $connection = mysqli_init();
-        if ($connection->real_connect($host, $login, $pass, $database) === false) {
+        if (!$connection instanceof \mysqli) {
+            $this->logger->warning('Could not list source triggers during database clone');
             return;
         }
-        $result = $connection->query(
-            "SELECT TRIGGER_NAME FROM information_schema.TRIGGERS"
-            . " WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME NOT LIKE 'audit_log_%'"
-            . " ORDER BY TRIGGER_NAME",
-        );
+        $connected = false;
         $names = [];
-        if ($result instanceof \mysqli_result) {
+        try {
+            if ($connection->real_connect($host, $login, $pass, $database) === false) {
+                $this->logger->warning('Could not connect to source database to list uncloned triggers');
+                return;
+            }
+            $connected = true;
+            $result = $connection->query(
+                'SELECT TRIGGER_NAME FROM information_schema.TRIGGERS'
+                . ' WHERE TRIGGER_SCHEMA = DATABASE()'
+                . ' ORDER BY TRIGGER_NAME',
+            );
+            if (!$result instanceof \mysqli_result) {
+                $this->logger->warning('Could not query source triggers during database clone');
+                return;
+            }
+            $managed = array_fill_keys(
+                array_map(strtolower(...), \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::triggerNames()),
+                true,
+            );
             while ($row = $result->fetch_row()) {
                 $name = $row[0] ?? null;
-                if (is_string($name) && $name !== '') {
+                if (is_string($name) && $name !== '' && !isset($managed[strtolower($name)])) {
                     $names[] = $name;
                 }
             }
             $result->free();
+        } catch (\mysqli_sql_exception $exception) {
+            $this->logger->warning('Could not list source triggers during database clone', [
+                'exception' => $exception,
+            ]);
+            return;
+        } finally {
+            if ($connected) {
+                $connection->close();
+            }
         }
-        $connection->close();
         if ($names === []) {
             return;
         }

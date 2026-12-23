@@ -67,6 +67,8 @@ class AuditTableWriteGuardTest extends TestCase
             'versioned comment hides truncate' => ["/*!50000 --\x01 note\nTRUNCATE TABLE log */", true],
             'with update log' => ["WITH chosen AS (SELECT 1 AS target_id) UPDATE log SET comments = 'x' WHERE id = (SELECT target_id FROM chosen)", true],
             'with update reads log' => ["WITH chosen AS (SELECT 1 FROM log) UPDATE patient_data SET fname = 'x' WHERE pid = 1", false],
+            'with select mentioning update in a literal is allowed' => ["WITH c AS (SELECT 1) SELECT * FROM log WHERE e='update'", false],
+            'with select mentioning delete in a literal is allowed' => ["WITH c AS (SELECT 1) SELECT * FROM log WHERE event = 'delete'", false],
             'subquery reads log' => ["UPDATE patient_data SET fname = 'x' WHERE pid = 1 AND EXISTS (SELECT 1 FROM log)", false],
             'parenthesized update' => ['UPDATE (log) SET comments = 1 WHERE id = 1', true],
             'parenthesized quoted log' => ["UPDATE (`log`) SET comments = 'x' WHERE id = 1", true],

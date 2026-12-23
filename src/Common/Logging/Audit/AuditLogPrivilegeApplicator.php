@@ -61,6 +61,32 @@ final class AuditLogPrivilegeApplicator
         }
     }
 
+    /**
+     * Read-only check for whether any audit trigger for an existing table
+     * is missing, mismatched, or unreadable.
+     */
+    public static function pending(): bool
+    {
+        $known = [];
+        foreach (['log', 'log_comment_encrypt', 'log_chain_anchor'] as $table) {
+            $present = self::tablePresent($table);
+            if ($present === null) {
+                return true;
+            }
+            if ($present) {
+                $known[] = $table;
+            }
+        }
+        $planned = AuditLogGrantPlan::triggersForKnownTables(AuditLogGrantPlan::triggerStatements(), $known);
+        foreach ($planned as $statement) {
+            if (self::creationPlan($statement) !== 'skip') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function apply(): string
     {
         $known = [];
@@ -74,9 +100,10 @@ final class AuditLogPrivilegeApplicator
             }
         }
         $planned = AuditLogGrantPlan::triggersForKnownTables(AuditLogGrantPlan::triggerStatements(), $known);
-        $triggers = self::run(self::missingTriggers($planned));
+        self::run(self::missingTriggers($planned));
+        $triggers = 0;
         foreach ($planned as $statement) {
-            if (self::creationPlan($statement) === 'fail') {
+            if (self::verifyTrigger($statement, logMismatch: true) !== 'skip') {
                 $triggers++;
             }
         }
@@ -139,7 +166,12 @@ final class AuditLogPrivilegeApplicator
      */
     public static function creationPlan(string $statement): string
     {
-        $name = self::triggerName($statement);
+        return self::verifyTrigger($statement, logMismatch: false);
+    }
+
+    private static function verifyTrigger(string $statement, bool $logMismatch): string
+    {
+        $name = AuditLogGrantPlan::triggerName($statement);
         if ($name === null) {
             return self::planForRow($statement, null);
         }
@@ -160,7 +192,16 @@ final class AuditLogPrivilegeApplicator
             return 'fail';
         }
 
-        return self::planForRow($statement, is_array($found) ? $found : null);
+        $row = is_array($found) ? $found : null;
+        $plan = self::planForRow($statement, $row);
+        if ($plan === 'fail' && $logMismatch) {
+            ServiceContainer::getLogger()->error(
+                'An existing audit trigger does not match the expected definition and was left in place',
+                ['trigger' => $name],
+            );
+        }
+
+        return $plan;
     }
 
     /**
@@ -205,16 +246,6 @@ final class AuditLogPrivilegeApplicator
         return 'fail';
     }
 
-    private static function triggerName(string $statement): ?string
-    {
-        if (Preg::match('/^CREATE TRIGGER `([A-Za-z0-9_]+)`/', $statement, $match) !== 1) {
-            return null;
-        }
-        $name = $match[1] ?? null;
-
-        return is_string($name) && $name !== '' ? $name : null;
-    }
-
     private static function oneLine(string $sql): string
     {
         $line = Preg::replace('/\s+/', ' ', trim($sql));
@@ -225,21 +256,17 @@ final class AuditLogPrivilegeApplicator
     /**
      * @param list<string> $statements
      */
-    private static function run(array $statements): int
+    private static function run(array $statements): void
     {
-        $failures = 0;
         foreach ($statements as $statement) {
             try {
                 QueryUtils::sqlStatementThrowException($statement, [], true);
             } catch (SqlQueryException $failure) {
-                $failures++;
                 ServiceContainer::getLogger()->error(
                     'An audit trigger was not created. Binary logging requires log_bin_trust_function_creators=1.',
                     ['exception' => $failure],
                 );
             }
         }
-
-        return $failures;
     }
 }

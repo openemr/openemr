@@ -70,4 +70,16 @@ class AuditTriggerPlanTest extends TestCase
 
         $this->assertSame($plan, AuditLogPrivilegeApplicator::planForRow($statement, $row));
     }
+
+    public function testTriggerNamesMatchGeneratedStatements(): void
+    {
+        self::assertSame([
+            'audit_log_block_update',
+            'audit_log_block_delete',
+            'audit_log_comment_block_update',
+            'audit_log_comment_block_delete',
+            'audit_log_anchor_block_delete',
+        ], AuditLogGrantPlan::triggerNames());
+        self::assertNull(AuditLogGrantPlan::triggerName('SELECT 1'));
+    }
 }
