@@ -161,8 +161,12 @@ final class PhiAccessDisclosureService
         }
         if (is_string($value) && ctype_digit($value)) {
             $number = (int) $value;
+            $canonical = ltrim($value, '0');
+            if ($number <= 0 || (string) $number !== $canonical) {
+                return null;
+            }
 
-            return $number > 0 ? $number : null;
+            return $number;
         }
 
         return null;
