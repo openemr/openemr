@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\ProcedureOrder;
 
+use Composer\Pcre\Preg;
 use ErrorException;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -127,10 +128,11 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
             restore_error_handler();
         }
 
-        preg_match_all("/value='([^']*)'[^>]*>([^<]*)</", $html, $matches, PREG_SET_ORDER);
+        Preg::matchAllStrictGroups("/value='([^']*)'[^>]*>([^<]*)</", $html, $matches);
         $rendered = array_map(
-            static fn(array $match): array => [$match[1], trim($match[2], ' />')],
-            $matches
+            static fn(string $value, string $label): array => [$value, trim($label, ' />')],
+            $matches[1],
+            $matches[2]
         );
         $this->assertSame($expected, $rendered);
     }
