@@ -713,7 +713,7 @@ Customize exports with query parameters:
 GET /fhir/$export?_type=Patient,Observation,Condition
 ```
 
-The token needs a read scope with no restrictions, such as `system/Condition.read` or `system/Condition.rs`, for every listed type. If it lacks one, the whole request fails with `401 Unauthorized`.
+The token needs a read scope with no restrictions, such as `system/Condition.read` or `system/Condition.rs`, for every listed type. If it lacks one, the whole request fails with `401 Unauthorized`. If a listed type has no bulk export, the whole request fails with `400 Bad Request`.
 
 **Filter by date:**
 ```

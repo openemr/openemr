@@ -17,7 +17,8 @@
  *   - Happy start of Patient/$export (asserts async 202 + Content-Location shape)
  *   - Happy start of system /$export (asserts async 202 + Content-Location shape)
  *   - `_type` filter (limits the output; a type outside the token's scope
- *     → 401 OperationOutcome, on all three export routes)
+ *     → 401 OperationOutcome, on all three export routes;
+ *     a type with no bulk export → 400 OperationOutcome)
  *   - Export files all expire one hour after the job started
  *   - Accept-header gate (missing header or wrong value → 400 OperationOutcome)
  *   - Prefer-header gate (missing or non-`respond-async` → 400 OperationOutcome)
@@ -226,28 +227,42 @@ final class BulkFhirOperationsApiTest extends TestCase
     }
 
     /**
-     * Binary is a valid scope but has no bulk export. The manifest must
-     * report it as a downloadable OperationOutcome file, like any other
-     * export error, and still export the rest.
+     * Naming a type that has no bulk export must fail before any job
+     * starts, even when the other types could be exported.
      */
-    public function testExportLinksErrorFileForUnsupportedType(): void
+    #[DataProvider('unsupportedTypeProvider')]
+    public function testExportRejectsUnsupportedType(string $path, string $type, string $unsupported): void
     {
-        $manifest = $this->exportTypes('Patient,Binary');
-        $this->assertSame(['Patient'], array_column($manifest['output'], 'type'));
-        $this->assertSame(['OperationOutcome'], array_column($manifest['error'], 'type'));
-        $urls = array_column($manifest['error'], 'url');
-        $this->assertCount(1, $urls);
-        $this->assertIsString($urls[0]);
-        $this->assertStringContainsString('/fhir/Binary/', $urls[0]);
+        $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
+        $this->setBulkExportHeaders();
+
+        $response = $this->testClient->get($path, ['_type' => $type]);
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertOperationOutcomeBody($response, 'Resource does not support this export operation: ' . $unsupported);
+        $this->assertFalse($response->hasHeader('Content-Location'));
     }
 
     /**
-     * Every file of a job, error files included, expires one hour after
-     * the job started, however many files came before it.
+     * @return array<string, array{string, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unsupportedTypeProvider(): array
+    {
+        return [
+            'system export' => ['/apis/default/fhir/$export', 'Patient,Binary', 'Binary'],
+            'patient export' => ['/apis/default/fhir/Patient/$export', 'Binary', 'Binary'],
+            'scope syntax after the type' => ['/apis/default/fhir/$export', 'Binary?x', 'Binary?x'],
+        ];
+    }
+
+    /**
+     * Every file of a job expires one hour after the job started, however
+     * many files came before it.
      */
     public function testExportFilesAllExpireOneHourAfterJobStart(): void
     {
-        $this->exportTypes('Binary,Patient,Organization');
+        $this->exportTypes('Patient,Organization,Practitioner');
         $lifetimes = QueryUtils::fetchTableColumn(
             <<<'SQL'
             SELECT

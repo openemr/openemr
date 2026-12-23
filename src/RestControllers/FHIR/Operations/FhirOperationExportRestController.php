@@ -133,7 +133,7 @@ class FhirOperationExportRestController
      * the FHIR export.
      *
      * @param array<string, mixed> $exportParams The request's query parameters (_outputFormat, _since, _type), plus groupId for a Group export.
-     * @param $exportType  The type of operation this is, Group, System, or Patient.
+     * @param string $exportType The type of operation this is, Group, System, or Patient.
      * @param $acceptHeader  The 'Accept' http header that any body response format should be returned in.
      * @param $preferHeader The 'Prefer' header which must be set to 'respond-async' for SMART FHIR exports.
      * @return ResponseInterface
@@ -180,7 +180,7 @@ class FhirOperationExportRestController
             new OA\Response(response: '401', ref: '#/components/responses/unauthorized'),
         ]
     )]
-    public function processExport(array $exportParams, $exportType, $acceptHeader, $preferHeader)
+    public function processExport(array $exportParams, string $exportType, $acceptHeader, $preferHeader)
     {
         if ($this->isExportDisabled) {
             return (new Psr17Factory())->createResponse(StatusCode::NOT_IMPLEMENTED);
@@ -208,7 +208,7 @@ class FhirOperationExportRestController
         ]);
         try {
             $this->validateHeaders($acceptHeader, $preferHeader);
-            $resources = $this->getResourcesForRequest($resources);
+            $resources = $this->getResourcesForRequest($resources, $exportType);
             $response = $this->createResponseForCode(StatusCode::ACCEPTED);
 
             $job = new ExportJob();
@@ -450,8 +450,7 @@ class FhirOperationExportRestController
             // one service doesn't mess with the export object.
             $jobForResource = clone $job;
             if (!$this->isValidResource($resource, $jobForResource->getExportType())) {
-                $errorOutcome = $this->createOperationOutcomeError('Resource does not support this export operation');
-                $errorResult[] = $this->createErrorResultForOutcomeOperation($job, $errorOutcome);
+                $errorResult[] = $this->createOperationOutcomeError("Resource does not support this export operation");
                 continue;
             }
             // if we've reached our shutdown point, every subsequent resource we just fail immediately
@@ -656,9 +655,12 @@ class FhirOperationExportRestController
      * returns all the resources possible for the system.
      *
      * @param list<string> $resources
+     * @param string $exportType The export operation type that is being requested.
+     * @throws AccessDeniedException if the token does not grant access to a requested resource, or to any at all.
+     * @throws \InvalidArgumentException if a requested resource does not support the export operation.
      * @return list<string>
      */
-    private function getResourcesForRequest(array $resources = []): array
+    private function getResourcesForRequest(array $resources, string $exportType): array
     {
         // TODO: if we start adding a bunch more FHIR resources and need to filter for just the patient compartment we could do that here
         $approvedResources = [];
@@ -669,7 +671,7 @@ class FhirOperationExportRestController
         if ($resources === []) {
             foreach ($validResources as $resource) {
                 $resource = (string) $resource;
-                if ($this->hasAccessToResource($resource)) {
+                if ($this->hasAccessToResource($resource) && $this->isValidResource($resource, $exportType)) {
                     $approvedResources[] = $resource;
                 }
             }
@@ -680,6 +682,9 @@ class FhirOperationExportRestController
                 $resource = (string) $resource;
                 if (!$this->hasAccessToResource($resource)) {
                     throw new AccessDeniedException('system', $resource . '.read', 'AccessToken does not grant access to resource ' . $resource);
+                }
+                if (!$this->isValidResource($resource, $exportType)) {
+                    throw new \InvalidArgumentException('Resource does not support this export operation: ' . $resource);
                 }
             }
         }
