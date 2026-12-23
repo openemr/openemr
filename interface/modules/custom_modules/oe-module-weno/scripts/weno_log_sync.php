@@ -107,7 +107,7 @@ function downloadWenoPrescriptionLog(): void
 /**
  * Handle download errors.
  */
-function handleDownloadError(string $errorMessage): void
+function handleDownloadError(string $errorMessage): never
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     EventAuditLogger::getInstance()->newEvent(

@@ -1365,7 +1365,7 @@ if ($request->request->getString('copy') !== '') {
     return;
 }
 
-function debug($local_var): void
+function debug($local_var): never
 {
     echo "<pre><BR>We are in the debug function.<BR>";
     echo "Passed variable = " . $local_var . " <BR>";
