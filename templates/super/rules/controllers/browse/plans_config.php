@@ -94,11 +94,11 @@ use OpenEMR\Core\OEGlobalsBag;
 
                 $("body").addClass("loading");
 
-                $.post
-                (
-                    'index.php?action=ajax!deletePlan&plan_id=' + encodeURIComponent(selected_plan)
+                $.ajax({
+                    type: 'POST', headers: {'X-CSRF-Token': top.csrf_token_js},
+                    url: 'index.php?action=ajax!deletePlan&plan_id=' + encodeURIComponent(selected_plan)
                     + '&plan_pid=' + encodeURIComponent(selected_plan_pid)
-                ).done(function (resp) {
+                }).done(function (resp) {
                     $("body").removeClass("loading");
                     location.reload();
                 }).fail(function (jqXHR, textStatus) {
@@ -164,9 +164,9 @@ use OpenEMR\Core\OEGlobalsBag;
                 }
             var dataString = JSON.stringify(postData);
 
-            $.post(
-                'index.php?action=ajax!commitChanges',
-                dataString).done(function (obj) {
+            $.ajax({type: 'POST', headers: {'X-CSRF-Token': top.csrf_token_js},
+                url: 'index.php?action=ajax!commitChanges',
+                data: dataString}).done(function (obj) {
                 if (obj.status_code == '000') {
                     //Success
                     if (is_new_plan) {
@@ -305,9 +305,9 @@ use OpenEMR\Core\OEGlobalsBag;
             }
         var dataStringToggle = JSON.stringify(postToggle);
 
-        $.post(
-            'index.php?action=ajax!togglePlanStatus'
-            , dataStringToggle).done(function (obj) {
+        $.ajax({type: 'POST', headers: {'X-CSRF-Token': top.csrf_token_js},
+            url: 'index.php?action=ajax!togglePlanStatus',
+            data: dataStringToggle}).done(function (obj) {
             if (obj == '007') {
                 alert(<?php echo xlj('Plan Status Changed'); ?>);
             }
