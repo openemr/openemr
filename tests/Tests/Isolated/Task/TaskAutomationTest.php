@@ -569,6 +569,21 @@ final class TaskAutomationTest extends TestCase
         $this->automation->flagChanged(7, 2);
     }
 
+    /** A stale task the database won't close on a flag change still lets this patient's task open. */
+    #[Test]
+    public function aRefusedCloseOnAFlagChangeStillOpensThePatientsTask(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'records')]);
+        $this->sources->method('activeQueue')->willReturn('records');
+        $this->sources->method('resolvedSourceTasks')->willReturn([
+            ['uuid' => self::TASK, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged],
+        ]);
+        $this->sources->method('currentEnding')->willThrowException(new SqlQueryException('SELECT', 'Lock wait timeout exceeded'));
+        $this->sources->expects(self::once())->method('flagAnswerRecord')->with(7, 2)->willReturn(null);
+
+        $this->automation->flagChanged(7, 2);
+    }
+
     /**
      * A flag answered back while its old task was being closed: the answer's task, which the old
      * one kept from opening, opens in the same pass, since closing comes before looking for answers.

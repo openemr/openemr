@@ -105,11 +105,17 @@ final readonly class TaskAutomation
             $setup = array_find($this->sources->sourceSetups(), static fn(TaskSourceSetup $s): bool => $s->kind === TaskSourceKind::PatientFlag);
             // Turned off, or its queue retired: no task opens, but tasks opened before still close.
             $queue = $setup !== null && $setup->enabled && $setup->queue !== null ? $this->sources->activeQueue($setup->queue) : null;
-            // Closed first, as in run(): the answer's task opens once its stale one is gone.
+            // Closed first, as in run(): the answer's task opens once its stale one is gone. Each close
+            // is tried on its own, so one the database refuses neither stops the others nor keeps
+            // this patient's task from opening; it stays open for the next sweep.
             foreach ($this->sources->resolvedSourceTasks(TaskSourceKind::PatientFlag, self::BATCH) as $resolved) {
-                $ending = $this->endingNow(TaskSourceKind::PatientFlag, $resolved);
-                if ($ending !== null) {
-                    $this->manager->closeFor($resolved['uuid'], $ending['status'], $ending['reason']);
+                try {
+                    $ending = $this->endingNow(TaskSourceKind::PatientFlag, $resolved);
+                    if ($ending !== null) {
+                        $this->manager->closeFor($resolved['uuid'], $ending['status'], $ending['reason']);
+                    }
+                } catch (SqlQueryException $e) {
+                    $this->logger->warning('Tasks: a task whose work was done could not be closed', ['task' => $resolved['uuid'], 'exception' => $e]);
                 }
             }
             $record = $queue === null ? null : $this->sources->flagAnswerRecord($patientId, $flagDefinitionId);

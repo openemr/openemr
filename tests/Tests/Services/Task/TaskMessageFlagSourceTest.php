@@ -233,7 +233,7 @@ final class TaskMessageFlagSourceTest extends TestCase
         self::assertSame([$key($toStaff), $key($toLeft)], array_keys($found), 'not to someone who was never a user');
         $record = $found[$key($toStaff)];
         self::assertSame([$this->pid, $this->adminId, $toStaff], [$record->patientId, $record->ownerUserId, $record->id]);
-        self::assertSame('Answer the portal message', $record->description, 'the subject stays in the mailbox');
+        self::assertSame('Read the portal message', $record->description, 'the subject stays in the mailbox');
         self::assertNull($found[$key($toLeft)]->ownerUserId, 'to a staff member who left: the queue');
 
         $read = $this->taskFor($key($toStaff));

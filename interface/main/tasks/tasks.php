@@ -18,6 +18,7 @@ declare(strict_types=1);
 require_once('../../globals.php');
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Controllers\Interface\Task\TaskListController;
@@ -45,7 +46,8 @@ $controller = new TaskListController(
     ServiceContainer::getLogger(),
     new NamedTaskSettingsLock(),
     TaskFeature::isOn(OEGlobalsBag::getInstance()),
-    new AclFlagAccess(),
+    // A flag task's panel shows its flag only to who may see patient flags, as the card and badges do.
+    AclMain::aclCheckCore('patients', 'flags') ? new AclFlagAccess() : null,
 );
 
 $controller->dispatchAction(CurrentRequest::get())->send();

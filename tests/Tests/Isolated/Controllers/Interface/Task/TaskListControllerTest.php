@@ -431,6 +431,23 @@ final class TaskListControllerTest extends TestCase
         self::assertStringEndsWith('||hidden', (string)$this->controller()->dispatchAction($request)->getContent(), 'no flag access given: hidden');
     }
 
+    /**
+     * Without patients/flags, tasks.php gives no FlagAccess, so even a flag no ACO restricts stays
+     * hidden, as on the flags card and badges.
+     */
+    #[Test]
+    public function anUnrestrictedFlagIsHiddenWithoutFlagAccess(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Follow up on a patient flag', null, TaskStatus::Requested, TaskPriority::Routine, null, 3, null, null,
+            null, null, null, null, null, null, null, null, null, null, 1, source: 'core/flag:31',
+        ));
+        $this->sources->method('flagForTask')->willReturn(new TaskFlagDetails('Fall risk', 'High', 'Bed alarm', ''));
+        $request = Request::create('/interface/main/tasks/tasks.php?view=detail&peek=1&uuid=' . self::TASK);
+
+        self::assertStringEndsWith('||hidden', (string)$this->controller(flagAccess: null)->dispatchAction($request)->getContent());
+    }
+
     /** A panel the list reloads on its own (peek) is shown without marking the task seen. */
     #[Test]
     public function aPanelTheListReloadsOnItsOwnIsNotSeen(): void

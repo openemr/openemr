@@ -840,7 +840,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             is_numeric($patientId) && (int)$patientId > 0 ? (int)$patientId : null,
             is_numeric($userId) && (int)$userId > 0 ? (int)$userId : null,
             // Not the subject: the task's readers aren't the mailbox's, so the message stays in the mailbox.
-            xl('Answer the portal message'),
+            xl('Read the portal message'),
         );
     }
 
