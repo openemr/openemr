@@ -4774,7 +4774,7 @@ if ($adjustedLabel !== '') {
                                                   </button>
                                               </div>
                                           </div>
-                                          <input type="hidden" name="MATERIALS_HANDOUT_IDS" id="MATERIALS_HANDOUT_IDS" value="<?php echo attr(json_encode($materialsHandoutIds, JSON_THROW_ON_ERROR)); ?>">
+                                          <input type="hidden" name="MATERIALS_HANDOUT_IDS" id="MATERIALS_HANDOUT_IDS" value="<?php echo attr(\OpenEMR\Common\Utils\Json::encode($materialsHandoutIds)); ?>">
                                           <?php
                                             $materialsTextSummary = trim(EyeFormData::text(preg_replace('/\s+/', ' ', EyeFormData::text($materialsToPrint))));
                                             if (strlen($materialsTextSummary) > 90) {

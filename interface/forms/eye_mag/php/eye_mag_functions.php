@@ -2389,7 +2389,7 @@ function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = 
                      data-url="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/eye_mag/drawing_background.php'); ?>"
                      data-csrf="<?php echo attr(\OpenEMR\Common\Csrf\CsrfUtils::collectCsrfToken(session: $drawingSession)); ?>"
                      data-default="<?php echo attr($backgroundPreference); ?>"
-                     data-options="<?php echo attr(json_encode($backgroundOptions, JSON_THROW_ON_ERROR)); ?>"></div>
+                     data-options="<?php echo attr(\OpenEMR\Common\Utils\Json::encode($backgroundOptions)); ?>"></div>
                 <div class="tools">
                 <div class="eye-raster-tools" aria-label="<?php echo xla('Freehand drawing colors and brush sizes'); ?>">
                 <div id="sketch_tooled_<?php echo attr($zone); ?>_8" class="eye-current-pencil">
@@ -4349,9 +4349,9 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                         var d = new Date(Number(ms));
                         return String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0') + '/' + d.getUTCFullYear();
                     }
-                    var iopRawDates = <?php echo json_encode($date_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>;
-                    var iopFormattedDates = <?php echo json_encode($dateLabelsOU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>;
-                    var iopRawTimes = <?php echo json_encode($times_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>;
+                    var iopRawDates = <?php echo \OpenEMR\Common\Utils\Json::encode($date_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+                    var iopFormattedDates = <?php echo \OpenEMR\Common\Utils\Json::encode($dateLabelsOU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+                    var iopRawTimes = <?php echo \OpenEMR\Common\Utils\Json::encode($times_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
                     var iopDateX = iopRawDates.map(eyeMagIopMs);
                     var iopTimeX = iopRawTimes.map(eyeMagIopMinutes);
 
@@ -4395,14 +4395,14 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                     var config_byhour = {
                         type: 'line',
                         data: {
-                            labels: <?php echo json_encode($timeLabelsOU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
-                            rawTimes: <?php echo json_encode($times_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                            labels: <?php echo \OpenEMR\Common\Utils\Json::encode($timeLabelsOU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
+                            rawTimes: <?php echo \OpenEMR\Common\Utils\Json::encode($times_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
                             datasets: [
                                 {
                                     type: 'line',
                                     label: "OD",
-                                    data: eyeMagIopPoints(iopTimeX, <?php echo json_encode($OD_time_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
-                                    iopMethods: <?php echo json_encode($OD_time_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopTimeX, <?php echo \OpenEMR\Common\Utils\Json::encode($OD_time_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>),
+                                    iopMethods: <?php echo \OpenEMR\Common\Utils\Json::encode($OD_time_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
                                     fill: false,
                                     borderColor : "#44a3a7",
                                     backgroundColor : "#44a3a7",
@@ -4421,8 +4421,8 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                 {
                                     type: 'line',
                                     label: 'OS',
-                                    data: eyeMagIopPoints(iopTimeX, <?php echo json_encode($OS_time_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
-                                    iopMethods: <?php echo json_encode($OS_time_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopTimeX, <?php echo \OpenEMR\Common\Utils\Json::encode($OS_time_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>),
+                                    iopMethods: <?php echo \OpenEMR\Common\Utils\Json::encode($OS_time_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
                                     fill: false,
                                     borderColor : "#000099",
                                     backgroundColor : "#000099",
@@ -4520,13 +4520,13 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                     var config_byday = {
                         type: 'line',
                         data: {
-                            labels: <?php echo json_encode($dateLabelsOU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                            labels: <?php echo \OpenEMR\Common\Utils\Json::encode($dateLabelsOU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
                             datasets: [
                                 {
                                     axis: 'y',
                                     type: 'line',
                                     label: "Target OD",
-                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($ODIOPTARGET_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
+                                    data: eyeMagIopPoints(iopDateX, <?php echo \OpenEMR\Common\Utils\Json::encode($ODIOPTARGET_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>),
                                     fill: false,
                                     borderColor : "#f28282",
                                     backgroundColor : "#f28282",
@@ -4546,7 +4546,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'line',
                                     label: "Target OS",
-                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($OSIOPTARGET_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
+                                    data: eyeMagIopPoints(iopDateX, <?php echo \OpenEMR\Common\Utils\Json::encode($OSIOPTARGET_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>),
                                     fill: false,
                                     borderColor : "#AA8282",
                                     backgroundColor : "#AA8282",
@@ -4567,8 +4567,8 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'line',
                                     label: "OD",
-                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($OD_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
-                                    iopMethods: <?php echo json_encode($OD_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopDateX, <?php echo \OpenEMR\Common\Utils\Json::encode($OD_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>),
+                                    iopMethods: <?php echo \OpenEMR\Common\Utils\Json::encode($OD_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
                                     fill: false,
                                     borderColor : "#44a3a7",
                                     backgroundColor : "#44a3a7",
@@ -4588,8 +4588,8 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'line',
                                     label: 'OS',
-                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($OS_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
-                                    iopMethods: <?php echo json_encode($OS_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopDateX, <?php echo \OpenEMR\Common\Utils\Json::encode($OS_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>),
+                                    iopMethods: <?php echo \OpenEMR\Common\Utils\Json::encode($OS_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
                                     fill: false,
                                     lineTension: 3,
                                     borderColor : "#000099",
@@ -4611,7 +4611,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     label: "VF",
                                     strokeColor: '#5CABFA',
                                     fillColor:"#5CABFA",
-                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($VF_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
+                                    data: eyeMagIopPoints(iopDateX, <?php echo \OpenEMR\Common\Utils\Json::encode($VF_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>),
                                     fill: true,
                                     backgroundColor: '#5CABFA'
                                 },
@@ -4619,7 +4619,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'bar',
                                     label: "OCT",
-                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($OCT_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>), //0/null is not done, 1 if performed.
+                                    data: eyeMagIopPoints(iopDateX, <?php echo \OpenEMR\Common\Utils\Json::encode($OCT_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>), //0/null is not done, 1 if performed.
                                     fill: true,
                                     backgroundColor: '#71B37C'
                                 },
@@ -4627,7 +4627,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'bar',
                                     label: "Gonio",
-                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($GONIO_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
+                                    data: eyeMagIopPoints(iopDateX, <?php echo \OpenEMR\Common\Utils\Json::encode($GONIO_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>),
                                     fill: false,
                                     strokeColor: 'rgba(209, 30, 93, 0.3)',
                                     fillColor:'rgba(209, 30, 93, 0.3)',

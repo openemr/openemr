@@ -853,7 +853,6 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $referringId = EyeFormData::identifier($posted['rDOC'] ?? 0);
         $query = "update patient_data set ref_providerID=?,providerID=? where pid =?";
         QueryUtils::sqlStatementThrowException($query, [$referringId ?: null, $pcpId ?: null, $pid]);
-        $DOCS = [];
 
         $DOCS = [];
         $webRoot = OEGlobalsBag::getInstance()->getWebRoot();

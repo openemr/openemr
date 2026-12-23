@@ -547,8 +547,7 @@ if ($refType !== null) {
                 $a = round(abs($n) * 100) / 100;
                 $out = number_format($a, 2, '.', '');
                 $out = (string) preg_replace('/\.00$/', '', $out);
-                $out = (string) preg_replace('/(\.\d)0$/', '$1', $out);
-                return $out;
+                return (string) preg_replace('/(\.\d)0$/', '$1', $out);
             };
             $orAddPrism = static function ($base, $delta) use ($orParsePrism, $orFmtPrismAmt): string {
                 $d = $orParsePrism($delta);
@@ -2880,7 +2879,7 @@ if ($refType?->isContactLens()) {
     };
 
     $savePdf = CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '';
-    if ($savePdf === '1' || $savePdf === 1 || $savePdf === true) {
+    if (in_array($savePdf, ['1', 1, true], true)) {
         header('Content-Type: application/json');
         try {
             // Filing a document is a write: require the same CSRF-validated

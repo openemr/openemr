@@ -227,7 +227,7 @@ final class ReportRendererTest extends TestCase
         ob_start();
         ReportRenderer::zoneHeading('Anterior Segment', false);
         ReportRenderer::rlHeader(false);
-        $screenSection = (string) ob_get_clean()
+        $screenSection = ob_get_clean()
             . '<tr><td style="width:120px;color:#111;">Clear</td><td>Cornea</td><td style="width:120px;">Clear</td></tr>';
 
         $pdfZones = [];
@@ -253,7 +253,7 @@ final class ReportRendererTest extends TestCase
         // Queue PDF zones: one with drawing, two without drawings (paired), one fullwidth, one trailing single.
         ob_start();
         ReportRenderer::zoneHeading('Retina', true);
-        $pdfHeadingSection = (string) ob_get_clean() . '<table><tr><td style="width:95px;">Flat</td></tr></table>';
+        $pdfHeadingSection = ob_get_clean() . '<table><tr><td style="width:95px;">Flat</td></tr></table>';
 
         ReportRenderer::zoneEmit(
             $pdfHeadingSection,
