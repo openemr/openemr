@@ -77,7 +77,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
      * @var array The column mappings for SDOH and pregnancy codes (populated in getColumnMappings)
      */
     private array $columnMappings;
-    private HistorySdohService $sdohHistoryService;
+    private readonly HistorySdohService $sdohHistoryService;
 
     public function __construct($fhirApiURL = null)
     {
