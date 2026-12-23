@@ -90,6 +90,8 @@ final readonly class TaskListController
         private bool $enabled = true,
         // Who may see a patient flag (its ACO), for a flag task's panel; none when not given.
         private ?FlagAccess $flagAccess = null,
+        // May set up Patient Flags (admin/practice): only then are the practice's flag answers shown and saved here.
+        private bool $managesFlags = false,
     ) {
     }
 
@@ -457,7 +459,8 @@ final readonly class TaskListController
             $this->twig->render(self::QUEUES_TEMPLATE, [
                 'setups' => $this->queueAdmin->queueSetups(),
                 'sources' => $this->sources->sourceSetups(),
-                'flagAnswers' => $this->sources->flagAnswerChoices(),
+                'flagAnswers' => $this->managesFlags ? $this->sources->flagAnswerChoices() : [],
+                'managesFlags' => $this->managesFlags,
                 'maxLeadDays' => TaskSourceSetup::MAX_LEAD_DAYS,
                 'templates' => $this->settings->templates(true),
                 'priorities' => TaskPriority::cases(),
@@ -649,7 +652,8 @@ final readonly class TaskListController
 
     /**
      * Turns a kind of automatic task on or off, and sets its queue, from the Task queues page; for
-     * patient flags, also which answers open a task and how many days ahead a lapsing one is renewed.
+     * patient flags, also which answers open a task (for those who may set up Patient Flags) and how
+     * many days ahead a lapsing one is renewed.
      *
      * @param InputBag<covariant bool|float|int|string|null> $post
      * @throws \DomainException for a queue that isn't an active one, or days ahead that aren't a whole number in range
@@ -668,8 +672,9 @@ final readonly class TaskListController
             }
             $leadDays = $days === '' ? null : (int)$days;
         }
+        // Without Patient Flags setup the answers weren't shown, so they're left as they are.
         $answers = null;
-        if ($kind === TaskSourceKind::PatientFlag) {
+        if ($kind === TaskSourceKind::PatientFlag && $this->managesFlags) {
             $answers = [];
             foreach ($post->all('answers') as $answer) {
                 if (is_string($answer) && ($id = self::positiveInt($answer)) !== null) {

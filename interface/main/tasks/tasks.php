@@ -48,6 +48,8 @@ $controller = new TaskListController(
     TaskFeature::isOn(OEGlobalsBag::getInstance()),
     // A flag task's panel shows its flag only to who may see patient flags, as the card and badges do.
     AclMain::aclCheckCore('patients', 'flags') ? new AclFlagAccess() : null,
+    // The practice's flag answers, as Patient Flags administration requires.
+    AclMain::aclCheckCore('admin', 'practice', '', 'write'),
 );
 
 $controller->dispatchAction(CurrentRequest::get())->send();

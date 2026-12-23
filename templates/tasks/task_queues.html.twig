@@ -111,7 +111,9 @@
                     </div>
                     <fieldset class="mb-0">
                         <legend class="col-form-label pt-0">{{ 'Answers that open a task'|xlt }}</legend>
-                        {% if flagAnswers is empty %}
+                        {% if not managesFlags|default(false) %}
+                            <p class="text-muted small mb-0">{{ 'Only someone who may set up Patient Flags chooses which answers open a task.'|xlt }}</p>
+                        {% elseif flagAnswers is empty %}
                             <p class="text-muted small mb-0">{{ 'There are no flags tasks can name. A flag limited to some users never opens a task.'|xlt }}</p>
                         {% endif %}
                         {% for answer in flagAnswers %}

@@ -132,7 +132,9 @@ including answers given before the kind was turned on, and those that lapsed in 
 A result that arrives routine and later gets an abnormal value has its task raised to urgent.
 
 For patient flags, the card lists every answer of the active flags and you tick the ones that call
-for a task. Giving a patient the same answer again while its task is open doesn't open a second.
+for a task. Only someone who may set up Patient Flags (Administration > Practice) sees and changes
+those answers; others who manage queues can still turn the source on or off and set its queue.
+Giving a patient the same answer again while its task is open doesn't open a second.
 A flag limited to some users (one with an ACO) is never listed and never opens a task. A flag
 task's text doesn't name the flag: its panel reads the flag when it is opened, and shows it only to
 those who may see the flag. So limiting a flag later hides it in its tasks too, and stops new

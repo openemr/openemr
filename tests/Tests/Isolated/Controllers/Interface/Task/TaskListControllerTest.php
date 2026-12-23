@@ -29,6 +29,7 @@ use OpenEMR\Task\TaskCoverage;
 use OpenEMR\Task\TaskCreated;
 use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskFilter;
+use OpenEMR\Task\TaskFlagAnswerChoice;
 use OpenEMR\Task\TaskFlagDetails;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskNoteEntry;
@@ -110,7 +111,7 @@ final class TaskListControllerTest extends TestCase
         $this->session->set('authUserID', '7');
     }
 
-    private function controller(?TaskAccess $access = null, bool $enabled = true, ?FlagAccess $flagAccess = null): TaskListController
+    private function controller(?TaskAccess $access = null, bool $enabled = true, ?FlagAccess $flagAccess = null, bool $managesFlags = true): TaskListController
     {
         $access ??= TaskAccess::everything();
         $twig = new Environment(new ArrayLoader([
@@ -122,7 +123,8 @@ final class TaskListControllerTest extends TestCase
             TaskListController::DETAIL_TEMPLATE => '{{ row.uuid }}|{{ selfQuery|raw }}|{% for e in entries %}{{ e.kind }}{% endfor %}|{{ tomorrow }}'
                 . '|{{ flag is null ? "" : flag.flagTitle ~ ":" ~ flag.answerTitle }}|{{ flagHidden ? "hidden" : "" }}',
             TaskListController::QUEUES_TEMPLATE => '{% for s in sources %}{{ s.kind.value }}={{ s.enabled ? "on" : "off" }},{% endfor %}'
-                . '{% for s in setups %}{{ s.queue }}:{{ s.members|join(",") }}:{{ s.escalateAfterHours }}:{{ s.escalateTo }}{% endfor %}|{{ notice }}',
+                . '{% for s in setups %}{{ s.queue }}:{{ s.members|join(",") }}:{{ s.escalateAfterHours }}:{{ s.escalateTo }}{% endfor %}|{{ notice }}'
+                . '|{% for a in flagAnswers %}{{ a.flag }}:{{ a.answer }},{% endfor %}',
         ]));
         $clock = new class implements ClockInterface {
             public function now(): \DateTimeImmutable
@@ -130,7 +132,7 @@ final class TaskListControllerTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, new NullLogger(), $this->settingsLock, $enabled, $flagAccess);
+        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, new NullLogger(), $this->settingsLock, $enabled, $flagAccess, $managesFlags);
     }
 
     private static function task(?int $patientId = 3, int $version = 1): TaskSummary
@@ -653,7 +655,7 @@ final class TaskListControllerTest extends TestCase
 
         $page = $this->controller(TaskAccess::everything())->queueSetup('saved');
         self::assertSame(Response::HTTP_OK, $page->getStatusCode());
-        self::assertSame('result=on,nursing:7:24:providers|saved', $page->getContent());
+        self::assertSame('result=on,nursing:7:24:providers|saved|', $page->getContent());
     }
 
     /** A queue's setup is stored as posted; a wait that isn't whole hours, or a non-administrator, is refused. */
@@ -740,6 +742,29 @@ final class TaskListControllerTest extends TestCase
             [new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'nursing', 21), [5, 9]],
             [new TaskSourceSetup(TaskSourceKind::PortalMessage, true, 'front_desk'), null],
         ], $saved);
+    }
+
+    /**
+     * Someone who may set up the queues but not Patient Flags sees none of the practice's flag
+     * answers there, and saving the patient-flag setup leaves the answers as they were.
+     */
+    #[Test]
+    public function flagAnswersAreForThoseWhoMaySetUpPatientFlags(): void
+    {
+        $this->queueAdmin->method('queueSetups')->willReturn([]);
+        $this->sources->method('flagAnswerChoices')->willReturn([new TaskFlagAnswerChoice(5, 'Interpreter needed', 'Yes', 'Book an interpreter', true)]);
+        $saved = [];
+        $this->sources->method('saveSourceSetup')->willReturnCallback(static function (TaskSourceSetup $setup, ?array $answers = null) use (&$saved): void {
+            $saved[] = $answers;
+        });
+        $queuesOnly = $this->controller(TaskAccess::everything(), managesFlags: false);
+
+        self::assertStringEndsWith('|', (string)$queuesOnly->queueSetup('')->getContent());
+        self::assertStringEndsWith('|Interpreter needed:Yes,', (string)$this->controller(TaskAccess::everything())->queueSetup('')->getContent());
+        self::assertSame('saved', $queuesOnly->change(new InputBag([
+            'action' => 'source_setup', 'source' => 'patient-flag', 'enabled' => '1', 'queue' => 'nursing', 'answers' => ['5'],
+        ]), $this->me));
+        self::assertSame([null], $saved, 'the answers are left as they were');
     }
 
     /** An administrator with no task access reaches the queues page. (The denial elsewhere logs to the database, so isn't run here.) */
