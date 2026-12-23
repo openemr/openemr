@@ -1,0 +1,31 @@
+{#
+Printable medication list for one patient.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Simon Quigley <squigley@altispeed.com>
+@copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+<html>
+<head>
+{{ header|raw }}
+<title>{{ "Medications"|xlt }}</title>
+</head>
+<body class="body_top">
+{% if patientName %}
+<p><b>{{ "Medications for %s"|xl|format(patientName)|text }}</b></p>
+{% else %}
+<p><b>{{ "Medications"|xlt }}</b></p>
+{% endif %}
+{% if prescriptionsHidden %}
+<p>{{ "(prescriptions not shown)"|xlt }}</p>
+{% endif %}
+{{ activeHtml|raw }}
+{{ inactiveHtml|raw }}
+<script>
+{{ printLog|raw }}
+printLogPrint(window);
+</script>
+</body>
+</html>
