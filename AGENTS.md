@@ -653,10 +653,12 @@ with `Request::setAllowedHttpMethodOverride()` or
 `Request::enableHttpMethodParameterOverride()`.
 
 Release branches without that file still honor the header. When you backport
-code to one, change method checks that guard CSRF or other security checks to
-use `getRealMethod()`. Don't backport the file itself to a release that sites
-update without running Composer, because their autoloader won't load it. The
-file's docblock says what to do instead.
+code to one, use `getRealMethod()` where a CSRF check or a POST-only guard
+depends on the method the client really sent. Leave REST routing and its
+permission checks on `getMethod()`: both must see the same method, or a request
+routed as a DELETE could be checked for create permission. Don't backport the
+file itself to a release that sites update without running Composer, because
+their autoloader won't load it. The file's docblock says what to do instead.
 
 Symfony deliberately keeps query and body data separate and has no merged
 `$_REQUEST` bag. Converting a `$_REQUEST` read therefore requires deciding
