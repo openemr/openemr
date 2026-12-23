@@ -42,6 +42,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             t.owner_type,
             t.queue,
             t.recurrence,
+            t.recurrence_day,
             t.source,
             t.due_date,
             t.authored_on,
@@ -1011,6 +1012,35 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     }
 
     /**
+     * The task's latest status change, when and by whom, read from its history: its close, for a
+     * closed task. Null when it has none, or for a uuid that isn't valid.
+     */
+    public function closing(string $uuid): ?TaskClosing
+    {
+        if (!UuidRegistry::isValidStringUUID($uuid)) {
+            return null;
+        }
+        $record = QueryUtils::querySingleRow(
+            <<<'SQL'
+                SELECT
+                    n.created,
+                    n.author_id
+                FROM task_note AS n
+                INNER JOIN task AS t ON n.task_id = t.id
+                WHERE t.uuid = ? AND n.kind = 'status'
+                ORDER BY n.id DESC
+                LIMIT 1
+                SQL,
+            [UuidRegistry::uuidToBytes($uuid)]
+        );
+        if (!is_array($record) || !is_string($record['created'] ?? null) || $record['created'] === '') {
+            return null;
+        }
+        $author = $record['author_id'] ?? null;
+        return new TaskClosing(new \DateTimeImmutable($record['created']), is_numeric($author) ? (int)$author : null);
+    }
+
+    /**
      * What the sweep's escalation changed on a task, as it was before, read from its history: each
      * run of escalation changes to a field since the last change a person or the API made to it
      * gives the value before the run. An owner is given as a user here who signs in, or null.
@@ -1294,6 +1324,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             updatedBy: $int('updated_by'),
             // No row is a queue since deleted: retired too.
             queueActive: $int('queue_activity') === 1,
+            recurrenceDay: $int('recurrence_day'),
         );
     }
 
