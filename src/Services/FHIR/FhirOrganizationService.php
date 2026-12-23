@@ -28,8 +28,8 @@ use Psr\Log\LoggerInterface;
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786@gmail.com>
  * @author             Stephen Nielson <stephen@nielson.org>
- * @copyright          Copyright (c) 2020 Yash Bothra <yashrajbothra786@gmail.com>
- * @copyright          Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786@gmail.com>
+ * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 class FhirOrganizationService implements IResourceSearchableService, IResourceReadableService, IResourceUpdateableService, IResourceCreatableService, IFhirExportableResourceService, IResourceUSCIGProfileService
