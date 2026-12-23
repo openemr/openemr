@@ -87,7 +87,7 @@ class QueryUtils
         if (!array_key_exists($table, self::$tableFieldsCache)) {
             $sql = "SHOW COLUMNS FROM " . self::escapeTableName($table);
             $field_list = [];
-            $records = self::fetchRecords($sql, [], false);
+            $records = self::fetchRecordsNoLog($sql);
             foreach ($records as $record) {
                 $field = $record["Field"] ?? null;
                 if (is_string($field)) {

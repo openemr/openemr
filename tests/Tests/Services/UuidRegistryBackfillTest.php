@@ -16,9 +16,12 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 
 final class UuidRegistryBackfillTest extends TestCase
 {
@@ -157,5 +160,52 @@ final class UuidRegistryBackfillTest extends TestCase
 
         self::assertSame(0, $registry->run());
         self::assertSame(1, $registry->passes);
+    }
+
+    /**
+     * Services run the backfill each time they are built. With SELECT auditing on, a backfill
+     * that finds nothing to do must not add patient-record entries to the audit log.
+     */
+    #[Test]
+    public function aBackfillWithNothingToDoWritesNoAuditEntries(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $saved = [];
+        foreach (['enable_auditlog', 'audit_events_query', 'audit_events_patient-record'] as $name) {
+            $saved[$name] = $globals->get($name);
+            $globals->set($name, '1');
+        }
+        self::resetAuditLogger();
+        try {
+            UuidRegistry::createMissingUuidsForTables(['patient_data', 'insurance_data']);
+            QueryUtils::clearSchemaCache();
+            $before = self::lastLogId();
+
+            UuidRegistry::createMissingUuidsForTables(['patient_data', 'insurance_data']);
+
+            self::assertSame($before, self::lastLogId(), 'the backfill wrote to the audit log');
+
+            // The same settings do audit an ordinary read, so the check above can fail.
+            QueryUtils::fetchRecords('SELECT `id` FROM `patient_data` LIMIT 1');
+            self::assertGreaterThan($before, self::lastLogId());
+        } finally {
+            foreach ($saved as $name => $value) {
+                $globals->set($name, $value);
+            }
+            self::resetAuditLogger();
+        }
+    }
+
+    private static function lastLogId(): int
+    {
+        $rows = QueryUtils::fetchRecordsNoLog('SELECT MAX(`id`) AS `id` FROM `log`');
+        $id = $rows[0]['id'] ?? null;
+        return is_numeric($id) ? (int) $id : 0;
+    }
+
+    /** The logger reads its settings when it is built. */
+    private static function resetAuditLogger(): void
+    {
+        (new ReflectionProperty(EventAuditLogger::class, 'instances'))->setValue(null, []);
     }
 }

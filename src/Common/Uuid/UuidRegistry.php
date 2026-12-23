@@ -468,14 +468,14 @@ class UuidRegistry
      */
     private function createMissingUuidsForTableWithId(): int
     {
-        $ids = QueryUtils::fetchTableColumn(
+        // Not audited: services run this each time they are built, mostly with nothing to do.
+        $rows = QueryUtils::fetchRecordsNoLog(
             "SELECT " . QueryUtils::escapeColumnName($this->table_id, [$this->table_name])
             . " FROM " . QueryUtils::escapeTableName($this->table_name)
             . " WHERE `uuid` IS NULL OR `uuid` = '' OR `uuid` = ? LIMIT " . self::UUID_MAX_BATCH_COUNT,
-            $this->table_id,
             [str_repeat("\0", 16)]
         );
-        return $this->assignUuidsWhereMissing($ids);
+        return $this->assignUuidsWhereMissing(array_column($rows, $this->table_id));
     }
 
     /**
