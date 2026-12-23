@@ -92,9 +92,12 @@ final class ControllerActionArguments
      *
      * Parameters are matched to the method's declared parameters by name,
      * then by a legacy alias. Empty strings become null, matching the old
-     * Controller::act() behavior. Remaining string-keyed parameters go to a
-     * variadic parameter (C_PracticeSettings forwards them to a child
-     * controller), and are ignored when the method has no variadic parameter.
+     * Controller::act() behavior. Unmatched required parameters are filled
+     * from any remaining values in query-string order, preserving the old
+     * positional contract for callers that use unrecognized parameter names.
+     * Remaining string-keyed parameters go to a variadic parameter
+     * (C_PracticeSettings forwards them to a child controller), and are
+     * ignored when the method has no variadic parameter.
      *
      * @param object $controller Controller instance that owns the method
      * @param string $method Action method name
@@ -103,17 +106,19 @@ final class ControllerActionArguments
      */
     public static function resolve(object $controller, string $method, array $params): array
     {
-        // A positional list, such as a numeric array from internal code, keeps
-        // its original positional meaning.
-        if (array_is_list($params)) {
-            return array_map(self::normalize(...), $params);
+        // A positional array, such as a numeric array from internal code,
+        // keeps its original positional meaning.
+        if (self::hasOnlyIntegerKeys($params)) {
+            return array_map(self::normalize(...), array_values($params));
         }
 
         $reflection = new ReflectionMethod($controller, $method);
         $parameters = $reflection->getParameters();
-        $aliases = self::LEGACY_PARAMETER_ALIASES[$controller::class . '::' . $method] ?? [];
+        $aliases = self::LEGACY_PARAMETER_ALIASES[
+            $reflection->getDeclaringClass()->getName() . '::' . $reflection->getName()
+        ] ?? [];
 
-        $arguments = [];
+        $values = [];
         $consumed = [];
 
         foreach ($parameters as $parameter) {
@@ -123,8 +128,35 @@ final class ControllerActionArguments
             $name = $parameter->getName();
             $source = self::findSource($name, $aliases[$name] ?? [], $params, $consumed);
             if ($source !== null) {
-                $arguments[$name] = self::normalize($params[$source]);
+                $values[$name] = self::normalize($params[$source]);
                 $consumed[$source] = true;
+            }
+        }
+
+        // Preserve the old positional contract for legacy callers whose
+        // parameter names are not recognized: fill unmatched required
+        // parameters from the remaining values in query-string order.
+        foreach ($parameters as $parameter) {
+            $name = $parameter->getName();
+            if ($parameter->isVariadic() || $parameter->isOptional() || array_key_exists($name, $values)) {
+                continue;
+            }
+            $source = self::findNextUnconsumedSource($params, $consumed);
+            if ($source === null) {
+                break;
+            }
+            $values[$name] = self::normalize($params[$source]);
+            $consumed[$source] = true;
+        }
+
+        $arguments = [];
+        foreach ($parameters as $parameter) {
+            $name = $parameter->getName();
+            if ($parameter->isVariadic()) {
+                break;
+            }
+            if (array_key_exists($name, $values)) {
+                $arguments[$name] = $values[$name];
             }
         }
 
@@ -139,6 +171,34 @@ final class ControllerActionArguments
         }
 
         return $arguments;
+    }
+
+    /**
+     * @param array<string|int, mixed> $params
+     */
+    private static function hasOnlyIntegerKeys(array $params): bool
+    {
+        foreach (array_keys($params) as $key) {
+            if (!is_int($key)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * @param array<string|int, mixed> $params
+     * @param array<string|int, true> $consumed
+     * @return string|int|null
+     */
+    private static function findNextUnconsumedSource(array $params, array $consumed): string|int|null
+    {
+        foreach (array_keys($params) as $key) {
+            if (!isset($consumed[$key])) {
+                return $key;
+            }
+        }
+        return null;
     }
 
     /**

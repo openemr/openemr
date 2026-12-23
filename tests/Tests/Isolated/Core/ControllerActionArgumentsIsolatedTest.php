@@ -110,6 +110,16 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
         $this->assertSame(['17', '99', 'false'], $controller->record(...$arguments));
     }
 
+    public function testNonZeroBasedNumericListKeepsItsOrder(): void
+    {
+        $controller = self::recordingController();
+
+        $arguments = ControllerActionArguments::resolve($controller, 'record', [1 => '17', 2 => '99', 3 => 'false']);
+
+        $this->assertSame(['17', '99', 'false'], $arguments);
+        $this->assertSame(['17', '99', 'false'], $controller->record(...$arguments));
+    }
+
     public function testMissingRequiredParameterIsOmitted(): void
     {
         $controller = self::recordingController();
@@ -117,6 +127,32 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
         $arguments = ControllerActionArguments::resolve($controller, 'record', ['document_id' => '99']);
 
         $this->assertSame(['document_id' => '99'], $arguments);
+    }
+
+    public function testUnrecognizedNamesFillMissingRequiredParametersInOrder(): void
+    {
+        $controller = self::recordingController();
+
+        $arguments = ControllerActionArguments::resolve(
+            $controller,
+            'record',
+            ['patient' => '17', 'document' => '99'],
+        );
+
+        $this->assertSame(['patient_id' => '17', 'document_id' => '99'], $arguments);
+    }
+
+    public function testExtraParameterDoesNotReplaceMatchedRequiredParameter(): void
+    {
+        $controller = self::recordingController();
+
+        $arguments = ControllerActionArguments::resolve(
+            $controller,
+            'record',
+            ['document_id' => '99', 'extra' => 'x', 'patient_id' => '17'],
+        );
+
+        $this->assertSame(['patient_id' => '17', 'document_id' => '99'], $arguments);
     }
 
     public function testDocumentViewAcceptsDocumentIdAlias(): void
@@ -143,6 +179,32 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
         );
 
         $this->assertSame(['patient_id' => '17', 'category_id' => '5'], $arguments);
+    }
+
+    public function testDocumentUploadAcceptsUnrecognizedNamesForRequiredParameters(): void
+    {
+        $controller = self::reflectionController(\C_Document::class);
+
+        $arguments = ControllerActionArguments::resolve(
+            $controller,
+            'upload_action',
+            ['patient' => '17', 'category' => '5'],
+        );
+
+        $this->assertSame(['patient_id' => '17', 'category_id' => '5'], $arguments);
+    }
+
+    public function testActionNameLookupIsCaseInsensitive(): void
+    {
+        $controller = self::reflectionController(\C_Document::class);
+
+        $arguments = ControllerActionArguments::resolve(
+            $controller,
+            'VIEW_action',
+            ['document_id' => '99', 'patient_id' => '17'],
+        );
+
+        $this->assertSame(['patient_id' => '17', 'doc_id' => '99'], $arguments);
     }
 
     public function testDocumentRetrieveMapsParametersByNameAndDropsExtras(): void
