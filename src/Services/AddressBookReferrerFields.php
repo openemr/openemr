@@ -102,7 +102,8 @@ final class AddressBookReferrerFields
         // Claims use External Provider and Specialist. Other, Care Coordination,
         // and a row with no type are not referring providers, so they are not held
         // to the NPI and address rule.
-        $typeId = self::asString($abookTypeId);
+        // The list collation matches this id either way, and a saved row can keep the uppercase form.
+        $typeId = strtolower(self::asString($abookTypeId));
         if ($typeId === 'external_provider' || $typeId === 'spe') {
             $option = self::optionValueText($abookOptionValue);
 
