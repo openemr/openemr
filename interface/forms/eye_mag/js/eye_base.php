@@ -122,12 +122,20 @@ function fill_QP_field(PEZONE, ODOSOU, LOCATION_text, selection, fill_action, Co
  */
 var _submitting = false;
 var _submitQueued = false;
+var _submitQueuedWaiters = [];
+// Set while submit_form normalizes field values through the blur handlers:
+// the handlers still format their own field but must skip cross-eye copies
+// and cross-field clears, which belong to real user input only.
+window.eyeMagNormalizingFields = false;
 function submit_form(action) {
     if (_submitting) {
         // A blur on the next field arrives while the previous save is still in
         // flight. Queue one follow-up so its values are not silently discarded.
+        // Callers get a handle that resolves once the queued save completes.
         _submitQueued = true;
-        return;
+        var waiter = $.Deferred();
+        _submitQueuedWaiters.push(waiter);
+        return waiter.promise();
     }
     _submitting = true;
     var url = "../../forms/eye_mag/save.php?sub=1&mode=update&id=" + $("#form_id").val();
@@ -146,8 +154,16 @@ function submit_form(action) {
     // call submit_form themselves).
     var _origSubmit = submit_form;
     submit_form = function() { return; };
-    $("input[class^='sphere'],input[name$='SPH'],input[class^='presbyopia'],input[name$='ADD'],#ODADD_1,#ODADD_2,#OSADD_1,#OSADD_2,input[name$='PRISM'],input[class^='prism'],input[name$='CYL'],input[name$='AXIS']").trigger('blur');
-    submit_form = _origSubmit;
+    // Normalize the values only: the blur handlers also copy OD into OS and
+    // clear the axis when the cylinder is blank, and running those on every
+    // save overwrote what the user had entered on the other eye.
+    window.eyeMagNormalizingFields = true;
+    try {
+        $("input[class^='sphere'],input[name$='SPH'],input[class^='presbyopia'],input[name$='ADD'],#ODADD_1,#ODADD_2,#OSADD_1,#OSADD_2,input[name$='PRISM'],input[class^='prism'],input[name$='CYL'],input[name$='AXIS']").trigger('blur');
+    } finally {
+        window.eyeMagNormalizingFields = false;
+        submit_form = _origSubmit;
+    }
 formData = $("form#eye_mag").serialize();
     if (formData =='') { _submitting = false; return; }
     $("#menustate").val('0');
@@ -170,7 +186,17 @@ formData = $("form#eye_mag").serialize();
                    _submitting = false;
                    if (_submitQueued) {
                        _submitQueued = false;
-                       submit_form(action);
+                       var waiters = _submitQueuedWaiters;
+                       _submitQueuedWaiters = [];
+                       var settleWaiters = function() {
+                           waiters.forEach(function(waiter) { waiter.resolve(); });
+                       };
+                       var followUp = submit_form(action);
+                       if (followUp && typeof followUp.always === 'function') {
+                           followUp.always(settleWaiters);
+                       } else {
+                           settleWaiters();
+                       }
                    }
                    });
 };
@@ -3654,19 +3680,23 @@ $(function () {
                                                                                                               add= "+" + add;
                                                                                                               }
                                                                                                               $(this).val(add);
-                                                                                                              if (this.id=="ODADD_1") $('#OSADD_1').val(add).trigger('change');
-                                                                                                              if (this.id=="ODMIDADD_1") $('#OSMIDADD_1').val(add).trigger('change');
-                                                                                                              if (this.id=="ODADD_2") $('#OSADD_2').val(add).trigger('change');
-                                                                                                              if (this.id=="ODMIDADD_2") $('#OSMIDADD_2').val(add).trigger('change');
-                                                                                                              if (this.id=="ODADD_3") $('#OSADD_3').val(add).trigger('change');
-                                                                                                              if (this.id=="ODMIDADD_3") $('#OSMIDADD_3').val(add).trigger('change');
-                                                                                                              if (this.id=="ODADD_4") $('#OSADD_4').val(add).trigger('change');
-                                                                                                              if (this.id=="ODMIDADD_4") $('#OSMIDADD_4').val(add).trigger('change');
-                                                                                                              if (this.id=="ODADD_5") $('#OSADD_5').val(add).trigger('change');
-                                                                                                              if (this.id=="ODMIDADD_5") $('#OSMIDADD_5').val(add).trigger('change');
-                                                                                                              if (this.id=="MRODADD") $('#MROSADD').val(add).trigger('change');
-                                                                                                              if (this.id=="ARODADD") $('#AROSADD').val(add).trigger('change');
-                                                                                                              if (this.id=="CTLODADD") $('#CTLOSADD').val(add).trigger('change');
+                                                                                                              // Mirroring OD into OS is a user-input convenience, not part of the
+                                                                                                              // normalize-before-save pass (which would overwrite the OS value).
+                                                                                                              if (!window.eyeMagNormalizingFields) {
+                                                                                                                  if (this.id=="ODADD_1") $('#OSADD_1').val(add).trigger('change');
+                                                                                                                  if (this.id=="ODMIDADD_1") $('#OSMIDADD_1').val(add).trigger('change');
+                                                                                                                  if (this.id=="ODADD_2") $('#OSADD_2').val(add).trigger('change');
+                                                                                                                  if (this.id=="ODMIDADD_2") $('#OSMIDADD_2').val(add).trigger('change');
+                                                                                                                  if (this.id=="ODADD_3") $('#OSADD_3').val(add).trigger('change');
+                                                                                                                  if (this.id=="ODMIDADD_3") $('#OSMIDADD_3').val(add).trigger('change');
+                                                                                                                  if (this.id=="ODADD_4") $('#OSADD_4').val(add).trigger('change');
+                                                                                                                  if (this.id=="ODMIDADD_4") $('#OSMIDADD_4').val(add).trigger('change');
+                                                                                                                  if (this.id=="ODADD_5") $('#OSADD_5').val(add).trigger('change');
+                                                                                                                  if (this.id=="ODMIDADD_5") $('#OSMIDADD_5').val(add).trigger('change');
+                                                                                                                  if (this.id=="MRODADD") $('#MROSADD').val(add).trigger('change');
+                                                                                                                  if (this.id=="ARODADD") $('#AROSADD').val(add).trigger('change');
+                                                                                                                  if (this.id=="CTLODADD") $('#CTLOSADD').val(add).trigger('change');
+                                                                                                              }
                                                                                                               });
 
                   $("input[class^='axis'],input[name$='AXIS']").on("blur", function() {
@@ -3727,7 +3757,7 @@ $(function () {
                                                                         $(this).val('SPH');
                                                                         if (sphere.match(/plano/i)) $(this).val('');
                                                                         var axis = this.name.replace("CYL", "AXIS");
-                                                                        $("#"+axis).val('');
+                                                                        if (!window.eyeMagNormalizingFields) { $("#"+axis).val(''); }
                                                                         submit_form($(this));
                                                                         return;
                                                                         } else if (isOrCyl || sphere.length >  0) {
@@ -5415,7 +5445,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                       if (!m) return;
                       if ((this.value || '').trim() === '') return;
                       var $cyl = $("input[name='" + m[1] + "CYL_" + m[2] + "']");
-                      if (($cyl.val() || '').trim() === '') {
+                      if (!window.eyeMagNormalizingFields && ($cyl.val() || '').trim() === '') {
                           $cyl.val('SPH');
                       }
                   });
@@ -5423,6 +5453,9 @@ $("body").on("click","[name^='old_canvas']", function() {
                       var name = $(this).attr('name') || '';
                       var m = name.match(/^OR(OD|OS)CYL_(\d+)$/);
                       if (!m) return;
+                      // Filling the axis (and focusing it) is cross-field behavior:
+                      // never do it during the normalize-before-save pass.
+                      if (window.eyeMagNormalizingFields) return;
                       var side = m[1], rx = m[2];
                       var axisName = 'OR' + side + 'AXIS_' + rx;
                       var wearAxis = $('#' + side + 'AXIS_' + rx).val() || '';
@@ -5470,9 +5503,9 @@ $("body").on("click","[name^='old_canvas']", function() {
                           var Araw=(Math.abs(Craw)<0.00001)?axis:(Math.atan2(J45,J0)/2*180/Math.PI);
                           if (Araw<0) Araw+=180; if (Araw>=180) Araw-=180;
                           C=eyeMagOrRound025(Craw); S=eyeMagOrRound025(Sraw); A=Math.round(Araw);
-                          if (Math.abs(C-eyeMagOrRound025(cyl))<0.00001 && Math.abs(eyeMagOrRound025(dCyl))>0.00001) {
-                              C=eyeMagOrRound025(cyl); S=eyeMagOrRound025(sph+dSph);
-                          }
+                          // Keep the sphere the vector sum produced: re-deriving it as
+                          // sph+dSph discards the cylinder contribution (and disagreed
+                          // with the PHP implementation in SpectacleRx.php).
                       }
                       if (Math.abs(C)<0.00001) { C=0; A=0; }
                       var prefSign=0;
@@ -5484,7 +5517,14 @@ $("body").on("click","[name^='old_canvas']", function() {
                       }
                       var cStr = '';
                       var aStr = '';
-                      if (Math.abs(C) > 0.00001) { cStr = eyeMagOrFmt(C); aStr = A > 0 ? String(Math.round(A)).padStart(3, '0') : ''; }
+                      if (Math.abs(C) > 0.00001) {
+                          cStr = eyeMagOrFmt(C);
+                          // Axis 0 and 180 are the same meridian; render a nonzero
+                          // cylinder's axis as 180 rather than blank.
+                          var axisDeg = ((Math.round(A) % 180) + 180) % 180;
+                          if (axisDeg === 0) axisDeg = 180;
+                          aStr = String(axisDeg).padStart(3, '0');
+                      }
                       else if (!eyeMagOrHas(origCyl)) { cStr = origCyl; }
                       return {S:eyeMagOrFmt(S), C:cStr, A:aStr};
                   }
@@ -5496,7 +5536,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                   function eyeMagOrParsePrism(v) {
                       var h=0, vtot=0, has=false;
                       var s=(v||'').toString().toUpperCase();
-                      var re=/([+-]?\d+(?:\.\d+)?)\s*(B[IOUD]|BI|BO|BU|BD)/g;
+                      var re=/([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*(B[IOUD]|BI|BO|BU|BD)/g;
                       var m;
                       while ((m=re.exec(s)) !== null) {
                           var amt=parseFloat(m[1]);
