@@ -111,6 +111,9 @@ class XmlExtended
             do {
                 $found = $reader->read();
             } while ($found && $reader->nodeType !== XMLReader::ELEMENT);
+            if ($reader->namespaceURI === self::XINCLUDE_NAMESPACE) {
+                throw new RuntimeException(sprintf('%s: XInclude is not supported', $errorPrefix));
+            }
             $document = $reader->isEmptyElement ? '' : $this->readContent($reader, $errorPrefix);
         } finally {
             restore_error_handler();

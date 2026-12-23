@@ -197,6 +197,11 @@
             <!---->
 
             <div class="clear"></div>
+            <?php if (($this->unreadable ?? 0) > 0) { ?>
+                <div class="alert alert-warning" role="alert">
+                    <?php echo $this->listenerObject->z_xlt('CCD documents that could not be read and were not imported'); ?>: <?php echo $this->escapeHtml((string) $this->unreadable); ?>
+                </div>
+            <?php } ?>
             <div class="se_in_8">
                 <?php
                 if (count($this->records) > 0) {

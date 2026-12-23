@@ -116,15 +116,29 @@ final class XmlExtendedTest extends TestCase
      * A document that uses XInclude is rejected, so nothing is imported without the included data.
      */
     #[Test]
-    public function rejectsXInclude(): void
+    #[DataProvider('xincludeProvider')]
+    public function rejectsXInclude(string $xml): void
     {
-        $href = 'file:///' . ltrim(str_replace('\\', '/', __FILE__), '/');
-
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('XInclude is not supported');
-        (new XmlExtended())->fromString(
-            '<a xmlns:xi="http://www.w3.org/2001/XInclude"><b><xi:include parse="text" href="' . $href . '"/></b></a>'
-        );
+        (new XmlExtended())->fromString($xml);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function xincludeProvider(): array
+    {
+        return [
+            'nested element' => [
+                '<a xmlns:xi="http://www.w3.org/2001/XInclude"><b><xi:include parse="text" href="c.xml"/></b></a>',
+            ],
+            'root element' => [
+                '<xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="c.xml"><b>x</b></xi:include>',
+            ],
+        ];
     }
 
     /**

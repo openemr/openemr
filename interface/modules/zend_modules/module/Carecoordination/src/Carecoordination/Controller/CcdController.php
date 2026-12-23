@@ -20,6 +20,7 @@ use Documents\Model\DocumentsTable;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\Cda\XmlExtended;
 
@@ -48,6 +49,7 @@ class CcdController extends AbstractActionController
         $request          = $this->getRequest();
         $upload           = $request->getPost('upload');
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
+        $unreadable       = 0;
 
         if ($upload == 1) {
             $time_start         = date('Y-m-d H:i:s');
@@ -59,15 +61,23 @@ class CcdController extends AbstractActionController
             if ($uploaded_documents[0]['id'] > 0) {
                 $_REQUEST["document_id"]    = $uploaded_documents[0]['id'];
                 $_REQUEST["batch_import"]   = 'YES';
-                $this->importAction();
+                if (!$this->importDocument(self::parseDocumentId($uploaded_documents[0]['id']))) {
+                    $unreadable++;
+                }
             }
         } else {
             $result = \Documents\Plugin\Documents::fetchXmlDocuments();
             foreach ($result as $row) {
                 if ($row['doc_type'] == 'CCD') {
-                    $_REQUEST["document_id"] = $row['doc_id'];
-                    $this->importAction();
-                    $this->documentsController->getDocumentsTable()->updateDocumentCategoryUsingCatname($row['doc_type'], $row['doc_id']);
+                    $docId = self::parseDocumentId($row['doc_id']);
+                    $_REQUEST["document_id"] = $docId;
+                    // Skip a document that can't be read, so it doesn't stop the rest of the batch.
+                    // It keeps its category, so it stays where staff can find and replace it.
+                    if (!$this->importDocument($docId)) {
+                        $unreadable++;
+                        continue;
+                    }
+                    $this->documentsController->getDocumentsTable()->updateDocumentCategoryUsingCatname($row['doc_type'], $docId);
                 }
             }
         }
@@ -78,6 +88,7 @@ class CcdController extends AbstractActionController
           'category_id'   => $category_details[0]['id'],
           'file_location' => basename($_FILES['file']['name'] ?? ''),
           'patient_id'    => '00',
+          'unreadable'    => $unreadable,
           'listenerObject' => $this->listenerObject
         ]);
         sleep(1);
@@ -92,25 +103,75 @@ class CcdController extends AbstractActionController
     public function importAction(): JsonModel
     {
         $request     = $this->getRequest();
-        if ($request->getQuery('document_id')) {
-            $_REQUEST["document_id"] = $request->getQuery('document_id');
-            $category_details          = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
-            $this->getDocumentsTable()->updateDocumentCategory($category_details[0]['id'], $_REQUEST["document_id"]);
+        $documentId  = $request->getQuery('document_id');
+        if ($documentId) {
+            $documentId = self::parseDocumentId($documentId);
+            $_REQUEST["document_id"] = $documentId;
+            // Read the document before moving it to the CCD category, so one that can't be read
+            // stays where it was.
+            $array = $this->readDocument($documentId);
+            $imported = $array !== null;
+            if ($imported) {
+                $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
+                $this->getDocumentsTable()->updateDocumentCategory($category_details[0]['id'], $documentId);
+                $this->getCcdTable()->import($array, $documentId);
+            }
+        } else {
+            $imported = $this->importDocument(self::parseDocumentId($_REQUEST["document_id"]));
         }
 
-        $document_id                      =    $_REQUEST["document_id"];
-        $xml_content                      =    $this->getCarecoordinationTable()->getDocument($document_id);
-
-        // CCD documents don't carry large embedded files, so keep libxml's size and depth limits.
-        $xmltoarray                       =    new XmlExtended(allowHugeDocuments: false);
-        $array                            =    $xmltoarray->fromString($xml_content);
-
-        $this->getCcdTable()->import($array, $document_id);
-
-        // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
-        $view = new \Laminas\View\Model\JsonModel();
+        // Return JSON, otherwise it triggers an error if we don't return some kind of HTTP response.
+        $view = new JsonModel(['imported' => $imported]);
         $view->setTerminal(true);
         return $view;
+    }
+
+    /**
+     * Parse a document id from the request or a query row.
+     *
+     * @throws \UnexpectedValueException if the value isn't an int or string
+     */
+    private static function parseDocumentId(mixed $value): string
+    {
+        if (!is_int($value) && !is_string($value)) {
+            throw new \UnexpectedValueException('Document id must be an int or a string');
+        }
+        return (string) $value;
+    }
+
+    /**
+     * Read a stored CCD and stage it in the audit tables.
+     *
+     * @return bool false if the document couldn't be read, so nothing was staged
+     */
+    private function importDocument(string $documentId): bool
+    {
+        $array = $this->readDocument($documentId);
+        if ($array === null) {
+            return false;
+        }
+        $this->getCcdTable()->import($array, $documentId);
+        return true;
+    }
+
+    /**
+     * Read a stored CCD into an array, logging why when it can't be read.
+     *
+     * @return array<string, mixed>|null null if the document isn't well-formed XML or uses XInclude
+     */
+    private function readDocument(string $documentId): ?array
+    {
+        $xml_content = $this->getCarecoordinationTable()->getDocument($documentId);
+        try {
+            // CCD documents don't carry large embedded files, so keep libxml's size and depth limits.
+            return (new XmlExtended(allowHugeDocuments: false))->fromString($xml_content);
+        } catch (\RuntimeException $e) {
+            ServiceContainer::getLogger()->error('CCD document could not be read and was not imported', [
+                'document_id' => $documentId,
+                'exception' => $e,
+            ]);
+            return null;
+        }
     }
     /**
      * Table gateway
