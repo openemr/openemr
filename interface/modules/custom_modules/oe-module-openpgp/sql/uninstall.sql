@@ -1,0 +1,16 @@
+--
+-- OpenPGP module uninstall SQL
+--
+-- Audit tables (openpgp_keys, openpgp_signatures, openpgp_transfers) are
+-- intentionally retained. Dropping them is a separate, explicit admin action —
+-- see sql/purge-audit-tables.sql (run only after confirmation).
+--
+-- @package   OpenEMR
+-- @link      https://www.open-emr.org
+-- @author    Supermagnum <krbjhvee@online.no>
+-- @copyright Copyright (c) 2026 Supermagnum
+-- @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+--
+
+-- No DROP TABLE statements. Module code/settings uninstall without destroying
+-- signature and transfer audit history.

@@ -1,0 +1,33 @@
+{
+  "code": "es-ES",
+  "openemr_name": "Spanish (Spain)",
+  "script": "latin",
+  "romanization": null,
+  "source": {
+    "name": "TBD hunspell es",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [
+    "b_v",
+    "h",
+    "ll_y"
+  ],
+  "notes": "b/v, h, ll/y phone rules",
+  "builder": null
+}

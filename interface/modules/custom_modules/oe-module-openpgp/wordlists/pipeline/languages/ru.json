@@ -1,0 +1,24 @@
+{
+  "code": "ru",
+  "openemr_name": "Russian",
+  "script": "cyrillic",
+  "max_words": 8000,
+  "word_re": "^[а-я]{4,9}$",
+  "frequency_floor_candidates": [5, 10, 20, 50, 100, 200],
+  "source": {
+    "name": "Zalilex Russian Nominal Paradigms (Zaliznyak-derived)",
+    "url": "https://doi.org/10.5281/zenodo.15235590",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "local": "/tmp/openpgp-wordlists/zalilex-v1.0.0/zal_forms.csv",
+    "lexemes_local": "/tmp/openpgp-wordlists/zalilex-v1.0.0/zal_lexemes.csv"
+  },
+  "frequency": {
+    "name": "FrequencyWords Russian (OpenSubtitles 2018 full)",
+    "url": "https://github.com/hermitdave/FrequencyWords",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "locals": ["/tmp/openpgp-wordlists/ru_full.txt"]
+  },
+  "mode": "known_spelling"
+}

@@ -1,0 +1,29 @@
+{
+  "code": "zh-Hans",
+  "openemr_name": "Chinese (Simplified)",
+  "script": "latin",
+  "romanization": "pinyin_no_tones",
+  "source": {
+    "name": "TBD CC-licensed pinyin word list",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [],
+  "notes": "pinyin without tones",
+  "builder": null
+}

@@ -1,0 +1,1803 @@
+# en-US semantic-block — derived from en-US.semantic-cache.tsv
+# word	category	reason
+aaron	ethnicity	biblical
+abattoir	foreign_spelling	French loan opaque spelling
+abbot	ethnicity	religious title
+abel	ethnicity	biblical
+aberdeen	ethnicity	place/nationality/political geography
+abort	disease	pregnancy termination
+abortion	disease	medical procedure controversy
+abuse	violence	violent maltreatment
+abuser	violence	abuser
+accused	violence	criminal accusation
+acetone	drug	solvent/chemical with medical use
+achilles	ethnicity	Greek myth figure
+acolyte	ethnicity	religious role
+activist	ethnicity	political identity
+acute	disease	sudden disease
+addict	disease	substance disorder
+addiction	disease	substance disorder
+adelaide	ethnicity	place/nationality/political geography
+adieu	foreign	French farewell
+adios	foreign	Spanish loanword
+adulterer	sexual	adultery
+affair	sexual	adultery
+africa	ethnicity	continent identity
+african	ethnicity	racial descriptor
+afterlife	death	afterlife concept
+agamemnon	ethnicity	mythic/religious figure
+aggro	violence	aggression
+ahab	ethnicity	biblical/religious name
+ahem	foreign	interjection loanword
+airhead	insult	insult
+alabama	ethnicity	US state
+alarm	violence	emergency violence context
+alaska	ethnicity	US state
+albania	ethnicity	place/nationality/political geography
+alberta	ethnicity	place/nationality/political geography
+albino	disease	genetic pigmentation disorder
+alchemy	ethnicity	occult
+alcoholic	disease	alcohol disorder
+algeria	ethnicity	country name
+algiers	ethnicity	place/nationality/political geography
+allah	foreign	Arabic religious name
+allergy	disease	allergic condition
+alligator	violence	dangerous predator
+aloha	foreign	Hawaiian loanword
+alonso	foreign	Spanish name
+amazon	ethnicity	indigenous name appropriation
+ambush	violence	surprise attack
+amen	foreign	religious loanword
+america	ethnicity	national identity
+ammo	weapons	ammunition
+amnesia	disease	memory disease
+amour	sexual	love affair sexual
+amsterdam	ethnicity	Dutch city
+anarchist	violence	violent anarchist ideology
+andersen	brand	company/product trademark
+andes	ethnicity	place/nationality/political geography
+android	brand	Google OS brand
+angel	ethnicity	religious figure
+angola	ethnicity	country
+anime	foreign_spelling	Japanese loan opaque spelling
+anna	ethnicity	given name
+anorexic	disease	anorexia
+antelope	ethnicity	place/nationality/political geography
+antitoxin	disease	medical
+antony	ethnicity	Roman historical name
+anubis	ethnicity	place/nationality/political geography
+apache	ethnicity	Native nation
+aphrodite	ethnicity	goddess of sex
+apollo	brand	NASA Apollo program
+apple	brand	Apple Inc trademark
+aquarius	ethnicity	astrological/religious
+arab	ethnicity	ethnic descriptor
+arabia	ethnicity	Middle East region
+arabian	ethnicity	Arab identity
+arabic	ethnicity	language ethnicity
+aragon	ethnicity	place/nationality/political geography
+arcadia	ethnicity	place/nationality/political geography
+ares	ethnicity	Greek war god
+argentina	ethnicity	country name
+argentine	ethnicity	nationality
+arizona	ethnicity	US state
+arkansas	ethnicity	place/nationality/political geography
+arlington	ethnicity	place/nationality/political geography
+armin	ethnicity	place/nationality/political geography
+armor	weapons	body armor
+armory	weapons	weapons store
+armour	weapons	body armor
+arms	body_parts	limb body part
+army	ethnicity	military ethnicity politics
+arrest	violence	criminal justice violence
+arrow	weapons	projectile weapon
+arsenal	weapons	arms stockpile
+arsenic	drug	poison chemical
+arsonist	violence	fire crime
+arthritic	disease	medical
+arthur	ethnicity	mythic British king
+artifact	violence	war relic context
+artillery	weapons	heavy weapons
+aruba	ethnicity	place/national
+aryan	ethnicity	racial ideology term
+asbestos	disease	carcinogenic exposure
+ascetic	ethnicity	religious ascetic
+ashtray	drug	smoking paraphernalia
+asia	ethnicity	continental identity
+asylum	disease	psychiatric asylum
+athens	ethnicity	Greek city
+atlanta	ethnicity	place
+atlantic	ethnicity	geographic identity
+atrocity	violence	war crime violence
+attacker	violence	assailant
+attila	violence	violent conqueror
+augustine	ethnicity	saint/religious figure
+auschwitz	death	Holocaust death camp
+australia	ethnicity	country name
+austria	ethnicity	country name
+autopsy	death	postmortem exam
+avatar	brand	Avatar film trademark
+avenger	violence	vengeful violence
+ayatollah	ethnicity	religious title
+aztec	ethnicity	Indigenous nationality
+babe	sexual	sexual pet name
+babel	ethnicity	biblical
+babu	ethnicity	colonial/ethnic label
+bach	foreign	German composer name
+backdoor	sexual	anal sex euphemism
+backseat	sexual	car sex idiom
+baghdad	ethnicity	Iraqi city
+bahamas	ethnicity	country name
+bairn	regional_non_us	Scottish/Northern regional
+bali	ethnicity	Indonesian island
+ballot	ethnicity	political voting
+balthazar	ethnicity	biblical/magical figure
+baltic	ethnicity	place/nationality/political geography
+bandage	body_parts	wound care
+bandit	weapons	armed robber
+bangalore	ethnicity	Indian city
+banging	sexual	sexual slang
+bangkok	ethnicity	Thai city
+baptism	ethnicity	Christian ritual
+barbarian	ethnicity	othering ethnic slur
+barcelona	ethnicity	Spanish city
+barf	body_parts	vomit vulgar
+baroness	foreign	nobility loanword
+barrel	drug	whiskey barrel
+barricade	violence	riot barrier violence
+base	violence	military base
+bash	violence	violent strike
+basra	ethnicity	place/national
+bastard	insult	vulgar insult
+bastille	violence	prison fortress violence
+bathe	body_parts	nude washing
+bathing	body_parts	nude washing
+bathroom	sexual	bodily nudity
+batman	brand	DC Comics trademark
+baton	weapons	police club weapon
+battalion	violence	military unit
+battle	violence	armed combat
+bavaria	ethnicity	place/nationality/political geography
+bayonet	weapons	blade bayonet
+bazooka	weapons	anti-tank launcher
+beano	brand	brand/comic
+beat	violence	physical beating
+beating	violence	physical assault
+bedouin	ethnicity	ethnic group
+bedpan	body_parts	medical body waste
+beefcake	sexual	sexualized
+beelzebub	ethnicity	religious demon name
+beethoven	brand	composer brand name
+beijing	ethnicity	Chinese capital
+beirut	ethnicity	place/nationality/political geography
+belfast	ethnicity	Northern Ireland city
+belgrade	ethnicity	Balkan city
+belmont	ethnicity	place/nationality/political geography
+benedict	ethnicity	religious/papal name
+berg	ethnicity	place/nationality/political geography
+bergman	ethnicity	place/nationality/political geography
+berkeley	ethnicity	US city
+berlin	ethnicity	German city
+bermuda	ethnicity	place/nationality/political geography
+betrayal	violence	violent betrayal context
+betrayer	violence	traitorous harm
+bharat	ethnicity	place/nationality/political geography
+bias	ethnicity	place/nationality/political geography
+biddy	insult	insult
+bidet	body_parts	intimate hygiene fixture
+bigotry	ethnicity	prejudice
+bikini	sexual	revealing swimwear
+billy	ethnicity	given name diminutive
+bimbo	insult	sexist insult
+biopsy	disease	medical disease test
+birthmark	body_parts	skin body mark
+bisexual	sexual	sexual orientation
+bismarck	ethnicity	German political figure
+bitch	insult	gendered vulgar insult
+bite	violence	assault biting
+black	ethnicity	racialized color term
+blackface	ethnicity	racial caricature
+blackjack	weapons	club weapon
+blake	ethnicity	surname identity
+blaster	weapons	energy/gun weapon
+bleach	drug	toxic chemical
+bleeding	body_parts	blood loss
+bleep	insult	censored profanity marker
+blindfold	violence	kidnapping restraint
+blockhead	insult	insult
+blond	ethnicity	racialized hair term
+blonde	ethnicity	racialized hair term
+bloodline	ethnicity	hereditary race line
+bloodlust	violence	bloodlust
+blowtorch	weapons	flame weapon tool
+bobby	ethnicity	given name diminutive
+bolivia	ethnicity	place/nationality/political geography
+bologna	foreign	Italian city/food loanword
+bolshevik	ethnicity	communist ideology
+bombay	weapons	explosive root
+bomber	weapons	bombing aircraft
+bombing	weapons	explosive attack
+bombshell	sexual	sexy woman objectification
+bond	brand	James Bond franchise
+bonehead	insult	insult
+boner	sexual	erection slang
+bong	drug	drug pipe
+booby	sexual	breast vulgar slang
+booty	sexual	sexual body slang
+borgia	violence	poisoning dynasty
+borneo	ethnicity	place/nationality/political geography
+bose	brand	company/product trademark
+bosnia	ethnicity	place/nationality/political geography
+boston	ethnicity	US city
+botox	drug	injection cosmetic drug
+boudoir	sexual	intimate bedroom
+bourgeois	ethnicity	class/ideology term
+bozo	insult	fool insult
+brahma	ethnicity	Hindu creator god
+brandt	brand	surname brand
+brassiere	body_parts	brassiere
+brat	insult	contempt insult
+bravo	foreign	Italian exclamation
+brawl	violence	violent fight
+brazil	ethnicity	country name
+breath	body_parts	respiratory body
+breathing	body_parts	respiratory body
+brigade	violence	military unit
+brighton	ethnicity	UK city
+britches	body_parts	colloquial pants; body-adjacent slang risk
+brooklyn	ethnicity	ethnic neighborhood
+brothel	sexual	sex trade house
+brown	ethnicity	racialized color term
+browning	ethnicity	place/nationality/political geography
+bruise	violence	assault injury
+bruiser	violence	fighter
+brunette	ethnicity	racialized appearance term
+brutality	violence	savage violence
+brutus	violence	traitor assassin
+buccaneer	violence	pirate
+bucharest	ethnicity	Romanian capital
+budapest	ethnicity	Hungarian capital
+buddha	ethnicity	Buddhist figure
+bugger	insult	British vulgar insult
+bulgaria	ethnicity	country name
+bulldozer	weapons	demolition vehicle weapon
+bullet	weapons	ammunition
+bullshit	insult	vulgar dishonesty insult
+bullying	violence	harassment violence
+bunker	violence	war bunker
+bunter	regional_non_us	British regional cricket
+burglar	violence	break-in crime
+burial	death	interment
+burka	ethnicity	religious garment
+burlesque	sexual	strip performance
+burma	ethnicity	place/nationality/political geography
+burnett	ethnicity	place/nationality/political geography
+burp	body_parts	belching
+burping	body_parts	bodily function
+burqa	ethnicity	religious garment
+burrow	ethnicity	place/nationality/political geography
+burying	death	interment act
+cabal	violence	conspiracy violence
+cabot	ethnicity	place/nationality/political geography
+cadmium	drug	toxic metal
+cadmus	ethnicity	mythic
+caesar	ethnicity	Roman emperor
+caff	regional_non_us	British informal
+caffeine	drug	psychoactive stimulant
+cairo	ethnicity	Egyptian city
+calcutta	ethnicity	Indian city
+cambodia	ethnicity	country name
+camelot	ethnicity	British royalty myth
+camphor	drug	medicinal chemical
+canada	ethnicity	country name
+candida	disease	fungus/infection
+cannes	ethnicity	place/nationality/political geography
+cannibal	violence	eats human flesh
+cannon	weapons	artillery
+canon	ethnicity	religious law / artillery weapon sense
+cantonese	ethnicity	place/nationality/political geography
+capone	violence	gangster criminal
+captive	violence	prisoner
+capuchin	ethnicity	religious order / ethnic sense
+caracas	ethnicity	place/nationality/political geography
+carcass	death	dead body
+cardiff	ethnicity	Welsh capital
+caress	sexual	intimate touch
+caribbean	ethnicity	regional identity
+carnegie	ethnicity	place/nationality/political geography
+carroll	ethnicity	historical Irish reference
+cartel	ethnicity	drug cartel ethnicity
+cartridge	weapons	ammunition
+casanova	sexual	womanizer sexual
+casino	drug	gambling drug culture
+casket	death	burial coffin
+cast	disease	bone fracture cast
+castro	ethnicity	Cuban political leader
+catapult	weapons	siege weapon
+catechism	ethnicity	religious
+cathedral	ethnicity	religious building
+catheter	body_parts	urinary tube
+caucasian	ethnicity	race category term
+cavalry	violence	mounted troops
+cayman	ethnicity	place
+celibacy	sexual	abstaining from sex
+celibate	sexual	sexually abstinent
+cemetery	death	burial ground
+centaur	ethnicity	mythic
+chain	weapons	weapon restraint chain
+chainsaw	weapons	cutting weapon
+chaplain	ethnicity	military clergy
+charles	ethnicity	British royal given name
+chase	violence	pursuit violence
+chased	violence	pursuit violence
+chastity	sexual	sexual abstinence
+chavez	ethnicity	political leader name
+cheater	violence	cheating harm/crime
+chemical	drug	psychoactive chemical
+chennai	ethnicity	place/nationality/political geography
+chernobyl	violence	nuclear disaster
+cherokee	ethnicity	Native nation
+cheyenne	ethnicity	Native nation
+chicago	ethnicity	US city
+chile	ethnicity	country name
+chimp	insult	racial slur metaphor
+china	ethnicity	country name
+chino	ethnicity	place/nationality/political geography
+chlorine	drug	toxic chemical
+choirboy	ethnicity	religious choirboy
+choke	violence	strangulation violence
+chou	foreign	opaque non-English loanword
+christ	ethnicity	Christian religious figure
+christie	brand	famous author name
+christmas	ethnicity	Christian holiday
+chump	insult	fool insult
+churchill	brand	historical figure brand
+ciao	foreign	Italian loanword
+cisco	brand	Cisco trademark / proper
+clark	ethnicity	surname place identity
+cleaver	weapons	meat cleaver weapon
+cleopatra	brand	historical brand figure
+climax	sexual	orgasm sense
+clinic	disease	medical clinic
+clinton	brand	political figure brand
+cobra	violence	venomous snake
+coca	drug	cocaine plant drug
+coffin	death	burial coffin
+colombia	ethnicity	country name
+colonel	ethnicity	military rank politics
+colorado	ethnicity	US state
+colt	weapons	firearm brand colt
+columbia	ethnicity	place conflict name
+columbo	brand	TV character brand
+columbus	ethnicity	explorer ethnicity
+coma	death	near-death state
+comanche	ethnicity	Native American people
+combat	violence	armed combat
+commander	violence	military command
+commando	violence	military raider
+commie	insult	communist insult
+commissar	ethnicity	political commissar
+commodore	weapons	naval warship rank
+communism	ethnicity	political ideology
+communist	ethnicity	political ideology
+compton	ethnicity	gang-associated city
+concubine	sexual	sexual slavery
+condom	sexual	contraceptive sex
+congo	ethnicity	African country
+congress	ethnicity	political body
+conqueror	violence	violent conqueror
+conquest	violence	violent conquest
+convict	violence	imprisoned criminal
+cookie	drug	edible drug context
+coon	insult	racist slur
+corbett	ethnicity	place/nationality/political geography
+cornell	ethnicity	place/nationality/political geography
+cornish	ethnicity	place/nationality/political geography
+corset	sexual	body-shaping garment
+corvette	brand	car brand
+coup	violence	violent overthrow
+courtesan	sexual	historical sex worker
+courtroom	violence	criminal court
+coven	ethnicity	witch religion group
+coward	insult	shaming insult
+crap	insult	vulgar excrement word
+craving	drug	addiction craving
+crazy	disease	mental illness slur
+cremation	death	burning corpse
+crete	ethnicity	place/nationality/political geography
+cretin	insult	disability insult
+criminal	violence	violent crime
+cripple	body_parts	disability body slur
+crit	violence	crit gaming/critical hit combat
+crocodile	violence	dangerous predator
+cromwell	ethnicity	British historical leader
+crook	insult	criminal insult
+crossbow	weapons	projectile weapon
+crossfire	violence	gun crossfire
+crowbar	weapons	break-in weapon
+crucifix	ethnicity	Christian religious symbol
+cruelty	violence	cruel harm
+crusade	violence	religious war
+crusader	violence	holy war fighter
+crush	violence	violent crushing
+crutch	body_parts	injured limb support
+cuba	ethnicity	country name
+cuckold	sexual	sexual humiliation fetish
+culprit	violence	crime perpetrator
+cupid	ethnicity	Roman deity
+curse	ethnicity	curse/religious
+cuss	insult	curse word
+custer	ethnicity	US military figure
+custody	violence	arrest detention
+cyanide	drug	lethal poison chemical
+cyclops	violence	violent mythical killer
+daemon	ethnicity	religious demon
+dagger	weapons	blade weapon
+daimon	ethnicity	religious spirit
+damage	violence	destructive harm
+damascus	ethnicity	Syrian capital
+damnation	death	religious damnation/death
+damsel	sexual	sexist trope
+danger	violence	deadly threat
+davenport	brand	furniture brand association
+david	ethnicity	common given name
+dayton	ethnicity	place/nationality/political geography
+deadbeat	insult	financial failure insult
+deadline	death	death root
+deathbed	death	dying bed
+decay	disease	rotting/decomposition
+deceased	death	dead person
+decor	foreign_spelling	French loan (décor) opaque
+defeat	violence	violent conquest
+defense	violence	legal combat
+defile	sexual	sexual/desecration sense
+delaware	ethnicity	place/nationality/political geography
+deli	foreign	Yiddish/Italian loanword
+delilah	ethnicity	biblical seductress
+delusion	disease	mental illness
+dementia	disease	brain disease
+democracy	ethnicity	political ideology
+democrat	ethnicity	political party
+demon	ethnicity	religious evil
+denim	brand	fabric brand idiom
+denmark	ethnicity	country name
+dental	disease	oral disease care
+departed	death	euphemism for dead
+derringer	weapons	handgun
+deserter	violence	military crime
+despot	violence	despot
+destroyer	weapons	warship type
+detective	violence	crime investigator
+detention	violence	juvenile detention
+detonator	weapons	bomb trigger
+detox	drug	drug withdrawal treatment
+devi	ethnicity	Hindu goddess
+devil	ethnicity	religious evil figure
+dharma	ethnicity	Hindu/Buddhist concept
+diabetic	disease	diabetes condition
+diagnosis	disease	disease identification
+dialysis	disease	kidney treatment
+diaper	body_parts	bodily waste garment
+diaz	ethnicity	proper name political risk
+dickhead	insult	vulgar genital insult
+dickie	insult	diminutive of dick slur
+dicky	insult	penis diminutive
+dictate	violence	authoritarian rule
+diesel	drug	fuel inhalant context
+dildo	sexual	sex toy
+disaster	violence	mass casualty harm
+disciple	ethnicity	religious follower
+disgrace	insult	shaming insult
+dishonor	violence	violent shame/honor killing
+disney	brand	Disney trademark
+dita	brand	brand/name
+divine	ethnicity	religious divinity
+divorce	sexual	marital sexual break
+dixie	ethnicity	regional/racialized label
+doctor	disease	medical practitioner
+doggie	sexual	doggy style sex position
+doggy	sexual	sex position slang
+donatello	foreign	Italian artist name
+doofus	insult	insult
+doom	death	death fate
+doormat	insult	submissive insult
+dopamine	drug	brain drug neurotransmitter
+douche	insult	vulgar insult
+downfall	violence	violent collapse
+dracula	brand	character trademark
+dread	disease	dread disease anxiety
+dresden	ethnicity	WWII bombing city
+drink	drug	alcohol drug
+drinker	drug	alcohol user
+drinking	disease	alcohol abuse
+droppings	body_parts	animal feces
+drugging	drug	administering drugs
+drugstore	drug	medicine retail
+druid	ethnicity	religious figure
+drunk	disease	intoxication disease
+drunkard	drug	alcohol abuser
+dubai	ethnicity	UAE city
+dublin	ethnicity	place/nationality/political geography
+duce	ethnicity	Italian fascist title
+duel	violence	lethal duel
+duke	ethnicity	nobility title
+dumbass	insult	vulgar insult
+dummy	insult	ableist insult
+dung	body_parts	animal feces
+dungeon	violence	prison torture
+dunkirk	ethnicity	war place
+durham	ethnicity	place/nationality/political geography
+dyke	insult	anti-lesbian slur
+dynamite	weapons	explosive
+earhart	ethnicity	proper name
+eater	body_parts	one who consumes flesh
+ecuador	ethnicity	place/nationality/political geography
+edinburgh	ethnicity	place/nationality/political geography
+egypt	ethnicity	country name
+egyptian	ethnicity	nationality
+eichmann	ethnicity	Nazi criminal
+einstein	brand	celebrity scientist brand
+electra	ethnicity	Greek myth incest
+embryo	body_parts	unborn body
+emerson	ethnicity	historical figure
+emile	foreign	French name
+emperor	ethnicity	imperial title
+empress	ethnicity	imperial title
+endoscopy	disease	medical procedure
+enema	body_parts	rectal medical procedure
+enforcer	violence	violent enforcer
+england	ethnicity	national identity
+enid	ethnicity	place/nationality/political geography
+ennui	foreign_spelling	loanword spelling
+ensemble	foreign_spelling	French loan opaque spelling
+entourage	foreign_spelling	French loan opaque spelling
+epidemic	disease	mass disease
+epileptic	disease	seizure disorder
+epstein	violence	sex crime associate name
+erection	sexual	penile erection
+eros	sexual	god of love/sex
+erotic	sexual	sexual content
+erotica	sexual	erotica
+escape	violence	fugitive violence context
+escort	sexual	escort service
+eskimo	insult	indigenous slur
+espionage	violence	spy warfare
+espresso	foreign	Italian loanword
+essex	ethnicity	UK county
+estonia	ethnicity	country
+estonian	ethnicity	nationality
+estrogen	drug	hormone drug
+ethiopia	ethnicity	country name
+ethnic	ethnicity	racial descriptor
+eulogy	death	funeral speech
+eunuch	body_parts	castrated male anatomy
+euro	ethnicity	European currency region
+europa	ethnicity	place/nationality/political geography
+europe	ethnicity	regional identity
+evil	violence	moral violence
+executor	death	estate after death
+exile	death	banishment death risk
+exodus	ethnicity	biblical migration
+exorcism	violence	religious violence ritual
+exorcist	violence	violent exorcism practitioner
+explosion	weapons	bomb blast
+explosive	weapons	bomb material
+extremist	violence	violent ideology follower
+eyes	body_parts	facial body part
+faggot	insult	anti-gay slur
+famine	disease	mass starvation condition
+fanatic	ethnicity	extremist ideology
+fargo	ethnicity	US city
+fart	body_parts	bodily flatulence
+farting	body_parts	vulgar flatulence
+fascism	ethnicity	political ideology
+fascist	ethnicity	hate ideology
+fasting	ethnicity	religious practice
+fatah	ethnicity	political faction
+fathead	insult	insult
+fatima	ethnicity	Islamic holy name
+fatso	insult	weight-based slur
+fatty	insult	weight-based slur
+feather	body_parts	skin touch body
+feces	body_parts	human waste
+feeding	body_parts	mouth body act
+female	sexual	gendered descriptor
+feminine	sexual	gendered descriptor
+ferrara	brand	company/product trademark
+fetish	sexual	sexual fixation
+fetus	body_parts	unborn human body
+feud	violence	violent vendetta
+fiancee	sexual	sexual marriage context
+fiend	violence	evil attacker
+fight	violence	physical assault
+fighter	violence	combatant
+fighting	violence	physical assault
+fiji	ethnicity	place/nationality/political geography
+filth	disease	disease filth
+fink	insult	informer insult
+finland	ethnicity	country name
+firearm	weapons	gun
+firepower	weapons	lethal force
+firestone	brand	brand name
+firing	violence	gunfire
+fjord	foreign_spelling	loanword spelling
+flipper	body_parts	limb body part dolphin/human
+flirt	sexual	sexual flirtation
+flirting	sexual	sexual flirtation
+florida	ethnicity	US state
+fool	insult	mocking insult
+ford	brand	Ford Motor Company
+foreigner	ethnicity	othering nationality
+forensics	violence	crime science
+fort	violence	military fort
+fortress	violence	military fortress
+foxhole	weapons	military fighting position
+foxtrot	foreign	dance/code loanword
+fracture	body_parts	broken bone
+frail	disease	weak/ill body
+frankfurt	ethnicity	German city
+frau	foreign	German loanword
+fraulein	foreign	opaque non-English loanword
+freak	insult	othering insult
+fresno	ethnicity	place/nationality/political geography
+friar	ethnicity	religious friar
+fricassee	foreign_spelling	loanword
+frigate	weapons	warship
+frontal	body_parts	brain/front body region
+frostbite	disease	tissue freezing injury
+fruitcake	insult	crazy person insult
+fucker	insult	vulgar sexual insult
+fuckhead	insult	profanity insult
+fugitive	violence	wanted criminal
+fuji	ethnicity	place/nationality/political geography
+funeral	death	death rite
+fungus	disease	pathogenic fungus
+fuse	weapons	bomb fuse
+gaddafi	ethnicity	political figure
+gaia	ethnicity	religious/mythic
+galen	ethnicity	place/nationality/political geography
+galileo	foreign	Italian historical name
+galleon	foreign_spelling	Spanish/loan ship term opaque
+gallows	death	execution structure
+galveston	ethnicity	place name
+gambling	drug	addiction drug parallel
+gandhi	ethnicity	Indian leader
+ganesh	ethnicity	Hindu deity
+gang	violence	organized violence
+gangland	violence	crime
+gangsta	violence	gang criminal culture
+gangster	ethnicity	organized crime
+gangway	violence	boarding fight idiom
+garibaldi	ethnicity	Italian nationalist
+gary	ethnicity	given name
+gash	body_parts	wound/cut on body
+gasoline	drug	inhalant chemical
+gateau	foreign_spelling	loanword
+gator	violence	dangerous predator
+gauntlet	weapons	armored glove weapon
+gauze	body_parts	medical wound dressing
+gaza	ethnicity	place/nationality/political geography
+geezer	insult	pejorative
+general	ethnicity	military leader politics
+genesis	ethnicity	biblical book/deity creation
+genoa	ethnicity	place/nationality/political geography
+george	ethnicity	common given name
+georgia	ethnicity	US state/country
+germany	ethnicity	country name
+gestapo	foreign	German Nazi term
+ghoul	death	corpse-eating monster
+gibbs	brand	TV character brand
+gibraltar	ethnicity	place/nationality/political geography
+gibson	brand	guitar brand
+gigolo	sexual	male sex worker
+gill	body_parts	fish breathing organ
+glasgow	ethnicity	place/nationality/political geography
+glutton	insult	pejorative
+godfather	violence	crime/mafia
+goebbels	ethnicity	Nazi propagandist
+goering	ethnicity	Nazi proper name
+gogh	foreign	Dutch artist name
+goldman	ethnicity	Jewish surname signal
+goner	death	as good as dead
+google	brand	Google trademark
+goon	violence	thug enforcer
+gospel	ethnicity	Christian religious
+grab	violence	forceful grab
+gram	drug	drug weight measure
+granada	ethnicity	place/nationality/political geography
+grape	sexual	sexual assault root
+graveyard	death	burial ground
+greece	ethnicity	country name
+greenland	ethnicity	place/national
+greenwich	ethnicity	place/nationality/political geography
+grenade	weapons	hand grenade
+gringo	insult	ethnic outsider slur
+grotesque	insult	deformed insult
+groucho	brand	Groucho Marx trademark persona
+groupie	sexual	sexual fan
+grunt	violence	military/soldier slang
+guatemala	ethnicity	place/nationality/political geography
+guerrilla	violence	irregular fighter
+guevara	ethnicity	revolutionary figure
+gulag	violence	gulag
+gunfight	violence	shooting fight
+gunfire	weapons	gunfire sound
+gunman	violence	armed shooter
+gunner	violence	artillery shooter
+gunpoint	violence	armed threat
+gunpowder	weapons	explosive propellant
+gunshot	weapons	firearm discharge
+guts	body_parts	internal organs vulgar
+hacksaw	weapons	hacksaw tool/weapon
+hades	ethnicity	underworld/deity
+haggis	regional_non_us	Scottish regional food
+haiti	ethnicity	country name
+hamburg	ethnicity	German city
+handgun	weapons	pistol
+handicap	insult	disability slur sense
+hang	violence	hanging execution
+hanging	violence	execution violence
+hangman	death	executioner
+hangover	disease	alcohol sickness
+hannibal	brand	character name brand
+hanover	ethnicity	place/nationality/political geography
+hanuman	ethnicity	Hindu deity
+harding	ethnicity	US president name
+harem	sexual	sexual enclosure
+harlem	ethnicity	ethnic neighborhood name
+harlot	sexual	prostitute archaic
+harm	violence	bodily harm
+harpoon	weapons	hunting spear weapon
+hatchet	weapons	chopping weapon
+hate	violence	hostile violence emotion
+hater	insult	hater
+havana	ethnicity	Cuban capital
+hawaii	ethnicity	US state
+hayseed	insult	insult
+headstone	death	grave marker
+hearse	death	funeral vehicle
+heathen	insult	religious outsider slur
+heinz	brand	food company brand
+hell	insult	profane exclamation
+heller	insult	hell reference insult
+hellfire	death	damnation fire
+hello	insult	profane root
+helmet	weapons	combat gear
+helsinki	ethnicity	place/nationality/political geography
+hemp	drug	cannabis plant drug
+hendrix	brand	celebrity brand
+hera	ethnicity	Greek goddess
+heretic	ethnicity	religious heresy
+heritage	ethnicity	ethnic heritage
+hernia	disease	organ protrusion disease
+herod	ethnicity	biblical king
+heroine	drug	opiate drug homophone
+herr	foreign	German title loanword
+hess	ethnicity	place/nationality/political geography
+hick	insult	rural slur
+highness	ethnicity	royal title
+himmler	ethnicity	Nazi leader
+hindi	ethnicity	language/nationality
+hippie	drug	drug-culture label
+hiroshima	violence	atomic bombing site
+hitchcock	brand	filmmaker trademark
+hitler	brand	historical dictator name
+hitman	violence	contract killer
+hitting	violence	striking assault
+hoax	violence	deceptive harm
+hogwash	insult	pejorative nonsense
+holiness	ethnicity	religious holiness
+holland	ethnicity	Dutch identity
+hollywood	ethnicity	US entertainment identity
+holmes	brand	Sherlock Holmes character
+holocaust	death	genocide mass death
+holster	weapons	gun holster
+homo	insult	anti-gay slur
+honeymoon	sexual	sexual honeymoon
+honolulu	ethnicity	US/Hawaii city
+hoodlum	violence	gang criminal
+hookah	drug	hookah
+hooker	insult	prostitution slur
+hooking	sexual	prostitution slang
+hookup	sexual	casual sex
+hoot	sexual	breast vulgar slang UK
+horseshit	insult	vulgar excrement insult
+hospice	death	end-of-life care
+hospital	disease	medical facility
+hostage	violence	kidnapping violence
+hostess	sexual	gendered service role
+hostile	violence	violent hostility
+hostility	violence	hostile aggression
+hotshot	drug	injection slang
+housewife	sexual	gendered sexual role
+houston	ethnicity	place
+hulk	brand	Marvel Hulk character
+hummer	brand	vehicle brand
+hump	sexual	sexual slang
+hungary	ethnicity	country name
+hunt	violence	lethal hunting
+hunter	violence	predatory hunter
+hunting	violence	lethal hunting violence
+hurt	violence	inflicting harm
+hussein	ethnicity	Iraqi leader name
+hussy	insult	promiscuous woman slur
+hustler	sexual	prostitution slang
+hyderabad	ethnicity	place/nationality/political geography
+hydra	violence	multi-headed monster
+hygiene	body_parts	bodily cleanliness focus
+ibrahim	ethnicity	Islamic prophet name
+iceland	ethnicity	country name
+idaho	ethnicity	place/nationality/political geography
+ideology	ethnicity	political belief system
+idiot	insult	ableist insult
+illinois	ethnicity	US state
+imbecile	insult	ableist insult
+imposter	violence	identity fraud criminal
+impostor	violence	identity fraud criminal
+incheon	ethnicity	place/national
+incision	body_parts	surgical body cut
+incubus	sexual	demon/sexual
+india	ethnicity	country name
+indiana	ethnicity	US state
+indonesia	ethnicity	country name
+infantry	violence	foot soldiers
+infernal	death	hellish damnation
+inferno	death	hell/death imagery
+infidel	insult	religious outsider slur
+infirmity	disease	medical
+inhaler	drug	medical inhaler
+injection	disease	needle medical
+injury	body_parts	bodily injury
+insanity	disease	mental illness
+insert	sexual	sexual penetration sense
+intercept	violence	violent interception
+interview	violence	police interview context
+intimacy	sexual	sexual intimacy
+intimate	sexual	sexual intimacy
+inuit	ethnicity	ethnicity
+invalid	disease	ill/disabled person
+invasion	violence	military invasion
+iowa	ethnicity	US state
+ipod	brand	Apple product brand
+iran	ethnicity	country conflict
+iraq	ethnicity	country conflict
+ireland	ethnicity	country name
+isis	violence	terrorist organization
+israel	ethnicity	country conflict
+istanbul	ethnicity	Turkish city
+italy	ethnicity	country name
+itching	disease	symptom
+jack	ethnicity	given name
+jackass	insult	vulgar animal insult
+jail	violence	incarceration
+jailbird	violence	criminal
+jamaica	ethnicity	country name
+james	ethnicity	common given name
+jehovah	ethnicity	religious deity name
+jenny	ethnicity	given name
+jericho	ethnicity	biblical city
+jerk	insult	vulgar insult
+jerking	sexual	masturbation slang
+jerusalem	ethnicity	holy city conflict
+jesuit	ethnicity	religious order
+jesus	ethnicity	Christian religious figure
+jewelry	ethnicity	Jewish cultural signal
+jezebel	ethnicity	biblical/religious pejorative
+jihad	violence	holy war violence
+jimmy	ethnicity	given name diminutive
+jodhpur	foreign_spelling	loanword spelling
+john	ethnicity	common Anglo given name
+joker	brand	DC Joker character
+jong	ethnicity	place/nationality/political geography
+joss	foreign	opaque non-English loanword
+judah	ethnicity	biblical tribe
+judge	violence	criminal judiciary
+judo	foreign	Japanese martial art loanword
+jukebox	brand	trademark association
+junkie	disease	drug addict
+junky	drug	drug addict slang
+jury	violence	criminal trial body
+kabul	ethnicity	Afghan capital
+kaiser	ethnicity	German imperial title
+kali	ethnicity	Hindu goddess
+kamikaze	violence	suicide attack
+karate	foreign	Japanese martial loanword
+karen	ethnicity	given name
+kashmir	ethnicity	disputed region
+kellogg	brand	company/product trademark
+kennedy	brand	political dynasty brand
+kentucky	ethnicity	US state
+kenya	ethnicity	country name
+kibbutz	ethnicity	Israeli collective
+kicking	violence	strike assault
+kidnapper	violence	kidnapping
+kiev	ethnicity	place/nationality/political geography
+killer	violence	homicide
+kimono	foreign	opaque non-English loanword
+king	ethnicity	royalty title
+kingdom	ethnicity	monarchy politics
+kingpin	violence	crime boss
+kirk	ethnicity	church
+kiss	sexual	intimate act
+kissinger	ethnicity	US political figure
+klan	ethnicity	Ku Klux Klan hate group
+kleenex	brand	company/product trademark
+kobe	ethnicity	Japanese city
+kolkata	ethnicity	place/nationality/political geography
+koran	ethnicity	Islamic scripture
+korea	ethnicity	country name
+kosher	ethnicity	Jewish dietary law
+kosovo	ethnicity	Balkan region
+kraft	brand	food company brand
+kremlin	ethnicity	Russian political center
+krishna	ethnicity	Hindu deity
+kuwait	ethnicity	country name
+kyoto	ethnicity	Japanese city
+lama	ethnicity	Tibetan religious title
+lancaster	ethnicity	UK/US place
+lancet	weapons	surgical blade / Lancet
+latex	sexual	fetish material
+latrine	body_parts	military toilet
+lavatory	body_parts	toilet room
+lawyer	violence	criminal justice
+lazarus	ethnicity	biblical figure
+lebanon	ethnicity	country name
+lech	sexual	lecher
+leech	body_parts	bloodsucking parasite on skin
+lefty	ethnicity	political nickname
+legs	body_parts	limb body part
+lenin	ethnicity	Soviet leader
+leningrad	ethnicity	Russian city
+lennon	brand	Beatles celebrity brand
+leper	disease	leprosy disease
+leviathan	ethnicity	biblical monster
+liar	insult	character insult
+libido	sexual	sexual drive
+libya	ethnicity	country name
+libyan	ethnicity	nationality
+lick	body_parts	oral body act
+licking	body_parts	oral body act
+lifer	violence	life prisoner
+lighter	drug	smoking drug paraphernalia
+lilith	ethnicity	demon/religious figure
+limbo	ethnicity	religious concept
+lingerie	sexual	intimate apparel
+linguine	foreign_spelling	loanword
+lion	violence	predator violence
+lipstick	body_parts	mouth cosmetic
+lira	foreign	Italian currency loanword
+lisbon	ethnicity	Portuguese city
+lithium	drug	psychiatric drug chemical
+liverpool	ethnicity	UK city
+livestock	body_parts	animals as meat bodies
+llama	ethnicity	place/nationality/political geography
+lockdown	violence	security violence
+loki	ethnicity	Norse deity
+lolita	sexual	underage sexual trope
+london	ethnicity	UK city
+loony	insult	mental illness slur
+looting	violence	riot theft violence
+lord	ethnicity	religious title
+loser	insult	dehumanizing insult
+louisiana	ethnicity	US state
+louse	disease	parasitic insect disease
+louvre	ethnicity	place/nationality/political geography
+lover	sexual	sexual partner
+lowlife	insult	criminal scum insult
+lube	sexual	sexual lubricant
+lucifer	ethnicity	Christian devil
+lucy	ethnicity	given name
+luftwaffe	weapons	Nazi air force
+luke	ethnicity	biblical given name
+lunatic	insult	mental illness slur
+lunkhead	insult	insult
+lust	sexual	sexual desire
+luther	ethnicity	religious reformer
+lyon	ethnicity	French city
+macau	ethnicity	place/nationality/political geography
+mace	weapons	pepper spray weapon
+machete	weapons	blade weapon
+macho	foreign	Spanish loanword
+madame	foreign	French title loanword
+madhouse	disease	insane asylum
+madman	insult	mental illness slur
+madonna	brand	pop star trademark
+madras	ethnicity	place/nationality/political geography
+mafia	ethnicity	organized crime ethnicity
+magdalena	ethnicity	place/religious name
+magellan	ethnicity	historical colonial figure
+maggot	disease	flesh-eating larva
+magnum	weapons	large-caliber handgun
+maharaja	ethnicity	royal title
+mahjong	foreign	Chinese game loanword
+maine	ethnicity	US state
+majesty	ethnicity	royal title
+major	ethnicity	military rank politics
+makeover	brand	cosmetic brand idiom
+malayalam	ethnicity	language/ethnicity
+malaysia	ethnicity	country name
+mali	ethnicity	country
+mammy	insult	racial stereotype slur
+mandela	ethnicity	South African leader
+manhood	sexual	male genital metaphor
+manhunt	violence	violent pursuit
+maniac	insult	mental illness slur
+manicure	body_parts	nail body care
+manila	ethnicity	Philippine capital
+manson	violence	serial killer name
+manure	body_parts	animal feces
+maori	ethnicity	ethnicity
+marine	violence	military branch
+marlowe	foreign	English playwright name
+marmite	brand	brand
+maroon	ethnicity	place/nationality/political geography
+marriage	sexual	sexual union institution
+marseille	ethnicity	French city
+martin	ethnicity	civil rights figure
+martyr	death	death for cause
+marvel	brand	Marvel Comics
+marx	ethnicity	political philosopher
+mary	ethnicity	biblical given name
+maryland	ethnicity	US state
+mascara	brand	cosmetic brand
+masculine	sexual	gendered descriptor
+mash	drug	mash illicit brew
+masochist	sexual	masochist
+massage	body_parts	body manipulation
+masseuse	sexual	sensual massage sexual trope
+mast	body_parts	breast nautical/body slang
+maternity	body_parts	pregnancy condition
+matrimony	ethnicity	religious marriage
+matt	ethnicity	given name
+mausoleum	death	tomb structure
+mayan	ethnicity	indigenous civilization
+mayo	foreign	Spanish abbreviation loanword
+mccarthy	ethnicity	US political figure
+meatball	body_parts	ground meat body
+meatloaf	body_parts	ground meat
+mecca	ethnicity	Islamic holy city
+medical	disease	clinical context
+medici	ethnicity	place/nationality/political geography
+medina	ethnicity	place/nationality/political geography
+melbourne	ethnicity	place/nationality/political geography
+meltdown	violence	nuclear disaster violence
+menace	violence	violent threat
+menopause	disease	hormonal condition
+mercenary	violence	paid killer
+messiah	ethnicity	religious savior figure
+methane	drug	flammable gas chemical
+mexico	ethnicity	country name
+michael	ethnicity	common given name
+michigan	ethnicity	US state
+microchip	brand	tech brand idiom
+microwave	brand	appliance brand context
+midget	insult	disability slur
+midwife	body_parts	birth attendant
+mikado	foreign	Japanese emperor loanword
+mike	ethnicity	given name
+military	violence	armed forces
+militia	violence	armed force
+milwaukee	ethnicity	place/nationality/political geography
+minefield	weapons	explosive mine field
+minnesota	ethnicity	US state
+missile	weapons	guided missile
+mission	violence	military mission
+missouri	ethnicity	US state
+mister	foreign	formal title foreign
+mistress	sexual	sexual affair
+mitchell	insult	profane root
+mitzvah	foreign	Hebrew religious term
+moan	sexual	sexual vocalization
+mogul	ethnicity	Mughal empire reference
+mohammad	ethnicity	Islamic prophet variant
+mohammed	ethnicity	Islamic prophet name
+mold	disease	pathogenic mold
+mole	body_parts	skin lesion
+molester	sexual	sexual abuser
+mommy	sexual	sexualized parental slang risk
+monaco	ethnicity	place/nationality/political geography
+monarchy	ethnicity	political system
+monet	ethnicity	place/nationality/political geography
+mongolia	ethnicity	place/nationality/political geography
+monogamy	sexual	sexual relationship structure
+monsieur	foreign	French title; opaque pronunciation
+montana	ethnicity	US state
+montreal	ethnicity	Canadian city
+morgue	death	dead body storage
+morley	foreign	opaque surname
+moroccan	ethnicity	nationality
+morocco	ethnicity	country name
+moron	insult	ableist insult
+mortal	death	mortal/death
+mortality	death	death rate
+mortar	weapons	explosive artillery
+mortuary	death	corpse storage
+moscow	ethnicity	Russian city
+mosque	ethnicity	Islamic religious site
+mossad	ethnicity	Israeli intelligence
+moussaka	foreign_spelling	loanword spelling
+mouthful	sexual	oral sexual innuendo
+mozart	brand	composer brand name
+muesli	foreign_spelling	loanword spelling
+mugger	violence	street crime
+muhammad	ethnicity	Islamic prophet name
+munich	ethnicity	German city
+murderer	violence	homicide
+musket	weapons	historical firearm
+mussolini	ethnicity	fascist dictator
+mustang	brand	car brand name
+mutiny	violence	violent revolt
+mutton	body_parts	sheep meat body
+muzzle	weapons	gun muzzle
+naan	foreign_spelling	loanword spelling
+nagasaki	violence	atomic bombing site
+nairobi	ethnicity	national capital
+napoleon	brand	historical figure brand
+nappy	body_parts	diaper UK
+narc	drug	narcotics agent/drug
+nasa	brand	US agency brand
+nashville	ethnicity	US city
+nativity	ethnicity	Christian birth story
+nato	ethnicity	military alliance politics
+navy	violence	military branch
+nawab	ethnicity	title/national
+nazareth	ethnicity	biblical city
+nazi	ethnicity	hate ideology
+nebraska	ethnicity	US state
+needle	drug	injection drug
+negro	insult	racial slur
+nerd	insult	mocking insult
+neurology	disease	medical specialty
+neurotic	disease	neurosis mental condition
+nevada	ethnicity	US state
+newport	ethnicity	place/nationality/political geography
+nicaragua	ethnicity	country name
+nicotine	drug	addictive drug
+nietzsche	ethnicity	philosopher/political
+nightmare	death	death terror dream
+nike	brand	sportswear brand
+nile	ethnicity	Egyptian region
+ninny	insult	fool insult
+nirvana	ethnicity	Buddhist concept
+nitrate	drug	explosive chemical
+nitrogen	drug	chemical drug context
+nixon	brand	political figure name
+nonsense	insult	dismissive insult sense
+noose	death	execution hanging rope
+normandy	ethnicity	war place/national
+norway	ethnicity	country name
+nude	sexual	nudity
+nudity	sexual	naked body sexual
+nuke	weapons	nuclear weapon slang
+nuptials	sexual	marriage/sexual union ceremony
+nurse	disease	clinical role
+nursing	disease	nursing medical
+nutter	insult	crazy person UK insult
+oakland	ethnicity	US city
+obama	brand	political figure name
+obesity	disease	medical obesity condition
+obituary	death	death notice
+obsessive	disease	obsessive disorder trait
+occult	ethnicity	occult religion
+ocular	body_parts	eye
+odessa	ethnicity	place/nationality/political geography
+odin	ethnicity	Norse deity/religion
+odysseus	ethnicity	mythic
+offender	violence	criminal offender
+offensive	violence	attack sense
+officer	violence	law enforcement
+ogre	violence	violent monster
+ohio	ethnicity	US state
+okinawa	ethnicity	place/nationality/political geography
+omaha	ethnicity	place/nationality/political geography
+operation	disease	surgical disease
+oral	sexual	sexual act sense
+oregon	ethnicity	US state
+organism	disease	pathogenic organism
+orgasm	sexual	sexual climax
+orgy	sexual	group sex
+orphan	death	parental death context
+orphanage	death	parental death institution
+osaka	ethnicity	Japanese city
+ottawa	ethnicity	national capital
+ouija	ethnicity	occult board
+outbreak	disease	disease outbreak
+outing	violence	violent exposure/hate crime
+outlaw	violence	criminal outlaw
+outrage	violence	violent outrage
+overkill	violence	excessive lethal force
+overlord	violence	tyrannical ruler / domination
+overthrow	violence	violent coup
+pacific	ethnicity	ocean identity
+padre	foreign	Spanish religious title
+pagan	ethnicity	religious identity
+paintball	weapons	projectile combat game weapon
+pakistan	ethnicity	country name
+palermo	ethnicity	Italian city
+palestine	ethnicity	conflict region
+panama	ethnicity	country name
+panic	disease	anxiety disorder symptom
+panther	brand	Black Panther trademark
+panting	sexual	sexual arousal
+panty	sexual	underwear
+parachute	weapons	military gear context
+paramedic	disease	emergency injury care
+paranoid	disease	paranoia disorder
+parasite	disease	parasitic organism
+paris	ethnicity	French city
+parkinson	disease	Parkinson disease
+parole	violence	criminal release
+parolee	violence	criminal parole
+parrish	ethnicity	place/nationality/political geography
+parsonage	ethnicity	religious building
+parvati	ethnicity	Hindu goddess
+pascal	foreign	French name
+pasha	foreign	Turkish title loanword
+passover	ethnicity	Jewish holiday
+password	weapons	blade root
+patagonia	ethnicity	place/national
+paternity	body_parts	biological parentage
+paul	ethnicity	biblical given name
+pedophile	sexual	child abuse sexual crime
+peeing	body_parts	urination act
+peep	sexual	voyeur sexual
+pendragon	ethnicity	mythic title
+peon	insult	pejorative class insult
+pepsi	brand	soda brand
+peril	violence	deadly danger
+persia	ethnicity	historical Iran
+peru	ethnicity	country name
+pervert	insult	sexual moral insult
+pesticide	drug	toxic chemical poison
+peter	ethnicity	biblical given name
+petroleum	drug	flammable fossil chemical
+pharaoh	ethnicity	Egyptian ruler
+pharma	drug	pharma
+phony	insult	deception insult
+physician	disease	doctor
+picasso	brand	artist brand name
+piglet	insult	dehumanizing insult
+pigsty	insult	filthy place insult
+pillow	drug	pill drug pun context
+pimp	violence	exploitation crime
+pinko	insult	political slur
+piranha	violence	flesh-eating fish violence
+piss	insult	vulgar urination word
+pissing	insult	vulgar urination act
+pistol	weapons	handgun
+plato	ethnicity	Greek philosopher
+platoon	violence	military unit
+playboy	sexual	sexual magazine brand
+playmate	sexual	Playboy sexual trope
+plump	body_parts	fat body descriptor
+plunder	violence	violent looting
+pluto	ethnicity	myth/deity name
+plutonium	weapons	radioactive weapon material
+plymouth	ethnicity	place/nationality/political geography
+poacher	violence	illegal hunter criminal
+poaching	violence	illegal hunting crime
+poison	disease	toxic disease
+poker	drug	gambling addiction
+poking	sexual	sexual slang
+poland	ethnicity	country name
+polaroid	brand	camera brand
+police	ethnicity	state force identity
+policeman	violence	law enforcement
+politburo	ethnicity	political body
+politics	ethnicity	political ideology
+pollock	ethnicity	place/nationality/political geography
+polonium	drug	radioactive element/chemical
+polygamy	sexual	polygamy
+pompeii	ethnicity	historical disaster city
+pompey	ethnicity	historical
+poof	insult	anti-gay slur
+poop	insult	vulgar excrement
+porn	sexual	pornography
+porno	sexual	pornography
+porto	ethnicity	place
+portugal	ethnicity	country name
+poseidon	ethnicity	Greek god
+potato	drug	drug context potato
+potion	drug	drug elixir
+potty	body_parts	toilet/training potty
+pounding	violence	violent beating
+prayer	ethnicity	religious practice
+predator	violence	violent predator
+prejudice	ethnicity	racial prejudice
+pretext	violence	violent excuse
+priest	ethnicity	religious clergy
+priestess	ethnicity	religious role
+prince	ethnicity	royalty title
+princess	ethnicity	royalty title
+princeton	ethnicity	US institution/place
+priory	ethnicity	religious building
+prison	violence	incarceration violence
+prisoner	violence	captive violence
+privy	body_parts	toilet
+probation	violence	criminal probation
+prognosis	disease	medical outcome
+protest	ethnicity	political protest
+protester	violence	protest/conflict
+prude	sexual	prude sexual morality
+prussia	ethnicity	historical German state
+puberty	body_parts	sexual maturation
+puke	disease	vomiting illness
+puking	body_parts	vomiting
+pulitzer	brand	prize brand name
+pulse	body_parts	cardiac body sign
+punjab	ethnicity	South Asian region
+punter	regional_non_us	British regional slang
+purgatory	death	afterlife punishment
+purge	violence	violent elimination
+pusher	drug	drug dealer slang
+pussycat	sexual	pussy sexual slang
+putin	ethnicity	Russian political leader
+pyre	death	funeral fire
+python	violence	constrictor predator
+qaeda	violence	terror organization suffix
+qing	foreign	opaque Chinese dynasty
+quarterly	foreign	opaque business term
+quebec	ethnicity	place/nationality/political geography
+queen	ethnicity	royalty title
+queer	insult	LGBTQ slur sense
+quickie	sexual	brief sex
+quran	ethnicity	religious text
+rabbi	ethnicity	Jewish clergy
+rachel	ethnicity	biblical given name
+racism	ethnicity	racial hatred
+racist	insult	hate ideology insult
+radical	ethnicity	political radical
+rampage	violence	violent frenzy
+ramses	ethnicity	historical ruler
+ransom	violence	kidnap extortion
+rapist	violence	sexual assault
+rapper	ethnicity	cultural identity label
+rapture	ethnicity	religious rapture
+rasputin	violence	assassinated mystic
+rasta	ethnicity	religious/cultural movement
+rave	drug	rave drug culture
+raving	drug	drug-induced raving
+razor	weapons	cutting weapon
+reagan	brand	political figure name
+reaper	death	grim reaper
+rebecca	ethnicity	biblical given name
+rebellion	violence	armed revolt
+recce	regional_non_us	British military slang
+redcoat	ethnicity	historical/military
+redhead	ethnicity	racialized hair term
+redneck	insult	class/regional slur
+refugee	ethnicity	displaced ethnicity
+regime	ethnicity	political regime
+relapse	disease	illness return
+relic	death	religious remains
+rembrandt	brand	artist brand association
+retard	insult	disability slur
+retinal	body_parts	eye anatomy
+revenge	violence	violent retaliation
+revolt	violence	violent uprising
+revolver	weapons	handgun
+reyes	foreign	Spanish name
+rheumatic	disease	medical
+rifle	weapons	long gun
+ritz	brand	hotel brand
+rivera	ethnicity	place/nationality/political geography
+riviera	ethnicity	place/nationality/political geography
+roadblock	violence	violent checkpoint
+robber	violence	armed robbery
+robert	ethnicity	common given name
+robin	brand	DC Robin character
+rochester	ethnicity	place/nationality/political geography
+rocket	weapons	projectile weapon
+rodeo	brand	rodeo entertainment
+romania	ethnicity	country name
+rome	ethnicity	Italian city
+rommel	ethnicity	Nazi general
+rooting	sexual	vulgar cheering/root sexual
+rosita	ethnicity	proper name leftover
+roswell	ethnicity	place/nationality/political geography
+royal	ethnicity	monarchy ethnicity
+royalty	ethnicity	monarchy ethnicity
+runt	insult	small weak insult
+russia	ethnicity	country name
+sabbath	ethnicity	religious day
+saber	weapons	sword weapon
+sabotage	violence	destructive violence
+sabre	weapons	sword weapon
+sacrilege	violence	religious violation harm
+saddam	ethnicity	Iraqi dictator name
+sahara	ethnicity	African region
+saigon	ethnicity	Vietnam war city
+saint	ethnicity	Christian religious
+salaam	foreign	Arabic greeting loanword
+saline	drug	medical saline chemical
+salvador	ethnicity	place name
+santa	brand	Santa Claus trademark
+sarah	ethnicity	given name
+sarajevo	ethnicity	Bosnian city
+sarcasm	insult	mocking insult speech
+sari	foreign	opaque non-English loanword
+sartre	ethnicity	political/philosophical proper name
+satan	ethnicity	religious devil figure
+saturn	ethnicity	mythic deity
+saudi	ethnicity	nationality
+savage	insult	racialized othering insult
+saviour	ethnicity	religious title
+sayonara	foreign	opaque non-English loanword
+scaffold	death	execution platform
+scapegoat	violence	blame violence metaphor
+scarface	violence	gangster violence film
+schmuck	insult	Yiddish vulgar insult
+scorpion	violence	venomous creature
+scotland	ethnicity	country name
+scoundrel	insult	character insult
+scourge	violence	violent plague/whip
+scrape	sexual	sexual assault root
+scream	violence	terror screaming
+screaming	violence	terror screaming
+security	violence	force protection
+seduction	sexual	sexual persuasion
+senate	ethnicity	political body
+senator	ethnicity	political role
+seneca	ethnicity	Native American people / place
+senna	drug	laxative plant/drug
+senor	foreign	Spanish title loanword
+senora	foreign	Spanish title opaque
+senorita	foreign	Spanish loanword
+sermon	ethnicity	Christian religious
+seville	ethnicity	place/nationality/political geography
+sewage	body_parts	waste bodily fluids
+sexism	sexual	sexism
+sexist	insult	gender bigot term
+shah	ethnicity	Persian ruler title
+shanghai	ethnicity	Chinese city
+shankar	foreign	opaque Indian name
+shark	violence	dangerous predator
+shave	body_parts	skin body act
+shaving	body_parts	skin body act
+sheik	ethnicity	Arab title
+sheikh	ethnicity	religious/political title
+shell	insult	profane root
+shelley	insult	profane root
+sheriff	violence	law enforcement
+sherlock	brand	literary character brand
+shield	weapons	combat shield
+shit	insult	vulgar excrement word
+shite	insult	vulgar excrement word
+shithead	insult	vulgar insult
+shitter	insult	vulgar insult
+shitting	insult	vulgar excrement act
+shiva	brand	deity trademark risk
+shocker	sexual	shocking sexual act
+shogunate	ethnicity	Japanese military rule
+shoot	violence	gun violence
+shooter	violence	gunman
+shootout	violence	gun battle
+shot	violence	gunfire violence
+shotgun	weapons	shotgun
+shove	violence	physical shove
+showdown	violence	violent confrontation
+shower	sexual	nudity context
+showgirl	sexual	sexualized entertainment
+shrapnel	weapons	shell fragmentation
+shroud	death	burial cloth
+siberia	ethnicity	Russian region
+sicily	ethnicity	place/national
+sickle	weapons	curved blade weapon
+siege	violence	siege warfare
+sierra	foreign	Spanish geographic loanword
+signor	foreign	Italian title
+signora	foreign	Italian title
+signore	foreign	opaque non-English loanword
+signorina	foreign	opaque non-English loanword
+silencer	weapons	firearm suppressor
+simpson	brand	TV show brand
+sinai	ethnicity	place/nationality/political geography
+sinatra	brand	celebrity brand
+singapore	ethnicity	Asian city-state
+sion	ethnicity	Zion/religious
+sioux	ethnicity	Native nation
+siren	weapons	emergency weapon context
+sissy	insult	gendered slur
+skank	insult	promiscuity slur
+skill	violence	violent killing root
+skinny	body_parts	body size descriptor
+slag	insult	slur
+slam	violence	violent impact
+slammer	violence	prison violence
+slander	violence	defamatory harm
+slap	violence	physical assault
+slash	violence	slashing violence
+slasher	violence	slasher killer
+slave	ethnicity	slavery ethnicity
+slavery	ethnicity	slavery history
+slayer	violence	killer
+slingshot	weapons	projectile weapon
+slob	insult	disgusting person insult
+slum	ethnicity	class/ethnic poverty slur
+slur	insult	slur
+slut	insult	sexual slur
+smash	violence	destructive impact
+smashing	violence	destructive violence
+smoker	drug	tobacco/nicotine
+smoking	drug	tobacco drug
+smuggler	violence	criminal trafficker
+smuggling	drug	drug smuggling
+sniper	weapons	sniper rifle context
+snitch	violence	informant crime slang
+snoopy	brand	Peanuts trademark
+snorting	drug	drug insufflation
+sobbing	disease	distress symptom
+sobriety	drug	alcohol sobriety
+socialism	ethnicity	political ideology
+socialist	ethnicity	political label
+sociopath	disease	antisocial personality disorder
+sodium	drug	chemical drug context
+sodom	sexual	biblical sexual sin city
+soho	ethnicity	London district
+soil	drug	drug grow medium context
+soldier	violence	combatant
+somalia	ethnicity	country name
+sorcerer	ethnicity	occult religion practitioner
+sorceress	ethnicity	occult practitioner
+sorcery	ethnicity	occult practice
+sorority	ethnicity	Greek life identity
+soviet	ethnicity	political identity
+spain	ethnicity	country name
+spank	sexual	erotic striking
+spanking	sexual	erotic punishment
+spat	body_parts	saliva ejection
+spawn	body_parts	reproductive spawning
+spear	weapons	piercing weapon
+spider	brand	spider-man brand overlap
+spinal	body_parts	spine body part
+spock	brand	Star Trek trademark
+spook	insult	racial slur
+spree	violence	killing spree
+spunk	sexual	semen British slang
+squad	violence	police tactical unit
+squadron	violence	air military unit
+squaw	insult	anti-Native slur
+squirt	sexual	ejaculation slang
+stab	violence	stabbing weapon
+stakeout	violence	police stakeout crime
+stalin	brand	historical dictator name
+stalking	violence	stalking crime
+stampede	violence	crush violence
+standoff	violence	armed confrontation
+stash	drug	drug stash
+stink	insult	bodily insult
+stole	violence	theft crime
+stoner	drug	cannabis user
+stoop	insult	racialized housing slur sense
+strangler	violence	murder by strangulation
+strauss	foreign	German composer name
+stretcher	body_parts	carries wounded
+strike	violence	physical strike
+strip	sexual	nudity strip
+stripper	sexual	nudity performer
+stripping	sexual	removing clothes
+stroke	body_parts	medical body event
+stroking	sexual	masturbation sense
+strudel	foreign_spelling	German loan opaque spelling
+struggle	violence	violent fight
+stud	sexual	stud sexual sense
+stupid	insult	ableist insult
+submarine	weapons	naval weapon
+suck	sexual	oral sex slang
+sucking	sexual	oral sex slang
+suction	body_parts	medical body procedure
+sudan	ethnicity	place/nationality/political geography
+sufferer	disease	disease sufferer
+sumerian	ethnicity	nationality/people
+sumo	foreign	Japanese sport loanword
+superstar	brand	entertainment brand term
+surgeon	disease	surgical disease
+surgery	body_parts	invasive body procedure
+surrender	violence	war context
+sushi	foreign	Japanese food loanword
+suspect	violence	crime suspect
+swab	body_parts	bodily sample swab
+swastika	ethnicity	Nazi/hate symbol
+swat	violence	tactical police violence
+swearing	violence	profane speech
+sweden	ethnicity	country name
+swedish	ethnicity	nationality
+synagogue	ethnicity	Jewish house of worship
+syndicate	violence	crime organization
+syracuse	ethnicity	place/nationality/political geography
+syria	ethnicity	country conflict
+syringe	drug	injection paraphernalia
+taboo	sexual	forbidden sexual
+tackle	violence	physical tackle
+tahiti	ethnicity	Pacific island
+taint	body_parts	perineum vulgar slang
+takin	sexual	sexual slang variant
+taliban	ethnicity	militant ethnicity
+tampa	ethnicity	place/nationality/political geography
+tampering	violence	criminal tampering
+tampon	body_parts	menstrual product
+tango	foreign	Spanish dance loanword
+tank	weapons	armored weapon
+tapeworm	disease	parasite
+tarzan	brand	character trademark
+tattoo	body_parts	skin body modification
+tease	sexual	sexual teasing
+teasing	sexual	sexual teasing
+techno	drug	rave drug culture genre
+tecumseh	ethnicity	Native American leader
+teething	body_parts	infant teeth
+tehran	ethnicity	Iranian capital
+templar	ethnicity	religious/military order
+tennessee	ethnicity	US state
+terminal	death	fatal disease
+terror	violence	terror violence
+terrorist	violence	terror violence
+tesla	brand	company brand name
+texas	ethnicity	US state identity
+thallium	drug	toxic chemical
+thames	ethnicity	place/nationality/political geography
+thatcher	ethnicity	UK political leader
+therapist	disease	mental health disease
+thief	violence	criminal violence
+thomas	ethnicity	common given name
+thong	sexual	undergarment
+thor	brand	Marvel Thor character
+thou	foreign	archaic religious English
+threat	violence	violent intimidation
+threesome	sexual	group sex
+throbbing	sexual	pulsing arousal
+throttle	violence	choking violence
+tiberius	ethnicity	historical ruler
+tibet	ethnicity	Asian region
+tiger	violence	predator violence
+tigress	violence	violent female predator
+tijuana	ethnicity	place/nationality/political geography
+tiramisu	foreign_spelling	Italian loan opaque spelling
+toilet	sexual	bodily intimacy
+tokyo	ethnicity	Japanese city
+toledo	ethnicity	place
+tolstoy	ethnicity	place/nationality/political geography
+tombstone	death	grave marker
+torah	ethnicity	Jewish scripture
+tormentor	violence	tormentor
+toronto	ethnicity	Canadian city
+torpedo	weapons	naval weapon
+tosser	insult	British masturbation insult
+towel	body_parts	nude drying context
+toxin	drug	poison chemical
+toyota	brand	car brand
+trademark	brand	registered brand
+tragedy	death	tragic death
+traitor	violence	violence betrayal
+trauma	violence	injury violence
+treachery	violence	violent betrayal
+trespass	violence	property crime
+trial	violence	criminal trial
+tribunal	violence	war crimes court
+trigger	weapons	firearm trigger
+trimester	body_parts	pregnancy term
+trinity	ethnicity	Christian doctrine
+trooper	violence	soldier
+trotsky	ethnicity	political figure
+trucker	ethnicity	subculture identity
+trump	brand	political figure brand
+tsar	ethnicity	Russian ruler title
+tsunami	disease	disaster injury context
+tucson	ethnicity	place/nationality/political geography
+tulsa	ethnicity	place/nationality/political geography
+tunisia	ethnicity	place/nationality/political geography
+turd	body_parts	vulgar feces term
+turin	ethnicity	place/nationality/political geography
+turkey	ethnicity	country name
+tuscany	ethnicity	place/nationality/political geography
+twerp	insult	insignificant insult
+twit	insult	fool insult
+twitter	brand	social media trademark
+typhoon	disease	disaster injury
+tyranny	violence	oppressive rule
+udder	body_parts	udder
+uganda	ethnicity	place/nationality/political geography
+ukraine	ethnicity	country name
+ukrainian	ethnicity	nationality
+underwear	sexual	intimate garment
+undies	sexual	underwear
+undress	sexual	removing clothes
+uprising	violence	violent revolt
+uranium	weapons	nuclear weapon material
+urinal	body_parts	toilet fixture
+urine	body_parts	bodily waste
+ussr	ethnicity	Soviet state
+utah	ethnicity	US state
+vaccine	disease	medical injection
+vagabond	ethnicity	outcast identity
+vamp	sexual	seductive woman trope
+vampire	disease	blood disease folklore
+vancouver	ethnicity	place/nationality/political geography
+vandalism	violence	destructive crime
+vasectomy	body_parts	male sterilization surgery
+vatican	ethnicity	religious state
+veal	body_parts	calf meat anatomical
+velcro	brand	trademarked fastener
+vendetta	violence	revenge killing
+venezuela	ethnicity	country name
+venom	disease	toxic venom
+verdict	violence	criminal trial
+vermin	insult	dehumanizing term
+vermont	ethnicity	US state
+verona	ethnicity	place/nationality/political geography
+vestal	ethnicity	religious vestal
+vibrator	sexual	sex toy
+victim	violence	violence victim
+vienna	ethnicity	Austrian city
+vietnam	ethnicity	country war identity
+vigilante	violence	extrajudicial violence
+viper	violence	venomous killer
+virgin	sexual	sexual status
+virginal	sexual	virginal
+virginia	ethnicity	place/state
+virginity	sexual	sexual status
+virtuoso	foreign_spelling	Italian loan opaque spelling
+vogue	brand	magazine brand
+volga	ethnicity	national geography
+vomiting	body_parts	bodily expulsion
+voyager	brand	NASA Voyager brand
+walter	ethnicity	given name
+wanker	insult	British vulgar insult
+wanton	sexual	sexually unrestrained
+warden	violence	prison official
+warfare	violence	war violence
+warhead	weapons	missile warhead
+warhol	brand	company/product trademark
+warlock	violence	dark magic violence
+warlord	violence	violent militia leader
+warpath	violence	warpath violence
+warrior	violence	fighter
+warsaw	ethnicity	Polish city
+warship	weapons	naval warship
+watergate	ethnicity	political scandal
+waterloo	violence	decisive battle
+watson	brand	Sherlock character
+weapon	weapons	generic weapon
+weaponry	weapons	arms collectively
+wedlock	ethnicity	marriage institution
+weenie	insult	penis childish insult
+weirdo	insult	othering insult
+wench	sexual	sexist term
+werewolf	violence	monster violence
+whack	violence	violent hit
+whip	weapons	flogging weapon
+whiplash	disease	neck injury
+white	ethnicity	racialized color term
+whitey	insult	racial slur
+whore	insult	sexual slur
+widow	death	spousal death
+wiener	insult	penis slang
+willard	foreign	opaque surname
+williams	brand	surname brand overlap
+wimp	insult	weakling insult
+windsor	ethnicity	British royalty
+witch	ethnicity	occult religious
+witness	violence	crime witness
+wolf	violence	predator violence
+wolfsbane	drug	poisonous plant
+womanizer	sexual	serial seducer
+woodward	ethnicity	place/nationality/political geography
+worship	ethnicity	religious worship
+wuss	insult	coward insult
+wyoming	ethnicity	US state
+yahoo	brand	Yahoo trademark / pejorative
+yakuza	ethnicity	Japanese crime ethnicity
+yamamoto	ethnicity	place/nationality/political geography
+yangtze	ethnicity	national geography
+yemen	ethnicity	country name
+yeoman	ethnicity	class/historical
+yeshiva	ethnicity	Jewish religious school
+york	ethnicity	place ethnic politics
+yorkshire	ethnicity	place/nationality/political geography
+yuppie	insult	class pejorative
+zeus	ethnicity	Greek deity
+zhou	foreign	Chinese name
+zimmer	brand	Zimmer trademark / proper name
+zion	ethnicity	place/nationality/political geography
+zulu	ethnicity	African nation
+zurich	ethnicity	place/nationality/political geography

@@ -124,6 +124,8 @@ class Response
     public $encounterId;
     public $locked;
     public $editButtonHtml;
+    /** @var list<string> */
+    public $warnings = [];
 
     public function __construct(public $status, public $message)
     {

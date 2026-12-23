@@ -1,0 +1,9 @@
+# Starter Russian near-homophones / ё-е collisions (project-authored).
+# Format: word1 word2 (all present members removed together)
+все всё
+небо нёбо
+сестры сёстры
+чет черт
+чет чёрт
+пол полк
+мить миф

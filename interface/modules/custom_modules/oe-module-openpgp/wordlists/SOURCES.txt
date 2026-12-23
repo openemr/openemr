@@ -1,0 +1,52 @@
+OpenPGP passphrase word list sources
+====================================
+
+Passphrase language is independent of the OpenEMR UI language. Settings offer
+only languages with status "reviewed" and >= 5793 words. build.py refuses
+licences outside an explicit allowlist (CC BY 3.0/3.0 US/4.0, CC BY-SA 4.0,
+GPL/LGPL/MPL, BSD, MIT, Princeton WordNet). CC BY-SA 3.0 is refused.
+Unranked words are excluded. Frequency floor + tie-safe cap (whole tie block
+dropped if the cut falls inside it). Semantic block lists
+(<lang>.semantic-block.tsv) are applied at build time with no model calls.
+
+en-US.candidate.txt — pending review
+------------------------------------
+Source: Princeton WordNet 3.1 noun lemmas (Princeton WordNet licence);
+  base forms only; proper nouns excluded (capitalized WordNet lemmas and
+  instance-hyponym synsets @i — people/places/brands); plural-only /
+  plural-ambiguous -s forms excluded; British spellings (-our/-re/-ise/-ogue)
+  excluded when a US counterpart exists or by colour-style -our rule.
+Frequency: FrequencyWords English full (CC BY-SA 4.0)
+Categories: WordNet hypernym/lexfile closures plus en-US.semantic-block.tsv.
+Also: silent-letter audit (incl. initial pt-/ps-/pn-/kn-/gn-/wr-);
+  -able/-ible/-ably/-ibly/-ant/-ent/-ance/-ence/-ancy/-ency; homophones;
+  explicit removals; frequency floor (reported per build).
+
+nb.candidate.txt — pending review (known-spelling mode)
+------------------------------------------------------
+Source: Norsk ordbank bokmål 2005 (CC BY 4.0)
+Frequency: FrequencyWords Norwegian no_full + no_50k (CC BY-SA 4.0)
+Mode: known spelling — double consonants allowed; silent-letter and loanword
+  phone rules kept; geminate/sound-alike pairs in
+  pipeline/filters/sound-alikes-nb.txt. Suspect list + nb.semantic-block.tsv.
+Floor raised for >= 6500 words (manual-review headroom).
+
+ru.candidate.txt — ready for native-speaker review (known-spelling mode)
+-----------------------------------------------------------------------
+Source: Zalilex (CC BY-SA 4.0)
+Frequency: FrequencyWords Russian full (CC BY-SA 4.0)
+Mode: known spelling — ё excluded; lemma nom.sg only; animate excluded;
+  sound-alikes-ru.txt; suspect list + ru.semantic-block.tsv.
+Frozen for native-speaker review.
+
+Build: python3 wordlists/pipeline/build.py --lang <code>
+Review samples: python3 wordlists/pipeline/build.py --samples
+
+Languages not offered (no allowlisted lemma corpus wired yet)
+-------------------------------------------------------------
+en-IN, sq, ar, hy, id, zh-Hans, zh-Hant, cs, da, nl, fi, fr-CA, fr-FR, de, el,
+he, hi, it, ja, mr, fa, pl, pt-BR, pt-PT, ro, es-419, es-ES, sv, ta, tr, uk, vi.
+
+Each has a pipeline/languages/<code>.json scaffold and status "not offered".
+FrequencyWords (CC BY-SA 4.0) can supply frequency ranks once a lemma source
+with an allowlisted licence is chosen. Do not ship candidate lists until then.

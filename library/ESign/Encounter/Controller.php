@@ -21,6 +21,7 @@ require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/En
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Signable.php';
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Log.php';
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Acl\EncounterSignAccess;
 use OpenEMR\Common\Acl\SigningUser;
@@ -29,6 +30,7 @@ use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\ESign\ESignFormRenderEventNotifier;
 
 class Encounter_Controller extends Abstract_Controller
 {
@@ -61,7 +63,16 @@ class Encounter_Controller extends Abstract_Controller
             $form->showLock = true;
         }
 
-        $this->_view->form = $form;
+        $view = $this->_view;
+        if (!$view instanceof Viewer) {
+            throw new \RuntimeException('ESign viewer is not available');
+        }
+        $view->extraHtml = (new ESignFormRenderEventNotifier(
+            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
+            ServiceContainer::getLogger(),
+        ))->htmlForFormView('encounter', $form);
+
+        $view->form = $form;
         $this->setViewScript('encounter/esign_form.php');
         $this->render();
     }
@@ -84,6 +95,7 @@ class Encounter_Controller extends Abstract_Controller
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $message = '';
         $status = self::STATUS_FAILURE;
+        $signWarnings = [];
         $password = $this->getRequest()->getParam('password', '');
         $encounterId = $this->getRequest()->getParam('encounterId', '');
 
@@ -134,6 +146,10 @@ class Encounter_Controller extends Abstract_Controller
             if ($signable->sign($session->get('authUserID'), $lock, $amendment)) {
                 $message = xlt("Form signed successfully");
                 $status = self::STATUS_SUCCESS;
+                $signWarnings = $signable->getLastSignWarnings();
+                if ($signWarnings !== []) {
+                    $message .= ' ' . implode(' ', $signWarnings);
+                }
             } else {
                 $message = xlt("An error occurred signing the form");
             }
@@ -142,6 +158,7 @@ class Encounter_Controller extends Abstract_Controller
         }
 
         $response = new Response($status, $message);
+        $response->warnings = $signWarnings;
         $response->encounterId = $encounterId;
         $response->locked = $lock;
         if ($lock) {

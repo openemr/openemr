@@ -1,0 +1,148 @@
+{#
+ # Web of Trust administration
+ #
+ # @package OpenEMR
+ # @link https://www.open-emr.org
+ # @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ "OpenPGP Web of Trust"|xlt }}</title>
+</head>
+<body class="body_top">
+<div class="container mt-3">
+    <h2>{{ "OpenPGP Web of Trust"|xlt }}</h2>
+    {% if flash %}<div class="alert alert-success">{{ flash|text }}</div>{% endif %}
+    {% if error %}<div class="alert alert-danger">{{ error|text }}</div>{% endif %}
+
+    <h3>{{ "Trust network report"|xlt }}</h3>
+    <p>{{ "Who trusts whom"|xlt }}:</p>
+    <ul>
+        {% for edge in report.edges %}
+            <li>{{ edge.signer|text }} -&gt; {{ edge.signed|text }}</li>
+        {% endfor %}
+    </ul>
+    <p>{{ "Anchors"|xlt }}:</p>
+    <ul>
+        {% for fp in anchors %}<li>{{ fp|text }}</li>{% endfor %}
+    </ul>
+    <p>{{ "Stale signatures"|xlt }}:</p>
+    <ul>
+        {% for row in report.stale %}
+            <li>{{ row.signer|text }} -&gt; {{ row.signed|text }} ({{ row.reason|text }})</li>
+        {% endfor %}
+    </ul>
+    <p>{{ "Unusual patterns"|xlt }}:</p>
+    <ul>
+        {% for item in report.unusual %}<li>{{ item|text }}</li>{% endfor %}
+    </ul>
+    <table class="table table-sm">
+        <thead><tr><th>{{ "Signer"|xlt }}</th><th>{{ "Signed"|xlt }}</th><th>{{ "Revoked"|xlt }}</th></tr></thead>
+        <tbody>
+        {% for cert in certs %}
+            <tr>
+                <td>{{ cert.signerFingerprint|text }}</td>
+                <td>{{ cert.signedFingerprint|text }}</td>
+                <td>{{ cert.revokedAt ? "yes" : "no" }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <h3>{{ "Add trust anchor"|xlt }}</h3>
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="add_anchor">
+        <input class="form-control" name="fingerprint" placeholder="fingerprint">
+        <input class="form-control mt-1" name="label" placeholder="label">
+        <button class="btn btn-primary mt-1" type="submit">{{ "Add"|xlt }}</button>
+    </form>
+
+    <h3>{{ "Policy"|xlt }}</h3>
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="save_policy">
+        <input class="form-control" name="min_signers" value="{{ policy.minSigners|attr }}">
+        <input class="form-control mt-1" name="max_hops" value="{{ policy.maxHops|attr }}">
+        <label><input type="checkbox" name="require_two_hop_verification" value="1" {% if policy.requireTwoHopVerification %}checked{% endif %}> {{ "Require two-hop verification"|xlt }}</label>
+        <button class="btn btn-primary mt-1" type="submit">{{ "Save policy"|xlt }}</button>
+    </form>
+
+    <h3>{{ "Certify a key"|xlt }}</h3>
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="certify">
+        <input class="form-control" id="wot-certify-fp" name="fingerprint" placeholder="fingerprint to certify">
+        <input class="form-control mt-1" id="wot-certify-notation" placeholder="role@openemr.org=resident">
+        <button class="btn btn-secondary mt-1" type="button" id="wot-certify-btn">{{ "Certify with card companion"|xlt }}</button>
+        <textarea class="form-control mt-1" id="wot-signed-key" name="signed_key_armored" rows="6" placeholder="signed public key"></textarea>
+        <textarea class="form-control mt-1" name="signer_public_armored" rows="6" placeholder="signer public key"></textarea>
+        <textarea class="form-control mt-1" name="armored_signature" rows="4" placeholder="optional detached certification signature"></textarea>
+        <button class="btn btn-primary mt-1" type="submit">{{ "Verify with gpg and store"|xlt }}</button>
+    </form>
+
+    <h3>{{ "Named patient grant"|xlt }}</h3>
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="grant">
+        <input class="form-control" name="user_id" placeholder="user id">
+        <input class="form-control mt-1" name="pid" placeholder="pid">
+        <input class="form-control mt-1" name="reason" placeholder="reason">
+        <input class="form-control mt-1" name="expires_at" placeholder="expires at (YYYY-MM-DD HH:MM:SS)">
+        <button class="btn btn-primary mt-1" type="submit">{{ "Grant"|xlt }}</button>
+    </form>
+
+    <h3>{{ "Revoke Web of Trust access"|xlt }}</h3>
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="revoke_user">
+        <input class="form-control" name="user_id" placeholder="user id">
+        <button class="btn btn-danger mt-1" type="submit">{{ "Revoke now"|xlt }}</button>
+    </form>
+
+    <h3>{{ "Break-glass"|xlt }}</h3>
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="break_glass">
+        <input class="form-control" name="user_id" placeholder="user id">
+        <input class="form-control mt-1" name="pid" placeholder="pid">
+        <input class="form-control mt-1" name="reason" placeholder="reason">
+        <button class="btn btn-warning mt-1" type="submit">{{ "Break glass"|xlt }}</button>
+    </form>
+
+    <h3>{{ "Record two-hop verification"|xlt }}</h3>
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="two_hop">
+        <input class="form-control" name="user_id" placeholder="user id">
+        <button class="btn btn-secondary mt-1" type="submit">{{ "Record"|xlt }}</button>
+    </form>
+
+    <h3>{{ "Break-glass flagged for review"|xlt }}</h3>
+    <ul>
+        {% for row in break_glass %}
+            <li>{{ row.user_id|text }} / {{ row.pid|text }}: {{ row.reason|text }}</li>
+        {% endfor %}
+    </ul>
+
+    <h3>{{ "Access decisions"|xlt }}</h3>
+    <table class="table table-sm">
+        <thead><tr><th>{{ "User"|xlt }}</th><th>{{ "Patient"|xlt }}</th><th>{{ "Level"|xlt }}</th><th>{{ "Path"|xlt }}</th><th>{{ "Reason"|xlt }}</th></tr></thead>
+        <tbody>
+        {% for entry in log %}
+            <tr>
+                <td>{{ entry.userId|text }}</td>
+                <td>{{ entry.pid|text }}</td>
+                <td>{{ entry.decision.level.value|text }}</td>
+                <td>{{ entry.decision.trustPath|text }}</td>
+                <td>{{ entry.decision.reason|text }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+<script src="js/smartcard.js?v={{ assetVersion|attr_url }}"></script>
+</body>
+</html>

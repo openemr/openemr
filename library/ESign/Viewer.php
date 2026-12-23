@@ -30,6 +30,7 @@ class Viewer extends Abstract_Model
     public $signatures;
     public $verified;
     public $form;
+    public string $extraHtml = '';
 
     public function __construct(?array $args = null)
     {

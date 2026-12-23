@@ -23,7 +23,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access property \\$data on mixed\\.$#',
-    'count' => 11,
+    'count' => 10,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
@@ -907,11 +907,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/soap_functions/soap_accountStatusDetails.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access property \\$form on mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Encounter/Controller.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Cannot access property \\$signatures on mixed\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Log.php',
@@ -920,11 +915,6 @@ $ignoreErrors[] = [
     'message' => '#^Cannot access property \\$verified on mixed\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Log.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Cannot access property \\$form on mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Form/Controller.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access property \\$signatures on mixed\\.$#',

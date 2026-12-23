@@ -1,0 +1,21 @@
+# Norwegian tonal / near-homophone pairs for passphrase filtering.
+# Format: word1 word2 [...]; if two or more from a line appear, drop all present.
+# Starter list — expand during manual review.
+bønder bønner
+loven låven
+hender hender
+tankene tankene
+ånden anden
+bønder bunder
+nøter nøtter
+huset huset
+loven love
+tank tank
+anden ånden
+bønder bønner
+lyset lysset
+håpet hopet
+være være
+vær vær
+fisk fisk
+bok bok

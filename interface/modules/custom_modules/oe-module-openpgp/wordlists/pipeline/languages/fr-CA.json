@@ -1,0 +1,31 @@
+{
+  "code": "fr-CA",
+  "openemr_name": "French (Canadian)",
+  "script": "latin",
+  "romanization": null,
+  "source": {
+    "name": "TBD shared French source with fr-FR",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [
+    "fr_ca"
+  ],
+  "notes": "regional phone rules vs fr-FR",
+  "builder": null
+}

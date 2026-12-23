@@ -1,0 +1,148 @@
+{#
+ # OpenPGP secure transfer
+ #
+ # @package OpenEMR
+ # @link https://www.open-emr.org
+ # @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ "OpenPGP secure transfer"|xlt }}</title>
+    <style>
+        .openpgp-passphrase-once {
+            font-size: 1.75rem;
+            line-height: 1.6;
+            font-family: monospace;
+            letter-spacing: 0.02em;
+        }
+    </style>
+</head>
+<body class="body_top">
+<div class="container-fluid mt-3">
+    <h2>{{ "OpenPGP secure transfer"|xlt }}</h2>
+
+    {% if flash %}
+        <div class="alert alert-success">{{ flash|text }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert alert-danger">{{ error|text }}</div>
+    {% endif %}
+
+    {% if passphrase_once %}
+        <div class="alert alert-warning">
+            <p>{{ "Copy this passphrase now. It is shown once and is never stored."|xlt }}</p>
+            <div class="openpgp-passphrase-once">
+                {% for word in passphrase_once|split('-') %}
+                    <div>{{ word|text }}</div>
+                {% endfor %}
+            </div>
+            <form method="post" class="mt-3">
+                <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+                <input type="hidden" name="action" value="download_export">
+                <input type="hidden" name="export_token" value="{{ export_token|attr }}">
+                <button type="submit" class="btn btn-primary">{{ "Download package"|xlt }}</button>
+            </form>
+        </div>
+    {% endif %}
+
+    <h3 class="mt-4">{{ "Export (USB download)"|xlt }}</h3>
+    <form method="post" enctype="multipart/form-data" class="mb-4">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="export_recipient">
+        <div class="form-group">
+            <label for="pid_export">{{ "Patient ID (for audit only)"|xlt }}</label>
+            <input class="form-control" type="number" name="pid" id="pid_export" min="0" value="0">
+        </div>
+        <div class="form-group">
+            <label for="payload">{{ "File to include"|xlt }}</label>
+            <input class="form-control-file" type="file" name="payload" id="payload" required>
+        </div>
+        <div class="form-group">
+            <label for="recipient_email">{{ "Recipient email (verified key)"|xlt }}</label>
+            <input class="form-control" type="email" name="recipient_email" id="recipient_email" value="">
+        </div>
+        <div class="form-group">
+            <label for="recipient_fingerprint">{{ "Or recipient fingerprint"|xlt }}</label>
+            <input class="form-control" type="text" name="recipient_fingerprint" id="recipient_fingerprint" value="">
+        </div>
+        <button type="submit" class="btn btn-primary">{{ "Export to verified recipient"|xlt }}</button>
+    </form>
+
+    {% if password_fallback_available %}
+        <form method="post" enctype="multipart/form-data" class="mb-4">
+            <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+            <input type="hidden" name="action" value="export_password">
+            <div class="form-group">
+                <label for="pid_pw">{{ "Patient ID (for audit only)"|xlt }}</label>
+                <input class="form-control" type="number" name="pid" id="pid_pw" min="0" value="0">
+            </div>
+            <div class="form-group">
+                <label for="payload_pw">{{ "File to include"|xlt }}</label>
+                <input class="form-control-file" type="file" name="payload" id="payload_pw" required>
+            </div>
+            <button type="submit" class="btn btn-outline-primary">{{ "Export password-protected package"|xlt }}</button>
+        </form>
+    {% else %}
+        <p class="text-muted">{{ "Password-protected export is unavailable until a passphrase language is reviewed."|xlt }}</p>
+    {% endif %}
+
+    <h3 class="mt-4">{{ "Import"|xlt }}</h3>
+    <p>{{ "Patient matching is always manual. Preview the package, then enter the patient ID yourself."|xlt }}</p>
+    <form method="post" enctype="multipart/form-data" class="mb-3">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="import_preview">
+        <div class="form-group">
+            <label for="package">{{ "Package (.pgp)"|xlt }}</label>
+            <input class="form-control-file" type="file" name="package" id="package" required>
+        </div>
+        <div class="form-group">
+            <label for="passphrase">{{ "Passphrase (password packages)"|xlt }}</label>
+            <input class="form-control" type="password" name="passphrase" id="passphrase" value="" autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-secondary">{{ "Preview package"|xlt }}</button>
+    </form>
+
+    {% if preview %}
+        <h4>{{ "Package contents"|xlt }}</h4>
+        <p>
+            {{ "Signer fingerprint"|xlt }}:
+            {% if preview.signerFingerprint %}
+                <code>{{ preview.signerFingerprint|text }}</code>
+            {% else %}
+                {{ "none"|xlt }}
+            {% endif %}
+        </p>
+        <table class="table table-sm">
+            <thead>
+            <tr>
+                <th>{{ "Path"|xlt }}</th>
+                <th>{{ "Size"|xlt }}</th>
+                <th>{{ "SHA3-512"|xlt }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in preview.listing %}
+                <tr>
+                    <td><code>{{ row.path|text }}</code></td>
+                    <td>{{ row.size }}</td>
+                    <td><code>{{ row.sha3_512|text }}</code></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <form method="post">
+            <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+            <input type="hidden" name="action" value="import_confirm">
+            <input type="hidden" name="preview_sha" value="{{ preview.packageSha3_512|attr }}">
+            <div class="form-group">
+                <label for="pid_import">{{ "Patient ID (required, manual)"|xlt }}</label>
+                <input class="form-control" type="number" name="pid" id="pid_import" min="1" required>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ "Confirm import for this patient"|xlt }}</button>
+        </form>
+    {% endif %}
+</div>
+</body>
+</html>

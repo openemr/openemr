@@ -1,0 +1,29 @@
+{
+  "code": "en-US",
+  "openemr_name": "English (Standard)",
+  "script": "latin",
+  "max_words": 8000,
+  "word_re": "^[a-z]{4,9}$",
+  "frequency_floor_candidates": [2, 3, 5, 10, 20, 50, 100],
+  "source": {
+    "name": "Princeton WordNet 3.1 noun lemmas",
+    "url": "https://wordnet.princeton.edu/",
+    "licence": "Princeton WordNet",
+    "licence_url": "https://wordnet.princeton.edu/license-and-commercial-use",
+    "local": "/tmp/openpgp-wordlists/dict/data.noun"
+  },
+  "frequency": {
+    "name": "FrequencyWords English (OpenSubtitles 2018 full)",
+    "url": "https://github.com/hermitdave/FrequencyWords",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "locals": ["/tmp/openpgp-wordlists/en_full.txt"]
+  },
+  "wordnet": {
+    "name": "Princeton WordNet 3.1",
+    "url": "https://wordnet.princeton.edu/",
+    "licence": "Princeton WordNet",
+    "licence_url": "https://wordnet.princeton.edu/license-and-commercial-use",
+    "local": "/tmp/openpgp-wordlists/dict"
+  }
+}

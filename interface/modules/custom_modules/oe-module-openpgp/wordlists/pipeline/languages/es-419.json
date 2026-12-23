@@ -1,0 +1,34 @@
+{
+  "code": "es-419",
+  "openemr_name": "Spanish (Latin American)",
+  "script": "latin",
+  "romanization": null,
+  "source": {
+    "name": "TBD shared Spanish source with es-ES",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [
+    "seseo",
+    "b_v",
+    "h",
+    "ll_y"
+  ],
+  "notes": "seseo; shared source",
+  "builder": null
+}

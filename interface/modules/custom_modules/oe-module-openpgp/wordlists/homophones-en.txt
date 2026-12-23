@@ -1,0 +1,44 @@
+# Common English homophones / near-homophones for passphrase filtering.
+# Format: word1 word2 (both removed if either appears).
+# This list is a starting filter set, not exhaustive.
+to too
+two too
+there their
+theyre their
+your youre
+its its
+hear here
+wear where
+weather whether
+which witch
+right write
+night knight
+know no
+new knew
+sea see
+sun son
+one won
+four for
+eight ate
+be bee
+by buy
+bye buy
+flour flower
+peace piece
+mail male
+meat meet
+plain plane
+principal principle
+rain reign
+red read
+road rode
+role roll
+sail sale
+scene seen
+sole soul
+steal steel
+tail tale
+waist waste
+wait weight
+weak week
+wood would

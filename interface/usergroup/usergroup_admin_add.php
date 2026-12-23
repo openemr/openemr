@@ -271,7 +271,7 @@ function authorized_clicked() {
 
 </tr>
 <tr>
-<td><span class="text"<?php echo (OEGlobalsBag::getInstance()->getBoolean('disable_non_default_groups')) ? " style='display: none'" : ""; ?>><?php echo xlt('Groupname'); ?>: </span></td>
+<td><span class="text"<?php echo ((OEGlobalsBag::getInstance()->getBoolean('disable_non_default_groups')) ? " style='display: none'" : "") . '>' . xlt('Groupname') . ': '; ?></span></td>
 <td>
 <select name="groupname" class="form-control"<?php echo (OEGlobalsBag::getInstance()->getBoolean('disable_non_default_groups')) ? " style='display:none'" : ""; ?>>
 <?php
@@ -544,6 +544,7 @@ foreach ($list_acl_groups as $value) {
             // generate additional rows / table columns which locks us into that format.
             $preRenderEvent = new UserEditRenderEvent('usergroup_admin_add.php');
             OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($preRenderEvent, UserEditRenderEvent::EVENT_USER_EDIT_RENDER_AFTER);
+            echo $preRenderEvent->getHtml();
             ?>
         </td>
     </tr>

@@ -1,0 +1,73 @@
+# Regexes: if a word matches, drop as phone_silent_letter.
+
+# Silent k/g/w onsets
+^kn
+^gn
+^wr
+
+# Silent b/n at end of -mb / -mn
+mb$
+mn$
+
+# Silent b in debt/doubt/subtle
+^debt
+^doubt
+^subtle
+bt$
+
+# -stle (t silent): castle, whistle, thistle, nestle, hustle, bustle
+stle$
+
+# Silent initial h
+^hour
+^honest
+^honou
+^ghost
+^rhy
+^rhythm
+
+# Silent g before final n: sign, foreign, design, align, assign, resign, benign
+ign$
+egn$
+aign$
+
+# Silent t: listen, soften, often, Christmas, fasten, hasten, moisten
+sten$
+ften$
+^often$
+
+# Silent l before k/m/f
+alk$
+olk$
+alm$
+alf$
+
+# Silent w
+^answer
+^sword
+^two$
+^who$
+^whom$
+^whose$
+
+# Silent p (initial pt-/ps-/pn-; specific stems)
+^pt
+^ps
+^pn
+^psalm
+^psych
+^ptom
+ceipt$
+^corps
+
+# Silent s
+^island
+^aisle
+^debris
+^apropos
+
+# Silent ue in -gue (not -queue which is short enough)
+logue$
+logue
+ague$
+igue$

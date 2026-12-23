@@ -1,0 +1,31 @@
+{
+  "code": "ar",
+  "openemr_name": "Arabic",
+  "script": "arabic",
+  "romanization": null,
+  "source": {
+    "name": "TBD hunspell ar",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [
+    "confusable_arabic"
+  ],
+  "notes": "native script; exclude confusable letters; report count",
+  "builder": null
+}

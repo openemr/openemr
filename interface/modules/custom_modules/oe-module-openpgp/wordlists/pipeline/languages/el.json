@@ -1,0 +1,29 @@
+{
+  "code": "el",
+  "openemr_name": "Greek",
+  "script": "greek",
+  "romanization": null,
+  "source": {
+    "name": "TBD hunspell el_GR",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [],
+  "notes": "",
+  "builder": null
+}

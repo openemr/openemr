@@ -22,12 +22,14 @@ require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Fo
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Factory.php';
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Log.php';
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\ESign\ESignFormRenderEventNotifier;
 
 class Form_Controller extends Abstract_Controller
 {
@@ -56,7 +58,16 @@ class Form_Controller extends Abstract_Controller
             $form->showLock = true;
         }
 
-        $this->_view->form = $form;
+        $view = $this->_view;
+        if (!$view instanceof Viewer) {
+            throw new \RuntimeException('ESign viewer is not available');
+        }
+        $view->extraHtml = (new ESignFormRenderEventNotifier(
+            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
+            ServiceContainer::getLogger(),
+        ))->htmlForFormView('form', $form);
+
+        $view->form = $form;
         $this->setViewScript('form/esign_form.php');
         $this->render();
     }
@@ -82,6 +93,7 @@ class Form_Controller extends Abstract_Controller
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $message = '';
         $status = self::STATUS_FAILURE;
+        $signWarnings = [];
         $password = $this->getRequest()->getParam('password', '');
         $formId = $this->getRequest()->getParam('formId', '');
         $formDir = $this->getRequest()->getParam('formDir', '');
@@ -133,8 +145,15 @@ class Form_Controller extends Abstract_Controller
                 if ($signable->sign($session->get('authUserID'), $lock, $amendment)) {
                     $message = xlt("Form signed successfully");
                     $status = self::STATUS_SUCCESS;
+                    $signWarnings = $signable instanceof DbRow_Signable
+                        ? $signable->getLastSignWarnings()
+                        : [];
+                    if ($signWarnings !== []) {
+                        $message .= ' ' . implode(' ', $signWarnings);
+                    }
                 } else {
                     $message = xlt("An error occurred signing the form");
+                    $signWarnings = [];
                 }
             }
         } else {
@@ -142,6 +161,7 @@ class Form_Controller extends Abstract_Controller
         }
 
         $response = new Response($status, $message);
+        $response->warnings = $signWarnings;
         $response->formId = $formId;
         $response->formDir = $formDir;
         $response->encounterId = $encounterId;

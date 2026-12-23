@@ -1,0 +1,37 @@
+{#
+ # Encrypted sensitive notes
+ #
+ # @package OpenEMR
+ # @link https://www.open-emr.org
+ # @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ "Sensitive note"|xlt }}</title>
+</head>
+<body class="body_top">
+<div class="container mt-3">
+    <h2>{{ "Sensitive note"|xlt }}</h2>
+    {% if flash %}<div class="alert alert-success">{{ flash|text }}</div>{% endif %}
+    {% if error %}<div class="alert alert-danger">{{ error|text }}</div>{% endif %}
+    {% if csrf %}
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <textarea class="form-control" name="note" rows="6"></textarea>
+        <button class="btn btn-primary mt-2" type="submit">{{ "Encrypt and store"|xlt }}</button>
+    </form>
+    {% endif %}
+    <h3 class="mt-4">{{ "Stored notes"|xlt }}</h3>
+    {% for note in notes %}
+        <div class="mb-3">
+            <pre class="note-cipher">{{ note.ciphertext|text }}</pre>
+            <button type="button" class="btn btn-secondary note-decrypt-btn">{{ "Decrypt with card"|xlt }}</button>
+            <pre class="note-plain"></pre>
+        </div>
+    {% endfor %}
+</div>
+<script src="js/smartcard.js?v={{ assetVersion|attr_url }}"></script>
+</body>
+</html>

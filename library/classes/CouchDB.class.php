@@ -15,6 +15,13 @@ use OpenEMR\Core\OEGlobalsBag;
 
 class CouchDB
 {
+    private readonly string $host;
+    private readonly ?string $user;
+    private readonly ?string $pass;
+    private readonly string $port;
+    private readonly string $dbase;
+    private string $body = '';
+
     public function __construct()
     {
         $this->host = OEGlobalsBag::getInstance()->getString('couchdb_host');
@@ -165,7 +172,8 @@ class CouchDB
             $response .= fgets($s);
         }
 
-        [$this->headers, $this->body] = explode("\r\n\r\n", $response);
+        $parts = explode("\r\n\r\n", $response, 2);
+        $this->body = $parts[1] ?? '';
         return $this->body;
     }
 }

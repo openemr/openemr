@@ -1,0 +1,41 @@
+{#
+ # OpenPGP card / WebAuthn post-login step
+ #
+ # @package OpenEMR
+ # @link https://www.open-emr.org
+ # @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ "OpenPGP card step"|xlt }}</title>
+</head>
+<body class="body_top">
+<div class="container mt-3">
+    <h2>{{ "Additional sign-in step"|xlt }}</h2>
+    <p>{{ "Password authentication succeeded. Complete the card or FIDO2 step to continue."|xlt }}</p>
+    {% if error %}
+        <div class="alert alert-danger">{{ error|text }}</div>
+    {% endif %}
+    {% if card_login_enabled %}
+        <form method="post" id="card-login-form">
+            <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+            <input type="hidden" name="challenge_id" value="{{ challenge_id|attr }}">
+            <input type="hidden" name="signature" id="card-signature" value="">
+            <p><code id="card-payload">{{ payload|text }}</code></p>
+            <button type="button" class="btn btn-primary" id="card-sign-btn">{{ "Sign with OpenPGP card"|xlt }}</button>
+            <button type="submit" class="btn btn-secondary">{{ "Submit signature"|xlt }}</button>
+        </form>
+    {% endif %}
+    {% if webauthn_enabled %}
+        <hr>
+        <button type="button" class="btn btn-primary" id="webauthn-btn">{{ "Use FIDO2 key"|xlt }}</button>
+        <input type="hidden" id="webauthn-challenge" value="{{ webauthn_challenge|attr }}">
+        <input type="hidden" id="csrf" value="{{ csrf|attr }}">
+    {% endif %}
+    <p class="mt-3"><a href="card-register.php">{{ "Register card public key"|xlt }}</a></p>
+</div>
+<script src="js/smartcard.js?v={{ assetVersion|attr_url }}"></script>
+</body>
+</html>

@@ -28,6 +28,8 @@ class UserEditRenderEvent extends TemplatePageEvent
 
     private $userId;
 
+    private string $html = '';
+
     /**
      * @param int|null $userId The userid that is being edited, null if this is a brand new user
      * @param array $context
@@ -36,6 +38,16 @@ class UserEditRenderEvent extends TemplatePageEvent
     {
         parent::__construct($pageName, $context);
         $this->setUserId($userId);
+    }
+
+    public function addHtml(string $html): void
+    {
+        $this->html .= $html;
+    }
+
+    public function getHtml(): string
+    {
+        return $this->html;
     }
 
     /**
