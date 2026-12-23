@@ -44,6 +44,15 @@ $insuranceCompany = new InsuranceCompanyService();
 $phoneNumber = new PhoneNumberService();
 $ins_type_code_array = $insuranceCompany->getInsuranceTypes();
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// A form_id that is present but not a string is tampered input. Refuse it
+// before any output, rather than let saveFromForm() read it as missing and
+// create a company.
+$formIdBag = CurrentRequest::get()->request;
+if ($formIdBag->has('form_id') && InputString::of($formIdBag, 'form_id') === null) {
+    http_response_code(400);
+    exit();
+}
 ?>
 <html>
 <head>
@@ -200,12 +209,6 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
         ] as $key
     ) {
         $post[$key] = InputString::of($postBag, $key);
-    }
-    // A form_id that is present but not a string is tampered input; refuse it
-    // rather than let saveFromForm() read it as missing and create a company.
-    if ($postBag->has('form_id') && InputString::of($postBag, 'form_id') === null) {
-        http_response_code(400);
-        exit();
     }
 
     // If we are saving, then save and close the window.
