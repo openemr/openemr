@@ -450,7 +450,8 @@ class FhirOperationExportRestController
             // one service doesn't mess with the export object.
             $jobForResource = clone $job;
             if (!$this->isValidResource($resource, $jobForResource->getExportType())) {
-                $errorResult[] = $this->createOperationOutcomeError("Resource does not support this export operation");
+                $errorOutcome = $this->createOperationOutcomeError('Resource does not support this export operation');
+                $errorResult[] = $this->createErrorResultForOutcomeOperation($job, $errorOutcome);
                 continue;
             }
             // if we've reached our shutdown point, every subsequent resource we just fail immediately

@@ -217,10 +217,38 @@ final class BulkFhirOperationsApiTest extends TestCase
 
     public function testExportReturnsOnlyRequestedTypes(): void
     {
+        $manifest = $this->exportTypes('Patient,Organization');
+        $this->assertSame(['Patient', 'Organization'], array_column($manifest['output'], 'type'));
+        $this->assertSame([], $manifest['error']);
+    }
+
+    /**
+     * Binary is a valid scope but has no bulk export. The manifest must
+     * report it as a downloadable OperationOutcome file, like any other
+     * export error, and still export the rest.
+     */
+    public function testExportLinksErrorFileForUnsupportedType(): void
+    {
+        $manifest = $this->exportTypes('Patient,Binary');
+        $this->assertSame(['Patient'], array_column($manifest['output'], 'type'));
+        $this->assertSame(['OperationOutcome'], array_column($manifest['error'], 'type'));
+        $urls = array_column($manifest['error'], 'url');
+        $this->assertCount(1, $urls);
+        $this->assertIsString($urls[0]);
+        $this->assertStringContainsString('/fhir/Binary/', $urls[0]);
+    }
+
+    /**
+     * Run a system export limited to $type and return its manifest.
+     *
+     * @return array{output: array<mixed>, error: array<mixed>}
+     */
+    private function exportTypes(string $type): array
+    {
         $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
         $this->setBulkExportHeaders();
 
-        $response = $this->testClient->get('/apis/default/fhir/$export', ['_type' => 'Patient,Organization']);
+        $response = $this->testClient->get('/apis/default/fhir/$export', ['_type' => $type]);
         $this->assertSame(Response::HTTP_ACCEPTED, $response->getStatusCode());
         $this->assertContentLocationShape($response);
 
@@ -231,10 +259,11 @@ final class BulkFhirOperationsApiTest extends TestCase
         $this->assertSame(Response::HTTP_OK, $status->getStatusCode());
         $manifest = Json::decode((string) $status->getBody());
         $this->assertIsArray($manifest);
-        $this->assertSame([], $manifest['error'] ?? null);
         $output = $manifest['output'] ?? null;
+        $error = $manifest['error'] ?? null;
         $this->assertIsArray($output);
-        $this->assertSame(['Patient', 'Organization'], array_column($output, 'type'));
+        $this->assertIsArray($error);
+        return ['output' => $output, 'error' => $error];
     }
 
     /**
