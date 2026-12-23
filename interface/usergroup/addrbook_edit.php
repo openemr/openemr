@@ -454,10 +454,9 @@ if (!empty($_POST['form_save'])) {
         $form_suffix = addrbook_invalue('form_suffix');
     }
 
-    // Person types (option_value 1, 2, or empty) are the ones claims pick as
-    // referring providers. Company types (3) are labs/vendors and skip this.
-    // External Organization is option_value 1, so the type id excludes it.
-    // Local login users are edited here too; do not block those saves.
+    // External Provider and Specialist are the only types this guard holds,
+    // and only while the setting is on. Company types and External
+    // Organization are not held. Local login users are edited here too.
     $save_ok = true;
     $existing_username = '';
     if ($userid) {
