@@ -148,23 +148,24 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, string, string}>
+     * @return array<string, array{string, string, string, string}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
-    public static function savedZeroProvider(): array
+    public static function savedChoiceProvider(): array
     {
         return [
-            'checkboxes' => ['M', 'Unknown:00;No:0;Yes:1', '0'],
-            'radio buttons' => ['S', 'Unknown:00;No:0;Yes:1', '0'],
-            'drop list' => ['S', 'Unknown:00;No:0;a:1;b:2;c:3;d:4', '0'],
-            'drop list saved with the label' => ['S', 'Unknown:00;No:0;a:1;b:2;c:3;d:4', 'No'],
+            'checkboxes' => ['M', 'Unknown:00;No:0;Yes:1', '0', '0'],
+            'radio buttons' => ['S', 'Unknown:00;No:0;Yes:1', '0', '0'],
+            'drop list' => ['S', 'Unknown:00;No:0;a:1;b:2;c:3;d:4', '0', '0'],
+            'drop list saved with the label' => ['S', 'Unknown:00;No:0;a:1;b:2;c:3;d:4', 'No', '0'],
+            'zero label that is another code' => ['S', '2:1;1:0', '1', '1'],
         ];
     }
 
     #[Test]
-    #[DataProvider('savedZeroProvider')]
-    public function reopeningAnOrderSelectsOnlyTheSavedZero(string $fldtype, string $options, string $saved): void
+    #[DataProvider('savedChoiceProvider')]
+    public function reopeningAnOrderSelectsOnlyTheSavedChoice(string $fldtype, string $options, string $saved, string $selected): void
     {
         $this->addQuestion($fldtype, $options);
         QueryUtils::sqlStatementThrowException(
@@ -184,7 +185,7 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
         $html = generate_qoe_html($this->procedureTypeId, self::ORDER_ID, 1);
 
         Preg::matchAllStrictGroups("/value='([^']*)' (?:checked|selected)/", $html, $matches);
-        $this->assertSame(['0'], $matches[1]);
+        $this->assertSame([$selected], $matches[1]);
     }
 
     private function addQuestion(string $fldtype, string $options): void

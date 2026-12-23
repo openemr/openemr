@@ -53,30 +53,30 @@ final class QuestionOptionIsolatedTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, list<string>, bool}>
+     * @return array<string, array{string, list<string>, list<string>}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function savedAnswers(): array
     {
         return [
-            'saved code' => ['No:0', ['0'], true],
-            'one of several' => ['Two:2', ['1', '2'], true],
-            'nothing saved' => ['No:0', [], false],
-            'another code' => ['No:0', ['1'], false],
-            'numerically equal code' => ['Unknown:00', ['0'], false],
-            'label saved for a code of zero' => ['No:0', ['No'], true],
-            'label of any other code' => ['Yes:1', ['Yes'], false],
+            'nothing saved' => ['No:0;Yes:1', [], []],
+            'saved codes' => ['No:0;Yes:1', ['0', '1'], ['0', '1']],
+            'label saved for a code of zero' => ['No:0;Yes:1', ['No'], ['0']],
+            'label that is also the code of another choice' => ['2:1;1:0', ['1'], ['1']],
+            'label of a nonzero code' => ['No:0;Yes:1', ['Yes'], ['Yes']],
+            'label of a code that only equals zero numerically' => ['Unknown:00', ['Unknown'], ['Unknown']],
         ];
     }
 
     /**
-     * @param list<string> $answers
+     * @param list<string> $saved
+     * @param list<string> $expected
      */
     #[Test]
     #[DataProvider('savedAnswers')]
-    public function selectsTheSavedAnswer(string $choice, array $answers, bool $selected): void
+    public function turnsSavedAnswersIntoCodes(string $options, array $saved, array $expected): void
     {
-        $this->assertSame($selected, QuestionOption::fromChoice($choice)->isSelected($answers));
+        $this->assertSame($expected, QuestionOption::answerCodes(explode(';', $options), $saved));
     }
 }

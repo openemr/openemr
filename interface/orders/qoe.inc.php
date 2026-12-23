@@ -167,6 +167,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
         } elseif ($fldtype == 'M') {
             // List of checkboxes.
             $a = explode(';', (string) $qrow['options']);
+            $answers = QuestionOption::answerCodes($a, $answers);
             $i = 0;
             foreach ($a as $aval) {
                 $option = QuestionOption::fromChoice($aval);
@@ -183,7 +184,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                 }
 
                 $s .= "<label class='radio-inline'><input class='input-sm' type='checkbox' name='" . attr($qfieldid . '[]') . "' value='" . attr($code) . "'";
-                if ($option->isSelected($answers)) {
+                if (in_array($code, $answers, true)) {
                     $s .= " checked";
                 }
 
@@ -193,6 +194,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
         } else {
             // Radio buttons or drop-list, depending on the number of choices.
             $a = explode(';', (string) $qrow['options']);
+            $answers = QuestionOption::answerCodes($a, $answers);
             if (count($a) > 5) {
                 $s .= "<select class='input-sm' name='" . attr($qfieldid) . "'";
                 $s .= ">";
@@ -202,7 +204,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                     $code = $option->code;
 
                     $s .= "<option value='" . attr($code) . "'";
-                    if ($option->isSelected($answers)) {
+                    if (in_array($code, $answers, true)) {
                         $s .= " selected";
                     }
 
@@ -222,7 +224,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                     }
 
                     $s .= "<label class='radio-inline'><input type='radio' name='" . attr($qfieldid) . "' value='" . attr($code) . "'";
-                    if ($option->isSelected($answers)) {
+                    if (in_array($code, $answers, true)) {
                         $s .= " checked";
                     }
 

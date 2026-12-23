@@ -39,15 +39,27 @@ final readonly class QuestionOption
     }
 
     /**
-     * Whether this choice is among the saved answers. Codes compare strictly, so
-     * "0" and "00" stay distinct. Older orders hold the label for a code of "0",
-     * because the form used to post it.
+     * Saved answers as option codes. Orders saved while the form posted the
+     * label for a code of "0" hold that label, so it becomes "0" unless it is
+     * itself the code of a choice.
      *
+     * @param list<string> $choices
      * @param array<mixed> $answers
+     * @return array<mixed>
      */
-    public function isSelected(array $answers): bool
+    public static function answerCodes(array $choices, array $answers): array
     {
-        return in_array($this->code, $answers, true)
-            || ($this->code === '0' && in_array(trim($this->label), $answers, true));
+        $options = array_map(self::fromChoice(...), $choices);
+        $codes = array_column($options, 'code');
+        $zeroLabels = array_map(
+            static fn(self $option): string => trim($option->label),
+            array_filter($options, static fn(self $option): bool => $option->code === '0')
+        );
+        return array_map(
+            static fn(mixed $answer): mixed => !in_array($answer, $codes, true) && in_array($answer, $zeroLabels, true)
+                ? '0'
+                : $answer,
+            $answers
+        );
     }
 }
