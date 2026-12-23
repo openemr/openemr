@@ -3665,6 +3665,9 @@ class EncounterccdadispatchTable
 
         $mimeType = "text/xml";
 
+        // The document and its ccda row are stored together, so listeners hear of the document
+        // only after both commit (FailOpenEventDispatch refuses to tell them inside a transaction).
+        $document->holdCreatedNotice();
         // TODO: @adunsulag do we need to clean up the file if we fail to commit the transaction here?
         $moduleInsertId = QueryUtils::inTransaction(function () use ($document, $pid, $categoryId, $file_name, $mimeType, $content, $binaryUuid, $encounter, $time, $status, $user_id, $view, $transfer, $emr_transfer, $chosenReferralId) {
             // set the foreign key so we can track documents connected to a specific export
@@ -3708,6 +3711,7 @@ class EncounterccdadispatchTable
 
             return $moduleInsertId;
         });
+        $document->sendHeldCreatedNotice();
         return new GeneratedCcdaResult($moduleInsertId, UuidRegistry::uuidToString($binaryUuid), $file_name, $content);
     }
 
