@@ -25,20 +25,44 @@ enum TaskRecurrence: string
     case Yearly = 'yearly';
 
     /**
+     * The day of the month a series due on $due goes on with, given the day stored for it ($day,
+     * task.recurrence_day): that day while the due date is on it, or on a short month's last day
+     * short of it. Otherwise (none stored, as for a task from before the day was kept, or a due date
+     * since moved off it, as an API change can) the due date's own day, or 31 for a month's last
+     * day, so a series that was on the last day stays there. Null for a repeat by days or no due date.
+     */
+    public function seriesDay(?\DateTimeImmutable $due, ?int $day): ?int
+    {
+        if (!$this->byMonths() || $due === null) {
+            return null;
+        }
+        $own = (int)$due->format('j');
+        $monthEnd = $own === (int)$due->format('t');
+        if ($day !== null && $day >= 1 && $day <= 31 && ($own === $day || ($monthEnd && $day > $own))) {
+            return $day;
+        }
+        return $monthEnd ? 31 : $own;
+    }
+
+    /**
      * When the next copy is due: one interval after this one's due date, stepped on past now so a
      * task closed late isn't followed by one already overdue. A task with no due date repeats from now.
      *
      * Months are calendar months, so none is skipped: a day the target month doesn't have becomes its
-     * last day (Jan 31 to Feb 28), and a due date on the last day of its month stays on the last day
+     * last day (Jan 31 to Feb 28). With the series' own day ($day, task.recurrence_day), it goes back
+     * to that day once a month has it (Jan 30, Feb 28, Mar 30). Without one, or when the due date
+     * has since been moved off it, a due date on the last day of its month stays on the last day
      * (Feb 28 to Mar 31), so the series doesn't drift toward the start of the month.
+     *
+     * @param ?int $day the day of the month the series is due on, 1 to 31; only calendar-month repeats use it
      */
-    public function nextDue(?\DateTimeImmutable $due, \DateTimeImmutable $now): \DateTimeImmutable
+    public function nextDue(?\DateTimeImmutable $due, \DateTimeImmutable $now, ?int $day = null): \DateTimeImmutable
     {
         $from = $due ?? $now;
         // A due date long past (the form takes any date) is jumped to within an interval of now
         // rather than stepped through one repeat at a time; the loop then finds the first after now.
         for ($steps = $this->stepsBefore($from, $now);; $steps++) {
-            $next = $this->after($from, $steps);
+            $next = $this->after($from, $steps, $due === null ? null : $day);
             if ($next > $now) {
                 return $next;
             }
@@ -68,8 +92,17 @@ enum TaskRecurrence: string
         return max(1, $estimate - 1);
     }
 
-    /** The date this many repeats after $from. */
-    private function after(\DateTimeImmutable $from, int $steps): \DateTimeImmutable
+    /** Whether it repeats by calendar months (monthly, quarterly, yearly), so a day of the month matters. */
+    public function byMonths(): bool
+    {
+        return match ($this) {
+            self::Daily, self::Weekly, self::EveryTwoWeeks => false,
+            self::Monthly, self::Quarterly, self::Yearly => true,
+        };
+    }
+
+    /** The date this many repeats after $from, on the series' own day when $from is still on it. */
+    private function after(\DateTimeImmutable $from, int $steps, ?int $seriesDay): \DateTimeImmutable
     {
         // Each repeat is a number of days or of calendar months, never both.
         [$days, $months] = match ($this) {
@@ -87,7 +120,13 @@ enum TaskRecurrence: string
         $year = intdiv($index, 12);
         $month = $index % 12 + 1;
         $lastDay = (int)$from->setDate($year, $month, 1)->format('t');
-        $day = (int)$from->format('j') === (int)$from->format('t') ? $lastDay : min((int)$from->format('j'), $lastDay);
+        $own = (int)$from->format('j');
+        $monthEnd = $own === (int)$from->format('t');
+        // Still on the series' day, or on a short month's last day short of it: the series' day.
+        if ($seriesDay !== null && $seriesDay >= 1 && $seriesDay <= 31 && ($own === $seriesDay || ($monthEnd && $seriesDay > $own))) {
+            return $from->setDate($year, $month, min($seriesDay, $lastDay));
+        }
+        $day = $monthEnd ? $lastDay : min($own, $lastDay);
         return $from->setDate($year, $month, $day);
     }
 }

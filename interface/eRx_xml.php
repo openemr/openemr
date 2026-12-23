@@ -13,6 +13,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -49,19 +50,19 @@ function validation($val_check, $val, $msg)
     return $msg;
 }
 
-function stripSpecialCharacterFacility($str)
+function stripSpecialCharacterFacility($str): string
 {
-    return preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
+    return Preg::replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
 }
 
-function stripSpecialCharacter($str)
+function stripSpecialCharacter($str): string
 {
-    return preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
+    return Preg::replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
 }
 
-function stripPhoneSlashes($str)
+function stripPhoneSlashes($str): string
 {
-    return preg_replace('/-/', '', (string) $str);
+    return Preg::replace('/-/', '', (string) $str);
 }
 
 function trimData($str, $length): string

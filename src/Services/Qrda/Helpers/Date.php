@@ -43,7 +43,7 @@ trait Date
         return $this->to_formatted_s_number($this->_performance_period_end);
     }
 
-    public function current_time(Mustache_Context $context)
+    public function current_time(Mustache_Context $context): ?string
     {
         return DateHelper::format_datetime(date('Y-m-d H:i'));
     }

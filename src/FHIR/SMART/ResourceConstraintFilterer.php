@@ -91,8 +91,12 @@ class ResourceConstraintFilterer {
      * (a string, a status enum object, ...) cannot satisfy a constraint and is denied, rather
      * than raising a TypeError and turning a narrowing scope into a 500.
      */
-    private function checkResourceValueWithConstraints(FHIRDomainResource $resource, mixed $resourceValue
-        , array $constraintValues, int|string $key): bool
+    private function checkResourceValueWithConstraints(
+        FHIRDomainResource $resource,
+        mixed $resourceValue,
+        array $constraintValues,
+        int|string $key
+    ): bool
     {
         if ($resourceValue === null) {
             return false;

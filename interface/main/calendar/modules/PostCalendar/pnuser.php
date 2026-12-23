@@ -194,7 +194,7 @@ function postcalendar_user_search(): string
     // (from the multi-select pc_username[] input); normalize to the first one.
     $firstPcUsername = is_array($sessionPcUsername) ? ($sessionPcUsername[0] ?? null) : $sessionPcUsername;
     $provider_options .= ">" . xlt('All Providers') . "</option>";
-    foreach ($provinfo as $provider) {
+    foreach ($provinfo ?? [] as $provider) {
         $selected = "";
         // if we don't have a ProviderID chosen, pick the first one from the
         // pc_username Session variable

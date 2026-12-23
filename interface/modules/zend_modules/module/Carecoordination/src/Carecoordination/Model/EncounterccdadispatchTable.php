@@ -873,7 +873,7 @@ class EncounterccdadispatchTable
     /**
      * @return array|null
      */
-    public function getProvenanceForRecord($recordAuthor, $pid, $encounter)
+    public function getProvenanceForRecord($recordAuthor, $pid, $encounter): ?array
     {
         if (empty($recordAuthor['author_id']) || !is_numeric($recordAuthor['author_id'])) {
             $details = $this->getDocumentAuthorRecord($pid, $encounter);
@@ -955,9 +955,9 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @return null
+     * @return array<mixed>|null
      */
-    private function getDocumentAuthorRecord($pid, $encounter)
+    private function getDocumentAuthorRecord($pid, $encounter): ?array
     {
         $details = $this->getDetails('hie_author_id');
         $authUserID = $this->session->get('authUserID');
@@ -989,20 +989,20 @@ class EncounterccdadispatchTable
     public function getAuthor($pid, $encounter)
     {
         $details = $this->getDocumentAuthorRecord($pid, $encounter);
-        if (empty($details)) {
+        if ($details === null || $details === []) {
             return;
         }
         $time = $this->getAuthorDate($pid, $encounter);
         $uuid = UuidRegistry::uuidToString($details['uuid']);
 
         if (!empty($details['provider_role_code'])) {
-            $type_code = $details['provider_role_code'];
-            $type_title = $details['provider_role_title'] ?? '';
+            $type_code = $this->scalarToString($details['provider_role_code']);
+            $type_title = $this->scalarToString($details['provider_role_title'] ?? '');
             $type_system = CodeTypesService::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY;
             $type_system_name = "ValueSet Healthcare Provider Taxonomy (HIPAA)"; // this appears to be a subset of NUCC
         } else {
-            $type_code = $details['physician_type'] ?? '';
-            $type_title = $details['physician_type_code'] ?? '';
+            $type_code = $this->scalarToString($details['physician_type'] ?? '');
+            $type_title = $this->scalarToString($details['physician_type_code'] ?? '');
             $type_system = "SNOMED CT";
             $type_system_name = "SNOMED CT";
         }
@@ -1011,21 +1011,21 @@ class EncounterccdadispatchTable
         // <physician_type_code>" . xmlEscape($details['physician_type_code'] ?? '') . "</physician_type_code>
         $author = "
         <author>
-        <time>" . xmlEscape($time ?? '') . "</time>
-        <id>" . xmlEscape($uuid ?? '') . "</id>
+        <time>" . xmlEscape($time) . "</time>
+        <id>" . xmlEscape($uuid) . "</id>
         <physician_type>" . xmlEscape($type_title) . "</physician_type>
         <physician_type_code>" . xmlEscape($type_code) . "</physician_type_code>
         <physician_type_system>" . xmlEscape($type_system) . "</physician_type_system>
         <physician_type_system_name>" . xmlEscape($type_system_name) . "</physician_type_system_name>
-        <streetAddressLine>" . xmlEscape($details['street'] ?? '') . "</streetAddressLine>
-        <city>" . xmlEscape($details['city'] ?? '') . "</city>
-        <state>" . xmlEscape($details['state'] ?? '') . "</state>
-        <postalCode>" . xmlEscape($details['zip'] ?? '') . "</postalCode>
-        <country>" . xmlEscape($details['country'] ?? '') . "</country>
-        <telecom>" . xmlEscape(trim(($details['phonew1'] ?? '') ? $details['phonew1'] : '')) . "</telecom>
-        <fname>" . xmlEscape($details['fname'] ?? '') . "</fname>
-        <lname>" . xmlEscape($details['lname'] ?? '') . "</lname>
-        <npi>" . xmlEscape($details['npi'] ?? '') . "</npi>
+        <streetAddressLine>" . xmlEscape($this->scalarToString($details['street'] ?? '')) . "</streetAddressLine>
+        <city>" . xmlEscape($this->scalarToString($details['city'] ?? '')) . "</city>
+        <state>" . xmlEscape($this->scalarToString($details['state'] ?? '')) . "</state>
+        <postalCode>" . xmlEscape($this->scalarToString($details['zip'] ?? '')) . "</postalCode>
+        <country>" . xmlEscape($this->scalarToString($details['country'] ?? '')) . "</country>
+        <telecom>" . xmlEscape(trim(($details['phonew1'] ?? '') ? $this->scalarToString($details['phonew1']) : '')) . "</telecom>
+        <fname>" . xmlEscape($this->scalarToString($details['fname'] ?? '')) . "</fname>
+        <lname>" . xmlEscape($this->scalarToString($details['lname'] ?? '')) . "</lname>
+        <npi>" . xmlEscape($this->scalarToString($details['npi'] ?? '')) . "</npi>
         </author>";
 
         return $author;
@@ -3142,7 +3142,7 @@ class EncounterccdadispatchTable
     /**
      * @return array|null
      */
-    public function getCarecoordinationProvenanceForField($field_name)
+    public function getCarecoordinationProvenanceForField($field_name): ?array
     {
         $query = "SELECT updated_by AS provenance_updated_by, date_modified FROM modules AS mo "
             . " JOIN module_configuration AS conf ON mo.mod_id=conf.module_id "
@@ -3665,6 +3665,9 @@ class EncounterccdadispatchTable
 
         $mimeType = "text/xml";
 
+        // The document and its ccda row are stored together, so listeners hear of the document
+        // only after both commit (FailOpenEventDispatch refuses to tell them inside a transaction).
+        $document->holdCreatedNotice();
         // TODO: @adunsulag do we need to clean up the file if we fail to commit the transaction here?
         $moduleInsertId = QueryUtils::inTransaction(function () use ($document, $pid, $categoryId, $file_name, $mimeType, $content, $binaryUuid, $encounter, $time, $status, $user_id, $view, $transfer, $emr_transfer, $chosenReferralId) {
             // set the foreign key so we can track documents connected to a specific export
@@ -3708,6 +3711,7 @@ class EncounterccdadispatchTable
 
             return $moduleInsertId;
         });
+        $document->sendHeldCreatedNotice();
         return new GeneratedCcdaResult($moduleInsertId, UuidRegistry::uuidToString($binaryUuid), $file_name, $content);
     }
 

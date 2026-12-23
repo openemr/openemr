@@ -3,7 +3,7 @@ The Allergy card for the MRD
 
 This template renders a card for the Medical Record Dashboard displaying active
 allergies a patient has. The card provides a direct link to the Issues page,
-showing just the allergies. Some allergies may not be visible without scrolling.
+showing just the allergies. The whole list shows; it is never cut to a scroll.
 Any allergy with a severity of severe, life threatening, or fatal is always
 rendered at the top of the card, regardless of the overflow of the list.
 
@@ -36,7 +36,8 @@ list_group_container_class_list with an array of strings representing class name
     {% endif %}
 {% else %}
     {% set severityAlarms = ["severe", "life_threatening_severity", "fatal"] %}
-    {% for l in list %}
+    {# Severe, life-threatening and fatal allergies first, so they lead the list. #}
+    {% for l in list|filter(l => l.severity_al in severityAlarms)|merge(list|filter(l => l.severity_al not in severityAlarms)) %}
         {% set classes = (l.severity_al in severityAlarms) ? 'bg-warning font-weight-bold px-1' : '' %}
         <div class="list-group-item p-1">
             <div class="d-flex w-100 justify-content-between">

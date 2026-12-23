@@ -168,7 +168,7 @@ final class RescheduleEndpointTest extends TestCase
 
     public function testAVisitAlreadySeenIsAConflict(): void
     {
-        $this->store = FakeRescheduleStore::single(seen: true, status: '@');
+        $this->store = FakeRescheduleStore::single(seen: true, status: '@', checkedIn: true);
         $response = $this->endpoint()->respond(self::post(['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16', 'anyway' => '1']));
 
         $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());

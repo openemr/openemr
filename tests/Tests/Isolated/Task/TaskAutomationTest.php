@@ -62,6 +62,8 @@ final class TaskAutomationTest extends TestCase
     protected function setUp(): void
     {
         $this->tasks = $this->createMock(TaskStore::class);
+        // One transaction in the database; here, the work run as it is.
+        $this->tasks->method('atomically')->willReturnCallback(static fn(callable $action): mixed => $action());
         $this->list = $this->createMock(TaskList::class);
         $this->list->method('queues')->willReturn(['providers' => 'Providers', 'records' => 'Medical Records']);
         // The database matches a queue as the list's join does: here, without case.

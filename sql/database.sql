@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 605
+-- v_database: 607
 --
 
 --
@@ -14913,6 +14913,7 @@ CREATE TABLE `task` (
   `due_date` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.end: when the work is due',
   `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: the work queue the task waits in; its owner, when set, is who took it',
   `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one',
+  `recurrence_day` tinyint(4) DEFAULT NULL COMMENT 'the day of the month a monthly, quarterly or yearly series is due on, so it goes back to it after a shorter month; NULL: none',
   `escalated_at` datetime DEFAULT NULL COMMENT 'when OpenEMR last escalated the task for being overdue; the next step waits its queue''s wait from then',
   `source` varbinary(127) DEFAULT NULL COMMENT 'what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module''s own key; one task per source',
   `snoozed_until` datetime DEFAULT NULL COMMENT 'the task stays out of inboxes until then (snoozed); NULL: not snoozed. Kept by the task list only: not in the FHIR Task',
@@ -15006,6 +15007,7 @@ CREATE TABLE `task_note` (
   `old_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value before',
   `new_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value after',
   `text` text COMMENT 'the note, or why the change was made',
+  `revision` int(11) DEFAULT NULL COMMENT 'the task.version this note or change made, so what each user has seen of it can be told; NULL for rows from before it was kept',
   PRIMARY KEY (`id`),
   KEY `task_id` (`task_id`, `id`)
 ) ENGINE=InnoDB COMMENT='A task''s notes and the history of its changes, oldest first';
@@ -15046,7 +15048,9 @@ DROP TABLE IF EXISTS `task_seen`;
 CREATE TABLE `task_seen` (
   `task_id` bigint(20) NOT NULL COMMENT 'task.id',
   `user_id` bigint(20) NOT NULL COMMENT 'users.id',
-  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw; -1 when they marked it unread',
+  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw',
+  `marked` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether the user marked the task new; version keeps what they had seen',
+  `marks` int(11) NOT NULL DEFAULT 0 COMMENT 'how many times the user marked the task new; a view that read an earlier count does not clear a later mark',
   PRIMARY KEY (`task_id`, `user_id`)
 ) ENGINE=InnoDB COMMENT='Which version of each task each user last saw, so what others change since shows as new';
 

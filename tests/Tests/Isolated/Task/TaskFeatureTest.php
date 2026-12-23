@@ -63,7 +63,7 @@ final class TaskFeatureTest extends TestCase
             static fn(): bool => false,
         );
 
-        $event = new SectionEvent('secondary');
+        $event = new SectionEvent('primary');
         $subscriber->addCard($event);
         self::assertSame([], $event->getCards());
     }

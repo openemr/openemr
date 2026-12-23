@@ -23,6 +23,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Controllers\Interface\Task\TaskListController;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\TaskService;
+use OpenEMR\Task\NamedTaskSettingsLock;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskFeature;
 use OpenEMR\Task\TaskManager;
@@ -41,6 +42,7 @@ $controller = new TaskListController(
     ServiceContainer::getClock(),
     TaskAccess::forCurrentUser(),
     ServiceContainer::getLogger(),
+    new NamedTaskSettingsLock(),
     TaskFeature::isOn(OEGlobalsBag::getInstance()),
 );
 

@@ -232,7 +232,10 @@ function getFacilities($first = '')
 }
 
 // (CHEMED) facility filter
-function getProviderInfo($providerID = "%", $providers_only = true, $facility = '')
+/**
+ * @return array<int, array<mixed>>|null
+ */
+function getProviderInfo($providerID = "%", $providers_only = true, $facility = ''): ?array
 {
     $param1 = "";
     if ($providers_only === 'any') {

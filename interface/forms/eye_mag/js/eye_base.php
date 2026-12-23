@@ -935,7 +935,7 @@ function show_PRIORS_section(section,newValue) {
 function show_PRIOR_CANVAS_section(section, newValue) {
     var pid    =  $('#pid').val();
     var zone   = section;
-    const params = new URLSearchParams({ // C_Document::retrieve_action() takes these by position, not by name.
+    const params = new URLSearchParams({ // C_Document::retrieve_action() matches these query parameters by name.
         patient_id: pid,
         document_id: newValue,
         as_file: 'false'

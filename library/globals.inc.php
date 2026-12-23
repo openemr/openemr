@@ -1148,6 +1148,13 @@ $GLOBALS_METADATA = [
             xl('Show the Follow-up field in the appointment dialog and on the calendar\'s appointment hover box. Off by default. Follow-ups already saved are kept while it is off and show again when it is turned on.')
         ],
 
+        'gbl_dashboard_scroll_long_lists' => [
+            xl('Scroll Long Dashboard Lists'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('On the patient dashboard, let a long Medical Problems or Medications list scroll inside its card instead of stretching the top row and pushing the rest of the dashboard down. Allergies always show in full. A printed dashboard shows every row. Off by default.')
+        ],
+
         'gbl_live_patient_search' => [
             xl('Live Patient Search'),
             'bool',                           // data type
