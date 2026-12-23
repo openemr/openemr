@@ -51,6 +51,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
@@ -2155,8 +2156,8 @@ class AuthUtils
         try {
             $payload = $client->verifyIdToken($token);
         } catch (\UnexpectedValueException) {
-            // The JWT library throws this for a token that is not a JWT at all.
-            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin verify id attempt failed (malformed token)');
+            // The JWT library throws this for a token it cannot decode: not a JWT, or not valid yet.
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin verify id attempt failed (token could not be decoded)');
             return null;
         }
 
@@ -2214,9 +2215,8 @@ class AuthUtils
         $username = $user['username'];
         $hash = $userSecure['password'];
         $email = $payload['email'];
-        // FILTER_VALIDATE_INT accepts only an exact integer within PHP's range.
-        $userId = filter_var($userId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if (!is_int($userId) || !is_string($username) || !is_string($authGroup) || !is_string($hash) || !is_string($email)) {
+        $userId = ValidationUtils::parsePositiveInt($userId);
+        if ($userId === null || !is_string($username) || !is_string($authGroup) || !is_string($hash) || !is_string($email)) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin found a user record it could not read');
             return null;
         }
