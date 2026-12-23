@@ -26,7 +26,7 @@ $(function () {
         var note = document.createElement('div');
         note.setAttribute('style', 'background:#f8d7da;border:1px solid #d40000;color:#721c24;font-weight:700;margin:8px;padding:10px 14px;');
         note.textContent = msg;
-        var host = document.getElementById('eye_mag') || document.body;
+        var host = document.getElementById('eye_mag');
         if (host) { host.insertBefore(note, host.firstChild); }
     }
 });
