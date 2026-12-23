@@ -171,7 +171,10 @@ class EmployerService extends BaseService
         if (is_int($pid) && $pid > 0) {
             return $pid;
         }
-        if (is_string($pid) && ctype_digit($pid)) {
+        if (is_string($pid)) {
+            $pid = trim($pid);
+        }
+        if (is_string($pid) && $pid !== '' && ctype_digit($pid)) {
             return (int) $pid;
         }
 
