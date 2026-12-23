@@ -15,8 +15,10 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing\EdiHistory;
 
 use OpenEMR\Billing\EdiHistory\X12File;
+use PHPUnit\Framework\Attributes\RunClassInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
+#[RunClassInSeparateProcess]
 class Edih277CsvDataTest extends TestCase
 {
     private const ISA = 'ISA*00*          *00*          *ZZ*CLEARINGHOUSE  *ZZ*SUBMITTER      '
@@ -24,7 +26,7 @@ class Edih277CsvDataTest extends TestCase
 
     private const PAYER = 'NM1*PR*2*EXAMPLE HEALTH PLAN*****PI*54321~';
 
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         require_once __DIR__ . '/edih_csv_stubs.php';
         require_once __DIR__ . '/../../../../../library/edihistory/edih_csv_parse.php';
