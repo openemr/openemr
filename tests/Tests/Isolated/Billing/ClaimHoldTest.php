@@ -50,13 +50,17 @@ class ClaimHoldTest extends TestCase
 
     private mixed $globalBefore = null;
 
-    private bool $translationWas;
+    private bool $translationWasSet = false;
+
+    private mixed $translationBefore = null;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->translationWas = OEGlobalsBag::getInstance()->getBoolean('disable_translation');
-        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        $globals = OEGlobalsBag::getInstance();
+        $this->translationWasSet = $globals->has('disable_translation');
+        $this->translationBefore = $this->translationWasSet ? $globals->get('disable_translation') : null;
+        $globals->set('disable_translation', true);
         $factory = SessionWrapperFactory::getInstance();
         if ($factory->isSessionActive()) {
             $this->priorSession = $factory->getActiveSession();
@@ -90,7 +94,11 @@ class ClaimHoldTest extends TestCase
             $sessionProperty->setValue($factory, $this->priorSession);
             $storageProperty->setValue($factory, $this->priorStorage);
         }
-        OEGlobalsBag::getInstance()->set('disable_translation', $this->translationWas);
+        if ($this->translationWasSet) {
+            $globals->set('disable_translation', $this->translationBefore);
+        } else {
+            $globals->remove('disable_translation');
+        }
         parent::tearDown();
     }
 
