@@ -130,6 +130,14 @@ final class PatientLookupDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function anIdThatLooksLikeADateFindsItsPatient(): void
+    {
+        $this->addPatient(4, 'Eve', null, '', '9876-54', '');
+
+        $this->assertSame('Eve', $this->find('9876-54')[0]->fname);
+    }
+
+    #[Test]
     public function aWholeIdIsFoundFirstHoweverManyLongerIdsStartWithIt(): void
     {
         for ($i = 0; $i <= PatientLookup::LIMIT; $i++) {

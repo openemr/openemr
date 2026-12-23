@@ -89,8 +89,9 @@ final readonly class PatientLookupTerm
 
     /**
      * The searches the term is run as; a patient found by any of them is a match. Words are
-     * a name or an ID; a date is a DOB, and a phone number too when it has enough digits; a
-     * number is a phone number or an ID, and a short number only an ID; a year is also a DOB.
+     * a name or an ID; a date is a DOB or an ID (1234-56), and a phone number too when it has
+     * enough digits; a number is a phone number or an ID, and a short number only an ID; a year
+     * is also a DOB.
      *
      * @return list<PatientFinderSearchMode>
      */
@@ -102,8 +103,8 @@ final readonly class PatientLookupTerm
         }
         if (Preg::isMatch(self::DATE, $this->text)) {
             return $digits >= self::MIN_DATE_PHONE_DIGITS
-                ? [PatientFinderSearchMode::Dob, PatientFinderSearchMode::Phone]
-                : [PatientFinderSearchMode::Dob];
+                ? [PatientFinderSearchMode::Dob, PatientFinderSearchMode::Phone, PatientFinderSearchMode::ExternalId]
+                : [PatientFinderSearchMode::Dob, PatientFinderSearchMode::ExternalId];
         }
         if (!Preg::isMatch(self::PHONE, $this->text)) {
             return [PatientFinderSearchMode::Name, PatientFinderSearchMode::ExternalId];
