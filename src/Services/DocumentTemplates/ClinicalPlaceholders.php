@@ -77,12 +77,24 @@ final readonly class ClinicalPlaceholders
     }
 
     /**
-     * Encodes both quote characters, so a value placed inside a quoted HTML attribute stays data.
-     * Leaves '&', '<' and '>' alone: dataFixup() has already replaced them.
+     * Encodes the characters that end an HTML attribute value, quoted or unquoted, as character
+     * references, so a value placed inside an attribute stays one piece of data. Text content
+     * renders the references the same as the characters. Leaves '&', '<' and '>' alone:
+     * dataFixup() has already replaced them.
      */
-    public static function encodeQuotesForHtml(string $value): string
+    public static function encodeForHtmlAttribute(string $value): string
     {
-        return str_replace(['"', "'"], ['&quot;', '&#039;'], $value);
+        return strtr($value, [
+            '"' => '&quot;',
+            "'" => '&#039;',
+            ' ' => '&#32;',
+            "\t" => '&#9;',
+            "\n" => '&#10;',
+            "\f" => '&#12;',
+            "\r" => '&#13;',
+            '`' => '&#96;',
+            '=' => '&#61;',
+        ]);
     }
 
     public function value(ClinicalPlaceholder $placeholder): string

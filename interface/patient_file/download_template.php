@@ -204,7 +204,7 @@ function doSubs($s)
                 is_numeric($encounter) ? (int) $encounter : 0,
             );
             $value = dataFixup($clinical->value($placeholder), $placeholder->label());
-            $s = keyReplace($s, is_string($value) && in_array($ext, ['htm', 'html'], true) ? ClinicalPlaceholders::encodeQuotesForHtml($value) : $value);
+            $s = keyReplace($s, is_string($value) && in_array($ext, ['htm', 'html'], true) ? ClinicalPlaceholders::encodeForHtmlAttribute($value) : $value);
         } elseif (preg_match('/^{CurrentDate:?.*}/', substr((string) $s, $keyLocation), $matches)) {
            /* defaults to ISO standard date format yyyy-mm-dd
             * modified by string following ':' as follows
