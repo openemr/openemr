@@ -8,6 +8,13 @@
  * loads this file with the autoloader, so it applies to every entry point and module
  * before any request is built.
  *
+ * Backporting: don't add this file to a release that sites update without running Composer.
+ * Their generated autoloader doesn't list it, so it never loads and nothing reports that.
+ * Use getRealMethod() in the code you backport instead. If a release needs the setting
+ * itself, add the call to a file its autoloader already loads, such as
+ * library/sanitize.inc.php. That breaks API clients that rely on the header, and it needs
+ * Symfony 7.4: rel-800 and older ship 6.4, where the call is a fatal error.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>

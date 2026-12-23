@@ -652,6 +652,12 @@ New code has no need for `getRealMethod()`. Never enable overrides, whether
 with `Request::setAllowedHttpMethodOverride()` or
 `Request::enableHttpMethodParameterOverride()`.
 
+Release branches without that file still honor the header. When you backport
+code to one, change method checks that guard CSRF or other security checks to
+use `getRealMethod()`. Don't backport the file itself to a release that sites
+update without running Composer, because their autoloader won't load it. The
+file's docblock says what to do instead.
+
 Symfony deliberately keeps query and body data separate and has no merged
 `$_REQUEST` bag. Converting a `$_REQUEST` read therefore requires deciding
 which source the value actually comes from and reading that bag directly —
