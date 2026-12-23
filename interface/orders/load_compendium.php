@@ -179,7 +179,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                             // Vendor = Pathgroup
                             //
                             if ($form_vendor == '1235186800') {
-                                if ($form_action == 1) { // load compendium
+                                if ($form_action === 1) { // load compendium
                                     // Mark all "ord" rows having the indicated parent as inactive.
                                     sqlStatement(
                                         "UPDATE procedure_type SET activity = 0 WHERE " .
@@ -263,7 +263,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                         } // end if
                                     } // end while
                                     // end SFTP
-                                } elseif ($form_action == 2) { // load questions
+                                } elseif ($form_action === 2) { // load questions
                                     // Delete the vendor's current questions.
                                     sqlStatement(
                                         "DELETE FROM procedure_questions WHERE lab_id = ?",
@@ -346,7 +346,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                         }
                                     } // end while
                                     // end load questions
-                                } elseif ($form_action == 3) { // load question options
+                                } elseif ($form_action === 3) { // load question options
                                     // What should be uploaded is the "AOE Options" spreadsheet provided
                                     // by YPMG, saved in "Text CSV" format from OpenOffice, using its
                                     // default settings.  Values for each row are:
@@ -394,7 +394,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                             // Vendor = YPMG or DPMG
                             //
                             if ($form_vendor == '1598760985' || $form_vendor == '1235138868') {
-                                if ($form_action == 1) { // load compendium
+                                if ($form_action === 1) { // load compendium
                                     // Mark all "ord" rows having the indicated parent as inactive.
                                     sqlStatement(
                                         "UPDATE procedure_type SET activity = 0 WHERE " .
@@ -412,7 +412,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                     while (!feof($fhcsv)) {
                                             $acsv = fgetcsv($fhcsv, 4096);
                                             $ordercode = trim((string) $acsv[0]);
-                                        if (count($acsv) < 2 || $ordercode == "Order Code") {
+                                        if (count($acsv) < 2 || $ordercode === "Order Code") {
                                             continue;
                                         }
 
@@ -441,7 +441,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                                                 );
                                         }
                                     }
-                                } elseif ($form_action == 2) { // load questions
+                                } elseif ($form_action === 2) { // load questions
                                     // Mark the vendor's current questions inactive.
                                     sqlStatement(
                                         "DELETE FROM procedure_questions WHERE lab_id = ?",
@@ -470,7 +470,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
 
                                         $pcode   = trim((string) $acsv[0]);
                                         $qcode   = trim((string) $acsv[1]);
-                                        $required = strtolower(substr($acsv[3], 0, 1)) == 't' ? 1 : 0;
+                                        $required = strtolower(substr($acsv[3], 0, 1)) === 't' ? 1 : 0;
                                         $options = trim((string) $acsv[5]);
                                         if (empty($pcode) || empty($qcode)) {
                                             continue;

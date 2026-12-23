@@ -20,6 +20,7 @@
 #     - library/fonts/ (Adobe font metrics files)
 #     - library/js/{Category,Document}TreeMenu.js, SearchHighlight.js (vendored plugins)
 #     - library/smarty_legacy/ (Smarty template engine)
+#     - public/assets/{bootstrap-rtl,jquery-creditcardvalidator,jquery-ui-themes,literallycanvas}/ (third-party libs not on npm)
 #     - public/assets/modified/ (modified third-party libs)
 #     - swagger/ (Swagger UI distribution)
 exclude: |
@@ -50,6 +51,7 @@ exclude: |
     library/fonts/|
     library/js/(CategoryTreeMenu|DocumentTreeMenu|SearchHighlight)\.js$|
     library/smarty_legacy/|
+    public/assets/(bootstrap-rtl|jquery-creditcardvalidator|jquery-ui-themes|literallycanvas)/|
     public/assets/modified/|
     swagger/
   )
@@ -151,7 +153,7 @@ repos:
     - --fix=lf
 
 - repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
-  rev: v2.16.0
+  rev: v2.17.0
   hooks:
   - id: pretty-format-yaml
     args:
@@ -189,7 +191,7 @@ repos:
 
 # shellcheck
 - repo: https://github.com/shellcheck-py/shellcheck-py
-  rev: v0.11.0.1   # shellcheck 0.9.0 — matches ubuntu-24.04's package, which CI uses
+  rev: v0.12.0.1   # shellcheck 0.9.0 — matches ubuntu-24.04's package, which CI uses
   hooks:
   - id: shellcheck
       # Match CI's invocation (.github/workflows/shellcheck.yml). enable=all
@@ -216,7 +218,7 @@ repos:
 # one moves ahead of the other. Dependabot bumps the hook rev; the CI
 # image needs a manual bump.
 - repo: https://github.com/AleksaC/hadolint-py
-  rev: v2.15.1
+  rev: v2.16.1
   hooks:
   - id: hadolint
     args:

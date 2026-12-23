@@ -37,7 +37,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
     use VersionedProfileTrait;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitioner';
-    private PractitionerService $practitionerService;
+    private readonly PractitionerService $practitionerService;
 
     /**
      * When true, getAll() drops any FHIR search parameter not on
@@ -277,7 +277,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
                 $contactValue = (string)$contactPoint->getValue();
                 if ($systemValue === 'email') {
                     $data[$systemValue] = $contactValue;
-                } elseif ($systemValue == "phone") {
+                } elseif ($systemValue === "phone") {
                     $use = (string)$contactPoint->getUse();
                     $useMapping = ['mobile' => 'phonecell', 'home' => 'phone', 'work' => 'phonew1'];
                     if (isset($useMapping[$use])) {

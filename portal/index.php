@@ -338,7 +338,7 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
         $result2[$iter] = $row;
     }
 
-    if (count($result2) == 1) {
+    if (count($result2) === 1) {
         $defaultLangID = $result2[0]["lang_id"];
         $defaultLangName = $result2[0]["lang_description"];
     } else {
@@ -367,7 +367,7 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
         for ($iter = 0; $row = sqlFetchArray($res3); $iter++) {
             $result3[$iter] = $row;
         }
-        if (count($result3) == 1) {
+        if (count($result3) === 1) {
             // default to english if only return one language
             $hiddenLanguageField = "<input type='hidden' name='languageChoice' value='1' />\n";
         }
@@ -714,7 +714,7 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
                     </div>
                 <?php } ?>
                 <?php if ($globalsBag->get('language_menu_login')) { ?>
-                    <?php if (count($result3) != 1) { ?>
+                    <?php if (count($result3) !== 1) { ?>
                 <div class="form-group">
                     <label for="selLanguage"><?php echo xlt('Language'); ?></label>
                     <select class="form-control" id="selLanguage" name="languageChoice">

@@ -46,8 +46,8 @@ use OpenEMR\Validators\ProcessingResult;
  * @link               https://www.open-emr.org
  * @author             Vishnu Yarmaneni <vardhanvishnu@gmail.com>
  * @author             Jerry Padgett <sjpadgett@gmail.com>
- * @copyright          Copyright (c) 2021 Vishnu Yarmaneni <vardhanvishnu@gmail.com>
- * @copyright          Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Vishnu Yarmaneni <vardhanvishnu@gmail.com>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -63,7 +63,7 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-coverage';
 
-    private InsuranceService $coverageService;
+    private readonly InsuranceService $coverageService;
 
     // insurance_companies.ins_type_code to the ActCode coverage type, for an insurer with no CQM
     // Source of Payment. The keys are the ids of the insurance_type_codes table, and each comment is

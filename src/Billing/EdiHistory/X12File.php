@@ -490,22 +490,22 @@ class X12File
             if ($isa_str[$i] == $de) {
                 // element count incremented at end of loop
                 // repetition separator in version 5010
-                if ($delim_ct == 11) {
+                if ($delim_ct === 11) {
                     $dr = substr($s, 1, 1);
                 }
 
-                if ($delim_ct == 12) {
+                if ($delim_ct === 12) {
                     if (!str_contains($s, '501')) {
                         $dr = '';
                     }
                 }
 
-                if ($delim_ct == 15) {
+                if ($delim_ct === 15) {
                     $ds = substr($isa_str, $i + 1, 1);
                     $dt = substr($isa_str, $i + 2, 1);
                 }
 
-                if ($delim_ct == 16) {
+                if ($delim_ct === 16) {
                     break;
                 }
 
@@ -795,7 +795,7 @@ class X12File
                 $env_ar['ST'][$st_ct]['count'] = (int) $seg_ar[1];
                 // 999 case: expect TA1 before ST, so capture batch icn here
                 if ($st_type == '999' || $st_type == '997') {
-                    if (isset($ta1_icn) && strlen($ta1_icn)) {
+                    if (strlen($ta1_icn)) {
                         $env_ar['ST'][$st_ct]['trace'] = $ta1_icn;
                         $ta1_icn = '';
                     }
@@ -1105,7 +1105,7 @@ class X12File
                     }
                 }
 
-                if ($type == 'HP' || $type == '835') {
+                if ($type === 'HP' || $type == '835') {
                     if (strncmp($seg, 'CLP' . $de, 4) === 0) {
                         if (strncmp($seg, $idval, $idlen) === 0) {
                             if ($is_found && isset($slice[$sl_idx]['start'])) {
@@ -1228,7 +1228,7 @@ class X12File
                 return $ret_ar;
             }
 
-            $segsrch = ($segid == 'ISA') ? $segid . $de : $dt . $segid . $de;
+            $segsrch = ($segid === 'ISA') ? $segid . $de : $dt . $segid . $de;
             $seg_pos = 1;
             $see_pos = 2;
             while ($seg_pos) {
@@ -1301,7 +1301,7 @@ class X12File
         if ($file_text) {
             // need to validate file edih_file_text($file_text, $type=false, $delimiters=false, $segments=false)
             $vars = $this->edih_file_text($file_text, true, true, false);
-            if (is_array($vars) && count($vars)) {
+            if (count($vars)) {
                 $f_str = $file_text;
                 $dt = $vars['delimiters']['t'] ?? '';
                 $de = $vars['delimiters']['e'] ?? '';

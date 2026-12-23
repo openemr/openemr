@@ -73,7 +73,7 @@ if (isset($mode)) {
             "users.authorized = 1", [$pid, $encounter]);
         $provid = $tmp['id'] ?: $session->get("authUserID");
 
-        if (strtolower((string) $type) == "copay") {
+        if (strtolower((string) $type) === "copay") {
             BillingUtilities::addBilling(
                 $encounter,
                 $type,
@@ -86,7 +86,7 @@ if (isset($mode)) {
                 $units,
                 sprintf("%01.2f", 0 - $code)
             );
-        } elseif (strtolower((string) $type) == "other") {
+        } elseif (strtolower((string) $type) === "other") {
             BillingUtilities::addBilling(
                 $encounter,
                 $type,
@@ -102,7 +102,7 @@ if (isset($mode)) {
         } else {
             $ndc_info = '';
       // If HCPCS, get and save default NDC data.
-            if (strtolower((string) $type) == "hcpcs") {
+            if (strtolower((string) $type) === "hcpcs") {
                     $tmp = sqlQuery("SELECT ndc_info FROM billing WHERE " .
                 "code_type = 'HCPCS' AND code = ? AND ndc_info LIKE 'N4%' " .
                 "ORDER BY date DESC LIMIT 1", [$code]);

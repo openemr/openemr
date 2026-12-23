@@ -70,9 +70,11 @@ class Profiler {
         $this->startTime[$name] = $this->getMicroTime();
         $this->cur_timer=$name;
         $this->description[$name] = $desc;
-        if (!array_key_exists($name,$this->count))
+        if (!array_key_exists($name,$this->count)) {
             $this->count[$name] = 1;
-        else $this->count[$name]++;
+        } else {
+            $this->count[$name]++;
+        }
     }
 
     /**
@@ -83,9 +85,11 @@ class Profiler {
     public function stopTimer($name){
         $this->trace.="stop    $name\n";
         $this->endTime[$name] = $this->getMicroTime();
-        if (!array_key_exists($name, $this->running))
+        if (!array_key_exists($name, $this->running)) {
             $this->running[$name] = $this->elapsedTime($name);
-        else $this->running[$name] += $this->elapsedTime($name);
+        } else {
+            $this->running[$name] += $this->elapsedTime($name);
+        }
         $this->cur_timer=array_pop($this->stack);
         $this->__resumeTimer($this->cur_timer);
     }
@@ -96,8 +100,9 @@ class Profiler {
     */
     public function elapsedTime($name){
         // This shouldn't happen, but it does once.
-        if (!array_key_exists($name,$this->startTime))
+        if (!array_key_exists($name,$this->startTime)) {
             return 0;
+        }
 
         if (array_key_exists($name,$this->endTime)) {
             return ($this->endTime[$name] - $this->startTime[$name]);
@@ -197,20 +202,24 @@ class Profiler {
     public function __suspendTimer($name){
         $this->trace.="suspend $name\n";
         $this->endTime[$name] = $this->getMicroTime();
-        if (!array_key_exists($name, $this->running))
+        if (!array_key_exists($name, $this->running)) {
             $this->running[$name] = $this->elapsedTime($name);
-        else $this->running[$name] += $this->elapsedTime($name);
+        } else {
+            $this->running[$name] += $this->elapsedTime($name);
+        }
     }
 }
 
 function profiler_start($name): void {
-    if (OEGlobalsBag::getInstance()->has("midcom_profiler"))
-      OEGlobalsBag::getInstance()->get("midcom_profiler")->startTimer ($name);
+    if (OEGlobalsBag::getInstance()->has("midcom_profiler")) {
+        OEGlobalsBag::getInstance()->get("midcom_profiler")->startTimer ($name);
+    }
 }
 
 function profiler_stop($name): void {
-    if (OEGlobalsBag::getInstance()->has("midcom_profiler"))
-      OEGlobalsBag::getInstance()->get("midcom_profiler")->stopTimer ($name);
+    if (OEGlobalsBag::getInstance()->has("midcom_profiler")) {
+        OEGlobalsBag::getInstance()->get("midcom_profiler")->stopTimer ($name);
+    }
 }
 
 ?>

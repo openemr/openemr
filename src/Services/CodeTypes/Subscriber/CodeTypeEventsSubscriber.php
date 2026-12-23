@@ -130,10 +130,10 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
 
     public function onCodeTypeInstalledEvent(CodeTypeInstalledEvent $event)
     {
-        if ($event->getCodeType() == "SNOMED") {
+        if ($event->getCodeType() === "SNOMED") {
             // check if we have SNOMED codes installed and update our list options
             $this->updateSNOMEDCTMappings();
-        } elseif ($event->getCodeType() == "CPT4" && $this->shouldUpdateCPT4Mappings()) {
+        } elseif ($event->getCodeType() === "CPT4" && $this->shouldUpdateCPT4Mappings()) {
             // check if we have CPT4 codes installed and update our list options
             $this->updateCPT4Mappings();
         }

@@ -501,3 +501,83 @@ UPDATE `codes` AS `dotted`
     AND `undotted`.`id` IS NULL
     AND `twin`.`id` IS NULL;
 #EndIf
+
+-- v_database 603: OIDC sign-in. Link local users to external identities, and list OIDC tokens
+-- revoked before they expire. Unique keys and lookups use SHA-256 hashes of
+-- the whole values, which compare bytes; the text columns' collation ignores case.
+#IfNotTable oidc_external_identity
+CREATE TABLE `oidc_external_identity` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the link',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of the local user the identity signs in as',
+  `issuer` varchar(512) NOT NULL COMMENT 'iss claim: the identity provider',
+  `external_id` varchar(512) NOT NULL COMMENT 'sub claim: the user at the identity provider',
+  `issuer_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`issuer`, 256))) STORED COMMENT 'SHA-256 of issuer, so lookups and the unique key compare whole values byte for byte',
+  `external_id_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`external_id`, 256))) STORED COMMENT 'SHA-256 of external_id, so lookups and the unique key compare whole values byte for byte',
+  `email` varchar(255) DEFAULT NULL COMMENT 'email claim when the link was made, for reference only',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the link was made',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'when the link last changed',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_issuer_external_id_hash` (`issuer_sha256`, `external_id_sha256`),
+  UNIQUE KEY `uq_user_id` (`user_id`)
+) ENGINE=InnoDB COMMENT='Links a local user to one external OIDC identity (issuer and subject)';
+#EndIf
+
+#IfNotTable oidc_token_revocation
+CREATE TABLE `oidc_token_revocation` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the revocation',
+  `jti` varchar(512) NOT NULL COMMENT 'Revocation key of the token: its jti claim, or a key derived from iss, sub and iat',
+  `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so lookups and the unique key compare whole values byte for byte',
+  `revoked_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the token was revoked',
+  `token_expiry` datetime NOT NULL COMMENT 'when the token expires; the row is not needed after it',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_jti_hash` (`jti_sha256`)
+) ENGINE=InnoDB COMMENT='OIDC tokens revoked before they expire';
+#EndIf
+
+-- v_database 604: Follow-up interval of an appointment: free text typed in the appointment dialog.
+#IfMissingColumn openemr_postcalendar_events pc_followup_interval
+ALTER TABLE `openemr_postcalendar_events` ADD `pc_followup_interval` varchar(64) DEFAULT NULL COMMENT 'Follow-up interval of this appointment, as typed (such as 4 wks)';
+#EndIf
+
+-- v_database 604: the Appointment Follow-ups list, which the dialog's Follow-up field offers;
+-- each option on its own, so an upgrade stopped part way adds the rest when run again.
+#IfNotRow2D list_options list_id lists option_id appt\_followup\_intervals
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'appt_followup_intervals', 'Appointment Follow-ups', 0, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 1\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '1_wk', '1 wk', 10, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 2\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '2_wk', '2 wk', 20, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 3\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '3_wk', '3 wk', 30, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 4\_wk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '4_wk', '4 wk', 40, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 2\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '2_mo', '2 mo', 50, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 3\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '3_mo', '3 mo', 60, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 6\_mo
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '6_mo', '6 mo', 70, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id appt\_followup\_intervals option_id 1\_year
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '1_year', '1 year', 80, 0, 1);
+#EndIf
+
+-- v_database 605: an administrator can require a new password at next sign-in.
+#IfMissingColumn users_secure force_new_password
+ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
+#EndIf

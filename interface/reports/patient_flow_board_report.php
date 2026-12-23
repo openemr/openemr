@@ -495,7 +495,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             <?php
                 // Appointment Status
             if ($chk_show_details) {
-                if ($no_visit != 1) {
+                if ($no_visit !== 1) {
                     echo xlt('Complete Visit Time');
                 }
             } else {
@@ -512,7 +512,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <td class="detail">&nbsp;<?php echo text(substr((string) $newend, 11)) ?>
         </td>
 
-            <?php if ($no_visit != 1) { ?>
+            <?php if ($no_visit !== 1) { ?>
         <td class="detail">&nbsp;<?php echo text($timecheck2) ?></td>
         <?php } else { ?>
         <td class="detail">&nbsp;</td>

@@ -24,6 +24,10 @@ const OUT_OF_OFFICE_CAT_ID = '3';
 function setpatient(pid, lname, fname, dob) {
     var f = document.forms[0];
     f.form_patient.value = lname + ', ' + fname;
+    // A follow-up is about one patient, so another patient starts without one.
+    if (f.form_followup_interval && !['', '0', String(pid)].includes(f.form_pid.value)) {
+        f.form_followup_interval.value = '';
+    }
     f.form_pid.value = pid;
     var dobstyle = (dob == '' || dob.substr(5, 10) == '00-00') ? '' : 'none';
     document.getElementById('dob_row').style.display = dobstyle;
@@ -313,3 +317,13 @@ function find_available(extra) {
     // completed.
     dlgopen(url.pathname + url.search + extra, 'find_appt_popup', 725, 200, '', title);
 }
+
+// A choice in the Follow-up menu fills the Follow-up box, which still takes any text.
+document.addEventListener('click', (event) => {
+    const choice = event.target instanceof Element ? event.target.closest('[data-followup]') : null;
+    const box = document.getElementById('form_followup_interval');
+    if (choice && box) {
+        box.value = choice.dataset.followup;
+        box.focus();
+    }
+});

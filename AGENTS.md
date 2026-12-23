@@ -52,7 +52,7 @@ These documents own the structural "why"; this file owns the line-level mechanic
 - **Frontend:** Angular 1.8, jQuery 3.7, Bootstrap 4.6
 - **Build:** Webpack 5, SASS
 - **Database:** MySQL via Doctrine DBAL 4.x (ADODB surface API for legacy code)
-- **Testing:** PHPUnit 11, Jest 29
+- **Testing:** PHPUnit 12, Jest 29
 - **Static Analysis:** PHPStan level 10, Rector, custom rules in `tests/PHPStan/Rules/`
 
 ## Local Development
@@ -584,6 +584,14 @@ where the user who saved it will see it. A log line alone looks like a bug.
 **Let exceptions propagate.** Only catch when the caller can meaningfully
 recover. Do not catch-log-continue — it hides failures from callers.
 
+**Telling listeners about a committed write.** Dispatch the event after the
+outermost commit, through `OpenEMR\Events\FailOpenEventDispatch`. It calls each
+listener on its own, logs a listener's `\RuntimeException` with the listener's
+name, and returns the failures, so the caller can report the write as saved
+with a listener's failure instead of failed. A `\LogicException` or `\Error`
+from a listener still propagates. It throws a `\LogicException` if a
+transaction is open, because the write may not commit.
+
 **Never expose `$e->getMessage()` in user-facing output.** Exception messages
 may contain internal details (SQL, file paths). Log the exception and return a
 generic message to the user.
@@ -634,8 +642,23 @@ $request->request->all('items');          // arrays
 $request->files->get('upload');
 $request->server->getString('SERVER_NAME');
 $request->headers->get('Content-Type');   // headers, not the raw server bag
-$request->getMethod();                    // prefer named accessors where they exist
+$request->isMethod('POST');               // prefer named accessors where they exist
 ```
+
+Check the request method with `$request->isMethod('POST')` or `getMethod()`.
+Neither can be spoofed: `src/Common/Http/disable_method_override.php`, which
+Composer autoloads, makes Symfony ignore the `X-HTTP-Method-Override` header.
+New code has no need for `getRealMethod()`. Never enable overrides, whether
+with `Request::setAllowedHttpMethodOverride()` or
+`Request::enableHttpMethodParameterOverride()`.
+
+Release branches without that file still honor the header. When you backport
+code to one, use `getRealMethod()` where a CSRF check or a POST-only guard
+depends on the method the client really sent. Leave REST routing and its
+permission checks on `getMethod()`: both must see the same method, or a request
+routed as a DELETE could be checked for create permission. Don't backport the
+file itself to a release that sites update without running Composer, because
+their autoloader won't load it. The file's docblock says what to do instead.
 
 Symfony deliberately keeps query and body data separate and has no merged
 `$_REQUEST` bag. Converting a `$_REQUEST` read therefore requires deciding
@@ -677,7 +700,8 @@ site. The `InputBag` getters have none of this: `getInt()` returns `int`,
 rather than a sentinel.
 
 Existing `filter_input()` calls are legacy to be converted, not a pattern to
-copy.
+copy. `ForbiddenFunctionsRule` flags `filter_input()`, `filter_input_array()`
+and `filter_has_var()` as `openemr.forbiddenFilterInput`.
 
 ### Null Safety
 
@@ -884,6 +908,17 @@ CSS, SCSS, and Twig file a change touches. Each needs a `@license` tag whose
 value `.license-headers.yaml` allows for its path; JS, CSS, and SCSS use the
 same `/** */` header, and Twig uses `{# #}`. Third-party and generated code is
 exempt there instead: never add a GPL tag to code the project does not own.
+
+The same check requires every copyright notice in the header to read
+`@copyright Copyright (c) <years> <holder>`, one tag per line. Add `--fix` to
+the command to rewrite other forms, such as an untagged `Copyright (C) ...`
+line; it keeps the years and holder as written. A `@copyright` tag that holds a
+statement instead of a notice, such as a public-domain note, is left as written.
+So are notices that may belong to someone else: the check skips a header whose
+`@license` is missing or not the standard one, and an untagged notice quoted
+inside prose, such as a BSD notice kept with ported code. An untagged line
+counts as a header credit only when it starts its comment or follows a blank
+line, a tag, or another copyright line.
 
 ## Common Gotchas
 

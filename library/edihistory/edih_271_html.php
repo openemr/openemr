@@ -114,17 +114,17 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $sar = explode($de, (string) $seg);
                 $rej_reason = $cd271->get_271_code('AAA03', $sar[3]);
                 $follow = $cd271->get_271_code('AAA04', $sar[4]);
-                if ($loopid == '2000A') {
+                if ($loopid === '2000A') {
                     $src_html .= "<tr><td><em><b>Rejection:</b></em></td><td colspan=3 title='" . attr($follow) . "'>" . text($rej_reason) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2000B') {
+                } elseif ($loopid === '2000B') {
                     $rcv_html .= "<tr><td><em><b>Rejection:</b></em></td><td colspan=3 title='" . attr($follow) . "'>" . text($rej_reason) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2000C') {
+                } elseif ($loopid === '2000C') {
                     $sbr_nm1_html .= "<tr><td><em><b>Rejection:</b></em></td><td colspan=3 title='" . attr($follow) . "'>" . text($rej_reason) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2000D') {
+                } elseif ($loopid === '2000D') {
                     $dep_nm1_html .= "<tr><td><em><b>Rejection:</b></em></td><td colspan=3 title='" . attr($follow)  . "'>" . text($rej_reason) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2110C') {
+                } elseif ($loopid === '2110C') {
                     $sbr_eb_html .= "<tr class=$cls><td><em><b>Rejection:</b></em></td><td colspan=3 title='" . attr($follow) . "'>" . text($rej_reason) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2110D') {
+                } elseif ($loopid === '2110D') {
                     $dep_eb_html .= "<tr class=$cls><td><em><b>Rejection:</b></em></td><td colspan=3 title='" . attr($follow) . "'>" . text($rej_reason) . "</td></tr>" . PHP_EOL;
                 } else {
                     $hdr_html .= "<tr><td>$loopid <em><b>Rejection:</b></em></td><td colspan=3 title='" . attr($follow) . "'>" . text($rej_reason) . "</td></tr>" . PHP_EOL;
@@ -147,21 +147,21 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $idtype = (isset($sar[8]) && $sar[8] ) ? $cd271->get_271_code('NM108', $sar[8]) : "";
                 $nm109 = (isset($sar[9]) &&  $sar[9]) ? $sar[9] : "";
                 //
-                if ($loopid == '2000A') {
+                if ($loopid === '2000A') {
                     $src_html .= "<tr><td title='" . attr($idtype) . "'>" . text($nm109) . "</td><td colspan=3 title='" . attr($descr) . "'>" . text($name) . "</td></tr>" . PHP_EOL;
                     $loopid = '2100A';
-                } elseif ($loopid == '2000B') {
+                } elseif ($loopid === '2000B') {
                     $rcv_html .= "<tr><td title='" . attr($idtype) . "'>" . text($nm109) . "</td><td colspan=3 title='" . attr($descr) . "'>" . text($name) . "</td></tr>" . PHP_EOL;
                     $loopid = '2100B';
-                } elseif ($loopid == '2000C') {
+                } elseif ($loopid === '2000C') {
                     $sbr_nm1_html .= "<tr><td title='" . attr($idtype) . "'>" . text($nm109) . "</td><td colspan=3 title='" . attr($descr) . "'>" . text($name) . "</td></tr>" . PHP_EOL;
                     $loopid = '2100C';
-                } elseif ($loopid == '2000D') {
+                } elseif ($loopid === '2000D') {
                     $dep_nm1_html .= "<tr><td title='" . attr($idtype) . "'>" . text($nm109) . "</td><td colspan=3 title='" . attr($descr) . "'>" . text($name) . "</td></tr>" . PHP_EOL;
                     $loopid = '2100D';
-                } elseif ($loopid == '2120C') {
+                } elseif ($loopid === '2120C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td title='" . attr($idtype) . "'>" . text($nm109) . "</td><td colspan=2 title='" . attr($descr) . "'>" . text($descr . " " . $name) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2120D') {
+                } elseif ($loopid === '2120D') {
                     $dep_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td title='" . attr($idtype) . "'>" . text($nm109) . "</td><td colspan=2 title='" . attr($descr) . "'>" . text($descr . " " . $name) . "</td></tr>" . PHP_EOL;
                 }
 
@@ -175,11 +175,11 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $per02 = (isset($sar[2]) &&  $sar[2]) ? $sar[2] : '';
                 $idtype = (isset($sar[3]) &&  $sar[3]) ? $cd271->get_271_code('PER03', $sar[3]) : "";
                 $per04 = (isset($sar[4]) &&  $sar[2]) ? $sar[4] : '';
-                if ($loopid == '2100A') {
+                if ($loopid === '2100A') {
                     $src_html .= "<tr><td colspan=3>" . text($per02) . "</td><td title='" . attr($idtype) . "'>" . text($per04) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2120C') {
+                } elseif ($loopid === '2120C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td title='" . attr($idtype) . "'>" . text($per04) . "</td><td colspan=2>" . text($per02) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2120D') {
+                } elseif ($loopid === '2120D') {
                     $dep_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td title='" . attr($idtype) . "'>" . text($per04) . "</td><td colspan=2>" . text($per02) . "</td></tr>" . PHP_EOL;
                 }
 
@@ -192,13 +192,13 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $sar = explode($de, (string) $seg);
                 $addr = $sar[1] ?? "";
                 $addr .= (isset($sar[2])) ? " {$sar[2]}" : "";
-                if ($loopid == '2100C') {
+                if ($loopid === '2100C') {
                     $sbr_nm1_html .= "<tr><td>&gt;</td><td colspan=3>" . text($addr) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2100D') {
+                } elseif ($loopid === '2100D') {
                     $dep_nm1_html .= "<tr><td>&gt;</td><td colspan=3>" . text($addr) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2120C') {
+                } elseif ($loopid === '2120C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($addr) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2120D') {
+                } elseif ($loopid === '2120D') {
                     $dep_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($addr) . "</td></tr>" . PHP_EOL;
                 }
 
@@ -208,13 +208,13 @@ function edih_271_transaction_html($obj271, $bht03): string
             //
             if (strncmp('N4' . $de, (string) $seg, 3) === 0) {
                 $sar = explode($de, (string) $seg);
-                if ($loopid == '2100C') {
+                if ($loopid === '2100C') {
                     $sbr_nm1_html .= "<tr><td>&gt;</td><td colspan=3>" . text($sar[1] . " " . $sar[2] . " " . $sar[3]) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2100D') {
+                } elseif ($loopid === '2100D') {
                     $dep_nm1_html .= "<tr><td>&gt;</td><td colspan=3>" . text($sar[1] . " " . $sar[2] . " " . $sar[3]) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2120C') {
+                } elseif ($loopid === '2120C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($sar[1] . " " . $sar[2] . " " . $sar[3]) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2120D') {
+                } elseif ($loopid === '2120D') {
                     $dep_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($sar[1] . " " . $sar[2] . " " . $sar[3]) . "</td></tr>" . PHP_EOL;
                 }
 
@@ -225,15 +225,15 @@ function edih_271_transaction_html($obj271, $bht03): string
             if (strncmp('PRV' . $de, (string) $seg, 4) === 0) {
                 $sar = explode($de, (string) $seg);
                 $idtype = ($sar[1]) ? $cd271->get_271_code('PRV', $sar[1]) : "";
-                if ($loopid == '2100B') {
+                if ($loopid === '2100B') {
                     $src_html .= "<tr><td colspan=3>" . text($sar[2]) . "</td><td title='" . attr($idtype) . "'>" . text($sar[3]) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2100C') {
+                } elseif ($loopid === '2100C') {
                     $sbr_nm1_html .= "<tr><td title='" . attr($idtype) . "'>" . text($sar[3]) . "</td><td colspan=3>" . text($sar[2]) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2100D') {
+                } elseif ($loopid === '2100D') {
                     $dep_nm1_html .= "<tr><td title='" . attr($idtype) . "'>" . text($sar[3]) . "</td><td colspan=3>" . text($sar[2]) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2120C') {
+                } elseif ($loopid === '2120C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td title='" . attr($idtype) . "'>" . text($sar[3]) . "</td><td colspan=2>" . text($sar[2]) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2120D') {
+                } elseif ($loopid === '2120D') {
                     $dep_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td title='" . attr($idtype) . "'>" . text($sar[3]) . "</td><td colspan=2>" . text($sar[2]) . "</td></tr>" . PHP_EOL;
                 }
 
@@ -246,18 +246,16 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $sar = explode($de, (string) $seg);
                 $dmg02 = (isset($sar[2]) && $sar[2]) ? edih_format_date($sar[2]) : "";
                 if (isset($sar[3]) && $sar[3]) {
-                    if ($sar[3] == 'M') {
-                        $dmg03 = "Male";
-                    } elseif ($sar[3] == 'F') {
-                        $dmg03 = "Female";
-                    } else {
-                        $dmg03 = "Unknown";
-                    }
+                    $dmg03 = match ($sar[3]) {
+                        'M' => "Male",
+                        'F' => "Female",
+                        default => "Unknown",
+                    };
                 }
 
-                if ($loopid == '2100C') {
+                if ($loopid === '2100C') {
                     $sbr_nm1_html .= "<tr><td>&gt;</td><td>" . text($dmg03) . "</td><td colspan=2><em>Date of Birth</em> " . text($dmg02) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2100D') {
+                } elseif ($loopid === '2100D') {
                     $dep_nm1_html .= "<tr><td>&gt;</td><td>" . text($dmg03) . "</td><td colspan=2><em>Date of Birth</em> " . text($dmg02) . "</td></tr>" . PHP_EOL;
                 }
 
@@ -272,9 +270,9 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $ins04 = (isset($sar[4]) && $sar[4] == '25') ? "<b>Information changed</b>" : "";
                 $ins17 = (isset($sar[17]) && $sar[17]) ? $sar[17] : "";
                 //
-                if ($loopid == '2100C') {
+                if ($loopid === '2100C') {
                     $sbr_nm1_html .= "<tr><td>&gt;</td><td>" . text($ins01 . " " . $ins17) . "</td><td>" . text($ins02) . "</td><td>" . text($ins03) . " " . $ins04 . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2100D') {
+                } elseif ($loopid === '2100D') {
                     $dep_nm1_html .= "<tr><td>&gt;</td><td>" . text($ins01 . " " . $ins17) . "</td><td>" . text($ins02) . "</td><td>" . text($ins03) . " " . $ins04 . "</td></tr>" . PHP_EOL;
                 }
 
@@ -290,20 +288,20 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $dtp03 = $sar[3] ?? '';
                 //
                 $idtype = ($dtp01) ? $cd271->get_271_code('DTP', $dtp01) : "";
-                if ($dtp02 == 'D8' && $dtp03) {
+                if ($dtp02 === 'D8' && $dtp03) {
                     $var = edih_format_date($dtp03);
-                } elseif ($dtp02 == 'RD8' && $dtp03) {
+                } elseif ($dtp02 === 'RD8' && $dtp03) {
                     $var = edih_format_date(substr($dtp03, 0, 8));
                     $var .= ' - ' . edih_format_date(substr($dtp03, -8));
                 }
 
-                if ($loopid == '2100C') {
+                if ($loopid === '2100C') {
                     $sbr_nm1_html .= "<tr><td>&gt;</td><td>" . text($idtype) . "</td><td colspan=2>" . text($var) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2100D') {
+                } elseif ($loopid === '2100D') {
                     $dep_nm1_html .= "<tr><td>&gt;</td><td>" . text($idtype) . "</td><td colspan=2>" . text($var) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2110C') {
+                } elseif ($loopid === '2110C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td>" . text($idtype) . "</td><td colspan=2>" . text($var) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2110D') {
+                } elseif ($loopid === '2110D') {
                     $dep_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td>" . text($idtype) . "</td><td colspan=2>" . text($var) . "</td></tr>" . PHP_EOL;
                 }
 
@@ -325,9 +323,9 @@ function edih_271_transaction_html($obj271, $bht03): string
                     }
                 }
 
-                if ($loopid == '2100C') {
+                if ($loopid === '2100C') {
                     $sbr_nm1_html .= "<tr><td colspan=3>" . text($idtype) . "</td><td>" . text($var) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2100D') {
+                } elseif ($loopid === '2100D') {
                     $dep_nm1_html .= "<tr><td colspan=3>" . text($idtype) . "</td><td>" . text($var) . "</td></tr>" . PHP_EOL;
                 }
 
@@ -380,7 +378,7 @@ function edih_271_transaction_html($obj271, $bht03): string
                 }
 
                 // if LS - LE segments loop should be 2110C or 2110D
-                if ($loopid == '2100C' || $loopid == '2110C') {
+                if ($loopid === '2100C' || $loopid === '2110C') {
                     $loopid = '2110C';
                     if (str_contains('|A|B', $sar[1])) {
                         $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>" . text($eb01) . "</td><td>" . text($eb07 . " " . $eb08) . "</td><td colspan=2>" . text($eb02 . " " . $eb03 . " " . $eb04 . " " . $eb06) . "</td></tr>" . PHP_EOL;
@@ -395,7 +393,7 @@ function edih_271_transaction_html($obj271, $bht03): string
                     $sbr_eb_html .= ($eb09 || $eb10 || $eb11 || $eb12) ? "<tr class=" . attr($cls) . "><td colspan=2>&gt;</td><td colspan=2>" . text($eb09 . " " . $eb10 . " " . $eb11 . " " . $eb12) . "</td></tr>" . PHP_EOL : "";
                     $sbr_eb_html .= ($eb13 || $eb14) ? "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . $eb13 . " " . $eb14 . "</td></tr>" . PHP_EOL : "";
                     $sbr_eb_html .= ($eb05) ? "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($eb05) . "</td></tr>" . PHP_EOL : "";
-                } elseif ($loopid == '2100D' || $loopid == '2110D') {
+                } elseif ($loopid === '2100D' || $loopid === '2110D') {
                     $loopid = '2110D';
                     if (strpos('|A|B', (string) $eb01) && !$eb02) {
                         $dep_eb_html .= "<tr class=" . attr($cls) . "><td>" . text($eb01) . "</td><td>" . text($ebo7 . " " . $eb08) . "</td><td colspan=2>" . text($eb03 . " " . $eb04 . " " . $eb06) . "</td></tr>" . PHP_EOL;
@@ -428,10 +426,10 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $hsd07 = (isset($sar[7]) && $sar[7]) ? $cd271->get_271_code('HSD07', $sar[7]) : ''; // delivery
                 $hsd08 = (isset($sar[8]) && $sar[8]) ? $cd271->get_271_code('HSD08', $sar[8]) : ''; // delivery
                 //
-                if ($loopid == '2110C') {
+                if ($loopid === '2110C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td>" . text($hsd01 . " : " . $hsd02) . "</td><td>" . text($hsd03 . " : " . $hsd04) . "</td><td>" . text($hsd05 . " : " . $hsd06) . "</td></tr>" . PHP_EOL;
                     $sbr_eb_html .= ($hsd07 || $hsd08) ? "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($hsd07 . " " . $hsd08) . "</td></tr>" . PHP_EOL : '';
-                } elseif ($loopid == '2110D') {
+                } elseif ($loopid === '2110D') {
                     $dep_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td>" . text($hsd01 . " : " . $hsd02) . "</td><td>" . text($hsd03 . " : " . $hsd04) . "</td><td>" . text($hsd05 . " : " . $hsd06) . "</td></tr>" . PHP_EOL;
                     $dep_eb_html .= ($hsd07 || $hsd08) ? "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($hsd07 . " " . $hsd08) . "</td></tr>" . PHP_EOL : '';
                 }
@@ -446,13 +444,13 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $ref02 = (isset($sar[2]) && $sar[2]) ? $sar[2] : '';                                    // identification value
                 $ref03 = (isset($sar[3]) && $sar[3]) ? $sar[3] : '';                                    // description
                 //
-                if ($loopid == '2100C') {
+                if ($loopid === '2100C') {
                     $sbr_ref_html .= "<tr><td>&gt;</td><td colspan=2>" . text($ref03) . "</td><td>" . text($ref01 . " " . $ref02) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2100D') {
+                } elseif ($loopid === '2100D') {
                     $dep_ref_html .= "<tr><td>&gt;</td><td colspan=2>" . text($ref03) . "</td><td>" . text($ref01 . " " . $ref02) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2110C') {
+                } elseif ($loopid === '2110C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=2>" . text($ref03) . "</td><td>" . text($ref01 . " " . $ref02) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '2110D') {
+                } elseif ($loopid === '2110D') {
                     $dep_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=2>" . text($ref03) . "</td><td>" . text($ref01 . " " . $ref02) . "</td></tr>" . PHP_EOL;
                 }
 
@@ -462,16 +460,16 @@ function edih_271_transaction_html($obj271, $bht03): string
             if (strncmp('MSG' . $de, (string) $seg, 4) === 0) {
                 $sar = explode($de, (string) $seg);
                 $msg01 = (isset($sar[1]) && $sar[1]) ? $sar[1] : '';
-                if ($msg01 && $loopid == '2110C') {
+                if ($msg01 && $loopid === '2110C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($msg01) . "</td></tr>" . PHP_EOL;
-                } elseif ($msg01 && $loopid == '2110D') {
+                } elseif ($msg01 && $loopid === '2110D') {
                     $dep_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($msg01) . "</td></tr>" . PHP_EOL;
                 }
 
                 continue;
             }
 
-            if (strncmp('III' . $de, (string) $seg, 4) === 0 && ($loopid == '2110C' || $loopid == '2110D')) {
+            if (strncmp('III' . $de, (string) $seg, 4) === 0 && ($loopid === '2110C' || $loopid === '2110D')) {
                 $sar = explode($de, (string) $seg);
                 if (isset($sar[1]) && ($sar[1] == 'GR' || $sar[1] == 'NI')) {
                     $iii02 = (isset($sar[2]) && $sar[2]) ? $cd271->get_271_code('IIIGR', $sar[2]) : '';
@@ -481,10 +479,10 @@ function edih_271_transaction_html($obj271, $bht03): string
 
                 $iii03 = (isset($sar[3]) && $sar[3]) ? $sar[3] : '';
                 //
-                if ($loopid == '2110C') {
+                if ($loopid === '2110C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($iii02) . "</td></tr>" . PHP_EOL;
                     $sbr_eb_html .= ($iii03) ? "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($iii03) . "</td></tr>" . PHP_EOL : '';
-                } elseif ($loopid == '2110D') {
+                } elseif ($loopid === '2110D') {
                     $dep_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($iii02) . "</td></tr>" . PHP_EOL;
                     $dep_eb_html .= ($iii03) ? "<tr class=" . attr($cls) . "><td>&gt;</td><td colspan=3>" . text($iii03) . "</td></tr>" . PHP_EOL : '';
                 }
@@ -494,11 +492,11 @@ function edih_271_transaction_html($obj271, $bht03): string
 
             //
             if (strncmp('LS' . $de, (string) $seg, 3) === 0) {
-                if ($loopid == '2110C') {
+                if ($loopid === '2110C') {
                     $loopid = '2120C';
                 }
 
-                if ($loopid == '2110D') {
+                if ($loopid === '2110D') {
                     $loopid = '2120D';
                 }
 
@@ -506,11 +504,11 @@ function edih_271_transaction_html($obj271, $bht03): string
             }
 
             if (strncmp('LE' . $de, (string) $seg, 3) === 0) {
-                if ($loopid == '2120C') {
+                if ($loopid === '2120C') {
                     $loopid = '2100C';
                 }
 
-                if ($loopid == '2120D') {
+                if ($loopid === '2120D') {
                     $loopid = '2100D';
                 }
 

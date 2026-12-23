@@ -241,14 +241,14 @@ if [[ -n "${LATEST_PRESENT}" ]]; then
     # Backticks below are literal markdown code-span delimiters; single
     # quotes prevent shell interpretation, not expansion.
     # shellcheck disable=SC2016
-    if ! sed -n "${FIRST_RELEASE_LINE}p" "${RENDERED}" | grep -q '`latest`'; then
+    if ! grep -q '`latest`' < <(sed -n "${FIRST_RELEASE_LINE}p" "${RENDERED}"); then
         ORDER_ERRORS+=("first release bullet missing \`latest\`")
     fi
 fi
 DEV_NEXT_PRESENT=$(yq -r '.[] | select(.unreleased != true) | select(.docker_tags | split(",") | map(. == "dev" or . == "next") | any) | .branch' "${RELEASE_TARGETS}" | head -1)
 if [[ -n "${DEV_NEXT_PRESENT}" ]]; then
     # shellcheck disable=SC2016
-    if ! sed -n "${LAST_RELEASE_LINE}p" "${RENDERED}" | grep -qE '`(dev|next)`'; then
+    if ! grep -qE '`(dev|next)`' < <(sed -n "${LAST_RELEASE_LINE}p" "${RENDERED}"); then
         ORDER_ERRORS+=("last release bullet missing \`dev\` or \`next\`")
     fi
 fi
@@ -268,7 +268,7 @@ FIRST_EDGE_LINE=""
 LAST_NON_EDGE_LINE=""
 if [[ -n "${FLEX_BULLET_LINES}" ]]; then
     while read -r LINE_NO; do
-        if sed -n "${LINE_NO}p" "${RENDERED}" | grep -q '`flex-edge'; then
+        if grep -q '`flex-edge' < <(sed -n "${LINE_NO}p" "${RENDERED}"); then
             [[ -z "${FIRST_EDGE_LINE}" ]] && FIRST_EDGE_LINE="${LINE_NO}"
         else
             LAST_NON_EDGE_LINE="${LINE_NO}"

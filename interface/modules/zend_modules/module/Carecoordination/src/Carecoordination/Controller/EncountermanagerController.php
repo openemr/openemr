@@ -33,6 +33,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Cqm\QrdaControllers\QrdaReportController;
 use OpenEMR\Services\FacilityService;
@@ -503,7 +504,7 @@ class EncountermanagerController extends AbstractActionController
         }
         $response = new LaminasResponse();
         $response->getHeaders()->addHeaderLine('Content-Type', 'application/json');
-        $response->setContent(json_encode((new EncounterccdadispatchTable())->getPatientReferrals($pid), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+        $response->setContent(Json::encode((new EncounterccdadispatchTable())->getPatientReferrals($pid), JSON_INVALID_UTF8_SUBSTITUTE));
         return $response;
     }
 

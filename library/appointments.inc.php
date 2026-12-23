@@ -457,7 +457,7 @@ function fetchNextXAppts($from_date, $patient_id, $nextX = 1, $group_id = null):
     $appts = [];
     $nextXAppts = [];
     $appts = fetchAppointments($from_date, null, $patient_id, null, null, null, null, null, null, false, $nextX, $group_id);
-    if ($appts) {
+    if ($appts !== []) {
         $appts = sortAppointments($appts);
         $nextXAppts = array_slice($appts, 0, $nextX);
     }
@@ -542,7 +542,7 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
         $next_appointment_time = 0;
         $appts_count = count($appointments);
         if (
-            $appts_count == 1
+            $appts_count === 1
             && $appointments[0]['pc_catid'] == '2'
         ) {
             $next_appointment_date = $appointments[$i]['pc_eventDate'];

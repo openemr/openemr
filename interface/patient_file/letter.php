@@ -549,7 +549,7 @@ while (false !== ($tfname = readdir($dh))) {
     }
 
     echo ">";
-    if ($tfname == 'autosaved') {
+    if ($tfname === 'autosaved') {
         echo xlt($tfname);
     } else {
         echo text($tfname);

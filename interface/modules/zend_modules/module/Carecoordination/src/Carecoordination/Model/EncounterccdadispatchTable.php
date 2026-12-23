@@ -9,9 +9,9 @@
  * @author     Riju K P <rijukp@zhservices.com>
  * @author     Stephen Nielson <snielson@discoverandchange.com>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
- * @copyright  Copyright (c) 2017-2025 Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @copyright Copyright (c) 2017-2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -1041,8 +1041,9 @@ class EncounterccdadispatchTable
             if (!empty($encounter)) {
                 $encounterService = new EncounterService();
                 $encounterRecord = ProcessingResult::extractDataArray($encounterService->getEncounterById($encounter));
-                if (!empty($encounterRecord[0])) {
-                    $time = $encounterRecord[0]['date'];
+                $encounterDate = $encounterRecord[0]['date'] ?? null;
+                if (is_string($encounterDate)) {
+                    $time = $encounterDate;
                 }
             }
         }
@@ -1640,7 +1641,7 @@ class EncounterccdadispatchTable
             foreach ($split_codes as $single_code) {
                 $get_code_details = explode(':', $single_code);
                 $code_type = $get_code_details[0];
-                $code_type = ($code_type == 'SNOMED' || $code_type == 'SNOMED-CT') ? "SNOMED CT" : "ICD-10-CM";
+                $code_type = ($code_type === 'SNOMED' || $code_type === 'SNOMED-CT') ? "SNOMED CT" : "ICD-10-CM";
                 $code = $get_code_details[1];
                 $code_text = lookup_code_descriptions($single_code);
 
@@ -1729,7 +1730,7 @@ class EncounterccdadispatchTable
             foreach ($split_codes as $single_code) {
                 $get_code_details = explode(':', $single_code);
                 $code_type = $get_code_details[0];
-                $code_type = ($code_type == 'SNOMED' || $code_type == 'SNOMED-CT') ? "SNOMED CT" : "ICD-10-CM";
+                $code_type = ($code_type === 'SNOMED' || $code_type === 'SNOMED-CT') ? "SNOMED CT" : "ICD-10-CM";
                 $code = $get_code_details[1];
                 $code_text = lookup_code_descriptions($single_code);
 
@@ -3125,17 +3126,15 @@ class EncounterccdadispatchTable
         return $image;
     }
 
-    /**
-     * @return null
-     */
-    public function getCarecoordinationModuleSettingValue($field_name)
+    public function getCarecoordinationModuleSettingValue(string $field_name): ?string
     {
         $query = "SELECT field_value FROM modules AS mo "
             . " JOIN module_configuration AS conf ON mo.mod_id=conf.module_id "
             . " WHERE mo.mod_directory='Carecoordination' AND conf.field_name=?";
         $res = QueryUtils::fetchRecords($query, [$field_name]);
         foreach ($res as $result) {
-            return $result['field_value'];
+            $value = $result['field_value'];
+            return is_string($value) ? $value : null;
         }
         return null;
     }
@@ -3551,7 +3550,7 @@ class EncounterccdadispatchTable
             }
 
             /* Fetch form id from the concerned tables */
-            if ($form_dir == 'HIS') { // Fetching History form id
+            if ($form_dir === 'HIS') { // Fetching History form id
                 $query_form_id = "SELECT MAX(id) AS form_id FROM history_data WHERE pid = ?";
                 $result_form_id = QueryUtils::fetchRecords($query_form_id, [$pid]);
             } else { // Fetching normal form id
@@ -3630,7 +3629,7 @@ class EncounterccdadispatchTable
      */
     public function logCCDA($pid, $encounter, $content, $time, $status, $user_id, $document_type, $view = 0, $transfer = 0, $emr_transfer = 0, ?int $chosenReferralId = null): GeneratedCcdaResult
     {
-        $content = base64_decode((string)$content);
+        $content = \OpenEMR\Common\Utils\LenientBase64::decode((string)$content);
         $document = new \Document();
         $document_type ??= '';
 
@@ -4617,10 +4616,8 @@ class EncounterccdadispatchTable
             $boundParams[] = $encounter;
         }
         $searchClause = $this->getDateQueryClauseForColumn('date');
-        if (!empty($searchClause)) {
-            $query .= "AND " . $searchClause->getFragment();
-            $boundParams = array_merge($boundParams, $searchClause->getBoundValues());
-        }
+        $query .= "AND " . $searchClause->getFragment();
+        $boundParams = array_merge($boundParams, $searchClause->getBoundValues());
 
         $query .= " ORDER BY id DESC";
         $result = QueryUtils::fetchRecords($query, $boundParams);

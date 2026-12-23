@@ -11,7 +11,7 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) Z&H Consultancy Services Private Limited <sam@zhservices.com>
- * @copyright Copyright (C) 2018 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018 Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -27,6 +27,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -103,7 +104,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
     } else {
         $shouldParseEra = true;
         // Handle .zip extension if present.
-        if (strtolower(substr((string) $_FILES['form_erafile']['name'], -4)) == '.zip') {
+        if (strtolower(substr((string) $_FILES['form_erafile']['name'], -4)) === '.zip') {
             $zip = new ZipArchive();
             if ($zip->open($tmp_name) === true) {
                 if (!ZipExtractionGuard::isSafe($zip)) {
@@ -319,7 +320,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         </nav>
         <div class="row">
             <div class="col-sm-12">
-                <form id="era_payments_form" action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline" data-validation-messages="<?php echo attr(json_encode(['chooseFile' => xl('Please Choose a file'), 'selectInsurance' => xl('Select Insurance, by typing'), 'takeInsurance' => xl('Take Insurance, from Drop Down')], JSON_THROW_ON_ERROR)); ?>">
+                <form id="era_payments_form" action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline" data-validation-messages="<?php echo attr(Json::encode(['chooseFile' => xl('Please Choose a file'), 'selectInsurance' => xl('Select Insurance, by typing'), 'takeInsurance' => xl('Take Insurance, from Drop Down')])); ?>">
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <fieldset>
                         <div class="jumbotron py-4">

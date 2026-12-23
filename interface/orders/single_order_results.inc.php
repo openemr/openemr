@@ -209,7 +209,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
         echo "</td>\n";
         echo "  <td>";
         $tmp = myCellText(getListItem('proc_res_abnormal', $result_abnormal));
-        if ($result_abnormal && strtolower((string) $result_abnormal) != 'no') {
+        if ($result_abnormal && strtolower((string) $result_abnormal) !== 'no') {
             echo "<p class='font-weight-bold text-danger'>$tmp</p>";
         } else {
             echo $tmp;

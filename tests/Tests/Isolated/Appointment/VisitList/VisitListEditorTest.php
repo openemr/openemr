@@ -454,7 +454,7 @@ final class VisitListEditorTest extends TestCase
         $this->assertSame(21, $warning['categoryId'] ?? null);
         $this->assertSame(['all'], array_keys($warning['messages']), 'a block that does not repeat has one date');
         $this->assertStringStartsWith('2 patients are scheduled in this Visit List on ', $warning['messages']['all'] ?? '');
-        $this->assertStringContainsString('15 minutes apart', $warning['messages']['all'] ?? '');
+        $this->assertStringContainsString('15 minutes apart', $warning['messages']['all']);
         $this->assertStringStartsWith('Deleting this event cannot be undone.', $warning['deleteText']);
     }
 

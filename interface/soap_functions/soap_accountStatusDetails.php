@@ -10,7 +10,7 @@
  * @author     Eldho Chacko <eldho@zhservices.com>
  * @author     Vinish K <vinish@zhservices.com>
  * @author     Sam Likins <sam.likins@wsi-services.com>
- * @copyright  Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
+ * @copyright Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

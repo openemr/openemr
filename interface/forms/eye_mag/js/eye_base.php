@@ -935,9 +935,9 @@ function show_PRIORS_section(section,newValue) {
 function show_PRIOR_CANVAS_section(section, newValue) {
     var pid    =  $('#pid').val();
     var zone   = section;
-    const params = new URLSearchParams({
-        document_id: newValue,
+    const params = new URLSearchParams({ // C_Document::retrieve_action() takes these by position, not by name.
         patient_id: pid,
+        document_id: newValue,
         as_file: 'false'
     });
     const result = base + '/controller.php?document&retrieve&' + params;
@@ -1985,8 +1985,7 @@ function update_DOCS() {
 function build_DOCS(DOCS) {
     if (DOCS['pcp']) {
         $("#pcp_name").text(DOCS['pcp']['name']);
-        // Address is server-assembled with `<br />` separators; render them as
-        // line breaks without HTML-parsing the value (which would re-enable XSS).
+        // Render provider addresses as text, preserving the server's line breaks.
         var pcpAddress = (DOCS['pcp']['address'] || '').replace(/<br\s*\/?>/gi, '\n');
         $("#pcp_address").text(pcpAddress).css('white-space', 'pre-line');
         $("#pcp_phone").text(DOCS['pcp']['phone']);
@@ -2004,11 +2003,12 @@ function build_DOCS(DOCS) {
         $("#pcp_fax_info").html('');
     }
     if (DOCS['ref']) {
-        $("#ref_name").html(DOCS['ref']['name']);
-        $("#ref_address").html(DOCS['ref']['address']);
-        $("#ref_phone").html(DOCS['ref']['phone']);
-        $("#ref_phonew2").html(DOCS['ref']['phonew2']);
-        $("#ref_fax").html(DOCS['ref']['fax']);
+        $("#ref_name").text(DOCS['ref']['name']);
+        var refAddress = (DOCS['ref']['address'] || '').replace(/<br\s*\/?>/gi, '\n');
+        $("#ref_address").text(refAddress).css('white-space', 'pre-line');
+        $("#ref_phone").text(DOCS['ref']['phone']);
+        $("#ref_phonew2").text(DOCS['ref']['phonew2']);
+        $("#ref_fax").text(DOCS['ref']['fax']);
         $("#ref_fax_info").html(DOCS['ref']['fax_info']);
     } else {
         $("#ref_name").html('');

@@ -24,6 +24,8 @@ require_once("../../globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -264,7 +266,7 @@ if (!empty($_REQUEST['go'])) { ?>
                         // show the activity links
                         if (empty($task) || $task == "add" || $task == "delete") { ?>
                             <li class="nav-item">
-                                <?php if ($active == "all") : ?>
+                                <?php if ($active === "all") : ?>
                                     <span class="nav-link disabled"><?php echo xlt('All Messages'); ?></span>
                                 <?php else : ?>
                                     <a href="messages.php?show_all=yes" class="nav-link active" onclick="top.restoreSession()"><?php echo xlt('Show All'); ?></a>
@@ -308,7 +310,7 @@ if (!empty($_REQUEST['go'])) { ?>
                             $assigned_to_list = explode(';', (string) $_POST['assigned_to']);
                             $datetime = isset($_POST['form_datetime']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_datetime']) : '';
                             foreach ($assigned_to_list as $assigned_to) {
-                                if ($noteid && $assigned_to != '-patient-') {
+                                if ($noteid && $assigned_to !== '-patient-') {
                                     if (checkPnotesNoteId($noteid, $session->get('authUser'))) {
                                         updatePnote($noteid, $note, $form_note_type, $assigned_to, $form_message_status, $datetime);
                                         $noteid = '';
@@ -316,7 +318,7 @@ if (!empty($_REQUEST['go'])) { ?>
                                         die("Message is not assigned to you. Adding is disallowed.");
                                     }
                                 } else {
-                                    if ($noteid && $assigned_to == '-patient-') {
+                                    if ($noteid && $assigned_to === '-patient-') {
                                         // When $assigned_to == '-patient-' we don't update the current note, but
                                         // instead create a new one with the current note's body prepended and
                                         // attributed to the patient.  This seems to be all for the patient portal.
@@ -347,7 +349,7 @@ if (!empty($_REQUEST['go'])) { ?>
                             // Update alert.
                             $noteid = $_POST['noteid'];
                             $form_message_status = $_POST['form_message_status'];
-                            $reply_to_pid = filter_input(INPUT_POST, 'reply_to', FILTER_VALIDATE_INT) ?: 0;
+                            $reply_to_pid = InputInt::of(CurrentRequest::get()->request, 'reply_to') ?: 0;
                             // IDOR protection: verify note is assigned to current user
                             if (!checkPnotesNoteId($noteid, $session->get('authUser'))) {
                                 die("Message is not assigned to you. Update is disallowed.");

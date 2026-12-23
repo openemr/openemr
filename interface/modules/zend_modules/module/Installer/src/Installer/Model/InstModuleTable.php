@@ -646,7 +646,7 @@ class InstModuleTable
                 foreach ($depModules as $depModule) {
                     if ($depModule <> "") {
                         $res = $this->getModuleStatusByDirectoryName($depModule);
-                        if ($res <> "Enabled") {
+                        if ($res !== "Enabled") {
                             $requiredModules[] = $depModule;
                         }
                     }

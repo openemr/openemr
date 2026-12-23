@@ -25,6 +25,7 @@ use InvalidArgumentException;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\FHIR\Questionnaire\LhcFormConversionIssue;
 use OpenEMR\Services\FHIR\Questionnaire\LhcFormToFhirConverter;
 use OpenEMR\Services\Globals\CollapsedSections;
@@ -161,7 +162,7 @@ class QuestionnaireImportController
         } catch (LoincFormUnavailable | InvalidArgumentException $e) {
             return $this->loincUnavailable($e);
         }
-        $json = json_encode($conversion->questionnaire, JSON_THROW_ON_ERROR);
+        $json = Json::encode($conversion->questionnaire);
 
         $notes = [];
         foreach ($conversion->issues as $issue) {

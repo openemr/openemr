@@ -78,7 +78,7 @@ if (!$form_show_inactive) {
     $where .= " AND d.active = 1";
 }
 if ($form_consumable) {
-    if ($form_consumable == 1) {
+    if ($form_consumable === 1) {
         $where .= " AND d.consumable = '1'";
     } else {
         $where .= " AND d.consumable != '1'";
@@ -357,7 +357,7 @@ while ($lrow = sqlFetchArray($lres)) {
     }
     echo "    <option value='" . attr("$whid/$facid") . "'";
     echo " id='fac" . attr($facid) . "'";
-    if (strlen($form_warehouse)  > 0 && $whid == $form_warehouse) {
+    if ($form_warehouse !== '' && $whid == $form_warehouse) {
         echo " selected";
     }
     echo ">" . text(xl_list_label($lrow['title'])) . "</option>\n";

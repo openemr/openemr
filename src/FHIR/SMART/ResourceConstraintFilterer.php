@@ -80,7 +80,7 @@ class ResourceConstraintFilterer {
         // but this allows us to expand this in the future
         if (method_exists($resource, 'get' . ucfirst($key))) {
             $getter = 'get' . ucfirst($key);
-            return $resource->$getter();
+            return $resource->{$getter}();
         }
         // TODO: we could try to map some common keys to resource fields here
         return null;
@@ -117,7 +117,7 @@ class ResourceConstraintFilterer {
             // check system|code match
             foreach ($constraintValues as $constraint) {
                 $parts = explode('|', (string) $constraint);
-                if (count($parts) == 2) {
+                if (count($parts) === 2) {
                     $system = $parts[0];
                     $code = $parts[1];
                 } else {

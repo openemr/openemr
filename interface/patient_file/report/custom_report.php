@@ -504,7 +504,7 @@ function getContent()
                             // -There is an exception. Need to manually see if it a pdf since
                             //  the image_type_to_extension() is not working to identify pdf.
                             $extension = strtolower(substr($fname, strrpos($fname, ".")));
-                            if ($extension != '.pdf') { // Will print pdf header within pdf import
+                            if ($extension !== '.pdf') { // Will print pdf header within pdf import
                                 echo "<h5>" . xlt('Document') . " '" . text($fname) . "-" . text($d->get_id()) . "'</h5>";
                             }
 

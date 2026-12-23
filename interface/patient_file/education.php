@@ -58,7 +58,7 @@ if (!empty($_POST['bn_submit'])) {
         // Set code value in URL.
         $url .= '&mainSearchCriteria.v.c=' . urlencode((string) $codevalue);
         // Set language in URL if relevant. MedlinePlus supports only English or Spanish.
-        if ($language == 'es' || $language == 'spanish') {
+        if ($language === 'es' || $language === 'spanish') {
             $url .= '&informationRecipient.languageCode.c=es';
         }
 
@@ -72,7 +72,7 @@ if (!empty($_POST['bn_submit'])) {
     }
 
     $lang = 'en';
-    if ($language == 'es' || $language == 'spanish') {
+    if ($language === 'es' || $language === 'spanish') {
         $lang = 'es';
     }
     $filename = strtolower("{$codetype}_{$codevalue}_{$lang}.pdf");

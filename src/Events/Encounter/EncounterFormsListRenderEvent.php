@@ -51,7 +51,7 @@ class EncounterFormsListRenderEvent extends Event
      */
     public function setAttendantType(string $attendantType): void
     {
-        $this->attendantType = $attendantType == 'gid' ? 'gid' : 'pid';
+        $this->attendantType = $attendantType === 'gid' ? 'gid' : 'pid';
     }
 
     /**

@@ -108,7 +108,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param $pid
      * @return TelehealthNotificationSendEvent
      */
     public function setPid($pid): TelehealthNotificationSendEvent
@@ -188,8 +187,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param $destination
-     * @param $name
      * @param string $type
      * @return TelehealthNotificationSendEvent
      */
@@ -218,8 +215,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param $destination
-     * @param $name
      * @param string $type
      * @return TelehealthNotificationSendEvent
      */

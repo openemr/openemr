@@ -95,15 +95,15 @@ $info_msg = "";
 $result = "";
 if ($searchby !== '' && $searchparm !== '') {
 
-    if ($searchby == "Last") {
+    if ($searchby === "Last") {
         $result = getPatientLnames("$searchparm", "*");
-    } elseif ($searchby == "Phone") {                  // (CHEMED) Search by phone number
+    } elseif ($searchby === "Phone") {                  // (CHEMED) Search by phone number
         $result = getPatientPhone("$searchparm", "*");
-    } elseif ($searchby == "ID") {
+    } elseif ($searchby === "ID") {
         $result = getPatientId("$searchparm", "*");
-    } elseif ($searchby == "DOB") {
+    } elseif ($searchby === "DOB") {
         $result = getPatientDOB(DateToYYYYMMDD($searchparm), "*");
-    } elseif ($searchby == "SSN") {
+    } elseif ($searchby === "SSN") {
         $result = getPatientSSN("$searchparm", "*");
     }
 }
@@ -197,16 +197,16 @@ if ($searchby !== '' && $searchparm !== '') {
                     <select name='searchby' id='searchby' class="form-control form-control-sm col">
                         <option value="Last"><?php echo xlt('Name'); ?></option>
                         <!-- (CHEMED) Search by phone number -->
-                        <option value="Phone"<?php if (!empty($searchby) && ($searchby == 'Phone')) {
+                        <option value="Phone"<?php if (!empty($searchby) && ($searchby === 'Phone')) {
                             echo ' selected';
                                              } ?>><?php echo xlt('Phone'); ?></option>
-                        <option value="ID"<?php if (!empty($searchby) && ($searchby == 'ID')) {
+                        <option value="ID"<?php if (!empty($searchby) && ($searchby === 'ID')) {
                             echo ' selected';
                                           } ?>><?php echo xlt('ID'); ?></option>
-                        <option value="SSN"<?php if (!empty($searchby) && ($searchby == 'SSN')) {
+                        <option value="SSN"<?php if (!empty($searchby) && ($searchby === 'SSN')) {
                             echo ' selected';
                                            } ?>><?php echo xlt('SSN'); ?></option>
-                        <option value="DOB"<?php if (!empty($searchby) && ($searchby == 'DOB')) {
+                        <option value="DOB"<?php if (!empty($searchby) && ($searchby === 'DOB')) {
                             echo ' selected';
                                            } ?>><?php echo xlt('DOB'); ?></option>
                     </select>

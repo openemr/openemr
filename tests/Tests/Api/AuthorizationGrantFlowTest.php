@@ -565,7 +565,7 @@ final class AuthorizationGrantFlowTest extends TestCase
         $this->assertNotEquals($originalSessionId, $session->getId(), "Session ID should be a new session");
     }
 
-    private function requestTestPatientSelectionFlow(string $patientSelectPage, Session $session, OEHttpKernel $kernel)
+    private function requestTestPatientSelectionFlow(string $patientSelectPage, Session $session, OEHttpKernel $kernel): string
     {
         // we will grab the patient selection page and then simulate the user selecting a patient
         $request = HttpRestRequest::create($patientSelectPage);

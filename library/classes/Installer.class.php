@@ -346,7 +346,7 @@ class Installer implements InstallerInterface
     public function create_database(): bool
     {
         $sql = "create database " . $this->escapeDatabaseName($this->dbname);
-        if (empty($this->collate) || ($this->collate == 'utf8_general_ci')) {
+        if (empty($this->collate) || ($this->collate === 'utf8_general_ci')) {
             $this->collate = 'utf8mb4_general_ci';
         }
         $sql .= " character set utf8mb4 collate " . $this->escapeCollateName($this->collate);
@@ -511,7 +511,7 @@ class Installer implements InstallerInterface
             }
             $query .= $line;
             $chr = substr($query, strlen($query) - 1, 1);
-            if ($chr == ";") { // valid query, execute
+            if ($chr === ";") { // valid query, execute
                 $query = rtrim($query, ";");
                 if (! $this->execute_sql($query)) {
                     return false;

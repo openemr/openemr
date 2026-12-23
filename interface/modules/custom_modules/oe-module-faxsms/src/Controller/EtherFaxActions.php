@@ -362,7 +362,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         $c_header = (string)$fax->DocumentParams->Type;
         $stagedPath = $this->uploadStaging->stageInternalPayload(
             $this->baseDir,
-            base64_decode((string)$content),
+            \OpenEMR\Common\Utils\LenientBase64::decode((string)$content),
             (string)$jobId,
             $c_header
         );
@@ -615,7 +615,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
             // Write encrypted-at-rest; disposeDocument's download branch
             // decrypts via FaxUploadStaging::decryptFileBytes when streaming
             // the file to the browser.
-            file_put_contents($file_name, $this->crypto->encryptForFilesystem(base64_decode((string)$faxImage)));
+            file_put_contents($file_name, $this->crypto->encryptForFilesystem(\OpenEMR\Common\Utils\LenientBase64::decode((string)$faxImage)));
             $this->setSession('where', $file_name);
             $this->setFaxDeleted($apiResponse->JobId);
 
@@ -846,7 +846,7 @@ SQL;
         $mime = $fax->DocumentParams->Type;
         $ext = $mime == 'application/pdf' ? '.pdf' : ($mime == 'image/tiff' || $mime == 'image/tif' ? '.tiff' : '.txt');
         $fileName ??= xlt("fax") . '_' . text($docId) . $ext;
-        $content = base64_decode((string)$fax->FaxImage);
+        $content = \OpenEMR\Common\Utils\LenientBase64::decode((string)$fax->FaxImage);
         $document = new Document();
 
         $result = $document->createDocument($pid, $catid, $fileName, $mime, $content);
@@ -871,9 +871,9 @@ SQL;
             foreach ($val as $k => $v) {
                 foreach ($v as $s) {
                     if (stripos((string)$src->Name, $s) !== false) {
-                        if ($k == "sex") {
+                        if ($k === "sex") {
                             $src->Text = ucfirst((string)$src->Text);
-                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text == 'M' ? 'Male' : ($src->Text == 'F' ? 'Female' : $src->Text)));
+                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text === 'M' ? 'Male' : ($src->Text === 'F' ? 'Female' : $src->Text)));
                         }
                         $rtn[$k] = $src->Text;
                     }

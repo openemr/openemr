@@ -46,21 +46,21 @@ function hl7Race($s)
     $tmp = strtolower((string) $s);
     if ($tmp == '') {
         return 'X';
-    } elseif ($tmp == 'asian') {
+    } elseif ($tmp === 'asian') {
         return 'A';
-    } elseif ($tmp == 'black_or_afri_amer') {
+    } elseif ($tmp === 'black_or_afri_amer') {
         return 'B';
-    } elseif ($tmp == 'white') {
+    } elseif ($tmp === 'white') {
         return 'C';
-    } elseif ($tmp == 'hispanic') {
+    } elseif ($tmp === 'hispanic') {
         return 'H';
-    } elseif ($tmp == 'amer_ind_or_alaska_native') {
+    } elseif ($tmp === 'amer_ind_or_alaska_native') {
         return 'I';
-    } elseif ($tmp == 'other') {
+    } elseif ($tmp === 'other') {
         return 'O';
-    } elseif ($tmp == 'ashkenazi_jewish') {
+    } elseif ($tmp === 'ashkenazi_jewish') {
         return 'J';
-    } elseif ($tmp == 'sephardic_jewish') {
+    } elseif ($tmp === 'sephardic_jewish') {
         return 'S';
     }
     // Should not get here so this will probably get noticed if we do.
@@ -320,13 +320,11 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
     $P[58] = $porow['pid'];
 
 
-    if ($bill_type == 'T') {
-        $P[18] = "XI";
-    } elseif ($bill_type == 'P') {
-        $P[18] = "03";
-    } else {
-        $P[18] = "04";
-    }
+    $P[18] = match ($bill_type) {
+        'T' => "XI",
+        'P' => "03",
+        default => "04",
+    };
 
     // NTE segment(s) omitted.
     // Patient Visit.
@@ -348,7 +346,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
         // Insurance stuff.
     $payers = labcorp_loadPayerInfo($porow['pid'], $porow['date_ordered']);
     $setid = 0;
-    if ($bill_type == 'T') {
+    if ($bill_type === 'T') {
         // only send primary and secondary insurance
         foreach ($payers as $payer) {
             $payer_object = $payer['object'];
@@ -428,7 +426,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
 
     $guarantors = loadGuarantorInfo($porow['pid'], $porow['date_ordered']);
     foreach ($guarantors as $guarantor) {
-        if (hl7Text($bill_type) != "C") {
+        if (hl7Text($bill_type) !== "C") {
             if ($guarantor['data']['subscriber_lname'] != "") {
                 // Guarantor. OpenEMR doesn't have these so use the patient.
                 $out .= "GT1" .
@@ -508,7 +506,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
         }
     }
     $D[1] = substr($D[1], 0, strlen($D[1]) - 1);
-    $vvalue = strtoupper((string) $_REQUEST['form_specimen_fasting']) == 'YES' ? "Y" : "N";
+    $vvalue = strtoupper((string) $_REQUEST['form_specimen_fasting']) === 'YES' ? "Y" : "N";
     $ht = str_pad(round($vitals['height']), 3, "0", STR_PAD_LEFT);
     $lb = floor((float)$vitals['weight']);
     $lb = str_pad($lb, 3, "0", STR_PAD_LEFT);
@@ -587,7 +585,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
             $qcode = trim((string) $qrow['question_code']);
             $fldtype = $qrow['fldtype'];
             $datatype = 'ST';
-            if ($qcode == 'FASTIN') {
+            if ($qcode === 'FASTIN') {
                 $fastflag = true;
             }
             if ($fldtype == 'N') {

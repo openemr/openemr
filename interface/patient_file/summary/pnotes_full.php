@@ -385,7 +385,7 @@ function restoreSession() {
     </form>
 
     <div class='tabContainer jumbotron p-4'>
-        <?php if ($active == "all") { ?>
+        <?php if ($active === "all") { ?>
             <span><?php echo xlt('Show All'); ?></span>
         <?php } else { ?>
             <a href="pnotes_full.php?<?php echo $urlparms; ?>" class="link btn btn-secondary" onclick="return top.restoreSession()"><span><?php echo xlt('Show All'); ?></span></a>

@@ -278,7 +278,7 @@ function isApiAllowed($pid): bool
     $return = false;
 
     $apiStatus = sqlQuery("SELECT prevent_portal_apps FROM patient_data WHERE pid = ?", [$pid]);
-    if (strtoupper($apiStatus['prevent_portal_apps'] ?? '') != 'YES') {
+    if (strtoupper($apiStatus['prevent_portal_apps'] ?? '') !== 'YES') {
         $return = true;
     }
     return $return;
@@ -316,7 +316,7 @@ function deceasedDays($days_deceased): string
     $deceased_days = intval($days_deceased['days_deceased'] ?? '');
     if ($deceased_days == 0) {
         $num_of_days = xl("Today");
-    } elseif ($deceased_days == 1) {
+    } elseif ($deceased_days === 1) {
         $num_of_days = $deceased_days . " " . xl("day ago");
     } elseif ($deceased_days > 1 && $deceased_days < 90) {
         $num_of_days = $deceased_days . " " . xl("days ago");
@@ -1857,7 +1857,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                         $events = fetchNextXAppts($current_date2, $pid, $apptNum2 + $extraAppts, true);
 
-                        if ($events) {
+                        if ($events !== []) {
                             $selectNum = 0;
                             $apptNumber = count($events);
                             //

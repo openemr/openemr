@@ -34,20 +34,20 @@ function generate_list_payment_category(string $tag_name, string $list_id, strin
     $got_selected = false;
     while ($lrow = sqlFetchArray($lres)) {
         $s .= "<option   id='option_" . attr($lrow['option_id']) . "'" . " value='" . attr($lrow['option_id']) . "'";
-        if ((strlen($currvalue) == 0 && $lrow['is_default']) || (strlen($currvalue) > 0 && $lrow['option_id'] == $currvalue) || ($lrow['option_id'] == 'insurance_payment' && $screen == 'new_payment')) {
+        if ((strlen($currvalue) == 0 && $lrow['is_default']) || ($currvalue !== '' && $lrow['option_id'] == $currvalue) || ($lrow['option_id'] == 'insurance_payment' && $screen === 'new_payment')) {
             $s .= " selected";
             $got_selected = true;
         }
-        if (($PaymentType == 'insurance' || $screen == 'new_payment') && ($lrow['option_id'] == 'family_payment' || $lrow['option_id'] == 'patient_payment')) {
+        if (($PaymentType === 'insurance' || $screen === 'new_payment') && ($lrow['option_id'] == 'family_payment' || $lrow['option_id'] == 'patient_payment')) {
             $s .= " style='background-color: var(--light)' ";
         }
-        if ($PaymentType == 'patient' && $lrow['option_id'] == 'insurance_payment') {
+        if ($PaymentType === 'patient' && $lrow['option_id'] == 'insurance_payment') {
             $s .= " style='background-color: var(--light)' ";
         }
         $title_value = is_string($lrow['title'] ?? null) ? $lrow['title'] : '';
         $s .= ">" . text(xl_list_label($title_value)) . "</option>\n";
     }
-    if (!$got_selected && strlen($currvalue) > 0) {
+    if (!$got_selected && $currvalue !== '') {
         $s .= "<option value='" . attr($currvalue) . "' selected>* " . text($currvalue) . " *</option>";
         $s .= "</select>";
         $fontTitle = xl('Please choose a valid selection from the list.');

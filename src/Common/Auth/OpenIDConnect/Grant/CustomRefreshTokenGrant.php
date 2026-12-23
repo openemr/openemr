@@ -24,6 +24,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\OEIdTokenResponse;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerAwareTrait;
@@ -86,7 +87,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
             $context = $oldToken['context'] ?? '{}';
             if (!empty($context)) {
                 try {
-                    $decodedContext = \json_decode((string) $context, true, 512, JSON_THROW_ON_ERROR);
+                    $decodedContext = Json::decode((string) $context);
                     if (is_array($decodedContext)) {
                         $this->accessTokenRepository->setContextForNewTokens($decodedContext);
                         if ($responseType instanceof OEIdTokenResponse) {

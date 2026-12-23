@@ -503,13 +503,13 @@ function doWait(e){
                 $sqlBindArray[] = $form_lab_search;
             }
 
-            if ($form_reviewed == 2) {
+            if ($form_reviewed === 2) {
                 $where .= " AND pr.procedure_report_id IS NOT NULL AND pr.review_status = 'reviewed'";
-            } elseif ($form_reviewed == 3) {
+            } elseif ($form_reviewed === 3) {
                 $where .= " AND pr.procedure_report_id IS NOT NULL AND pr.review_status != 'reviewed'";
-            } elseif ($form_reviewed == 4) {
+            } elseif ($form_reviewed === 4) {
                 $where .= " AND po.date_transmitted IS NOT NULL AND pr.procedure_report_id IS NULL";
-            } elseif ($form_reviewed == 5) {
+            } elseif ($form_reviewed === 5) {
                 $where .= " AND po.date_transmitted IS NULL AND pr.procedure_report_id IS NULL";
             }
 

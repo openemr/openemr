@@ -408,7 +408,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                     function comprehensive_end_group(): void
                     {
                         global $last_group, $SHORT_FORM;
-                        if (strlen((string) $last_group) > 0) {
+                        if ((string) $last_group !== '') {
                             comprehensive_end_row();
                             echo "</div>\n"; // end BS container
                             if (!$SHORT_FORM) {
@@ -463,11 +463,11 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                                 $group_name = $grparr[$this_group]['grp_title'];
 
                                 $group_seq_attr = attr($group_seq);
-                                $checked = ($display_style == 'block') ? "show" : "";
+                                $checked = ($display_style === 'block') ? "show" : "";
                                 $group_name_xl = text(xl_layout_label($group_name));
                                 $onclick = attr_js("div_" . $group_seq);
                                 $init_open = $grparr[$this_group]['grp_init_open'];
-                                if ($checked != "show") {
+                                if ($checked !== "show") {
                                     $checked = ($init_open == 1) ? $checked . " show" : $checked;
                                 }
                                 echo <<<HTML
@@ -739,8 +739,8 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                           <label class='col-form-label col-md-1 mb-2 required'><?php echo xlt('Accept Assignment'); ?>:</label>
                           <div class="col-md-5 mb-2">
                             <select class='form-control' name='i<?php echo attr($i); ?>accept_assignment'>
-                                <option value="TRUE" <?php echo (strtoupper($result3["accept_assignment"] ?? '') == "TRUE") ? "selected" : ""; ?>><?php echo xlt('YES'); ?></option>
-                                <option value="FALSE" <?php echo (strtoupper($result3["accept_assignment"] ?? '') == "FALSE") ? "selected" : ""; ?>><?php echo xlt('NO'); ?></option>
+                                <option value="TRUE" <?php echo (strtoupper($result3["accept_assignment"] ?? '') === "TRUE") ? "selected" : ""; ?>><?php echo xlt('YES'); ?></option>
+                                <option value="FALSE" <?php echo (strtoupper($result3["accept_assignment"] ?? '') === "FALSE") ? "selected" : ""; ?>><?php echo xlt('NO'); ?></option>
                             </select>
                           </div>
                         </div>

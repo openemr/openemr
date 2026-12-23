@@ -534,7 +534,7 @@ function checkBackgroundServices(): void
                                         echo " <div class='tab w-100 h-auto" . ($i ? "" : " current") . "' style='font-size: 0.9rem'>\n";
 
                                         echo '<div class="striped">';
-                                        $addendum = $grpname == 'Appearance' ? ' (*' . xl("need to logout/login after changing these settings") . ')' : '';
+                                        $addendum = $grpname === 'Appearance' ? ' (*' . xl("need to logout/login after changing these settings") . ')' : '';
                                         // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
                                         $tabHeading = xlt($grpnameStr);
                                         $addendumHtml = text($addendum);
@@ -834,8 +834,8 @@ function checkBackgroundServices(): void
                                                                 $patternStyle = 'style_';
                                                             }
                                                             if (
-                                                                $tfname == 'style_blue.css' ||
-                                                                $tfname == 'style_pdf.css' ||
+                                                                $tfname === 'style_blue.css' ||
+                                                                $tfname === 'style_pdf.css' ||
                                                                 !preg_match("/^" . $patternStyle . ".*\.css$/", $tfname)
                                                             ) {
                                                                 continue;
@@ -886,7 +886,7 @@ function checkBackgroundServices(): void
                                                             echo "12 AM";
                                                         } elseif ($h < 12) {
                                                             echo "$h AM";
-                                                        } elseif ($h == 12) {
+                                                        } elseif ($h === 12) {
                                                             echo "12 PM";
                                                         } else {
                                                             echo ($h - 12) . " PM";

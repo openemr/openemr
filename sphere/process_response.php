@@ -15,6 +15,9 @@
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -76,18 +79,18 @@ if (OEGlobalsBag::getInstance()->get('payment_gateway') != 'Sphere') {
         PaymentProcessing::saveAudit('sphere', $_GET['patient_id_cc'], 1, $auditData, $_POST['ticket'], $_POST['transid'], $_POST['action_name'], $_POST['amount']);
         if ($_GET['front'] == 'patient') {
             // Store payment result in session keyed by ticket - paylib.php retrieves it
-            $ticket = filter_input(INPUT_POST, 'ticket') ?? '';
-            $patientId = filter_input(INPUT_GET, 'patient_id_cc', FILTER_VALIDATE_INT) ?: 0;
+            $ticket = InputString::of(CurrentRequest::get()->request, 'ticket') ?? '';
+            $patientId = InputInt::of(CurrentRequest::get()->query, 'patient_id_cc') ?: 0;
             SessionUtil::setSession('sphere_payment_result_' . $ticket, [
                 'patient_id' => $patientId,
-                'transid' => filter_input(INPUT_POST, 'transid') ?? '',
-                'authcode' => filter_input(INPUT_POST, 'authcode') ?? '',
-                'name' => filter_input(INPUT_POST, 'name') ?? '',
-                'status_name' => filter_input(INPUT_POST, 'status_name') ?? '',
-                'cc' => filter_input(INPUT_POST, 'cc') ?? '',
-                'ccBrand' => filter_input(INPUT_POST, 'ccBrand') ?? '',
+                'transid' => InputString::of(CurrentRequest::get()->request, 'transid') ?? '',
+                'authcode' => InputString::of(CurrentRequest::get()->request, 'authcode') ?? '',
+                'name' => InputString::of(CurrentRequest::get()->request, 'name') ?? '',
+                'status_name' => InputString::of(CurrentRequest::get()->request, 'status_name') ?? '',
+                'cc' => InputString::of(CurrentRequest::get()->request, 'cc') ?? '',
+                'ccBrand' => InputString::of(CurrentRequest::get()->request, 'ccBrand') ?? '',
                 // What Sphere charged, so paylib.php can compare it with the invoice selection.
-                'amount' => filter_input(INPUT_POST, 'amount') ?? '',
+                'amount' => InputString::of(CurrentRequest::get()->request, 'amount') ?? '',
             ]);
             echo "<script>opener.sphereSuccess();dlgclose();</script>";
         } else { // $_GET['front'] == 'clinic-phone' || $_GET['front'] == 'clinic-retail'

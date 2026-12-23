@@ -1195,7 +1195,7 @@ if (
                             // <label> was inheriting .justify-content-center from .form-inline,
                             // dunno why but we fix that here.
                             echo "<br /><span><label class='mb-1 justify-content-start' role='button'><input class='mr-1' type='checkbox' name='form_cb_" . attr($group_seq) . "' value='1' " . "onclick='return divclick(this," . attr_js('div_' . $group_seq) . ");'";
-                            if ($display_style == 'block') {
+                            if ($display_style === 'block') {
                                 echo " checked";
                             }
                             echo " /><strong>" . text(xl_layout_label($group_name)) . "</strong></label></span>\n";
@@ -1423,7 +1423,7 @@ if (
                     // Create the checkbox and div for the Services Section.
                     echo "<br /><span class='font-weight-bold'><input type='checkbox' name='form_cb_fs_services' value='1' " .
                         "onclick='return divclick(this, \"div_fs_services\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<strong>" . xlt('Services') . "</strong></span>\n";
@@ -1553,7 +1553,7 @@ if (
                     // Create the checkbox and div for the Products Section.
                     echo "<br /><span class='font-weight-bold'><input type='checkbox' name='form_cb_fs_products' value='1' " .
                         "onclick='return divclick(this, \"div_fs_products\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<strong>" . xlt('Products') . "</strong></span>\n";
@@ -1647,7 +1647,7 @@ if (
                     // Create the checkbox and div for the Diagnoses Section.
                     echo "<br /><span class='font-weight-bold'><input type='checkbox' name='form_cb_fs_diags' value='1' " .
                         "onclick='return divclick(this, \"div_fs_diags\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<b>" . xlt('Diagnoses') . "</b></span>\n";
@@ -1736,7 +1736,7 @@ if (
                     // Create the checkbox and div for the Referrals Section.
                     echo "<br /><span class='bold'><input type='checkbox' name='form_cb_referrals' value='1' " .
                         "onclick='return divclick(this, \"div_referrals\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<b>" . xlt('Referrals') . "</b></span>\n";

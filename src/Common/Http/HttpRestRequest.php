@@ -390,12 +390,12 @@ class HttpRestRequest extends Request implements Stringable
                 }
                 $currentContext = $this->resourceScopeContexts[$resource] ?? $scopeContext;
                 // user scope overwrites user and patient
-                if ($context == "user" && $currentContext != 'system') {
+                if ($context == "user" && $currentContext !== 'system') {
                     $scopeContext = "user";
                     // system scope for the resource overwrites everything
                 } elseif ($context == "system") {
                     $scopeContext = "system";
-                } elseif ($currentContext != "patient") {
+                } elseif ($currentContext !== "patient") {
                     // if what we have currently is not a patient context we want to use that value and not overwrite
                     // it with a patient context
                     $scopeContext = $currentContext;
