@@ -36,7 +36,12 @@ class ControllerAlerts extends BaseController
 
     public function _action_submitactmgr()
     {
-
+        // Only a POST saves, as before: the body bag also holds PUT, PATCH and DELETE form bodies.
+        if (!$this->request->isMethod('POST')) {
+            $this->viewBean ??= new \stdClass();
+            $this->forward("listactmgr");
+            return;
+        }
 
         $ids = $this->postArray('id');
         $actives = $this->postArray('active');

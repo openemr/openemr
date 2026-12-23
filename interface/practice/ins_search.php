@@ -201,6 +201,12 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     ) {
         $post[$key] = InputString::of($postBag, $key);
     }
+    // A form_id that is present but not a string is tampered input; refuse it
+    // rather than let saveFromForm() read it as missing and create a company.
+    if ($postBag->has('form_id') && InputString::of($postBag, 'form_id') === null) {
+        http_response_code(400);
+        exit();
+    }
 
     // If we are saving, then save and close the window.
     //
