@@ -334,7 +334,7 @@ MYSQL,
     }
 
     /**
-     * A combination product stores more than one number in the size, separated by slashes.
+     * A combination product stores more than one number, separated by a slash, a colon, or a hyphen.
      */
     private static function positiveSize(string $trimmed): bool
     {
@@ -344,18 +344,28 @@ MYSQL,
         if (is_numeric($trimmed)) {
             return (float) $trimmed > 0;
         }
-        $parts = explode('/', $trimmed);
-        if (count($parts) < 2) {
-            return false;
-        }
-        foreach ($parts as $part) {
-            $part = trim($part);
-            if ($part === '' || !is_numeric($part) || (float) $part <= 0) {
-                return false;
+        foreach (['/', ':', '-'] as $separator) {
+            if (!str_contains($trimmed, $separator)) {
+                continue;
+            }
+            $parts = explode($separator, $trimmed);
+            if (count($parts) < 2) {
+                continue;
+            }
+            $valid = true;
+            foreach ($parts as $part) {
+                $part = trim($part);
+                if ($part === '' || !is_numeric($part) || (float) $part <= 0) {
+                    $valid = false;
+                    break;
+                }
+            }
+            if ($valid) {
+                return true;
             }
         }
 
-        return true;
+        return false;
     }
 
     /**
