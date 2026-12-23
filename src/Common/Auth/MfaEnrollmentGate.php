@@ -36,8 +36,18 @@ final class MfaEnrollmentGate
     /** The global that decides whether FORCE_MFA_GLOBAL also covers Google sign-ins. */
     public const FORCE_MFA_GOOGLE_SIGNIN_GLOBAL = 'force_mfa_google_signin';
 
+    /**
+     * The global naming the one Google Workspace domain whose sign-ins
+     * FORCE_MFA_GOOGLE_SIGNIN_GLOBAL may exempt. With it empty, no Google
+     * sign-in is exempt.
+     */
+    public const FORCE_MFA_GOOGLE_SIGNIN_DOMAIN_GLOBAL = 'force_mfa_google_signin_domain';
+
     /** The first factor the login verified, recorded by auth.inc.php. */
     public const SIGNED_IN_WITH_KEY = 'mfa_signed_in_with';
+
+    /** The Workspace domain (the ID token's hd claim) of a Google sign-in, recorded by auth.inc.php. */
+    public const GOOGLE_DOMAIN_KEY = 'mfa_google_signin_domain';
 
     /** The page a held user is sent to, relative to the web root. */
     public const ENROLLMENT_PATH = '/interface/usergroup/mfa_totp.php?action=reg1';
@@ -49,10 +59,22 @@ final class MfaEnrollmentGate
      * A new sign-in also ends any hold left from an earlier one in the same
      * session: main_screen.php challenges a user who has a factor and holds
      * one who still has none.
+     *
+     * @param ?string $googleDomain the hd claim of the verified Google ID
+     *        token; null for a password sign-in or a Google account outside
+     *        any Workspace
      */
-    public static function recordSignIn(SessionInterface $session, FirstFactor $firstFactor): void
-    {
+    public static function recordSignIn(
+        SessionInterface $session,
+        FirstFactor $firstFactor,
+        ?string $googleDomain = null,
+    ): void {
         $session->set(self::SIGNED_IN_WITH_KEY, $firstFactor->value);
+        if ($firstFactor === FirstFactor::GoogleSignIn && $googleDomain !== null) {
+            $session->set(self::GOOGLE_DOMAIN_KEY, $googleDomain);
+        } else {
+            $session->remove(self::GOOGLE_DOMAIN_KEY);
+        }
         self::release($session);
     }
 
@@ -68,7 +90,9 @@ final class MfaEnrollmentGate
 
     /**
      * Whether the site requires this session's user to enroll, by how they
-     * signed in. A site that has not saved the Google setting yet, as before
+     * signed in. A Google sign-in is exempt only when the site turned the
+     * Google setting off and the account belongs to the Workspace domain the
+     * site names. A site that has not saved the Google setting yet, as before
      * its upgrade runs, keeps holding Google sign-ins.
      */
     public static function enrollmentRequired(SessionInterface $session, OEGlobalsBag $globals): bool
@@ -78,7 +102,8 @@ final class MfaEnrollmentGate
         }
         return match (self::signedInWith($session)) {
             FirstFactor::Password => true,
-            FirstFactor::GoogleSignIn => $globals->getBoolean(self::FORCE_MFA_GOOGLE_SIGNIN_GLOBAL, true),
+            FirstFactor::GoogleSignIn => $globals->getBoolean(self::FORCE_MFA_GOOGLE_SIGNIN_GLOBAL, true)
+                || !self::fromExemptDomain($session, $globals),
         };
     }
 
@@ -120,6 +145,14 @@ final class MfaEnrollmentGate
             return false;
         }
         return !self::enrollmentRequired($session, $globals) || $hasSecondFactor();
+    }
+
+    /** Whether the Google sign-in came from the Workspace domain the site exempts. */
+    private static function fromExemptDomain(SessionInterface $session, OEGlobalsBag $globals): bool
+    {
+        $exempt = strtolower(trim($globals->getString(self::FORCE_MFA_GOOGLE_SIGNIN_DOMAIN_GLOBAL)));
+        $recorded = $session->get(self::GOOGLE_DOMAIN_KEY);
+        return $exempt !== '' && is_string($recorded) && strtolower($recorded) === $exempt;
     }
 
     /** The first factor the login recorded; a session with none counts as a password sign-in. */

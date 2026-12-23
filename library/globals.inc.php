@@ -2283,7 +2283,14 @@ $GLOBALS_METADATA = [
             xl('Also require it for Google sign-ins'),
             'bool',                           // data type
             '1',                              // default ON: Google sign-ins are held like password sign-ins
-            xl('When Require Multi-Factor Authentication for All Users is enabled, this decides whether a user who signs in with Google is also held at TOTP enrollment. Turn it off only when the Google sign-in email of every user belongs to a Google Workspace that requires 2-Step Verification; OpenEMR does not check this, and any Google account linked to a user can sign in without enrolling. Users who have already registered a second factor are still challenged for it however they sign in. Has no effect while Require Multi-Factor Authentication for All Users is off.')
+            xl('When Require Multi-Factor Authentication for All Users is enabled, this decides whether a user who signs in with Google is also held at TOTP enrollment. Turning it off exempts only Google accounts in the Workspace domain set below; with no domain set, Google sign-ins are still held. Turn it off only when that Google Workspace requires 2-Step Verification, which OpenEMR does not check. Users who have already registered a second factor are still challenged for it however they sign in. Has no effect while Require Multi-Factor Authentication for All Users is off.')
+        ],
+
+        'force_mfa_google_signin_domain' => [
+            xl('Google Workspace Domain Exempt from Enrollment'),
+            'text',                           // data type
+            '',                               // default empty: no Google sign-in is exempt
+            xl('The Google Workspace domain, such as example.org, whose Google sign-ins are not held at TOTP enrollment while Also require it for Google sign-ins is off. Google reports the domain in each sign-in, and accounts outside it, including personal Gmail accounts, are still held. Leave it empty to hold every Google sign-in.')
         ],
 
         'portal_onetime_max_pin_attempts' => [

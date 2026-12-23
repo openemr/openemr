@@ -72,9 +72,10 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     $session->set('language_direction', getLanguageDir($session->get('language_choice')));
 
     $passTemp = $_POST['clearPass'];
+    $googleDomain = null;
     if ($firstFactor === FirstFactor::GoogleSignIn) {
         // google sign-in
-        $login_success = AuthUtils::verifyGoogleSignIn($_POST['google_signin_token']);
+        $login_success = AuthUtils::verifyGoogleSignIn($_POST['google_signin_token'], $googleDomain);
     } else {
         // normal login
         $login_success = (new AuthUtils('login'))->confirmPassword($_POST['authUser'], $passTemp);
@@ -93,7 +94,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 
     // login attempt success
     $session->remove('loginfailure');
-    MfaEnrollmentGate::recordSignIn($session, $firstFactor);
+    MfaEnrollmentGate::recordSignIn($session, $firstFactor, $googleDomain);
 
     // skip the session expiration check below since the entry in session_tracker is not ready yet
     $skipSessionExpirationCheck = true;

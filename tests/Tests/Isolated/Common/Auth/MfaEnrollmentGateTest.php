@@ -82,44 +82,71 @@ class MfaEnrollmentGateTest extends TestCase
     }
 
     /**
-     * @return array<string, array{?FirstFactor, bool, ?bool, bool}>
+     * Each case: how the user signed in, the Workspace domain Google reported,
+     * force_mfa, the Google setting (null when not saved yet), the exempt
+     * domain setting (null when not saved yet), and whether enrollment is required.
+     *
+     * @return array<string, array{?FirstFactor, ?string, bool, ?bool, ?string, bool}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function enrollmentRequiredProvider(): array
     {
         return [
-            'force_mfa off, password' => [FirstFactor::Password, false, true, false],
-            'force_mfa off, Google' => [FirstFactor::GoogleSignIn, false, true, false],
-            'password, Google setting on' => [FirstFactor::Password, true, true, true],
-            'password, Google setting off' => [FirstFactor::Password, true, false, true],
-            'no recorded sign-in, Google setting off' => [null, true, false, true],
-            'Google, Google setting on' => [FirstFactor::GoogleSignIn, true, true, true],
-            'Google, Google setting off' => [FirstFactor::GoogleSignIn, true, false, false],
-            'Google, Google setting not saved yet' => [FirstFactor::GoogleSignIn, true, null, true],
+            'force_mfa off, password' => [FirstFactor::Password, null, false, true, '', false],
+            'force_mfa off, Google' => [FirstFactor::GoogleSignIn, 'example.org', false, true, 'example.org', false],
+            'password, Google setting on' => [FirstFactor::Password, null, true, true, '', true],
+            'password, Google setting off' => [FirstFactor::Password, null, true, false, 'example.org', true],
+            'password, a stray domain is ignored' => [FirstFactor::Password, 'example.org', true, false, 'example.org', true],
+            'no recorded sign-in, Google setting off' => [null, null, true, false, 'example.org', true],
+            'Google, Google setting on' => [FirstFactor::GoogleSignIn, 'example.org', true, true, 'example.org', true],
+            'Google, Google setting off, exempt domain' => [FirstFactor::GoogleSignIn, 'example.org', true, false, 'example.org', false],
+            'Google, domain matched without regard to case or spaces' => [FirstFactor::GoogleSignIn, 'Example.ORG', true, false, ' example.org ', false],
+            'Google, Google setting off, other domain' => [FirstFactor::GoogleSignIn, 'other.example', true, false, 'example.org', true],
+            'Google, Google setting off, no Workspace domain' => [FirstFactor::GoogleSignIn, null, true, false, 'example.org', true],
+            'Google, Google setting off, no exempt domain set' => [FirstFactor::GoogleSignIn, 'example.org', true, false, '', true],
+            'Google, Google setting off, domain setting not saved yet' => [FirstFactor::GoogleSignIn, 'example.org', true, false, null, true],
+            'Google, Google setting not saved yet' => [FirstFactor::GoogleSignIn, 'example.org', true, null, 'example.org', true],
         ];
     }
 
     #[DataProvider('enrollmentRequiredProvider')]
     public function testEnrollmentRequiredDependsOnHowTheUserSignedIn(
         ?FirstFactor $signedInWith,
+        ?string $googleDomain,
         bool $forceMfa,
         ?bool $forceMfaGoogle,
+        ?string $exemptDomain,
         bool $expected,
     ): void {
         $session = new Session(new MockArraySessionStorage());
         if ($signedInWith instanceof FirstFactor) {
-            MfaEnrollmentGate::recordSignIn($session, $signedInWith);
+            MfaEnrollmentGate::recordSignIn($session, $signedInWith, $googleDomain);
         }
         $globals = [MfaEnrollmentGate::FORCE_MFA_GLOBAL => $forceMfa];
         if ($forceMfaGoogle !== null) {
             $globals[MfaEnrollmentGate::FORCE_MFA_GOOGLE_SIGNIN_GLOBAL] = $forceMfaGoogle;
+        }
+        if ($exemptDomain !== null) {
+            $globals[MfaEnrollmentGate::FORCE_MFA_GOOGLE_SIGNIN_DOMAIN_GLOBAL] = $exemptDomain;
         }
 
         $this->assertSame(
             $expected,
             MfaEnrollmentGate::enrollmentRequired($session, new OEGlobalsBag($globals)),
         );
+    }
+
+    public function testAPasswordSignInForgetsAnEarlierGoogleDomain(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        MfaEnrollmentGate::recordSignIn($session, FirstFactor::GoogleSignIn, 'example.org');
+        MfaEnrollmentGate::recordSignIn($session, FirstFactor::Password, 'example.org');
+        $this->assertFalse($session->has(MfaEnrollmentGate::GOOGLE_DOMAIN_KEY));
+
+        MfaEnrollmentGate::recordSignIn($session, FirstFactor::GoogleSignIn, 'example.org');
+        MfaEnrollmentGate::recordSignIn($session, FirstFactor::GoogleSignIn);
+        $this->assertFalse($session->has(MfaEnrollmentGate::GOOGLE_DOMAIN_KEY));
     }
 
     /**
@@ -148,11 +175,12 @@ class MfaEnrollmentGateTest extends TestCase
         bool $expected,
     ): void {
         $session = new Session(new MockArraySessionStorage());
-        MfaEnrollmentGate::recordSignIn($session, $signedInWith);
+        MfaEnrollmentGate::recordSignIn($session, $signedInWith, 'example.org');
         MfaEnrollmentGate::hold($session);
         $globals = new OEGlobalsBag([
             MfaEnrollmentGate::FORCE_MFA_GLOBAL => $forceMfa,
             MfaEnrollmentGate::FORCE_MFA_GOOGLE_SIGNIN_GLOBAL => $forceMfaGoogle,
+            MfaEnrollmentGate::FORCE_MFA_GOOGLE_SIGNIN_DOMAIN_GLOBAL => 'example.org',
         ]);
 
         $this->assertTrue(MfaEnrollmentGate::isHeld($session), 'A policy change must not release the hold by itself');

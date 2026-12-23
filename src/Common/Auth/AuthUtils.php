@@ -1990,9 +1990,13 @@ class AuthUtils
     /**
      * Validates a google ID token and returns true on success. If validation
      * fails, return false.
+     *
+     * @param ?string $hostedDomain set on success to the token's hd claim, the
+     *        account's Google Workspace domain, or null when it has none
      */
-    public static function verifyGoogleSignIn(#[\SensitiveParameter] $token): bool
+    public static function verifyGoogleSignIn(#[\SensitiveParameter] $token, ?string &$hostedDomain = null): bool
     {
+        $hostedDomain = null;
         $event = 'login';
         $beginLog = 'Google Failure';
         $ip = collectIpAddresses();
@@ -2064,6 +2068,8 @@ class AuthUtils
         // drumroll... the user is authenticated by google
         EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $payload['email'] . "' : " . $ip['ip_string']);
         AuthUtils::setUserSessionVariables($user['username'], $userSecure['password'], $user, $authGroup);
+        $hd = $payload['hd'] ?? null;
+        $hostedDomain = is_string($hd) && $hd !== '' ? $hd : null;
         return true;
     }
 
