@@ -353,7 +353,12 @@
                 showOverlap(overlapMsg.ratio);
                 return;
             }
-            draftOverlaps();
+            const overlap = draftOverlaps();
+            if (overlap) {
+                e.preventDefault();
+                showOverlap(overlap);
+                return;
+            }
         });
     }
 

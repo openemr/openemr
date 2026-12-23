@@ -148,6 +148,28 @@ class LayoutCatalog
     }
 
     /**
+     * The configured destination, or empty when this layout has none.
+     * Does not fall back to summary_comments.
+     */
+    public function configuredParagraphField(string $formId): string
+    {
+        Identifiers::assertLayoutId($formId);
+        $row = Values::assocRow($this->sql->querySingleRow(
+            "SELECT paragraph_field_id FROM module_lbf_statement_forms WHERE form_id = ?",
+            [$formId]
+        ));
+        if ($row === null) {
+            return '';
+        }
+        $configured = Values::rowString($row, 'paragraph_field_id');
+        if ($configured === '') {
+            return '';
+        }
+
+        return self::textareaId($this->fieldMeta($formId), $configured);
+    }
+
+    /**
      * Layout access rule in section|value form, or empty when the layout has none.
      */
     public function acoSpec(string $formId): string
@@ -176,7 +198,12 @@ class LayoutCatalog
             return '';
         }
         $field = $meta[$fieldId];
-        if ($field['data_type'] !== 3 || !self::storesInLayout($field['source']) || self::showsHistory($field['edit_options'])) {
+        if (
+            $field['data_type'] !== 3
+            || !self::storesInLayout($field['source'])
+            || self::showsHistory($field['edit_options'])
+            || self::isReadOnly($field['edit_options'])
+        ) {
             return '';
         }
 
@@ -197,6 +224,15 @@ class LayoutCatalog
     public static function showsHistory(string $editOptions): bool
     {
         return str_contains($editOptions, 'H');
+    }
+
+    /**
+     * Edit option 0 is read-only. The stock form does not save it, and a
+     * generated paragraph must not write it either.
+     */
+    public static function isReadOnly(string $editOptions): bool
+    {
+        return str_contains($editOptions, '0');
     }
 
     /**
@@ -253,6 +289,7 @@ class LayoutCatalog
             || $chosen['data_type'] !== 3
             || !self::storesInLayout($chosen['source'])
             || self::showsHistory($chosen['edit_options'])
+            || self::isReadOnly($chosen['edit_options'])
         ) {
             throw new \InvalidArgumentException('Paragraph field must be a textarea on this layout.');
         }

@@ -34,6 +34,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         public int $insertId = 42;
         public int $transactions = 0;
         public bool $lockSucceeds = true;
+        public ?\Throwable $fetchFailure = null;
         public bool $unlockThrows = false;
         /** @var list<array{op:string,name:string}> */
         public array $locks = [];
@@ -45,6 +46,9 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         public function fetchRecords(string $sql, array $binds = []): array
         {
             $this->calls[] = ['op' => 'fetch', 'sql' => $sql, 'binds' => $binds];
+            if ($this->fetchFailure !== null && str_contains($sql, 'module_lbf_statement_rules')) {
+                throw $this->fetchFailure;
+            }
             if (str_contains($sql, 'FROM layout_options') && str_contains($sql, 'uor > 0')) {
                 if (array_key_exists(0, $this->queue)) {
                     $peek = $this->queue[0];
@@ -228,6 +232,17 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $this->assertSame('', $catalog->paragraphField('LBFecho'));
         }
 
+        public function testParagraphFieldRejectsAReadOnlyTextarea(): void
+        {
+            $catalog = new LayoutCatalog($this->sql);
+            $this->sql->queue[] = ['paragraph_field_id' => 'notes'];
+            $this->sql->queue[] = [
+                ['field_id' => 'notes', 'data_type' => 3, 'title' => 'Notes', 'list_id' => '', 'seq' => 1, 'group_id' => '1', 'edit_options' => '0'],
+                ['field_id' => 'summary_comments', 'data_type' => 3, 'title' => 'Sum', 'list_id' => '', 'seq' => 2, 'group_id' => '1'],
+            ];
+            $this->assertSame('', $catalog->paragraphField('LBFecho'));
+        }
+
         public function testParagraphFieldDoesNotUseAnotherTextarea(): void
         {
             $catalog = new LayoutCatalog($this->sql);
@@ -269,6 +284,16 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             ];
             $this->expectException(\InvalidArgumentException::class);
             $catalog->saveParagraphField('LBFecho', 'num');
+        }
+
+        public function testSaveParagraphFieldRejectsAReadOnlyTextarea(): void
+        {
+            $catalog = new LayoutCatalog($this->sql);
+            $this->sql->queue[] = [
+                ['field_id' => 'notes', 'data_type' => 3, 'title' => 'Notes', 'list_id' => '', 'seq' => 1, 'group_id' => '1', 'edit_options' => '0'],
+            ];
+            $this->expectException(\InvalidArgumentException::class);
+            $catalog->saveParagraphField('LBFecho', 'notes');
         }
 
         /**
@@ -393,6 +418,14 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $repo = new StatementRepository($this->sql);
             $this->sql->queue[] = [['form_id' => 'LBFecho'], [0 => 'x']];
             $this->assertSame(['LBFecho'], $repo->formIdsWithRules());
+
+            $missing = new StatementRepository($this->sql);
+            $this->sql->fetchFailure = new \OpenEMR\Common\Database\SqlQueryException(
+                'SELECT DISTINCT form_id FROM module_lbf_statement_rules',
+                'the table is missing'
+            );
+            $this->assertSame([], $missing->formIdsWithRules());
+            $this->sql->fetchFailure = null;
 
             $this->sql->queue[] = [['id' => 1, 'form_id' => 'LBFecho', 'source_field_id' => 'n', 'op' => 'band', 'enabled' => 1]];
             $this->assertCount(1, $repo->rulesForForm('LBFecho', true));
