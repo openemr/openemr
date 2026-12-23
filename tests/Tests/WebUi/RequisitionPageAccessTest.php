@@ -280,9 +280,17 @@ final class RequisitionPageAccessTest extends TestCase
             'form_params' => ['bn_save_ereq' => 'save_ereq'] + $this->orderFields($token, $lab),
         ]);
 
-        $this->assertSame(200, $saved->getStatusCode(), 'the save finishes');
-        $this->assertStringNotContainsString('_order_' . self::$order . '.pdf', $saved->getHeaderLine('Content-Disposition'), 'the other order does not print');
-        $this->assertLessThanOrEqual(1, substr_count((string)$saved->getBody(), '%PDF-'), 'only the saved order may print');
+        if ($company === 'Labcorp') {
+            // The fixture facility has no LabCorp account code, so this save ends with the order's own message.
+            $this->assertNotPrinted($saved, 200, 'a LabCorp order without an account code');
+            $this->assertStringContainsString('Missing this orders facility location account code', (string)$saved->getBody());
+            return;
+        }
+        $this->assertPrinted($saved, 'the saved order');
+        $this->assertSame(1, substr_count((string)$saved->getBody(), '%PDF-'), 'one order prints');
+        $printed = u($saved->getHeaderLine('Content-Disposition'))->match('/_order_(\d+)\.pdf/')[1] ?? null;
+        $this->assertIsString($printed, 'the requisition names its order');
+        $this->assertGreaterThan((int)self::$order, (int)$printed, 'the order just saved prints, not the other one');
     }
 
     #[Test]
