@@ -713,6 +713,8 @@ Customize exports with query parameters:
 GET /fhir/$export?_type=Patient,Observation,Condition
 ```
 
+If the token has no `system/<type>.read` scope for one of the listed types, the whole request fails with `401 Unauthorized`.
+
 **Filter by date:**
 ```
 GET /fhir/$export?_since=2024-01-01T00:00:00Z

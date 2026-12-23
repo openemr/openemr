@@ -16,6 +16,8 @@
  * Covered here:
  *   - Happy start of Patient/$export (asserts async 202 + Content-Location shape)
  *   - Happy start of system /$export (asserts async 202 + Content-Location shape)
+ *   - `_type` filter (limits the output; a type outside the token's scope
+ *     → 401 OperationOutcome, on all three export routes)
  *   - Accept-header gate (missing header or wrong value → 400 OperationOutcome)
  *   - Prefer-header gate (missing or non-`respond-async` → 400 OperationOutcome)
  *   - Status with nonexistent job uuid → 404 OperationOutcome
@@ -49,7 +51,9 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\RestControllers\FHIR\Operations\FhirOperationExportRestController;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -78,6 +82,9 @@ final class BulkFhirOperationsApiTest extends TestCase
      * `FhirOperationExportRestController`'s missing-param guards.
      */
     private const EXPECTED_REQUIRED_JOB_MESSAGE = 'query parameter is required';
+
+    /** Allows every export route, but only the Patient resource. */
+    private const PATIENT_ONLY_EXPORT_SCOPES = 'system/*.$export system/Patient.$export system/Group.$export system/*.$bulkdata-status system/Patient.rs';
 
     protected function setUp(): void
     {
@@ -172,6 +179,62 @@ final class BulkFhirOperationsApiTest extends TestCase
             'System /$export must respond 202 Accepted per Bulk Data IG kick-off'
         );
         $this->assertContentLocationShape($response);
+    }
+
+    /**
+     * Asking for a type the token has no scope for must fail, even when
+     * the token could export some other type.
+     */
+    #[DataProvider('unauthorizedTypeProvider')]
+    public function testExportRejectsTypeOutsideTokenScope(string $path, string $type): void
+    {
+        $this->testClient->setScopesForBulkData(self::PATIENT_ONLY_EXPORT_SCOPES);
+        $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
+        $this->setBulkExportHeaders();
+
+        $response = $this->testClient->get($path, ['_type' => $type]);
+        $this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        $this->assertOperationOutcomeBody($response, 'AccessToken does not grant access to resource Condition');
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unauthorizedTypeProvider(): array
+    {
+        return [
+            'system export' => ['/apis/default/fhir/$export', 'Condition'],
+            'system export, one type allowed' => ['/apis/default/fhir/$export', 'Patient,Condition'],
+            'patient export' => ['/apis/default/fhir/Patient/$export', 'Condition'],
+            'group export' => [
+                '/apis/default/fhir/Group/99999999-511f-4f6d-bc97-b65a78cf1996/$export',
+                'Condition',
+            ],
+        ];
+    }
+
+    public function testExportReturnsOnlyRequestedTypes(): void
+    {
+        $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
+        $this->setBulkExportHeaders();
+
+        $response = $this->testClient->get('/apis/default/fhir/$export', ['_type' => 'Patient,Organization']);
+        $this->assertSame(Response::HTTP_ACCEPTED, $response->getStatusCode());
+        $this->assertContentLocationShape($response);
+
+        $status = $this->testClient->get(
+            '/apis/default/fhir/$bulkdata-status',
+            ['job' => $this->kickedOffJobs[0] ?? '']
+        );
+        $this->assertSame(Response::HTTP_OK, $status->getStatusCode());
+        $manifest = Json::decode((string) $status->getBody());
+        $this->assertIsArray($manifest);
+        $this->assertSame([], $manifest['error'] ?? null);
+        $output = $manifest['output'] ?? null;
+        $this->assertIsArray($output);
+        $this->assertSame(['Patient', 'Organization'], array_column($output, 'type'));
     }
 
     /**

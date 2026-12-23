@@ -132,7 +132,7 @@ class FhirOperationExportRestController
      * an empty body with the 'Content-Location' set to the URL that the calling agent can retrieve status updates on
      * the FHIR export.
      *
-     * @param $exportParams  The valid format's that the export can be in.  _outputFormat, _since, and type.
+     * @param array<string, mixed> $exportParams The request's query parameters (_outputFormat, _since, _type), plus groupId for a Group export.
      * @param $exportType  The type of operation this is, Group, System, or Patient.
      * @param $acceptHeader  The 'Accept' http header that any body response format should be returned in.
      * @param $preferHeader The 'Prefer' header which must be set to 'respond-async' for SMART FHIR exports.
@@ -180,7 +180,7 @@ class FhirOperationExportRestController
             new OA\Response(response: '401', ref: '#/components/responses/unauthorized'),
         ]
     )]
-    public function processExport($exportParams, $exportType, $acceptHeader, $preferHeader)
+    public function processExport(array $exportParams, $exportType, $acceptHeader, $preferHeader)
     {
         if ($this->isExportDisabled) {
             return (new Psr17Factory())->createResponse(StatusCode::NOT_IMPLEMENTED);
@@ -193,7 +193,7 @@ class FhirOperationExportRestController
         } else {
             $since = new \DateTime(date(\DateTimeInterface::ATOM, 0)); // since epoch time
         }
-        $type = $exportParams['type'] ?? '';
+        $type = $exportParams['_type'] ?? '';
         $groupId = $exportParams['groupId'] ?? null;
         $resources = is_string($type) && $type !== '' && $type !== '0' ? explode(",", $type) : [];
 
