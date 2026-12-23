@@ -637,9 +637,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $comments = $statement;
 
         if (is_array($binds) && $binds !== []) {
-            // Include the bound variable elements in the logging
-            $quoted = array_map(self::quoteBind(...), $binds);
-            $comments .= " (" . implode(",", $quoted) . ")";
+            $comments = AuditBindRedactor::comment($statement, array_values($binds));
         }
 
         /* Determine the audit event based on the database tables */

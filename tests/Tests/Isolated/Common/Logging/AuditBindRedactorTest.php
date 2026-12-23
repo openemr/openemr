@@ -1,0 +1,145 @@
+<?php
+
+/**
+ * A social security number bound into a patient write does not reach the log.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Common\Logging;
+
+use OpenEMR\Common\Logging\AuditBindRedactor;
+use PHPUnit\Framework\TestCase;
+
+final class AuditBindRedactorTest extends TestCase
+{
+    public function testInsertRedactsTheSsColumnAndKeepsTheName(): void
+    {
+        $statement = 'INSERT INTO patient_data (fname, ss, pid) VALUES (?, ?, ?)';
+        $comment = AuditBindRedactor::comment($statement, ['Ada', '123-45-6789', 4]);
+
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringContainsString("'[redacted]'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testUpdateRedactsSsAndLeavesTheWhereBind(): void
+    {
+        $statement = 'UPDATE patient_data SET ss = ? WHERE pid = ?';
+        $comment = AuditBindRedactor::comment($statement, ['999-99-9999', 4]);
+
+        $this->assertStringContainsString("'[redacted]'", $comment);
+        $this->assertStringContainsString("'4'", $comment);
+        $this->assertStringNotContainsString('999-99-9999', $comment);
+    }
+
+    public function testAStatementWithoutThoseColumnsKeepsEveryBind(): void
+    {
+        $statement = 'UPDATE patient_data SET fname = ? WHERE pid = ?';
+        $comment = AuditBindRedactor::comment($statement, ['Ada', 4]);
+
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('[redacted]', $comment);
+    }
+
+    public function testAQualifiedColumnIsRedacted(): void
+    {
+        $statement = 'UPDATE patient_data SET patient_data.ss = ? WHERE pid = ?';
+        $comment = AuditBindRedactor::comment($statement, ['123-45-6789', 4]);
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testInsertSetRedactsSs(): void
+    {
+        $statement = 'INSERT INTO patient_data SET fname = ?, ss = ?';
+        $comment = AuditBindRedactor::comment($statement, ['Ada', '123-45-6789']);
+
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+    }
+
+    public function testALeadingCommentDoesNotSkipRedaction(): void
+    {
+        $statement = "/* note */\nUPDATE patient_data SET ss = ? WHERE pid = ?";
+        $comment = AuditBindRedactor::comment($statement, ['123-45-6789', 4]);
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+    }
+
+    public function testABooleanBindKeepsItsOldText(): void
+    {
+        $statement = 'UPDATE patient_data SET fname = ? WHERE pid = ?';
+        $comment = AuditBindRedactor::comment($statement, [true, false]);
+
+        $this->assertStringContainsString("'1'", $comment);
+        $this->assertStringContainsString("''", $comment);
+        $this->assertStringNotContainsString('bool', $comment);
+    }
+
+    public function testNowAndASecondRowStayAligned(): void
+    {
+        $statement = 'INSERT INTO patient_data (fname, ss) VALUES (NOW(), ?), (?, ?)';
+        $comment = AuditBindRedactor::comment($statement, ['123-45-6789', 'Ada', '999-99-9999']);
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('999-99-9999', $comment);
+    }
+
+    public function testOnDuplicateRedactsTheAssignedColumn(): void
+    {
+        $statement = 'INSERT INTO patient_data (fname, ss) VALUES (?, ?) ON DUPLICATE KEY UPDATE ss = ?';
+        $comment = AuditBindRedactor::comment($statement, ['Ada', '123-45-6789', '999-99-9999']);
+
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringNotContainsString('999-99-9999', $comment);
+    }
+
+    public function testAQuestionMarkInsideAStringIsNotABind(): void
+    {
+        $statement = "UPDATE patient_data SET note = 'why?', ss = ? WHERE pid = ?";
+        $comment = AuditBindRedactor::comment($statement, ['123-45-6789', 4]);
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testWhereInsideAStringDoesNotEndTheAssignment(): void
+    {
+        $statement = "UPDATE patient_data SET note = ' where ', ss = ? WHERE pid = ?";
+        $comment = AuditBindRedactor::comment($statement, ['123-45-6789', 4]);
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testTwoPlaceholdersInOneExpressionBothRedact(): void
+    {
+        $statement = 'UPDATE patient_data SET ss = COALESCE(?, ?) WHERE pid = ?';
+        $comment = AuditBindRedactor::comment($statement, ['123-45-6789', '999-99-9999', 4]);
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringNotContainsString('999-99-9999', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testABindBeforeSetDoesNotShiftTheColumn(): void
+    {
+        $statement = 'UPDATE patient_data JOIN other_table ON other_table.id = ? SET ss = ? WHERE pid = ?';
+        $comment = AuditBindRedactor::comment($statement, [8, '123-45-6789', 4]);
+
+        $this->assertStringContainsString("'8'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+}
