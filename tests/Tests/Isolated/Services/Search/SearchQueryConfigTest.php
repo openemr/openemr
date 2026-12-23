@@ -246,6 +246,18 @@ final class SearchQueryConfigTest extends TestCase
         }
     }
 
+    public function testCreateConfigFromQueryParamsRejectsAnInvalidPageSizeThatIsNotUsed(): void
+    {
+        foreach ([['_limit' => '1', '_count' => 'abc'], ['_maxresults' => '1', '_limit' => '-1']] as $params) {
+            try {
+                SearchQueryConfig::createConfigFromQueryParams($params);
+                $this->fail('accepted ' . json_encode($params));
+            } catch (\InvalidArgumentException $exception) {
+                $this->assertStringContainsString((string) array_key_last($params), $exception->getMessage());
+            }
+        }
+    }
+
     public function testCreateConfigFromQueryParamsTreatsAnEmptyPageAsUnset(): void
     {
         $pagination = SearchQueryConfig::createConfigFromQueryParams(['_limit' => '', '_offset' => ''])->getPagination();
