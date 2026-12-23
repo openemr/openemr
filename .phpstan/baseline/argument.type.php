@@ -23392,11 +23392,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/Uuid/UuidRegistry.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$limit of method OpenEMR\\\\Common\\\\Uuid\\\\UuidRegistry\\:\\:getUnusedUuidBatch\\(\\) expects int, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Uuid/UuidRegistry.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$table_name of static method OpenEMR\\\\Common\\\\Uuid\\\\UuidRegistry\\:\\:getRegistryForTable\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Uuid/UuidRegistry.php',
