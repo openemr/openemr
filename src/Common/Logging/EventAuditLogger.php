@@ -43,7 +43,10 @@ class EventAuditLogger implements AuditLoggerInterface
         $appOpts = DatabaseConnectionOptions::forSite($site);
         $opts = $appOpts;
         $auditCredential = Audit\AuditDatabaseCredential::read($site);
-        if ($auditCredential instanceof Audit\AuditDatabaseCredential) {
+        if (
+            $auditCredential instanceof Audit\AuditDatabaseCredential
+            && $auditCredential->user !== $appOpts->user
+        ) {
             $opts = $appOpts->withCredentials($auditCredential->user, $auditCredential->password);
         }
         // IMPORTANT: this connection must be separate from the main application
