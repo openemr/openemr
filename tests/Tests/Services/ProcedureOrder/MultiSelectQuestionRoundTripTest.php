@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\ProcedureOrder;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
@@ -124,11 +125,11 @@ class MultiSelectQuestionRoundTripTest extends TestCase
      */
     private function checkboxes(string $html): array
     {
-        preg_match_all("/<input[^>]*type='checkbox'[^>]*>/", $html, $inputs);
+        Preg::matchAllStrictGroups("/<input[^>]*type='checkbox'[^>]*>/", $html, $inputs);
         $boxes = [];
         foreach ($inputs[0] as $input) {
-            preg_match("/name='([^']*)'/", $input, $name);
-            preg_match("/value='([^']*)'/", $input, $value);
+            Preg::match("/name='([^']*)'/", $input, $name);
+            Preg::match("/value='([^']*)'/", $input, $value);
             $boxes[] = [
                 'value' => html_entity_decode($value[1] ?? '', ENT_QUOTES),
                 'name' => html_entity_decode($name[1] ?? '', ENT_QUOTES),
