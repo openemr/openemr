@@ -281,8 +281,9 @@ class FPDF
     public function AddPage($orientation='', $size='', $rotation=0)
     {
     // Start a new page
-        if ($this->state==3)
-        $this->Error('The document is closed');
+        if ($this->state==3) {
+            $this->Error('The document is closed');
+        }
         $family = $this->FontFamily;
         $style = $this->FontStyle.($this->underline ? 'U' : '');
         $fontsize = $this->FontSizePt;
@@ -492,12 +493,14 @@ class FPDF
     public function SetFontSize($size)
     {
     // Set font size in points
-        if ($this->FontSizePt==$size)
-        return;
+        if ($this->FontSizePt==$size) {
+            return;
+        }
         $this->FontSizePt = $size;
         $this->FontSize = $size/$this->k;
-        if ($this->page>0)
-        $this->_out(sprintf('BT /F%d %.2F Tf ET',$this->CurrentFont['i'],$this->FontSizePt));
+        if ($this->page>0) {
+            $this->_out(sprintf('BT /F%d %.2F Tf ET',$this->CurrentFont['i'],$this->FontSizePt));
+        }
     }
 
     public function AddLink(): int
@@ -566,9 +569,11 @@ class FPDF
         $w = $this->w-$this->rMargin-$this->x;
         $s = '';
         if ($fill || $border==1) {
-            if ($fill)
-            $op = ($border==1) ? 'B' : 'f';
-            else $op = 'S';
+            if ($fill) {
+                $op = ($border==1) ? 'B' : 'f';
+            } else {
+                $op = 'S';
+            }
             $s = sprintf('%.2F %.2F %.2F %.2F re %s ',$this->x*$k,($this->h-$this->y)*$k,$w*$k,-$h*$k,$op);
         }
         if (is_string($border)) {
@@ -633,10 +638,12 @@ class FPDF
                 $b2 = 'LR';
             } else {
                 $b2 = '';
-                if (str_contains((string) $border,'L'))
-                $b2 .= 'L';
-                if (str_contains((string) $border,'R'))
-                $b2 .= 'R';
+                if (str_contains((string) $border,'L')) {
+                    $b2 .= 'L';
+                }
+                if (str_contains((string) $border,'R')) {
+                    $b2 .= 'R';
+                }
                 $b = (str_contains((string) $border,'T')) ? $b2.'T' : $b2;
             }
         }
@@ -931,8 +938,9 @@ class FPDF
                 break;
             case 'F':
                 // Save to local file
-                if (!file_put_contents($name,$this->buffer))
-                $this->Error('Unable to create output file: '.$name);
+                if (!file_put_contents($name,$this->buffer)) {
+                    $this->Error('Unable to create output file: '.$name);
+                }
                 break;
             case 'S':
                 // Return as a string
@@ -957,8 +965,9 @@ class FPDF
     protected function _checkoutput()
     {
         if (PHP_SAPI !== 'cli') {
-            if (headers_sent($file,$line))
-            $this->Error("Some data has already been output, can't send PDF file (output started at $file:$line)");
+            if (headers_sent($file,$line)) {
+                $this->Error("Some data has already been output, can't send PDF file (output started at $file:$line)");
+            }
         }
         if (ob_get_length()) {
             // The output buffer is not empty
@@ -1028,13 +1037,16 @@ class FPDF
     protected function _loadfont($font)
     {
     // Load a font definition file from the font directory
-        if (str_contains((string) $font,'/') || str_contains((string) $font,"\\"))
-        $this->Error('Incorrect font definition file name: '.$font);
+        if (str_contains((string) $font,'/') || str_contains((string) $font,"\\")) {
+            $this->Error('Incorrect font definition file name: '.$font);
+        }
         include($this->fontpath.$font);
-        if (!isset($name))
-        $this->Error('Could not include font definition file');
-        if (isset($enc))
-        $enc = strtolower($enc);
+        if (!isset($name)) {
+            $this->Error('Could not include font definition file');
+        }
+        if (isset($enc)) {
+            $enc = strtolower($enc);
+        }
         $subsetted ??= false;
         return get_defined_vars();
     }
@@ -1044,8 +1056,9 @@ class FPDF
     // Test if string is ASCII
         $nb = strlen((string) $s);
         for ($i=0;$i<$nb;$i++) {
-            if (ord($s[$i])>127)
-            return false;
+            if (ord($s[$i])>127) {
+                return false;
+            }
         }
         return true;
     }
@@ -1053,13 +1066,17 @@ class FPDF
     protected function _httpencode($param, $value, $isUTF8): string
     {
     // Encode HTTP header field parameter
-        if ($this->_isascii($value))
-        return $param.'="'.$value.'"';
-        if (!$isUTF8)
-        $value = mb_convert_encoding($value, 'UTF-8', 'ISO-8859-1');
-        if (str_contains((string) $_SERVER['HTTP_USER_AGENT'],'MSIE'))
-        return $param.'="'.rawurlencode((string) $value).'"';
-        else return $param."*=UTF-8''".rawurlencode((string) $value);
+        if ($this->_isascii($value)) {
+            return $param.'="'.$value.'"';
+        }
+        if (!$isUTF8) {
+            $value = mb_convert_encoding($value, 'UTF-8', 'ISO-8859-1');
+        }
+        if (str_contains((string) $_SERVER['HTTP_USER_AGENT'],'MSIE')) {
+            return $param.'="'.rawurlencode((string) $value).'"';
+        } else {
+            return $param."*=UTF-8''".rawurlencode((string) $value);
+        }
     }
 
     protected function _UTF8toUTF16($s): string
@@ -1092,16 +1109,19 @@ class FPDF
     protected function _escape($s)
     {
     // Escape special characters
-        if (str_contains((string) $s,'(') || str_contains((string) $s,')') || str_contains((string) $s,'\\') || str_contains((string) $s,"\r"))
-        return str_replace(['\\','(',')',"\r"], ['\\\\','\\(','\\)','\\r'], $s);
-        else return $s;
+        if (str_contains((string) $s,'(') || str_contains((string) $s,')') || str_contains((string) $s,'\\') || str_contains((string) $s,"\r")) {
+            return str_replace(['\\','(',')',"\r"], ['\\\\','\\(','\\)','\\r'], $s);
+        } else {
+            return $s;
+        }
     }
 
     protected function _textstring($s): string
     {
     // Format a text string
-        if (!$this->_isascii($s))
-        $s = $this->_UTF8toUTF16($s);
+        if (!$this->_isascii($s)) {
+            $s = $this->_UTF8toUTF16($s);
+        }
         return '('.$this->_escape($s).')';
     }
 
@@ -1118,15 +1138,19 @@ class FPDF
     {
     // Extract info from a JPEG file
         $a = getimagesize($file);
-        if (!$a)
-        $this->Error('Missing or incorrect image file: '.$file);
-        if ($a[2]!=2)
-        $this->Error('Not a JPEG file: '.$file);
-        if (!isset($a['channels']) || $a['channels']==3)
-        $colspace = 'DeviceRGB';
-        elseif ($a['channels']==4)
-        $colspace = 'DeviceCMYK';
-        else $colspace = 'DeviceGray';
+        if (!$a) {
+            $this->Error('Missing or incorrect image file: '.$file);
+        }
+        if ($a[2]!=2) {
+            $this->Error('Not a JPEG file: '.$file);
+        }
+        if (!isset($a['channels']) || $a['channels']==3) {
+            $colspace = 'DeviceRGB';
+        } elseif ($a['channels']==4) {
+            $colspace = 'DeviceCMYK';
+        } else {
+            $colspace = 'DeviceGray';
+        }
         $bpc = $a['bits'] ?? 8;
         $data = file_get_contents($file);
         return ['w'=>$a[0], 'h'=>$a[1], 'cs'=>$colspace, 'bpc'=>$bpc, 'f'=>'DCTDecode', 'data'=>$data];
@@ -1136,8 +1160,9 @@ class FPDF
     {
     // Extract info from a PNG file
         $f = fopen($file,'rb');
-        if (!$f)
-        $this->Error('Can\'t open image file: '.$file);
+        if (!$f) {
+            $this->Error('Can\'t open image file: '.$file);
+        }
         $info = $this->_parsepngstream($f,$file);
         fclose($f);
         return $info;
@@ -1146,32 +1171,40 @@ class FPDF
     protected function _parsepngstream($f, $file): array
     {
     // Check signature
-        if ($this->_readstream($f,8)!=chr(137).'PNG'.chr(13).chr(10).chr(26).chr(10))
-        $this->Error('Not a PNG file: '.$file);
+        if ($this->_readstream($f,8)!=chr(137).'PNG'.chr(13).chr(10).chr(26).chr(10)) {
+            $this->Error('Not a PNG file: '.$file);
+        }
 
     // Read header chunk
         $this->_readstream($f,4);
-        if ($this->_readstream($f,4) !== 'IHDR')
-        $this->Error('Incorrect PNG file: '.$file);
+        if ($this->_readstream($f,4) !== 'IHDR') {
+            $this->Error('Incorrect PNG file: '.$file);
+        }
         $w = $this->_readint($f);
         $h = $this->_readint($f);
         $bpc = ord($this->_readstream($f,1));
-        if ($bpc>8)
-        $this->Error('16-bit depth not supported: '.$file);
+        if ($bpc>8) {
+            $this->Error('16-bit depth not supported: '.$file);
+        }
         $ct = ord($this->_readstream($f,1));
-        if ($ct==0 || $ct === 4)
-        $colspace = 'DeviceGray';
-        elseif ($ct === 2 || $ct === 6)
-        $colspace = 'DeviceRGB';
-        elseif ($ct === 3)
-        $colspace = 'Indexed';
-        else $this->Error('Unknown color type: '.$file);
-        if (ord($this->_readstream($f,1))!=0)
-        $this->Error('Unknown compression method: '.$file);
-        if (ord($this->_readstream($f,1))!=0)
-        $this->Error('Unknown filter method: '.$file);
-        if (ord($this->_readstream($f,1))!=0)
-        $this->Error('Interlacing not supported: '.$file);
+        if ($ct==0 || $ct === 4) {
+            $colspace = 'DeviceGray';
+        } elseif ($ct === 2 || $ct === 6) {
+            $colspace = 'DeviceRGB';
+        } elseif ($ct === 3) {
+            $colspace = 'Indexed';
+        } else {
+            $this->Error('Unknown color type: '.$file);
+        }
+        if (ord($this->_readstream($f,1))!=0) {
+            $this->Error('Unknown compression method: '.$file);
+        }
+        if (ord($this->_readstream($f,1))!=0) {
+            $this->Error('Unknown filter method: '.$file);
+        }
+        if (ord($this->_readstream($f,1))!=0) {
+            $this->Error('Interlacing not supported: '.$file);
+        }
         $this->_readstream($f,4);
         $dp = '/Predictor 15 /Colors '.($colspace === 'DeviceRGB' ? 3 : 1).' /BitsPerComponent '.$bpc.' /Columns '.$w;
 
@@ -1245,8 +1278,9 @@ class FPDF
             $data = gzcompress($color);
             $info['smask'] = gzcompress($alpha);
             $this->WithAlpha = true;
-            if ($this->PDFVersion<'1.4')
-            $this->PDFVersion = '1.4';
+            if ($this->PDFVersion<'1.4') {
+                $this->PDFVersion = '1.4';
+            }
         }
         $info['data'] = $data;
         return $info;
@@ -1371,9 +1405,11 @@ class FPDF
                 $annots .= '/A <</S /URI /URI '.$this->_textstring($pl[4]).'>>>>';
                 else {
                     $l = $this->links[$pl[4]];
-                    if (isset($this->PageInfo[$l[0]]['size']))
-                    $h = $this->PageInfo[$l[0]]['size'][1];
-                    else $h = ($this->DefOrientation=='P') ? $this->DefPageSize[1]*$this->k : $this->DefPageSize[0]*$this->k;
+                    if (isset($this->PageInfo[$l[0]]['size'])) {
+                        $h = $this->PageInfo[$l[0]]['size'][1];
+                    } else {
+                        $h = ($this->DefOrientation=='P') ? $this->DefPageSize[1]*$this->k : $this->DefPageSize[0]*$this->k;
+                    }
                     $annots .= sprintf('/Dest [%d 0 R /XYZ 0 %.2F null]>>',$this->PageInfo[$l[0]]['n'],$h-$l[1]*$this->k);
                 }
             }
@@ -1484,11 +1520,14 @@ class FPDF
                 $this->_put('/FirstChar 32 /LastChar 255');
                 $this->_put('/Widths '.($this->n+1).' 0 R');
                 $this->_put('/FontDescriptor '.($this->n+2).' 0 R');
-                if (isset($font['diff']))
-                $this->_put('/Encoding '.$this->encodings[$font['enc']].' 0 R');
-                else $this->_put('/Encoding /WinAnsiEncoding');
-                if (isset($font['uv']))
-                $this->_put('/ToUnicode '.$this->cmaps[$cmapkey].' 0 R');
+                if (isset($font['diff'])) {
+                    $this->_put('/Encoding '.$this->encodings[$font['enc']].' 0 R');
+                } else {
+                    $this->_put('/Encoding /WinAnsiEncoding');
+                }
+                if (isset($font['uv'])) {
+                    $this->_put('/ToUnicode '.$this->cmaps[$cmapkey].' 0 R');
+                }
                 $this->_put('>>');
                 $this->_put('endobj');
                 // Widths
@@ -1504,15 +1543,17 @@ class FPDF
                 $s = '<</Type /FontDescriptor /FontName /'.$name;
                 foreach ($font['desc'] as $k=>$v)
                 $s .= ' /'.$k.' '.$v;
-                if (!empty($font['file']))
-                $s .= ' /FontFile'.($type=='Type1' ? '' : '2').' '.$this->FontFiles[$font['file']]['n'].' 0 R';
+                if (!empty($font['file'])) {
+                    $s .= ' /FontFile'.($type=='Type1' ? '' : '2').' '.$this->FontFiles[$font['file']]['n'].' 0 R';
+                }
                 $this->_put($s.'>>');
                 $this->_put('endobj');
             } else {
                 // Allow for additional types
                 $mtd = '_put'.strtolower((string) $type);
-                if (!method_exists($this,$mtd))
-                $this->Error('Unsupported font type: '.$type);
+                if (!method_exists($this,$mtd)) {
+                    $this->Error('Unsupported font type: '.$type);
+                }
                 $this->$mtd($font);
             }
         }

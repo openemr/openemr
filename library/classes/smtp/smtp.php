@@ -53,8 +53,9 @@ class smtp_class
             $string=$this->next_token;
         }
         for ($character=0;$character<strlen((string) $separator);$character++) {
-            if (GetType($position=strpos((string) $string,(string) $separator[$character])) === "integer")
+            if (GetType($position=strpos((string) $string,(string) $separator[$character])) === "integer") {
                 $found=(IsSet($found) ? min($found,$position) : $position);
+            }
         }
         if (IsSet($found)) {
             $this->next_token=substr((string) $string,$found+1);
@@ -105,8 +106,9 @@ class smtp_class
             if ($length>=2
             && substr($line,$length-2,2) === "\r\n") {
                 $line=substr($line,0,$length-2);
-                if ($this->debug)
+                if ($this->debug) {
                     $this->OutputDebug("S $line");
+                }
                 return($line);
             }
         }
@@ -162,8 +164,9 @@ class smtp_class
                 }
             }
             $responses[]=$this->Tokenize("");
-            if (!strcmp((string) $this->result_code,(string) $this->Tokenize($line," ")))
+            if (!strcmp((string) $this->result_code,(string) $this->Tokenize($line," "))) {
                 return(1);
+            }
         }
         return(-1);
     }
@@ -176,8 +179,9 @@ class smtp_class
             $this->pending_sender=0;
         }
         for (;$this->pending_recipients;$this->pending_recipients--) {
-            if ($this->VerifyResultLines(["250","251"],$responses)<=0)
+            if ($this->VerifyResultLines(["250","251"],$responses)<=0) {
                 return(0);
+            }
         }
         return(1);
     }
@@ -196,18 +200,23 @@ class smtp_class
         if (\OpenEMR\Common\Utils\ValidationUtils::isValidIpAddress((string) $domain, FILTER_FLAG_IPV4)) {
             $ip = $domain;
         } else {
-            if ($this->debug)
+            if ($this->debug) {
                 $this->OutputDebug($resolve_message);
-            if (!strcmp($ip=@gethostbyname($domain),(string) $domain))
+            }
+            if (!strcmp($ip=@gethostbyname($domain),(string) $domain)) {
                 return("could not resolve host \"".$domain."\"");
+            }
         }
         if (strlen((string) $this->exclude_address)
-        && !strcmp(@gethostbyname($this->exclude_address),(string) $ip))
+        && !strcmp(@gethostbyname($this->exclude_address),(string) $ip)) {
             return("domain \"".$domain."\" resolved to an address excluded to be valid");
-        if ($this->debug)
+        }
+        if ($this->debug) {
             $this->OutputDebug("Connecting to host address \"".$ip."\" port ".$port."...");
-        if (($this->connection=($this->timeout ? @fsockopen(($this->ssl ? "ssl://" : "").$ip,$port,$errno,$error,$this->timeout) : @fsockopen(($this->ssl ? "ssl://" : "").$ip,$port))))
+        }
+        if ($this->connection=($this->timeout ? @fsockopen(($this->ssl ? "ssl://" : "").$ip,$port,$errno,$error,$this->timeout) : @fsockopen(($this->ssl ? "ssl://" : "").$ip,$port))) {
             return("");
+        }
         $error=($this->timeout ? strval($error) : "??");
         return match ($error) {
             "-3" => "-3 socket could not be created",
@@ -586,8 +595,9 @@ class smtp_class
                     return(0);
             }
         } else {
-            if ($this->VerifyResultLines(["250","251"],$responses)<=0)
+            if ($this->VerifyResultLines(["250","251"],$responses)<=0) {
                 return(0);
+            }
         }
         $this->state="RecipientSet";
         return(1);
@@ -615,9 +625,11 @@ class smtp_class
     public Function PrepareData(&$data,&$output,$preg=1)
     {
         if ($preg
-        && function_exists("preg_replace"))
+        && function_exists("preg_replace")) {
             $output=preg_replace(["/\n\n|\r\r/","/(^|[^\r])\n/","/\r([^\n]|\$)/D","/(^|\n)\\./"],["\r\n\r\n","\\1\r\n","\r\n\\1","\\1.."],(string) $data);
-        else $output=preg_replace("#(^|\n)\\.#m","\\1..",(string) preg_replace("#\r([^\n]|\$)#m","\r\n\\1",(string) preg_replace("#(^|[^\r])\n#m","\\1\r\n",(string) preg_replace("#\n\n|\r\r#m","\r\n\r\n",(string) $data))));
+        } else {
+            $output=preg_replace("#(^|\n)\\.#m","\\1..",(string) preg_replace("#\r([^\n]|\$)#m","\r\n\\1",(string) preg_replace("#(^|[^\r])\n#m","\\1\r\n",(string) preg_replace("#\n\n|\r\r#m","\r\n\r\n",(string) $data))));
+        }
     }
 
     public Function SendData($data): int
@@ -638,8 +650,9 @@ class smtp_class
         }
         $this->error="";
         if (!$this->PutLine("\r\n.")
-        || $this->VerifyResultLines("250",$responses)<=0)
+        || $this->VerifyResultLines("250",$responses)<=0) {
             return(0);
+        }
         $this->state="Connected";
         return(1);
     }
@@ -658,8 +671,9 @@ class smtp_class
         }
         $this->error="";
         if (!$this->PutLine("RSET")
-        || $this->VerifyResultLines("250",$responses)<=0)
+        || $this->VerifyResultLines("250",$responses)<=0) {
             return(0);
+        }
         $this->state="Connected";
         return(1);
     }
