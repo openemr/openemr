@@ -8334,6 +8334,7 @@
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="26" name="escalated_at" nullable="true" remarks="when OpenEMR last escalated the task for being overdue; the next step waits its queue's wait from then" size="19" type="DATETIME" typeCode="93"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="27" name="source" nullable="true" remarks="what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module's own key; one task per source" size="127" type="VARBINARY" typeCode="-3"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="28" name="snoozed_until" nullable="true" remarks="the task stays out of inboxes until then (snoozed); NULL: not snoozed. Kept by the task list only: not in the FHIR Task" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="29" name="recurrence_day" nullable="true" remarks="the day of the month a monthly, quarterly or yearly series is due on, so it goes back to it after a shorter month; NULL: none" size="3" type="TINYINT" typeCode="-6"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>

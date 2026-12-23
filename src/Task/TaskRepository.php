@@ -1012,9 +1012,8 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     }
 
     /**
-     * What the sweep's escalation changed on a task, as it was before, read from its history: each
-     * run of escalation changes to a field since the last change a person or the API made to it
-     * gives the value before the run. An owner is given as a user here who signs in, or null.
+     * The task's latest status change, when and by whom, read from its history: its close, for a
+     * closed task. Null when it has none, or for a uuid that isn't valid.
      */
     public function closing(string $uuid): ?TaskClosing
     {
@@ -1041,6 +1040,11 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         return new TaskClosing(new \DateTimeImmutable($record['created']), is_numeric($author) ? (int)$author : null);
     }
 
+    /**
+     * What the sweep's escalation changed on a task, as it was before, read from its history: each
+     * run of escalation changes to a field since the last change a person or the API made to it
+     * gives the value before the run. An owner is given as a user here who signs in, or null.
+     */
     public function beforeEscalation(string $uuid): array
     {
         if (!UuidRegistry::isValidStringUUID($uuid)) {

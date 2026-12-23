@@ -209,7 +209,9 @@ show in the list and take notes. Their status changes where it belongs, not here
 
 A task can repeat every day, week, two weeks, month, three months or year. Closing it, as done or
 cancelled, makes the next copy for the same patient, owner and queue, due one interval on. The new
-copy is never already overdue, so there is only ever one open copy of a series.
+copy is never already overdue, so there is only ever one open copy of a series. A task marked
+`entered-in-error` (through the API) was never real work, so it makes no copy: marked so after it
+was closed but before its copy was made, it ends the series.
 
 Months are calendar months. A monthly, three-monthly or yearly series keeps the day of the month it
 was set on: in a shorter month it falls on that month's last day, then goes back to its own day
