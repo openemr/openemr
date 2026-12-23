@@ -44,8 +44,8 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
 
         private function siteKeys(SigningKeyMaterial $material): SiteSigningKeyProviderInterface
         {
-            return new class ($material) implements SiteSigningKeyProviderInterface {
-                public function __construct(private readonly SigningKeyMaterial $material)
+            return new readonly class ($material) implements SiteSigningKeyProviderInterface {
+                public function __construct(private SigningKeyMaterial $material)
                 {
                 }
 
