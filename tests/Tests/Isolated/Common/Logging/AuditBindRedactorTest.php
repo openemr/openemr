@@ -142,4 +142,24 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('123-45-6789', $comment);
         $this->assertStringContainsString("'4'", $comment);
     }
+
+    public function testInsertSelectRedactsTheSsColumnOnly(): void
+    {
+        $statement = 'INSERT INTO patient_data (fname, ss) SELECT fname, ? FROM staging WHERE id = ?';
+        $comment = AuditBindRedactor::comment($statement, ['123-45-6789', 4]);
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'[redacted]'", $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testAParenthesizedBindBeforeSetDoesNotShiftTheColumn(): void
+    {
+        $statement = 'UPDATE patient_data JOIN other_table ON (other_table.id = ?) SET ss = ? WHERE pid = ?';
+        $comment = AuditBindRedactor::comment($statement, [8, '123-45-6789', 4]);
+
+        $this->assertStringContainsString("'8'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
 }

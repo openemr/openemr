@@ -56,13 +56,79 @@ final class AuditBindRedactor
             return [];
         }
         if (self::wordBefore($tokens, 'select', ['values', 'value', 'set'])) {
-            return [];
+            return self::selectInsertColumns($tokens);
         }
         if (self::wordBefore($tokens, 'set', ['values', 'value'])) {
             return self::assignmentColumns($tokens);
         }
 
         return self::insertValueColumns($tokens);
+    }
+
+
+    /**
+     * Placeholders in the SELECT list follow the INSERT column list.
+     * A placeholder after FROM or WHERE is not one of those columns.
+     *
+     * @param list<array{k: string, t: string}> $tokens
+     * @return list<string>
+     */
+    private static function selectInsertColumns(array $tokens): array
+    {
+        $columns = self::columnList($tokens);
+        $names = [];
+        $count = count($tokens);
+        $depth = 0;
+        $index = 0;
+        $inSelect = false;
+        $position = 0;
+        $placeholders = 0;
+        $stops = ['from', 'where', 'group', 'having', 'order', 'limit', 'union', 'on'];
+        while ($index < $count) {
+            $token = $tokens[$index];
+            if (!$inSelect) {
+                $depth = self::depth($token, $depth);
+                if ($depth === 0 && $token['k'] === 'word' && strcasecmp($token['t'], 'select') === 0) {
+                    $inSelect = true;
+                }
+                $index++;
+                continue;
+            }
+            if (
+                $depth === 0
+                && $token['k'] === 'word'
+                && in_array(strtolower($token['t']), $stops, true)
+            ) {
+                self::emitColumn($names, $columns, $position, $placeholders);
+                $placeholders = 0;
+                break;
+            }
+            $nextDepth = self::depth($token, $depth);
+            if ($depth === 0 && $token['k'] === 'punct' && $token['t'] === ',') {
+                self::emitColumn($names, $columns, $position, $placeholders);
+                $position++;
+                $placeholders = 0;
+                $depth = $nextDepth;
+                $index++;
+                continue;
+            }
+            if ($token['k'] === 'ph') {
+                $placeholders++;
+            }
+            $depth = $nextDepth;
+            $index++;
+        }
+        if ($placeholders > 0) {
+            self::emitColumn($names, $columns, $position, $placeholders);
+        }
+        while ($index < $count) {
+            if ($tokens[$index]['k'] === 'ph') {
+                $names[] = '';
+            }
+            $index++;
+        }
+
+        return $names;
     }
 
     /**
@@ -84,7 +150,8 @@ final class AuditBindRedactor
                 $index++;
                 break;
             }
-            if ($depth === 0 && $token['k'] === 'ph') {
+            // A placeholder inside a join condition is still a bind.
+            if ($token['k'] === 'ph') {
                 $names[] = '';
             }
             $index++;
