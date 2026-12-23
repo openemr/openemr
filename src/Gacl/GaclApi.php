@@ -885,7 +885,7 @@ class GaclApi extends Gacl {
      * @param string $section_value ACL Section Value
      * @param int $acl_id ACL ID # Specific Request
      */
-    public function add_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL, $section_value=NULL, $acl_id=FALSE ) {
+    public function add_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL, $section_value=NULL, $acl_id=FALSE) {
 
         $this->debug_text("add_acl():");
 
