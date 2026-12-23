@@ -10,9 +10,11 @@
  * @author    Jan Jajalla <Jajalla23@gmail.com>
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Jan Jajalla <Jajalla23@gmail.com>
  * @copyright Copyright (c) 2014 Roberto Vasquez <robertogagliotta@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -66,14 +68,8 @@ use OpenEMR\Core\OEGlobalsBag;
 
         //Update Plan status
         $("#cdr-status").click(function () {
-            if (window.buttonStatus == "active") {
-                $deactivatePlan();
-                $togglePlanStatus(false);
-            } else {
-
-                $activatePlan();
-                $togglePlanStatus(true);
-            }
+            // Show the new status only once the server has saved it.
+            $togglePlanStatus(window.buttonStatus != "active");
         });
 
         //Cancel
@@ -309,6 +305,10 @@ use OpenEMR\Core\OEGlobalsBag;
             url: 'index.php?action=ajax!togglePlanStatus',
             data: dataStringToggle}).done(function (obj) {
             if (obj == '007') {
+                // Leave the page alone if another plan was selected while this one saved.
+                if ($('#cdr-plans-select').find('option:selected').attr('id') === selected_plan) {
+                    if (isActive) { $activatePlan(); } else { $deactivatePlan(); }
+                }
                 alert(<?php echo xlj('Plan Status Changed'); ?>);
             }
             if (obj == '002') {
