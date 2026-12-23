@@ -108,11 +108,38 @@ final readonly class AuditLogGrantPlan
             throw new \InvalidArgumentException('The audit password must be hexadecimal.');
         }
         $audit = $this->account($this->auditUser, $this->auditHost);
-        $database = '`' . $this->database . '`';
 
         return [
             'CREATE USER IF NOT EXISTS ' . $audit . " IDENTIFIED BY '" . $password . "'",
             'ALTER USER ' . $audit . " IDENTIFIED BY '" . $password . "'",
+            ...$this->grantStatements(),
+        ];
+    }
+
+    /**
+     * Grants for an account that already has a password. No statement here sets a password.
+     *
+     * @return list<string>
+     */
+    public function statementsForExistingAccount(): array
+    {
+        $audit = $this->account($this->auditUser, $this->auditHost);
+
+        return [
+            'CREATE USER IF NOT EXISTS ' . $audit,
+            ...$this->grantStatements(),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function grantStatements(): array
+    {
+        $audit = $this->account($this->auditUser, $this->auditHost);
+        $database = '`' . $this->database . '`';
+
+        return [
             'GRANT INSERT ON ' . $database . '.`log` TO ' . $audit,
             'GRANT INSERT ON ' . $database . '.`log_comment_encrypt` TO ' . $audit,
             'GRANT INSERT ON ' . $database . '.`api_log` TO ' . $audit,

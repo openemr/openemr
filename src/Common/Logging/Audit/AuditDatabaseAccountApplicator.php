@@ -99,6 +99,22 @@ final class AuditDatabaseAccountApplicator
             return 'The application account still appends audit rows.';
         }
 
+        $exists = self::auditAccountExists($auditUser, $parsed['host']);
+        if ($exists === null) {
+            return 'The application account still appends audit rows.';
+        }
+        if ($exists) {
+            foreach ($plan->statementsForExistingAccount() as $statement) {
+                try {
+                    QueryUtils::sqlStatementThrowException($statement, [], true);
+                } catch (SqlQueryException) {
+                    return 'A separate audit database account was not created. The application account still appends audit rows.';
+                }
+            }
+
+            return 'The audit account already exists. The application account still appends audit rows.';
+        }
+
         $password = bin2hex(random_bytes(24));
         foreach ($plan->accountStatements($password) as $statement) {
             try {
@@ -115,5 +131,23 @@ final class AuditDatabaseAccountApplicator
         }
 
         return 'The audit database credential was stored.';
+    }
+
+    /**
+     * Null when the catalog cannot be read. An unknown account is not given a new password.
+     */
+    private static function auditAccountExists(string $user, string $host): ?bool
+    {
+        try {
+            $row = QueryUtils::querySingleRow(
+                'SELECT User FROM mysql.user WHERE User = ? AND Host = ? LIMIT 1',
+                [$user, $host],
+                false
+            );
+        } catch (SqlQueryException) {
+            return null;
+        }
+
+        return is_array($row);
     }
 }
