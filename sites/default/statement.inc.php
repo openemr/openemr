@@ -78,16 +78,11 @@ $STMT_TEMP_FILE_PDF = OEGlobalsBag::getInstance()->getString('temporary_files_di
  *      Further customize 2. manually in functions report_2() and create_HTML_statement(), below.
  *
  * Windowed envelopes: Administration > Billing > Statement envelope.
- *
  */
 function make_statement($stmt)
 {
     $portalNotify = $_POST['form_portalnotify'] ?? null;
-    $forPortal = $portalNotify !== null
-        && $portalNotify !== ''
-        && $portalNotify !== '0'
-        && $portalNotify !== 0
-        && $portalNotify !== false
+    $forPortal = !in_array($portalNotify, [null, '', '0', 0, false], true)
         && is_auth_portal($stmt['pid']);
     if (OEGlobalsBag::getInstance()->get('statement_appearance') == "1") {
         if ($forPortal) {
@@ -205,7 +200,6 @@ function create_HTML_statement($stmt)
         "WHERE pid = ? AND encounter = ? " .
         "ORDER BY id DESC LIMIT 1", [$stmt['pid'],$stmt['encounter']]);
     $providerID = $find_provider['provider_id'] ?? '';
-    $header = '';
     if ($windowed) {
         $logoName = OEGlobalsBag::getInstance()->getString('statement_logo');
         $statementLogo = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/images/"
@@ -982,7 +976,7 @@ function create_statement($stmt, bool $forPortal = false): string
         $label_due,
         $stmt['amount']
     );
-    $footer .= sprintf("__________________________________________________________________\n");
+    $footer .= "__________________________________________________________________\n";
     $footer .= "\n";
     $footer .= sprintf("%-s\n", $label_call);
     $footer .= sprintf("%-s\n", $label_prompt);

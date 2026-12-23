@@ -179,6 +179,24 @@ final class StatementFileOutputPrintTest extends TestCase
         $this->assertSame($marked, file_get_contents($batch));
     }
 
+    public function testACleanedCopyIsCreatedOwnerOnly(): void
+    {
+        $output = new StatementFileOutput('', $this->dir, false, false, '', $this->logger);
+        $copy = (new \ReflectionMethod(StatementFileOutput::class, 'writeCleanCopy'))
+            ->invoke($output, "cleaned\n", 'stmt-print-');
+        $this->assertIsString($copy);
+        try {
+            $perms = fileperms($copy);
+            $this->assertIsInt($perms);
+            $this->assertSame(0600, $perms & 0777);
+            $this->assertSame("cleaned\n", file_get_contents($copy));
+        } finally {
+            if (is_file($copy)) {
+                unlink($copy);
+            }
+        }
+    }
+
     public function testAMixedTextPageKeepsSpaceRuns(): void
     {
         $method = new \ReflectionMethod(StatementFileOutput::class, 'textPageHtml');
