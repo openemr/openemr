@@ -704,3 +704,5 @@ CREATE TABLE `module_lbf_statement_runs` (
   `mode` varchar(16) NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY `pid_instance` (`pid`,`instance_form_id`)
+) ENGINE=InnoDB;
+#EndIf
