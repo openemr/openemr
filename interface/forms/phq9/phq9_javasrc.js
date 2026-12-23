@@ -21,7 +21,6 @@ var place = null; // where stuff should go on the form
 var the_total_text = null; //where the total itself is displayed
 var total_digits = null;  //element to hold the displayed digits
 var view_start = true; // edit is starting up, we need to read in the previous scores from DB
-var str_score_analysis = [" " + xl("No depressive disorder"), " " + xl("Minimal depressive disorder"), " " + xl("Moderate depressive disorder"), " " + xl("Moderately severe depressive disorder"), " " + xl("Severe depressive disorder")];
 
 /**
  * manage question 10 - it is only be displayed when the score is not zero. It's answer is not
@@ -96,20 +95,7 @@ function update_score(index, new_score)
             phq9_score = phq9_score + Number(all_scores[index]);
         }
     }
-    // decide which explanatory string to display for the new score
-    if (phq9_score == 0) {
-        explanation = str_score_analysis[0];
-    } else if (phq9_score < 5) {
-        explanation = str_score_analysis[1];
-    } else if (phq9_score < 10) {
-        explanation = str_score_analysis[2];
-    } else if (phq9_score < 20) {
-        explanation = str_score_analysis[3];
-    }
-    // else if (phq9_score <25) explanation = str_score_analysis[4];
-    else {
-        explanation = str_score_analysis[4];
-    }
+    explanation = " " + phq9SeverityLabel(phq9_score);
     // create string to be display - the score plus the explanation
     total_string = phq9_score + " - " + explanation;
     if (total_digits) {//   replace previous total with new one
