@@ -12,7 +12,7 @@
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) Z&H Consultancy Services Private Limited <sam@zhservices.com>
- * @copyright Copyright (C) 2018 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018 Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -22,6 +22,8 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputFloat;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -42,7 +44,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // dead code.
 $PaymentType = InputString::of(CurrentRequest::get()->request, 'type_name') ?: InputString::of(CurrentRequest::get()->query, 'type_name') ?: '';
 $TypeCode = InputString::of(CurrentRequest::get()->request, 'hidden_type_code') ?: InputString::of(CurrentRequest::get()->query, 'hidden_type_code') ?: '';
-$CountIndexBelow = filter_input(INPUT_POST, '_init_count_index_below', FILTER_VALIDATE_INT) ?: 0;
+$CountIndexBelow = InputInt::of(CurrentRequest::get()->request, '_init_count_index_below') ?? 0;
 $CountIndex = 0; // charge-row counter; payment_pat_sel.inc.php continues from the caller's value
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
@@ -55,8 +57,8 @@ if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCor
 
 // Initialisations
 $mode = InputString::of(CurrentRequest::get()->request, 'mode') ?: '';
-$payment_id = filter_input(INPUT_GET, 'payment_id', FILTER_VALIDATE_INT)
-    ?: filter_input(INPUT_POST, 'payment_id', FILTER_VALIDATE_INT)
+$payment_id = InputInt::of(CurrentRequest::get()->query, 'payment_id')
+    ?: InputInt::of(CurrentRequest::get()->request, 'payment_id')
     ?: 0;
 
 // Verify CSRF token for all POST actions
@@ -72,11 +74,11 @@ $hidden_type_code        = $_REQUEST['hidden_type_code'] ?? '';
 //===============================================================================
 
 if ($mode === "new_payment" || $mode === "distribute") {
-    // Validate and extract POST inputs at the source with filter_input
+    // Validate and extract POST inputs at the source
     $type_name = trim(InputString::of(CurrentRequest::get()->request, 'type_name') ?: '');
-    $hidden_type_code_int = filter_input(INPUT_POST, 'hidden_type_code', FILTER_VALIDATE_INT) ?: 0;
+    $hidden_type_code_int = InputInt::of(CurrentRequest::get()->request, 'hidden_type_code') ?? 0;
     $check_number = trim(InputString::of(CurrentRequest::get()->request, 'check_number') ?: '');
-    $payment_amount = filter_input(INPUT_POST, 'payment_amount', FILTER_VALIDATE_FLOAT) ?: 0.0;
+    $payment_amount = InputFloat::of(CurrentRequest::get()->request, 'payment_amount') ?? 0.0;
     $description = trim(InputString::of(CurrentRequest::get()->request, 'description') ?: '');
     $adjustment_code = trim(InputString::of(CurrentRequest::get()->request, 'adjustment_code') ?: '');
     $payment_method = trim(InputString::of(CurrentRequest::get()->request, 'payment_method') ?: '');
@@ -153,7 +155,7 @@ if ($mode === "PostPayments" || $mode === "FinishPayments") {
 
 //==============================================================================
 //===============================================================================
-$payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
+$payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id;
 //===============================================================================
 
 //==============================================================================

@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Command;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\LicenseHeaders\CopyrightFormatter;
 use OpenEMR\Common\LicenseHeaders\FileResult;
 use OpenEMR\Common\LicenseHeaders\FileType;
 use OpenEMR\Common\LicenseHeaders\GitFileLister;
@@ -58,6 +59,7 @@ final class LicenseHeadersCommand extends Command
             ->addOption('all', null, InputOption::VALUE_NONE, 'Check every file git tracks')
             ->addOption('changed-since', null, InputOption::VALUE_REQUIRED, 'Check the files changed between the merge base of this ref and HEAD')
             ->addOption('report-only', null, InputOption::VALUE_NONE, 'Exit 0 even when files are not compliant')
+            ->addOption('fix', null, InputOption::VALUE_NONE, 'Rewrite copyright lines into the standard form before checking')
             ->addOption('sarif', null, InputOption::VALUE_REQUIRED, 'Write findings as SARIF to this file')
             ->addOption('markdown', null, InputOption::VALUE_REQUIRED, 'Write a compliance summary as Markdown to this file')
             ->addOption('config', null, InputOption::VALUE_REQUIRED, 'Policy file, relative to the project root', '.license-headers.yaml')
@@ -65,13 +67,16 @@ final class LicenseHeadersCommand extends Command
             ->setHelp(<<<'HELP'
                 Checks the comment header of PHP, JS, CSS, SCSS, and Twig files. Each file
                 needs a @license tag whose value the policy allows for its path. Paths the
-                policy exempts, such as vendored and generated code, are skipped.
+                policy exempts, such as vendored and generated code, are skipped. Copyright
+                lines must read "@copyright Copyright (c) <years> <holder>"; --fix rewrites
+                the ones that don't.
 
                 Run with --skip-globals; the command needs no database.
 
                 Examples:
                   <info>php bin/console --skip-globals %command.name% src/Foo.php</info>
                   <info>php bin/console --skip-globals %command.name% --changed-since=origin/master</info>
+                  <info>php bin/console --skip-globals %command.name% --all --fix</info>
                   <info>php bin/console --skip-globals %command.name% --all --report-only --markdown=summary.md</info>
                 HELP);
     }
@@ -82,8 +87,11 @@ final class LicenseHeadersCommand extends Command
         $paths = $this->selectPaths($input, new GitFileLister($projectDir), $projectDir);
         $policy = Policy::fromFile(Path::makeAbsolute($this->stringOption($input, 'config'), $projectDir));
         $year = (int) ($this->clock ?? ServiceContainer::getClock())->now()->format('Y');
-        $checker = new HeaderChecker($policy, new HeaderExtractor(), $year);
+        $extractor = new HeaderExtractor();
+        $copyrights = new CopyrightFormatter($extractor, $policy->standardLicense);
+        $checker = new HeaderChecker($policy, $extractor, $copyrights, $year);
         $filesystem = new Filesystem();
+        $fix = $input->getOption('fix') === true;
 
         $results = [];
         foreach ($paths as $path) {
@@ -92,7 +100,16 @@ final class LicenseHeadersCommand extends Command
             if ($type === null || !is_file($absolute)) {
                 continue;
             }
-            $results[] = $checker->check($path, $type, $filesystem->readFile($absolute));
+            $source = $filesystem->readFile($absolute);
+            if ($fix && $policy->exemptionReason($path) === null) {
+                $lines = $copyrights->find($type, $source);
+                if ($lines !== []) {
+                    $source = $copyrights->fix($source, $lines);
+                    $filesystem->dumpFile($absolute, $source);
+                    $output->writeln(sprintf('%s: rewrote %d copyright line(s).', $path, count($lines)));
+                }
+            }
+            $results[] = $checker->check($path, $type, $source);
         }
         $scan = new ScanResult($results);
 

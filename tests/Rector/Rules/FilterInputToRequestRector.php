@@ -20,12 +20,15 @@ use OpenEMR\Common\Http\InputString;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
@@ -57,6 +60,15 @@ final class FilterInputToRequestRector extends AbstractRector
     ];
 
     /**
+     * Map of filter_input() source constant to the superglobal an isset() guard checks
+     */
+    private const SOURCE_TO_SUPERGLOBAL = [
+        'INPUT_GET' => '_GET',
+        'INPUT_POST' => '_POST',
+        'INPUT_COOKIE' => '_COOKIE',
+    ];
+
+    /**
      * Filters that return the raw string, which is what InputString::of() returns
      */
     private const RAW_FILTERS = ['FILTER_DEFAULT', 'FILTER_UNSAFE_RAW'];
@@ -64,17 +76,19 @@ final class FilterInputToRequestRector extends AbstractRector
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            'Replace filter_input() string reads that have a fallback with InputString::of() on the CurrentRequest bag',
+            'Replace filter_input() string reads that have a fallback or an isset() guard with InputString::of() on the CurrentRequest bag',
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
 $mode = filter_input(INPUT_GET, 'mode') ?? 'view';
 $name = filter_input(INPUT_POST, 'name', FILTER_UNSAFE_RAW) ?: '';
+$file = isset($_GET['file']) ? filter_input(INPUT_GET, 'file') : '';
 CODE_SAMPLE
                     ,
                     <<<'CODE_SAMPLE'
 $mode = InputString::of(CurrentRequest::get()->query, 'mode') ?? 'view';
 $name = InputString::of(CurrentRequest::get()->request, 'name') ?: '';
+$file = InputString::of(CurrentRequest::get()->query, 'file') ?? '';
 CODE_SAMPLE
                 ),
             ]
@@ -95,9 +109,8 @@ CODE_SAMPLE
     public function refactor(Node $node): ?Node
     {
         if ($node instanceof Ternary) {
-            // Only the short ternary `a ?: b`, whose condition is also its value.
             if ($node->if instanceof Expr) {
-                return null;
+                return $this->refactorIssetGuard($node->cond, $node->if, $node->else);
             }
             $replacement = $this->replacementFor($node->cond);
             if (!$replacement instanceof Expr) {
@@ -113,6 +126,48 @@ CODE_SAMPLE
         }
         $node->left = $replacement;
         return $node;
+    }
+
+    /**
+     * Rewrite `isset($_GET['k']) ? filter_input(INPUT_GET, 'k') : $else` as
+     * `InputString::of(..., 'k') ?? $else`. The guard and the read must name
+     * the same superglobal and the same literal key, so the guard only stands
+     * in for the null check that `??` makes.
+     */
+    private function refactorIssetGuard(Expr $cond, Expr $if, Expr $else): ?Coalesce
+    {
+        if (!$cond instanceof Isset_ || count($cond->vars) !== 1) {
+            return null;
+        }
+        $guarded = $cond->vars[0];
+        if (
+            !$guarded instanceof ArrayDimFetch
+            || !$guarded->var instanceof Variable
+            || !is_string($guarded->var->name)
+            || !$guarded->dim instanceof String_
+        ) {
+            return null;
+        }
+        if (!$if instanceof FuncCall || $if->isFirstClassCallable()) {
+            return null;
+        }
+        $args = $if->getArgs();
+        if (count($args) < 2 || !$args[1]->value instanceof String_) {
+            return null;
+        }
+        $source = $this->constantName($args[0]->value);
+        if ($source === null || (self::SOURCE_TO_SUPERGLOBAL[$source] ?? null) !== $guarded->var->name) {
+            return null;
+        }
+        if ($args[1]->value->value !== $guarded->dim->value) {
+            return null;
+        }
+
+        $replacement = $this->replacementFor($if);
+        if (!$replacement instanceof Expr) {
+            return null;
+        }
+        return new Coalesce($replacement, $else);
     }
 
     /**
