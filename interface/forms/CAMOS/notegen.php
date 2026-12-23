@@ -273,7 +273,7 @@ if (InputString::of(CurrentRequest::get()->request, 'submit_pdf') || InputString
 
                 $path = OEGlobalsBag::getInstance()->getProjectDir() . "/interface/forms/CAMOS";
                 $safeName = convert_safe_file_dir_name($user_id);
-                if (is_string($safeName) && file_exists($path . "/sig" . $safeName . ".jpg")) {
+                if (file_exists($path . "/sig" . $safeName . ".jpg")) {
                 // show the image here
                 }
 
@@ -404,7 +404,7 @@ if (InputString::of(CurrentRequest::get()->request, 'submit_pdf') || InputString
 
             $path = OEGlobalsBag::getInstance()->getProjectDir() . "/interface/forms/CAMOS";
             $safeName = convert_safe_file_dir_name($user_id);
-            if (is_string($safeName) && file_exists($path . "/sig" . $safeName . ".jpg")) {
+            if (file_exists($path . "/sig" . $safeName . ".jpg")) {
                     $pdf->ezImage($path . "/sig" . $safeName . ".jpg", 0.0, 72.0, '', 'left', '');
             }
 

@@ -78,7 +78,7 @@ class EtherFaxClient
      *
      * @return FaxAccount|null
      */
-    public function getFaxAccount()
+    public function getFaxAccount(): ?\OpenEMR\Modules\FaxSMS\EtherFax\FaxAccount
     {
         $account = null;
 

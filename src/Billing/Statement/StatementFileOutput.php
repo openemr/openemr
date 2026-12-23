@@ -49,7 +49,7 @@ final readonly class StatementFileOutput implements StatementOutput
         $safeName = $onlyPatient === null ? '' : convert_safe_file_dir_name($onlyPatient['firstName']);
         $pdfFile = $onlyPatient === null
             ? $this->pdfFile
-            : $this->temporaryDir . '/Stmt_' . (is_string($safeName) ? $safeName : '') . '_' . $onlyPatient['pid'] . '.pdf';
+            : $this->temporaryDir . '/Stmt_' . $safeName . '_' . $onlyPatient['pid'] . '.pdf';
         $batch = file_get_contents($batchFile);
         $batch = $batch === false ? '' : $batch;
         if ($this->htmlStatements) {

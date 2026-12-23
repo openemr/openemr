@@ -577,10 +577,7 @@ final class TaskInputOutputFhirApiTest extends TestCase
         $id = $document->get_id();
         $this->assertIsNumeric($id);
         $this->documents[] = (int)$id;
-        $file = $document->get_url_filepath();
-        if (is_string($file)) {
-            $this->documentFiles[] = $file;
-        }
+        $this->documentFiles[] = $document->get_url_filepath();
         $uuid = QueryUtils::fetchSingleValue('SELECT uuid FROM documents WHERE id = ?', 'uuid', [$id]);
         $this->assertIsString($uuid);
         return UuidRegistry::uuidToString($uuid);

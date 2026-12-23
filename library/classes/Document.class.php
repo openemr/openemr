@@ -15,6 +15,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
@@ -693,16 +694,16 @@ class Document extends ORDataObject
     /**
      * get the url without the protocol handler
      */
-    public function get_url_filepath()
+    public function get_url_filepath(): string
     {
-        return preg_replace("|^(.*)://|", "", (string) $this->url);
+        return Preg::replace("|^(.*)://|", "", (string) $this->url);
     }
 
     /**
      * OpenEMR installation media can be moved to other instances, to get the real filesystem path we use this method.
      * If the document is a couch db document this will return null;
      */
-    protected function get_filesystem_filepath()
+    protected function get_filesystem_filepath(): ?string
     {
         if ($this->get_storagemethod() === self::STORAGE_METHOD_COUCHDB) {
             return null;
@@ -717,7 +718,7 @@ class Document extends ORDataObject
         // etc.
         // NOTE that $from_filename and basename($url) are the same thing
         $filepath = $this->get_url_filepath();
-        $from_all = explode("/", (string) $filepath);
+        $from_all = explode("/", $filepath);
         $from_filename = array_pop($from_all);
         $from_pathname_array = [];
         for ($i = 0; $i < $this->get_path_depth(); $i++) {

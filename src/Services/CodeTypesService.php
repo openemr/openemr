@@ -186,7 +186,7 @@ class CodeTypesService
      * @param bool $useOid
      * @return string|null
      */
-    public function getSystemForCode($code, $useOid = false)
+    public function getSystemForCode($code, $useOid = false): ?string
     {
         $codeType = $this->getCodeTypeForCode($code);
         if (!empty($codeType)) {
@@ -284,7 +284,7 @@ class CodeTypesService
      * @param bool  $useOid
      * @return string|null
      */
-    public function getSystemForCodeType($codeType, $useOid = false)
+    public function getSystemForCodeType($codeType, $useOid = false): ?string
     {
         $system = null;
 

@@ -83,9 +83,7 @@ final class DocumentViewDeleteLinkTest extends TestCase
         $documentId = $document->get_id();
         $this->assertIsNumeric($documentId);
         $this->documentId = (int) $documentId;
-        $documentFile = $document->get_url_filepath();
-        $this->assertIsString($documentFile);
-        $this->documentFile = $documentFile;
+        $this->documentFile = $document->get_url_filepath();
 
         // Controller::_link() builds the page's action links from the request URI.
         $requestUri = $_SERVER['REQUEST_URI'] ?? null;

@@ -108,7 +108,7 @@ function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
     $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
     $documents = getDocumentsByEncounter($pid, $encounter);
-    if (!empty($documents) && count($documents) > 0) {
+    if ($documents !== null && $documents !== []) {
         foreach ($documents as $documentrow) {
             if ($auth_med) {
                 $irow = sqlQuery("SELECT type, title, begdate FROM lists WHERE id = ? LIMIT 1", [$documentrow['list_id']]);
