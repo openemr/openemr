@@ -239,7 +239,21 @@ STYLES;
         $pdfContent .= '</tbody>';
         $pdfContent .= '</table>';
 
-        $vitals = sqlQuery("SELECT height, weight FROM form_vitals v join forms f on f.form_id=v.id WHERE f.pid=? and f.encounter=? ORDER BY v.date DESC LIMIT 1", [$pid, $encounter]);
+        // Use the order's encounter, which may not be the one that is open.
+        $vitals = sqlQuery(
+            <<<'SQL'
+            SELECT
+                v.height,
+                v.weight
+            FROM procedure_order AS o
+            INNER JOIN forms AS f ON f.encounter = o.encounter_id AND f.pid = o.patient_id
+            INNER JOIN form_vitals AS v ON v.id = f.form_id
+            WHERE o.procedure_order_id = ? AND f.formdir = 'vitals' AND f.deleted = 0
+            ORDER BY v.date DESC
+            LIMIT 1
+            SQL,
+            [$form_id]
+        );
         $i = 0;
         $aoe_pap = '';
         $allspecs = [];

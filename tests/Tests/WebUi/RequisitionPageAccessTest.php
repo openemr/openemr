@@ -199,6 +199,35 @@ final class RequisitionPageAccessTest extends TestCase
         return $http->get($this->baseUrl . $page, ['query' => ['debug' => '1', 'formid' => $order]]);
     }
 
+    /**
+     * Adds vitals with this height to the session encounter.
+     */
+    private function addVitals(Client $admin, string $token, string $height): void
+    {
+        $admin->post($this->baseUrl . '/interface/forms/vitals/save.php', ['form_params' => [
+            'csrf_token_form' => $token,
+            'process' => 'true',
+            'id' => '',
+            'date' => '2026-12-01 09:00',
+            'weight' => '150',
+            'height' => $height,
+            'temperature' => '',
+        ]]);
+    }
+
+    /**
+     * Returns the PDF's content streams. mPDF compresses them and writes text as UTF-16.
+     */
+    private static function pdfText(ResponseInterface $response): string
+    {
+        $text = '';
+        foreach (explode("stream\n", (string)$response->getBody()) as $part) {
+            // A part that is not a compressed stream, such as an object header, does not inflate.
+            $text .= str_starts_with($part, "\x78") ? (string)zlib_decode($part) : '';
+        }
+        return str_replace("\0", '', $text);
+    }
+
     private function assertPrinted(ResponseInterface $response, string $what): void
     {
         $body = (string)$response->getBody();
@@ -220,6 +249,27 @@ final class RequisitionPageAccessTest extends TestCase
         $http = $this->signInTo(self::$clinician, self::CLINICIAN_PASSWORD, self::$pid, self::$encounter);
 
         $this->assertPrinted($this->print($http, $page, self::$order), 'the open patient\'s order');
+    }
+
+    #[Test]
+    #[DataProvider('pageProvider')]
+    public function theOrderPrintsWithTheVitalsOfItsOwnEncounter(string $page): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $lab = $this->addLab($admin, $token, 'Clarity');
+        $this->addPatient($admin, $token);
+        $this->addEncounter($admin, $token, 'normal');
+        $order = $this->addOrder($admin, $token, $lab);
+        $this->addVitals($admin, $token, '61.37');
+        $this->addEncounter($admin, $token, 'normal');
+        $this->addVitals($admin, $token, '72.84');
+
+        $response = $this->print($admin, $page, $order);
+
+        $this->assertPrinted($response, 'an order of an earlier encounter');
+        $text = self::pdfText($response);
+        $this->assertStringContainsString('61.37', $text, 'the height from the order\'s encounter prints');
+        $this->assertStringNotContainsString('72.84', $text, 'the height from the open encounter does not print');
     }
 
     /**
