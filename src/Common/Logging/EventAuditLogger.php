@@ -53,19 +53,18 @@ class EventAuditLogger implements AuditLoggerInterface
         $sinks = [];
         $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
 
-        $atnaFromEnv = self::envFlag('ATNA_ENABLED');
-        $enableAtna = $bag->getBoolean('enable_atna_audit') || $atnaFromEnv;
+        $enableAtna = $bag->getBoolean('enable_atna_audit');
         if ($enableAtna) {
             $writer = new Audit\Atna\TcpWriter(
-                host: $atnaFromEnv ? self::envString('ATNA_AUDIT_HOST') : $bag->getString('atna_audit_host'),
-                port: $atnaFromEnv ? self::envInt('ATNA_AUDIT_PORT', 6514) : $bag->getInt('atna_audit_port'),
-                localCert: $atnaFromEnv ? self::envString('ATNA_AUDIT_LOCALCERT') : $bag->getString('atna_audit_localcert'),
-                caCert: $atnaFromEnv ? self::envString('ATNA_AUDIT_CACERT') : $bag->getString('atna_audit_cacert'),
+                host: $bag->getString('atna_audit_host'),
+                port: $bag->getInt('atna_audit_port'),
+                localCert: $bag->getString('atna_audit_localcert'),
+                caCert: $bag->getString('atna_audit_cacert'),
             );
             $atnaSink = new Audit\AtnaSink(
                 clock: ServiceContainer::getClock(),
                 writer: $writer,
-                host: $atnaFromEnv ? self::envString('ATNA_AUDIT_HOST') : $bag->getString('atna_audit_host'),
+                host: $bag->getString('atna_audit_host'),
                 serverName: $_SERVER['SERVER_NAME'] ?? '',
                 serverAddress: $_SERVER['SERVER_ADDR'] ?? '',
             );
@@ -617,14 +616,15 @@ class EventAuditLogger implements AuditLoggerInterface
         // The substring search above flattens newlines. The table scan
         // keeps them, so a line comment ends before the next JOIN.
         $cteSources = self::cteSources($statement);
+        $cteCache = [];
         $primaryTable = $writeTarget !== ''
             ? $writeTarget
             : self::outerFromTable($classified);
-        $resolvedPrimary = self::cteTables($primaryTable, $cteSources);
+        $resolvedPrimary = self::cteTables($primaryTable, $cteSources, [], $cteCache);
         if ($writeTarget === '') {
             $expanded = [];
             foreach (self::outerReadTables($classified) as $table) {
-                foreach (self::cteTables($table, $cteSources) as $resolved) {
+                foreach (self::cteTables($table, $cteSources, [], $cteCache) as $resolved) {
                     if (!in_array($resolved, $expanded, true)) {
                         $expanded[] = $resolved;
                     }
@@ -745,7 +745,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $groupName,
             );
             foreach (self::outerReadTables($classified, true) as $readTable) {
-                foreach (self::cteTables($readTable, $cteSources) as $realTable) {
+                foreach (self::cteTables($readTable, $cteSources, [], $cteCache) as $realTable) {
                     if ($realTable !== $matchedTable) {
                         $this->pendingSelects->addReadTable($realTable);
                     }
@@ -766,14 +766,6 @@ class EventAuditLogger implements AuditLoggerInterface
 
 
     /**
-     * The first chart, order, lab, or form table joined to this statement.
-     *
-     * A JOIN and a comma both count. The search starts after FROM, so a
-     * name in the select list is not a join. Security tables are skipped.
-     * The caller uses this only when the table after FROM is itself a
-     * security table.
-     */
-    /**
      * The table a write changes. A joined UPDATE uses the table its
      * SET clause assigns, so the first joined table is not the target.
      */
@@ -781,16 +773,16 @@ class EventAuditLogger implements AuditLoggerInterface
     {
         $sql = ltrim($sql);
         if (Preg::match('/^delete\b/i', $sql) === 1) {
-            $fromAt = self::keywordIndex($sql, 'from');
-            $usingAt = $fromAt === null ? null : self::deleteUsingAt($sql, $fromAt);
-            if ($fromAt !== null && $usingAt !== null && $usingAt > $fromAt) {
-                $header = substr($sql, $fromAt, $usingAt - $fromAt);
+            $fromIndex = self::keywordIndex($sql, 'from');
+            $usingAt = $fromIndex === null ? null : self::deleteUsingAt($sql, $fromIndex);
+            if ($fromIndex !== null && $usingAt !== null && $usingAt > $fromIndex) {
+                $header = substr($sql, $fromIndex, $usingAt - $fromIndex);
             } else {
-                $header = $fromAt === null ? $sql : substr($sql, 0, $fromAt);
+                $header = $fromIndex === null ? $sql : substr($sql, 0, $fromIndex);
             }
             $aliasSql = '';
-            if ($fromAt !== null) {
-                $aliasFrom = ($usingAt !== null && $usingAt > $fromAt) ? $usingAt + 5 : $fromAt + 4;
+            if ($fromIndex !== null) {
+                $aliasFrom = ($usingAt !== null && $usingAt > $fromIndex) ? $usingAt + 5 : $fromIndex + 4;
                 $aliasSql = substr($sql, $aliasFrom);
                 $whereAt = self::keywordIndex($aliasSql, 'where');
                 if ($whereAt !== null) {
@@ -801,7 +793,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $aliases = $aliasSql === '' ? [] : self::updateAliases('UPDATE ' . $aliasSql);
             $security = '';
             foreach (self::wordsAtDepthZero($header) as $word) {
-                if ($word === 'delete' || $word === 'from' || $word === 'using' || $word === ',' || $word === '.') {
+                if (in_array($word, ['delete', 'from', 'using', ',', '.'], true)) {
                     continue;
                 }
                 $table = $aliases[$word] ?? $word;
@@ -1090,9 +1082,9 @@ class EventAuditLogger implements AuditLoggerInterface
      * Index of the DELETE ... USING clause.
      * JOIN ... USING (columns) names the join columns. It is not that clause.
      */
-    private static function deleteUsingAt(string $sql, int $fromAt): ?int
+    private static function deleteUsingAt(string $sql, int $fromIndex): ?int
     {
-        $cursor = $fromAt;
+        $cursor = $fromIndex;
         $length = strlen($sql);
         while ($cursor < $length) {
             $usingAt = self::keywordIndex($sql, 'using', $cursor);
@@ -1108,9 +1100,6 @@ class EventAuditLogger implements AuditLoggerInterface
         return null;
     }
 
-    /**
-     * True when the next character outside a comment or a string is '('.
-     */
     /**
      * JOIN ... USING (columns) is a column list.
      * DELETE ... USING (table JOIN table) is the delete clause.
@@ -1164,6 +1153,9 @@ class EventAuditLogger implements AuditLoggerInterface
         return in_array($last, $joinWords, true);
     }
 
+    /**
+     * True when the next character outside a comment or a string is '('.
+     */
     private static function followedByOpenParen(string $sql, int $i): bool
     {
         $length = strlen($sql);
@@ -1286,7 +1278,7 @@ class EventAuditLogger implements AuditLoggerInterface
             }
             return [substr($sql, $i + 1, $end - $i - 1), $end + 1];
         }
-        if (!(ctype_alpha($sql[$i]) || $sql[$i] === '_')) {
+        if (!ctype_alpha($sql[$i]) && $sql[$i] !== '_') {
             return null;
         }
         $start = $i;
@@ -1349,30 +1341,6 @@ class EventAuditLogger implements AuditLoggerInterface
         );
     }
 
-    private static function envFlag(string $name): bool
-    {
-        $value = getenv($name);
-        if (!is_string($value)) {
-            return false;
-        }
-        return in_array(strtolower($value), ['1', 'true', 'yes', 'on'], true);
-    }
-
-    private static function envString(string $name): string
-    {
-        $value = getenv($name);
-        return is_string($value) ? $value : '';
-    }
-
-    private static function envInt(string $name, int $default): int
-    {
-        $value = getenv($name);
-        if (!is_string($value) || !ctype_digit($value)) {
-            return $default;
-        }
-        return (int) $value;
-    }
-
     /**
      * Depth-zero common-table names and the tables each body reads.
      *
@@ -1428,11 +1396,6 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
-     * @param array<string, list<string>> $sources
-     * @param array<string, true> $seen
-     * @return list<string>
-     */
-    /**
      * A queue or scratch table must not hide the chart table it was joined to.
      *
      * @param non-empty-list<string> $tables
@@ -1452,23 +1415,46 @@ class EventAuditLogger implements AuditLoggerInterface
         return $tables[0];
     }
 
-    private static function cteTables(string $name, array $sources, array $seen = []): array
-    {
+    /**
+     * @param array<string, list<string>> $sources
+     * @param array<string, true> $seen
+     * @param array<string, list<string>> $cache
+     * @param array<string, true> $blocked
+     * @return list<string>
+     */
+    private static function cteTables(
+        string $name,
+        array $sources,
+        array $seen = [],
+        array &$cache = [],
+        array &$blocked = [],
+    ): array {
         $key = strtolower($name);
         if ($key === '' || !array_key_exists($key, $sources)) {
             return $key === '' ? [] : [$key];
         }
+        if (isset($cache[$key])) {
+            return $cache[$key];
+        }
         if (isset($seen[$key])) {
+            $blocked[$key] = true;
             return [];
         }
         $seen[$key] = true;
+        $childBlocked = [];
         $tables = [];
         foreach ($sources[$key] as $source) {
-            foreach (self::cteTables($source, $sources, $seen) as $table) {
+            foreach (self::cteTables($source, $sources, $seen, $cache, $childBlocked) as $table) {
                 if (!in_array($table, $tables, true)) {
                     $tables[] = $table;
                 }
             }
+        }
+        unset($childBlocked[$key]);
+        if ($childBlocked === []) {
+            $cache[$key] = $tables;
+        } else {
+            $blocked += $childBlocked;
         }
 
         return $tables;
@@ -1642,11 +1628,6 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
-     * Tables named by the outer FROM and its joins. A FROM inside parentheses is not one of them.
-     *
-     * @return list<string>
-     */
-    /**
      * A parenthesis hides its tables unless every open one is a join list.
      * A join list is part of the outer statement. A subquery is not.
      *
@@ -1664,6 +1645,11 @@ class EventAuditLogger implements AuditLoggerInterface
         return false;
     }
 
+    /**
+     * Tables named by the outer FROM and its joins. A FROM inside parentheses is not one of them.
+     *
+     * @return list<string>
+     */
     private static function outerReadTables(string $sql, bool $anyDepth = false): array
     {
         $length = strlen($sql);
@@ -1803,6 +1789,14 @@ class EventAuditLogger implements AuditLoggerInterface
         return $tables;
     }
 
+    /**
+     * The first chart, order, lab, or form table joined to this statement.
+     *
+     * A JOIN and a comma both count. The search starts after FROM, so a
+     * name in the select list is not a join. Security tables are skipped.
+     * The caller uses this only when the table after FROM is itself a
+     * security table.
+     */
     private function joinedClinicalTable(string $sql): ?string
     {
         $tables = self::outerReadTables($sql);

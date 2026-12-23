@@ -1306,6 +1306,8 @@ STP2TBLBOT;
                     }
 
                     echo $dump_results;
+                    flush();
+
                     echo "Writing SQL configuration...\n";
                     flush();
                     if (! $installer->write_configuration_file()) {
