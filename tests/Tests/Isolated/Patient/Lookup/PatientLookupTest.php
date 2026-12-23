@@ -97,6 +97,50 @@ final class PatientLookupTest extends TestCase
     }
 
     #[Test]
+    public function anIdSearchSortsTheWholeIdFirst(): void
+    {
+        $this->answers = [[], []];
+
+        $this->lookup()->find(self::term('smi'));
+
+        $this->assertStringNotContainsString('CHAR_LENGTH', $this->queries[0][0]);
+        $this->assertStringContainsString(
+            'ORDER BY ((CHAR_LENGTH(TRIM(patient_data.pubpid)) > 3)) ASC, ((patient_data.active = 0 OR ',
+            $this->queries[1][0]
+        );
+    }
+
+    #[Test]
+    public function aPatientWhoseWholeIdWasTypedIsListedFirst(): void
+    {
+        $this->answers = [[
+            self::row(1, 'Adams', 'Al', pubpid: '120'),
+            self::row(2, 'Young', 'Cy', pubpid: '12', active: 0),
+            self::row(3, 'Baker', 'Bo', pubpid: '121'),
+        ]];
+
+        $patients = $this->lookup()->find(self::term('12'))->patients;
+
+        $this->assertSame(['Young, Cy', 'Adams, Al', 'Baker, Bo'], self::names($patients));
+    }
+
+    #[Test]
+    public function aWholeIdIsKeptWhenAnotherSearchFillsTheList(): void
+    {
+        $phones = [];
+        for ($pid = 1; $pid <= PatientLookup::LIMIT; $pid++) {
+            $phones[] = self::row($pid, 'Adams', 'Al', cell: '555-123-4000');
+        }
+        $this->answers = [$phones, [self::row(99, 'Young', 'Cy', pubpid: '1234')]];
+
+        $result = $this->lookup()->find(self::term('1234'));
+
+        $this->assertSame(99, $result->patients[0]->pid);
+        $this->assertCount(PatientLookup::LIMIT, $result->patients);
+        $this->assertTrue($result->more);
+    }
+
+    #[Test]
     public function morePatientsThanAreListedSaySo(): void
     {
         $rows = [];

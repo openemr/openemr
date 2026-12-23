@@ -130,6 +130,19 @@ final class PatientLookupDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function aWholeIdIsFoundFirstHoweverManyLongerIdsStartWithIt(): void
+    {
+        for ($i = 0; $i <= PatientLookup::LIMIT; $i++) {
+            $this->addPatient(10 + $i, 'Abe', null, '', 'ZQL-C3' . $i, '');
+        }
+
+        $patients = $this->find('zql-c3');
+
+        $this->assertSame('Cal', $patients[0]->fname);
+        $this->assertCount(PatientLookup::LIMIT, $patients);
+    }
+
+    #[Test]
     public function theLastDigitsOfAnSsnFindTheirPatient(): void
     {
         $this->assertSame(['Bea'], self::firstNames($this->ours($this->find('22-0002', ssn: true))));
