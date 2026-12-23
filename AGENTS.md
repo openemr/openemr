@@ -642,8 +642,23 @@ $request->request->all('items');          // arrays
 $request->files->get('upload');
 $request->server->getString('SERVER_NAME');
 $request->headers->get('Content-Type');   // headers, not the raw server bag
-$request->getMethod();                    // prefer named accessors where they exist
+$request->isMethod('POST');               // prefer named accessors where they exist
 ```
+
+Check the request method with `$request->isMethod('POST')` or `getMethod()`.
+Neither can be spoofed: `src/Common/Http/disable_method_override.php`, which
+Composer autoloads, makes Symfony ignore the `X-HTTP-Method-Override` header.
+New code has no need for `getRealMethod()`. Never enable overrides, whether
+with `Request::setAllowedHttpMethodOverride()` or
+`Request::enableHttpMethodParameterOverride()`.
+
+Release branches without that file still honor the header. When you backport
+code to one, use `getRealMethod()` where a CSRF check or a POST-only guard
+depends on the method the client really sent. Leave REST routing and its
+permission checks on `getMethod()`: both must see the same method, or a request
+routed as a DELETE could be checked for create permission. Don't backport the
+file itself to a release that sites update without running Composer, because
+their autoloader won't load it. The file's docblock says what to do instead.
 
 Symfony deliberately keeps query and body data separate and has no merged
 `$_REQUEST` bag. Converting a `$_REQUEST` read therefore requires deciding
