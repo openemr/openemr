@@ -50,28 +50,39 @@ final readonly class UploadedEraStore
             return new UploadedEraOutcome(false, xl('Invalid ERA file name.') . ' ');
         }
 
+        $path = "era/$name.edi";
+        // Rename a finished file into place, so a failed write can't damage an earlier upload
+        // and posting never reads half a file.
+        $staged = $path . '.' . bin2hex(random_bytes(8)) . '.part';
         $message = '';
         try {
             $message = $this->earlierUpload($name);
-            $this->documents->write(
-                "era/$name.edi",
-                $contents,
-                [Config::OPTION_VISIBILITY => Visibility::PRIVATE],
-            );
+            $this->documents->write($staged, $contents, [Config::OPTION_VISIBILITY => Visibility::PRIVATE]);
+            $this->documents->move($staged, $path);
         } catch (FilesystemException $e) {
             $this->logger->error('Failed to save an uploaded ERA', ['exception' => $e]);
+            $this->discard($staged);
             return new UploadedEraOutcome(false, $message . xl('Unable to save the ERA file.') . ' ');
         }
 
         try {
             if ($this->documents->directoryExists(self::HISTORY)) {
-                $this->documents->write(self::HISTORY . "/$name.835", $contents);
+                $this->documents->copy($path, self::HISTORY . "/$name.835");
             }
         } catch (FilesystemException $e) {
             $this->logger->error('Failed to copy an uploaded ERA to EDI History', ['exception' => $e]);
             $message .= xl('Unable to copy the ERA file to EDI history.') . ' ';
         }
         return new UploadedEraOutcome(true, $message);
+    }
+
+    private function discard(string $staged): void
+    {
+        try {
+            $this->documents->delete($staged);
+        } catch (FilesystemException $e) {
+            $this->logger->warning('Failed to remove a partly saved ERA', ['exception' => $e]);
+        }
     }
 
     /**

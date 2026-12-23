@@ -38,13 +38,16 @@ final class EraUploadStorageTest extends TestCase
     private string $token = '';
     private string $controlNumber = '';
     private string $eraPath = '';
+    private string $historyPath = '';
 
     protected function setUp(): void
     {
         $this->files = new Filesystem();
         // A new interchange number per test, so the file is this test's own.
         $this->controlNumber = (string) random_int(100_000_000, 999_999_999);
-        $this->eraPath = dirname(__DIR__, 3) . "/sites/default/documents/era/20260101_{$this->controlNumber}_60054.edi";
+        $documents = dirname(__DIR__, 3) . '/sites/default/documents';
+        $this->eraPath = "$documents/era/20260101_{$this->controlNumber}_60054.edi";
+        $this->historyPath = "$documents/edi/history/f835/20260101_{$this->controlNumber}_60054.835";
 
         if (self::env('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
             // @codeCoverageIgnoreStart
@@ -76,7 +79,8 @@ final class EraUploadStorageTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->files->remove($this->eraPath);
+        // A site that has used EDI History also gets a copy there.
+        $this->files->remove([$this->eraPath, $this->historyPath]);
     }
 
     #[Test]
