@@ -943,7 +943,7 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertFalse($removed);
         $this->assertCount(4, $seen);
         $this->assertStringContainsString('UPDATE extended_log', $seen[0][0]);
-        $this->assertStringContainsString('SELECT id', $seen[1][0]);
+        $this->assertStringContainsString('SELECT event, recipient, description', $seen[1][0]);
         $this->assertIsArray($seen[1][1]);
         $this->assertSame([456, 123], $seen[1][1]);
         $this->assertStringContainsString('UPDATE extended_log', $seen[2][0]);
@@ -967,7 +967,11 @@ final class EventAuditLoggerTest extends TestCase
         $updateResult->method('FetchRow')->willReturn(false);
         $found = $this->createMock(MockAdodbResultSet::class);
         $found->EOF = false;
-        $found->method('FetchRow')->willReturn(['id' => 456]);
+        $found->method('FetchRow')->willReturn([
+            'event' => 'disclosure-updated',
+            'recipient' => 'Updated Provider',
+            'description' => 'Updated disclosure description',
+        ]);
 
         $seen = [];
         $mock = $this->createMock(MockAdodbConnection::class);
@@ -995,7 +999,7 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertStringContainsString('AND patient_id = ?', $seen[0][0]);
         $this->assertIsArray($seen[0][1]);
         $this->assertSame([456, 123], array_slice($seen[0][1], -2));
-        $this->assertStringContainsString('SELECT id', $seen[1][0]);
+        $this->assertStringContainsString('SELECT event, recipient, description', $seen[1][0]);
         $this->assertSame([456, 123], $seen[1][1]);
     }
 
