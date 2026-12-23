@@ -33,12 +33,12 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\EraAutoPost\EngineCheckPoster;
 use OpenEMR\Billing\EraAutoPost\RemittancePayer;
 use OpenEMR\Billing\EraAutoPost\RemittanceReader;
-use OpenEMR\Billing\EraFilenameValidator;
 use OpenEMR\Billing\EraWorklist\WorklistRepository;
 use OpenEMR\Billing\Invoice\InvoiceCategory;
 use OpenEMR\Billing\Invoice\InvoiceList;
 use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
 use OpenEMR\Billing\InvoiceServiceDates;
+use OpenEMR\Billing\ManualEraArchive;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -480,35 +480,19 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                 }
                                 echo "-->\n";
                                 $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-                                $eraDir = $siteDir . '/documents/era';
-                                $historyDir = $siteDir . '/documents/edi/history/f835';
-                                $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
-                                $edihname = is_dir($historyDir)
-                                    ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
-                                    : null;
-                                $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
-                                if ($parseResult !== '') {
-                                    // A claim callback can run before a later segment fails. Keep the parser's error,
-                                    // but never publish the incomplete file or offer its earlier claims for processing.
+                                $archive = ManualEraArchive::store($parseResult, $tmp_name, $siteDir . '/documents', $eraname);
+                                if ($archive === ManualEraArchive::Incomplete) {
+                                    // The callback may already have collected claims before the terminal parse error.
                                     $eracount = 0;
                                     $eraname = '';
                                     $eraEncounters = [];
-                                } elseif ($erafullname === null || $htmlfullname === null) {
+                                } elseif ($archive === ManualEraArchive::InvalidName) {
                                     $alertmsg .= xl("Invalid ERA file name.") . " ";
                                     $eraname = '';
-                                } else {
-                                    if (is_file($erafullname)) {
-                                        $alertmsg .= "Warning: Set $eraname was already uploaded ";
-                                        if (is_file($htmlfullname)) {
-                                            $alertmsg .= "and processed. ";
-                                        } else {
-                                            $alertmsg .= "but not yet processed. ";
-                                        }
-                                    }
-                                    rename($tmp_name, $erafullname);
-                                    if ($edihname !== null) {
-                                        copy($erafullname, $edihname);
-                                    }
+                                } elseif ($archive === ManualEraArchive::PreviouslyProcessed) {
+                                    $alertmsg .= "Warning: Set $eraname was already uploaded and processed. ";
+                                } elseif ($archive === ManualEraArchive::PreviouslyUploaded) {
+                                    $alertmsg .= "Warning: Set $eraname was already uploaded but not yet processed. ";
                                 }
                             } // End 835 upload
 
