@@ -19,6 +19,7 @@ use OpenEMR\Common\Calendar\RecurrenceStartDateAdjuster;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -54,11 +55,11 @@ require_once("$srcdir/appointments.inc.php");
 
 // Things that might be passed by our opener.
 //
-$eid = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0; // only for existing events
+$eid = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
 $date = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
-$userid = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
-$default_catid = filter_input(INPUT_GET, 'catid', FILTER_VALIDATE_INT) ?: 5;
-$patientid = filter_input(INPUT_GET, 'patid', FILTER_VALIDATE_INT) ?: 0;
+$userid = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
+$default_catid = InputInt::of(CurrentRequest::get()->query, 'catid') ?: 5;
+$patientid = InputInt::of(CurrentRequest::get()->query, 'patid') ?: 0;
 //
 
 // did someone tamper with eid?
@@ -72,10 +73,10 @@ if ($eid !== 0 && $checkEidInAppt === false) {
 }
 
 $form_action = InputString::of(CurrentRequest::get()->request, 'form_action') ?: '';
-$facility = filter_input(INPUT_POST, 'facility', FILTER_VALIDATE_INT) ?: 0;
-$form_provider_ae = filter_input(INPUT_POST, 'form_provider_ae', FILTER_VALIDATE_INT) ?: 0;
-$form_repeat_type = filter_input(INPUT_POST, 'form_repeat_type', FILTER_VALIDATE_INT) ?: 0;
-$form_repeat_freq = filter_input(INPUT_POST, 'form_repeat_freq', FILTER_VALIDATE_INT) ?: 0;
+$facility = InputInt::of(CurrentRequest::get()->request, 'facility') ?: 0;
+$form_provider_ae = InputInt::of(CurrentRequest::get()->request, 'form_provider_ae') ?: 0;
+$form_repeat_type = InputInt::of(CurrentRequest::get()->request, 'form_repeat_type') ?: 0;
+$form_repeat_freq = InputInt::of(CurrentRequest::get()->request, 'form_repeat_freq') ?: 0;
 
 if (!empty($_POST['form_pid'])) {
     if ($_POST['form_pid'] != $pid) {

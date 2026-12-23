@@ -110,7 +110,6 @@ return ['includes' => [
     __DIR__ . '/openemr.forbiddenCurlFunction.php',
     __DIR__ . '/openemr.forbiddenDirectOutput.php',
     __DIR__ . '/openemr.forbiddenErrorLog.php',
-    __DIR__ . '/openemr.forbiddenFilterInput.php',
     __DIR__ . '/openemr.forbiddenGlobalKeyword.php',
     __DIR__ . '/openemr.forbiddenGlobalsAccess.php',
     __DIR__ . '/openemr.forbiddenInstantiation.php',
