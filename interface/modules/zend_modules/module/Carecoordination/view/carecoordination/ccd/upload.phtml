@@ -182,7 +182,7 @@
             $('#status1').show('clip', '', 500, '');
         }
         if (notImported.length > 0) {
-            alert(<?php echo xlj('These files could not be imported. Check that each is a well-formed CCD that does not use XInclude'); ?> + ': ' + notImported.join(', '));
+            alert(<?php echo xlj('These files were not imported. Check that each is a well-formed CCD that does not use XInclude, and that you have access to the CCD document category'); ?> + ': ' + notImported.join(', '));
         }
         if (fnames != '') {
             console.error("Could not get file name. Files was of length " + files.length + ". Objects are: ", files);
@@ -209,7 +209,7 @@
             <div class="clear"></div>
             <?php if (($this->unreadable ?? 0) > 0) { ?>
                 <div class="alert alert-warning" role="alert">
-                    <?php echo $this->listenerObject->z_xlt('CCD documents that could not be read and were not imported'); ?>: <?php echo $this->escapeHtml((string) $this->unreadable); ?>
+                    <?php echo $this->listenerObject->z_xlt('CCD documents that were not imported'); ?>: <?php echo $this->escapeHtml((string) $this->unreadable); ?>
                 </div>
             <?php } ?>
             <div class="se_in_8">

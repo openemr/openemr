@@ -138,8 +138,9 @@ class DocumentsController extends AbstractActionController
 
                 $ob = new Document();
                 $ret = $ob->createDocument($pid, $category_id, $file_name, $file['type'], $filetext, '', 1, 0);
+                // createDocument() returns '' once the document and its category link are saved.
                 $savedId = $ob->get_id();
-                if (is_numeric($savedId) && (int) $savedId > 0) {
+                if ($ret === '' && is_numeric($savedId) && (int) $savedId > 0) {
                     $savedIds[] = (int) $savedId;
                 }
             }

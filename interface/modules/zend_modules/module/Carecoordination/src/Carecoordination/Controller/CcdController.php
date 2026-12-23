@@ -56,13 +56,20 @@ class CcdController extends AbstractActionController
         $unreadable       = 0;
 
         if ($upload == 1) {
-            // Import the document this request saved, by its id, so the result belongs to this file.
-            $savedIds = $this->documentsController->storeUploadedDocuments($request);
             $imported = false;
-            if ($savedIds !== []) {
-                $_REQUEST["document_id"]    = $savedIds[0];
-                $_REQUEST["batch_import"]   = 'YES';
-                $imported = $this->importDocument((string) $savedIds[0]);
+            $ccdCategoryId = $this->ccdCategoryId(null);
+            $post = $request->getPost();
+            if ($ccdCategoryId !== null && $post instanceof \Laminas\Stdlib\ParametersInterface) {
+                // Save into the CCD category whatever category the browser sent, so the document is
+                // where the CCD list looks for it.
+                $post->set('document_category', $ccdCategoryId);
+                // Import the document this request saved, by its id, so the result belongs to this file.
+                $savedIds = $this->documentsController->storeUploadedDocuments($request);
+                if ($savedIds !== []) {
+                    $_REQUEST["document_id"]    = $savedIds[0];
+                    $_REQUEST["batch_import"]   = 'YES';
+                    $imported = $this->importDocument((string) $savedIds[0]);
+                }
             }
             // The uploader reads this to tell staff about a file that was saved but not imported.
             $response = new Response();
@@ -75,7 +82,7 @@ class CcdController extends AbstractActionController
                 if ($row['doc_type'] == 'CCD') {
                     $docId = self::parseDocumentId($row['doc_id']);
                     $_REQUEST["document_id"] = $docId;
-                    // Skip a document that can't be read, so it doesn't stop the rest of the batch.
+                    // Skip a document that can't be imported, so it doesn't stop the rest of the batch.
                     // It keeps its category, so it stays where staff can find and replace it.
                     if (!$this->importDocument($docId)) {
                         $unreadable++;
@@ -111,25 +118,7 @@ class CcdController extends AbstractActionController
         if ($documentId) {
             $documentId = self::parseDocumentId($documentId);
             $_REQUEST["document_id"] = $documentId;
-            // Staging moves the document into the CCD category, so the user needs access to that
-            // category as well as the document's own. Read the document before moving it, so one that
-            // can't be read stays where it was.
-            $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
-            $ccdCategory = $category_details[0] ?? [];
-            $acoSpec = is_array($ccdCategory) && is_string($ccdCategory['aco_spec'] ?? null) ? $ccdCategory['aco_spec'] : '';
-            if (AclMain::aclCheckAcoSpec($acoSpec)) {
-                $array = $this->readDocument($documentId);
-            } else {
-                ServiceContainer::getLogger()->warning('CCD import refused: no access to the CCD category', [
-                    'document_id' => $documentId,
-                ]);
-                $array = null;
-            }
-            $imported = $array !== null;
-            if ($imported) {
-                $this->getDocumentsTable()->updateDocumentCategory($category_details[0]['id'], $documentId);
-                $this->getCcdTable()->import($array, $documentId);
-            }
+            $imported = $this->importDocument($documentId, moveToCcdCategory: true);
         } else {
             $imported = $this->importDocument(self::parseDocumentId($_REQUEST["document_id"]));
         }
@@ -156,16 +145,57 @@ class CcdController extends AbstractActionController
     /**
      * Read a stored CCD and stage it in the audit tables.
      *
-     * @return bool false if the document couldn't be read, so nothing was staged
+     * Every import path comes through here, so the CCD category check applies to all of them. Reading
+     * the document also checks access to its current category.
+     *
+     * @param bool $moveToCcdCategory move the document into the CCD category once it has been read, so
+     *     one that can't be read stays where it was
+     * @return bool false if the document wasn't staged
      */
-    private function importDocument(string $documentId): bool
+    private function importDocument(string $documentId, bool $moveToCcdCategory = false): bool
     {
+        $ccdCategoryId = $this->ccdCategoryId($documentId);
+        if ($ccdCategoryId === null) {
+            return false;
+        }
         $array = $this->readDocument($documentId);
         if ($array === null) {
             return false;
         }
+        if ($moveToCcdCategory) {
+            $this->getDocumentsTable()->updateDocumentCategory($ccdCategoryId, $documentId);
+        }
         $this->getCcdTable()->import($array, $documentId);
         return true;
+    }
+
+    /**
+     * The CCD category's id, when the category exists and the user can access it.
+     *
+     * A blank ACL on the category allows everyone, as it does for any document category. A missing
+     * category refuses the import.
+     *
+     * @param ?string $documentId the document being imported, for the log
+     * @return ?string null if the import must be refused
+     */
+    private function ccdCategoryId(?string $documentId): ?string
+    {
+        $category = $this->getCarecoordinationTable()->fetch_cat_id('CCD')[0] ?? null;
+        $id = is_array($category) ? ($category['id'] ?? null) : null;
+        $acoSpec = is_array($category) ? ($category['aco_spec'] ?? null) : null;
+        if ((!is_int($id) && !is_string($id)) || !is_string($acoSpec)) {
+            ServiceContainer::getLogger()->error('CCD import refused: the CCD document category is missing', [
+                'document_id' => $documentId,
+            ]);
+            return null;
+        }
+        if (!AclMain::aclCheckAcoSpec($acoSpec)) {
+            ServiceContainer::getLogger()->warning('CCD import refused: no access to the CCD category', [
+                'document_id' => $documentId,
+            ]);
+            return null;
+        }
+        return (string) $id;
     }
 
     /**
