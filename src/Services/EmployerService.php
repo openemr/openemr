@@ -172,7 +172,7 @@ class EmployerService extends BaseService
     }
 
     /**
-     * The newest employer row, locked when this write is already inside a transaction.
+     * The newest employer row, locked so a second save sees a commit still open.
      *
      * A plain select keeps the snapshot from the first read in that transaction, so a
      * second save can put back a value the first save cleared. A locking read sees the
@@ -182,12 +182,9 @@ class EmployerService extends BaseService
      */
     private function latestEmployerRowForUpdate(mixed $pid): array|false
     {
-        $sql = "SELECT * FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1";
-        if (QueryUtils::isInTransaction()) {
-            $sql .= " FOR UPDATE";
-        }
+        $sql = "SELECT * FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1 FOR UPDATE";
         $resultSet = QueryUtils::fetchRecords($sql, [$pid]);
-        if (!empty($resultSet)) {
+        if ($resultSet !== []) {
             return $resultSet[0];
         }
 
