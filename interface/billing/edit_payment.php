@@ -13,7 +13,7 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
- * @copyright Copyright (C) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Rod Roark <rod@sunsetsystems.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
