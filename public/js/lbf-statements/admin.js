@@ -200,7 +200,21 @@
         if (value == null) {
             return null;
         }
-        return Math.round(value * 10000) / 10000;
+        const abs = Math.abs(value);
+        if (abs === 0) {
+            return 0;
+        }
+        // Shift decimal exponent and round half away from zero to match PHP round($number, 4).
+        const parts = abs.toExponential().split('e');
+        const shifted = Number(parts[0] + 'e' + (Number(parts[1]) + 4));
+        if (!Number.isFinite(shifted)) {
+            return value;
+        }
+        const rounded = Math.round(shifted) / 10000;
+        if (rounded === 0) {
+            return 0;
+        }
+        return value < 0 ? -rounded : rounded;
     }
 
     function rangesOverlap(a, b) {

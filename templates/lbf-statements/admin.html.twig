@@ -9,7 +9,7 @@
 <head>
     <title>{{ "Form statement rules"|xlt }}</title>
     {{ setupHeader() }}
-    <link rel="stylesheet" href="{{ cssUrl|attr }}" />
+    <link rel="stylesheet" href="{{ cssUrl|safe_href }}" />
 </head>
 <body class="p-3">
     <div class="container-fluid">
@@ -23,7 +23,7 @@
             <div class="alert alert-success">{{ message|text }}</div>
         {% endif %}
 
-        <form method="get" action="{{ postUrl|attr }}" class="mb-3">
+        <form method="get" action="{{ postUrl|safe_href }}" class="mb-3">
             <input type="hidden" name="statement" value="admin" />
             <div class="form-group">
                 <label for="form_id">{{ "Layout"|xlt }}</label>
@@ -38,7 +38,7 @@
         </form>
 
         {% if form_id %}
-        <form method="post" action="{{ postUrl|attr }}" class="mb-4">
+        <form method="post" action="{{ postUrl|safe_href }}" class="mb-4">
             {{ csrfToken('default', 'csrf_token_form') }}
             <input type="hidden" name="form_id" value="{{ form_id|attr }}" />
             <div class="form-group">
@@ -112,7 +112,7 @@
                         </td>
                         <td>{{ rule.statement_text|text }}</td>
                         <td>
-                            <form method="post" action="{{ postUrl|attr }}" class="d-inline">
+                            <form method="post" action="{{ postUrl|safe_href }}" class="d-inline">
                                 {{ csrfToken('default', 'csrf_token_form') }}
                                 <input type="hidden" name="form_id" value="{{ form_id|attr }}" />
                                 <input type="hidden" name="action" value="toggle" />
@@ -140,7 +140,7 @@
              {% if edit %}data-reopen="{{ edit|json_encode|attr }}"{% endif %}>
             <div class="modal-dialog modal-lg" role="document">
                 <div class="modal-content">
-                    <form method="post" action="{{ postUrl|attr }}">
+                    <form method="post" action="{{ postUrl|safe_href }}">
                         {{ csrfToken('default', 'csrf_token_form') }}
                         <input type="hidden" name="action" value="save" />
                         <input type="hidden" name="form_id" value="{{ form_id|attr }}" />
@@ -219,7 +219,7 @@
                             <div id="token-fields" class="form-group d-none">
                                 <label for="match_token" id="token-label-text">{{ "Tokens"|xlt }}</label>
                                 <label for="match_token" id="token-label-sex" class="d-none">{{ "Patient sex"|xlt }}</label>
-                                <input class="form-control" id="match_token" name="match_token" placeholder="{{ "mild, moderate"|xla }}" />
+                                <input class="form-control" id="match_token" name="match_token" maxlength="255" placeholder="{{ "mild, moderate"|xla }}" />
                                 <small class="form-text text-muted" id="token-help-text">{{ "Comma-separated. Matches an option id, a checkbox member, or a whole word."|xlt }}</small>
                                 <small class="form-text text-muted d-none" id="token-help-sex">{{ "Optional. Limit this band to a patient sex, such as Male or Female. Leave it blank for every patient."|xlt }}</small>
                             </div>
@@ -243,6 +243,6 @@
             </div>
         </div>
     </div>
-    <script src="{{ assetBase|attr }}admin.js?v={{ assetVersion|attr_url }}-stmt"></script>
+    <script src="{{ (assetBase ~ 'admin.js')|safe_href }}?v={{ assetVersion|attr_url }}-stmt"></script>
 </body>
 </html>

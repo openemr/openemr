@@ -122,6 +122,8 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         {
             $this->assertNull(Values::measurementSpan(str_repeat('9', 400)));
             $this->assertNull(Values::measurementSpan('1-' . str_repeat('9', 400)));
+            $this->assertNull(Values::measurementSpan('1' . str_repeat(' ', 32000) . 'x'));
+            $this->assertSame([55.0, 55.0], Values::measurementSpan('55 %'));
         }
 
         public function testIdentifiers(): void

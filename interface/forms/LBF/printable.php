@@ -53,7 +53,6 @@ if ($formid > 0) {
     $ownerPid = is_array($formOwner) ? (int) $formOwner['pid'] : 0;
     $ownerEncounter = is_array($formOwner) ? (int) $formOwner['encounter'] : 0;
     $reader = new \OpenEMR\Services\LBF\LbfReader();
-    $policy = $ownerPid > 0 ? $reader->encounterPolicy($ownerPid, $ownerEncounter) : null;
     $layoutAllowed = true;
     if (is_array($formOwner) && !AclMain::aclCheckCore('admin', 'super')) {
         $layoutSpec = (new \OpenEMR\Services\LBF\LayoutCatalog())->acoSpec((string) $formOwner['formdir']);
@@ -63,12 +62,24 @@ if ($formid > 0) {
                 && AclMain::aclCheckCore($layoutRule['section'], $layoutRule['value']);
         }
     }
+    if ($ownerEncounter > 0) {
+        $policy = $ownerPid > 0 ? $reader->encounterPolicy($ownerPid, $ownerEncounter) : null;
+        $encounterAllowed = $reader->encounterOwnedBy($ownerPid, $ownerEncounter)
+            && is_array($policy)
+            && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($policy);
+    } else {
+        // Saved portal LBF forms have encounter 0; keep them scoped to the session patient.
+        $encounterAllowed = $ownerPid === (int) $pid
+            && $visitid === 0
+            && (
+                AclMain::aclCheckCore('admin', 'super')
+                || AclMain::aclCheckCore('encounters', 'notes')
+                || AclMain::aclCheckCore('encounters', 'notes_a')
+            );
+    }
     $mayPrint = is_array($formOwner)
         && $ownerPid > 0
-        && $ownerEncounter > 0
-        && $reader->encounterOwnedBy($ownerPid, $ownerEncounter)
-        && is_array($policy)
-        && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($policy)
+        && $encounterAllowed
         && $layoutAllowed;
     if (!$mayPrint) {
         ServiceContainer::getLogger()->warning(
@@ -87,8 +98,11 @@ if ($formid > 0) {
     }
     $patientid = $ownerPid;
     $visitid = $ownerEncounter;
+    // Request-local globals drive lbf_current_value() without mutating the session chart.
+    $pid = $ownerPid;
+    $encounter = $ownerEncounter;
     $formname = (string) $formOwner['formdir'];
-    $dateofservice = fetchDateService($visitid);
+    $dateofservice = $visitid > 0 ? fetchDateService($visitid) : '';
 } else {
     $patientid = (int) $pid;
     if ($visitid <= 0) {
@@ -158,7 +172,7 @@ if ($PDF_OUTPUT) {
 
 if ($visitid && (isset($LBF_SERVICES_SECTION) || isset($LBF_DIAGS_SECTION) || isset($LBF_PRODUCTS_SECTION))) {
     require_once("$srcdir/FeeSheetHtml.class.php");
-    $fs = new FeeSheetHtml($pid, $encounter);
+    $fs = new FeeSheetHtml($patientid, $visitid);
 }
 
 $fres = sqlStatement("SELECT * FROM layout_options " .
@@ -318,7 +332,7 @@ if (is_file("$webserver_root/$ma_logo_path")) {
 echo genFacilityTitle($formtitle, -1, $logo);
 
 if ($PDF_OUTPUT) {
-    echo genPatientHeaderFooter($pid, $DOS = $dateofservice);
+    echo genPatientHeaderFooter($patientid, $DOS = $dateofservice);
 }
 ?>
 

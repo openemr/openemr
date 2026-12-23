@@ -1076,5 +1076,48 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             ]);
         }
 
+        /**
+         * An update must not move an existing rule to a different layout.
+         */
+        public function testSaveRuleRejectsMovingRuleToAnotherLayout(): void
+        {
+            $repo = new StatementRepository($this->sql);
+            $this->sql->queue[] = [
+                'id' => 7,
+                'form_id' => 'LBFother',
+                'source_field_id' => 'n',
+                'op' => 'parse_severity',
+                'enabled' => 1,
+            ];
+            $this->expectException(\InvalidArgumentException::class);
+            $this->expectExceptionMessage('Rule does not belong to this layout.');
+            $repo->saveRule([
+                'form_id' => 'LBFecho',
+                'source_field_id' => 'n',
+                'op' => 'parse_severity',
+                'match_token' => 'mild',
+                'statement_text' => 'Mild.',
+                'enabled' => 1,
+            ], 7);
+        }
+
+        /**
+         * A token list wider than varchar(255) is rejected instead of truncated.
+         */
+        public function testSaveRuleRejectsOversizedMatchToken(): void
+        {
+            $repo = new StatementRepository($this->sql);
+            $this->expectException(\InvalidArgumentException::class);
+            $this->expectExceptionMessage('Match token must be 255 characters or fewer.');
+            $repo->saveRule([
+                'form_id' => 'LBFecho',
+                'source_field_id' => 'n',
+                'op' => 'parse_severity',
+                'match_token' => str_repeat('a', 256),
+                'statement_text' => 'Mild.',
+                'enabled' => 1,
+            ]);
+        }
+
     }
 }

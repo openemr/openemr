@@ -196,6 +196,7 @@ class AdminController
                         $error = match ($exception->getMessage()) {
                             'A ratio rule needs a second field.' => xl('A ratio rule needs a second field.'),
                             'A bound must be a number.' => xl('Enter a number, or leave the bound empty.'),
+                            'Match token must be 255 characters or fewer.' => xl('Tokens must be 255 characters or fewer.'),
                             'Source field is not stored on this layout.',
                             'Second source field is not stored on this layout.' => xl('Choose a field that is stored on this layout.'),
                             default => xl('Could not save the rule.'),
