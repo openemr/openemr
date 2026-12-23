@@ -305,7 +305,10 @@ use OpenEMR\Core\OEGlobalsBag;
             url: 'index.php?action=ajax!togglePlanStatus',
             data: dataStringToggle}).done(function (obj) {
             if (obj == '007') {
-                if (isActive) { $activatePlan(); } else { $deactivatePlan(); }
+                // Leave the page alone if another plan was selected while this one saved.
+                if ($('#cdr-plans-select').find('option:selected').attr('id') === selected_plan) {
+                    if (isActive) { $activatePlan(); } else { $deactivatePlan(); }
+                }
                 alert(<?php echo xlj('Plan Status Changed'); ?>);
             }
             if (obj == '002') {
