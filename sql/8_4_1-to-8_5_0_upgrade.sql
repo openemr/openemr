@@ -678,9 +678,15 @@ UPDATE `categories` SET `rght` = `rght` - @glasses_rx_width WHERE `rght` > @glas
 SET @glasses_rx_new_rght = (SELECT `rght` FROM `categories` WHERE `id` = @glasses_rx_parent_id);
 UPDATE `categories` SET `lft` = `lft` + @glasses_rx_width WHERE `lft` >= @glasses_rx_new_rght AND @glasses_rx_lft IS NOT NULL;
 UPDATE `categories` SET `rght` = `rght` + @glasses_rx_width WHERE `rght` >= @glasses_rx_new_rght AND @glasses_rx_lft IS NOT NULL;
-SET @glasses_rx_shift = @glasses_rx_new_rght - (SELECT `lft` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' ORDER BY `id` LIMIT 1);
-UPDATE `categories` SET `parent` = @glasses_rx_parent_id, `value` = 'RX',
-  `lft` = `lft` + @glasses_rx_shift, `rght` = `rght` + @glasses_rx_shift
+-- Shift the whole subtree, not just the named row: any child category keeps
+-- its nested-set bounds relative to its parent. Bounds are re-read after the
+-- gap was closed and opened above.
+SET @glasses_rx_lft_now = (SELECT `lft` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id ORDER BY `id` LIMIT 1);
+SET @glasses_rx_rght_now = (SELECT `rght` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id ORDER BY `id` LIMIT 1);
+SET @glasses_rx_shift = @glasses_rx_new_rght - @glasses_rx_lft_now;
+UPDATE `categories` SET `lft` = `lft` + @glasses_rx_shift WHERE `lft` >= @glasses_rx_lft_now AND `lft` <= @glasses_rx_rght_now AND @glasses_rx_lft IS NOT NULL;
+UPDATE `categories` SET `rght` = `rght` + @glasses_rx_shift WHERE `rght` >= @glasses_rx_lft_now AND `rght` <= @glasses_rx_rght_now AND @glasses_rx_lft IS NOT NULL;
+UPDATE `categories` SET `parent` = @glasses_rx_parent_id, `value` = 'RX'
   WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id;
 -- If it doesn't exist yet, insert it as the last child of Encounters - Eye,
 -- shifting the nested set open at the parent's right edge.
