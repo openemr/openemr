@@ -18,7 +18,7 @@ use OpenEMR\Common\Utils\NetworkUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class NetworkUtilsTest extends TestCase
+final class NetworkUtilsTest extends TestCase
 {
     private NetworkUtils $networkUtils;
 

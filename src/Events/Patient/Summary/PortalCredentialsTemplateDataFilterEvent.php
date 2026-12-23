@@ -4,6 +4,7 @@
  * PortalCredentialsTemplateDataFilterEvent is intended to be used and dispatched when a template is about to be rendered
  * for the create_portallogin.php process.  It allows template authors to add to / modify the data that is passed to the
  * template.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -38,54 +39,33 @@ class PortalCredentialsTemplateDataFilterEvent extends Event
     {
     }
 
-    /**
-     * @return int
-     */
     public function getPid(): int
     {
         return $this->pid;
     }
 
-    /**
-     * @param int $pid
-     * @return PortalCredentialsTemplateDataFilterEvent
-     */
     public function setPid(int $pid): PortalCredentialsTemplateDataFilterEvent
     {
         $this->pid = $pid;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getTemplateName(): string
     {
         return $this->templateName;
     }
 
-    /**
-     * @param string $templateName
-     * @return PortalCredentialsTemplateDataFilterEvent
-     */
     public function setTemplateName(string $templateName): PortalCredentialsTemplateDataFilterEvent
     {
         $this->templateName = $templateName;
         return $this;
     }
 
-    /**
-     * @return array
-     */
     public function getData(): array
     {
         return $this->data;
     }
 
-    /**
-     * @param array $data
-     * @return PortalCredentialsTemplateDataFilterEvent
-     */
     public function setData(array $data): PortalCredentialsTemplateDataFilterEvent
     {
         $this->data = $data;

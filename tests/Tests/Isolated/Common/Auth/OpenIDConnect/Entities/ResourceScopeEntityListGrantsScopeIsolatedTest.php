@@ -22,7 +22,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ResourceScopeEntityListGrantsScopeIsolatedTest extends TestCase
+final class ResourceScopeEntityListGrantsScopeIsolatedTest extends TestCase
 {
     private const VITALS = 'category=http://terminology.hl7.org/CodeSystem/observation-category|vital-signs';
     private const LAB = 'category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory';

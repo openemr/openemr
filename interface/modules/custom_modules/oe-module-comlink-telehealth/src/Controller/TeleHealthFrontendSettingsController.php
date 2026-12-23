@@ -20,9 +20,7 @@ use Twig\Environment;
 class TeleHealthFrontendSettingsController
 {
     /**
-     * @param string $assetPath
      * @param Environment $twig The twig environment
-     * @param TelehealthGlobalConfig $config
      */
     public function __construct(
         private readonly string $assetPath,
@@ -64,7 +62,7 @@ class TeleHealthFrontendSettingsController
     }
     public function getTranslationSettings(): array
     {
-        $translations = [
+        return [
                 'CALL_CONNECT_FAILED' => xl("Failed to connect the call."),
                 'BRIDGE_FAILED' => xl("Failed to establish a connection with the telehealth service provider.  Check your internet connection or contact support to verify the service is setup correctly."),
                 'SESSION_LAUNCH_FAILED' => xl("There was an error in launching your telehealth session.  Please try again or contact support"),
@@ -103,6 +101,5 @@ class TeleHealthFrontendSettingsController
                 'PATIENT_SETUP_FOR_TELEHEALTH_FAILED' => xl("Patient is missing portal credentials, has not authorized the portal, or has not verified their email address."),
                 'PATIENT_SETUP_FOR_TELEHEALTH_VALIDATING' => xl("Checking if patient is setup for telehealth appointment...")
         ];
-        return $translations;
     }
 }

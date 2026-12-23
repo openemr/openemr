@@ -24,13 +24,16 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/../../globals.php");
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+require_once(__DIR__ . "/../../globals.php");
 
 formHeader("Form: CAMOS");
 $textarea_rows = 22;
@@ -77,7 +80,7 @@ function show_edit(t) {
 </script>
 </head>
 <body class="body_top">
-<form method=post action="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir(); ?>/forms/CAMOS/save.php?mode=delete&id=<?php echo attr_url(filter_input(INPUT_GET, 'id') ?: ''); ?>" name="my_form">
+<form method=post action="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir(); ?>/forms/CAMOS/save.php?mode=delete&id=<?php echo attr_url(InputString::of(CurrentRequest::get()->query, 'id') ?: ''); ?>" name="my_form">
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <h1> <?php echo xlt('CAMOS'); ?> </h1>
 <input type="submit" name="delete" value="<?php echo xla('Delete Selected Items'); ?>" />
@@ -92,7 +95,7 @@ echo "<a href='" . FormActionBarSettings::EXIT_URL . "'>[" . xlt('do nothing') .
   onClick='uncheckall()'>
 <br/><br/>
 <?php
-//experimental code start
+// experimental code start
 
 $pid = OEGlobalsBag::getInstance()->get('pid');
 $encounter = OEGlobalsBag::getInstance()->get('encounter');
@@ -114,7 +117,7 @@ while ($result = QueryUtils::fetchArrayFromResultSet($statement)) {
 }
 
 
-//experimental code end
+// experimental code end
 ?>
 </form>
 <?php

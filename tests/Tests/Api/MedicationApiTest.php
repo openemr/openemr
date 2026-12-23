@@ -33,7 +33,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class MedicationApiTest extends TestCase
+final class MedicationApiTest extends TestCase
 {
     private const FIXTURE_TITLE_PREFIX = "test-fixture-MedicationApiTest";
     // pid=1 is the first demo patient seeded by drid. Scoping cleanup to
@@ -78,10 +78,10 @@ class MedicationApiTest extends TestCase
             'enddate' => null,
             'diagnosis' => '',
         ]);
-        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . (string) $response->getBody());
+        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . $response->getBody());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
-        $this->assertArrayHasKey('id', $body, 'POST response must carry the new lists.id. Body: ' . (string) $response->getBody());
+        $this->assertArrayHasKey('id', $body, 'POST response must carry the new lists.id. Body: ' . $response->getBody());
         $this->assertIsNumeric($body['id']);
         return ['id' => (int) $body['id'], 'title' => $title];
     }

@@ -134,11 +134,11 @@ class FPDF
         $this->CurPageSize = $size;
     // Page orientation
         $orientation = strtolower((string) $orientation);
-        if ($orientation=='p' || $orientation=='portrait') {
+        if ($orientation === 'p' || $orientation === 'portrait') {
             $this->DefOrientation = 'P';
             $this->w = $size[0];
             $this->h = $size[1];
-        } elseif ($orientation=='l' || $orientation=='landscape') {
+        } elseif ($orientation === 'l' || $orientation === 'landscape') {
             $this->DefOrientation = 'L';
             $this->w = $size[1];
             $this->h = $size[0];
@@ -433,7 +433,7 @@ class FPDF
         if ($file=='')
         $file = str_replace(' ','',$family).strtolower((string) $style).'.php';
         $style = strtoupper((string) $style);
-        if ($style=='IB')
+        if ($style === 'IB')
         $style = 'BI';
         $fontkey = $family.$style;
         if (isset($this->fonts[$fontkey]))
@@ -662,7 +662,7 @@ class FPDF
                 $l = 0;
                 $ns = 0;
                 $nl++;
-                if ($border && $nl==2)
+                if ($border && $nl === 2)
                 $b = $b2;
                 continue;
             }
@@ -674,7 +674,7 @@ class FPDF
             $l += $cw[$c];
             if ($l>$wmax) {
                 // Automatic line break
-                if ($sep==-1) {
+                if ($sep === -1) {
                     if ($i==$j)
                     $i++;
                     if ($this->ws>0) {
@@ -695,7 +695,7 @@ class FPDF
                 $l = 0;
                 $ns = 0;
                 $nl++;
-                if ($border && $nl==2)
+                if ($border && $nl === 2)
                 $b = $b2;
             } else $i++;
         }
@@ -735,7 +735,7 @@ class FPDF
                 $sep = -1;
                 $j = $i;
                 $l = 0;
-                if ($nl==1) {
+                if ($nl === 1) {
                     $this->x = $this->lMargin;
                     $w = $this->w-$this->rMargin-$this->x;
                     $wmax = ($w-2*$this->cMargin)*1000/$this->FontSize;
@@ -748,7 +748,7 @@ class FPDF
             $l += $cw[$c];
             if ($l>$wmax) {
                 // Automatic line break
-                if ($sep==-1) {
+                if ($sep === -1) {
                     if ($this->x>$this->lMargin) {
                         // Move to next line
                         $this->x = $this->lMargin;
@@ -769,7 +769,7 @@ class FPDF
                 $sep = -1;
                 $j = $i;
                 $l = 0;
-                if ($nl==1) {
+                if ($nl === 1) {
                     $this->x = $this->lMargin;
                     $w = $this->w-$this->rMargin-$this->x;
                     $wmax = ($w-2*$this->cMargin)*1000/$this->FontSize;
@@ -805,7 +805,7 @@ class FPDF
                 $type = substr((string) $file,$pos+1);
             }
             $type = strtolower((string) $type);
-            if ($type=='jpeg')
+            if ($type === 'jpeg')
             $type = 'jpg';
             $mtd = '_parse'.$type;
             if (!method_exists($this,$mtd))
@@ -897,7 +897,7 @@ class FPDF
     {
     // Output PDF to some destination
         $this->Close();
-        if (strlen((string) $name)==1 && strlen((string) $dest)!=1) {
+        if (strlen((string) $name) === 1 && strlen((string) $dest) !== 1) {
             // Fix parameter order
             $tmp = $dest;
             $dest = $name;
@@ -911,7 +911,7 @@ class FPDF
             case 'I':
                 // Send to standard output
                 $this->_checkoutput();
-                if (PHP_SAPI!='cli') {
+                if (PHP_SAPI !== 'cli') {
                     // We send to a browser
                     header('Content-Type: application/pdf');
                     header('Content-Disposition: inline; '.$this->_httpencode('filename',$name,$isUTF8));
@@ -956,7 +956,7 @@ class FPDF
 
     protected function _checkoutput()
     {
-        if (PHP_SAPI!='cli') {
+        if (PHP_SAPI !== 'cli') {
             if (headers_sent($file,$line))
             $this->Error("Some data has already been output, can't send PDF file (output started at $file:$line)");
         }
@@ -1151,7 +1151,7 @@ class FPDF
 
     // Read header chunk
         $this->_readstream($f,4);
-        if ($this->_readstream($f,4)!='IHDR')
+        if ($this->_readstream($f,4) !== 'IHDR')
         $this->Error('Incorrect PNG file: '.$file);
         $w = $this->_readint($f);
         $h = $this->_readint($f);
@@ -1159,11 +1159,11 @@ class FPDF
         if ($bpc>8)
         $this->Error('16-bit depth not supported: '.$file);
         $ct = ord($this->_readstream($f,1));
-        if ($ct==0 || $ct==4)
+        if ($ct==0 || $ct === 4)
         $colspace = 'DeviceGray';
-        elseif ($ct==2 || $ct==6)
+        elseif ($ct === 2 || $ct === 6)
         $colspace = 'DeviceRGB';
-        elseif ($ct==3)
+        elseif ($ct === 3)
         $colspace = 'Indexed';
         else $this->Error('Unknown color type: '.$file);
         if (ord($this->_readstream($f,1))!=0)
@@ -1173,7 +1173,7 @@ class FPDF
         if (ord($this->_readstream($f,1))!=0)
         $this->Error('Interlacing not supported: '.$file);
         $this->_readstream($f,4);
-        $dp = '/Predictor 15 /Colors '.($colspace=='DeviceRGB' ? 3 : 1).' /BitsPerComponent '.$bpc.' /Columns '.$w;
+        $dp = '/Predictor 15 /Colors '.($colspace === 'DeviceRGB' ? 3 : 1).' /BitsPerComponent '.$bpc.' /Columns '.$w;
 
     // Scan chunks looking for palette, transparency and image data
         $pal = '';
@@ -1182,16 +1182,16 @@ class FPDF
         do {
             $n = $this->_readint($f);
             $type = $this->_readstream($f,4);
-            if ($type=='PLTE') {
+            if ($type === 'PLTE') {
                 // Read palette
                 $pal = $this->_readstream($f,$n);
                 $this->_readstream($f,4);
-            } elseif ($type=='tRNS') {
+            } elseif ($type === 'tRNS') {
                 // Read transparency info
                 $t = $this->_readstream($f,$n);
                 if ($ct==0)
                 $trns = [ord(substr($t,1,1))];
-                elseif ($ct==2)
+                elseif ($ct === 2)
                 $trns = [ord(substr($t,1,1)), ord(substr($t,3,1)), ord(substr($t,5,1))];
                 else {
                     $pos = strpos($t,chr(0));
@@ -1199,16 +1199,16 @@ class FPDF
                     $trns = [$pos];
                 }
                 $this->_readstream($f,4);
-            } elseif ($type=='IDAT') {
+            } elseif ($type === 'IDAT') {
                 // Read image data block
                 $data .= $this->_readstream($f,$n);
                 $this->_readstream($f,4);
-            } elseif ($type=='IEND')
+            } elseif ($type === 'IEND')
             break;
             else $this->_readstream($f,$n+4);
         } while ($n);
 
-        if ($colspace=='Indexed' && empty($pal))
+        if ($colspace === 'Indexed' && empty($pal))
         $this->Error('Missing palette in '.$file);
         $info = ['w'=>$w, 'h'=>$h, 'cs'=>$colspace, 'bpc'=>$bpc, 'f'=>'FlateDecode', 'dp'=>$dp, 'pal'=>$pal, 'trns'=>$trns];
         if ($ct>=4) {
@@ -1218,7 +1218,7 @@ class FPDF
             $data = gzuncompress($data);
             $color = '';
             $alpha = '';
-            if ($ct==4) {
+            if ($ct === 4) {
                 // Gray image
                 $len = 2*$w;
                 for ($i=0;$i<$h;$i++) {

@@ -23,7 +23,7 @@ use OpenEMR\Services\Search\SearchFieldType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FHIRSearchFieldFactoryEscapeTest extends TestCase
+final class FHIRSearchFieldFactoryEscapeTest extends TestCase
 {
     private function buildField(string $parameter, string $value): ISearchField
     {

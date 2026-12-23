@@ -32,10 +32,7 @@ class PatientTrackerService extends BaseService
     }
 
     /**
-     * @param $tracker_from_time
-     * @param $tracker_to_time
      * @param bool $allow_sec
-     * @return string
      */
     public static function get_Tracker_Time_Interval($tracker_from_time, $tracker_to_time, $allow_sec = false): string
     {
@@ -141,15 +138,12 @@ class PatientTrackerService extends BaseService
      * This function will return false for both below scenarios:
      * 1. The tracker item does not exist
      * 2. If the tracker item does exist, but the encounter has not been set
-     * @param $apptdate
-     * @param $appttime
-     * @param $pid
-     * @param $eid
+     *
      * @return int
      */
     public static function is_tracker_encounter_exist($apptdate, $appttime, $pid, $eid)
     {
-        #Check to see if there is an encounter in the patient_tracker table.
+        # Check to see if there is an encounter in the patient_tracker table.
         $enc_yn = sqlQuery("SELECT encounter from patient_tracker WHERE `apptdate` = ? AND encounter > 0 " .
             "AND `eid` = ? AND `pid` = ?", [$apptdate, $eid, $pid]);
         if (empty($enc_yn['encounter']) || $enc_yn === false) {
@@ -162,11 +156,7 @@ class PatientTrackerService extends BaseService
     /**
      * this function will return the tracker id that is managed
      * or will return false if no tracker id was managed (in the case of a recurrent appointment)
-     * @param $apptdate
-     * @param $appttime
-     * @param $eid
-     * @param $pid
-     * @param $user
+     *
      * @param string $status
      * @param string $room
      * @param string $enc_id
@@ -174,7 +164,7 @@ class PatientTrackerService extends BaseService
      */
     public function manage_tracker_status($apptdate, $appttime, $eid, $pid, $user, $status = '', $room = '', $enc_id = '')
     {
-        #First ensure the eid is not a recurrent appointment. If it is, then do not do anything and return false.
+        # First ensure the eid is not a recurrent appointment. If it is, then do not do anything and return false.
         $pc_appt =  sqlQuery("SELECT `pc_recurrtype` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
         if ($pc_appt['pc_recurrtype'] != 0) {
             return false;
@@ -183,7 +173,7 @@ class PatientTrackerService extends BaseService
         $datetime = date("Y-m-d H:i:s");
         $room ??= '';
 
-        #Check to see if there is an entry in the patient_tracker table.
+        # Check to see if there is an entry in the patient_tracker table.
         $tracker = sqlQuery("SELECT id, apptdate, appttime, eid, pid, original_user, encounter, lastseq," .
             "patient_tracker_element.room AS lastroom,patient_tracker_element.status AS laststatus " .
             "from `patient_tracker`" .
@@ -194,14 +184,14 @@ class PatientTrackerService extends BaseService
             "AND `eid` = ? AND `pid` = ?", [$apptdate,$appttime,$eid,$pid]);
 
         if (empty($tracker)) {
-            #Add a new tracker.
+            # Add a new tracker.
             $tracker_id = sqlInsert(
                 "INSERT INTO `patient_tracker` " .
                 "(`date`, `apptdate`, `appttime`, `eid`, `pid`, `original_user`, `encounter`, `lastseq`) " .
                 "VALUES (?,?,?,?,?,?,?,'1')",
                 [$datetime,$apptdate,$appttime,$eid,$pid,$user,$enc_id]
             );
-            #If there is a status or a room, then add a tracker item.
+            # If there is a status or a room, then add a tracker item.
             if (!empty($status) || !empty($room)) {
                 sqlStatement(
                     "INSERT INTO `patient_tracker_element` " .
@@ -230,16 +220,16 @@ class PatientTrackerService extends BaseService
                 ]
             ];
         } else {
-            #Tracker already exists.
+            # Tracker already exists.
             $tracker_id = $tracker['id'];
             if (($status != $tracker['laststatus']) || ($room != $tracker['lastroom'])) {
-                #Status or room has changed, so need to update tracker.
-                #Update lastseq in tracker.
+                # Status or room has changed, so need to update tracker.
+                # Update lastseq in tracker.
                 sqlStatement(
                     "UPDATE `patient_tracker` SET  `lastseq` = ? WHERE `id` = ?",
                     [($tracker['lastseq'] + 1),$tracker_id]
                 );
-                #Add a tracker item.
+                # Add a tracker item.
                 sqlStatement(
                     "INSERT INTO `patient_tracker_element` " .
                     "(`pt_tracker_id`, `start_datetime`, `user`, `status`, `room`, `seq`) " .
@@ -249,7 +239,7 @@ class PatientTrackerService extends BaseService
             }
 
             if (!empty($enc_id)) {
-                #enc_id (encounter number) is not blank, so update this in tracker.
+                # enc_id (encounter number) is not blank, so update this in tracker.
                 sqlStatement("UPDATE `patient_tracker` SET `encounter` = ? WHERE `id` = ?", [$enc_id,$tracker_id]);
             }
             $tracker['lastseq'] += 1;
@@ -263,7 +253,7 @@ class PatientTrackerService extends BaseService
             ];
         }
 
-        #Ensure the entry in calendar appt entry has been updated.
+        # Ensure the entry in calendar appt entry has been updated.
         $pc_appt =  sqlQuery("SELECT `pc_apptstatus`, `pc_room` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
         if ($status != $pc_appt['pc_apptstatus']) {
             sqlStatement("UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ? WHERE `pc_eid` = ?", [$status,$eid]);
@@ -316,7 +306,6 @@ class PatientTrackerService extends BaseService
     /**
      * This is used to collect the tracker elements for the Patient Flow Board Report
      * returns the elements in an array
-     * @param $trackerid
      */
     public static function collect_Tracker_Elements($trackerid): array
     {
@@ -331,7 +320,7 @@ class PatientTrackerService extends BaseService
 
     /**
      * used to determine check in time
-     * @param $trackerid
+     *
      * @return bool
      */
     public static function collect_checkin($trackerid)
@@ -348,14 +337,14 @@ class PatientTrackerService extends BaseService
         );
         if (empty($tracker['start_datetime'])) {
             return false;
-        } else {
-            return $tracker['start_datetime'];
         }
+
+        return $tracker['start_datetime'];
     }
 
     /**
      * used to determine check out time
-     * @param $trackerid
+     *
      * @return bool
      */
     public static function collect_checkout($trackerid)
@@ -372,16 +361,16 @@ class PatientTrackerService extends BaseService
         );
         if (empty($tracker['start_datetime'])) {
             return false;
-        } else {
-            return $tracker['start_datetime'];
         }
+
+        return $tracker['start_datetime'];
     }
 
     public static function getApptStatus($appointments): array
     {
         $astat = [];
         $astat['count_all'] = count($appointments);
-        //group the appointment by status
+        // group the appointment by status
         foreach ($appointments as $appointment) {
             ($astat[$appointment['pc_apptstatus']] ?? null) ? $astat[$appointment['pc_apptstatus']] : $astat[$appointment['pc_apptstatus']] = 0;
             $astat[$appointment['pc_apptstatus']] += 1;

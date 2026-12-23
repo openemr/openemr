@@ -124,6 +124,18 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
             $this->client->switchTo()->defaultContent();
             $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath(XpathsConstants::ENCOUNTER_IFRAME)));
             $this->client->waitFor('//iframe[contains(@src, "formname=fee_sheet")]', 30);
+            // Wait for the fee sheet page to finish loading, not just for its
+            // iframe. Ending the test while the iframe's request is still in
+            // flight lets the cleanup below delete the patient and encounters
+            // under it, and that request then dies on the missing rows. The
+            // form alone is not enough: PHP can stream it out before the rest
+            // of the page has run, so wait for readyState as well.
+            $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath('//iframe[contains(@src, "formname=fee_sheet")]')));
+            $this->client->waitFor('//form[@id="fee_sheet_form"]', 30);
+            $this->client->wait(30)->until(
+                fn(): bool => $this->client->executeScript('return document.readyState;') === 'complete',
+                'The fee sheet page did not finish loading'
+            );
         } finally {
             try {
                 if (isset($this->client)) {

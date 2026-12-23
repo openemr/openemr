@@ -1,11 +1,9 @@
 <?php
 
 /**
- * ChangeField
- *
  * A line of the calendar's hover box that can be changed in place, other than the date
  * (which AppointmentReschedule moves). The value is what the box posts. Each line is picked
- * from a list, except the comment, which is typed.
+ * from a list, except the comment and the follow-up interval, which are typed.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -18,8 +16,19 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment\Reschedule;
 
+use OpenEMR\Appointment\FollowupInterval;
+
 enum ChangeField: string
 {
+    /**
+     * A Visit List patient's place on its list (pc_visit_seq), 1 to the list's length; the
+     * others on its list move to make room.
+     */
+    case Order = 'order';
+
+    /** A Visit List patient's Stop # (pc_visit_stop), shared by patients at one address; it may be cleared. */
+    case Stop = 'stop';
+
     /** The start time (H:i); the length is kept. */
     case Time = 'time';
 
@@ -38,14 +47,34 @@ enum ChangeField: string
     /** The appointment's comment (pc_hometext), typed in the box; it may be cleared. */
     case Comment = 'comment';
 
-    /** A Visit List patient's Order # (pc_visit_seq); the others on its list move to make room. */
-    case Order = 'order';
+    /** The appointment's follow-up interval (pc_followup_interval), typed in the box; it may be cleared. */
+    case FollowupInterval = 'followup';
 
     /**
      * Whether the value is picked from a list (ChangeChoices); otherwise it is typed.
      */
     public function isPicked(): bool
     {
-        return $this !== self::Comment;
+        return $this->maxLength() === null;
+    }
+
+    /**
+     * The longest typed value the box saves, in characters; null for a line picked from a list.
+     */
+    public function maxLength(): ?int
+    {
+        return match ($this) {
+            self::Comment => AppointmentChange::MAX_COMMENT,
+            self::FollowupInterval => FollowupInterval::MAX_LENGTH,
+            self::Order, self::Stop, self::Time, self::Provider, self::Facility, self::Category, self::Status => null,
+        };
+    }
+
+    /**
+     * Whether the line may be empty, before or after: a typed line, or a Stop # (none).
+     */
+    public function mayBeEmpty(): bool
+    {
+        return !$this->isPicked() || $this === self::Stop;
     }
 }

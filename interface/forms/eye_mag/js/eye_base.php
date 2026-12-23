@@ -251,6 +251,7 @@ function check_lock(modify) {
                    }).done(function(d) {
                            $("#LOCKEDBY").val(uniqueID);
                            toggle_active_flags("on");
+                           reload_IMPPLAN(); // the other user may have saved a newer plan
                            clearInterval(update_chart);
                            });
         }
@@ -269,6 +270,7 @@ function check_lock(modify) {
                        $("#LOCKEDBY").val(uniqueID);
                        $("#LOCKEDDATE").val(d);
                        toggle_active_flags("on");
+                       reload_IMPPLAN(); // the other user may have saved a newer plan
                        }
                        );
     } else if (locked =='1' && locked_by >'' && (uniqueID != locked_by)) {
@@ -288,6 +290,7 @@ function check_lock(modify) {
                    }).done(function(d) {
                            $("#LOCKEDBY").val(uniqueID);
                            toggle_active_flags("on");
+                           reload_IMPPLAN(); // the other user may have saved a newer plan
                            }
                            );
         } else {
@@ -522,7 +525,7 @@ function unlock() {
 /*
  *  Function to fax this visit report to someone.
  */
-function create_task(to_id,task,to_type) {
+function create_task_now(to_id,task,to_type) { // create_task() in impplan_store.js saves the plan first
     $(this).addClass('fa-spin');
     var url = "../../forms/eye_mag/taskman.php";
     var formData = {
@@ -545,11 +548,11 @@ function create_task(to_id,task,to_type) {
                    //maybe this is a checkbox.  Check to create the task, uncheck to delete it.
                    //if the task is completed, checkbox is checked and disabled?
                    //return doc_id and display it in html for id='status_'+task+'_'+to_type
-                   obj = JSON.parse(result);
-                   if (obj.DOC_link) {
-                   $('#status_'+task+'_'+to_type).html(obj.DOC_link);
+                   var task_reply = JSON.parse(result); // not obj: it holds the Impression/Plan list
+                   if (task_reply.DOC_link) {
+                   $('#status_'+task+'_'+to_type).html(task_reply.DOC_link);
                    }
-                   if (obj.comments) alert(obj.comments);
+                   if (task_reply.comments) alert(task_reply.comments);
                    //maybe change an icon to sent?  Think.
            });
 }
@@ -678,6 +681,7 @@ function refresh_page() {
         'pid'              : $('#pid').val(),
         'refresh'          : 'page'
     };
+    var gen = IMPPLAN_load_gen;
     if (typeof top !== 'undefined' && typeof top.restoreSession === 'function') {
         top.restoreSession();
     } else if (typeof window.restoreSession === 'function') {
@@ -688,8 +692,8 @@ function refresh_page() {
            url          : url,
            data     : formData,
            success:(function(result) {
-                    populate_form(result);
-                    })
+                    populate_form(result, gen);
+                    }), error: function() { load_failed_IMPPLAN(gen); }
            });
         //Make the height of the panels equal if they grow really large
     if ($('#PMH_right').height() > $('#PMH_left').height()) {
@@ -796,14 +800,15 @@ function populate_GFS(result) {
  *  the Impression Plan area
  *  and the CHRONIC fields.
  */
-function populate_form(result) {
+function populate_form(result, gen) {
+    var localImpPlan = (obj && Array.isArray(obj.IMPPLAN_items)) ? obj.IMPPLAN_items : null;
     obj = JSON.parse(result);
     $("#QP_PMH").html(obj.PMH_panel);
     if ($('#PMH_right').height() > $('#PMH_left').height()) {
         $('#PMH_left').height($('#PMH_right').height());
     } else { $('#PMH_left').height($('#PMH_right').height()); }
     $("#right_panel_refresh").html(obj.right_panel);
-    build_IMPPLAN(obj.IMPPLAN_items);
+    loaded_IMPPLAN(localImpPlan, gen); // in impplan_store.js
     build_Chronics(obj);
     build_DX_list(obj); //build the list of DXs to show in the Impression/Plan Builder
 }
@@ -1493,7 +1498,9 @@ function build_DX_list(obj) {
         $( "#build_DX_list" ).html(out);
         return;
     }
-    build_IMPPLAN(obj.IMPPLAN_items);
+    // The Builder list does not change the Impression/Plan, so refresh only its
+    // coding; a redraw here, after every autosave, wiped a plan being typed.
+    build_IMPPLAN(obj.IMPPLAN_items, '1');
     if ($('#inc_PE').is(':checked') && obj.Clinical) {
         $.each(obj.Clinical, function(key, value) {
                diagnosis='';
@@ -1690,7 +1697,7 @@ function build_IMPPLAN(items,nodisplay) {
                                          '<i class="float-right fa fa-times" id="BUTTON_IMPPLAN_'+index+'"></i>'+
                                          contents_here+'</div>');
                $('#BUTTON_IMPPLAN_'+index).on('click', function() {//delete/close icon
-                                                 var item = this.id.match(/BUTTON_IMPPLAN_(.*)/)[1];
+                                                 if (IMPPLAN_busy(true)) return; var item = this.id.match(/BUTTON_IMPPLAN_(.*)/)[1];
                                                  obj.IMPPLAN_items.splice(item,1);
                                                  build_IMPPLAN(obj.IMPPLAN_items);
                                                  store_IMPPLAN(obj.IMPPLAN_items,'1');
@@ -1721,10 +1728,15 @@ function build_IMPPLAN(items,nodisplay) {
             }
         });
 
+        // A coding-only rebuild ('nodisplay') runs after every autosave and must
+        // not bind these handlers a second time, so drop the old ones first.
+        // Scoped to the zone: other elements on the page have ids like CODE_HIGH_0.
+        $('#IMPPLAN_zone').find('[id^=IMPRESSION_],[id^=CODE_],[id^=PLAN_]').off('.impplan');
+
             // The IMPRESSION DXs are "contenteditable" spans.
             // If the user changes the words in an IMPRESSION Diagnosis area, store it.
-        $('[id^=IMPRESSION_]').off('blur.impPlan').on('blur.impPlan', function(e) {
-                                    e.preventDefault();
+        $('#IMPPLAN_zone').find('[id^=IMPRESSION_]').on('blur.impplan', function(e) {
+                                    e.preventDefault(); if (IMPPLAN_busy(false)) return false;
                                     var item = this.id.match(/IMPRESSION_(.*)/)[1];
                                     var content = this.innerText || this.innerHTML;
 
@@ -1741,7 +1753,7 @@ function build_IMPPLAN(items,nodisplay) {
                                     //$(this).css('background-color','#F0F8FF');
                                     return false;
                                     });
-        $('[id^=CODE_]').off('blur.impPlan').on('blur.impPlan', function() {
+        $('#IMPPLAN_zone').find('[id^=CODE_]').on('blur.impplan', function() { if (IMPPLAN_busy(false)) return;
                               var item = this.id.match(/CODE_(.*)/)[1];
                               var new_code = (this.innerText || '').trim();
                               if (new_code === String(obj.IMPPLAN_items[item].code || '')) return;
@@ -1752,18 +1764,17 @@ function build_IMPPLAN(items,nodisplay) {
                               store_IMPPLAN(obj.IMPPLAN_items);
                             });
 
-        $('[id^=PLAN_]').off('change.impPlan').on('change.impPlan', function() {
+        $('#IMPPLAN_zone').find('[id^=PLAN_]').on('input.impplan', function() {
+                                plan_typed_IMPPLAN(this.id.match(/PLAN_(.*)/)[1], $(this).val());
+                                });
+        $('#IMPPLAN_zone').find('[id^=PLAN_]').on('change.impplan', function() {
                                 var item = this.id.match(/PLAN_(.*)/)[1];
+                                if (IMPPLAN_busy(false) || !obj.IMPPLAN_items[item]) return;
                                 obj.IMPPLAN_items[item].plan =  $(this).val();
+                                clearTimeout(IMPPLAN_typing_timer);
                                 store_IMPPLAN(obj.IMPPLAN_items,'1');
                                 $(this).css('background-color','#F0F8FF');
                                 });
-
-        $('#IMPPLAN_zone').off('keyup.impPlan', 'textarea').on( 'keyup.impPlan', 'textarea', function (e){
-                              //$(this).css('height', 'auto' );
-                             // $(this).height( this.scrollHeight );
-                              });
-        $('#IMPPLAN_zone').find( 'textarea' ).keyup();
         obj.IMPPLAN_items = items;
         if (typeof nodisplay === 'undefined') setupImpPlanReordering();
     }
@@ -1856,47 +1867,7 @@ function update_PMSFH_code(the_issue,new_code){
 }
 
 
-/*
- *  This function sends the obj.IMPPLAN_items to the server for storage
- */
-var impPlanSavePending = null;
-var impPlanSaveActive = false;
-function store_IMPPLAN(storage,nodisplay) {
-    if (!Array.isArray(storage)) return;
-    // A newer snapshot supersedes a queued one, but never overtakes an in-flight save.
-    impPlanSavePending = {parameter: JSON.stringify(storage), nodisplay: nodisplay};
-    if (impPlanSaveActive) return;
-    function saveNextImpPlan() {
-        if (!impPlanSavePending) return;
-        var pending = impPlanSavePending;
-        impPlanSavePending = null;
-        impPlanSaveActive = true;
-        top.restoreSession();
-        $.ajax({
-            type: 'POST', url: '../../forms/eye_mag/save.php?mode=update&store_IMPPLAN', dataType: 'json',
-            data: {parameter: pending.parameter, action: 'store_IMPPLAN', pid: $('#pid').val(),
-                form_id: $('#form_id').val(), encounter: $('#encounter').val(), uniqueID: $('#uniqueID').val(),
-                csrf_token_form: $('#csrf_token_form').val()}
-        }).done(function(result) {
-            if (!Array.isArray(result)) {
-                window.alert(<?php echo xlj('The Impression/Plan could not be saved. Please try again.'); ?>);
-                return;
-            }
-            // Do not let an old acknowledgement replace more recent edits.
-            if (!impPlanSavePending) {
-                obj.IMPPLAN_items = result;
-                build_IMPPLAN(result, pending.nodisplay);
-            }
-        }).fail(function(response) {
-            if (response.responseText === 'Code 400') code_400();
-            else window.alert(<?php echo xlj('The Impression/Plan could not be saved. Please try again.'); ?>);
-        }).always(function() {
-            impPlanSaveActive = false;
-            saveNextImpPlan();
-        });
-    }
-    saveNextImpPlan();
-}
+// store_IMPPLAN() is in impplan_store.js.
 
 
 /*
@@ -1940,7 +1911,7 @@ function CODING_to_feesheet(CODING_items) {
  * This function allows the user to drag a DX from the Impression/Plan Builder list directly onto the Impression Plan list.
  * This item is appended to the $('#IMPPLAN_zone').
  */
-function dragto_IMPPLAN_zone(event, ui) {
+function dragto_IMPPLAN_zone(event, ui) { if (IMPPLAN_busy(true)) return;
     var findme = ui.draggable.find("span[id^='DX_']").attr("id") || '';
     var source = findme.match(/^DX_(Clinical|POH|POS|PMH)_(.*)$/);
     // The zone also receives its own sortable items; they are not Builder diagnoses.
@@ -1991,7 +1962,7 @@ function dragto_IMPPLAN_zone(event, ui) {
  * The data is appended to the end of the text.
  * It doesn't know what is already there (yet) so numbering if desired must be done manually.
  */
-function dragto_IMPPLAN(event, ui) {
+function dragto_IMPPLAN(event, ui) { if (IMPPLAN_busy(true)) return;
     var findme = ui.draggable.find("span").attr("id");
     var group = findme.match(/DX_(.*)_(.*)/)[1];
     var location = findme.match(/DX_(.*)_(.*)/)[2];
@@ -2139,7 +2110,7 @@ function toggle_active_flags(new_state) {
             //Either way a save in READ-ONLY mode fails - just returns this pop_up again, without saving...
         this_form_id = $("#form_id").val();
         $("#COPY_SECTION").val("READONLY-"+this_form_id);
-    }
+    } IMPPLAN_refresh_lock(); // the Impression/Plan area follows the chart state
 }
 /** Restore visual-field checkbox state after a prior or read-only record is applied. */
 function eyeSyncVisualFieldStatus(record) {
@@ -2390,8 +2361,7 @@ function update_DOCS() {
 function build_DOCS(DOCS) {
     if (DOCS['pcp']) {
         $("#pcp_name").text(DOCS['pcp']['name']);
-        // Address is server-assembled with `<br />` separators; render them as
-        // line breaks without HTML-parsing the value (which would re-enable XSS).
+        // Render provider addresses as text, preserving the server's line breaks.
         var pcpAddress = (DOCS['pcp']['address'] || '').replace(/<br\s*\/?>/gi, '\n');
         $("#pcp_address").text(pcpAddress).css('white-space', 'pre-line');
         $("#pcp_phone").text(DOCS['pcp']['phone']);
@@ -2409,10 +2379,11 @@ function build_DOCS(DOCS) {
         $("#pcp_fax_info").html('');
     }
     if (DOCS['ref']) {
-        $("#ref_name").html(DOCS['ref']['name']);
-        $("#ref_address").html(DOCS['ref']['address']);
-        $("#ref_phone").html(DOCS['ref']['phone']);
-        $("#ref_phonew2").html(DOCS['ref']['phonew2']);
+        $("#ref_name").text(DOCS['ref']['name']);
+        var refAddress = (DOCS['ref']['address'] || '').replace(/<br\s*\/?>/gi, '\n');
+        $("#ref_address").text(refAddress).css('white-space', 'pre-line');
+        $("#ref_phone").text(DOCS['ref']['phone']);
+        $("#ref_phonew2").text(DOCS['ref']['phonew2']);
         $("#ref_fax").text(DOCS['ref']['fax']);
         $("#ref_fax_info").html(DOCS['ref']['fax_info']);
     } else {
@@ -4432,7 +4403,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                                                      }
                                                                      });
 
-                  $("input[name$='_copy']").on("blur", function() {
+                  $("input[name$='_copy']").on("change", function() { // on change, not blur: the autosave runs on change, before blur
                                                  var hereValue = $(this).val();
                                                  var newValue = $(this).attr('name').replace('_copy', '');
                                                  $("#" + newValue).val(hereValue).css("background-color","#F0F8FF");;
@@ -4484,7 +4455,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                               // or Eye_defaults_for_CORNEA, RETINA, NEURO, PLASTICS, REFRACTIVE, PEDS, UVEITIS
                                               // Let's see if the public likes the form itself before developing these subspecialty lists...
 
-                                                //Copy the Eye_Defaults_for_GENERAL to Eye_defaults_$providerID
+                                                // Copy the Eye_Defaults_for_GENERAL to Eye_defaults_$providerID
                                                 $sql = "SELECT * from list_options where list_id = 'Eye_Defaults_for_GENERAL'";
                                                 $start = sqlStatement($sql);
                                                 $add_fields = [];
@@ -4514,9 +4485,9 @@ $("body").on("click","[name^='old_canvas']", function() {
                                             $DEFAULT_data = sqlStatement($query, ["Eye_defaults_$providerID"]);
                                             $zones = ['EXT' => [], 'ANTSEG' => [], 'RETINA' => [], 'NEURO' => []];
                                             while ($row = sqlFetchArray($DEFAULT_data)) {
-                                            //$row['notes'] is the clinical zone (EXT,ANTSEG,RETINA,NEURO)
-                                            //$row['option_id'] is the field name
-                                            //$row['title'] is the default value to use for this provider
+                                            // $row['notes'] is the clinical zone (EXT,ANTSEG,RETINA,NEURO)
+                                            // $row['option_id'] is the field name
+                                            // $row['title'] is the default value to use for this provider
                                                 $zone = $row['notes'];
                                                 $optionId = $row['option_id'];
                                                 $title = $row['title'];
@@ -5100,7 +5071,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                                    /** Apply the selected prior section to the current form, including Impression/Plan items. */
                                                    success  : function(result) {
                                                    //we have to process impplan differently
-                                                   if (zone =='IMPPLAN') {
+                                                   if (zone =='IMPPLAN') { if (IMPPLAN_busy(true)) return;
                                                    //we get a json result.IMPPLAN back from the prior visit
                                                    //we need to add that to the current list? Replace for now.
                                                    build_IMPPLAN(result.IMPPLAN);
@@ -5278,7 +5249,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                    codetype:  obj.PMSFH['POH'][value]['codetype']
                    */
 
-                  $('#make_new_IMP').on("click", function(event) {
+                  $('#make_new_IMP').on("click", function(event) { if (IMPPLAN_busy(true)) return;
                                            // The arrow sits inside the Builder's accordion header; without this the
                                            // same click also toggles the header and collapses the Builder.
                                            event.stopPropagation();
@@ -5357,7 +5328,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                                            $(this).css("background-color","#F0F8FF");
                                                            if (this.name === 'MATERIALS_REPORT_DOCUMENT_IDS[]') return;
                                                            if (this.name.match(/IOP/)) { color_IOP(this); }
-                                                           if ( ($(this).id != 'IMP') &&
+                                                           if ( (this.id !== 'IMP') &&
                                                                 (!this.name.match(/^inc_/)) &&
                                                                 (!this.name.match(/_modifier$/))
                                                               ) {
@@ -5378,7 +5349,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                 });
 
 
-                  $('#IMP').on("blur", function() {
+                  $('#IMP').on("blur", function() { if (IMPPLAN_busy(false)) return; // a load is out: the text waits in the box
                                  //add this DX to the obj.IMPPLAN_items array
                                  //take the first line as the impression and the rest as the plan
                                  var total_imp = $('#IMP').val();

@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 #[Group('isolated')]
-class PendingMfaLoginTest extends TestCase
+final class PendingMfaLoginTest extends TestCase
 {
     private const AUTH_KEYS = ['authUser', 'authPass', 'authUserID', 'authProvider', 'userauthorized'];
     private const OTHER_CHALLENGE = '0123456789abcdef0123456789abcdef';

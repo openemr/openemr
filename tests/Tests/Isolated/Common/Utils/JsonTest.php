@@ -18,7 +18,7 @@ use JsonException;
 use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
 
-class JsonTest extends TestCase
+final class JsonTest extends TestCase
 {
     public function testEncodeReturnsJsonText(): void
     {
@@ -57,5 +57,27 @@ class JsonTest extends TestCase
     {
         $this->expectException(JsonException::class);
         Json::decode('');
+    }
+
+    public function testDecodeObjectsReturnsObjectsAsStdClass(): void
+    {
+        $this->assertEquals((object) ['a' => 1, 'b' => (object) ['c' => true]], Json::decodeObjects('{"a":1,"b":{"c":true}}'));
+    }
+
+    public function testDecodeObjectsThrowsOnInvalidJson(): void
+    {
+        $this->expectException(JsonException::class);
+        Json::decodeObjects('<html>not json</html>');
+    }
+
+    public function testDecodeObjectsAcceptsNestingAtTheGivenDepth(): void
+    {
+        $this->assertSame([[1]], Json::decodeObjects('[[1]]', 3));
+    }
+
+    public function testDecodeObjectsThrowsWhenNestingExceedsTheGivenDepth(): void
+    {
+        $this->expectException(JsonException::class);
+        Json::decodeObjects('[[1]]', 2);
     }
 }

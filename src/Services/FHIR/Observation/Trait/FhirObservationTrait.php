@@ -13,6 +13,7 @@ namespace OpenEMR\Services\FHIR\Observation\Trait;
 
 use BadMethodCallException;
 use InvalidArgumentException;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -148,19 +149,17 @@ trait FhirObservationTrait
         // AI-generated implementation ends
         if ($encode) {
             return $this->encodeObservation($observation);
-        } else {
-            return $observation;
         }
+
+        return $observation;
     }
 
     /**
-     * @param FHIRObservation $observation
-     * @return string
      * @throws \JsonException
      */
     protected function encodeObservation(FHIRObservation $observation): string
     {
-        return json_encode($observation, JSON_THROW_ON_ERROR);
+        return Json::encode($observation);
     }
 
     protected function setObservationMeta(FHIRObservation $observation, array $dataRecord): void
@@ -293,7 +292,7 @@ trait FhirObservationTrait
                 $systemUri = self::US_CORE_CODESYSTEM_CATEGORY_URI;
             }
             if (empty($systemUri)) {
-                $this->getSystemLogger()->warning("Observation screening category code {$dataRecord['screening_category_code']} not in supported code systems");
+                $this->getLogger()->warning("Observation screening category code {$dataRecord['screening_category_code']} not in supported code systems");
                 return;
             }
             $observation->addCategory(UtilsService::createCodeableConcept([
@@ -349,9 +348,6 @@ trait FhirObservationTrait
 
     /**
      * issued date (optional for US Core 7+ but mustSupport for US Core 3.1.1)
-     * @param FHIRObservation $observation
-     * @param array $dataRecord
-     * @return void
      */
     protected function setObservationIssued(FHIRObservation $observation, array $dataRecord): void
     {
@@ -499,9 +495,6 @@ trait FhirObservationTrait
         }
     }
 
-    /**
-     * Set optional fields
-     */
     protected function setOptionalFields(FHIRObservation $observation, array $dataRecord): void
     {
         // Set encounter
@@ -555,7 +548,7 @@ trait FhirObservationTrait
     protected function getValidStatus($status)
     {
         $statii = self::OBSERVATION_VALID_STATII;
-        if (in_array($status, $statii) !== false) {
+        if (in_array($status, $statii)) {
             return $status;
         }
         return "unknown";
@@ -605,9 +598,9 @@ trait FhirObservationTrait
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $performer);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
@@ -620,16 +613,14 @@ trait FhirObservationTrait
     {
         $mappedRecords = UuidMapping::getMappedRecordsForTableUUID($uuid);
         $codeMappings = [];
-        if (!empty($mappedRecords)) {
-            foreach ($mappedRecords as $record) {
-                $resourcePath = $record['resource_path'] ?? '';
-                $code = $this->getCodeFromResourcePath($resourcePath);
-                if (empty($code)) {
-                    // TODO: @adunsulag handle this exception
-                    continue;
-                }
-                $codeMappings[$code] = $record['uuid'];
+        foreach ($mappedRecords as $record) {
+            $resourcePath = $record['resource_path'] ?? '';
+            $code = $this->getCodeFromResourcePath($resourcePath);
+            if (empty($code)) {
+                // TODO: @adunsulag handle this exception
+                continue;
             }
+            $codeMappings[$code] = $record['uuid'];
         }
         return $codeMappings;
     }

@@ -6,8 +6,11 @@
 # matrix is built dynamically inside docker-test-core.yml.
 #
 # Triggers on changes to docker/release/** since that's the Dockerfile this
-# workflow primarily exists to validate. Changes to flex / binary fire their
-# own targeted test-flex-*.yml and BATS workflows respectively.
+# workflow primarily exists to validate, and on docker/binary/**, since the
+# binary image's PHPUnit runs and export-ignore check live only here. Changes
+# to flex fire their own targeted test-flex-*.yml workflows. Also on the
+# tarball build (PackageAssembler.php, build.xml), since the release leg
+# checks the image against a tarball built from the same commit.
 #
 # Also triggers on version.php changes -- docker-build-release.yml bakes
 # version.php's contents into the shipped image as OCI labels (IMAGE_VERSION
@@ -48,16 +51,28 @@ on:
     paths:
     - '.github/workflows/docker-test-release.yml'
     - 'docker/release/**'
+    - 'docker/binary/**'
+    - '.github/docker/compose.yml'
     - 'version.php'
     - '.github/actions/test-actions-core/action.yml'
     - '.github/workflows/docker-test-core.yml'
+    - '.github/scripts/check-release-image-export-ignore.sh'
+    - '.github/scripts/check-release-image-tarball-parity.sh'
+    - 'tools/release/src/PackageAssembler.php'
+    - 'build.xml'
   pull_request:
     paths:
     - '.github/workflows/docker-test-release.yml'
     - 'docker/release/**'
+    - 'docker/binary/**'
+    - '.github/docker/compose.yml'
     - 'version.php'
     - '.github/actions/test-actions-core/action.yml'
     - '.github/workflows/docker-test-core.yml'
+    - '.github/scripts/check-release-image-export-ignore.sh'
+    - '.github/scripts/check-release-image-tarball-parity.sh'
+    - 'tools/release/src/PackageAssembler.php'
+    - 'build.xml'
 
 jobs:
   build:

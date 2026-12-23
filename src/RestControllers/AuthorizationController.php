@@ -40,11 +40,13 @@ use Nyholm\Psr7Server\ServerRequestCreator;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\ForcedPasswordChange;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
 use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientRegistrationJwks;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
@@ -63,6 +65,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
+use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
@@ -77,6 +80,7 @@ use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Common\Utils\HttpUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
@@ -144,6 +148,7 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Handles CRUD operations for OAUTH2 Trusted Users
+     *
      * @var TrustedUserService
      */
     private TrustedUserService $trustedUserService;
@@ -179,10 +184,6 @@ class AuthorizationController implements LoggerAwareInterface
     private readonly ClockInterface $clock;
 
     /**
-     * @param SessionInterface $session
-     * @param OEHttpKernel $kernel
-     * @param bool $providerForm
-     * @param LoggerInterface|null $logger
      * @param ClockInterface|null $clock Defaults to the service container's clock
      * @throws OAuthServerException
      */
@@ -244,8 +245,6 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * @param SessionInterface $session
-     * @return void
      * @throws OAuthServerException
      */
     private function configKeyPairs(SessionInterface $session): void
@@ -364,43 +363,11 @@ class AuthorizationController implements LoggerAwareInterface
                 if ($data->has($key)) {
                     if (in_array($key, ['contacts', 'redirect_uris', 'request_uris', 'post_logout_redirect_uris', 'response_types', 'default_acr_values'])) {
                         $params[$key] = implode('|', $data->all($key));
-                    } elseif (in_array($key, ['dsi_source_attributes'])) {
+                    } elseif ($key === 'dsi_source_attributes') {
                         $params[$key] = $data->all($key);
                     } elseif ($key === 'jwks') {
                         $payload = $data->all();
-                        $jwks = $payload['jwks'] ?? null;
-                        if (is_string($jwks)) {
-                            $jwks = json_decode($jwks, true, 512, JSON_THROW_ON_ERROR);
-                        }
-                        if (
-                            !is_array($jwks)
-                            || array_is_list($jwks)
-                            || !isset($jwks['keys'])
-                            || !is_array($jwks['keys'])
-                            || !array_is_list($jwks['keys'])
-                        ) {
-                            throw new OAuthServerException(
-                                'jwks must be a JSON object containing a keys array',
-                                0,
-                                'invalid_client_metadata'
-                            );
-                        }
-                        foreach ($jwks['keys'] as $jwk) {
-                            if (
-                                !is_array($jwk)
-                                || array_is_list($jwk)
-                                || !isset($jwk['kty'])
-                                || !is_string($jwk['kty'])
-                                || $jwk['kty'] === ''
-                            ) {
-                                throw new OAuthServerException(
-                                    'jwks contains an invalid JSON Web Key',
-                                    0,
-                                    'invalid_client_metadata'
-                                );
-                            }
-                        }
-                        $params[$key] = json_encode($jwks, JSON_THROW_ON_ERROR);
+                        $params[$key] = Json::encode(ClientRegistrationJwks::parse($payload['jwks'] ?? null));
                     } elseif ($key === 'jwks_uri') {
                         // Reject jwks_uri values that point at loopback /
                         // private / cloud-metadata endpoints. The value is
@@ -599,6 +566,7 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Verifies that the scope string only has approved scopes for the system.
+     *
      * @param $scopeString string the space separated scope string
      * @throws OAuthServerException
      */
@@ -787,10 +755,6 @@ class AuthorizationController implements LoggerAwareInterface
         return $psr17Factory->createRequest($httpRequest);
     }
 
-    /**
-     * @param HttpRestRequest $httpRequest
-     * @return ResponseInterface
-     */
     public function oauthAuthorizationFlow(HttpRestRequest $httpRequest): ResponseInterface
     {
         // in order to support our POST based auth requests we need to convert any POST params to GET so the rest of the code
@@ -850,7 +814,7 @@ class AuthorizationController implements LoggerAwareInterface
                 OAuthLogContext::forSession($this->session),
             );
             if (!empty($session->get('launch')) && $this->shouldSkipAuthorizationFlow($authRequest)) {
-                $userUuid = $this->getLoggedInCoreUserUuid($httpRequest);
+                $userUuid = $this->getLoggedInCoreUserUuid($httpRequest, $authRequest);
                 if (!empty($userUuid)) {
                     return $this->processAuthorizeFlowForLaunch($authRequest, $httpRequest, $response, $userUuid);
                 } // otherwise we will proceed with the authorization flow for people to login
@@ -864,11 +828,11 @@ class AuthorizationController implements LoggerAwareInterface
                 $logger->debug("AuthorizationController->oauthAuthorizationFlow() redirecting to provider form");
                 $psrFactory = new Psr17Factory();
                 return $psrFactory->createResponse(Response::HTTP_TEMPORARY_REDIRECT)->withHeader("Location", $this->authBaseUrl . "/provider/login");
-            } else {
-                throw OAuthServerException::serverError(
-                    "OpenEMR error - unable to process authorization request, provider form is not enabled"
-                );
             }
+
+            throw OAuthServerException::serverError(
+                "OpenEMR error - unable to process authorization request, provider form is not enabled"
+            );
         } catch (OAuthServerException $exception) {
             $exception = $this->remapAuthorizeEndpointErrorCode($exception);
             $logger->error(
@@ -882,11 +846,9 @@ class AuthorizationController implements LoggerAwareInterface
             $httpRequest->getSession()->invalidate();
             return $exception->generateHttpResponse($response);
         } catch (\Throwable $exception) {
-            $logger->error("AuthorizationController->oauthAuthorizationFlow() Exception message: " . $exception->getMessage());
+            $logger->error('AuthorizationController->oauthAuthorizationFlow() unexpected exception', ['exception' => $exception]);
             $httpRequest->getSession()->invalidate();
-            $body = $response->getBody();
-            $body->write($exception->getMessage());
-            return $response->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)->withBody($body);
+            return $this->createUnexpectedServerErrorResponse($response);
         }
     }
 
@@ -926,9 +888,8 @@ class AuthorizationController implements LoggerAwareInterface
      * TODO: @adunsulag is there a better way to handle skipping the refresh token on the authorization grant?
      * Due to the way the server is created and the fact we have to skip the refresh token when an offline_scope is passed
      * for authorization_grant/password_grant.  We ignore offline_scope for custom_credentials
-     * @param ScopeRepository $scopeRepository
+     *
      * @param bool $includeAuthGrantRefreshToken Whether the authorization server should issue a refresh token for an authorization grant.
-     * @return AuthorizationServer
      * @throws Exception
      */
     public function getAuthorizationServer(ScopeRepository $scopeRepository, bool $includeAuthGrantRefreshToken = true): AuthorizationServer
@@ -977,6 +938,8 @@ class AuthorizationController implements LoggerAwareInterface
             new JWTRepository(),
             $this->clock,
             $this->logger,
+            jwksCache: ServiceContainer::getCache(),
+            jwksRefreshClaims: ServiceContainer::getClaimStore(),
         );
 
         $this->logger->debug("AuthorizationController->getAuthorizationServer() grantType is " . $this->grantType);
@@ -1013,6 +976,7 @@ class AuthorizationController implements LoggerAwareInterface
             $grant->setRefreshTokenTTL(new DateInterval(self::GRANT_TYPE_REFRESH_TOKEN_TTL));
             // Set the JWT authentication service on the grant
             $grant->setJWTAuthenticationService($jwtAuthService);
+            $grant->setLogger($this->logger);
             $authServer->enableGrantType(
                 $grant,
                 new DateInterval(self::GRANT_TYPE_ACCESS_TOKEN_TTL) // The new access token will expire after 1 hour
@@ -1047,11 +1011,6 @@ class AuthorizationController implements LoggerAwareInterface
         return $authServer;
     }
 
-    /**
-     * @param $authRequest
-     * @param SessionInterface $session
-     * @return void
-     */
     private function serializeUserSession($authRequest, SessionInterface $session): void
     {
         $scopes = $authRequest->getScopes();
@@ -1072,14 +1031,10 @@ class AuthorizationController implements LoggerAwareInterface
             'codeChallengeMethod' => $authRequest->getCodeChallengeMethod(),
         ];
         $result = ['outer' => $outer, 'scopes' => $scoped, 'client' => $client];
-        $this->authRequestSerial = json_encode($result, JSON_THROW_ON_ERROR);
+        $this->authRequestSerial = Json::encode($result);
         $session->set('authRequestSerial', $this->authRequestSerial);
     }
 
-    /**
-     * @param HttpRestRequest $request
-     * @return ResponseInterface
-     */
     public function userLogin(HttpRestRequest $request): ResponseInterface
     {
         $session = $this->session;
@@ -1147,16 +1102,16 @@ class AuthorizationController implements LoggerAwareInterface
                 $invalid = "Sorry. Invalid CSRF!"; // todo: display error
                 $loginTwigVars['invalid'] = $invalid;
                 return $this->renderTwigPage('oauth2/authorize/login', 'oauth2/oauth2-login.html.twig', $loginTwigVars);
-            } else {
-                $this->logger->debug("AuthorizationController->userLogin() verifying login information");
-                $continueLogin = $this->verifyLogin(
-                    $request->request->get('username'),
-                    $request->request->get('password'),
-                    $request->request->get('email', ''),
-                    $request->request->get('user_role')
-                );
-                $this->logger->debug("AuthorizationController->userLogin() verifyLogin result", ["continueLogin" => $continueLogin]);
             }
+
+            $this->logger->debug("AuthorizationController->userLogin() verifying login information");
+            $continueLogin = $this->verifyLogin(
+                $request->request->get('username'),
+                $request->request->get('password'),
+                $request->request->get('email', ''),
+                $request->request->get('user_role')
+            );
+            $this->logger->debug("AuthorizationController->userLogin() verifyLogin result", ["continueLogin" => $continueLogin]);
         }
 
         if (!$continueLogin) {
@@ -1164,11 +1119,11 @@ class AuthorizationController implements LoggerAwareInterface
             $invalid = xl("Sorry, verify the information you have entered is correct"); // todo: display error
             $loginTwigVars['invalid'] = $invalid;
             return $this->renderTwigPage('oauth2/authorize/login', 'oauth2/oauth2-login.html.twig', $loginTwigVars);
-        } else {
-            $this->logger->debug("AuthorizationController->userLogin() login valid, continuing oauth process");
         }
 
-        //Require MFA if turned on
+        $this->logger->debug("AuthorizationController->userLogin() login valid, continuing oauth process");
+
+        // Require MFA if turned on
         try {
             $mfa = new MfaUtils($this->userId);
             $mfaToken = $mfa->tokenFromRequest($request->request->get('mfa_type'));
@@ -1183,7 +1138,7 @@ class AuthorizationController implements LoggerAwareInterface
                 }
                 return $this->renderTwigPage('oauth2/authorize/login', 'oauth2/oauth2-login.html.twig', $loginTwigVars);
             }
-            //Check the validity of the authentication token
+            // Check the validity of the authentication token
             if ($request->request->get('user_role') === 'api'  && $mfa->isMfaRequired() && !is_null($mfaToken)) {
                 if (!$mfaToken || !$mfa->check($mfaToken, $request->request->get('mfa_type'))) {
                     // Log failed MFA authentication attempt
@@ -1329,12 +1284,12 @@ class AuthorizationController implements LoggerAwareInterface
     {
         if (isset($this->scopeRepository)) {
             return $this->scopeRepository;
-        } else {
-            $scopeRepository = new ScopeRepository($session);
-            $scopeRepository->setServerConfig($this->getServerConfig());
-            $scopeRepository->setLogger($this->logger);
-            return $scopeRepository;
         }
+
+        $scopeRepository = new ScopeRepository($session);
+        $scopeRepository->setServerConfig($this->getServerConfig());
+        $scopeRepository->setLogger($this->logger);
+        return $scopeRepository;
     }
 
     public function getServerConfig(): ServerConfig
@@ -1488,7 +1443,7 @@ class AuthorizationController implements LoggerAwareInterface
             ,'hiddenScopes' => $hiddenScopes
             ,'claims' => $updatedClaims
             ,'userAccount' => $userAccount
-            ,'offlineRequested' => true == $offline_requested
+            ,'offlineRequested' => $offline_requested
             ,'offline_access_date' => $offline_access_date
             ,'csrfToken' => CsrfUtils::collectCsrfToken($session, 'oauth2')
         ];
@@ -1503,8 +1458,6 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Checks if we are in a SMART authorization endpoint
-     * @param $end_point
-     * @return bool
      */
     public function isSMARTAuthorizationEndPoint($end_point): bool
     {
@@ -1513,14 +1466,13 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Route handler for any SMART authorization contexts that we need for OpenEMR
-     * @param $end_point
      */
     public function dispatchSMARTAuthorizationEndpoint($end_point, HttpRestRequest $request): ResponseInterface
     {
         return $this->getSmartAuthController()->dispatchRoute($end_point, $request);
     }
 
-    private function verifyLogin($username, $password, $email = '', $type = 'api'): bool
+    private function verifyLogin(string|int|float|bool|null $username, #[\SensitiveParameter] string|int|float|bool|null $password, string|int|float|bool|null $email = '', string $type = 'api'): bool
     {
         $session = $this->session;
         $auth = new AuthUtils($type);
@@ -1528,11 +1480,17 @@ class AuthorizationController implements LoggerAwareInterface
         if (!$is_true) {
             $this->logger->debug("AuthorizationController->verifyLogin() login attempt failed", ['username' => $username, 'email' => $email, 'type' => $type]);
             return false;
-        } else {
-            $this->logger->debug("AuthorizationController->verifyLogin() login attempt passed", ['username' => $username, 'email' => $email, 'type' => $type]);
         }
+
+        $this->logger->debug("AuthorizationController->verifyLogin() login attempt passed", ['username' => $username, 'email' => $email, 'type' => $type]);
         $userId = $auth->getUserId();
         $this->logger->debug("AuthorizationController->verifyLogin() getUserId", ['username' => $username, 'userId' => $userId, 'email' => $email, 'type' => $type]);
+        if ($type === 'api' && $auth->oauthSignInNeedsPasswordChange(is_string($username) ? $username : null)) {
+            // The temporary password from an administrator's reset grants
+            // nothing until the user picks a new one in OpenEMR.
+            $this->logger->info('AuthorizationController->verifyLogin() refused: the user must change their password first', ['userId' => $userId]);
+            return false;
+        }
         if (isset($userId) && $this->userId = $userId) {
             // Hold the identity in the controller only. The OAuth session's
             // user_id is set later in userLogin(), after any required MFA
@@ -1655,7 +1613,7 @@ class AuthorizationController implements LoggerAwareInterface
             $this->session->remove('claims');
             $csrf_private_key = $this->session->get('csrf_private_key'); // switcheroo so this does not end up in the session cache
             $this->session->remove('csrf_private_key');
-            $session_cache = json_encode($this->session->all(), JSON_THROW_ON_ERROR);
+            $session_cache = Json::encode($this->session->all());
             $this->session->set('csrf_private_key', $csrf_private_key);
             unset($csrf_private_key);
             $code = [];
@@ -1680,12 +1638,14 @@ class AuthorizationController implements LoggerAwareInterface
             $this->logger->debug("AuthorizationController->authorizeUser() sending server response");
             $this->session->invalidate();
             return $result;
-        } catch (\Throwable $exception) {
-            $this->logger->error("AuthorizationController->authorizeUser() Exception thrown", ["message" => $exception->getMessage()]);
+        } catch (OAuthServerException $exception) {
+            $this->logger->error('AuthorizationController->authorizeUser() OAuthServerException', ['exception' => $exception]);
             $this->session->invalidate();
-            $body = $response->getBody();
-            $body->write($exception->getMessage());
-            return $response->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)->withBody($body);
+            return $exception->generateHttpResponse($response);
+        } catch (\Throwable $exception) {
+            $this->logger->error('AuthorizationController->authorizeUser() unexpected exception', ['exception' => $exception]);
+            $this->session->invalidate();
+            return $this->createUnexpectedServerErrorResponse($response);
         }
     }
 
@@ -1811,7 +1771,10 @@ class AuthorizationController implements LoggerAwareInterface
         return $filtered;
     }
 
-    private function updateAuthRequestWithUserApprovedScopes(AuthorizationRequest $request, $approvedScopes): AuthorizationRequest
+    /**
+     * @param array<mixed> $approvedScopes
+     */
+    private function updateAuthRequestWithUserApprovedScopes(AuthorizationRequest $request, array $approvedScopes): AuthorizationRequest
     {
         $this->logger->debug(
             "AuthorizationController->updateAuthRequestWithUserApprovedScopes() attempting to update auth request with user approved scopes",
@@ -1895,7 +1858,7 @@ class AuthorizationController implements LoggerAwareInterface
         $this->logger->debug("AuthorizationController->oauthAuthorizeToken() starting request");
         $response = $this->createServerResponse();
 
-        if ($request->getMethod() == 'OPTIONS') {
+        if ($request->getMethod() === 'OPTIONS') {
             // nothing to do here, just return
             return $response->withStatus(Response::HTTP_OK);
         }
@@ -1966,27 +1929,28 @@ class AuthorizationController implements LoggerAwareInterface
             $this->session->invalidate();
             return $exception->generateHttpResponse($response);
         } catch (\Throwable $exception) {
-            $this->logger->error(
-                "AuthorizationController->oauthAuthorizeToken() Exception occurred",
-                ["message" => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
-            );
+            $this->logger->error('AuthorizationController->oauthAuthorizeToken() unexpected exception', ['exception' => $exception]);
             $this->session->invalidate();
-            // Never surface $exception->getMessage() to the caller —
-            // it can carry SQL fragments, file paths, or other
-            // internal detail that a token-endpoint client (potentially
-            // unauthenticated) should not see. The message is already
-            // logged for admin diagnosis; return the OAuth2-shaped
-            // generic error instead.
-            $body = $response->getBody();
-            $body->write((string) json_encode([
-                'error' => 'server_error',
-                'error_description' => 'An unexpected server error occurred processing the request.',
-            ]));
-            return $response
-                ->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)
-                ->withHeader('Content-Type', 'application/json')
-                ->withBody($body);
+            return $this->createUnexpectedServerErrorResponse($response);
         }
+    }
+
+    /**
+     * Respond to an unexpected failure with the OAuth2 `server_error` shape.
+     * Exception messages can carry SQL fragments, file paths, or other internal detail,
+     * so they go to the log and never to the client.
+     */
+    private function createUnexpectedServerErrorResponse(ResponseInterface $response): ResponseInterface
+    {
+        $body = $response->getBody();
+        $body->write(Json::encode([
+            'error' => 'server_error',
+            'error_description' => 'An unexpected server error occurred processing the request.',
+        ]));
+        return $response
+            ->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)
+            ->withHeader('Content-Type', 'application/json')
+            ->withBody($body);
     }
 
     public function trustedUser($clientId, $userId): array|false
@@ -2196,7 +2160,6 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Returns the path prefix that the token authorization endpoint is on.
-     * @return string
      */
     public static function getTokenPath(): string
     {
@@ -2205,7 +2168,6 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Returns the authentication server manage url
-     * @return string
      */
     public function getManageUrl(): string
     {
@@ -2214,7 +2176,6 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Returns the path prefix that the manage token authorization endpoint is on.
-     * @return string
      */
     public static function getManagePath(): string
     {
@@ -2223,7 +2184,6 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Returns the path prefix that the authorization endpoint is on.
-     * @return string
      */
     public static function getAuthorizePath(): string
     {
@@ -2232,7 +2192,6 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Returns the path prefix that the registration endpoint is on.
-     * @return string
      */
     public static function getRegistrationPath(): string
     {
@@ -2241,7 +2200,6 @@ class AuthorizationController implements LoggerAwareInterface
 
     /**
      * Returns the path prefix that the introspection endpoint is on.
-     * @return string
      */
     public static function getIntrospectionPath(): string
     {
@@ -2249,8 +2207,6 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * @param OEGlobalsBag $globalsBag
-     * @param SessionInterface $session
      * @return non-empty-string
      */
     public static function getAuthBaseFullURL(OEGlobalsBag $globalsBag, SessionInterface $session): string
@@ -2263,8 +2219,7 @@ class AuthorizationController implements LoggerAwareInterface
     /**
      * Given a password grant response, save the trusted user information to the database so password grant users
      * can proceed.
-     * @param HttpRestRequest $result
-     * @param ResponseInterface $result
+     *
      * @throws \JsonException
      */
     private function saveTrustedUserForPasswordGrant(HttpRestRequest $request, ResponseInterface $result): void
@@ -2272,9 +2227,9 @@ class AuthorizationController implements LoggerAwareInterface
         $body = $result->getBody();
         $body->rewind();
         // yep, even password grant gets one. could be useful.
-        $code = json_decode($body->getContents(), true, 512, JSON_THROW_ON_ERROR)['id_token'];
+        $code = Json::decode($body->getContents())['id_token'];
         $this->session->remove("csrf_private_key");
-        $session_cache = json_encode($this->session->all(), JSON_THROW_ON_ERROR);
+        $session_cache = Json::encode($this->session->all());
         $requestBody = $request->getParsedBody();
         $this->saveTrustedUser(
             $requestBody['client_id'] ?? '',
@@ -2307,10 +2262,6 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * @param AuthorizationRequest $authRequest
-     * @param HttpRestRequest $request
-     * @param ResponseInterface $response
-     * @param string $userUuid
      * @return ResponseInterface
      * @throws \JsonException
      */
@@ -2367,7 +2318,7 @@ class AuthorizationController implements LoggerAwareInterface
         $apiSession['scopes'] = implode(" ", $scopes);
         $apiSession['persist_login'] = 0;
         unset($apiSession['csrf_private_key']);
-        $session_cache = json_encode($apiSession, JSON_THROW_ON_ERROR);
+        $session_cache = Json::encode($apiSession);
         // now we need to get our session user_id
         $this->saveTrustedUser($apiSession['client_id'], $apiSession['user_id'], $apiSession['scopes'], $apiSession['persist_login'], $code, $session_cache);
 
@@ -2448,7 +2399,10 @@ class AuthorizationController implements LoggerAwareInterface
         }
     }
 
-    private function getLoggedInCoreUserUuid(HttpRestRequest $request)
+    /**
+     * @throws OAuthServerException access_denied when the signed-in user must change their password first
+     */
+    private function getLoggedInCoreUserUuid(HttpRestRequest $request, AuthorizationRequest $authRequest): ?string
     {
         // Get the OAuth session ID before we do anything
         $oauthSessionId = $request->cookies->get(SessionUtil::OAUTH_SESSION_ID, '');
@@ -2473,6 +2427,11 @@ class AuthorizationController implements LoggerAwareInterface
         $sessionFactory = new HttpSessionFactory($request, $this->webroot, HttpSessionFactory::SESSION_TYPE_CORE, true);
         $coreSession = $sessionFactory->createSession();
         $userId = $coreSession->get('authUserID');
+        // Read the browser's password-change hold before closing the session. A
+        // session still held at Change Password, such as one left open while the
+        // user changed the password in another, is not cleared for use.
+        $heldAtPasswordChange = PasswordChangeGate::isHeld($coreSession);
+        $passwordSignIn = PasswordChangeGate::isPasswordSignIn($coreSession);
         // Close the core session before switching back
         $coreSession->save();
 
@@ -2494,8 +2453,39 @@ class AuthorizationController implements LoggerAwareInterface
             $this->session->invalidate(); // restart the oauth2 session
             return null;
         }
+        // Switch back to the OAuth session before the requirement read below, so
+        // a failed read can't leave this request in the core session.
         $this->restoreOAuthSession($request, $oauthSessionId);
-        return $user['uuid'];
+        // A user held at a required password change gets no tokens from the
+        // in-EHR launch either. The launch ends with access_denied at the app,
+        // which can launch again once the change is made. As in the browser, a
+        // Google sign-in is refused only when its session is held.
+        $userName = $user['username'] ?? null;
+        $changeRequired = $passwordSignIn
+            && (is_int($userId) || is_string($userId))
+            && ForcedPasswordChange::blocksOAuthSignIn($userId, is_string($userName) ? $userName : null);
+        if ($heldAtPasswordChange || $changeRequired) {
+            $this->logger->info('AuthorizationController->getLoggedInCoreUserUuid() refused: the user must change their password first', ['userId' => $userId]);
+            throw $this->launchRefusedForPasswordChange($authRequest);
+        }
+        $uuid = $user['uuid'] ?? null;
+        return is_string($uuid) ? $uuid : null;
+    }
+
+    private function launchRefusedForPasswordChange(AuthorizationRequest $authRequest): OAuthServerException
+    {
+        $redirectUri = $authRequest->getRedirectUri() ?? $authRequest->getClient()->getRedirectUri();
+        if (is_array($redirectUri)) {
+            $redirectUri = $redirectUri[0] ?? null;
+        }
+        if (!is_string($redirectUri) || $redirectUri === '') {
+            return OAuthServerException::accessDenied('Password change required');
+        }
+        $query = ['state' => $authRequest->getState()];
+        return OAuthServerException::accessDenied(
+            'Password change required',
+            $redirectUri . (str_contains($redirectUri, '?') ? '&' : '?') . http_build_query($query)
+        );
     }
 
     private function restoreOAuthSession(HttpRestRequest $request, string $oauthSessionId): void
@@ -2518,9 +2508,6 @@ class AuthorizationController implements LoggerAwareInterface
         $userIdentityRepository->setLogger($this->logger);
         return $userIdentityRepository;
     }
-    /**
-     * @return AccessTokenRepository
-     */
     private function getTokenRepository(): AccessTokenRepository
     {
         $tokenRepository = new AccessTokenRepository($this->serverConfig, $this->session);
@@ -2528,10 +2515,6 @@ class AuthorizationController implements LoggerAwareInterface
         return $tokenRepository;
     }
 
-    /**
-     * @param bool $includeAuthGrantRefreshToken
-     * @return RefreshTokenRepository
-     */
     private function getRefreshTokenRepository(bool $includeAuthGrantRefreshToken = true): RefreshTokenRepository
     {
         $repo = new RefreshTokenRepository($includeAuthGrantRefreshToken);

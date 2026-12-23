@@ -1,18 +1,14 @@
 <?php
 
 /**
- *  php/taskman_functions.php
+ * php/taskman_functions.php
  *
  * Function which extend taskman.php, current a email-to-fax gateway
  *
  * @package   OpenEMR
- *
  * @link      https://www.open-emr.org
- * Copyright (C) 2016 Raymond Magauran <rmagauran@gmail.com>
  * @author    Ray Magauran <rmagauran@gmail.com>
- *
  * @copyright Copyright (c) 2016 Raymond Magauran <rmagauran@gmail.com>
- * LICENSE: This program is free software: you can redistribute it and/or modify
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -29,7 +25,7 @@ use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_report_filename;
 $facilityService = new FacilityService();
 
 /**
- *  This function creates a task as a record in the form_taskman DB_table.
+ * This function creates a task as a record in the form_taskman DB_table.
  */
 function make_task($ajax_req): void
 {
@@ -84,12 +80,12 @@ function make_task($ajax_req): void
 									onclick=\"top.restoreSession(); create_task('" . attr($to_id) . "', 'Fax-resend', 'ref'); return false;\">
 								 </i>
 							    ";
-            //add a resend option.
+            // add a resend option.
             $send['comments'] = xlt('This fax has already been sent.');
             echo json_encode($send);
             exit;
         } elseif ($task['DOC_TYPE'] == "Fax-resend") {
-            //we need to resend this fax????  Remake it with latest data and send ot out.
+            // we need to resend this fax????  Remake it with latest data and send ot out.
             $sql = "DELETE from form_taskman where FROM_ID=? and TO_ID=? and PATIENT_ID=? and ENC_ID=?";
             $task = sqlQuery($sql, [$from_id,$to_id,$patient_id,$enc]);
 
@@ -100,7 +96,7 @@ function make_task($ajax_req): void
 
             $send['comments'] = xlt('Resending this report.');
             echo json_encode($send);
-        } else { //DOC_TYPE is a Report
+        } else { // DOC_TYPE is a Report
             $send['comments'] = xlt('Currently working on making this document') . "...\n";
         }
     } elseif (!($task['ID'] ?? '')) {
@@ -114,14 +110,14 @@ function make_task($ajax_req): void
 }
 
 /**
- *  This function reads and processes an order (or task).
+ * This function reads and processes an order (or task).
  */
 function process_tasks($task)
 {
     global $send;
     /**
-     *  First see if the doc_ID exists
-     *  if not we need to create this
+     * First see if the doc_ID exists
+     * if not we need to create this
      */
     $task = make_document($task);
     update_taskman($task, 'created', '1');
@@ -133,19 +129,19 @@ function process_tasks($task)
     update_taskman($task, 'completed', '1');
 
     if ($task['DOC_TYPE'] == "Fax") {
-        //now return any objects you need to Eye Form
+        // now return any objects you need to Eye Form
         $send['DOC_link'] = "<a onclick=\"openNewForm('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr($task['PATIENT_ID']) . "&doc_id=" . attr($task['DOC_ID']) . "', 'Fax Report');\"
                                 href=\"JavaScript:void(0);\"
                                 title='" . xlt('Report was faxed to') . " " . attr($task['to_name']) . " @ " . attr($task['to_fax']) . " on " .
                                 text($task['COMPLETED_DATE']) . ". " . xla('Click to view.') . "'><i class='far fa-file-pdf fa-fw'></i></a>";
-                            //if we want a "resend" icon, add it here.
+                            // if we want a "resend" icon, add it here.
     }
 
     return $send;
 }
 
- /**
- *  This function updates the taskman record in the form_taskman table.
+/**
+ * This function updates the taskman record in the form_taskman table.
  */
 function update_taskman($task, $action, $value): void
 {
@@ -175,14 +171,14 @@ function update_taskman($task, $action, $value): void
 
 
 /**
- *  This function delivers a document to the intended recipient.
- *  Will need to test for Hylafax.
- *  Will need code for Direct messaging.
- *  Will need expansion to other methods of delivery.
- *  Works for email-to-fax.
- *      To be HIPPA compliant fax address must be behind secure firewall with this server.
- *      Some suggest the fax server to fax machine portion of efaxing is not HIPPA compliant, no matter how it is done.
- *      Thus faxing is not HIPPA compliant, and if that affects you, don't deliver this way.
+ * This function delivers a document to the intended recipient.
+ * Will need to test for Hylafax.
+ * Will need code for Direct messaging.
+ * Will need expansion to other methods of delivery.
+ * Works for email-to-fax.
+ *     To be HIPPA compliant fax address must be behind secure firewall with this server.
+ *     Some suggest the fax server to fax machine portion of efaxing is not HIPPA compliant, no matter how it is done.
+ *     Thus faxing is not HIPPA compliant, and if that affects you, don't deliver this way.
  */
 function deliver_document($task): bool
 {
@@ -221,28 +217,28 @@ function deliver_document($task): bool
     if ($mail->Send()) {
         error_log("NO ERROR: email sent to " . $to_email, '0');
         return true;
-    } else {
-        $email_status = $mail->ErrorInfo;
-        error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
-        return false;
     }
+
+    $email_status = $mail->ErrorInfo;
+    error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
+    return false;
 }
 
 
 /**
- *  This function will display the form_taskman table as requested, by date or by status?
- *  Currently it is not used.
+ * This function will display the form_taskman table as requested, by date or by status?
+ * Currently it is not used.
  */
 function show_task($ajax_req): void
 {
-    //CurrentRequest::get()->get('show_task') = task_id, or all or by date range?
-    //Could be a HTML5 table layout?
-    //Think about how to display this and should it link to things/documents that were sent, or just status of the request
-    //as listed in the field COMMENTS?  Think, think, think...A bear of little brain...
+    // $_REQUEST['show_task'] = task_id, or all or by date range?
+    // Could be a HTML5 table layout?
+    // Think about how to display this and should it link to things/documents that were sent, or just status of the request
+    // as listed in the field COMMENTS?  Think, think, think...A bear of little brain...
 }
 
 /**
- *  This function makes and stores a document that we want to deliver.
+ * This function makes and stores a document that we want to deliver.
  */
 function make_document($task)
 {
@@ -323,7 +319,7 @@ function make_document($task)
     $encounter_date ??= '';
     $providerID     = getProviderIdOfEncounter($encounter);
     $providerNAME   = getProviderName($providerID);
-    $dated          = new DateTime($encounter_date);//encounter_date comes from the @extract above
+    $dated          = new DateTime($encounter_date);// encounter_date comes from the @extract above
     $dated          = $dated->format('Y/m/d');
     $visit_date     = oeFormatShortDate($dated);
     $pid            = $task['PATIENT_ID'];
@@ -336,7 +332,7 @@ function make_document($task)
     //  always remake it?  For now, REMAKE IT...
 
     if (($task['DOC_TYPE'] == 'Fax') || ($task['DOC_TYPE'] == 'Fax-resend')) {
-        $category_name  = "Communication%"; //Faxes are stored in the Documents->Eye Module->Communication-Eye category.
+        $category_name  = "Communication%"; // Faxes are stored in the Documents->Eye Module->Communication-Eye category.
         // Do we need to translate this?
         // $category_name = xl('Communication');
         $query          = "select id from categories where name  like ?";
@@ -537,7 +533,7 @@ mpdf-->
   ';
 
     if (($task['DOC_TYPE'] == 'Fax') || ($task['DOC_TYPE'] == 'Fax-resend')) {
-            //make the fax coversheet light blue just because we can
+            // make the fax coversheet light blue just because we can
         $header .= '
     @page :first {
         resetpagenum: 0;
@@ -562,7 +558,7 @@ mpdf-->
 
     $stylesheet = file_get_contents('/var/www/localhost/htdocs/openemr/interface/forms/eye_mag/css/report.css');
 
-    //$pdf->WriteHTML($stylesheet,\Mpdf\HTMLParserMode::HEADER_CSS);
+    // $pdf->WriteHTML($stylesheet,\Mpdf\HTMLParserMode::HEADER_CSS);
     $pdf->WriteHTML($header);
     $pdf->writeHTML($content);
     eye_mag_append_report_materials($pdf, EyeFormData::integer($form_id), EyeFormData::integer($pid));
@@ -577,7 +573,7 @@ mpdf-->
 
     $task['DOC_ID'] = $return['doc_id'];
     $task['DOC_url'] = $filepath . '/' . $filename;
-    $sql = "UPDATE documents set encounter_id=? where id=?"; //link it to this encounter
+    $sql = "UPDATE documents set encounter_id=? where id=?"; // link it to this encounter
     sqlQuery($sql, [$encounter,$task['DOC_ID']]);
 
     return $task;

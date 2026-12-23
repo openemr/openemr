@@ -750,6 +750,7 @@ if ($refType !== null) {
             $LENS_TREATMENTS = $wearing['LENS_TREATMENTS'] ?? '';
         }
 
+        // do LT and Lens materials
     } else {
         // Every refraction stores the same eight measurements on the joined
         // record under its own column prefix, so the method picks the columns

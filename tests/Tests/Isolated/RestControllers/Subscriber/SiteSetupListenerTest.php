@@ -128,7 +128,7 @@ class StorageTrackingCoreSessionListener extends SiteSetupListener
     }
 }
 
-class SiteSetupListenerTest extends TestCase
+final class SiteSetupListenerTest extends TestCase
 {
     private string $originalDocRoot;
 

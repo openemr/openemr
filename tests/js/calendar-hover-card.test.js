@@ -27,9 +27,9 @@ const hoverCard = new Function(
 )();
 
 const LABELS = {
-    visitList: 'Visit List', order: 'Order #', date: 'Date', time: 'Time', provider: 'Provider',
+    visitList: 'Visit List', order: 'Order #', stop: 'Stop #', date: 'Date', time: 'Time', provider: 'Provider',
     facility: 'Facility', category: 'Category', status: 'Status', phoneCell: 'Mobile Phone',
-    comment: 'Comment', patients: 'Patients'
+    comment: 'Comment', followup: 'Follow-up', patients: 'Patients'
 };
 const TEXT = { edit: 'Edit Appointment', editBlock: 'Edit Block', openPatient: 'Open patient', openGroup: 'Open group', details: 'Details' };
 
@@ -162,13 +162,19 @@ describe('pcBuildHoverCard', () => {
         expect(card.querySelector('.pc-hover-heading').getAttribute('data-pc-hover-action')).toBe('group');
     });
 
-    test('a rule sets the patient lines apart from the appointment lines', () => {
+    test('rules set the status and notes, then the patient lines, apart from the lines above', () => {
         const card = document.createElement('div');
         const labels = Object.assign({}, LABELS, { born: 'DOB', address: 'Address' });
         const fields = Object.assign({}, PATIENT.fields, { born: '1950', address: '1 Main St' });
         hoverCard.pcBuildHoverCard(card, Object.assign({}, PATIENT, { fields: fields }), { labels: labels, text: TEXT });
         const divided = Array.from(card.querySelectorAll('.pc-hover-divider')).map((row) => row.querySelector('dt').textContent);
-        expect(divided).toEqual(['DOB']);
+        expect(divided).toEqual(['Status', 'DOB']);
+
+        // With no status, the rule goes on the first of its group that shows.
+        const noStatus = Object.assign({}, fields);
+        delete noStatus.status;
+        hoverCard.pcBuildHoverCard(card, Object.assign({}, PATIENT, { fields: noStatus }), { labels: labels, text: TEXT });
+        expect(Array.from(card.querySelectorAll('.pc-hover-divider'), (row) => row.querySelector('dt').textContent)).toEqual(['Comment', 'DOB']);
 
         hoverCard.pcBuildHoverCard(card, { kind: 'patient', heading: 'X', pid: 1, gid: 0, fields: { born: '1950' } }, { labels: labels, text: TEXT });
         expect(card.querySelector('.pc-hover-divider')).toBeNull();
@@ -436,7 +442,7 @@ const EDIT_TEXT = Object.assign({}, TEXT, {
     moveTo: 'Move to %s?', move: 'Move', moving: 'Moving...', back: 'Back', undo: 'Undo last change',
     changeLine: 'Change %s', changeTitle: 'Change %s', loading: 'Loading...', saving: 'Saving...',
     search: 'Search', noMatch: 'No matches', save: 'Save', cancel: 'Cancel',
-    failed: { changed: 'Someone else changed it.', too_long: 'Too long.', provider_unavailable: 'Not available.' }, failedOther: 'Not moved.', failedChange: 'Not changed.'
+    failed: { changed: 'Someone else changed it.', too_long: 'Too long.', too_long_followup: 'Follow-up too long.', provider_unavailable: 'Not available.' }, failedOther: 'Not moved.', failedChange: 'Not changed.'
 });
 
 const PROVIDERS = {
@@ -542,7 +548,7 @@ describe('Reschedule', () => {
         expect(button(card, 'rs-move').disabled).toBe(true);
         await settle();
 
-        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-16', anyway: false }]);
+        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-16', anyway: false, sure: false }]);
         expect(calls.redraws).toBe(1);
         expect(card.hidden).toBe(false);
         expect(line(card, 'date').textContent).toBe('Mon 03/16/2026');
@@ -593,7 +599,7 @@ describe('Reschedule', () => {
         expect(card.querySelector('.pc-hover-question').textContent).toBe('Move to Tue 04/14/2026?');
         button(card, 'rs-move').click();
         await settle();
-        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-04-14', anyway: false }]);
+        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-04-14', anyway: false, sure: false }]);
     });
 
     test('without a date picker, Other date uses the browser\'s date field', () => {
@@ -731,7 +737,7 @@ describe('Editing the comment in place', () => {
         expect(editor(card).disabled).toBe(true);
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 60, field: 'comment', expect: '<b>gate</b> & dog', value: 'Gate code 4411' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'comment', expect: '<b>gate</b> & dog', value: 'Gate code 4411' }]);
         expect(editor(card)).toBeNull();
         expect(line(card, 'comment').textContent).toBe('Gate code 4411');
         expect(document.activeElement).toBe(line(card, 'comment'));
@@ -762,7 +768,7 @@ describe('Editing the comment in place', () => {
         editor(card).value = '';
         key(editor(card), 'Enter');
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, field: 'comment', expect: '<b>gate</b> & dog', value: '' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'comment', expect: '<b>gate</b> & dog', value: '' }]);
         expect(line(card, 'comment').textContent).toBe('—');
     });
 
@@ -804,7 +810,7 @@ describe('Editing the comment in place', () => {
         editor(card).value = 'Call twice';
         button(card, 'inline-save').click();
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, field: 'comment', expect: ':text:Call first', value: 'Call twice' }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'comment', expect: ':text:Call first', value: 'Call twice' }]);
     });
 
     test('undo puts the old comment back', async () => {
@@ -815,8 +821,152 @@ describe('Editing the comment in place', () => {
         await settle();
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[1]).toEqual({ eid: 60, field: 'comment', expect: 'New', value: '<b>gate</b> & dog', anyway: true });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'comment', expect: 'New', value: '<b>gate</b> & dog', anyway: true, sure: false });
         expect(line(card, 'comment').textContent).toBe('<b>gate</b> & dog');
+    });
+});
+
+describe('Editing the follow-up interval in place', () => {
+    test('it is a one-line text box no longer than the column, and saves what was typed', async () => {
+        const { api, card, calls } = setUpEditing();
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        expect(line(card, 'followup').textContent).toBe('—');
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        expect(editor.maxLength).toBe(64);
+        expect(editor.tagName).toBe('INPUT');
+        expect(card.querySelector('.pc-hover-combo-toggle')).toBeNull();
+
+        editor.value = ' 4 wks ';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: '', value: '4 wks' }]);
+        expect(line(card, 'followup').textContent).toBe('4 wks');
+    });
+
+    test('its arrow opens the Appointment Follow-ups list; a choice fills the box, which still takes any text', async () => {
+        const { api, card, calls } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        const toggle = card.querySelector('.pc-hover-combo-toggle');
+        const menu = card.querySelector('.pc-hover-combo-menu');
+        expect(menu.hidden).toBe(true);
+        expect(Array.from(menu.querySelectorAll('button'), (item) => item.textContent)).toEqual(['2 wk', '3 mo']);
+
+        toggle.click();
+        expect(menu.hidden).toBe(false);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        menu.querySelectorAll('button')[1].click();
+        expect(menu.hidden).toBe(true);
+        expect(editor.value).toBe('3 mo');
+        expect(document.activeElement).toBe(editor);
+        expect(calls.changes).toEqual([]);
+
+        editor.value = 'r/s 5 wks';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes[0].value).toBe('r/s 5 wks');
+    });
+
+    test('Down opens the follow-up list, Up and Down move through it, and Escape closes only the list', () => {
+        const { api, card } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        const menu = card.querySelector('.pc-hover-combo-menu');
+        const items = menu.querySelectorAll('button');
+        const press = (target, key) => {
+            const event = new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true });
+            target.dispatchEvent(event);
+            return event;
+        };
+
+        expect(press(editor, 'ArrowDown').defaultPrevented).toBe(true);
+        expect(menu.hidden).toBe(false);
+        expect(document.activeElement).toBe(items[0]);
+        press(items[0], 'ArrowDown');
+        expect(document.activeElement).toBe(items[1]);
+        press(items[1], 'ArrowDown');
+        expect(document.activeElement).toBe(items[0]);
+        press(items[0], 'ArrowUp');
+        expect(document.activeElement).toBe(items[1]);
+
+        press(items[1], 'Escape');
+        expect(menu.hidden).toBe(true);
+        expect(document.activeElement).toBe(editor);
+        // The editor is still open.
+        expect(card.querySelector('.pc-hover-inline-input')).toBe(editor);
+    });
+
+    test('Enter in the follow-up box saves what is in it', async () => {
+        const { api, card, calls } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        editor.value = '2 wk';
+        const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+        editor.dispatchEvent(enter);
+        expect(enter.defaultPrevented).toBe(true);
+        await settle();
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: '', value: '2 wk' }]);
+    });
+
+    test('a :text: at its start is its own text, kept when editing', async () => {
+        const { api, card, calls } = setUpEditing();
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = ':text:4 wks';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        expect(editor.value).toBe(':text:4 wks');
+        editor.value = ':text:6 wks';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: ':text:4 wks', value: ':text:6 wks' }]);
+    });
+
+    test('a refused one says the follow-up is too long', async () => {
+        const { api, card } = setUpEditing({ change: { saved: false, reason: 'too_long' } });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '4 wks';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+        line(card, 'followup').click();
+        card.querySelector('.pc-hover-inline-input').value = '9 wks';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(card.querySelector('.pc-hover-error').textContent).toBe('Follow-up too long.');
     });
 });
 
@@ -872,7 +1022,7 @@ describe('Changing a line', () => {
         expect(calls.changes.map((change) => change.field)).toEqual(['provider', 'provider', 'facility']);
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[3]).toEqual({ eid: 60, field: 'facility', expect: '8', value: '3', anyway: true });
+        expect(calls.changes[3]).toEqual({ eid: 60, pid: 12, field: 'facility', expect: '8', value: '3', anyway: true, sure: false });
     });
 
     test('after a change made with the pointer, the box closes when the pointer leaves', async () => {
@@ -923,7 +1073,7 @@ describe('Changing a line', () => {
         expect(card.querySelector('.pc-hover-question').textContent).toBe('Saving...');
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 60, field: 'provider', expect: '7', value: '8', anyway: false }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'provider', expect: '7', value: '8', anyway: false, sure: false }]);
         expect(calls.redraws).toBe(1);
         expect(title(card)).toBeNull();
         expect(line(card, 'provider').textContent).toBe('Dana Lee');
@@ -947,7 +1097,7 @@ describe('Changing a line', () => {
         card.querySelectorAll('.pc-hover-choice')[0].click();
         await settle();
 
-        expect(calls.changes).toEqual([{ eid: 60, field: 'status', expect: '@', value: '-', anyway: false }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'status', expect: '@', value: '-', anyway: false, sure: false }]);
         expect(line(card, 'status').textContent).toBe('—');
     });
 
@@ -983,7 +1133,7 @@ describe('Changing a line', () => {
         search.dispatchEvent(new Event('input'));
         key(search, 'Enter');
         await settle();
-        expect(calls.changes).toEqual([{ eid: 60, field: 'facility', expect: '3', value: '11', anyway: false }]);
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'facility', expect: '3', value: '11', anyway: false, sure: false }]);
     });
 
     test('choices that can\'t be fetched, or a refused save, say why; the arrow goes back to the box', async () => {
@@ -1053,8 +1203,28 @@ describe('Changing a line', () => {
         await settle();
 
         expect(calls.changes.length).toBe(2);
-        expect(calls.changes[1]).toEqual({ eid: 60, field: 'provider', expect: '7', value: '8', anyway: true });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'provider', expect: '7', value: '8', anyway: true, sure: false });
         expect(line(card, 'provider').textContent).toContain('Dana Lee');
+        expect(calls.redraws).toBe(1);
+    });
+
+    test('a past block\'s new provider asks first, and a yes is sent as sure, not anyway', async () => {
+        let first = true;
+        const { card, calls } = setUpEditing({
+            change: () => {
+                const answer = first ? { saved: false, reason: 'past_block_provider', confirm: true } : { saved: true };
+                first = false;
+                return answer;
+            }
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        button(card, 'anyway').click();
+        await settle();
+
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'provider', expect: '7', value: '8', anyway: false, sure: true });
         expect(calls.redraws).toBe(1);
     });
 
@@ -1071,18 +1241,105 @@ describe('Changing a line', () => {
     });
 
     test('a block with a patient seen on it says so', async () => {
+        let pick = null;
         const { api, card } = setUpEditing({ move: { saved: false, reason: 'seen' } }, {
             text: Object.assign({}, EDIT_TEXT, {
                 failed: Object.assign({}, EDIT_TEXT.failed, { seen: 'Checked in.', seen_block: 'A patient is checked in.' })
-            })
+            }),
+            datePicker: (container, onPick) => {
+                pick = onPick;
+            }
         });
         document.getElementById('block').setAttribute('data-hover', JSON.stringify(Object.assign({}, BLOCK, { reschedule: OFFER })));
         api.show(document.getElementById('block'), { x: 10, y: 10 });
-        button(card, 'reschedule').click();
-        card.querySelector('[data-date="2026-03-16"]').click();
-        button(card, 'rs-move').click();
+        line(card, 'date').click();
+        pick('2026-03-16', 'Mon 03/16/2026');
         await settle();
         expect(card.querySelector('.pc-hover-error').textContent).toBe('A patient is checked in.');
+    });
+
+    test('a block moves by its Date line: it has no Reschedule button', () => {
+        const { api, card } = setUpEditing();
+        document.getElementById('block').setAttribute('data-hover', JSON.stringify(Object.assign({}, BLOCK, { reschedule: OFFER })));
+        api.show(document.getElementById('block'), { x: 10, y: 10 });
+        expect(button(card, 'reschedule')).toBeNull();
+        expect(line(card, 'date')).not.toBeNull();
+        expect(button(card, 'edit').textContent).toBe('Edit Block');
+        // Alone in its row, Edit Block starts at the left like the lines above it.
+        expect(button(card, 'edit').classList.contains('pc-hover-btn-end')).toBe(false);
+    });
+
+    test('a patient\'s first Order # is saved, with no undo back to none', async () => {
+        const places = { current: '', options: [{ value: '1', label: '1', text: '1' }, { value: '2', label: '2', text: '2' }] };
+        const { api, card, calls } = setUpEditing({ options: places });
+        const row = Object.assign({}, ROW, {
+            fields: Object.assign({}, ROW.fields, { order: '' }),
+            reschedule: Object.assign({}, OFFER, { eid: 61 }),
+            change: { order: '', time: '', provider: '7', facility: '3' }
+        });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(line(card, 'order').textContent).toBe('—');
+        line(card, 'order').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, pid: 542, field: 'order', expect: '', value: '2', anyway: false, sure: false }]);
+        expect(line(card, 'order').textContent).toBe('2');
+        expect(button(card, 'undo')).toBeNull();
+    });
+
+    test('a Visit List patient\'s Stop # can be cleared, and an empty one shows a dash', async () => {
+        const stops = {
+            current: '2',
+            options: [
+                { value: '', label: 'None', text: '' },
+                { value: '1', label: '1', text: '1' },
+                { value: '2', label: '2', text: '2' }
+            ]
+        };
+        const { api, card, calls } = setUpEditing({ options: stops });
+        const row = Object.assign({}, ROW, {
+            fields: Object.assign({}, ROW.fields, { stop: '2' }),
+            reschedule: Object.assign({}, OFFER, { eid: 61 }),
+            change: { order: '1', stop: '2', time: '', provider: '7', facility: '3' }
+        });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(button(card, 'edit').classList.contains('pc-hover-btn-end')).toBe(true);
+        line(card, 'stop').click();
+        await settle();
+        expect(calls.options).toEqual([{ eid: 61, field: 'stop' }]);
+        card.querySelectorAll('.pc-hover-choice')[0].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, pid: 542, field: 'stop', expect: '2', value: '', anyway: false, sure: false }]);
+        expect(line(card, 'stop').textContent).toBe('—');
+    });
+
+    test('a Visit List patient\'s Order # opens its places and saves the one picked', async () => {
+        const places = {
+            current: '1',
+            options: [
+                { value: '1', label: '1', text: '1' },
+                { value: '2', label: '2', text: '2' },
+                { value: '3', label: '3', text: '3' }
+            ]
+        };
+        const { api, card, calls } = setUpEditing({ options: places });
+        const row = Object.assign({}, ROW, { reschedule: Object.assign({}, OFFER, { eid: 61 }), change: { order: '1', time: '', provider: '7', facility: '3' } });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(line(card, 'order').textContent).toBe('1');
+        line(card, 'order').click();
+        await settle();
+        expect(calls.options).toEqual([{ eid: 61, field: 'order' }]);
+        card.querySelectorAll('.pc-hover-choice')[2].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, pid: 542, field: 'order', expect: '1', value: '3', anyway: false, sure: false }]);
+        expect(line(card, 'order').textContent).toBe('3');
     });
 
     test('the date line opens the date picker and saves the picked date without asking', async () => {
@@ -1097,11 +1354,35 @@ describe('Changing a line', () => {
         pick('2026-03-12', 'Thu 03/12/2026');
         await settle();
 
-        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-12', anyway: false }]);
+        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-12', anyway: false, sure: false }]);
         expect(line(card, 'date').textContent).toBe('Thu 03/12/2026');
         // The intervals were counted from the old date; only Other date is left until the calendar redraws.
         button(card, 'reschedule').click();
         expect(Array.from(card.querySelectorAll('.pc-hover-choice')).map((choice) => choice.textContent)).toEqual(['Other date']);
+    });
+
+    test("a yes to a past block's question is sure, and a later warning still asks before anyway", async () => {
+        let pick = null;
+        const answers = [
+            { saved: false, reason: 'past_block', confirm: true },
+            { saved: false, reason: 'holiday', confirm: true },
+            { saved: true }
+        ];
+        const { card, calls } = setUpEditing({ move: () => answers.shift() }, {
+            datePicker: (container, onPick) => {
+                pick = onPick;
+            }
+        });
+        line(card, 'date').click();
+        pick('2026-03-12', 'Thu 03/12/2026');
+        await settle();
+        button(card, 'anyway').click();
+        await settle();
+        button(card, 'anyway').click();
+        await settle();
+
+        expect(calls.moves.map((move) => [move.anyway, move.sure])).toEqual([[false, false], [false, true], [true, true]]);
+        expect(line(card, 'date').textContent).toBe('Thu 03/12/2026');
     });
 });
 
@@ -1115,7 +1396,7 @@ describe('Undo', () => {
 
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[1]).toEqual({ eid: 60, field: 'provider', expect: '8', value: '7', anyway: true });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'provider', expect: '8', value: '7', anyway: true, sure: false });
         expect(line(card, 'provider').textContent).toBe('—');
         expect(button(card, 'undo')).toBeNull();
         expect(calls.redraws).toBe(2);
@@ -1132,7 +1413,24 @@ describe('Undo', () => {
         expect(button(card, 'undo').title).toBe('Undo the move (the status is not put back)');
         button(card, 'undo').click();
         await settle();
-        expect(calls.moves[1]).toEqual({ eid: 60, from: '2026-03-16', to: '2026-03-09', anyway: true });
+        expect(calls.moves[1]).toEqual({ eid: 60, from: '2026-03-16', to: '2026-03-09', anyway: true, sure: false });
+        expect(button(card, 'undo')).toBeNull();
+    });
+
+    test('asks before a move back off a date that has passed, and then is sure', async () => {
+        const answers = [{ saved: true }, { saved: false, reason: 'past_block', confirm: true }, { saved: true }];
+        const { card, calls } = setUpEditing({ move: () => answers.shift() });
+        button(card, 'reschedule').click();
+        card.querySelector('[data-date="2026-03-16"]').click();
+        button(card, 'rs-move').click();
+        await settle();
+
+        button(card, 'undo').click();
+        await settle();
+        button(card, 'anyway').click();
+        await settle();
+
+        expect(calls.moves.slice(1).map((move) => [move.anyway, move.sure])).toEqual([[true, false], [true, true]]);
         expect(button(card, 'undo')).toBeNull();
     });
 
@@ -1316,12 +1614,12 @@ describe('After the calendar redraws', () => {
         await settle();
         card.querySelectorAll('.pc-hover-choice')[0].click();
         await settle();
-        expect(calls.changes[1]).toEqual({ eid: 60, field: 'status', expect: '@', value: '-', anyway: false });
+        expect(calls.changes[1]).toEqual({ eid: 60, pid: 12, field: 'status', expect: '@', value: '-', anyway: false, sure: false });
 
         // Undo puts back the status the user saw, with its own text, not the redrawn one's.
         button(card, 'undo').click();
         await settle();
-        expect(calls.changes[2]).toEqual({ eid: 60, field: 'status', expect: '-', value: '@', anyway: true });
+        expect(calls.changes[2]).toEqual({ eid: 60, pid: 12, field: 'status', expect: '-', value: '@', anyway: true, sure: false });
         expect(line(card, 'status').textContent).toBe('@ Arrived');
     });
 
@@ -1350,6 +1648,90 @@ describe('After the calendar redraws', () => {
         button(card, 'inline-save').click();
         await settle();
         expect(calls.changes[1].expect).toBe('<b>gate</b> & dog');
+    });
+
+    test('an editor open during a redraw saves for the patient it showed, not the one redrawn', async () => {
+        let redraw = null;
+        const { card, calls } = setUpEditing({}, {
+            changed: () => new Promise((resolve) => { redraw = resolve; }).then(() => {
+                const fresh = document.createElement('div');
+                fresh.className = 'event';
+                fresh.id = 'appt-new';
+                // Someone else gave the appointment to another patient meanwhile.
+                const data = Object.assign({}, PATIENT, { pid: 99 });
+                fresh.setAttribute('data-hover', JSON.stringify(data));
+                document.getElementById('appt').replaceWith(fresh);
+            })
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        line(card, 'comment').click();
+
+        redraw();
+        await settle();
+        card.querySelector('.pc-hover-inline-input').value = 'new note';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes[1].pid).toBe(PATIENT.pid);
+    });
+
+    test('a save that lands after a redraw gave the box another patient does not show its value there', async () => {
+        let redraw = null;
+        let answer = null;
+        const { card, calls } = setUpEditing({}, {
+            change: (line) => {
+                calls.changes.push(line);
+                // The provider saves at once; the comment's answer comes after the redraw.
+                return line.field === 'comment' ? new Promise((resolve) => { answer = resolve; }) : Promise.resolve({ saved: true });
+            },
+            changed: () => redraw ? undefined : new Promise((resolve) => { redraw = resolve; }).then(() => {
+                const fresh = document.createElement('div');
+                fresh.className = 'event';
+                fresh.id = 'appt-new';
+                // Someone else gave the appointment to another patient meanwhile.
+                const data = Object.assign({}, PATIENT, { pid: 99 });
+                fresh.setAttribute('data-hover', JSON.stringify(data));
+                document.getElementById('appt').replaceWith(fresh);
+            })
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        line(card, 'comment').click();
+        card.querySelector('.pc-hover-inline-input').value = 'new note';
+        button(card, 'inline-save').click();
+        await settle();
+
+        redraw();
+        await settle();
+        answer({ saved: true });
+        await settle();
+        expect(calls.changes[1].pid).toBe(PATIENT.pid);
+        expect(card.textContent).not.toContain('new note');
+    });
+
+    test('keys an input method is composing with stay in the follow-up box', () => {
+        const { api, card } = setUpEditing(null, { followupChoices: ['2 wk', '3 mo'] });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        const menu = card.querySelector('.pc-hover-combo-menu');
+        for (const key of ['ArrowDown', 'Escape', 'Enter']) {
+            const event = new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true, isComposing: true });
+            editor.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(false);
+        }
+        expect(menu.hidden).toBe(true);
+        expect(card.hidden).toBe(false);
+        expect(card.querySelector('.pc-hover-inline-input')).toBe(editor);
     });
 
     test('a box opened from the keyboard goes back to the redrawn appointment on Escape', async () => {

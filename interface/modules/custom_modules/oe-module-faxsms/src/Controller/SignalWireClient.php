@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    SignalWire Integration
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2024
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,6 +26,8 @@ use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\Client;
 use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\FaxInstance;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Request;
 
 class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDocumentDisposalInterface
 {
@@ -41,8 +45,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     private const FAILED_FAX_STATUSES = ['failed', 'no-answer', 'busy', 'canceled'];
     public static $timeZone;
     protected string $baseDir = '';
-    protected $uriDir;
-    protected $serverUrl;
     protected $credentials;
     public string $portalUrl;
     protected CryptoInterface $crypto;
@@ -55,14 +57,16 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     /**
      * @throws Exception
      */
-    public function __construct()
+    public function __construct(
+        Request $request,
+        private readonly LoggerInterface $logger,
+    )
     {
         // Initialize properties before calling parent (like other controllers)
         $globals = OEGlobalsBag::getInstance();
         $this->crypto = ServiceContainer::getCrypto();
         $this->uploadStaging = FaxUploadStaging::create();
         $this->baseDir = $globals->getString('temporary_files_dir');
-        $this->uriDir = $globals->getString('OE_SITE_WEBROOT');
 
         try {
             $this->credentials = $this->getCredentials();
@@ -85,13 +89,11 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         }
 
         // Call parent constructor last - it handles routing/dispatch and may exit
-        parent::__construct();
+        parent::__construct($request);
     }
 
     /**
      * Get and decrypt credentials
-     *
-     * @return mixed
      */
     public function getCredentials(): mixed
     {
@@ -101,10 +103,8 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         $this->apiToken = $credentials['api_token'] ?? '';
         // Ensure 'from' fax number is always in E.164 format
         $this->faxNumber = $this->formatPhone($credentials['fax_number'] ?? '');
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
 
-        //if ($this::debugLogging) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
+        // if ($this::debugLogging) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
 
         return $credentials;
     }
@@ -113,7 +113,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * Authenticate and verify ACL
      *
      * @param array $acl
-     * @return int|bool
      */
     public function authenticate($acl = ['patients', 'docs']): int|bool
     {
@@ -131,7 +130,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     /**
      * Send a fax via SignalWire
      *
-     * @return string
      * @throws \PHPMailer\PHPMailer\Exception
      */
     public function sendFax(): string
@@ -142,6 +140,15 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
         if ($this->client === null) {
             return xlt('SignalWire client not initialized. Please configure credentials.');
+        }
+
+        // SignalWire fetches the media from a URL on this server, which takes the
+        // request's host. Check before anything is decrypted, so a request
+        // without one (a background task) leaves the staged upload as it was.
+        $mediaBase = $this->mediaBaseUrl(OEGlobalsBag::getInstance()->getWebRoot());
+        if ($mediaBase === null) {
+            $this->logger->error('SignalWire fax media URL needs a request host, and the request has none');
+            return xlt('Error: SignalWire faxes can only be sent from a web request.');
         }
 
         // Get request parameters - initialize all to avoid PHPStan warnings
@@ -171,6 +178,13 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             if ($this::debugLogging) error_log("SignalWireClient.sendFax(): DEBUG - File size: " . filesize($file) . " bytes");
         }
 
+        // A number that doesn't parse formats to ''. Refuse it before anything
+        // is decrypted or emailed, so the user can correct it and resubmit
+        // the same staged upload.
+        if ($phone === '') {
+            return xlt('Error: Invalid phone number');
+        }
+
         // Handle file path. Every existing file the request names is resolved
         // and checked below, whatever flags come with it: inline content
         // (`isContent`) is bytes, never a path, so it can't exempt a path. A
@@ -178,10 +192,10 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // need not resolve locally (CouchDB storage); it is read by document
         // id below, so the value isn't used.
         if (!$isDocuments && !empty($file)) {
-            if (str_starts_with((string)$file, 'file://')) {
-                $file = substr((string)$file, 7);
+            if (str_starts_with($file, 'file://')) {
+                $file = substr($file, 7);
             }
-            if (is_string($file) && is_file($file)) {
+            if (is_file($file)) {
                 $realPath = realpath($file);
                 if ($realPath === false) {
                     return xlt('Error: Invalid file location');
@@ -199,7 +213,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // below and are exempt.
         if (
             !$isDocuments
-            && is_string($file)
             && is_file($file)
             && !$this->uploadStaging->isStagedUploadPath($file)
         ) {
@@ -216,7 +229,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         if (
             empty($isContent)
             && !$isDocuments
-            && is_string($file)
             && is_file($file)
             && $this->uploadStaging->isStagedUploadPath($file)
         ) {
@@ -228,83 +240,102 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             $file = $plainStagePath;
         }
 
-        // Handle document retrieval, enforcing the document ACLs and patient
-        // ownership for the request-supplied id.
-        if ($isDocuments) {
-            try {
-                $file = $this->readAuthorizedFaxDocument($docId)['content'];
-            } catch (FaxDocumentAccessException $e) {
-                return $e->getMessage();
-            }
-        }
-
-        // Send email if requested. $file is raw bytes when either the
-        // patient-document branch above set it from Document::get_data
-        // ($isDocuments) or the caller indicated the payload is already
-        // content ($isContent). The staged-upload branch left $file
-        // pointing at a plaintext path, so the else branch in
-        // mailUploadedDocument sends it directly.
-        $error = false;
+        // Everything after decryption runs inside this try so the finally
+        // below removes the plaintext copy on every return path.
         $emailPath = null;
-        if ($hasEmail && $smtpEnabled) {
-            try {
-                $payloadIsContent = (bool)$isDocuments || !empty($isContent);
-                $emailPath = FaxMailer::mailUploadedDocument(
-                    $email,
-                    '',
-                    $file,
-                    $user,
-                    $payloadIsContent,
-                );
-            } catch (\PHPMailer\PHPMailer\Exception) {
-                $error = true;
-            }
-        }
-
-        // Validate phone number
-        if (empty($phone)) {
-            return xlt('Error: Invalid phone number');
-        }
-
-        // Upload file to accessible URL
-        $mediaUrl = $this->uploadFileForFax($file, $isDocuments);
-        if (empty($mediaUrl)) {
-            return xlt('Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.');
-        }
-
+        $keepStagedUpload = false;
         try {
-            // Send fax via SignalWire REST API
-            // The SDK expects: create($options) where options is an array with 'to', 'from', 'mediaUrl'
-            if ($this::debugLogging) {
-                error_log("SignalWireClient.sendFax(): DEBUG - About to call SignalWire fax create");
-                error_log("SignalWireClient.sendFax(): DEBUG - to={$phone}, from={$this->faxNumber}");
-                error_log("SignalWireClient.sendFax(): DEBUG - mediaUrl={$mediaUrl}");
+            // Handle document retrieval, enforcing the document ACLs and patient
+            // ownership for the request-supplied id.
+            if ($isDocuments) {
+                try {
+                    $file = $this->readAuthorizedFaxDocument($docId)['content'];
+                } catch (FaxDocumentAccessException $e) {
+                    return $e->getMessage();
+                }
             }
 
-            $fax = $this->client->fax->v1->faxes->create([
-                'to' => $phone,
-                'from' => $this->faxNumber,
-                'mediaUrl' => $mediaUrl
-            ]);
-
-            // Stateless: SignalWire is the system of record. The sent fax is NOT
-            // persisted to oe_faxsms_queue (only etherFAX uses that table); it
-            // shows in the live outbound list on the next poll.
-            if ($this::debugLogging) {
-                error_log("SignalWireClient.sendFax(): DEBUG - SignalWire accepted fax sid=" . ($fax->sid ?? '') . " status=" . ($fax->status ?? ''));
+            // Upload file to accessible URL
+            $mediaUrl = $this->uploadFileForFax($file, $mediaBase, $isDocuments !== 0);
+            if ($mediaUrl === null) {
+                // Nothing reached SignalWire or the email recipient, and the
+                // dialog resubmits the same upload, so keep the encrypted
+                // upload for a retry.
+                $keepStagedUpload = true;
+                return xlt('Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.');
             }
 
-            return xlt('Fax Successfully Sent') . ($error === true ? ("<br />" . xlt("Email Failed")) : '');
-        } catch (\Throwable $e) {
-            error_log('SignalWire Fax Error: ' . $e->getMessage());
-            return 'Error: ' . text(js_escape($e->getMessage()));
+            // Send email if requested, only once the media is ready, so a
+            // retried send doesn't email twice. $file is raw bytes when either
+            // the patient-document branch above set it from Document::get_data
+            // ($isDocuments) or the caller indicated the payload is already
+            // content ($isContent). The staged-upload branch left $file
+            // pointing at a plaintext path, so the else branch in
+            // mailUploadedDocument sends it directly.
+            $error = false;
+            if ($hasEmail && $smtpEnabled) {
+                try {
+                    $payloadIsContent = (bool)$isDocuments || !empty($isContent);
+                    $emailPath = FaxMailer::mailUploadedDocument(
+                        $email,
+                        '',
+                        $file,
+                        $user,
+                        $payloadIsContent,
+                    );
+                } catch (\PHPMailer\PHPMailer\Exception) {
+                    $error = true;
+                }
+            }
+
+            try {
+                // Send fax via SignalWire REST API
+                // The SDK expects: create($options) where options is an array with 'to', 'from', 'mediaUrl'
+                if ($this::debugLogging) {
+                    error_log("SignalWireClient.sendFax(): DEBUG - About to call SignalWire fax create");
+                    error_log("SignalWireClient.sendFax(): DEBUG - to={$phone}, from={$this->faxNumber}");
+                    error_log("SignalWireClient.sendFax(): DEBUG - mediaUrl={$mediaUrl}");
+                }
+
+                $fax = $this->client->fax->v1->faxes->create([
+                    'to' => $phone,
+                    'from' => $this->faxNumber,
+                    'mediaUrl' => $mediaUrl
+                ]);
+
+                // Stateless: SignalWire is the system of record. The sent fax is NOT
+                // persisted to oe_faxsms_queue (only etherFAX uses that table); it
+                // shows in the live outbound list on the next poll.
+                if ($this::debugLogging) {
+                    error_log("SignalWireClient.sendFax(): DEBUG - SignalWire accepted fax sid=" . ($fax->sid ?? '') . " status=" . ($fax->status ?? ''));
+                }
+
+                return xlt('Fax Successfully Sent') . ($error ? ("<br />" . xlt("Email Failed")) : '');
+            } catch (\Throwable $e) {
+                error_log('SignalWire Fax Error: ' . $e->getMessage());
+                return 'Error: ' . text(js_escape($e->getMessage()));
+            }
         } finally {
             $this->uploadStaging->removeStagedArtifacts(
-                $stagedPath,
+                $keepStagedUpload ? null : $stagedPath,
                 $plainStagePath,
                 $emailPath
             );
         }
+    }
+
+    /**
+     * The address SignalWire fetches outbound fax media from: the scheme and
+     * host the request arrived on, plus the web root.
+     *
+     * @return string|null Null when the request has no host, as under cron.
+     */
+    public function mediaBaseUrl(string $webRoot): ?string
+    {
+        if ($this->request->getHost() === '') {
+            return null;
+        }
+        return $this->request->getSchemeAndHttpHost() . $webRoot;
     }
 
     /**
@@ -318,10 +349,10 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * deletes it. Abandoned stagings are swept here on each send.
      *
      * @param string $file Plaintext file path, or raw content when $isDocuments
-     * @param bool   $isDocuments
+     * @param string $base Scheme, host and web root, from mediaBaseUrl()
      * @return string|null Public token URL, or null on failure
      */
-    private function uploadFileForFax(string $file, bool $isDocuments = false): ?string
+    private function uploadFileForFax(string $file, string $base, bool $isDocuments = false): ?string
     {
         try {
             $globals = OEGlobalsBag::getInstance();
@@ -382,7 +413,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                 return null;
             }
 
-            $base = rtrim((string)$this->serverUrl, '/');
             $mediaUrl = $base . '/interface/modules/custom_modules/oe-module-faxsms/library/faxMedia.php'
                 . '?site=' . urlencode((string)$siteId)
                 . '&t=' . urlencode($token);
@@ -402,8 +432,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * Live count of inbound faxes awaiting handling, read straight from
      * SignalWire (mirrors the RingCentral approach - no queue table). Handled
      * faxes are deleted upstream, so the live count is the unhandled count.
-     *
-     * @return string
      */
     public function fetchReminderCount(): string
     {
@@ -429,9 +457,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
     /**
      * Validate phone number format
-     *
-     * @param string $n
-     * @return bool
      */
     public function validatePhone(string $n): bool
     {
@@ -534,8 +559,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * File a received fax to a patient chart: download it from the provider,
      * store it as the patient's document, then delete it from SignalWire so the
      * upstream copy is freed. The fax_id request value is the SignalWire SID.
-     *
-     * @return string
      */
     public function assignFax(): string
     {
@@ -584,8 +607,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * (view / download / delete) plus file-to-chart, exactly like the other
      * vendors. Failed faxes are not shown; in-progress ('receiving') faxes show
      * as such with no actions.
-     *
-     * @return string
      */
     public function getPending(): string
     {
@@ -700,8 +721,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
     /**
      * Fetch a single fax resource from SignalWire by SID.
-     *
-     * @return FaxInstance|null
      */
     private function fetchUpstreamFax(string $sid): ?FaxInstance
     {
@@ -805,9 +824,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     }
 
     /**
-     * Forward a fax
-     *
-     * @return string
      * @throws \PHPMailer\PHPMailer\Exception
      */
     public function forwardFax(): string
@@ -817,8 +833,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
     /**
      * Process uploaded fax files
-     *
-     * @return string
      */
     public function faxProcessUploads(): string
     {
@@ -828,9 +842,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             : '';
     }
 
-    /**
-     * @return string
-     */
     public function getCallLogs(): string
     {
         return xlt('Not Supported');

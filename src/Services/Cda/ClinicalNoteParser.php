@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -40,7 +39,6 @@ class ClinicalNoteParser
      * Parse the clinical note section with templateId OID.
      *
      * @param \DOMNode $node
-     * @return string
      */
     private function innerXML($node): string
     {
@@ -95,7 +93,7 @@ class ClinicalNoteParser
             $textXML = $textNode->C14N();
             // todo: explore why can't recover namespace with this method!
             // todo: this method ensures all nested content is included. Generally, this is not needed.
-            //$textXML = $this->innerXML($textNode);
+            // $textXML = $this->innerXML($textNode);
         } else {
             $narrativeNotes = [];
         }
@@ -155,7 +153,6 @@ class ClinicalNoteParser
     /**
      * Extract metadata from the section.
      *
-     * @param DOMXPath    $xpath
      * @param \DOMElement $section
      * @return array Section metadata.
      */
@@ -191,9 +188,7 @@ class ClinicalNoteParser
     /**
      * Extract author details from an <entry>.
      *
-     * @param DOMXPath    $xpath
      * @param \DOMElement $entry
-     * @return array
      */
     private function extractAuthorDetails(DOMXPath $xpath, $entry): array
     {

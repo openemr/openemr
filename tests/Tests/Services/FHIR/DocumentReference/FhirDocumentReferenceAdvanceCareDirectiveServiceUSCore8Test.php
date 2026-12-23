@@ -49,7 +49,7 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Rfc4122\UuidV4;
 
 // AI GENERATED CODE - Start
-class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCase
+final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCase
 {
     private FhirDocumentReferenceAdvanceCareDirectiveService $fhirAdiDocService;
     private array $compliantLivingWillData;
@@ -534,21 +534,17 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
             $authTimeExtension,
             'us-core-authentication-time extension should be present when authenticator has review date'
         );
-
-        if ($authTimeExtension !== null) {
-            $valueDateTime = $authTimeExtension->getValueDateTime();
-            $this->assertNotNull(
-                $valueDateTime,
-                'us-core-authentication-time extension must have valueDateTime'
-            );
-
-            // Verify format
-            $dateTimeString = (string)$valueDateTime;
-            $this->assertNotEmpty(
-                $dateTimeString,
-                'us-core-authentication-time valueDateTime must have a value'
-            );
-        }
+        $valueDateTime = $authTimeExtension->getValueDateTime();
+        $this->assertNotNull(
+            $valueDateTime,
+            'us-core-authentication-time extension must have valueDateTime'
+        );
+        // Verify format
+        $dateTimeString = (string)$valueDateTime;
+        $this->assertNotEmpty(
+            $dateTimeString,
+            'us-core-authentication-time valueDateTime must have a value'
+        );
     }
 
     #[Test]

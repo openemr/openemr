@@ -1,15 +1,19 @@
 #!/usr/bin/env node
-"use strict";
-
 /**
  * Copies dependency assets from node_modules/ to public/assets/.
  *
  * Replaces the Gulp `install` task (previously invoked via `gulp -i`).
- * Runs as part of the npm postinstall hook: `napa && node scripts/install-assets.js`.
+ * Runs as the npm postinstall hook.
  *
  * Special-case packages get specific subdirectories copied; everything else
  * gets either its dist/ folder (if it exists) or the entire package.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+"use strict";
 
 const fs = require("fs");
 const path = require("path");
@@ -51,10 +55,10 @@ function copyRecursive(src, dest, root) {
   }
 }
 
-function copyDir(pkg, subdir) {
+function copyDir(pkg, subdir, destDir = path.join(pkg, subdir)) {
   const pkgRoot = path.resolve(__dirname, "../node_modules", pkg);
   const src = path.join(pkgRoot, subdir);
-  const dest = path.join(assetsDir, pkg, subdir);
+  const dest = path.join(assetsDir, destDir);
   copyRecursive(src, dest, pkgRoot);
 }
 
@@ -73,28 +77,26 @@ function copyAll(pkg) {
   copyRecursive(src, dest, src);
 }
 
-// Merge dependencies and napa sources
-const dependencies = { ...packages.dependencies };
-if (packages.napa) {
-  for (const key of Object.keys(packages.napa)) {
-    dependencies[key] = packages.napa[key];
-  }
-}
-
 console.log("[install-assets] Copying dependency assets to public/assets/ ...");
 
-for (const key of Object.keys(dependencies)) {
+for (const key of Object.keys(packages.dependencies)) {
   if (key === "dwv") {
     copyDir(key, "dist");
     copyDir(key, "decoders");
     copyDir(key, "locales");
-  } else if (key === "bootstrap" || key === "bootstrap-rtl") {
+  } else if (key === "bootstrap") {
     copyDir(key, "dist");
     copyDir(key, "scss");
   } else if (key === "@fortawesome/fontawesome-free") {
     copyDir(key, "css");
     copyDir(key, "scss");
     copyDir(key, "webfonts");
+  } else if (key === "react") {
+    // Keep the react/build/ layout of the old release zip, which bundled react-dom.
+    copyDir(key, "dist", "react/build");
+    copyDir("react-dom", "dist", "react/build");
+  } else if (key === "react-dom") {
+    // Copied with react above.
   } else if (key === "moment") {
     copyDir(key, "min");
     copyFile(key, "moment.js");

@@ -78,7 +78,7 @@ if (!$thisauth) {
 <table>
 
 <?php
-//display all of the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
+// display all of the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
 $N = 15;
 
 // Get the billing note if there is one.
@@ -92,7 +92,7 @@ if (!empty($resnote['billing_note'])) {
     $colorend = "</span>";
 }
 
-//Display what the patient owes
+// Display what the patient owes
 $balance = get_patient_balance($patient_id);
 if ($balance != "0") {
     $formatted = sprintf((xl('$') . '%01.2f'), $balance);
@@ -111,7 +111,7 @@ if ($billing_note) {
     echo " </tr>\n";
 }
 
-//retrieve all active notes
+// retrieve all active notes
 $result = getPnotesByDate(
     "",
     1,
@@ -126,10 +126,10 @@ $result = getPnotesByDate(
 );
 
 if ($result != null) {
-    $notes_count = 0;//number of notes so far displayed
+    $notes_count = 0;// number of notes so far displayed
     foreach ($result as $iter) {
         if ($notes_count >= $N) {
-            //we have more active notes to print, but we've reached our display maximum
+            // we have more active notes to print, but we've reached our display maximum
             echo " <tr>\n";
             echo "  <td colspan='3' align='center'>\n";
             echo "   <a ";

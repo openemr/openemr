@@ -89,7 +89,7 @@ if ($claim_file_found === false) {
 
 $fname = $claim_file_dir . $fname;
 
-if (strtolower(substr($fname, (strlen($fname) - 4))) == ".pdf") {
+if (strtolower(substr($fname, (strlen($fname) - 4))) === ".pdf") {
     $content_type = "application/pdf";
 }
 

@@ -30,6 +30,7 @@ use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeyParser;
 use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -222,6 +223,72 @@ final class JsonWebKeyParserTest extends TestCase
         self::assertSame('jti-test-123', $result['jti']);
     }
 
+    public function testParseAccessTokenMarksJwtInactiveFromItsExp(): void
+    {
+        // The drift tolerance covers nbf and iat, not exp.
+        $jwt = $this->buildJwt([
+            'exp' => self::now(),
+            'nbf' => self::now()->modify('-1 hour'),
+            'iat' => self::now()->modify('-1 hour'),
+        ]);
+
+        $result = $this->parser->parseAccessToken($jwt);
+
+        self::assertFalse($result['active']);
+        self::assertSame('expired', $result['status']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function futureClaimProvider(): array
+    {
+        return [
+            'nbf' => ['nbf'],
+            'iat' => ['iat'],
+        ];
+    }
+
+    #[DataProvider('futureClaimProvider')]
+    public function testParseAccessTokenMarksJwtNotYetValidPastTheDrift(string $claim): void
+    {
+        $jwt = $this->buildJwt([
+            $claim => self::now()->modify('+2 minutes'),
+            'exp' => self::now()->modify('+1 hour'),
+        ]);
+
+        $result = $this->parser->parseAccessToken($jwt);
+
+        self::assertFalse($result['active']);
+        self::assertSame('not_yet_valid', $result['status']);
+    }
+
+    #[DataProvider('futureClaimProvider')]
+    public function testParseAccessTokenAcceptsFutureClaimWithinTheDrift(string $claim): void
+    {
+        $jwt = $this->buildJwt([
+            $claim => self::now()->modify('+30 seconds'),
+            'exp' => self::now()->modify('+1 hour'),
+        ]);
+
+        $result = $this->parser->parseAccessToken($jwt);
+
+        self::assertTrue($result['active']);
+        self::assertSame('active', $result['status']);
+    }
+
+    public function testParseAccessTokenMarksJwtWithoutExpInvalid(): void
+    {
+        $jwt = $this->buildJwt(['exp' => null]);
+
+        $result = $this->parser->parseAccessToken($jwt);
+
+        self::assertFalse($result['active']);
+        self::assertSame('invalid', $result['status']);
+    }
+
     // -----------------------------------------------------------------
     // getTokenHintFromToken — string-shape heuristic
     // -----------------------------------------------------------------
@@ -299,15 +366,19 @@ final class JsonWebKeyParserTest extends TestCase
         $now = self::now();
         $iat = $opts['iat'] ?? $now;
         $nbf = $opts['nbf'] ?? $now;
-        $exp = $opts['exp'] ?? $now->modify('+5 minutes');
+        // An explicit null exp leaves the claim out.
+        $exp = array_key_exists('exp', $opts) ? $opts['exp'] : $now->modify('+5 minutes');
         self::assertInstanceOf(\DateTimeImmutable::class, $iat);
         self::assertInstanceOf(\DateTimeImmutable::class, $nbf);
-        self::assertInstanceOf(\DateTimeImmutable::class, $exp);
 
-        $token = $config->builder()
+        $builder = $config->builder()
             ->issuedAt($iat)
-            ->canOnlyBeUsedAfter($nbf)
-            ->expiresAt($exp)
+            ->canOnlyBeUsedAfter($nbf);
+        if ($exp !== null) {
+            self::assertInstanceOf(\DateTimeImmutable::class, $exp);
+            $builder = $builder->expiresAt($exp);
+        }
+        $token = $builder
             ->relatedTo('user-sub-abc')
             ->permittedFor('https://example.test/fhir')
             ->issuedBy('https://example.test/oauth2')

@@ -43,8 +43,6 @@ class SectionEvent extends Event
 
     /**
      * Return the section name being rendered
-     *
-     * @return string
      */
     public function getSection(): string
     {
@@ -64,9 +62,7 @@ class SectionEvent extends Event
     /**
      * Add a new Card to the Card Array.
      *
-     * @param CardInterface $card
      * @param ?int $position Define a specific position in array. Null to append, 0 to prepend
-     * @return void
      */
     public function addCard(CardInterface $card, ?int $position = null): void
     {

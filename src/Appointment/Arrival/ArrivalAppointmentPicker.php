@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ArrivalAppointmentPicker
- *
  * Chooses which of a patient's appointments today a payment checks in (calendar_arrived() in
  * library/encounter_events.inc.php, called from the front payment screen). With one
  * appointment, it is that one, as before. With several:

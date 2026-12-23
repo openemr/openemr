@@ -26,7 +26,7 @@ use ReflectionClass;
 use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBag;
 use Symfony\Component\HttpFoundation\Session\Session;
 
-class SessionUtilReadAndCloseTest extends TestCase
+final class SessionUtilReadAndCloseTest extends TestCase
 {
     /** @var array<mixed, mixed> */
     private array $originalCookie;
@@ -545,7 +545,7 @@ class SessionUtilReadAndCloseTest extends TestCase
 
         $exceptionCaught = false;
         try {
-            $method->invoke(null, function (): void {
+            $method->invoke(null, function (): never {
                 throw new \RuntimeException('Test exception');
             });
         } catch (\RuntimeException $e) {
@@ -767,8 +767,6 @@ class SessionUtilReadAndCloseTest extends TestCase
     }
 
     /**
-     * Test that direct $session->remove() on a read_and_close session persists.
-     *
      * login.php does $session->remove("relogin") on a read_and_close session.
      * The removal should survive the request.
      */

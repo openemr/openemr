@@ -2,6 +2,7 @@
 
 /**
  * ScopeRepositoryTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -19,12 +20,9 @@ use OpenEMR\FHIR\Config\ServerConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class ScopeRepositoryTest extends TestCase
+final class ScopeRepositoryTest extends TestCase
 {
-    /**
-     * @var ScopeRepository
-     */
-    private $scopeRepository;
+    private ScopeRepository $scopeRepository;
 
     public function setUp(): void
     {
@@ -79,8 +77,7 @@ class ScopeRepositoryTest extends TestCase
         $serverScopeListEntity = $this->getMockBuilder(ServerScopeListEntity::class)
             ->onlyMethods(['getAllSupportedScopesList'])
             ->getMock();
-        $serverScopeListEntity->expects($this->any())
-            ->method('getAllSupportedScopesList')
+        $serverScopeListEntity->method('getAllSupportedScopesList')
             ->willReturn([
                 "user/Patient.cruds"
                 ,'user/medical_problem.cruds'
@@ -154,8 +151,7 @@ class ScopeRepositoryTest extends TestCase
         $serverScopeListEntity = $this->getMockBuilder(ServerScopeListEntity::class)
             ->onlyMethods(['getAllSupportedScopesList'])
             ->getMock();
-        $serverScopeListEntity->expects($this->any())
-            ->method('getAllSupportedScopesList')
+        $serverScopeListEntity->method('getAllSupportedScopesList')
             ->willReturn([
                 "patient/Patient.read",
                 "patient/Observation.read",
@@ -363,8 +359,7 @@ class ScopeRepositoryTest extends TestCase
         $serverScopeListEntity = $this->getMockBuilder(ServerScopeListEntity::class)
             ->onlyMethods(['getAllSupportedScopesList'])
             ->getMock();
-        $serverScopeListEntity->expects($this->any())
-            ->method('getAllSupportedScopesList')
+        $serverScopeListEntity->method('getAllSupportedScopesList')
             ->willReturn([
                 "system/Patient.cruds"
             ]);

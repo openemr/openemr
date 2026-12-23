@@ -22,7 +22,7 @@ use OpenEMR\Billing\EraPosting\ClaimPostingResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ClaimRecordTest extends TestCase
+final class ClaimRecordTest extends TestCase
 {
     /**
      * @param list<ClaimIssue> $issues
@@ -48,6 +48,8 @@ class ClaimRecordTest extends TestCase
             'nothing wrong' => [[], ClaimOutcome::Posted, []],
             'posted before' => [[ClaimIssue::AlreadyPosted], ClaimOutcome::Skipped, ['already_posted']],
             'not found' => [[ClaimIssue::ClaimNotFound], ClaimOutcome::Review, ['claim_not_found']],
+            'lines of another claim' => [[ClaimIssue::LineControlMismatch], ClaimOutcome::Review, ['line_control_mismatch']],
+            'ambiguous id' => [[ClaimIssue::ClaimNotFound, ClaimIssue::ClaimIdAmbiguous], ClaimOutcome::Review, ['claim_not_found', 'claim_id_ambiguous']],
             'denied' => [[ClaimIssue::Denied], ClaimOutcome::Review, ['denied']],
             'reversal' => [[ClaimIssue::Reversal], ClaimOutcome::Review, ['reversal']],
             'pended lines, the rest posted' => [[ClaimIssue::LinesPended], ClaimOutcome::Review, ['lines_pended']],

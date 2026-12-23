@@ -1,14 +1,14 @@
 <?php
 
 /**
- * Class ImportPharmacies
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @copyright Copyright (c) 2019 Sherwin Gaddis <sherwingaddis@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Pharmacy\Services;
 
@@ -27,8 +27,6 @@ use Pharmacy;
 class ImportPharmacies
 {
     /**
-     * @param $city
-     * @param $state
      * @return int Number of pharmacies imported
      */
     public function importPharmacies(string $city, string $state): int
@@ -83,7 +81,7 @@ class ImportPharmacies
                     continue;
                 }
                 /*********************Skip duplicates*******************/
-                if (self::entryCheck($record->npi) === true) {
+                if (self::entryCheck($record->npi)) {
                     continue;
                 }
 
@@ -109,8 +107,7 @@ class ImportPharmacies
                 ++$i;
             }
         }
-        $response = $i;
-        return $response;
+        return $i;
     }
 
     /**

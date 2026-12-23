@@ -5,6 +5,10 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    monsterlag <64719697+monsterlag@users.noreply.github.com>
+ * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 monsterlag <64719697+monsterlag@users.noreply.github.com>
+ * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -17,11 +21,12 @@ use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Billing\BillingProcessor\BillingLogger;
 use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUB04X12;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-class GeneratorUB04X12Test extends TestCase
+final class GeneratorUB04X12Test extends TestCase
 {
     private const PID = 99990072;
     private const ENC = 99990172;
@@ -94,7 +99,7 @@ class GeneratorUB04X12Test extends TestCase
         }
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO claims (patient_id, encounter_id, version, status, submitted_claim) VALUES (?, ?, 1, 1, ?)',
-            [self::PID, self::ENC, json_encode($ub04, JSON_THROW_ON_ERROR)]
+            [self::PID, self::ENC, Json::encode($ub04)]
         );
 
         $claim = new BillingClaim(
@@ -112,6 +117,10 @@ class GeneratorUB04X12Test extends TestCase
         // Avoid setup()'s request dispatch; retain the real validateOnly/updateBatch path.
         (new ReflectionProperty(GeneratorUB04X12::class, 'batch'))->setValue($generator, $batch);
         $generator->validateOnly($claim);
+
+        // The interchange header is fixed width: ISA06 and ISA08 are padded to 15 characters.
+        $isa = explode('*', explode('~', $batch->getBatContent())[0]);
+        $this->assertSame(['ISA', 'SENDER         ', 'RECEIVER       '], [$isa[0], $isa[6] ?? null, $isa[8] ?? null]);
 
         $claimSegments = array_values(array_filter(
             explode('~', $batch->getBatContent()),

@@ -22,10 +22,16 @@ namespace OpenEMR\Tests\Isolated\Common\Twig;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
 use OpenEMR\Billing\PayerClaimNumber;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusInquiry;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusLine;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPartner;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPerson;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusTarget;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
 use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Controllers\Interface\Billing\ClaimStatusController;
 use OpenEMR\Controllers\Interface\Billing\EraWorklistController;
 use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardController;
 use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentWorkspaceController;
@@ -33,6 +39,8 @@ use OpenEMR\Controllers\Interface\Reports\DirectMessageLogController;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\PostOutcome;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailabilityController;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Menu\BaseMenuItem;
+use OpenEMR\Patient\Cards\PrescriptionCardRow;
 use OpenEMR\PostCalendar\PostCalendarTwigExtension;
 use OpenEMR\Services\Globals\CollapsedSections;
 use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
@@ -40,7 +48,9 @@ use OpenEMR\Services\Patient\DuplicatePatientColumn;
 use OpenEMR\Services\Patient\DuplicatePatientGroup;
 use OpenEMR\Services\Patient\DuplicatePatientRow;
 use OpenEMR\Services\Patient\PatientMergeResult;
+use OpenEMR\Services\PatientFinder\PatientFinderFontSize;
 use OpenEMR\Tabs\PatientNameDisplay;
+use OpenEMR\Task\TaskNoteEntry;
 use OpenEMR\Tests\Isolated\Controllers\Interface\Billing\EraWorklistRows;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardControllerTest;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\FakeAssessmentStore;
@@ -59,7 +69,7 @@ use Twig\TwigFunction;
 
 #[Group('isolated')]
 #[Group('twig')]
-class TwigTemplateRenderTest extends TestCase
+final class TwigTemplateRenderTest extends TestCase
 {
     private static ?Environment $twig = null;
 
@@ -195,6 +205,16 @@ class TwigTemplateRenderTest extends TestCase
         );
     }
 
+    #[Test]
+    public function serviceIntervalRetainsOnlyTheEnteredHoursAsAnEscapedAttribute(): void
+    {
+        $twig = self::twigEnvironment();
+        $template = 'interface/faxsms/service_interval.html.twig';
+        self::assertStringContainsString('value="2"', $twig->render($template, ['period' => '2']));
+        self::assertStringContainsString('value=""', $twig->render($template, ['period' => '']));
+        self::assertStringContainsString('value="2&quot; data-extra=&quot;x"', $twig->render($template, ['period' => '2" data-extra="x']));
+    }
+
     /**
      * Provide [templateName, parameters, fixturePath] for each render test case.
      *
@@ -215,6 +235,27 @@ class TwigTemplateRenderTest extends TestCase
         self::applyRenderingGlobals();
 
         $fixtureDir = __DIR__ . '/fixtures/render';
+
+        $officeNote = [
+            'timestamp' => '12/14/2026 9:15 am',
+            'user' => 'Smith & Jones',
+            'body' => "First <line>\nSecond & last",
+        ];
+        yield 'office note compact card' => [
+            'office_notes/card.html.twig',
+            $officeNote,
+            $fixtureDir . '/office-note-card.html',
+        ];
+        yield 'office note table cells' => [
+            'office_notes/cells.html.twig',
+            $officeNote,
+            $fixtureDir . '/office-note-cells.html',
+        ];
+        yield 'office note edit field' => [
+            'office_notes/edit_body.html.twig',
+            ['body' => "First </textarea>\nLast"],
+            $fixtureDir . '/office-note-edit-body.html',
+        ];
 
         yield 'portal/partial/_nav_icon local link (defaults)' => [
             'portal/partial/_nav_icon.html.twig',
@@ -237,6 +278,38 @@ class TwigTemplateRenderTest extends TestCase
                 'localLink' => false,
             ],
             $fixtureDir . '/nav-icon-external-link.html',
+        ];
+
+        // Menu item attribute values are quoted, so a space or quote in one cannot add another attribute.
+        yield 'oemr_ui tab_row_controls primary menu with attributes' => [
+            'oemr_ui/page_heading/partials/tab_row_controls.html.twig',
+            [
+                'primaryMenu' => [
+                    new BaseMenuItem([
+                        'id' => '#summary',
+                        'displayText' => 'Summary',
+                        'attributes' => [
+                            'data-section' => 'a b onmouseover=alert(1)',
+                            'title' => 'Say "hi"',
+                            'href' => 'javascript:alert(1)',
+                        ],
+                    ]),
+                ],
+                'buttonList' => [],
+                'titleNavContent' => '',
+            ],
+            $fixtureDir . '/tab-row-controls-primary-menu.html',
+        ];
+
+        // Task text is what staff and API clients typed: it is shown as text, markup and all.
+        yield 'tasks/task_history with markup in a note' => [
+            'tasks/task_history.html.twig',
+            [
+                'entries' => [
+                    new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:30:00'), 'note', null, null, "<img src=x onerror=alert(1)>\nsecond line", 'Ada'),
+                ],
+            ],
+            $fixtureDir . '/task-history-note-markup.html',
         ];
 
         yield 'oauth2/ehr-launch-autosubmit' => [
@@ -322,6 +395,12 @@ class TwigTemplateRenderTest extends TestCase
         // When user lacks permission, demographics.php doesn't render the card at all.
         // These tests verify the template correctly handles the display flags.
 
+        yield 'message sender cell' => [
+            'patient/partials/message_sender.html.twig',
+            ['sender' => 'Smith <Admin> & Co'],
+            $fixtureDir . '/message-sender.html',
+        ];
+
         yield 'patient/card/appointments all sections hidden' => [
             'patient/card/appointments.html.twig',
             [
@@ -405,6 +484,26 @@ class TwigTemplateRenderTest extends TestCase
         $emptyMini = ['monthLabel' => 'March 2026', 'weeks' => []];
         $defaultDowList = [0, 1, 2, 3, 4, 5, 6];
         $defaultDayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+        foreach (['patient' => true, 'provider' => false] as $tab => $show) {
+            yield "appointment editor comments, $tab" => [
+                'calendar/add_edit_event/comments_fields.html.twig',
+                [
+                    'comments' => 'Bring "all" meds',
+                    'showFollowupInterval' => $show,
+                    'followupInterval' => 'r/s "2 wks" of 5',
+                    'followupIntervalMaxLength' => 64,
+                    'followupChoices' => ['2 wk', 'r/s "4 wk"'],
+                ],
+                $fixtureDir . "/appointment-comments-fields-$tab.html",
+            ];
+        }
+
+        yield 'appointment editor refused save' => [
+            'calendar/add_edit_event/refused.html.twig',
+            ['message' => 'The follow-up is "too" long.'],
+            $fixtureDir . '/appointment-editor-refused.html',
+        ];
 
         yield 'calendar month_print empty' => [
             'calendar/default/views/month_print/outlook_ajax_template.html.twig',
@@ -1001,6 +1100,40 @@ class TwigTemplateRenderTest extends TestCase
             'negated' => ['code' => 'negated', 'description' => 'Negated'],
         ];
 
+        yield 'forms/newpatient report with billing facility' => [
+            '/forms/newpatient/templates/newpatient/report.html.twig',
+            [
+                'encounters' => [[
+                    'category' => 'Office Visit',
+                    'reason' => 'Follow up',
+                    'provider' => 'Ann Smith, MD',
+                    'referringProvider' => false,
+                    'taxonomy' => false,
+                    'posCode' => '11',
+                    'facility' => 'Main Street Clinic',
+                    'billingFacility' => 'Main Street Group',
+                ]],
+            ],
+            $fixtureDir . '/newpatient-report-billing-facility.html',
+        ];
+
+        yield 'forms/newpatient report with no facility' => [
+            '/forms/newpatient/templates/newpatient/report.html.twig',
+            [
+                'encounters' => [[
+                    'category' => 'Office Visit',
+                    'reason' => '',
+                    'provider' => 'Ann Smith, MD',
+                    'referringProvider' => false,
+                    'taxonomy' => false,
+                    'posCode' => false,
+                    'facility' => null,
+                    'billingFacility' => false,
+                ]],
+            ],
+            $fixtureDir . '/newpatient-report-no-facility.html',
+        ];
+
         yield 'forms/care_plan reason row (empty)' => [
             '/forms/care_plan/templates/partials/_reason_row.html.twig',
             [
@@ -1220,6 +1353,71 @@ class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/era-worklist-files.html',
         ];
 
+        // A paid claim with an informational status, payer values that need escaping.
+        yield 'billing/claim_status paid' => [
+            ClaimStatusController::TEMPLATE,
+            [
+                'encounter' => 42,
+                'csrfToken' => 'test-csrf-token',
+                'target' => new ClaimStatusTarget(
+                    new ClaimStatusPartner('https://api.example.com/token', 'https://api.example.com/claimstatus', 'id', 'secret'),
+                    new ClaimStatusInquiry(
+                        controlNumber: '000000101',
+                        tradingPartnerServiceId: 'BCVTC',
+                        providerOrganizationName: 'Example Clinic',
+                        providerTaxId: '123456789',
+                        providerNpi: '1234567893',
+                        memberId: 'W123456789',
+                        groupNumber: null,
+                        subscriber: new ClaimStatusPerson('Jane', 'Doe', new \DateTimeImmutable('1960-02-29'), 'F'),
+                        dependent: null,
+                        dateOfService: new \DateTimeImmutable('2026-11-03'),
+                        trackingNumber: '000000102',
+                    ),
+                    'Example <Blue> & Co',
+                    1,
+                ),
+                'statuses' => [
+                    new ClaimStatusLine('F1', 'Finalized/Payment', '65', 'Claim/line has been paid.', '20261120', '150.00', '98.50', '20261120', 'EFT<123>'),
+                    new ClaimStatusLine('F1', '', '107', 'Processed according to contract', '20261120', '150.00', '98.50', '20261120', 'EFT<123>'),
+                ],
+                'errors' => [],
+                'httpStatus' => 200,
+                'failure' => '',
+            ],
+            $fixtureDir . '/claim-status-paid.html',
+        ];
+
+        // The payer refused the request.
+        yield 'billing/claim_status payer errors' => [
+            ClaimStatusController::TEMPLATE,
+            [
+                'encounter' => 42,
+                'csrfToken' => 'test-csrf-token',
+                'target' => null,
+                'statuses' => [],
+                'errors' => ['72 - subscriber.memberId - Invalid/Missing Subscriber/Insured ID'],
+                'httpStatus' => 400,
+                'failure' => '',
+            ],
+            $fixtureDir . '/claim-status-errors.html',
+        ];
+
+        // The check could not be made.
+        yield 'billing/claim_status failure' => [
+            ClaimStatusController::TEMPLATE,
+            [
+                'encounter' => 42,
+                'csrfToken' => 'test-csrf-token',
+                'target' => null,
+                'statuses' => [],
+                'errors' => [],
+                'httpStatus' => 0,
+                'failure' => 'The X12 partner Token Endpoint is missing',
+            ],
+            $fixtureDir . '/claim-status-failure.html',
+        ];
+
         yield 'forms/care_plan report' => [
             '/forms/care_plan/templates/care_plan_report.html.twig',
             [
@@ -1281,6 +1479,35 @@ class TwigTemplateRenderTest extends TestCase
                 'encounter' => 12,
             ],
             $fixtureDir . '/care-plan-card-populated.html',
+        ];
+
+        // Prescriptions card on the patient dashboard: no active prescriptions, and a row
+        // whose fields carry HTML characters, to show they are escaped.
+        $rxCard = [
+            'title' => 'Prescriptions',
+            'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
+            'id' => 'prescriptions_ps_expand',
+            'forceAlwaysOpen' => false,
+            'initiallyCollapsed' => false,
+            'btnLabel' => 'Edit',
+            'btnLink' => "editScripts('/controller.php?prescription&list&id=1')",
+            'linkMethod' => 'javascript',
+            'btnClass' => 'iframe',
+            'auth' => true,
+        ];
+
+        yield 'patient/card rx empty' => [
+            'patient/card/rx.html.twig',
+            $rxCard + ['prescriptions' => []],
+            $fixtureDir . '/rx-card-empty.html',
+        ];
+
+        yield 'patient/card rx escapes HTML in a row' => [
+            'patient/card/rx.html.twig',
+            $rxCard + ['prescriptions' => [
+                new PrescriptionCardRow('<b>Amoxicillin</b> & "clavulanate"', "500mg <i>1 tab</i> 'bid'", '30', 2, '2026-12-01 09:30:00'),
+            ]],
+            $fixtureDir . '/rx-card-escaped-row.html',
         ];
 
         // Questionnaire availability manager. The view comes from the controller itself,
@@ -1413,10 +1640,150 @@ class TwigTemplateRenderTest extends TestCase
         foreach (PatientNameDisplay::cases() as $display) {
             yield 'interface/main/tabs/patient_name ' . $display->value => [
                 'interface/main/tabs/patient_name.html.twig',
-                ['display' => $display],
+                ['display' => $display, 'openNewWindow' => true],
                 $fixtureDir . '/patient-name-' . $display->value . '.html',
             ];
         }
+
+        yield 'interface/main/tabs/patient_bar_encounters_flags' => [
+            'interface/main/tabs/patient_bar_encounters_flags.html.twig',
+            [],
+            $fixtureDir . '/patient-bar-encounters-flags.html',
+        ];
+
+        $flagsCard = [
+            'title' => 'Patient Flags',
+            'id' => 'card_patient_flags_expand',
+            'initiallyCollapsed' => false,
+            'auth' => true,
+            'pid' => 5,
+            'flags' => [],
+            'canSet' => true,
+            'csrfToken' => 'token',
+            'savedFlagId' => null,
+            'error' => null,
+            'errorFlagId' => null,
+        ];
+        yield 'patient/card/patient_flags with the settings icon' => [
+            'patient/card/patient_flags.html.twig',
+            [...$flagsCard, 'settingsUrl' => '/openemr/interface/super/patient_flags.php'],
+            $fixtureDir . '/patient-flags-card-settings.html',
+        ];
+        yield 'patient/card/patient_flags without the settings icon' => [
+            'patient/card/patient_flags.html.twig',
+            [...$flagsCard, 'settingsUrl' => null],
+            $fixtureDir . '/patient-flags-card-no-settings.html',
+        ];
+        $flagRow = [
+            'description' => '',
+            'abbreviation' => '',
+            'requiresReason' => false,
+            'validForDays' => null,
+            'answer' => null,
+            'lapsedAnswer' => null,
+            'note' => '',
+            'updatedBy' => '',
+            'updatedAt' => null,
+            'expiresAt' => null,
+            'options' => [],
+            'history' => [],
+        ];
+        yield 'patient/card/patient_flags with answered, lapsed and unanswered flags' => [
+            'patient/card/patient_flags.html.twig',
+            [
+                ...$flagsCard,
+                'settingsUrl' => null,
+                'flags' => [
+                    [
+                        ...$flagRow,
+                        'id' => 1,
+                        'title' => 'Fall risk',
+                        'description' => 'Patient may fall',
+                        'abbreviation' => 'FALL',
+                        'validForDays' => 90,
+                        'answer' => ['title' => 'Yes', 'showsBadge' => true, 'badgeStyle' => 'warning', 'actionText' => 'Assist when walking'],
+                        'note' => 'Uses a cane',
+                        'updatedBy' => 'Administrator',
+                        'updatedAt' => '2026-12-07 06:31:00',
+                        'expiresAt' => '2027-03-07',
+                        'options' => [
+                            ['id' => 10, 'title' => 'Yes', 'selected' => true, 'retired' => false],
+                            ['id' => 11, 'title' => 'No', 'selected' => false, 'retired' => false],
+                        ],
+                        'history' => [
+                            ['oldAnswer' => null, 'newAnswer' => 'Yes', 'note' => 'Uses a cane', 'changedBy' => 'Administrator', 'changedAt' => '2026-12-07 06:31:00'],
+                        ],
+                    ],
+                    [
+                        ...$flagRow,
+                        'id' => 2,
+                        'title' => 'Flu vaccine',
+                        'abbreviation' => 'FLU',
+                        'lapsedAnswer' => 'Given',
+                        'updatedBy' => 'Administrator',
+                        'updatedAt' => '2025-10-01 09:00:00',
+                        'expiresAt' => '2026-10-01',
+                        'options' => [['id' => 20, 'title' => 'Given', 'selected' => false, 'retired' => false]],
+                    ],
+                    [
+                        ...$flagRow,
+                        'id' => 3,
+                        'title' => 'Controlled substance',
+                        'options' => [['id' => 30, 'title' => 'Yes', 'selected' => false, 'retired' => false]],
+                    ],
+                ],
+            ],
+            $fixtureDir . '/patient-flags-card-flags.html',
+        ];
+
+        yield 'interface/main/tabs/patient_name without opening in a new window' => [
+            'interface/main/tabs/patient_name.html.twig',
+            ['display' => PatientNameDisplay::LargeText, 'openNewWindow' => false],
+            $fixtureDir . '/patient-name-no-new-window.html',
+        ];
+
+        $finderColumns = [['title' => 'Full Name', 'link' => true], ['title' => 'Date of Birth', 'link' => false]];
+        $finder = [
+            'oeContainer' => 'container-fluid',
+            'oeBelowContainerDiv' => '',
+            'pageHeading' => 'Patient Finder',
+            'webroot' => '/openemr',
+            'session' => ['site_id' => 'default'],
+            'canAddPatient' => true,
+            'columns' => $finderColumns,
+            'recentColumns' => $finderColumns,
+            'detailEnabled' => true,
+            'canCustomize' => true,
+            'newWindowAllowed' => true,
+            'newWindowChecked' => true,
+            'exactSearch' => '',
+            'exactChecked' => false,
+            'showInactiveChecked' => false,
+            'fontSize' => PatientFinderFontSize::Normal->value,
+            'fontSizes' => PatientFinderFontSize::menu(),
+        ];
+        yield 'patient_finder/finder with opening in a new window' => [
+            'patient_finder/finder.html.twig',
+            $finder,
+            $fixtureDir . '/patient-finder-new-window.html',
+        ];
+        yield 'patient_finder/finder without opening in a new window' => [
+            'patient_finder/finder.html.twig',
+            ['newWindowAllowed' => false, 'newWindowChecked' => false] + $finder,
+            $fixtureDir . '/patient-finder-no-new-window.html',
+        ];
+
+        $flowBoardToolbar = ['selectorsHidden' => false, 'dateRange' => false, 'newWindowAllowed' => true, 'openPatientIn' => 'newWindow'];
+        yield 'patient_tracker/toolbar with opening in a new window' => [
+            'patient_tracker/toolbar.html.twig',
+            $flowBoardToolbar,
+            $fixtureDir . '/flow-board-toolbar-new-window.html',
+        ];
+        yield 'patient_tracker/toolbar without opening in a new window' => [
+            'patient_tracker/toolbar.html.twig',
+            ['newWindowAllowed' => false, 'openPatientIn' => 'thisTab'] + $flowBoardToolbar,
+            $fixtureDir . '/flow-board-toolbar-no-new-window.html',
+        ];
 
         yield 'interface/main/messages/fax_attachment_link with a viewer' => [
             'interface/main/messages/fax_attachment_link.html.twig',
@@ -1449,6 +1816,24 @@ class TwigTemplateRenderTest extends TestCase
             'forms/fee_sheet/ippf_save_close_button.html.twig',
             ['hasCharges' => false, 'canCheckout' => true],
             $fixtureDir . '/ippf-save-close-button-no-charges.html',
+        ];
+
+        yield 'forms/fee_sheet/section_toggle open' => [
+            'forms/fee_sheet/section_toggle.html.twig',
+            ['section' => 'fee_sheet_select_code_expand', 'title' => 'Select Code', 'collapsed' => false],
+            $fixtureDir . '/fee-sheet-section-toggle-open.html',
+        ];
+
+        yield 'forms/fee_sheet/section_toggle collapsed, with the save script' => [
+            'forms/fee_sheet/section_toggle.html.twig',
+            [
+                'section' => 'fee_sheet_price_level_expand',
+                'title' => 'Set <Price> Level',
+                'collapsed' => true,
+                'csrfToken' => 'test-token',
+                'webroot' => '',
+            ],
+            $fixtureDir . '/fee-sheet-section-toggle-collapsed.html',
         ];
     }
 
@@ -1555,7 +1940,6 @@ class TwigTemplateRenderTest extends TestCase
      * Stubs setupHeader() because the real implementation needs the kernel and
      * event dispatcher, which aren't available in isolated tests. Render tests
      * verify template structure, not header generation.
-     *
      */
     private static function twigEnvironment(): Environment
     {
@@ -1590,6 +1974,13 @@ class TwigTemplateRenderTest extends TestCase
             ['is_safe' => ['html']]
         ));
 
+        // The real csrfToken() returns a different token for every session, so
+        // stub it with a fixed one to keep the fixtures stable.
+        $twig->addFunction(new TwigFunction(
+            'csrfToken',
+            fn (string $subject = 'default', string $fieldName = '_token'): string => '<input type="hidden" name="' . $fieldName . '" value="test-csrf-token">',
+        ));
+
         // PostCalendar templates use pc_sort_events and
         // pc_event_time_anchor — register the extension that supplies
         // them so calendar render cases parse and render correctly.
@@ -1600,12 +1991,16 @@ class TwigTemplateRenderTest extends TestCase
     }
 
     /**
-     * Strip trailing whitespace from each line.
+     * Strip trailing whitespace from each line, and extra newlines from the end.
      *
+     * The end-of-file-fixer pre-commit hook ends every fixture with one newline, so a template
+     * that renders more must match it.
      */
     private static function normalizeTrailingWhitespace(string $text): string
     {
-        return implode("\n", array_map(rtrim(...), explode("\n", $text)));
+        $lines = implode("\n", array_map(rtrim(...), explode("\n", $text)));
+        $body = rtrim($lines, "\n");
+        return $body === $lines ? $body : $body . "\n";
     }
 
     /** @codeCoverageIgnore */

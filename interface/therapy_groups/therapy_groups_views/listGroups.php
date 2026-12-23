@@ -150,7 +150,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                     <td><?php echo text($group['group_notes']);?></td>
                     <td>
                         <?php
-                        //Enable deletion only for groups that weren't yet deleted.
+                        // Enable deletion only for groups that weren't yet deleted.
                         if ($group['group_status'] == 10) { ?>
                             <a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=listGroups&deleteGroup=1&group_id=' . attr_url($group['group_id']) . '&csrf_token_form=' . attr_url($csrfToken); ?>"><?php
                             if ($edit) { ?>
@@ -174,7 +174,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
     /* ========= Initialise Data Table & Filters ========= */
     $(function () {
 
-//        var lang = '<?php //echo $lang ?>//';//get language support for filters
+//        var lang = '<?php // echo $lang ?>//';//get language support for filters
 
         /* Initialise Date Picker */
         $('.datepicker').datetimepicker({

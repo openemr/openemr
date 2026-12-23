@@ -2,6 +2,7 @@
 
 /**
  * FhirCarePlanRestController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -22,12 +23,9 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirCarePlanRestController
 {
-    /**
-     * @var FhirCarePlanService
-     */
-    private $fhirResourceService;
+    private readonly FhirCarePlanService $fhirResourceService;
 
-    private $fhirService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {
@@ -37,6 +35,7 @@ class FhirCarePlanRestController
 
     /**
      * Queries for a single FHIR location resource by FHIR id
+     *
      * @param $fhirId The FHIR location resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -114,6 +113,7 @@ class FhirCarePlanRestController
 
     /**
      * Queries for FHIR location resources using various search parameters.
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
@@ -201,12 +201,12 @@ class FhirCarePlanRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('CarePlan', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR CarePlan resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -214,7 +214,6 @@ class FhirCarePlanRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/CarePlan',
         description: 'Creates a new CarePlan resource. The CarePlan must reference an existing encounter; one CarePlan corresponds to one care_plan form on that encounter, with each FHIR activity.detail becoming a form_care_plan row. Note: FHIR R4 marks `intent` as required (1..1) but OpenEMR\'s form_care_plan schema has no column for it; the read side hardcodes intent=\'plan\', so any other intent value is rejected rather than stored and silently downgraded. `activity.reference` is likewise rejected: form_care_plan rows are built from `activity.detail`.',

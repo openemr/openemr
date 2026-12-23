@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderColumnRegistryFactory
- *
  * Builds the Patient Finder column registry the same way for both the finder
  * page (dynamic_finder.php) and its server-side endpoint
  * (dynamic_finder_ajax.php), so the displayed and queried column sets always

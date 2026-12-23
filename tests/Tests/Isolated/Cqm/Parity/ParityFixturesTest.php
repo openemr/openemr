@@ -20,10 +20,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Cqm\Parity;
 
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ParityFixturesTest extends TestCase
+final class ParityFixturesTest extends TestCase
 {
     /**
      * Population => the population it is a subset of, for proportion and
@@ -189,7 +190,7 @@ class ParityFixturesTest extends TestCase
         foreach (glob(__DIR__ . '/seeds/*/*.json') ?: [] as $path) {
             $year = basename(dirname($path));
             $json = file_get_contents($path);
-            $data = $json === false ? null : json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            $data = $json === false ? null : Json::decode($json);
             $patients = is_array($data) ? ($data['patients'] ?? null) : null;
             if (!is_array($patients)) {
                 throw new \UnexpectedValueException("Seed file $path has no patient list");
@@ -261,7 +262,7 @@ class ParityFixturesTest extends TestCase
         if ($json === false) {
             throw new \RuntimeException("Measure $name is not installed");
         }
-        $measure = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $measure = Json::decode($json);
         if (!is_array($measure)) {
             throw new \UnexpectedValueException("Measure $name is not an object");
         }

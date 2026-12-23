@@ -80,7 +80,7 @@ $query = "SELECT ct.ct_when, " .
   "(SELECT ct_pid, MAX(ct_when) FROM chart_tracker GROUP BY ct_pid) " .
   "AND ct.ct_userid != 0 " .
   "ORDER BY p.pubpid";
-*********************************************************************/
+ *********************************************************************/
 
 // Oops, the above requires MySQL 4.1 or later and so it was rewritten
 // as follows to use a temporary table.

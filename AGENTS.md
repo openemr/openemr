@@ -52,7 +52,7 @@ These documents own the structural "why"; this file owns the line-level mechanic
 - **Frontend:** Angular 1.8, jQuery 3.7, Bootstrap 4.6
 - **Build:** Webpack 5, SASS
 - **Database:** MySQL via Doctrine DBAL 4.x (ADODB surface API for legacy code)
-- **Testing:** PHPUnit 11, Jest 29
+- **Testing:** PHPUnit 12, Jest 29
 - **Static Analysis:** PHPStan level 10, Rector, custom rules in `tests/PHPStan/Rules/`
 
 ## Local Development
@@ -398,6 +398,8 @@ npm run dev               # Dev theme build, static CSS sync, then webpack watch
 
 ## Coding Standards
 
+- Keep new inline style attributes out of Twig templates; `TwigInlineStyleTest` enforces the shrinking baseline and explicit email/print exemptions.
+
 ### Legacy Code Is Not the Standard
 
 OpenEMR's codebase predates modern PHP and contains many antipatterns: global
@@ -444,9 +446,10 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   that sqruff cannot parse another label: `MYSQL` for valid MySQL that sqruff
   does not support, `SQLITE` for SQLite, `SQL_UPGRADE` for upgrade scripts with
   `#If` directives.
-- **SQL files:** In `sql/*.sql`, write keywords, functions, and literals in
-  uppercase, column types in lowercase (`int(11)`, `varchar(255)`), and commas
-  at line ends. The `SQL Lint` check and the `sql-file-lint` hook check the
+- **SQL files:** In `sql/*.sql` and in the `.sql` files under
+  `interface/forms/` and `interface/modules/`, write keywords, functions, and
+  literals in uppercase, column types in lowercase (`int(11)`, `varchar(255)`),
+  and commas at line ends. The `SQL Lint` check and the `sql-file-lint` hook check the
   lines a change touches against `sql/.sqruff`; to run it by hand, use
   `php bin/console --skip-globals openemr:sql-file-lint <files>`. Fix findings
   by hand: `sqruff fix` would rewrite every line of the file.
@@ -482,6 +485,12 @@ Every new PHP file starts with `declare(strict_types=1)`. When the calling
 file does not declare it, PHP silently coerces scalar arguments to the
 declared type: `true` becomes `1` for an `int` parameter and `"1e3"` becomes
 `1000`, hiding bugs that surface later as data corruption.
+`RequireStrictTypesRule` enforces this, with the older files in its baseline.
+
+Don't add the declaration to an existing file as part of an unrelated change.
+It changes how every call in that file coerces scalars, so it is a behavior
+change of its own; see
+[RequireStrictTypesRule](.phpstan/README.md#requirestricttypesrule).
 
 Every property, parameter, and return type should have a native type
 declaration. Reserve PHPDoc types for information native types cannot express
@@ -574,6 +583,14 @@ where the user who saved it will see it. A log line alone looks like a bug.
 
 **Let exceptions propagate.** Only catch when the caller can meaningfully
 recover. Do not catch-log-continue — it hides failures from callers.
+
+**Telling listeners about a committed write.** Dispatch the event after the
+outermost commit, through `OpenEMR\Events\FailOpenEventDispatch`. It calls each
+listener on its own, logs a listener's `\RuntimeException` with the listener's
+name, and returns the failures, so the caller can report the write as saved
+with a listener's failure instead of failed. A `\LogicException` or `\Error`
+from a listener still propagates. It throws a `\LogicException` if a
+transaction is open, because the write may not commit.
 
 **Never expose `$e->getMessage()` in user-facing output.** Exception messages
 may contain internal details (SQL, file paths). Log the exception and return a
@@ -668,7 +685,8 @@ site. The `InputBag` getters have none of this: `getInt()` returns `int`,
 rather than a sentinel.
 
 Existing `filter_input()` calls are legacy to be converted, not a pattern to
-copy.
+copy. `ForbiddenFunctionsRule` flags `filter_input()`, `filter_input_array()`
+and `filter_has_var()` as `openemr.forbiddenFilterInput`.
 
 ### Null Safety
 
@@ -686,7 +704,26 @@ PHPStan runs at level 10 (`max`). Key principles:
 
 - **Fix at the source, not the sink.** When PHPStan reports a type error, trace
   it back to where the wrong type was introduced. Do not suppress at the point
-  where it manifests.
+  where it manifests. If your change wraps a call to a method in this codebase
+  in `is_string()`, `trim()`, a cast, or `?? ''` because the method has no
+  native return type, or returns a value its callers should never get, you are
+  at the sink: give the method a native return type, fix the value there, and
+  update its callers in the same change. This comes before keeping the diff
+  small. The out-of-scope rule under "Avoid baselines" limits baseline cleanup;
+  it does not decide where a fix belongs. A method whose native type is already
+  right is not a sink: when it returns `?string` and `null` means "not found",
+  handle that case at the call.
+- **Avoid `false`-on-error functions.** Many PHP functions signal failure by
+  returning `false` instead of throwing: `json_encode()`, `preg_split()`,
+  `file_get_contents()`, `fopen()`, and others. Don't call them directly. Use a
+  library with honest types instead: Symfony's `Filesystem` or Flysystem for
+  files, `Composer\Pcre\Preg` for regular expressions (`ForbiddenFunctionsRule`
+  flags the `preg_*` functions), and the `Request` object's input bags for
+  request data. When no
+  library fits, call the function only inside a small wrapper in `src/` that
+  returns the success type and throws on failure, as
+  `OpenEMR\Common\Utils\Json` does for `json_encode()` and `json_decode()`.
+  Use or extend an existing wrapper before writing a new one.
 - **Narrow, don't cast.** When a value is `mixed` or a union type, narrow with
   `is_string()`, `instanceof`, etc. — do not cast with `(string)`, `(int)`.
   Casts silently coerce invalid data.
@@ -701,6 +738,10 @@ PHPStan runs at level 10 (`max`). Key principles:
   lines, temporarily replace `.phpstan/baseline/loader.php` with
   `<?php return [];`, run `composer phpstan -- --error-format=json`, keep the
   errors on lines your diff changes, and restore the file.
+  A change made entirely by a tool, such as a Rector rule, a php-cs-fixer
+  fixer or `composer phpcbf`, doesn't have to fix the baseline errors on the
+  lines it touches: re-indenting or re-spacing a line does not make its errors
+  part of the change. Such a change still must not add baseline entries.
 - **Array typing progression** (worst to best): bare `array` → `array<K, V>` →
   `list<T>` → `non-empty-list<T>` → array shape → `@phpstan-type` alias → DTO.
   Convert shapes to DTOs when they exceed 3-4 keys or appear in multiple places.
@@ -756,12 +797,14 @@ override or implement.
 
 ### AI Assistance Trailer
 
-Add a trailer naming the tool to every commit AI helped make, including docs
+Add a trailer naming the model to every commit AI helped make, including docs
 and deletions: `Generated-By` only if the AI made every change in the commit,
-`Assisted-By` if a person made any.
+`Assisted-By` if a person made any. You may add the harness (the agent tool or
+environment, such as Claude Code, Codex, or Copilot) in parentheses after the
+model.
 
 ```bash
-git commit --trailer "Generated-By: Claude Code" -m "fix(calendar): correct date parsing"
+git commit --trailer "Generated-By: Claude Opus 4.5 (Claude Code)" -m "fix(calendar): correct date parsing"
 ```
 
 ## Service Layer Pattern
@@ -838,6 +881,11 @@ When modifying PHP files, ensure proper docblock:
 ```
 
 Preserve existing authors/copyrights when editing files.
+
+Name a real author and copyright holder: a person, an organization, or both.
+Don't write a collective placeholder such as `OpenEMR Contributors`. It names
+no one, so it records neither who wrote the file nor who holds its copyright.
+If you can't name one, leave that `@author` or `@copyright` line out.
 
 The `License Headers` check and its pre-commit hook run
 `php bin/console --skip-globals openemr:license-headers` on every PHP, JS,

@@ -176,6 +176,15 @@ final class PasswordBasedCryptoTest extends TestCase
         self::assertSame($plaintext, $decrypted);
     }
 
+    public function testDecryptAcceptsWrappedCiphertext(): void
+    {
+        $crypto = new PasswordBasedCrypto($this->version);
+        $encrypted = $crypto->encrypt('This is a test message', 'mypassword');
+        $wrapped = substr($encrypted, 0, 3) . chunk_split(substr($encrypted, 3), 16, chr(13) . chr(10)) . ' ' . chr(9) . chr(10);
+
+        self::assertSame('This is a test message', $crypto->decrypt($wrapped, 'mypassword'));
+    }
+
     public function testEncryptDecryptRoundtripEmptyString(): void
     {
         $crypto = new PasswordBasedCrypto($this->version);
@@ -223,6 +232,15 @@ final class PasswordBasedCryptoTest extends TestCase
         // But both decrypt to the same value
         self::assertSame($plaintext, $crypto->decrypt($encrypted1, $password));
         self::assertSame($plaintext, $crypto->decrypt($encrypted2, $password));
+    }
+
+    public function testDecryptRejectsAnUnknownVersionPrefix(): void
+    {
+        $crypto = new PasswordBasedCrypto($this->version);
+
+        $this->expectException(CryptoGenException::class);
+        $this->expectExceptionMessage('Unknown ciphertext version');
+        $crypto->decrypt('xyzAAAA', 'mypassword');
     }
 
     public function testDecryptV1WithWrongPasswordThrows(): void

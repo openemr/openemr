@@ -24,7 +24,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class FhirImmunizationDoseQuantityTest extends TestCase
+final class FhirImmunizationDoseQuantityTest extends TestCase
 {
     private const UCUM = 'http://unitsofmeasure.org';
 

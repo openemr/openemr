@@ -100,9 +100,9 @@ class FhirQuestionnaireService extends FhirServiceBase implements
      * This method returns the FHIR search definition objects that are used to map FHIR search fields to OpenEMR fields.
      * Since the mapping can be one FHIR search object to many OpenEMR fields, we use the search definition objects.
      * Search fields can be combined as Composite fields and represent a host of search options.
+     *
      * @see https://www.hl7.org/fhir/search.html to see the types of search operations, and search types that are available
      * for use.
-     * @return array
      */
     protected function loadSearchParameters(): array
     {
@@ -117,6 +117,7 @@ class FhirQuestionnaireService extends FhirServiceBase implements
 
     /**
      * Retrieves all of the fhir observation resources mapped to the underlying openemr data elements.
+     *
      * @param array $fhirSearchParameters The FHIR resource search parameters
      * @param string $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return ProcessingResult processing result
@@ -152,6 +153,7 @@ class FhirQuestionnaireService extends FhirServiceBase implements
     /**
      * Healthcare resources often need to provide an AUDIT trail of who last touched a resource and when was it modified.
      * The ownership and AUDIT trail in FHIR is done via the Provenance record.
+     *
      * @param FHIRDomainResource $dataRecord The record we are generating a provenance from
      * @param bool $encode Whether to serialize the record or not
      */

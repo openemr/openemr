@@ -24,7 +24,7 @@ use OpenEMR\Appointment\VisitList\VisitListOrder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VisitListOrderTest extends TestCase
+final class VisitListOrderTest extends TestCase
 {
     private static function entry(int $eid, ?int $sequence): VisitListEntry
     {

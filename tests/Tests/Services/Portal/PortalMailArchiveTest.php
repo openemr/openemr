@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../portal/lib/portal_mail.inc.php';
 
-class PortalMailArchiveTest extends TestCase
+final class PortalMailArchiveTest extends TestCase
 {
     private const OWNER = 'phpunit-portal-archive-owner';
     private const OTHER_OWNER = 'phpunit-portal-archive-other-owner';
@@ -221,8 +221,9 @@ class PortalMailArchiveTest extends TestCase
             throw new \RuntimeException('Portal mail archive audit event was not found');
         }
 
-        $comment = base64_decode($row['comments'], true);
-        if ($comment === false) {
+        try {
+            $comment = \ParagonIE\ConstantTime\Base64::decode($row['comments'], true);
+        } catch (\RangeException) {
             throw new \RuntimeException('Portal mail archive audit comment was not valid base64');
         }
 

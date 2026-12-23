@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FakeRescheduleStore
- *
  * A RescheduleStore holding at most one appointment, recording the moves asked of it.
  *
  * @package   OpenEMR
@@ -51,6 +49,9 @@ final class FakeRescheduleStore implements RescheduleStore
         bool $isBlock = false,
         bool $seen = false,
         ?int $sequence = null,
+        ?int $stop = null,
+        int $duration = 900,
+        string $status = '-',
     ): self {
         return new self(
             new RescheduleAppointment(
@@ -62,16 +63,18 @@ final class FakeRescheduleStore implements RescheduleStore
                 $hasCopies,
                 $onVisitList,
                 startTime: '09:30',
-                duration: 900,
+                duration: $duration,
                 allDay: $allDay,
                 providerId: 7,
                 facilityId: 3,
                 categoryId: 5,
-                status: '-',
+                status: $status,
                 comment: 'Call first',
                 isBlock: $isBlock,
                 seen: $seen,
                 sequence: $sequence,
+                stop: $stop,
+                followupInterval: '4 wks',
             ),
             $moveSucceeds
         );

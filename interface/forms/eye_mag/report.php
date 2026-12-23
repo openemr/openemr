@@ -10,7 +10,6 @@
  *
  *   * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *  The HTML5 Sketch plugin stuff:
- *    Copyright (C) 2011 by Michael Bleigh and Intridea, Inc.
  *
  *  Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  *  and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -28,6 +27,7 @@
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016 Raymond Magauran <magauran@MedFetch.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2011 by Michael Bleigh and Intridea, Inc.
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -254,8 +254,8 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
         $reportPdf->autoMarginPadding = max(3, EyeFormData::number($reportPdf->autoMarginPadding));
     }
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
-  //if $cols == 'Fax', we are here from taskman, making a fax and this a one page short form - leave out PMSFH, prescriptions
-  //and any clinical area that is blank.
+  // if $cols == 'Fax', we are here from taskman, making a fax and this a one page short form - leave out PMSFH, prescriptions
+  // and any clinical area that is blank.
      $query = "  select  *,form_encounter.date as encounter_date
 
                from forms,form_encounter,form_eye_base,
@@ -647,7 +647,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                 if (!($result) || !($result['id'] ?? null)) {
                     //echo "no photo";
                 } else {
-                    //get patient photo
+                    // get patient photo
                     $tempDocC = new C_Document();
                     // The report embeds the file itself (disable_exit), which C_Document only
                     // allows once the caller has asked for the retrieve key.
@@ -684,7 +684,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
         ReportRenderer::renderRefractionSummary($reportRefractions);
     }
     if ($choice !== 'TEXT') {
-        //exclude all of this from displaying on the summary mouseover by default
+        // exclude all of this from displaying on the summary mouseover by default
         ?>
         <table style="margin:1px auto;" class="report_exam_group rpt-pmsfh">
             <tr>
@@ -1249,7 +1249,6 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                     <td style="font-weight:600;font-size:10px;text-align:center;"><?php echo xlt('Acuity'); ?></td>
                 </tr>
                 <?php
-                //$count_rx++;
                 for ($i = 1; $i <= $count_rx; $i++) {
                     if ($wearingRows[$i]['RX_TYPE'] == "0") {
                         $RX_TYPE = '';
@@ -2320,7 +2319,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
         </div>
             <?php
     }
-    //end choice !== 'TEXT' -- include this in summary mouseover report.
+    // end choice !== 'TEXT' -- include this in summary mouseover report.
     ?>
     <!-- start of IMPPLAN exam -->
     <?php
@@ -2332,7 +2331,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
     <div style="padding:5px;text-align:justify;">
     <?php
     /**
-     *  Retrieve and Display the IMPPLAN_items for the Impression/Plan zone.
+     * Retrieve and Display the IMPPLAN_items for the Impression/Plan zone.
      */
     $query = "select * from form_" . $form_folder . "_impplan where form_id=? and pid=? order by IMPPLAN_order ASC";
     $result = QueryUtils::sqlStatementThrowException($query, [$form_id, $pid]);
@@ -2604,7 +2603,7 @@ function display_draw_image($zone, $encounter, $pid): void
             echo "<img src='" . $filetoshow . "' style='width:220px;height:auto;'>";
         }
     } else {
-        //else show base_image
+        // else show base_image
         $filetoshow = "../../forms/" . $form_folder . "/images/" . $side . "_" . $zone . "_BASE.jpg";
         if ($PDF_OUTPUT) {
             $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/" . $form_folder . "/images/" . $side . "_" . $zone . "_BASE.jpg";
