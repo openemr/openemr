@@ -26,6 +26,37 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 class MfaEnrollmentGateTest extends TestCase
 {
+    private const GOOGLE_GLOBALS = [
+        MfaEnrollmentGate::FORCE_MFA_GOOGLE_SIGNIN_GLOBAL,
+        MfaEnrollmentGate::FORCE_MFA_GOOGLE_SIGNIN_DOMAIN_GLOBAL,
+    ];
+
+    /** @var array<string, mixed> */
+    private array $savedGlobals = [];
+
+    protected function setUp(): void
+    {
+        // OEGlobalsBag falls back to $GLOBALS, so clear the Google keys for
+        // the rows that test an unsaved setting.
+        foreach (self::GOOGLE_GLOBALS as $key) {
+            if (array_key_exists($key, $GLOBALS)) {
+                $this->savedGlobals[$key] = $GLOBALS[$key];
+                unset($GLOBALS[$key]);
+            }
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (self::GOOGLE_GLOBALS as $key) {
+            unset($GLOBALS[$key]);
+        }
+        foreach ($this->savedGlobals as $key => $value) {
+            $GLOBALS[$key] = $value;
+        }
+        $this->savedGlobals = [];
+    }
+
     public function testAFreshSessionIsNotHeld(): void
     {
         $session = new Session(new MockArraySessionStorage());
