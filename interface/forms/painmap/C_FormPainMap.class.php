@@ -48,6 +48,7 @@ class C_FormPainMap extends C_AbstractClickmap
     /**
      * @brief Overrides parent to gate the form load on session-patient ownership
      *  before delegating to parent::view_action().
+     * @param int|string|null $form_id The form's id; anything not numeric opens a new form.
      */
     public function view_action($form_id): string
     {

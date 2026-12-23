@@ -20,14 +20,20 @@ require_once("FormROS.class.php");
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
+use Symfony\Component\HttpFoundation\Request;
 
 class C_FormROS extends Controller
 {
-    public function __construct()
+    private readonly Request $request;
+
+    public function __construct(?Request $request = null)
     {
+        $this->request = $request ?? CurrentRequest::get();
         parent::__construct();
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $returnurl = 'encounter_top.php';
@@ -63,8 +69,8 @@ class C_FormROS extends Controller
         }
 
         // Empty-string POST id is the new-form case; missing/invalid → 0.
-        $postId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
-        $formId = is_int($postId) ? $postId : 0;
+        $postId = InputInt::of($this->request->request, 'id');
+        $formId = $postId !== null && $postId >= 0 ? $postId : 0;
         EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'ros');
 
         $this->form = $formId > 0 ? new FormROS($formId) : new FormROS();
