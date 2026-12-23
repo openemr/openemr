@@ -364,6 +364,7 @@ final class LegacyRescheduleStoreTest extends TestCase
         QueryUtils::sqlInsert('INSERT INTO form_encounter (date, pid, reason, encounter) VALUES (?, 1, ?, 0)', [$encounterDate, self::MARKER]);
 
         $this->assertSame($seen, $this->found('timed')->seen);
+        $this->assertFalse($this->found('timed')->checkedIn, 'held by its encounter, not a check-in');
         $nextDay = new DateTimeImmutable('+1 day ' . self::DATE);
         $this->assertSame(!$seen, $this->store->moveTimed($before, new CalendarSlot($nextDay, '18:00', $this->providerId)));
     }
@@ -373,6 +374,7 @@ final class LegacyRescheduleStoreTest extends TestCase
         QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_apptstatus = '<' WHERE pc_eid = ?", [$this->eids['timed']]);
 
         $this->assertTrue($this->found('timed')->seen);
+        $this->assertTrue($this->found('timed')->checkedIn);
     }
 
     public function testAnAppointmentPutOnAListMovesTheOthersDown(): void

@@ -66,16 +66,23 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         . ' AND `h`.`status` NOT IN ' . self::RESET . ' AND NOT EXISTS (SELECT 1 FROM `patient_tracker_element` `r`'
         . ' WHERE `r`.`pt_tracker_id` = `t`.`id` AND `r`.`status` IN ' . self::RESET
         . ' AND CAST(`r`.`seq` AS UNSIGNED) > CAST(`h`.`seq` AS UNSIGNED)))';
+    /** The Flow Board row `t` is the appointment `e`'s, for its date. */
+    private const TRACKER_ROW = 'SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`';
     /**
-     * Whether the appointment `e` has been seen on its date: it has such a status, or its
-     * patient has an encounter that day, or its Flow Board row for that date has one, or the
+     * The appointment `e` was checked in on its date: it has such a status, or its Flow Board
      * row's history checked the patient in after the last RESET status and the appointment has
-     * none now (a later status, such as Coding done, may not check anyone in). A row alone says
-     * nothing: saving the appointment dialog adds one to any appointment, whatever its status.
+     * none now (a later status, such as Coding done, may not check anyone in).
      */
-    private const SEEN = self::STATUS_SEEN . ' OR ' . self::ENCOUNTER
-        . ' OR EXISTS (SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`'
-        . ' AND (`t`.`encounter` > 0 OR NOT (' . self::STATUS_RESET . ') AND ' . self::CAME_SINCE_RESET . '))';
+    private const CHECKED_IN = self::STATUS_SEEN
+        . ' OR EXISTS (' . self::TRACKER_ROW . ' AND NOT (' . self::STATUS_RESET . ') AND ' . self::CAME_SINCE_RESET . ')';
+    /** The patient of the appointment `e` has an encounter on its date, or its Flow Board row has one. */
+    private const HAS_ENCOUNTER = self::ENCOUNTER . ' OR EXISTS (' . self::TRACKER_ROW . ' AND `t`.`encounter` > 0)';
+    /**
+     * Whether the appointment `e` has been seen on its date: checked in, or with an encounter.
+     * A Flow Board row alone says nothing: saving the appointment dialog adds one to any
+     * appointment, whatever its status.
+     */
+    private const SEEN = '(' . self::CHECKED_IN . ') OR (' . self::HAS_ENCOUNTER . ')';
 
     /**
      * The appointment `e` still has the date, start time, length, provider and category it was
@@ -112,7 +119,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
             . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_followup_interval`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
-            . ' (' . self::SEEN . ') AS `seen`,'
+            . ' (' . self::SEEN . ') AS `seen`, (' . self::CHECKED_IN . ') AS `checked_in`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
             . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` = ?',
@@ -148,6 +155,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             comment: self::text($row['pc_hometext'] ?? null),
             isBlock: $isBlock,
             seen: $seen,
+            // Why a single appointment is held, which a block's patients are not told apart by.
+            checkedIn: !$isBlock && self::number($row['checked_in'] ?? null) === 1,
             sequence: self::number($row['pc_visit_seq'] ?? null) > 0 ? self::number($row['pc_visit_seq'] ?? null) : null,
             stop: self::number($row['pc_visit_stop'] ?? null) > 0 ? self::number($row['pc_visit_stop'] ?? null) : null,
             followupInterval: self::text($row['pc_followup_interval'] ?? null),
