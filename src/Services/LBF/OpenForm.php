@@ -73,6 +73,15 @@ final readonly class OpenForm
             return;
         }
 
+        $spec = (new LayoutCatalog())->acoSpec($formId);
+        if ($spec !== '' && str_contains($spec, '|')) {
+            [$section, $value] = explode('|', $spec, 2);
+            if ($section !== '' && $value !== '' && !AclMain::aclCheckCore($section, $value)) {
+                $this->sendText(xlt('Access Denied'), 401);
+                return;
+            }
+        }
+
         $webroot = OEGlobalsBag::getInstance()->getWebRoot();
         if ($dest === 'print') {
             $url = $webroot . '/interface/forms/LBF/printable.php?formname=' . rawurlencode($formId)
