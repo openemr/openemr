@@ -30,6 +30,7 @@ use OpenEMR\Forms\EyeMag\PatientReportDocument;
 
 /**
  * Render historical Neuro findings without editable current-exam controls.
+ *
  * @param array<string,mixed> $exam
  */
 function eye_mag_neuro_prior(array $exam, string $motilityDisplay): string
@@ -176,12 +177,13 @@ function eye_mag_neuro_prior(array $exam, string $motilityDisplay): string
  *  This is currently a floating div top with patient demographics and such.
  *  Used in fullscreen mode at the top.
  *
- *  @param string $pid patient_id
- *  @param string $encounter is the current encounter number
- *  @return void
+ * @param string $pid patient_id
+ * @param string $encounter is the current encounter number
+ * @return void
  */
 /**
  * Resolve the configured photo category without translating or normalizing its name.
+ *
  * @return array<string,mixed>
  */
 function eye_mag_patient_photo(mixed $pid): array
@@ -204,6 +206,7 @@ function eye_mag_patient_photo(mixed $pid): array
 /**
  * Display a compact acuity history table and a clinically ordered trend chart.
  * The table retains exact entered values; logMAR is used only for chart positioning.
+ *
  * @param array<array<string,mixed>> $priors
  */
 function display_VisualAcuitiesModern(mixed $pid = 0, array $priors = [], string $dated = ''): string
@@ -609,6 +612,7 @@ function eye_mag_ensure_handout_category(): int
 
 /**
  * Ordered, unique IDs; NULL means an encounter still uses the legacy single ID.
+ *
  * @param array<array-key,mixed> $materials
  * @return list<int>
  */
@@ -622,6 +626,7 @@ function eye_mag_material_ids(array $materials): array
 
 /**
  * Normalize a JSON or posted list of document IDs without accepting nested values.
+ *
  * @return list<int>
  */
 function eye_mag_document_ids(mixed $ids): array
@@ -711,6 +716,7 @@ function eye_mag_report_documents(int $pid, int $encounter): array
 
 /**
  * Only current-patient or practice-wide PDFs in Patient Education / Handouts.
+ *
  * @return array<string,mixed>
  */
 function eye_mag_material_handout(int $documentId, int $pid): array
@@ -753,6 +759,7 @@ function eye_mag_material_handout(int $documentId, int $pid): array
 
 /**
  * Save the complete selection, never replace it with the last PDF added.
+ *
  * @param array<array-key,mixed> $posted
  */
 function eye_mag_save_materials(int $formId, int $pid, array $posted): void
@@ -1027,6 +1034,7 @@ function eye_mag_append_handout_pages(Mpdf $pdf, string $bytes): bool
 
 /**
  * Return the six fixed dilation slots with their practice-defined labels.
+ *
  * @return list<array{field:string,title:string,stored_value:string}>
  */
 function eye_mag_dilation_med_options(): array
@@ -1074,6 +1082,7 @@ function eye_mag_dilation_med_options(): array
 
 /**
  * Fixed IOP storage slots and their practice-facing defaults.
+ *
  * @return array<string,array{string,string}>
  */
 function eye_mag_iop_method_defaults(): array
@@ -1088,6 +1097,7 @@ function eye_mag_iop_method_defaults(): array
 
 /**
  * Return every fixed IOP slot, including slots hidden by the practice.
+ *
  * @return array<string,array{method:string,title:string,description:string,active:bool}>
  */
 function eye_mag_iop_method_options(): array
@@ -1125,6 +1135,7 @@ function eye_mag_iop_method_options(): array
 
 /**
  * Return the practice-facing label for each stable IOP storage slot.
+ *
  * @return array<string,string>
  */
 function eye_mag_iop_method_labels(): array
@@ -1276,6 +1287,7 @@ function display_wear_comment_tail_cells(): void
 /**
  * Return the most recent earlier Eye Forms containing documented refraction
  * or Wear data. A prescription does not require VA to qualify.
+ *
  * @return list<array<string,mixed>>
  */
 function eye_mag_prior_refractions(mixed $pid, mixed $beforeId, int $limit = 3): array

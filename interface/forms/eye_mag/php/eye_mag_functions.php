@@ -2684,9 +2684,9 @@ function document_engine($pid): array
 /**
  * This function returns ICONS with links for a specific clinical subsection of the Document Library.
  *
- *  @param string $pid value = patient id
- *  @param string $encounter is the encounter_id
- *  @param string|array<string> $category_value options EXT,ANTSEG,RETINA,NEURO,OTHER
+ * @param string $pid value = patient id
+ * @param string $encounter is the encounter_id
+ * @param string|array<string> $category_value options EXT,ANTSEG,RETINA,NEURO,OTHER
  *                These values are taken from the "value" field in the Documents' table "categories".
  *                They allow us to regroup the categories how we like them.
  */
@@ -3135,10 +3135,11 @@ function Menu_myGetRegistered($state = "1", $limit = "unlimited", $offset = "0")
 }
 /**
  * This prints a header for documents.  Keeps the brand uniform...
- *  @param string $pid patient_id
- *  @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
- *  @param bool $allowLogoEdit show the non-printing Practice Logo editor link
- *  @return string|false the header HTML
+ *
+ * @param string $pid patient_id
+ * @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
+ * @param bool $allowLogoEdit show the non-printing Practice Logo editor link
+ * @return string|false the header HTML
  */
 function report_header($pid, $direction = 'shell', $allowLogoEdit = false)
 {
@@ -3240,8 +3241,9 @@ function report_header($pid, $direction = 'shell', $allowLogoEdit = false)
  *      The codebases are determined in Admin->Forms->Lists->Code Types and include those Codesets flagged
  *      as active and as Diagnostic codes.  The terms "ptosis right eyelid" are sent to the
  *      standard openEMR code search engine.
- *  @param array<array-key,mixed> $FIELDS - all the clinical fields we are going to scour for clinical terms to code.
- *  @return mixed the codes found
+ *
+ * @param array<array-key,mixed> $FIELDS - all the clinical fields we are going to scour for clinical terms to code.
+ * @return mixed the codes found
  */
 function start_your_engines($FIELDS)
 {

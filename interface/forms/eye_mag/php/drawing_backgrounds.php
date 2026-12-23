@@ -72,6 +72,7 @@ function eye_mag_drawing_background_key_valid(mixed $key, mixed $zone = null): b
 
 /**
  * Resolve a retinal cross-library key without changing existing stored image paths.
+ *
  * @return array{string, string}
  */
 function eye_mag_drawing_background_library_scope(mixed $zone, mixed $key): array
@@ -104,6 +105,7 @@ function eye_mag_drawing_background_webroot(): string
 
 /**
  * Paths contain only authenticated-site configuration and validated internal identifiers.
+ *
  * @return array<string, string>
  */
 function eye_mag_drawing_background_paths(mixed $zone, mixed $providerId): array
@@ -130,6 +132,7 @@ function eye_mag_drawing_background_paths(mixed $zone, mixed $providerId): array
 
 /**
  * The caller supplies the logged-in user's server-side ID, never a request provider ID.
+ *
  * @return list<DrawingBackgroundOption>
  */
 function eye_mag_drawing_background_options(mixed $zone, mixed $providerId, mixed $side = 'OU', bool $includeArchived = false): array
@@ -191,6 +194,7 @@ function eye_mag_drawing_background_options(mixed $zone, mixed $providerId, mixe
 
 /**
  * Store longer image keys in this preference row's existing 50-character field.
+ *
  * @return array{string, string}
  */
 function eye_mag_drawing_background_preference_storage(string $key): array
@@ -246,6 +250,7 @@ function eye_mag_drawing_background_save_preference(mixed $zone, mixed $provider
 
 /**
  * Decode only bounded, MIME-verified multipart images; original names are never retained.
+ *
  * @return array{GdImage, positive-int, positive-int}
  */
 function eye_mag_drawing_background_uploaded_image(mixed $file): array
@@ -353,6 +358,7 @@ function eye_mag_drawing_background_library_name(mixed $name): string
 
 /**
  * Read only valid named entries; retained PNGs remain available to existing encounters.
+ *
  * @param array<string, string> $paths
  */
 function eye_mag_drawing_background_library_metadata(array $paths, mixed $key, bool $includeArchived = false): SavedOverlayMetadata
@@ -407,6 +413,7 @@ function eye_mag_drawing_background_library_options(array $paths, bool $includeA
 
 /**
  * Serialize changes to one user's zone library, including saved-default selection.
+ *
  * @template T
  * @param array<string, string> $paths
  * @param callable(): T $operation
@@ -547,6 +554,7 @@ function eye_mag_drawing_background_library_store(string $destination, string $b
 
 /**
  * Store already-validated PNG bytes as an independent named library entry.
+ *
  * @param array<string, string> $paths
  */
 function eye_mag_drawing_background_library_save_bytes(array $paths, string $bytes, string $name): string

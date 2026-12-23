@@ -217,6 +217,7 @@ class ReportRenderer
 
     /**
      * Acknowledge both kinds of instructions and preserve originals in PDF output.
+     *
      * @param callable(int,int):PatientMaterials $loadMaterials
      * @param callable(Mpdf,int,int,PatientMaterials):bool $embedMaterials
      */

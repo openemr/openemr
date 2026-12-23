@@ -23,7 +23,13 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\DimPupils;
 use OpenEMR\Forms\EyeMag\EyeFormData;
+use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 
 use function OpenEMR\Forms\EyeMag\Clinical\display_VisualAcuitiesModern;
 use function OpenEMR\Forms\EyeMag\Clinical\display_wear_colgroup;
@@ -38,12 +44,6 @@ use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_material_ids;
 use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_motility_display_preference;
 use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_prior_refractions;
 use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_report_documents;
-use OpenEMR\Forms\EyeMag\DimPupils;
-use OpenEMR\Services\CodeTypesService;
-use OpenEMR\Services\Globals\UserSettingsService;
-use OpenEMR\Services\Insurance\InsuranceLevel;
-use OpenEMR\Services\Insurance\PoliciesOnDay;
-use OpenEMR\Services\InsuranceService;
 
 require_once(__DIR__ . "/../../globals.php");
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/FeeSheetHtml.class.php");
