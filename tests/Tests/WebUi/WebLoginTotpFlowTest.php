@@ -264,7 +264,7 @@ final class WebLoginTotpFlowTest extends TestCase
 
         $resp = $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1');
         $this->assertSame(302, $resp->getStatusCode(), 'A held session should be sent away once the user has a factor');
-        $this->assertStringContainsString('/interface/logout.php', $resp->getHeaderLine('Location'));
+        $this->assertStringContainsString('login_screen.php', $resp->getHeaderLine('Location'));
         $this->assertStringContainsString(
             'login_screen.php',
             (string) $held->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php?site=default')->getBody(),
@@ -303,7 +303,7 @@ final class WebLoginTotpFlowTest extends TestCase
         );
         $this->assertStringContainsString(
             'login_screen.php',
-            (string) $resp->getBody(),
+            $resp->getHeaderLine('Location'),
             'A held session should get the login screen once the user has a factor'
         );
         $this->assertStringContainsString(

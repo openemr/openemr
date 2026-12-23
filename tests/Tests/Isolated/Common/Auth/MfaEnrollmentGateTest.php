@@ -72,6 +72,17 @@ class MfaEnrollmentGateTest extends TestCase
         $this->assertFalse(MfaEnrollmentGate::signedInNow(Request::create('/interface/main/main_screen.php')));
     }
 
+    public function testSignInAgainUrlIsTheLoginScreenForTheSessionSite(): void
+    {
+        $globals = new OEGlobalsBag(['login_screen' => '/interface/login_screen.php']);
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('site_id', 'a site');
+        $this->assertSame('/interface/login_screen.php?error=1&site=a+site', MfaEnrollmentGate::signInAgainUrl($globals, $session));
+
+        $session->remove('site_id');
+        $this->assertSame('/interface/login_screen.php?error=1&site=', MfaEnrollmentGate::signInAgainUrl($globals, $session));
+    }
+
     public function testAFreshSessionIsNotHeld(): void
     {
         $session = new Session(new MockArraySessionStorage());

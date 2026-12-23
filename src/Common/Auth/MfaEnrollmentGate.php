@@ -155,6 +155,18 @@ final class MfaEnrollmentGate
     }
 
     /**
+     * Where to send a session the enrollment gate signs out, read before the
+     * session closes. A redirect to the login screen moves only the current
+     * window; logout.php and authLoginScreen() also move a patient window's
+     * opener, which may hold unsaved edits.
+     */
+    public static function signInAgainUrl(OEGlobalsBag $globals, SessionInterface $session): string
+    {
+        $siteId = $session->get('site_id');
+        return $globals->getString('login_screen') . '?error=1&site=' . urlencode(is_string($siteId) ? $siteId : '');
+    }
+
+    /**
      * Whether a held session must now sign out and sign in again, under the
      * site's current policy: the user has a second factor to answer, or the
      * site no longer requires this sign-in to enroll.

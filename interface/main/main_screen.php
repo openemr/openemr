@@ -483,8 +483,10 @@ $mfaUtils = new MfaUtils($session->get('authUserID'));
 // was never held is released below.
 if (MfaEnrollmentGate::mustSignInAgain($session, OEGlobalsBag::getInstance(), $mfaUtils->isMfaRequired(...))) {
     MfaEnrollmentGate::release($session);
+    $signInAgainUrl = MfaEnrollmentGate::signInAgainUrl(OEGlobalsBag::getInstance(), $session);
     authCloseSession();
-    authLoginScreen();
+    header('Location: ' . $signInAgainUrl);
+    exit();
 }
 if (MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance()) && $mfaUtils->mustEnrollMfa(true)) {
     // A hold starts only in the request whose login verified a first factor.
@@ -493,11 +495,9 @@ if (MfaEnrollmentGate::enrollmentRequired($session, OEGlobalsBag::getInstance())
     // window or by posting login fields) signs in again, since a Google hold
     // waives the password.
     if (!MfaEnrollmentGate::signedInNow(CurrentRequest::get())) {
-        $siteId = $session->get('site_id');
+        $signInAgainUrl = MfaEnrollmentGate::signInAgainUrl(OEGlobalsBag::getInstance(), $session);
         authCloseSession();
-        // Send only this window to sign in. authLoginScreen() would close a
-        // patient window and move its opener, which may hold unsaved edits.
-        header('Location: ' . OEGlobalsBag::getInstance()->getString('login_screen') . '?error=1&site=' . urlencode(is_string($siteId) ? $siteId : ''));
+        header('Location: ' . $signInAgainUrl);
         exit();
     }
     MfaEnrollmentGate::hold($session);

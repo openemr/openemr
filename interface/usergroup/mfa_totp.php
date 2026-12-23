@@ -55,8 +55,9 @@ $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php'
 // anything, so a new factor is always answered before the user goes on.
 if (MfaEnrollmentGate::mustSignInAgain($session, OEGlobalsBag::getInstance(), (new MfaUtils($userid))->isMfaRequired(...))) {
     MfaEnrollmentGate::release($session);
+    $signInAgainUrl = MfaEnrollmentGate::signInAgainUrl(OEGlobalsBag::getInstance(), $session);
     authCloseSession();
-    header('Location: ' . $logoutUrl);
+    header('Location: ' . $signInAgainUrl);
     exit();
 }
 
