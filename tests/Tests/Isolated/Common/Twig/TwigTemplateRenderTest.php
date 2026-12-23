@@ -574,6 +574,8 @@ final class TwigTemplateRenderTest extends TestCase
             'isToday'                 => false,
             'webroot'                 => '',
             'body_class'              => '',
+            'hoverBox'                => true,
+            'dragDrop'                => true,
         ];
 
         yield 'calendar month-screen empty' => [
@@ -602,6 +604,55 @@ final class TwigTemplateRenderTest extends TestCase
                 'providers'       => [],
             ]),
             $fixtureDir . '/calendar-day-screen-empty.html',
+        ];
+
+        yield 'calendar day-screen without the hover box or drag and drop (the default)' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge(array_diff_key($screenCommon, ['hoverBox' => true, 'dragDrop' => true]), [
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-hover-drag-off.html',
+        ];
+
+        yield 'calendar day-screen with only the hover box' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'hoverBox'       => true,
+                'dragDrop'       => false,
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-hover-only.html',
+        ];
+
+        yield 'calendar day-screen with only drag and drop' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'hoverBox'       => false,
+                'dragDrop'       => true,
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-drag-only.html',
         ];
 
         // Hover boxes, as CalendarHoverCard builds them; the second has characters the

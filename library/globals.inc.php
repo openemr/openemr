@@ -1135,6 +1135,20 @@ $GLOBALS_METADATA = [
             xl('Show the Follow-up field in the appointment dialog and on the calendar\'s appointment hover box. Off by default. Follow-ups already saved are kept while it is off and show again when it is turned on.')
         ],
 
+        'gbl_calendar_hover_box' => [
+            xl('Show the Calendar Hover Box'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Show a box with an appointment\'s details when the pointer rests on it in the calendar, and allow rescheduling and changing the appointment from that box. Off by default. While it is off, the calendar shows plain tooltips and appointments are changed from the appointment dialog.')
+        ],
+
+        'gbl_calendar_drag_drop' => [
+            xl('Allow Calendar Drag and Drop'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Allow moving appointments, Visit List patients and Visit List blocks by dragging them in the calendar. Off by default. While it is off, appointments are moved from the appointment dialog, and the Calendar setting that asks before saving a drag and drop move has no effect.')
+        ],
+
     ],
     // Report Tab
     //
