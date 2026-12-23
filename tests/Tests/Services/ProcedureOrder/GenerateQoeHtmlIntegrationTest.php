@@ -25,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  * entries that have no code. Those entries used to raise
  * "Undefined array key 1" warnings while the HTML stayed the same, so the
  * tests turn warnings into exceptions and also pin the rendered options.
+ * A code of "0" must render as "0", not fall back to the label.
  */
 class GenerateQoeHtmlIntegrationTest extends TestCase
 {
@@ -34,6 +35,9 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
     private const string PROCEDURE_CODE = 'QOE-TEST';
 
     private const string QUESTION_CODE = 'Q1';
+
+    /** Order id no real order uses, so tearDown deletes only this test's answers. */
+    private const int ORDER_ID = 987654322;
 
     private int $procedureTypeId = 0;
 
@@ -61,6 +65,10 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
     protected function tearDown(): void
     {
         QueryUtils::sqlStatementThrowException(
+            'DELETE FROM procedure_answers WHERE procedure_order_id = ? AND procedure_code = ?',
+            [self::ORDER_ID, self::PROCEDURE_CODE]
+        );
+        QueryUtils::sqlStatementThrowException(
             'DELETE FROM procedure_questions WHERE lab_id = ? AND procedure_code = ?',
             [self::LAB_ID, self::PROCEDURE_CODE]
         );
@@ -83,6 +91,21 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
                 'Alpha:A;Beta',
                 [['A', 'Alpha'], ['Beta', 'Beta']],
             ],
+            'checkboxes with a code of zero' => [
+                'M',
+                'No:0;Yes:1;0',
+                [['0', 'No'], ['1', 'Yes'], ['0', '0']],
+            ],
+            'radio buttons with a code of zero' => [
+                'S',
+                'No:0;Yes:1;0',
+                [['0', 'No'], ['1', 'Yes'], ['0', '0']],
+            ],
+            'drop list with a code of zero' => [
+                'S',
+                'No:0;a:1;b:2;c:3;d:4;0',
+                [['0', 'No'], ['1', 'a'], ['2', 'b'], ['3', 'c'], ['4', 'd'], ['0', '0']],
+            ],
             'radio buttons with a trailing separator' => [
                 'S',
                 'Yes:Y;No:N;',
@@ -103,20 +126,7 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
     #[DataProvider('optionsProvider')]
     public function testOptionsWithoutCodeRenderWithoutWarnings(string $fldtype, string $options, array $expected): void
     {
-        QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            INSERT INTO procedure_questions
-            SET
-                lab_id = ?,
-                procedure_code = ?,
-                question_code = ?,
-                question_text = 'Question',
-                fldtype = ?,
-                options = ?,
-                activity = 1
-            SQL,
-            [self::LAB_ID, self::PROCEDURE_CODE, self::QUESTION_CODE, $fldtype, $options]
-        );
+        $this->addQuestion($fldtype, $options);
 
         // phpunit.xml does not fail on warnings, so turn them into exceptions.
         set_error_handler(static function (int $errno, string $errstr, string $errfile, int $errline): never {
@@ -135,5 +145,64 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
             $matches[2]
         );
         $this->assertSame($expected, $rendered);
+    }
+
+    /**
+     * @return array<string, array{string, string, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function savedChoiceProvider(): array
+    {
+        return [
+            'checkboxes' => ['M', 'Unknown:00;No:0;Yes:1', '0', '0'],
+            'radio buttons' => ['S', 'Unknown:00;No:0;Yes:1', '0', '0'],
+            'drop list' => ['S', 'Unknown:00;No:0;a:1;b:2;c:3;d:4', '0', '0'],
+            'drop list saved with the label' => ['S', 'Unknown:00;No:0;a:1;b:2;c:3;d:4', 'No', '0'],
+            'zero label that is another code' => ['S', '2:1;1:0', '1', '1'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('savedChoiceProvider')]
+    public function reopeningAnOrderSelectsOnlyTheSavedChoice(string $fldtype, string $options, string $saved, string $selected): void
+    {
+        $this->addQuestion($fldtype, $options);
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO procedure_answers
+            SET
+                procedure_order_id = ?,
+                procedure_order_seq = 1,
+                question_code = ?,
+                answer_seq = 1,
+                answer = ?,
+                procedure_code = ?
+            SQL,
+            [self::ORDER_ID, self::QUESTION_CODE, $saved, self::PROCEDURE_CODE]
+        );
+
+        $html = generate_qoe_html($this->procedureTypeId, self::ORDER_ID, 1);
+
+        Preg::matchAllStrictGroups("/value='([^']*)' (?:checked|selected)/", $html, $matches);
+        $this->assertSame([$selected], $matches[1]);
+    }
+
+    private function addQuestion(string $fldtype, string $options): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO procedure_questions
+            SET
+                lab_id = ?,
+                procedure_code = ?,
+                question_code = ?,
+                question_text = 'Question',
+                fldtype = ?,
+                options = ?,
+                activity = 1
+            SQL,
+            [self::LAB_ID, self::PROCEDURE_CODE, self::QUESTION_CODE, $fldtype, $options]
+        );
     }
 }
