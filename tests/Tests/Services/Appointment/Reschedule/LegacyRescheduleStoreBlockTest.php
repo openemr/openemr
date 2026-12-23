@@ -83,6 +83,7 @@ final class LegacyRescheduleStoreBlockTest extends TestCase
 
     protected function tearDown(): void
     {
+        QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE reason = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_tracker_element WHERE user = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_tracker WHERE original_user = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM openemr_postcalendar_events WHERE pc_title = ?', [self::MARKER]);
@@ -223,6 +224,12 @@ final class LegacyRescheduleStoreBlockTest extends TestCase
             'in the exam room' => [['<'], 0, true],
             'checked out' => [['>'], 0, true],
             'an encounter' => [['-'], 12, true],
+            'arrived, then canceled' => [['-', '@', 'x'], 0, false],
+            'arrived, then a no show' => [['@', '?'], 0, false],
+            'arrived, then set back to none, then reminded' => [['-', '@', '-', '*'], 0, false],
+            'canceled, then arrived' => [['x', '@'], 0, true],
+            'checked in again at the tenth status' => [['-', '@', '-', '-', '-', '-', '-', '-', '-', '@'], 0, true],
+            'arrived, then canceled, with an encounter' => [['-', '@', 'x'], 12, true],
         ];
     }
 
@@ -256,6 +263,35 @@ final class LegacyRescheduleStoreBlockTest extends TestCase
             $this->assertFalse($this->store->moveBlock($block, new DateTimeImmutable(self::NEXT_DATE)));
             $this->assertAllAt($this->providerId, self::DATE, '09:00:00');
         }
+    }
+
+    /**
+     * @return array<string, array{string, bool}> when a patient's encounter is, and whether it holds the block on DATE
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function encounterDateProvider(): array
+    {
+        return [
+            'that morning' => [self::DATE . ' 08:00:00', true],
+            'the day after' => [self::NEXT_DATE . ' 00:00:00', false],
+        ];
+    }
+
+    /**
+     * A patient's encounter made with New Encounter, which writes none to the Flow Board row,
+     * holds the block on its date, checked again inside the move.
+     */
+    #[DataProvider('encounterDateProvider')]
+    public function testAPatientsEncounterMadeOutsideTheFlowBoardKeepsTheBlockOnItsDate(string $encounterDate, bool $seen): void
+    {
+        $block = $this->found('block');
+        // Made since the block was found.
+        QueryUtils::sqlInsert('INSERT INTO form_encounter (date, pid, reason, encounter) VALUES (?, 1, ?, 0)', [$encounterDate, self::MARKER]);
+
+        $this->assertSame($seen, $this->found('block')->seen);
+        $this->assertSame(!$seen, $this->store->moveBlockTo($block, new CalendarSlot(new DateTimeImmutable(self::NEXT_DATE), '09:00', $this->providerId)));
+        $this->assertAllAt($this->providerId, $seen ? self::DATE : self::NEXT_DATE, '09:00:00');
     }
 
     public function testADraggedBlockTakesItsPatientsToTheSlot(): void

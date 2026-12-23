@@ -44,18 +44,38 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     private const CAME = "`o`.`list_id` = 'apptstat' AND (`o`.`toggle_setting_1` = 1 OR `o`.`toggle_setting_2` = 1 OR `o`.`option_id` = '<')";
     /** The appointment `e` has such a status. */
     private const STATUS_SEEN = 'EXISTS (SELECT 1 FROM `list_options` `o` WHERE `o`.`option_id` = `e`.`pc_apptstatus` AND ' . self::CAME . ')';
-    /** The appointment `e` has no status: a check-in it had was taken back. */
-    private const STATUS_NONE = "`e`.`pc_apptstatus` IN ('-', '')";
     /**
-     * Whether the appointment `e` has been seen on its date: it has such a status, or its Flow
-     * Board row for that date has an encounter, or had such a status and the appointment still
-     * has one (a later status, such as Coding done, may not be one). A row alone says nothing:
-     * saving the appointment dialog adds one to any appointment, whatever its status.
+     * No status, or canceled, canceled under 24 hours or no show (ArrivalStatuses::NOT_SEEN):
+     * the patient is not there, so a check-in before it was taken back or set by mistake.
      */
-    private const SEEN = self::STATUS_SEEN
+    private const RESET = "('-', '', 'x', '%', '?')";
+    /** The appointment `e` has such a status. */
+    private const STATUS_RESET = '`e`.`pc_apptstatus` IN ' . self::RESET;
+    /**
+     * An encounter for the patient of the appointment `e` on its date, however it was made: New
+     * Encounter writes none to the Flow Board row.
+     */
+    private const ENCOUNTER = 'EXISTS (SELECT 1 FROM `form_encounter` `fe` WHERE `fe`.`pid` = CAST(NULLIF(`e`.`pc_pid`, \'\') AS SIGNED)'
+        . ' AND `fe`.`pid` > 0 AND `fe`.`date` >= `e`.`pc_eventDate` AND `fe`.`date` < `e`.`pc_eventDate` + INTERVAL 1 DAY)';
+    /**
+     * The history of the Flow Board row `t` has a status that means the patient came, with no
+     * RESET status after it (seq is stored as text).
+     */
+    private const CAME_SINCE_RESET = 'EXISTS (SELECT 1 FROM `patient_tracker_element` `h`'
+        . ' INNER JOIN `list_options` `o` ON `o`.`option_id` = `h`.`status` WHERE `h`.`pt_tracker_id` = `t`.`id` AND ' . self::CAME
+        . ' AND `h`.`status` NOT IN ' . self::RESET . ' AND NOT EXISTS (SELECT 1 FROM `patient_tracker_element` `r`'
+        . ' WHERE `r`.`pt_tracker_id` = `t`.`id` AND `r`.`status` IN ' . self::RESET
+        . ' AND CAST(`r`.`seq` AS UNSIGNED) > CAST(`h`.`seq` AS UNSIGNED)))';
+    /**
+     * Whether the appointment `e` has been seen on its date: it has such a status, or its
+     * patient has an encounter that day, or its Flow Board row for that date has one, or the
+     * row's history checked the patient in after the last RESET status and the appointment has
+     * none now (a later status, such as Coding done, may not check anyone in). A row alone says
+     * nothing: saving the appointment dialog adds one to any appointment, whatever its status.
+     */
+    private const SEEN = self::STATUS_SEEN . ' OR ' . self::ENCOUNTER
         . ' OR EXISTS (SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`'
-        . ' AND (`t`.`encounter` > 0 OR NOT (' . self::STATUS_NONE . ') AND EXISTS (SELECT 1 FROM `patient_tracker_element` `h`'
-        . ' INNER JOIN `list_options` `o` ON `o`.`option_id` = `h`.`status` WHERE `h`.`pt_tracker_id` = `t`.`id` AND ' . self::CAME . ')))';
+        . ' AND (`t`.`encounter` > 0 OR NOT (' . self::STATUS_RESET . ') AND ' . self::CAME_SINCE_RESET . '))';
 
     /**
      * The appointment `e` still has the date, start time, length, provider and category it was
@@ -498,8 +518,9 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     /**
      * As patientsSeen(), inside a block move's transaction, with locking reads: they see what is
      * committed now rather than the transaction's first snapshot, and they hold the patients'
-     * appointments, their tracker rows (the `eid` index range) and those rows' history, so a
-     * check-in can't change or add to them until the move commits or rolls back.
+     * appointments, their patients' encounters on those dates, their tracker rows (the `eid`
+     * index range) and those rows' history, so a check-in or an encounter can't change or add to
+     * them until the move commits or rolls back.
      */
     private function patientsSeenLocked(?VisitListBlockSave $before): bool
     {
@@ -508,11 +529,13 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             return false;
         }
         $dates = [];
-        $statusNone = [];
+        $statusReset = [];
+        $encounterWhere = [];
+        $encounterBinds = [];
         foreach (
             QueryUtils::fetchRecords(
-                'SELECT `e`.`pc_eid`, `e`.`pc_eventDate`, (' . self::STATUS_SEEN . ') AS `status_seen`,'
-                . ' (' . self::STATUS_NONE . ') AS `status_none`'
+                'SELECT `e`.`pc_eid`, `e`.`pc_pid`, `e`.`pc_eventDate`, (' . self::STATUS_SEEN . ') AS `status_seen`,'
+                . ' (' . self::STATUS_RESET . ') AS `status_reset`'
                 . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN (' . self::placeholders($eventIds) . ') FOR UPDATE',
                 $eventIds
             ) as $row
@@ -524,8 +547,21 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             $date = $row['pc_eventDate'] ?? null;
             if (is_numeric($eventId) && is_string($date)) {
                 $dates[(int) $eventId] = $date;
-                $statusNone[(int) $eventId] = self::number($row['status_none'] ?? null) === 1;
+                $statusReset[(int) $eventId] = self::number($row['status_reset'] ?? null) === 1;
+                $patientId = self::number($row['pc_pid'] ?? null);
+                if ($patientId > 0) {
+                    $encounterWhere[] = '(`pid` = ? AND `date` >= ? AND `date` < DATE_ADD(?, INTERVAL 1 DAY))';
+                    array_push($encounterBinds, $patientId, $date, $date);
+                }
             }
+        }
+        if (
+            $encounterWhere !== [] && QueryUtils::fetchRecords(
+                'SELECT 1 AS `seen` FROM `form_encounter` WHERE ' . implode(' OR ', $encounterWhere) . ' LIMIT 1 LOCK IN SHARE MODE',
+                $encounterBinds
+            ) !== []
+        ) {
+            return true;
         }
         $trackerIds = [];
         foreach (
@@ -541,19 +577,32 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             if (self::number($row['encounter'] ?? null) > 0) {
                 return true;
             }
-            if (!($statusNone[(int) $eventId] ?? false)) {
+            if (!($statusReset[(int) $eventId] ?? false)) {
                 $trackerIds[] = self::number($row['id'] ?? null);
             }
         }
         if ($trackerIds === []) {
             return false;
         }
-        $came = QueryUtils::fetchRecords(
-            'SELECT 1 AS `came` FROM `patient_tracker_element` `h` INNER JOIN `list_options` `o` ON `o`.`option_id` = `h`.`status`'
-            . ' WHERE `h`.`pt_tracker_id` IN (' . implode(',', array_fill(0, count($trackerIds), '?')) . ') AND ' . self::CAME . ' LOCK IN SHARE MODE',
-            $trackerIds
-        );
-        return $came !== [];
+        // As CAME_SINCE_RESET: each row's history in order, a RESET status undoing a check-in.
+        $came = [];
+        foreach (
+            QueryUtils::fetchRecords(
+                'SELECT `h`.`pt_tracker_id`, (`h`.`status` IN ' . self::RESET . ') AS `reset`, (`o`.`option_id` IS NOT NULL) AS `came`'
+                . ' FROM `patient_tracker_element` `h` LEFT JOIN `list_options` `o` ON `o`.`option_id` = `h`.`status` AND ' . self::CAME
+                . ' WHERE `h`.`pt_tracker_id` IN (' . implode(',', array_fill(0, count($trackerIds), '?')) . ')'
+                . ' ORDER BY `h`.`pt_tracker_id`, CAST(`h`.`seq` AS UNSIGNED) LOCK IN SHARE MODE',
+                $trackerIds
+            ) as $row
+        ) {
+            $trackerId = self::number($row['pt_tracker_id'] ?? null);
+            if (self::number($row['reset'] ?? null) === 1) {
+                $came[$trackerId] = false;
+            } elseif (self::number($row['came'] ?? null) === 1) {
+                $came[$trackerId] = true;
+            }
+        }
+        return in_array(true, $came, true);
     }
 
     /**
