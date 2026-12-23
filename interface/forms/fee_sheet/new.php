@@ -1076,25 +1076,23 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 // Allow the patient price level to be fixed here.
                                 $plres = sqlStatement("SELECT option_id, title FROM list_options " .
                                 "WHERE list_id = 'pricelevel' AND activity = 1 ORDER BY seq, title");
-                                if (true) {
-                                    $pricelevel = $fs->getPriceLevel();
-                                    // echo "   <span class='billcell'><b>" . xlt('Default Price Level') . ":</b></span>\n";
-                                    echo "   <select name='pricelevel' class='form-control' onchange='defaultPriceLevelChanged(this)' ";
-                                    if ($isBilled) {
-                                        echo " disabled";
-                                    }
-                                    echo ">\n";
-                                    while ($plrow = sqlFetchArray($plres)) {
-                                        $key = $plrow['option_id'];
-                                        $val = $plrow['title'];
-                                        echo "    <option value='" . attr($key) . "'";
-                                        if ($key == $pricelevel) {
-                                            echo ' selected';
-                                        }
-                                        echo ">" . text(xl_list_label($val)) . "</option>\n";
-                                    }
-                                    echo "   </select>\n";
+                                $pricelevel = $fs->getPriceLevel();
+                                // echo "   <span class='billcell'><b>" . xlt('Default Price Level') . ":</b></span>\n";
+                                echo "   <select name='pricelevel' class='form-control' onchange='defaultPriceLevelChanged(this)' ";
+                                if ($isBilled) {
+                                    echo " disabled";
                                 }
+                                echo ">\n";
+                                while ($plrow = sqlFetchArray($plres)) {
+                                    $key = $plrow['option_id'];
+                                    $val = $plrow['title'];
+                                    echo "    <option value='" . attr($key) . "'";
+                                    if ($key == $pricelevel) {
+                                        echo ' selected';
+                                    }
+                                    echo ">" . text(xl_list_label($val)) . "</option>\n";
+                                }
+                                echo "   </select>\n";
                                 ?>
                             </div>
                         </div>
