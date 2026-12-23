@@ -5,6 +5,10 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    monsterlag <64719697+monsterlag@users.noreply.github.com>
+ * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 monsterlag <64719697+monsterlag@users.noreply.github.com>
+ * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -112,6 +116,10 @@ class GeneratorUB04X12Test extends TestCase
         // Avoid setup()'s request dispatch; retain the real validateOnly/updateBatch path.
         (new ReflectionProperty(GeneratorUB04X12::class, 'batch'))->setValue($generator, $batch);
         $generator->validateOnly($claim);
+
+        // The interchange header is fixed width: ISA06 and ISA08 are padded to 15 characters.
+        $isa = explode('*', explode('~', $batch->getBatContent())[0]);
+        $this->assertSame(['ISA', 'SENDER         ', 'RECEIVER       '], [$isa[0], $isa[6] ?? null, $isa[8] ?? null]);
 
         $claimSegments = array_values(array_filter(
             explode('~', $batch->getBatContent()),

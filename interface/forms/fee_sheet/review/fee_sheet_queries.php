@@ -22,7 +22,6 @@ require_once("code_check.php");
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
 use OpenEMR\Forms\FeeSheet\Review\EncounterInfo;
-use OpenEMR\Forms\FeeSheet\Review\Procedure;
 use OpenEMR\Services\PatientIssuesService;
 
 /**
@@ -38,7 +37,7 @@ use OpenEMR\Services\PatientIssuesService;
  *
  * @param int   $pid        the ID of the patient
  * @param int   $encounter  the encounter ID
- * @param array $diags      a list of diagnoses
+ * @param array<CodeInfo> $diags a list of diagnoses
  * @param bool  $create     if set issue not already in the patient problem list will be created
  */
 function update_issues($pid, $encounter, $diags): void
@@ -98,8 +97,10 @@ function update_issues($pid, $encounter, $diags): void
             // link the issue, Idempotent if its already linked
             $patientIssuesService->linkIssueToEncounter($pid, $encounter, $list_id, $authUserID);
 
-            // Check the description in the problem
-            sqlStatement($sqlUpdateIssueDescription, [$diags->description,$list_id,$diags->description]);
+            // Check the description in the problem; a diagnosis copied without one keeps the title
+            if ($diags->description !== '') {
+                sqlStatement($sqlUpdateIssueDescription, [$diags->description,$list_id,$diags->description]);
+            }
             $list_touched = true;  // Since there is already medical_problem listed, then the list has been touched in the past, so make sure it's flagged correctly
         } else {
             // No Problem found for this diagnosis
@@ -110,7 +111,7 @@ function update_issues($pid, $encounter, $diags): void
                 if (sqlNumRows($newProblem) > 0) {
                     $list_id = $newProblem->fields['id'];
                     if ($list_id > 0) {
-                        $patientIssuesService->linkIssueToEncounter($pid, $list_id, $encounter, $authUserID);
+                        $patientIssuesService->linkIssueToEncounter($pid, $encounter, $list_id, $authUserID);
                     }
                 }
 
@@ -134,7 +135,7 @@ function update_issues($pid, $encounter, $diags): void
  *
  * @param int   $req_pid             the ID of the patient
  * @param int   $req_encounter       the encounter ID
- * @param array $diags               a list of diagnoses
+ * @param array<CodeInfo> $diags       a list of diagnoses
  */
 function create_diags($req_pid, $req_encounter, $diags): void
 {
@@ -165,10 +166,10 @@ function create_diags($req_pid, $req_encounter, $diags): void
             array_push($bound_params, $req_pid, $authorized, $authUserID, $authProvider, $provid);
             $res = sqlInsert($sqlCreateDiag, $bound_params);
         } else {
-            // update the code_text;
+            // update the code_text; a diagnosis copied without one keeps the line's
             $billing_entry = sqlFetchArray($search);
             $code_text = $billing_entry['code_text'];
-            if ($code_text != $diag->description) {
+            if ($diag->description !== '' && $code_text != $diag->description) {
                 sqlStatement($sqlUpdateDescription, [$diag->description,$billing_entry['id']]);
             }
         }
@@ -263,93 +264,6 @@ function issue_diagnoses($pid, $encounter): array
 
     return $retval;
 }
-
-/**
- * retrieve the most common diagnoses
- *
- * queries the billing table for the most frequently used diagnosis codes.
- *
- * @param int   $limit               the max number of rows to return
- * @return array - returns an array of the diagnoses
- */
-
-
-function common_diagnoses($limit = 10): array
-{
-    $retval = [];
-    $parameters = [$limit];
-    $sql = "SELECT code_type, code, code_text,count(code) as num " .
-         " FROM billing WHERE code_type in (" . diag_code_types('keylist', true) . ")" .  // include all code types
-         " GROUP BY code_type,code,code_text ORDER BY num desc LIMIT ?";
-    $results = sqlStatement($sql, $parameters);
-    while ($res = sqlFetchArray($results)) {
-        $title = $res['code_text'];
-        $code = $res['code'];
-        $code_type = $res['code_type'];
-        $retval[] = new CodeInfo($code, $code_type, $title, 0);
-    }
-
-    return $retval;
-}
-
-/**
- * retrieve the entries for the specified encounter's fee sheet
- *
- *
- * @param int   $pid             the ID of the patient
- * @param int   $encounter       the encounter ID
- * @param array &$diagnoses      return by reference of all the diagnoses
- * @param array &$procedures     return by reference of all the procedures
- *
- */
-function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
-{
-    $param = [$encounter];
-    $sql = <<<'SQL'
-    SELECT
-        code,
-        code_type,
-        code_text,
-        fee,
-        modifier,
-        justify,
-        units,
-        ndc_info, -- added by google-labs-jules
-        ct_diag,
-        ct_fee,
-        ct_mod
-    FROM billing,
-        code_types AS ct
-    WHERE
-        encounter = ?
-        AND billing.activity > 0
-        AND ct.ct_key = billing.code_type
-    ORDER BY id
-    SQL;
-    $results = sqlStatement($sql, $param);
-    while ($res = sqlFetchArray($results)) {
-        $code = $res['code'];
-        $code_type = $res['code_type'];
-        $code_text = $res['code_text'];
-        if ($res['ct_diag'] == '1') {
-            $diagnoses[] = new CodeInfo($code, $code_type, $code_text);
-        } elseif ($res['ct_fee'] == 1) {
-            $fee = $res['fee'];
-            $justify = $res['justify'];
-            $modifiers = $res['modifier'];
-            $units = $res['units'];
-            /** ai generated code by google-labs-jules starts */
-            $ndc_info = $res['ndc_info'];
-            /** ai generated code by google-labs-jules end */
-            $selected = true;
-            $mod_size = $res['ct_mod'];
-            /** ai generated code by google-labs-jules starts */
-            $procedures[] = new Procedure($code, $code_type, $code_text, $fee, $justify, $modifiers, $units, $mod_size, $ndc_info, $selected);
-            /** ai generated code by google-labs-jules end */
-        }
-    }
-}
-
 
 /**
  * retrieve the details of the specified patient's encounters, except for the

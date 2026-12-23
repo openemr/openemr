@@ -20,6 +20,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
 use OpenEMR\Forms\FeeSheet\Review\Procedure;
+use OpenEMR\Forms\FeeSheet\Review\ReviewCodes;
 
 if (!AclMain::aclCheckCore('acct', 'bill')) {
     AccessDeniedHelper::deny('Unauthorized access to fee sheet');
@@ -45,7 +46,9 @@ switch ($task) {
                 $prev_enc = $prev_encounter_param ?? ($encounters[0] ?? null)?->getID();
                 $procedures = [];
                 if ($prev_enc !== null) {
-                    fee_sheet_items($req_pid, $prev_enc, $issues, $procedures);
+                    $items = (new ReviewCodes())->forEncounter($prev_enc);
+                    $issues = $items['diagnoses'];
+                    $procedures = $items['procedures'];
                 }
                 $retval['prev_encounter'] = $prev_enc;
                 $retval['encounters'] = $encounters;
@@ -55,7 +58,7 @@ switch ($task) {
                 $issues = issue_diagnoses($req_pid, $req_encounter);
                 break;
             case 'common':
-                $issues = common_diagnoses();
+                $issues = (new ReviewCodes())->mostCommonDiagnoses();
                 break;
         }
         $retval['issues'] = $issues;
