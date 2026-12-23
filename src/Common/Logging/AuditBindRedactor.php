@@ -1,0 +1,445 @@
+<?php
+
+/**
+ * Drop a social security number out of an audit comment.
+ *
+ * The comment keeps the statement and the other bound values. A bind
+ * that belongs to the ss or ssn column is replaced. Placeholders inside
+ * quotes or comments are not binds.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Common\Logging;
+
+final class AuditBindRedactor
+{
+    /**
+     * @param list<mixed> $binds
+     */
+    public static function comment(string $statement, array $binds): string
+    {
+        $columns = self::columns($statement);
+        $parts = [];
+        foreach (array_values($binds) as $index => $value) {
+            $column = $columns[$index] ?? '';
+            $parts[] = self::isSensitive($column) ? "'[redacted]'" : self::quote($value);
+        }
+
+        if ($parts === []) {
+            return $statement;
+        }
+
+        return $statement . ' (' . implode(',', $parts) . ')';
+    }
+
+    /**
+     * Column name for each bind, in order. An unknown placeholder is an
+     * empty string so a later social-security bind stays aligned.
+     *
+     * @return list<string>
+     */
+    public static function columns(string $statement): array
+    {
+        $tokens = self::tokens($statement);
+        $verb = self::firstWord($tokens);
+        if ($verb === 'update') {
+            return self::assignmentColumns($tokens);
+        }
+        if ($verb !== 'insert' && $verb !== 'replace') {
+            return [];
+        }
+        if (self::wordBefore($tokens, 'select', ['values', 'value', 'set'])) {
+            return [];
+        }
+        if (self::wordBefore($tokens, 'set', ['values', 'value'])) {
+            return self::assignmentColumns($tokens);
+        }
+
+        return self::insertValueColumns($tokens);
+    }
+
+    /**
+     * @param list<array{k: string, t: string}> $tokens
+     * @return list<string>
+     */
+    private static function assignmentColumns(array $tokens): array
+    {
+        $names = [];
+        $count = count($tokens);
+        $depth = 0;
+        $index = 0;
+        $sawSet = false;
+        while ($index < $count) {
+            $token = $tokens[$index];
+            $depth = self::depth($token, $depth);
+            if ($depth === 0 && $token['k'] === 'word' && strcasecmp($token['t'], 'set') === 0) {
+                $sawSet = true;
+                $index++;
+                break;
+            }
+            if ($depth === 0 && $token['k'] === 'ph') {
+                $names[] = '';
+            }
+            $index++;
+        }
+        if (!$sawSet) {
+            return $names;
+        }
+
+        while ($index < $count) {
+            $column = '';
+            while ($index < $count) {
+                $token = $tokens[$index];
+                $depth = self::depth($token, $depth);
+                if ($depth === 0 && $token['k'] === 'punct' && $token['t'] === '=') {
+                    $index++;
+                    break;
+                }
+                if ($token['k'] === 'word' || $token['k'] === 'ident') {
+                    $column = $token['t'];
+                }
+                $index++;
+            }
+            $placeholders = 0;
+            $stop = false;
+            while ($index < $count) {
+                $token = $tokens[$index];
+                if (
+                    $depth === 0
+                    && $token['k'] === 'word'
+                    && self::isStop($token['t'])
+                ) {
+                    $stop = true;
+                    break;
+                }
+                $nextDepth = self::depth($token, $depth);
+                if ($depth === 0 && $token['k'] === 'punct' && $token['t'] === ',') {
+                    $index++;
+                    $depth = $nextDepth;
+                    break;
+                }
+                if ($token['k'] === 'ph') {
+                    $placeholders++;
+                }
+                $depth = $nextDepth;
+                $index++;
+            }
+            for ($copy = 0; $copy < $placeholders; $copy++) {
+                $names[] = $column;
+            }
+            if ($stop) {
+                break;
+            }
+        }
+
+        return array_merge($names, self::duplicateAssignments($tokens, $index));
+    }
+
+    /**
+     * @param list<array{k: string, t: string}> $tokens
+     * @return list<string>
+     */
+    private static function insertValueColumns(array $tokens): array
+    {
+        $columns = self::columnList($tokens);
+        $names = [];
+        $count = count($tokens);
+        $depth = 0;
+        $index = 0;
+        $inValues = false;
+        while ($index < $count) {
+            $token = $tokens[$index];
+            if (!$inValues) {
+                $depth = self::depth($token, $depth);
+                if (
+                    $depth === 0
+                    && $token['k'] === 'word'
+                    && (strcasecmp($token['t'], 'values') === 0 || strcasecmp($token['t'], 'value') === 0)
+                ) {
+                    $inValues = true;
+                }
+                $index++;
+                continue;
+            }
+            if ($depth === 0 && $token['k'] === 'word' && self::isStop($token['t'])) {
+                break;
+            }
+            if ($token['k'] === 'punct' && $token['t'] === '(' && $depth === 0) {
+                $index++;
+                $depth = 1;
+                $position = 0;
+                $placeholders = 0;
+                while ($index < $count && $depth > 0) {
+                    $token = $tokens[$index];
+                    $nextDepth = self::depth($token, $depth);
+                    if ($depth === 1 && $token['k'] === 'punct' && $token['t'] === ',') {
+                        self::emitColumn($names, $columns, $position, $placeholders);
+                        $position++;
+                        $placeholders = 0;
+                    } elseif ($token['k'] === 'ph') {
+                        $placeholders++;
+                    }
+                    $depth = $nextDepth;
+                    $index++;
+                }
+                self::emitColumn($names, $columns, $position, $placeholders);
+                continue;
+            }
+            $depth = self::depth($token, $depth);
+            $index++;
+        }
+
+        return array_merge($names, self::duplicateAssignments($tokens, $index));
+    }
+
+    /**
+     * @param list<array{k: string, t: string}> $tokens
+     * @return list<string>
+     */
+    private static function duplicateAssignments(array $tokens, int $index): array
+    {
+        if (!self::duplicateUpdateAt($tokens, $index)) {
+            return [];
+        }
+        $skipped = 0;
+        $count = count($tokens);
+        while ($index < $count && $skipped < 4) {
+            if ($tokens[$index]['k'] === 'word') {
+                $skipped++;
+            }
+            $index++;
+        }
+
+        return self::assignmentColumns(array_merge(
+            [['k' => 'word', 't' => 'SET']],
+            array_slice($tokens, $index)
+        ));
+    }
+
+    /**
+     * @param list<string> $names
+     * @param list<string> $columns
+     */
+    private static function emitColumn(array &$names, array $columns, int $position, int $placeholders): void
+    {
+        $column = $columns[$position] ?? '';
+        for ($copy = 0; $copy < $placeholders; $copy++) {
+            $names[] = $column;
+        }
+    }
+
+    /**
+     * @param list<array{k: string, t: string}> $tokens
+     * @return list<string>
+     */
+    private static function columnList(array $tokens): array
+    {
+        $columns = [];
+        $depth = 0;
+        $collecting = false;
+        foreach ($tokens as $token) {
+            if (
+                !$collecting
+                && $depth === 0
+                && $token['k'] === 'word'
+                && (strcasecmp($token['t'], 'values') === 0 || strcasecmp($token['t'], 'value') === 0 || strcasecmp($token['t'], 'select') === 0)
+            ) {
+                break;
+            }
+            if ($token['k'] === 'punct' && $token['t'] === '(') {
+                $depth++;
+                if ($depth === 1) {
+                    $collecting = true;
+                }
+                continue;
+            }
+            if ($token['k'] === 'punct' && $token['t'] === ')') {
+                if ($depth === 1 && $collecting) {
+                    break;
+                }
+                $depth = max(0, $depth - 1);
+                continue;
+            }
+            if ($collecting && $depth === 1 && ($token['k'] === 'word' || $token['k'] === 'ident')) {
+                $columns[] = $token['t'];
+            }
+        }
+
+        return $columns;
+    }
+
+    /**
+     * @param list<array{k: string, t: string}> $tokens
+     */
+    private static function duplicateUpdateAt(array $tokens, int $index): bool
+    {
+        $words = [];
+        $count = count($tokens);
+        for ($cursor = $index; $cursor < $count && count($words) < 4; $cursor++) {
+            if ($tokens[$cursor]['k'] === 'word') {
+                $words[] = strtolower($tokens[$cursor]['t']);
+            }
+        }
+
+        return $words === ['on', 'duplicate', 'key', 'update'];
+    }
+
+    /**
+     * @param list<array{k: string, t: string}> $tokens
+     * @param list<string> $earlier
+     */
+    private static function wordBefore(array $tokens, string $want, array $earlier): bool
+    {
+        $depth = 0;
+        foreach ($tokens as $token) {
+            $depth = self::depth($token, $depth);
+            if ($depth !== 0 || $token['k'] !== 'word') {
+                continue;
+            }
+            $word = strtolower($token['t']);
+            if (in_array($word, $earlier, true)) {
+                return false;
+            }
+            if ($word === $want) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<array{k: string, t: string}> $tokens
+     */
+    private static function firstWord(array $tokens): string
+    {
+        foreach ($tokens as $token) {
+            if ($token['k'] === 'word') {
+                return strtolower($token['t']);
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * @param array{k: string, t: string} $token
+     */
+    private static function depth(array $token, int $depth): int
+    {
+        if ($token['k'] === 'punct' && $token['t'] === '(') {
+            return $depth + 1;
+        }
+        if ($token['k'] === 'punct' && $token['t'] === ')') {
+            return max(0, $depth - 1);
+        }
+
+        return $depth;
+    }
+
+    private static function isStop(string $word): bool
+    {
+        return in_array(strtolower($word), ['where', 'order', 'limit', 'on'], true);
+    }
+
+    /**
+     * @return list<array{k: string, t: string}>
+     */
+    private static function tokens(string $sql): array
+    {
+        $tokens = [];
+        $length = strlen($sql);
+        $index = 0;
+        while ($index < $length) {
+            $character = $sql[$index];
+            if ($character === ' ' || $character === "\n" || $character === "\r" || $character === "\t") {
+                $index++;
+                continue;
+            }
+            $next = $sql[$index + 1] ?? '';
+            if ($character === '-' && $next === '-') {
+                $end = strpos($sql, "\n", $index);
+                $index = $end === false ? $length : $end + 1;
+                continue;
+            }
+            if ($character === '#') {
+                $end = strpos($sql, "\n", $index);
+                $index = $end === false ? $length : $end + 1;
+                continue;
+            }
+            if ($character === '/' && $next === '*') {
+                $end = strpos($sql, '*/', $index + 2);
+                $index = $end === false ? $length : $end + 2;
+                continue;
+            }
+            if ($character === "'" || $character === '"' || $character === '`') {
+                $quote = $character;
+                $index++;
+                $body = '';
+                while ($index < $length) {
+                    if ($sql[$index] === '\\' && $quote !== '`') {
+                        $body .= $sql[$index + 1] ?? '';
+                        $index += 2;
+                        continue;
+                    }
+                    if ($sql[$index] === $quote) {
+                        if (($sql[$index + 1] ?? '') === $quote) {
+                            $body .= $quote;
+                            $index += 2;
+                            continue;
+                        }
+                        $index++;
+                        break;
+                    }
+                    $body .= $sql[$index];
+                    $index++;
+                }
+                $tokens[] = ['k' => $quote === '`' ? 'ident' : 'lit', 't' => $body];
+                continue;
+            }
+            if ($character === '?') {
+                $tokens[] = ['k' => 'ph', 't' => '?'];
+                $index++;
+                continue;
+            }
+            if (ctype_alpha($character) || $character === '_') {
+                $end = $index + 1;
+                while ($end < $length && (ctype_alnum($sql[$end]) || $sql[$end] === '_')) {
+                    $end++;
+                }
+                $tokens[] = ['k' => 'word', 't' => substr($sql, $index, $end - $index)];
+                $index = $end;
+                continue;
+            }
+            $tokens[] = ['k' => 'punct', 't' => $character];
+            $index++;
+        }
+
+        return $tokens;
+    }
+
+    private static function isSensitive(string $column): bool
+    {
+        $name = strtolower($column);
+
+        return $name === 'ss' || $name === 'ssn';
+    }
+
+    private static function quote(mixed $value): string
+    {
+        if (is_scalar($value) || $value === null || $value instanceof \Stringable) {
+            $text = (string) $value;
+        } else {
+            $text = get_debug_type($value);
+        }
+
+        return "'" . $text . "'";
+    }
+}
