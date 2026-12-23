@@ -185,6 +185,7 @@ final readonly class RescheduleEndpoint
             RescheduleResult::ProviderUnavailable => $this->warning('provider_unavailable'),
             RescheduleResult::SlotTaken => $this->warning('slot_taken'),
             RescheduleResult::Seen => self::failure('seen', JsonResponse::HTTP_CONFLICT),
+            RescheduleResult::HasEncounter => self::failure('has_encounter', JsonResponse::HTTP_CONFLICT),
             // Any user who may move the block may answer this one.
             RescheduleResult::PastBlockDate => self::failure('past_block', JsonResponse::HTTP_CONFLICT, true),
             RescheduleResult::PastBlockProvider => self::failure('past_block_provider', JsonResponse::HTTP_CONFLICT, true),
