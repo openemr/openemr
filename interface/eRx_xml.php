@@ -69,6 +69,9 @@ function trimData($str, $length): string
     return substr((string) $str, 0, ($length - 1));
 }
 
+/**
+ * @return array{mixed, mixed}
+ */
 function stringToNumeric($str): array
 {
     if (is_numeric($str)) {
