@@ -16,6 +16,8 @@ namespace OpenEMR\Modules\OpenPgp\Crypto;
 
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\Exception\ExceptionInterface as ProcessExceptionInterface;
+use Symfony\Component\Process\Process;
 
 final readonly class GpgHome
 {
@@ -34,6 +36,7 @@ final readonly class GpgHome
 
     public function destroy(): void
     {
+        $this->stopDaemons();
         (new Filesystem())->remove($this->path);
     }
 
@@ -43,7 +46,7 @@ final readonly class GpgHome
      */
     public function run(string $gpgBinary, array $command, string $stdin = ''): array
     {
-        $process = new \Symfony\Component\Process\Process(
+        $process = new Process(
             [$gpgBinary, ...$command],
             null,
             [
@@ -59,5 +62,57 @@ final readonly class GpgHome
             throw OpenPgpCryptoException::fromThrowable($e, 'gpg process');
         }
         return [$process->getExitCode() ?? 1, $process->getOutput(), $process->getErrorOutput()];
+    }
+
+    /**
+     * gpg starts a long-lived agent for each GNUPGHOME. Removing the directory
+     * without stopping that agent leaves a daemon whose home is already gone.
+     */
+    private function stopDaemons(): void
+    {
+        $gpgconf = $this->findGpgconf();
+        if ($gpgconf === null) {
+            return;
+        }
+        foreach (['gpg-agent', 'dirmngr'] as $component) {
+            $process = new Process(
+                [$gpgconf, '--kill', $component],
+                null,
+                [
+                    'GNUPGHOME' => $this->path,
+                    'LC_ALL' => 'C',
+                ],
+                null,
+                10,
+            );
+            try {
+                $process->run();
+            } catch (ProcessExceptionInterface) {
+                // The directory is removed even if the daemon is already gone.
+            }
+        }
+    }
+
+    private function findGpgconf(): ?string
+    {
+        foreach (['/usr/bin/gpgconf', '/usr/local/bin/gpgconf', '/bin/gpgconf'] as $path) {
+            if (is_executable($path)) {
+                return $path;
+            }
+        }
+        $pathEnv = getenv('PATH');
+        if (!is_string($pathEnv) || $pathEnv === '') {
+            return null;
+        }
+        foreach (explode(PATH_SEPARATOR, $pathEnv) as $dir) {
+            if ($dir === '') {
+                continue;
+            }
+            $candidate = rtrim($dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'gpgconf';
+            if (is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+        return null;
     }
 }
