@@ -26,13 +26,13 @@ use XMLReader;
  * - An element that repeats under one parent becomes a list. One that appears once does not.
  * - An element with only text is that string, or ['_' => text] when it also has attributes.
  * - Text next to child elements is dropped.
+ *
+ * XInclude is never resolved. A document that uses it is rejected, so an import can't go ahead with
+ * the included data missing.
  */
 class XmlExtended
 {
-    /**
-     * LIBXML_PARSEHUGE is needed because a text node over 10 MB (an embedded document) fails without it.
-     */
-    private const PARSE_FLAGS = LIBXML_COMPACT | LIBXML_PARSEHUGE;
+    private const XINCLUDE_NAMESPACE = 'http://www.w3.org/2001/XInclude';
 
     private const TEXT_NODES = [
         XMLReader::TEXT,
@@ -41,11 +41,24 @@ class XmlExtended
         XMLReader::SIGNIFICANT_WHITESPACE,
     ];
 
+    private readonly int $parseFlags;
+
+    /**
+     * @param bool $allowHugeDocuments lift libxml's size and depth limits. The C-CDA import needs this
+     *     because a text node over 10 MB (an embedded document) fails without it. Leave it off where
+     *     documents that large aren't expected, so the limits still bound what gets parsed.
+     */
+    public function __construct(bool $allowHugeDocuments = true)
+    {
+        $this->parseFlags = $allowHugeDocuments ? LIBXML_COMPACT | LIBXML_PARSEHUGE : LIBXML_COMPACT;
+    }
+
     /**
      * Read an XML file.
      *
      * @return array<string, mixed>
-     * @throws RuntimeException if the file can't be read or isn't a well-formed document with child elements
+     * @throws RuntimeException if the file can't be read, isn't a well-formed document with child elements,
+     *     or uses XInclude
      */
     public function fromFile(string $filename): array
     {
@@ -54,7 +67,7 @@ class XmlExtended
         }
 
         return $this->parse(
-            static fn(XMLReader $reader) => $reader->open($filename, null, self::PARSE_FLAGS),
+            fn(XMLReader $reader) => $reader->open($filename, null, $this->parseFlags),
             sprintf('Error reading XML file "%s"', $filename)
         );
     }
@@ -63,7 +76,7 @@ class XmlExtended
      * Read an XML string. An empty string gives an empty array.
      *
      * @return array<string, mixed>
-     * @throws RuntimeException if the string isn't a well-formed document with child elements
+     * @throws RuntimeException if the string isn't a well-formed document with child elements, or uses XInclude
      */
     public function fromString(string $string): array
     {
@@ -72,7 +85,7 @@ class XmlExtended
         }
 
         return $this->parse(
-            static fn(XMLReader $reader) => $reader->XML($string, null, self::PARSE_FLAGS),
+            fn(XMLReader $reader) => $reader->XML($string, null, $this->parseFlags),
             'Error reading XML string'
         );
     }
@@ -98,7 +111,7 @@ class XmlExtended
             do {
                 $found = $reader->read();
             } while ($found && $reader->nodeType !== XMLReader::ELEMENT);
-            $document = $reader->isEmptyElement ? '' : $this->readContent($reader);
+            $document = $reader->isEmptyElement ? '' : $this->readContent($reader, $errorPrefix);
         } finally {
             restore_error_handler();
             $reader->close();
@@ -115,16 +128,20 @@ class XmlExtended
      * Read what is inside the current element, up to its end tag.
      *
      * @return array<string, mixed>|string the child elements, or the text if there are none
+     * @throws RuntimeException on an XInclude element
      */
-    private function readContent(XMLReader $reader): array|string
+    private function readContent(XMLReader $reader, string $errorPrefix): array|string
     {
         $elements = [];
         $text = '';
 
         while ($reader->read() && $reader->nodeType !== XMLReader::END_ELEMENT) {
             if ($reader->nodeType === XMLReader::ELEMENT) {
+                if ($reader->namespaceURI === self::XINCLUDE_NAMESPACE) {
+                    throw new RuntimeException(sprintf('%s: XInclude is not supported', $errorPrefix));
+                }
                 $name = $reader->name;
-                $elements[$name][] = $this->readElement($reader);
+                $elements[$name][] = $this->readElement($reader, $errorPrefix);
             } elseif (in_array($reader->nodeType, self::TEXT_NODES, true)) {
                 $text .= $reader->value;
             }
@@ -141,7 +158,7 @@ class XmlExtended
      *
      * @return array<string, mixed>|string
      */
-    private function readElement(XMLReader $reader): array|string
+    private function readElement(XMLReader $reader, string $errorPrefix): array|string
     {
         // Moving to the attributes changes what isEmptyElement reports, so read it first.
         $isEmpty = $reader->isEmptyElement;
@@ -151,7 +168,7 @@ class XmlExtended
         }
         $reader->moveToElement();
 
-        $content = $isEmpty ? [] : $this->readContent($reader);
+        $content = $isEmpty ? [] : $this->readContent($reader, $errorPrefix);
         if ($attributes === []) {
             return $content;
         }

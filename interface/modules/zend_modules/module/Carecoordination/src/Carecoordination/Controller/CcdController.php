@@ -101,7 +101,8 @@ class CcdController extends AbstractActionController
         $document_id                      =    $_REQUEST["document_id"];
         $xml_content                      =    $this->getCarecoordinationTable()->getDocument($document_id);
 
-        $xmltoarray                       =    new XmlExtended();
+        // CCD documents don't carry large embedded files, so keep libxml's size and depth limits.
+        $xmltoarray                       =    new XmlExtended(allowHugeDocuments: false);
         $array                            =    $xmltoarray->fromString($xml_content);
 
         $this->getCcdTable()->import($array, $document_id);

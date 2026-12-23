@@ -113,16 +113,32 @@ final class XmlExtendedTest extends TestCase
     }
 
     /**
-     * An XInclude element is read as plain data.
+     * A document that uses XInclude is rejected, so nothing is imported without the included data.
      */
     #[Test]
-    public function leavesXIncludeUnresolved(): void
+    public function rejectsXInclude(): void
     {
         $href = 'file:///' . ltrim(str_replace('\\', '/', __FILE__), '/');
-        $document = (new XmlExtended())->fromString(
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('XInclude is not supported');
+        (new XmlExtended())->fromString(
             '<a xmlns:xi="http://www.w3.org/2001/XInclude"><b><xi:include parse="text" href="' . $href . '"/></b></a>'
         );
+    }
 
-        self::assertSame(['b' => ['xi:include' => ['parse' => 'text', 'href' => $href]]], $document);
+    /**
+     * A text node over libxml's 10 MB limit reads by default and is rejected when huge documents are off.
+     */
+    #[Test]
+    public function hugeTextNeedsHugeDocuments(): void
+    {
+        $text = str_repeat('x', 10_000_001);
+        $xml = '<a><b>' . $text . '</b></a>';
+
+        self::assertSame(['b' => $text], (new XmlExtended())->fromString($xml));
+
+        $this->expectException(\RuntimeException::class);
+        (new XmlExtended(allowHugeDocuments: false))->fromString($xml);
     }
 }
