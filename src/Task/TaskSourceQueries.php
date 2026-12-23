@@ -62,6 +62,13 @@ interface TaskSourceQueries
     public function resolvedSourceTasks(TaskSourceKind $kind, int $limit): array;
 
     /**
+     * One patient's open flag tasks whose flag has changed since, and how each ends.
+     *
+     * @return list<array{uuid: string, status: TaskStatus, reason: TaskAutoReason}>
+     */
+    public function resolvedFlagTasksFor(int $patientId): array;
+
+    /**
      * Open routine result tasks whose result now has an abnormal value: a lab's rows arrive one by
      * one, so the task may have been opened before the abnormal one was saved.
      *

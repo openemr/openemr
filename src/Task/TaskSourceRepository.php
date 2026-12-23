@@ -266,7 +266,8 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                 h.flag_definition_id = d.id
                 AND d.active = 1
                 AND d.aco_spec = ''
-        INNER JOIN patient_flag_option AS o ON h.new_option_id = o.id
+        -- A retired answer opens no task, though it stays ticked where no one can see it.
+        INNER JOIN patient_flag_option AS o ON h.new_option_id = o.id AND o.active = 1
         INNER JOIN
             patient_flag AS pf
             ON
@@ -306,6 +307,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     private const CHANGED_FLAGS = <<<'SQL'
         SELECT
             t.uuid,
+            t.patient_id,
             'changed' AS outcome
         FROM task AS t
         INNER JOIN
@@ -374,6 +376,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     private const RENEWED_FLAGS = <<<'SQL'
         SELECT
             t.uuid,
+            t.patient_id,
             IF(pf.id IS NULL OR pf.expires_at IS NULL, 'changed', 'renewed') AS outcome
         FROM task AS t
         LEFT JOIN
@@ -622,14 +625,44 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         };
         $resolved = [];
         foreach ($queries as $sql) {
-            foreach (QueryUtils::fetchRecords($sql . ' LIMIT ' . max(1, $limit)) as $record) {
-                if (!is_string($record['uuid'] ?? null) || $record['uuid'] === '') {
-                    continue;
-                }
-                $outcome = is_string($record['outcome'] ?? null) ? $record['outcome'] : '';
-                [$status, $reason] = self::ending($kind, $outcome);
-                $resolved[] = ['uuid' => UuidRegistry::uuidToString($record['uuid']), 'status' => $status, 'reason' => $reason];
+            $resolved = [...$resolved, ...self::endings($kind, QueryUtils::fetchRecords($sql . ' LIMIT ' . max(1, $limit)))];
+        }
+        return $resolved;
+    }
+
+    /**
+     * One patient's open flag tasks whose flag has changed since, and how each ends: what a flag
+     * change for that patient closes, without waiting behind other patients' tasks.
+     *
+     * @return list<array{uuid: string, status: TaskStatus, reason: TaskAutoReason}>
+     */
+    public function resolvedFlagTasksFor(int $patientId): array
+    {
+        $resolved = [];
+        foreach ([self::CHANGED_FLAGS, self::RENEWED_FLAGS] as $sql) {
+            // $sql is one of this class's own queries; the patient is bound.
+            $records = QueryUtils::fetchRecords('SELECT r.uuid, r.outcome FROM (' . $sql . ') AS r WHERE r.patient_id = ?', [$patientId]);
+            $resolved = [...$resolved, ...self::endings(TaskSourceKind::PatientFlag, $records)];
+        }
+        return $resolved;
+    }
+
+    /**
+     * The resolved tasks among rows of a resolution query, each with how it ends.
+     *
+     * @param list<array<mixed>> $records
+     * @return list<array{uuid: string, status: TaskStatus, reason: TaskAutoReason}>
+     */
+    private static function endings(TaskSourceKind $kind, array $records): array
+    {
+        $resolved = [];
+        foreach ($records as $record) {
+            if (!is_string($record['uuid'] ?? null) || $record['uuid'] === '') {
+                continue;
             }
+            $outcome = is_string($record['outcome'] ?? null) ? $record['outcome'] : '';
+            [$status, $reason] = self::ending($kind, $outcome);
+            $resolved[] = ['uuid' => UuidRegistry::uuidToString($record['uuid']), 'status' => $status, 'reason' => $reason];
         }
         return $resolved;
     }

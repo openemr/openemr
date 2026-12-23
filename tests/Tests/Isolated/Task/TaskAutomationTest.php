@@ -437,7 +437,8 @@ final class TaskAutomationTest extends TestCase
             return [new TaskSourceSetup(TaskSourceKind::PatientFlag, $enabled, 'records', 14)];
         });
         $this->sources->method('flagAnswerRecord')->with(7, 2)->willReturn(new TaskSourceRecord(31, 'core/flag:31', 7, null, 'Follow up on a patient flag'));
-        $this->sources->method('resolvedSourceTasks')->with(TaskSourceKind::PatientFlag)->willReturn([
+        $this->sources->expects(self::never())->method('resolvedSourceTasks');
+        $this->sources->method('resolvedFlagTasksFor')->with(7)->willReturn([
             ['uuid' => self::TASK, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged],
         ]);
         $this->sources->method('currentEnding')->with(TaskSourceKind::PatientFlag, self::TASK)
@@ -468,9 +469,9 @@ final class TaskAutomationTest extends TestCase
         $this->sources->method('newSourceRecords')->willReturn([]);
         $this->sources->method('flagRenewals')->willReturn([]);
         $this->sources->method('abnormalRoutineResultTasks')->willReturn([]);
-        $this->sources->method('resolvedSourceTasks')->willReturn([
-            ['uuid' => self::TASK, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged],
-        ]);
+        $resolved = [['uuid' => self::TASK, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged]];
+        $this->sources->method('resolvedFlagTasksFor')->willReturn($resolved);
+        $this->sources->method('resolvedSourceTasks')->willReturn($resolved);
         $this->sources->expects(self::exactly(2))->method('currentEnding')->with(TaskSourceKind::PatientFlag, self::TASK)->willReturn(null);
         $this->tasks->expects(self::never())->method('update');
 
@@ -575,7 +576,7 @@ final class TaskAutomationTest extends TestCase
     {
         $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'records')]);
         $this->sources->method('activeQueue')->willReturn('records');
-        $this->sources->method('resolvedSourceTasks')->willReturn([
+        $this->sources->method('resolvedFlagTasksFor')->with(7)->willReturn([
             ['uuid' => self::TASK, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged],
         ]);
         $this->sources->method('currentEnding')->willThrowException(new SqlQueryException('SELECT', 'Lock wait timeout exceeded'));
@@ -594,10 +595,12 @@ final class TaskAutomationTest extends TestCase
         $order = [];
         $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'records')]);
         $this->sources->method('activeQueue')->willReturn('records');
-        $this->sources->method('resolvedSourceTasks')->willReturnCallback(static function () use (&$order): array {
+        $closes = static function () use (&$order): array {
             $order[] = 'close';
             return [];
-        });
+        };
+        $this->sources->method('resolvedFlagTasksFor')->willReturnCallback($closes);
+        $this->sources->method('resolvedSourceTasks')->willReturnCallback($closes);
         $this->sources->method('flagAnswerRecord')->willReturnCallback(static function () use (&$order): null {
             $order[] = 'open';
             return null;

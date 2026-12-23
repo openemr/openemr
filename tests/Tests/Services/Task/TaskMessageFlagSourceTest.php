@@ -327,9 +327,29 @@ final class TaskMessageFlagSourceTest extends TestCase
         self::assertSame([], $this->found(TaskSourceKind::PatientFlag), 'No is not ticked');
         self::assertEquals([$task => [TaskStatus::Cancelled, TaskAutoReason::FlagChanged]], $this->ended(TaskSourceKind::PatientFlag));
         self::assertEquals(['status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged], $this->sources->currentEnding(TaskSourceKind::PatientFlag, $task));
+        self::assertEquals(
+            [['uuid' => $task, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged]],
+            $this->sources->resolvedFlagTasksFor($this->pid),
+            'what a flag change for this patient closes'
+        );
+        self::assertSame([], $this->sources->resolvedFlagTasksFor($this->pid + 1000000), "another patient's change closes none of this one's");
 
         $this->answer($definition, $yes);
         self::assertNull($this->sources->currentEnding(TaskSourceKind::PatientFlag, $task), 'answered back before the close: it stays open');
+    }
+
+    /** A ticked answer since retired opens no task, though it stays ticked where no one can see it. */
+    #[Test]
+    public function aRetiredAnswerOpensNoTask(): void
+    {
+        [$definition, $yes] = $this->flag('Retired answer (test)');
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'nursing', 14), [$yes]);
+        QueryUtils::sqlStatementThrowException('UPDATE patient_flag_option SET active = 0 WHERE id = ?', [$yes]);
+
+        $this->answer($definition, $yes);
+
+        self::assertSame([], $this->found(TaskSourceKind::PatientFlag));
+        self::assertNull($this->sources->flagAnswerRecord($this->pid, $definition));
     }
 
     /**

@@ -108,7 +108,8 @@ final readonly class TaskAutomation
             // Closed first, as in run(): the answer's task opens once its stale one is gone. Each close
             // is tried on its own, so one the database refuses neither stops the others nor keeps
             // this patient's task from opening; it stays open for the next sweep.
-            foreach ($this->sources->resolvedSourceTasks(TaskSourceKind::PatientFlag, self::BATCH) as $resolved) {
+            // Only this patient's: others' wait for the sweep, and don't hold up this save.
+            foreach ($this->sources->resolvedFlagTasksFor($patientId) as $resolved) {
                 try {
                     $ending = $this->endingNow(TaskSourceKind::PatientFlag, $resolved);
                     if ($ending !== null) {
