@@ -248,7 +248,7 @@ class GaclApi extends Gacl {
                                     TRUE,
                                     $return_value,
                                     NULL)
-                                ) {
+            ) {
                 $this->debug_text("add_consolidated_acl(): Error adding new ACL for ACO Section: $aco_section_value ACO Value: $aco_value Return Value: $return_value");
                 return false;
             }
