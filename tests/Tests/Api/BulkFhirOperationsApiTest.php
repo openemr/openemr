@@ -18,7 +18,7 @@
  *   - Happy start of system /$export (asserts async 202 + Content-Location shape)
  *   - `_type` filter (limits the output; a type outside the token's scope
  *     → 401 OperationOutcome, on all three export routes;
- *     a type with no bulk export → 400 OperationOutcome)
+ *     a type with no bulk export or array syntax → 400 OperationOutcome)
  *   - Export files all expire one hour after the job started
  *   - Accept-header gate (missing header or wrong value → 400 OperationOutcome)
  *   - Prefer-header gate (missing or non-`respond-async` → 400 OperationOutcome)
@@ -87,8 +87,8 @@ final class BulkFhirOperationsApiTest extends TestCase
      */
     private const EXPECTED_REQUIRED_JOB_MESSAGE = 'query parameter is required';
 
-    /** Allows every export route, but only the Patient resource. */
-    private const PATIENT_ONLY_EXPORT_SCOPES = 'system/*.$export system/Patient.$export system/Group.$export system/*.$bulkdata-status system/Patient.rs';
+    /** Allows every export route, but only the Patient and Binary resources. */
+    private const LIMITED_EXPORT_SCOPES = 'system/*.$export system/Patient.$export system/Group.$export system/*.$bulkdata-status system/Patient.rs system/Binary.rs';
 
     protected function setUp(): void
     {
@@ -192,7 +192,7 @@ final class BulkFhirOperationsApiTest extends TestCase
     #[DataProvider('unauthorizedTypeProvider')]
     public function testExportRejectsTypeOutsideTokenScope(string $path, string $type): void
     {
-        $this->testClient->setScopesForBulkData(self::PATIENT_ONLY_EXPORT_SCOPES);
+        $this->testClient->setScopesForBulkData(self::LIMITED_EXPORT_SCOPES);
         $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
         $this->setBulkExportHeaders();
 
@@ -211,6 +211,7 @@ final class BulkFhirOperationsApiTest extends TestCase
         return [
             'system export' => ['/apis/default/fhir/$export', 'Condition'],
             'system export, one type allowed' => ['/apis/default/fhir/$export', 'Patient,Condition'],
+            'system export, unsupported type listed first' => ['/apis/default/fhir/$export', 'Binary,Condition'],
             'patient export' => ['/apis/default/fhir/Patient/$export', 'Condition'],
             'group export' => [
                 '/apis/default/fhir/Group/99999999-511f-4f6d-bc97-b65a78cf1996/$export',
@@ -253,6 +254,37 @@ final class BulkFhirOperationsApiTest extends TestCase
             'system export' => ['/apis/default/fhir/$export', 'Patient,Binary', 'Binary'],
             'patient export' => ['/apis/default/fhir/Patient/$export', 'Binary', 'Binary'],
             'scope syntax after the type' => ['/apis/default/fhir/$export', 'Binary?x', 'Binary?x'],
+        ];
+    }
+
+    /**
+     * A malformed filter must fail. Ignoring it would export every type
+     * the token can read.
+     *
+     * @param string|list<string> $type
+     */
+    #[DataProvider('malformedTypeProvider')]
+    public function testExportRejectsMalformedType(string|array $type, int $expectedStatus): void
+    {
+        $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
+        $this->setBulkExportHeaders();
+
+        $response = $this->testClient->get('/apis/default/fhir/$export', ['_type' => $type]);
+        $this->assertSame($expectedStatus, $response->getStatusCode());
+        $this->assertOperationOutcomeBody($response);
+        $this->assertFalse($response->hasHeader('Content-Location'));
+    }
+
+    /**
+     * @return array<string, array{string|list<string>, int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function malformedTypeProvider(): array
+    {
+        return [
+            'array syntax' => [['Patient'], Response::HTTP_BAD_REQUEST],
+            'zero' => ['0', Response::HTTP_UNAUTHORIZED],
         ];
     }
 

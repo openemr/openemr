@@ -195,7 +195,7 @@ class FhirOperationExportRestController
         }
         $type = $exportParams['_type'] ?? '';
         $groupId = $exportParams['groupId'] ?? null;
-        $resources = is_string($type) && $type !== '' && $type !== '0' ? array_values(array_unique(explode(',', $type))) : [];
+        $resources = is_string($type) && $type !== '' ? array_values(array_unique(explode(',', $type))) : [];
 
         $this->logger->debug(self::class . " Patient export call made", [
             '_outputFormat' => $outputFormat,
@@ -208,6 +208,10 @@ class FhirOperationExportRestController
         ]);
         try {
             $this->validateHeaders($acceptHeader, $preferHeader);
+            // Reject a malformed filter: ignoring it would export every type the token can read.
+            if (!is_string($type)) {
+                throw new \InvalidArgumentException('_type must be a comma-separated string');
+            }
             $resources = $this->getResourcesForRequest($resources, $exportType);
             $response = $this->createResponseForCode(StatusCode::ACCEPTED);
 
@@ -683,6 +687,9 @@ class FhirOperationExportRestController
                 if (!$this->hasAccessToResource($resource)) {
                     throw new AccessDeniedException('system', $resource . '.read', 'AccessToken does not grant access to resource ' . $resource);
                 }
+            }
+            // check every type's access first, so the order of the list does not decide the status code
+            foreach ($resources as $resource) {
                 if (!$this->isValidResource($resource, $exportType)) {
                     throw new \InvalidArgumentException('Resource does not support this export operation: ' . $resource);
                 }
