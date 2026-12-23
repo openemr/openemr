@@ -29,6 +29,9 @@ abstract class DbRow_Signable implements SignableIF
     private $_signatures = [];
     private $_verification;
 
+    /** @var list<string> */
+    private array $lastSignWarnings = [];
+
     public function __construct(protected $_tableId, protected $_tableName)
     {
         $this->_verification = new Utils_Verification();
@@ -136,7 +139,8 @@ abstract class DbRow_Signable implements SignableIF
         }
 
         // Fail-open: a throwing listener must not undo the successful insert.
-        (new ESignSignedEventNotifier(
+        $this->lastSignWarnings = [];
+        $signedEvent = (new ESignSignedEventNotifier(
             OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
             ServiceContainer::getLogger(),
         ))->notifyAfterSign(
@@ -148,8 +152,21 @@ abstract class DbRow_Signable implements SignableIF
             $amendment,
             $data,
         );
+        if ($signedEvent !== null) {
+            $this->lastSignWarnings = $signedEvent->getWarnings();
+        }
 
         return $id;
+    }
+
+    /**
+     * Warnings collected from listeners after the last successful sign().
+     *
+     * @return list<string>
+     */
+    public function getLastSignWarnings(): array
+    {
+        return $this->lastSignWarnings;
     }
 
     public function verify()

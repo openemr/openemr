@@ -20,8 +20,10 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\OpenPgp\Crypto\CryptoBackendDetector;
 use OpenEMR\Modules\OpenPgp\Crypto\GpgPackageCryptor;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
@@ -105,6 +107,7 @@ final readonly class TransferController
         $error = '';
         $preview = null;
         $passphraseOnce = null;
+        $exportToken = null;
         $download = null;
 
         if ($request->isMethod('POST')) {
@@ -122,8 +125,9 @@ final readonly class TransferController
                 $flash = $result['flash'] ?? '';
                 $preview = $result['preview'] ?? null;
                 $passphraseOnce = $result['passphrase'] ?? null;
+                $exportToken = $result['export_token'] ?? null;
                 $download = $result['download'] ?? null;
-            } catch (OpenPgpCryptoException $e) {
+            } catch (OpenPgpCryptoException | SqlQueryException $e) {
                 $error = 'OpenPGP transfer operation failed.';
                 ServiceContainer::getLogger()->error('OpenPGP transfer action failed', [
                     'exception' => $e,
@@ -150,6 +154,7 @@ final readonly class TransferController
             'password_fallback_available' => $this->passwordFallback->isAvailable(),
             'preview' => $preview,
             'passphrase_once' => $passphraseOnce,
+            'export_token' => is_string($exportToken) ? $exportToken : '',
             'verified_keys' => array_values(array_filter(
                 $this->keys->listForAdmin(),
                 static fn(array $k): bool => !$k['revoked'] && $k['verified_at'] !== null && !$k['has_secret'],
@@ -159,7 +164,7 @@ final readonly class TransferController
     }
 
     /**
-     * @return array{flash?: string, preview?: TransferImportPreview, passphrase?: string, download?: array{filename: string, bytes: string}}
+     * @return array{flash?: string, preview?: TransferImportPreview, passphrase?: string, export_token?: string, download?: array{filename: string, bytes: string}}
      */
     private function handlePost(Request $request): array
     {
@@ -167,7 +172,7 @@ final readonly class TransferController
         return match ($action) {
             'export_recipient' => $this->exportRecipient($request),
             'export_password' => $this->exportPassword($request),
-            'download_export' => $this->downloadExport(),
+            'download_export' => $this->downloadExport($request),
             'import_preview' => $this->importPreview($request),
             'import_confirm' => $this->importConfirm($request),
             default => ['flash' => ''],
@@ -177,14 +182,19 @@ final readonly class TransferController
     /**
      * @return array{download: array{filename: string, bytes: string}}
      */
-    private function downloadExport(): array
+    private function downloadExport(Request $request): array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $stored = $session->get('openpgp_export_package');
-        SessionUtil::unsetSession('openpgp_export_package');
         if (!is_array($stored)) {
             throw new OpenPgpCryptoException('OpenPGP operation failed: no export package in session');
         }
+        $storedToken = is_string($stored['token'] ?? null) ? (string) $stored['token'] : '';
+        $postedToken = $request->request->getString('export_token');
+        if ($storedToken === '' || $postedToken === '' || !hash_equals($storedToken, $postedToken)) {
+            throw new OpenPgpCryptoException('OpenPGP operation failed: export download does not match this passphrase page');
+        }
+        SessionUtil::unsetSession('openpgp_export_package');
         $filename = is_string($stored['filename'] ?? null) ? (string) $stored['filename'] : 'oe-transfer.pgp';
         $b64 = is_string($stored['bytes'] ?? null) ? (string) $stored['bytes'] : '';
         try {
@@ -246,7 +256,7 @@ final readonly class TransferController
     }
 
     /**
-     * @return array{download?: array{filename: string, bytes: string}, passphrase?: string, flash?: string}
+     * @return array{download?: array{filename: string, bytes: string}, passphrase?: string, export_token?: string, flash?: string}
      */
     private function exportPassword(Request $request): array
     {
@@ -270,13 +280,16 @@ final readonly class TransferController
             $built->manifestJson,
             $userId,
         ));
-        // Passphrase is shown once on the next page; package download is separate.
+        // Passphrase is shown once on the next page; package download is bound to this page.
+        $exportToken = bin2hex(random_bytes(16));
         SessionUtil::setSession('openpgp_export_package', [
             'filename' => $built->filename,
             'bytes' => base64_encode($built->ciphertext),
+            'token' => $exportToken,
         ]);
         return [
             'passphrase' => $built->passphrase ?? '',
+            'export_token' => $exportToken,
             'flash' => 'Password package ready. Copy the passphrase now (shown once), then download the file.',
         ];
     }
@@ -352,9 +365,18 @@ final readonly class TransferController
         }
         $manifest = \OpenEMR\Modules\OpenPgp\Transfer\TransferManifest::fromJson($manifestJson);
         $preview = TransferImportPreview::fromParsed($manifest, $files, $sha, $signer);
+        $this->importer->assertSignerStillTrusted($signer);
         // Store files through Document::createDocument — caller supplies pid by hand.
-        $this->storeImportedFiles($preview, $pid);
-        $this->importer->recordImportAudit($preview, $pid, $this->authUserId(), $signer);
+        $storedIds = $this->storeImportedFiles($preview, $pid);
+        try {
+            $this->importer->recordImportAudit($preview, $pid, $this->authUserId(), $signer);
+        } catch (OpenPgpCryptoException $e) {
+            $this->deactivateImportedDocuments($storedIds, $pid);
+            throw $e;
+        } catch (SqlQueryException $e) {
+            $this->deactivateImportedDocuments($storedIds, $pid);
+            throw new OpenPgpCryptoException('OpenPGP operation failed: import audit', 0, $e);
+        }
         SessionUtil::unsetSession('openpgp_import_preview');
         return ['flash' => 'Import recorded for patient ' . $pid . '. Review stored documents.'];
     }
@@ -398,11 +420,15 @@ final readonly class TransferController
         return [new TransferFile('docs/' . $name, $bytes)];
     }
 
-    private function storeImportedFiles(TransferImportPreview $preview, int $pid): void
+    /**
+     * @return list<int>
+     */
+    private function storeImportedFiles(TransferImportPreview $preview, int $pid): array
     {
         if (!class_exists(\Document::class)) {
             throw new OpenPgpCryptoException('OpenPGP operation failed: document storage unavailable');
         }
+        $storedIds = [];
         foreach ($preview->files as $path => $contents) {
             $base = basename($path);
             if ($base === '' || $base === 'manifest.json') {
@@ -417,16 +443,56 @@ final readonly class TransferController
                 'application/octet-stream',
                 $data,
             );
-            // Local store returns '' on success. A non-empty string is an error,
-            // including remote-storage messages that did not persist locally.
+            if ($this->documentStoredRemotely()) {
+                $this->clearDocumentStoredRemotely();
+                continue;
+            }
+            // Local store returns '' on success. A non-empty string is an error.
             if ($result !== '') {
                 ServiceContainer::getLogger()->error('OpenPGP import document store failed', [
                     'path' => $path,
                     'pid' => $pid,
                 ]);
+                $this->deactivateImportedDocuments($storedIds, $pid);
                 throw new OpenPgpCryptoException('OpenPGP operation failed: document store');
             }
+            $idRaw = $doc->get_id();
+            $id = (is_int($idRaw) || (is_string($idRaw) && ctype_digit($idRaw))) ? (int) $idRaw : 0;
+            if ($id <= 0) {
+                ServiceContainer::getLogger()->error('OpenPGP import document id missing after store', [
+                    'path' => $path,
+                    'pid' => $pid,
+                ]);
+                $this->deactivateImportedDocuments($storedIds, $pid);
+                throw new OpenPgpCryptoException('OpenPGP operation failed: document store');
+            }
+            $storedIds[] = $id;
         }
+        return $storedIds;
+    }
+
+    /**
+     * @param list<int> $documentIds
+     */
+    private function deactivateImportedDocuments(array $documentIds, int $pid): void
+    {
+        foreach ($documentIds as $documentId) {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `documents` SET `activity` = ? WHERE `id` = ? AND `foreign_id` = ?',
+                [0, $documentId, $pid],
+            );
+        }
+    }
+
+    private function documentStoredRemotely(): bool
+    {
+        $flag = OEGlobalsBag::getInstance()->get('documentStoredRemotely');
+        return !in_array($flag, [null, false, 0, 0.0, '', '0', []], true);
+    }
+
+    private function clearDocumentStoredRemotely(): void
+    {
+        OEGlobalsBag::getInstance()->remove('documentStoredRemotely');
     }
 
     private function authUserId(): int

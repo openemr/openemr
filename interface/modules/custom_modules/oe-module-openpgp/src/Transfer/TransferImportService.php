@@ -74,6 +74,21 @@ final readonly class TransferImportService
     }
 
     /**
+     * Re-check signer trust at confirm time in case the key was revoked or expired
+     * after preview.
+     *
+     * @throws OpenPgpCryptoException
+     */
+    public function assertSignerStillTrusted(?string $signerFingerprint, bool $allowUnverifiedSigner = false): void
+    {
+        $this->reader->assertTrustedSigner(
+            $signerFingerprint,
+            $this->trustedSigners,
+            $allowUnverifiedSigner,
+        );
+    }
+
+    /**
      * Persist audit after the operator has chosen a patient by hand.
      */
     public function recordImportAudit(

@@ -119,7 +119,7 @@ final readonly class TransferPackageReader
         ];
     }
 
-    private function assertTrustedSigner(
+    public function assertTrustedSigner(
         ?string $signerFingerprint,
         KeyRegistryInterface $trustedSigners,
         bool $allowUnverifiedSigner,

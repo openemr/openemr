@@ -16,11 +16,13 @@ namespace {
 
 namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
 
+    use OpenEMR\Common\Database\SqlQueryException;
     use OpenEMR\Events\PatientDocuments\PatientDocumentBeforeEmailEvent;
     use OpenEMR\Modules\OpenPgp\Crypto\GpgPackageCryptor;
     use OpenEMR\Modules\OpenPgp\Key\InMemoryVerifiedRecipientResolver;
     use OpenEMR\Modules\OpenPgp\Key\SigningKeyMaterial;
     use OpenEMR\Modules\OpenPgp\Key\SiteSigningKeyProviderInterface;
+    use OpenEMR\Modules\OpenPgp\Key\VerifiedRecipientResolverInterface;
     use OpenEMR\Modules\OpenPgp\Listener\DocumentEmailEncryptListener;
     use OpenEMR\Modules\OpenPgp\Passphrase\PassphraseLanguageCatalog;
     use OpenEMR\Modules\OpenPgp\Settings\OpenPgpModuleSettings;
@@ -251,6 +253,40 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $this->assertSame('email', $audit->all()[0]->channel);
             $this->assertSame(99, $audit->all()[0]->pid);
             $this->assertSame(42, $audit->all()[0]->userId);
+        }
+
+        public function testRecipientLookupSqlFailureCancelsSend(): void
+        {
+            $event = new PatientDocumentBeforeEmailEvent(
+                'recip@example.com',
+                1,
+                'plain',
+                'a.pdf',
+                'application/pdf',
+                'note',
+                'Pat',
+            );
+            $throwingRecipients = new class implements VerifiedRecipientResolverInterface {
+                public function findVerifiedByEmail(string $email): ?\OpenEMR\Modules\OpenPgp\Transfer\TransferRecipient
+                {
+                    throw new SqlQueryException('SELECT 1', 'lookup failed', sqlError: 'gone');
+                }
+            };
+            $listener = new DocumentEmailEncryptListener(
+                OpenPgpModuleSettings::fromArray([
+                    OpenPgpModuleSettings::EMAIL_ENCRYPT => '1',
+                ]),
+                $throwingRecipients,
+                $this->siteKeys(new SigningKeyMaterial('F', 'p', 's', 'x')),
+                $this->unusedBuilder(),
+                new InMemoryTransferAuditRepository(),
+                new NullLogger(),
+                static fn(): int => 1,
+                static fn(int|string $id): int => 9,
+            );
+            $listener($event);
+            $this->assertTrue($event->isCancelled());
+            $this->assertSame('plain', $event->getAttachmentContents());
         }
     }
 }

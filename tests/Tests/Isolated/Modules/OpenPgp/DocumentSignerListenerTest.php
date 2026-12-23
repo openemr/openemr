@@ -141,8 +141,10 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $users = $this->userKeys(true);
             $request = Request::create('/', 'POST', []); // checkbox absent
             $listener = new EsignSignedListener(new EsignSigner($signer, $users, $repo), $users, $request);
-            $listener(new ESignSignedEvent(55, 1, 'form_encounter', 3, false, null, ['a' => 1]));
+            $event = new ESignSignedEvent(55, 1, 'form_encounter', 3, false, null, ['a' => 1]);
+            $listener($event);
             $this->assertSame([], $repo->findByTarget(SignatureTargetType::Esign, 55));
+            $this->assertSame([], $event->getWarnings());
         }
 
         public function testEsignUserWithoutKeyCreatesNoSignatureEvenIfChecked(): void
@@ -153,8 +155,10 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
             $users = $this->userKeys(false);
             $request = Request::create('/', 'POST', [EsignSignedListener::REQUEST_FIELD => '1']);
             $listener = new EsignSignedListener(new EsignSigner($signer, $users, $repo), $users, $request);
-            $listener(new ESignSignedEvent(55, 1, 'form_encounter', 3, false, null, ['a' => 1]));
+            $event = new ESignSignedEvent(55, 1, 'form_encounter', 3, false, null, ['a' => 1]);
+            $listener($event);
             $this->assertSame([], $repo->findByTarget(SignatureTargetType::Esign, 55));
+            $this->assertNotSame([], $event->getWarnings());
         }
 
         public function testUnsignedDocumentShowsNotSignedUnlessFailureSetting(): void

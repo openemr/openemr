@@ -60,8 +60,9 @@ unzip -l package.zip
 ```
 
 In Thunderbird, open the `.pgp` attachment with OpenPGP; decrypt with your secret
-key. The archive contains `manifest.json` and files under `docs/`. Filenames,
-email subjects and bodies never include patient name, DOB or ID.
+key. The archive contains `manifest.json` and files under `docs/`. Filenames and
+email subjects never include patient name, DOB or ID. Operator-typed email bodies
+are sent as entered and may contain patient identifiers.
 
 **Password package** (four-word password fallback):
 

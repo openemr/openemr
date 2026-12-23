@@ -29,18 +29,23 @@ final class TransferInnerArchive
     public function build(array $files): string
     {
         $manifest = TransferManifest::fromFiles($files);
+        $manifestJson = $manifest->toJson();
+        $this->assertWithinLimits($files, $manifestJson);
         $dir = $this->privateTempDir();
         $zipPath = $dir . '/package.zip';
+        $zip = new ZipArchive();
+        $opened = false;
         try {
-            $zip = new ZipArchive();
             if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
                 throw new OpenPgpCryptoException('OpenPGP operation failed: open archive');
             }
-            $zip->addFromString('manifest.json', $manifest->toJson());
+            $opened = true;
+            $zip->addFromString('manifest.json', $manifestJson);
             foreach ($files as $file) {
                 $zip->addFromString($file->path, $file->contents);
             }
-            $zip->close();
+            $this->closeZip($zip, $opened);
+            $opened = false;
             @chmod($zipPath, 0600);
             $bytes = file_get_contents($zipPath);
             if ($bytes === false || $bytes === '') {
@@ -48,6 +53,9 @@ final class TransferInnerArchive
             }
             return $bytes;
         } finally {
+            if ($opened) {
+                $this->closeZip($zip, true);
+            }
             $this->removeTempDir($dir);
         }
     }
@@ -63,6 +71,7 @@ final class TransferInnerArchive
         $dir = $this->privateTempDir();
         $zipPath = $dir . '/package.zip';
         $zip = new ZipArchive();
+        $opened = false;
         try {
             if (file_put_contents($zipPath, $zipBytes) === false) {
                 throw new OpenPgpCryptoException('OpenPGP operation failed: write archive');
@@ -71,6 +80,7 @@ final class TransferInnerArchive
             if ($zip->open($zipPath) !== true) {
                 throw new OpenPgpCryptoException('OpenPGP operation failed: open archive');
             }
+            $opened = true;
             if ($zip->numFiles > self::MAX_ENTRIES) {
                 throw new OpenPgpCryptoException('OpenPGP operation failed: archive entry limit');
             }
@@ -103,11 +113,43 @@ final class TransferInnerArchive
             }
             return ['manifest' => $manifest, 'files' => $files];
         } finally {
-            if ($zip->status === ZipArchive::ER_OK) {
-                $zip->close();
-            }
+            $this->closeZip($zip, $opened);
             $this->removeTempDir($dir);
         }
+    }
+
+    /**
+     * @param list<TransferFile> $files
+     */
+    private function assertWithinLimits(array $files, string $manifestJson): void
+    {
+        $entries = 1 + count($files);
+        if ($entries > self::MAX_ENTRIES) {
+            throw new OpenPgpCryptoException('OpenPGP operation failed: archive entry limit');
+        }
+        $manifestBytes = strlen($manifestJson);
+        if ($manifestBytes > self::MAX_ENTRY_BYTES) {
+            throw new OpenPgpCryptoException('OpenPGP operation failed: archive entry too large');
+        }
+        $total = $manifestBytes;
+        foreach ($files as $file) {
+            $size = strlen($file->contents);
+            if ($size > self::MAX_ENTRY_BYTES) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: archive entry too large');
+            }
+            $total += $size;
+            if ($total > self::MAX_TOTAL_BYTES) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: archive too large');
+            }
+        }
+    }
+
+    private function closeZip(ZipArchive $zip, bool $opened): void
+    {
+        if (!$opened) {
+            return;
+        }
+        $zip->close();
     }
 
     private function privateTempDir(): string

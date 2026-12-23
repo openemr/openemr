@@ -16,6 +16,7 @@ namespace OpenEMR\Modules\OpenPgp\Listener;
 
 use Composer\Pcre\Preg;
 use OpenEMR\Common\Crypto\CryptoGenException;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Events\PatientDocuments\PatientDocumentBeforeEmailEvent;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Key\SiteSigningKeyProviderInterface;
@@ -54,7 +55,15 @@ final readonly class DocumentEmailEncryptListener
             return;
         }
 
-        $recipient = $this->recipients->findVerifiedByEmail($event->getRecipientEmail());
+        try {
+            $recipient = $this->recipients->findVerifiedByEmail($event->getRecipientEmail());
+        } catch (SqlQueryException $e) {
+            $this->logger->error('OpenPGP recipient key lookup failed', ['exception' => $e]);
+            $event->cancel(
+                'Cannot send document email: verified OpenPGP recipient key could not be looked up.'
+            );
+            return;
+        }
         if ($recipient === null) {
             if ($block) {
                 $event->cancel(
