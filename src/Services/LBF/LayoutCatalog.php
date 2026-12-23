@@ -43,7 +43,7 @@ class LayoutCatalog
                 continue;
             }
             $formId = Values::rowString($row, 'grp_form_id');
-            if ($formId === '') {
+            if ($formId === '' || !Identifiers::isLayoutId($formId)) {
                 continue;
             }
             $title = Values::rowString($row, 'grp_title');
@@ -60,7 +60,7 @@ class LayoutCatalog
      */
     public function isActiveLbfForm(string $formId): bool
     {
-        if (!Identifiers::isFieldId($formId) || !str_starts_with($formId, 'LBF')) {
+        if (!Identifiers::isLayoutId($formId) || !str_starts_with($formId, 'LBF')) {
             return false;
         }
         $row = $this->sql->querySingleRow(
@@ -85,13 +85,13 @@ class LayoutCatalog
     /**
      * Visible fields on one layout, keyed by field_id.
      *
-     * @return array<string, array{data_type:int,title:string,list_id:string,seq:int,group_id:string,source:string,edit_options:string}>
+     * @return array<string, array{data_type:int,title:string,list_id:string,seq:int,group_id:string,source:string,edit_options:string,max_length:int}>
      */
     public function fieldMeta(string $formId): array
     {
-        Identifiers::assertFieldId($formId);
+        Identifiers::assertLayoutId($formId);
         $rows = $this->sql->fetchRecords(
-            "SELECT field_id, data_type, title, list_id, seq, group_id, source, edit_options FROM layout_options " .
+            "SELECT field_id, data_type, title, list_id, seq, group_id, source, edit_options, max_length FROM layout_options " .
             "WHERE form_id = ? AND field_id != '' AND uor > 0 ORDER BY group_id, seq",
             [$formId]
         );
@@ -113,6 +113,7 @@ class LayoutCatalog
                 'group_id' => Values::rowString($row, 'group_id'),
                 'source' => Values::rowString($row, 'source'),
                 'edit_options' => Values::rowString($row, 'edit_options'),
+                'max_length' => Values::rowInt($row, 'max_length'),
             ];
         }
         return $out;
@@ -126,7 +127,7 @@ class LayoutCatalog
      */
     public function paragraphField(string $formId): string
     {
-        Identifiers::assertFieldId($formId);
+        Identifiers::assertLayoutId($formId);
         $row = Values::assocRow($this->sql->querySingleRow(
             "SELECT paragraph_field_id FROM module_lbf_statement_forms WHERE form_id = ?",
             [$formId]
@@ -151,7 +152,7 @@ class LayoutCatalog
      */
     public function acoSpec(string $formId): string
     {
-        if (!Identifiers::isFieldId($formId)) {
+        if (!Identifiers::isLayoutId($formId)) {
             return '';
         }
         $row = Values::assocRow($this->sql->querySingleRow(
@@ -167,7 +168,7 @@ class LayoutCatalog
     }
 
     /**
-     * @param array<string, array{data_type:int,title:string,list_id:string,seq:int,group_id:string,source:string,edit_options:string}> $meta
+     * @param array<string, array{data_type:int,title:string,list_id:string,seq:int,group_id:string,source:string,edit_options:string,max_length:int}> $meta
      */
     private static function textareaId(array $meta, string $fieldId): string
     {
@@ -193,15 +194,55 @@ class LayoutCatalog
     /**
      * Edit option H fills the box from history, so a generated paragraph would not show there.
      */
-    private static function showsHistory(string $editOptions): bool
+    public static function showsHistory(string $editOptions): bool
     {
         return str_contains($editOptions, 'H');
+    }
+
+    /**
+     * One lock name for this layout. The database hash is appended by GET_LOCK.
+     */
+    public static function layoutLockName(string $formId): string
+    {
+        return 'lf' . substr(md5($formId), 0, 30);
+    }
+
+    /**
+     * Hold the layout lock around $action. The caller starts its transaction inside $action.
+     *
+     * @template T
+     * @param callable(): T $action
+     * @return T
+     */
+    public function withLayoutLock(string $formId, callable $action): mixed
+    {
+        $name = self::layoutLockName($formId);
+        if (!$this->sql->acquireLock($name)) {
+            throw new \RuntimeException('The layout could not be locked.');
+        }
+        try {
+            return $action();
+        } finally {
+            $this->sql->releaseLock($name);
+        }
     }
 
     /**
      * Store which textarea on this layout receives generated statements.
      */
     public function saveParagraphField(string $formId, string $fieldId): void
+    {
+        $this->withLayoutLock($formId, function () use ($formId, $fieldId): void {
+            $this->sql->inTransaction(function () use ($formId, $fieldId): void {
+                $this->writeParagraphField($formId, $fieldId);
+            });
+        });
+    }
+
+    /**
+     * Replace the paragraph destination. The caller holds the layout lock and the transaction.
+     */
+    private function writeParagraphField(string $formId, string $fieldId): void
     {
         $this->assertActiveLbfForm($formId);
         Identifiers::assertFieldId($fieldId);
@@ -226,8 +267,17 @@ class LayoutCatalog
      */
     public function ensureParagraphField(string $formId): string
     {
+        return $this->withLayoutLock($formId, fn (): string => $this->sql->inTransaction(fn (): string => $this->insertParagraphField($formId)));
+    }
+
+    /**
+     * Insert stmt_paragraph when it is missing, then store it as the destination.
+     * The caller holds the layout lock and the transaction.
+     */
+    private function insertParagraphField(string $formId): string
+    {
         $this->assertActiveLbfForm($formId);
-        Identifiers::assertFieldId($formId);
+        Identifiers::assertLayoutId($formId);
         $exists = Values::assocRow($this->sql->querySingleRow(
             "SELECT field_id FROM layout_options WHERE form_id = ? AND field_id = 'stmt_paragraph'",
             [$formId]
@@ -255,7 +305,7 @@ class LayoutCatalog
                 [$formId, $gid]
             );
         }
-        $this->saveParagraphField($formId, 'stmt_paragraph');
+        $this->writeParagraphField($formId, 'stmt_paragraph');
         return 'stmt_paragraph';
     }
 }

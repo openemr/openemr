@@ -111,6 +111,8 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $this->assertSame([5.0, 5.0], Values::measurementSpan('+5 mmHg'));
             $this->assertNull(Values::measurementSpan('+'));
             $this->assertNull(Values::measurementSpan('.'));
+            $long = str_repeat('1', 1000);
+            $this->assertNull(Values::measurementSpan($long . '-' . $long . 'x'));
         }
 
         /**
@@ -120,6 +122,9 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         {
             $this->assertSame('LBFecho', Identifiers::assertFieldId('LBFecho'));
             $this->assertSame('stmt_paragraph', Identifiers::assertFieldId('stmt_paragraph'));
+            $this->assertSame('LBFfoo.bar', Identifiers::assertLayoutId('LBFfoo.bar'));
+            $this->assertFalse(Identifiers::isLayoutId('LBFfoo..bar'));
+            $this->assertFalse(Identifiers::isFieldId('LBFfoo.bar'));
             $this->expectException(\InvalidArgumentException::class);
             Identifiers::assertFieldId('bad id');
         }

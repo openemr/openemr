@@ -58,7 +58,7 @@ class StatementRepository
      */
     public function rulesForForm(string $formId, bool $enabledOnly = true): array
     {
-        Identifiers::assertFieldId($formId);
+        Identifiers::assertLayoutId($formId);
         $sql = "SELECT id, form_id, source_field_id, source_field_id_2, op, min_value, max_value, " .
             "min_inclusive, max_inclusive, match_token, statement_text, seq, enabled " .
             "FROM module_lbf_statement_rules WHERE form_id = ?";
@@ -101,15 +101,12 @@ class StatementRepository
     public function saveRule(array $data, ?int $id = null): int
     {
         $formId = Values::asString($data['form_id'] ?? '');
-        $catalog = new LayoutCatalog($this->sql);
-        $catalog->assertActiveLbfForm($formId);
         $source = Values::asString($data['source_field_id'] ?? '');
         Identifiers::assertFieldId($source);
         $source2 = Values::asString($data['source_field_id_2'] ?? '');
         if ($source2 !== '') {
             Identifiers::assertFieldId($source2);
         }
-        $this->assertSourcesOnLayout($catalog, $formId, $source, $source2);
         $op = Values::asString($data['op'] ?? '');
         if (!in_array($op, ['band', 'ratio_lt', 'ratio_gt', 'parse_severity'], true)) {
             throw new \InvalidArgumentException('Invalid op');
@@ -117,15 +114,8 @@ class StatementRepository
         if (in_array($op, ['ratio_lt', 'ratio_gt'], true) && $source2 === '') {
             throw new \InvalidArgumentException('A ratio rule needs a second field.');
         }
-        if ($op === 'parse_severity') {
-            if (trim(Values::asString($data['match_token'] ?? '')) === '') {
-                throw new \InvalidArgumentException('A list or text rule needs a token.');
-            }
-            $meta = $catalog->fieldMeta($formId);
-            $dataType = $meta[$source]['data_type'] ?? 0;
-            if (in_array($dataType, [22, 23, 25], true)) {
-                throw new \InvalidArgumentException('This field stores labeled text. A token rule cannot match it.');
-            }
+        if ($op === 'parse_severity' && trim(Values::asString($data['match_token'] ?? '')) === '') {
+            throw new \InvalidArgumentException('A list or text rule needs a token.');
         }
         if (in_array($op, ['band', 'ratio_lt', 'ratio_gt'], true)) {
             $data['min_value'] = self::storedBound($data['min_value'] ?? null);
@@ -139,9 +129,17 @@ class StatementRepository
         // that lock different rows first, then wait on each other, fail a
         // valid save.
         $lockNames = static::bandLockNames($formId, $source, $source2);
+        $layoutLock = LayoutCatalog::layoutLockName($formId);
+        if (!$this->sql->acquireLock($layoutLock)) {
+            throw new BandLockException('Could not lock this field to save the rule.');
+        }
         $acquired = [];
         try {
-            return $this->sql->inTransaction(function () use ($data, $id, $lockNames, &$acquired): int {
+            return $this->sql->inTransaction(function () use ($data, $id, $lockNames, $formId, $source, $source2, &$acquired): int {
+                $catalog = new LayoutCatalog($this->sql);
+                $catalog->assertActiveLbfForm($formId);
+                $this->assertSourcesOnLayout($catalog, $formId, $source, $source2);
+                $this->assertTokenFieldIsMatchable($catalog, $formId, $source, Values::asString($data['op'] ?? ''));
                 foreach ($lockNames as $lockName) {
                     if (!$this->sql->acquireLock($lockName, 10)) {
                         throw new BandLockException('Could not lock this field to save the rule.');
@@ -158,6 +156,7 @@ class StatementRepository
             foreach (array_reverse($acquired) as $lockName) {
                 $this->releaseBandLock($lockName, true);
             }
+            $this->releaseBandLock($layoutLock, true);
         }
     }
 
@@ -251,24 +250,29 @@ class StatementRepository
      */
     public function setEnabled(int $id, bool $enabled): void
     {
-        if (!$enabled) {
-            $this->sql->inTransaction(function () use ($id): void {
-                $this->requireRuleRow($id);
-                $this->writeEnabled($id, false);
-            });
-            return;
-        }
         $preview = $this->getRule($id);
         if ($preview === null || Values::rowInt($preview, 'id') !== $id) {
             throw new RuleNotFoundException('Rule not found.');
         }
-        $lockNames = static::bandLockNames(
-            Values::asString($preview['form_id'] ?? ''),
-            Values::asString($preview['source_field_id'] ?? ''),
-            Values::asString($preview['source_field_id_2'] ?? '')
-        );
+        $formId = Values::asString($preview['form_id'] ?? '');
+        $layoutLock = LayoutCatalog::layoutLockName($formId);
+        if (!$this->sql->acquireLock($layoutLock)) {
+            throw new BandLockException('Could not lock this field to save the rule.');
+        }
         $acquired = [];
         try {
+            if (!$enabled) {
+                $this->sql->inTransaction(function () use ($id): void {
+                    $this->requireRuleRow($id);
+                    $this->writeEnabled($id, false);
+                });
+                return;
+            }
+            $lockNames = static::bandLockNames(
+                $formId,
+                Values::asString($preview['source_field_id'] ?? ''),
+                Values::asString($preview['source_field_id_2'] ?? '')
+            );
             $this->sql->inTransaction(function () use ($id, $lockNames, &$acquired): void {
                 foreach ($lockNames as $lockName) {
                     if (!$this->sql->acquireLock($lockName, 10)) {
@@ -287,6 +291,7 @@ class StatementRepository
                 $catalog = new LayoutCatalog($this->sql);
                 $catalog->assertActiveLbfForm($formId);
                 $this->assertSourcesOnLayout($catalog, $formId, $source, $source2);
+                $this->assertTokenFieldIsMatchable($catalog, $formId, $source, Values::asString($rule['op'] ?? ''));
                 $rule['enabled'] = 1;
                 $this->assertBandDoesNotOverlap($rule, $id);
                 $this->writeEnabled($id, true);
@@ -295,6 +300,26 @@ class StatementRepository
             foreach (array_reverse($acquired) as $lockName) {
                 $this->releaseBandLock($lockName, true);
             }
+            $this->releaseBandLock($layoutLock, true);
+        }
+    }
+
+    /**
+     * A token rule cannot use a textbox list. The stored value is option id and text.
+     */
+    private function assertTokenFieldIsMatchable(
+        LayoutCatalog $catalog,
+        string $formId,
+        string $source,
+        string $op
+    ): void {
+        if ($op !== 'parse_severity') {
+            return;
+        }
+        $meta = $catalog->fieldMeta($formId);
+        $dataType = $meta[$source]['data_type'] ?? 0;
+        if (in_array($dataType, [22, 23, 25], true)) {
+            throw new \InvalidArgumentException('This field stores labeled text. A token rule cannot match it.');
         }
     }
 
@@ -326,11 +351,17 @@ class StatementRepository
         if (!LayoutCatalog::storesInLayout($fields[$source]['source'])) {
             throw new \InvalidArgumentException('Source field is not stored on this layout.');
         }
+        if (LayoutCatalog::showsHistory($fields[$source]['edit_options'])) {
+            throw new \InvalidArgumentException('Source field is filled from history.');
+        }
         if ($source2 !== '' && !isset($fields[$source2])) {
             throw new \InvalidArgumentException('Second source field is not on this layout.');
         }
         if ($source2 !== '' && !LayoutCatalog::storesInLayout($fields[$source2]['source'])) {
             throw new \InvalidArgumentException('Second source field is not stored on this layout.');
+        }
+        if ($source2 !== '' && LayoutCatalog::showsHistory($fields[$source2]['edit_options'])) {
+            throw new \InvalidArgumentException('Second source field is filled from history.');
         }
     }
 
@@ -516,7 +547,7 @@ class StatementRepository
      */
     public function logRun(string $formId, int $pid, int $instanceFormId, string $user, string $mode): void
     {
-        Identifiers::assertFieldId($formId);
+        Identifiers::assertLayoutId($formId);
         if (!in_array($mode, ['append', 'overwrite'], true)) {
             throw new \InvalidArgumentException('Invalid mode');
         }

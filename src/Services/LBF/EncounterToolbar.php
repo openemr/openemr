@@ -50,11 +50,17 @@ class EncounterToolbar
         $base = Bootstrap::pageUrl('generate');
         $payload = [];
         foreach ($items as $item) {
+            if (!$this->layoutIsListed($item['form_id'])) {
+                continue;
+            }
             $payload[] = [
                 'holder' => $item['form_id'] . '~' . $item['instance_id'],
                 'url' => $base . '&form_id=' . rawurlencode($item['form_id'])
                     . '&pid=' . $pid . '&instance_id=' . $item['instance_id'],
             ];
+        }
+        if ($payload === []) {
+            return;
         }
         $flags = JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         $json = json_encode(
@@ -69,5 +75,33 @@ class EncounterToolbar
             '<div id="lbf-statements-toolbar" hidden data-config="' . attr($json) . '"></div>' . "\n"
             . '<script src="' . attr($src) . '" defer></script>' . "\n"
         );
+    }
+
+    /**
+     * The encounter list skips a layout whose active group denies this user.
+     */
+    private function layoutIsListed(string $formId): bool
+    {
+        if (!Identifiers::isLayoutId($formId)) {
+            return false;
+        }
+        $row = Values::assocRow((new Queries())->querySingleRow(
+            "SELECT grp_aco_spec FROM layout_group_properties " .
+            "WHERE grp_form_id = ? AND grp_group_id = '' AND grp_activity = 1",
+            [$formId]
+        ));
+        if ($row === null) {
+            return true;
+        }
+        $spec = Values::rowString($row, 'grp_aco_spec');
+        if ($spec === '' || !str_contains($spec, '|')) {
+            return $spec === '';
+        }
+        [$section, $value] = explode('|', $spec, 2);
+        if ($section === '' || $value === '') {
+            return false;
+        }
+
+        return $this->access->allows($section, $value);
     }
 }

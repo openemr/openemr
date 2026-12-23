@@ -37,7 +37,7 @@ class StatementEngine
      */
     public function evaluate(string $formId, array $values, array $rules, ?string $patientSex = null): array
     {
-        Identifiers::assertFieldId($formId);
+        Identifiers::assertLayoutId($formId);
         /** @var array<int, array{sentence: string, source_field_id: string, source_value: string, source_field_id_2: ?string, source_value_2: ?string}|null> $pending */
         $pending = [];
         /** @var array<string, array<int, array<string, mixed>>> $bandGroups */
@@ -181,21 +181,30 @@ class StatementEngine
      */
     private function widestOverlap(array $group, float $low, float $high): array
     {
-        $best = -1.0;
+        $bestRaw = -1.0;
+        $bestRounded = -1.0;
         /** @var array<int, array<string, mixed>> $winners */
         $winners = [];
         foreach ($group as $index => $rule) {
-            $length = $this->overlapLength($rule, $low, $high);
-            if ($length < 0) {
+            $raw = $this->overlapLength($rule, $low, $high);
+            if ($raw < 0) {
                 continue;
             }
-            $length = round($length, self::OVERLAP_PLACES);
-            $stretchBeatsPoint = $length > 0 && $best <= 0;
-            $pointLoses = $length <= 0 && $best > 0;
-            if ($best < 0 || $stretchBeatsPoint || $length > $best) {
-                $best = $length;
+            $rounded = round($raw, self::OVERLAP_PLACES);
+            if ($bestRaw < 0) {
+                $bestRaw = $raw;
+                $bestRounded = $rounded;
                 $winners = [$index => $rule];
-            } elseif (!$pointLoses && $length === $best) {
+                continue;
+            }
+            $stretchBeatsPoint = $raw > 0 && $bestRaw <= 0;
+            $pointLoses = $raw <= 0 && $bestRaw > 0;
+            $sameKind = ($raw > 0 && $bestRaw > 0) || ($raw <= 0 && $bestRaw <= 0);
+            if ($stretchBeatsPoint || ($sameKind && $rounded > $bestRounded)) {
+                $bestRaw = $raw;
+                $bestRounded = $rounded;
+                $winners = [$index => $rule];
+            } elseif (!$pointLoses && $sameKind && $rounded === $bestRounded) {
                 $winners[$index] = $rule;
             }
         }
@@ -353,6 +362,9 @@ class StatementEngine
      */
     private function matchSeverity(array $rule, string $raw): bool
     {
+        if (in_array(Values::asInt($rule['source_data_type'] ?? 0), [22, 23, 25], true)) {
+            return false;
+        }
         $tokens = Values::asString($rule['match_token'] ?? '');
         if ($tokens === '' || trim($raw) === '') {
             return false;
@@ -466,7 +478,7 @@ class StatementEngine
             '{value}' => $shown,
         ];
         foreach ($values as $fieldId => $fieldValue) {
-            if ($fieldId === '' || $fieldId === 'value' || $fieldId === 'source' || $fieldId === 'source_2') {
+            if (in_array($fieldId, ['', 'value', 'source', 'source_2'], true)) {
                 continue;
             }
             $map['{' . $fieldId . '}'] = $fieldValue;

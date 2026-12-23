@@ -60,7 +60,7 @@ final class Values
      */
     public static function asBool(mixed $value): bool
     {
-        return $value === true || $value === 1 || $value === '1';
+        return in_array($value, [true, 1, '1'], true);
     }
 
     /**
@@ -81,7 +81,7 @@ final class Values
             return null;
         }
         $text = trim(Preg::replace('/(?:\s*%|\s*mm\s*hg)\s*$/i', '', $text));
-        $number = '[+-]?(?:\d+\.?\d*|\.\d+)';
+        $number = '[+-]?(?:\d+(?:\.\d*)?|\.\d+)';
         if (Preg::match('/^(' . $number . ')$/', $text, $single) === 1 && isset($single[1])) {
             $numberValue = (float) $single[1];
 
