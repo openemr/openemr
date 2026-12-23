@@ -240,7 +240,8 @@ task again a few minutes later.
   with a *New* badge, is counted at the top, and is listed by the *New to me* filter. Opening it, or
   changing it yourself, marks it seen. **Mark as new** undoes that; a task you had open as you
   marked it stays new. Each note and change counts on its own: a note you add doesn't hide a change
-  someone else made before it.
+  someone else made before it. The exception is an API change the history doesn't record, such as
+  an output: it has no history row of its own, so a note you add after it does hide it.
 - **Updates** are tasks you asked for that someone else completed, cancelled, refused or marked
   failed in the last 14 days, whose closing you haven't seen. They are counted at the top, linked to a list of their own,
   and added to the tab bar's count. A note added after you saw the closing makes the task New but
