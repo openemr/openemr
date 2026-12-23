@@ -1030,20 +1030,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         border-radius: 0;
       }
 
-      /* Problems and medications: a long list scrolls inside its card instead of stretching the
-         row and pushing the rest of the dashboard down. Allergies are left whole, so none is ever
-         out of sight, and a printed dashboard shows every row. */
+      /* Problems and medications scroll a long list in their card; allergies stay whole; print shows all. */
       .pami-scroll {
           max-height: 15rem;
           overflow-y: auto;
       }
-
-      @media print {
-          .pami-scroll {
-              max-height: none;
-              overflow: visible;
-          }
-      }
+      @media print { .pami-scroll { max-height: none; overflow: visible; } }
 
       <?php
         if (OEGlobalsBag::getInstance()->getBoolean('right_justify_labels_demographics') && ($session->get('language_direction') == 'ltr')) { ?>

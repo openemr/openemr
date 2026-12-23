@@ -78,8 +78,7 @@ body {
     generate_order_report($orderid, true, true, $finals_only);
 } else { ?>
 <script>
-    // No opener in a tab, or once the opener was closed: just stay on the signed result.
-    if (opener && !opener.closed && opener.document.forms && opener.document.forms[0]) {
+    if (opener && !opener.closed && opener.document.forms && opener.document.forms[0]) { // none in a tab
         // Opener should be list_reports.php. Make it refresh.
         var f = opener.document.forms[0];
         if (f.form_external_refresh) {
