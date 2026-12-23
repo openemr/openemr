@@ -78,6 +78,7 @@ namespace OpenEMR\Tests\Services\Modules\OpenPgp {
         protected function setUp(): void
         {
             $this->ensureInstallTables();
+            QueryUtils::clearSchemaCache();
             SmartcardSchema::ensure();
             $this->deleteFixtures();
         }

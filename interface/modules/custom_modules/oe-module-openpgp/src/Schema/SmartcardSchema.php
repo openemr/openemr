@@ -28,6 +28,9 @@ final class SmartcardSchema
         foreach (self::statements() as $sql) {
             QueryUtils::sqlStatementThrowException($sql);
         }
+        // CREATE TABLE in this request is invisible to QueryUtils::listTables()
+        // until the schema cache is dropped.
+        QueryUtils::clearSchemaCache();
         self::$ensured = true;
     }
 
