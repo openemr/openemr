@@ -94,6 +94,7 @@ class Encounter_Controller extends Abstract_Controller
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $message = '';
         $status = self::STATUS_FAILURE;
+        $signWarnings = [];
         $password = $this->getRequest()->getParam('password', '');
         $encounterId = $this->getRequest()->getParam('encounterId', '');
 
@@ -145,6 +146,10 @@ class Encounter_Controller extends Abstract_Controller
             if ($signable->sign($session->get('authUserID'), $lock, $amendment)) {
                 $message = xlt("Form signed successfully");
                 $status = self::STATUS_SUCCESS;
+                $signWarnings = $signable->getLastSignWarnings();
+                if ($signWarnings !== []) {
+                    $message .= ' ' . implode(' ', $signWarnings);
+                }
             } else {
                 $message = xlt("An error occurred signing the form");
             }
@@ -153,6 +158,7 @@ class Encounter_Controller extends Abstract_Controller
         }
 
         $response = new Response($status, $message);
+        $response->warnings = $signWarnings;
         $response->encounterId = $encounterId;
         $response->locked = $lock;
         if ($lock) {

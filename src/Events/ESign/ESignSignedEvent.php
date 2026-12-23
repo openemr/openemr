@@ -22,6 +22,9 @@ final class ESignSignedEvent extends Event
 {
     public const EVENT_NAME = 'esign.signed';
 
+    /** @var list<string> */
+    private array $warnings = [];
+
     /**
      * @param array<mixed> $data Signable payload from SignableIF::getData()
      */
@@ -72,5 +75,21 @@ final class ESignSignedEvent extends Event
     public function getData(): array
     {
         return $this->data;
+    }
+
+    public function addWarning(string $message): void
+    {
+        if ($message === '') {
+            return;
+        }
+        $this->warnings[] = $message;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getWarnings(): array
+    {
+        return $this->warnings;
     }
 }

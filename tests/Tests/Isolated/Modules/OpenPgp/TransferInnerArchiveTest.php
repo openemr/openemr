@@ -79,5 +79,27 @@ namespace OpenEMR\Tests\Isolated\Modules\OpenPgp {
                 $this->assertSame($before, $after);
             }
         }
+
+        public function testParseCleansTempDirWhenZipIsInvalid(): void
+        {
+            $before = glob(sys_get_temp_dir() . '/oe-xfer-*') ?: [];
+            try {
+                (new TransferInnerArchive())->parse('not-a-zip');
+                $this->fail('Expected invalid zip to fail');
+            } catch (OpenPgpCryptoException) {
+                $after = glob(sys_get_temp_dir() . '/oe-xfer-*') ?: [];
+                $this->assertSame($before, $after);
+            }
+        }
+
+        public function testBuildRejectsTooManyFiles(): void
+        {
+            $files = [];
+            for ($i = 0; $i < TransferInnerArchive::MAX_ENTRIES; $i++) {
+                $files[] = new TransferFile('docs/f' . $i . '.txt', 'x');
+            }
+            $this->expectException(OpenPgpCryptoException::class);
+            (new TransferInnerArchive())->build($files);
+        }
     }
 }

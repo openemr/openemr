@@ -16,6 +16,8 @@ namespace OpenEMR\Modules\OpenPgp\Crypto;
 
 use Composer\Pcre\Preg;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
+use OpenEMR\Modules\OpenPgp\Exception\OpenPgpVerificationException;
+use OpenEMR\Modules\OpenPgp\Exception\VerificationFailureReason;
 use OpenEMR\Modules\OpenPgp\Passphrase\PassphraseEncoding;
 use Throwable;
 
@@ -157,6 +159,7 @@ final readonly class GpgPackageCryptor
      * @return array{plaintext: string, signerFingerprint: ?string}
      *
      * @throws OpenPgpCryptoException
+     * @throws OpenPgpVerificationException
      */
     public function decryptWithSecret(
         string $ciphertext,
@@ -190,6 +193,7 @@ final readonly class GpgPackageCryptor
                 throw new OpenPgpCryptoException('OpenPGP operation failed: gpg decrypt');
             }
             $status = is_readable($statusFile) ? (string) file_get_contents($statusFile) : '';
+            $this->assertSignerStatusNotRevoked($status);
             return [
                 'plaintext' => $stdout,
                 'signerFingerprint' => $this->parseValidSignerFingerprint($status),
@@ -208,6 +212,7 @@ final readonly class GpgPackageCryptor
      * @return array{plaintext: string, signerFingerprint: ?string}
      *
      * @throws OpenPgpCryptoException
+     * @throws OpenPgpVerificationException
      */
     public function decryptSymmetric(
         string $ciphertext,
@@ -241,6 +246,8 @@ final readonly class GpgPackageCryptor
             $status = is_readable($statusFile) ? (string) file_get_contents($statusFile) : '';
             $unwrapped = $this->unwrapSignedPayloadIfNeeded($home, $stdout, $statusFile);
             $statusAfter = is_readable($statusFile) ? (string) file_get_contents($statusFile) : $status;
+            $this->assertSignerStatusNotRevoked($status);
+            $this->assertSignerStatusNotRevoked($statusAfter);
             return [
                 'plaintext' => $unwrapped,
                 'signerFingerprint' => $this->parseValidSignerFingerprint($statusAfter) ?? $this->parseValidSignerFingerprint($status),
@@ -287,6 +294,17 @@ final readonly class GpgPackageCryptor
             return $stdout2;
         }
         return $payload;
+    }
+
+    /**
+     * GnuPG emits REVKEYSIG when the signing key has been revoked. VALIDSIG can
+     * still appear, so this must be checked before treating the fingerprint as trusted.
+     */
+    private function assertSignerStatusNotRevoked(string $status): void
+    {
+        if (Preg::match('/^\[GNUPG:\] REVKEYSIG\b/mi', $status) === 1) {
+            throw new OpenPgpVerificationException(VerificationFailureReason::RevokedKey);
+        }
     }
 
     private function parseValidSignerFingerprint(string $status): ?string

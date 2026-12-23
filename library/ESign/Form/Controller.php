@@ -92,6 +92,7 @@ class Form_Controller extends Abstract_Controller
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $message = '';
         $status = self::STATUS_FAILURE;
+        $signWarnings = [];
         $password = $this->getRequest()->getParam('password', '');
         $formId = $this->getRequest()->getParam('formId', '');
         $formDir = $this->getRequest()->getParam('formDir', '');
@@ -144,8 +145,15 @@ class Form_Controller extends Abstract_Controller
                 if ($signable->sign($session->get('authUserID'), $lock, $amendment)) {
                     $message = xlt("Form signed successfully");
                     $status = self::STATUS_SUCCESS;
+                    $signWarnings = $signable instanceof DbRow_Signable
+                        ? $signable->getLastSignWarnings()
+                        : [];
+                    if ($signWarnings !== []) {
+                        $message .= ' ' . implode(' ', $signWarnings);
+                    }
                 } else {
                     $message = xlt("An error occurred signing the form");
+                    $signWarnings = [];
                 }
             }
         } else {
@@ -153,6 +161,7 @@ class Form_Controller extends Abstract_Controller
         }
 
         $response = new Response($status, $message);
+        $response->warnings = $signWarnings;
         $response->formId = $formId;
         $response->formDir = $formDir;
         $response->encounterId = $encounterId;

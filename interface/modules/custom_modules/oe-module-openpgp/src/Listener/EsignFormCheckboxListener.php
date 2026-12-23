@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Appends the optional OpenPGP e-sign checkbox when enabled and the user has a key.
+ * Appends the optional OpenPGP e-sign checkbox when the user has a server-side secret key.
  *
- * Unticked by default. Server mode only.
+ * Unticked by default. Server mode only. Public-only keys cannot sign.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Modules\OpenPgp\Listener;
 
 use OpenEMR\Events\ESign\ESignFormRenderEvent;
+use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Key\UserSigningKeyProviderInterface;
 
 final readonly class EsignFormCheckboxListener
@@ -30,7 +31,14 @@ final readonly class EsignFormCheckboxListener
     {
         $userId = $event->getUserId();
         $uid = is_int($userId) ? $userId : (ctype_digit($userId) ? (int) $userId : 0);
-        if ($uid <= 0 || !$this->userKeys->userHasRegisteredKey($uid)) {
+        if ($uid <= 0) {
+            return;
+        }
+        try {
+            if ($this->userKeys->getUserKey($uid) === null) {
+                return;
+            }
+        } catch (OpenPgpCryptoException) {
             return;
         }
         $field = EsignSignedListener::REQUEST_FIELD;

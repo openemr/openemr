@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Modules\OpenPgp\Listener;
 
 use OpenEMR\Events\ESign\ESignSignedEvent;
+use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 use OpenEMR\Modules\OpenPgp\Key\UserSigningKeyProviderInterface;
 use OpenEMR\Modules\OpenPgp\Signature\EsignSigner;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,13 +40,33 @@ final readonly class EsignSignedListener
             return;
         }
         $userId = $event->getUserId();
-        if (!$this->userKeys->userHasRegisteredKey($userId)) {
+        try {
+            $key = $this->userKeys->getUserKey($userId);
+        } catch (OpenPgpCryptoException) {
+            $event->addWarning('OpenPGP e-sign was requested but the signing key could not be loaded.');
+            return;
+        }
+        if ($key === null) {
+            $event->addWarning(
+                'OpenPGP e-sign was requested but this user has no server-side secret key.'
+            );
             return;
         }
         $signatureId = $event->getSignatureId();
         if (!is_int($signatureId) && !ctype_digit($signatureId)) {
+            $event->addWarning('OpenPGP e-sign was requested but the e-sign row id was invalid.');
             return;
         }
-        $this->esignSigner->signEsign((int) $signatureId, $userId, $event->getData());
+        try {
+            $stored = $this->esignSigner->signEsign((int) $signatureId, $userId, $event->getData());
+        } catch (OpenPgpCryptoException) {
+            $event->addWarning('OpenPGP e-sign was requested but the signature could not be created.');
+            return;
+        }
+        if ($stored === null) {
+            $event->addWarning(
+                'OpenPGP e-sign was requested but this user has no server-side secret key.'
+            );
+        }
     }
 }

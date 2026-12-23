@@ -36,6 +36,12 @@ final class ESignSignedEventTest extends TestCase
         $this->assertTrue($event->isLocked());
         $this->assertSame('note', $event->getAmendment());
         $this->assertSame(['a' => 1], $event->getData());
+        $this->assertSame([], $event->getWarnings());
+        $event->addWarning('OpenPGP e-sign was requested but this user has no server-side secret key.');
+        $this->assertSame(
+            ['OpenPGP e-sign was requested but this user has no server-side secret key.'],
+            $event->getWarnings(),
+        );
     }
 
     public function testNotifierDispatchesExactlyOnce(): void

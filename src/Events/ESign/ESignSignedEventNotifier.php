@@ -39,12 +39,12 @@ final readonly class ESignSignedEventNotifier
         bool $locked,
         mixed $amendment,
         mixed $data,
-    ): void {
+    ): ?ESignSignedEvent {
         if (!is_int($signatureId) && !is_string($signatureId)) {
-            return;
+            return null;
         }
 
-        $this->notify(
+        return $this->notify(
             $signatureId,
             (is_int($tableId) || is_string($tableId)) ? $tableId : 0,
             is_string($tableName) ? $tableName : '',
@@ -66,7 +66,7 @@ final readonly class ESignSignedEventNotifier
         bool $locked,
         mixed $amendment,
         array $data,
-    ): void {
+    ): ESignSignedEvent {
         $event = new ESignSignedEvent(
             $signatureId,
             $tableId,
@@ -84,6 +84,8 @@ final readonly class ESignSignedEventNotifier
             ESignSignedEvent::EVENT_NAME,
             ['signature_id' => $signatureId],
         );
+
+        return $event;
     }
 
     private function normalizeUserId(mixed $userId): int

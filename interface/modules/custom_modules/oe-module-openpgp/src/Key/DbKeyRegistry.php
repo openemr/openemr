@@ -17,6 +17,7 @@ namespace OpenEMR\Modules\OpenPgp\Key;
 use DateTimeImmutable;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Modules\OpenPgp\Exception\OpenPgpCryptoException;
 
 final readonly class DbKeyRegistry implements KeyRegistryInterface, SiteSigningKeyProviderInterface, UserSigningKeyProviderInterface
@@ -189,12 +190,32 @@ final readonly class DbKeyRegistry implements KeyRegistryInterface, SiteSigningK
             );
             return $existing['id'];
         }
-        return QueryUtils::sqlInsert(
-            'INSERT INTO `openpgp_keys`
-                (`user_id`, `fingerprint`, `armored_public_key`)
-             VALUES (?, ?, ?)',
-            [$userId, $fp, $armoredPublicKey],
-        );
+        try {
+            return QueryUtils::sqlInsert(
+                'INSERT INTO `openpgp_keys`
+                    (`user_id`, `fingerprint`, `armored_public_key`)
+                 VALUES (?, ?, ?)',
+                [$userId, $fp, $armoredPublicKey],
+            );
+        } catch (SqlQueryException $e) {
+            if (!$this->isDuplicateFingerprint($e)) {
+                throw $e;
+            }
+            $raced = $this->existingOwner($fp);
+            if ($raced === null) {
+                throw $e;
+            }
+            if ($raced['user_id'] !== $userId) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: key owner mismatch');
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `openpgp_keys`
+                 SET `armored_public_key` = ?
+                 WHERE UPPER(`fingerprint`) = ?',
+                [$armoredPublicKey, $fp],
+            );
+            return $raced['id'];
+        }
     }
 
     public function recordFingerprintVerification(
@@ -244,12 +265,39 @@ final readonly class DbKeyRegistry implements KeyRegistryInterface, SiteSigningK
             );
             return;
         }
-        QueryUtils::sqlStatementThrowException(
-            'INSERT INTO `openpgp_keys`
-                (`user_id`, `fingerprint`, `armored_public_key`, `armored_secret_encrypted`, `passphrase_encrypted`)
-             VALUES (?, ?, ?, ?, ?)',
-            [$userId, $fp, $material->armoredPublicKey, $secretEnc, $passEnc],
-        );
+        try {
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO `openpgp_keys`
+                    (`user_id`, `fingerprint`, `armored_public_key`, `armored_secret_encrypted`, `passphrase_encrypted`)
+                 VALUES (?, ?, ?, ?, ?)',
+                [$userId, $fp, $material->armoredPublicKey, $secretEnc, $passEnc],
+            );
+        } catch (SqlQueryException $e) {
+            if (!$this->isDuplicateFingerprint($e)) {
+                throw $e;
+            }
+            $raced = $this->existingOwner($fp);
+            if ($raced === null) {
+                throw $e;
+            }
+            if ($raced['user_id'] !== $userId) {
+                throw new OpenPgpCryptoException('OpenPGP operation failed: key owner mismatch');
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `openpgp_keys`
+                 SET `armored_public_key` = ?,
+                     `armored_secret_encrypted` = ?,
+                     `passphrase_encrypted` = ?
+                 WHERE UPPER(`fingerprint`) = ?',
+                [$material->armoredPublicKey, $secretEnc, $passEnc, $fp],
+            );
+        }
+    }
+
+    private function isDuplicateFingerprint(SqlQueryException $e): bool
+    {
+        $error = $e->sqlError;
+        return str_contains($error, 'Duplicate') || str_contains($error, '1062');
     }
 
     /**

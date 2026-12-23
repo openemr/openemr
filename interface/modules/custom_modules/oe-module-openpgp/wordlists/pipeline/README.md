@@ -64,7 +64,9 @@ python3 wordlists/pipeline/build.py --lang ru
 
 `build.py` accepts `--lang`, `--report`, and `--samples`. Outputs go to
 `wordlists/` as `<lang>.candidate.txt` only. The writer does not overwrite a
-reviewed `.txt`. Every word is Unicode NFC.
+reviewed `.txt`. Rebuilding `ru` overwrites `ru.candidate.txt` and
+`ru.ranks.txt`. Copy those files and `ru.review-notes.txt` before a rebuild if
+native-speaker review is still in progress. Every word is Unicode NFC.
 
 ## Entropy
 
