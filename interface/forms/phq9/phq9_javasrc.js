@@ -4,6 +4,7 @@
 // @author    ruth moulton
 // @author    Ruth Moulton <moulton ruth@muswell.me.uk>
 // @copyright Copyright (c) 2021 ruth moulton <ruth@muswell.me.uk>
+// @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 //
 // java script routines, must be before any html lines that might trigger events.
 // Keep the score  and manage question 10 - which is only visible when score > 0
@@ -95,6 +96,9 @@ function update_score(index, new_score)
             phq9_score = phq9_score + Number(all_scores[index]);
         }
     }
+    //when the total is larger than zero if necessary create and display the 10th questions as well
+    // - else delete it from the display
+    manage_question_10("undef"); // if the question is regenerated then use the 'please select an answer' value
     explanation = " " + phq9SeverityLabel(phq9_score);
     // create string to be display - the score plus the explanation
     total_string = phq9_score + " - " + explanation;
@@ -111,9 +115,6 @@ function update_score(index, new_score)
         place.parentNode.appendChild(total_digits, place);
         place.parentNode.appendChild(document.createElement("hr"), place);
     }
-    //when the total is larger than zero if necessary create and display the 10th questions as well
-    // - else delete it from the display
-    manage_question_10("undef"); // if the question is regenerated then use the 'please select an answer' value
     return true;
 }
 
