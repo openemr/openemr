@@ -1439,7 +1439,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                     <td style="font-weight:400;font-size:10px;text-align:center;"><?php echo(text($CTLOSBC) ?: "-"); ?></td>
                     <td style="font-weight:400;font-size:10px;text-align:center;"><?php echo(text($CTLOSDIAM) ?: "-"); ?></td>
                     <td style="font-weight:400;font-size:10px;text-align:center;"><?php echo(text($CTLOSADD) ?: "-"); ?></td>
-                    <td style="font-weight:400;font-size:10px;text-align:center;"><?php echo($CTLOSVA ?: "-"); ?></td>
+                    <td style="font-weight:400;font-size:10px;text-align:center;"><?php echo text($CTLOSVA) ?: "-"; ?></td>
                 </tr>
                 <tr style="font-size:9px;">
                     <td></td>
@@ -2452,8 +2452,10 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                 }
             }
             // Display any dispensed glasses Rx documents saved for this encounter.
-            $rxDocuments = QueryUtils::fetchRecords(
-                "SELECT d.id, d.name, d.url, d.encounter_id
+            // A document can belong to several categories; include it only when
+            // every category is authorized, like Document::can_access().
+            $rxDocumentRows = QueryUtils::fetchRecords(
+                "SELECT d.id, d.name, d.url, d.encounter_id, c.aco_spec
                    FROM documents d
                    JOIN categories_to_documents ctd ON ctd.document_id = d.id
                    JOIN categories c ON c.id = ctd.category_id
@@ -2461,6 +2463,24 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                   ORDER BY d.id DESC",
                 [$patientId, $encounter]
             );
+            $rxDocuments = [];
+            $rxDocumentDenied = [];
+            foreach ($rxDocumentRows as $rxRow) {
+                $rxRowId = EyeFormData::integer($rxRow['id'] ?? 0);
+                if ($rxRowId <= 0) {
+                    continue;
+                }
+                $rxRowAco = EyeFormData::text($rxRow['aco_spec'] ?? '');
+                if ($rxRowAco !== '' && !AclMain::aclCheckAcoSpec($rxRowAco)) {
+                    $rxDocumentDenied[$rxRowId] = true;
+                    continue;
+                }
+                $rxDocuments[$rxRowId] ??= $rxRow;
+            }
+            foreach (array_keys($rxDocumentDenied) as $deniedRxId) {
+                unset($rxDocuments[$deniedRxId]);
+            }
+            $rxDocuments = array_values($rxDocuments);
             if ($rxDocuments !== []) {
                 echo '<div class="report_exam_group" style="margin-top:12px;">';
                 echo '<b>' . xlt('Dispensed Glasses Rx') . '</b>';
@@ -2472,7 +2492,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                     $rxUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&patient_id='
                         . urlencode((string) $patientId) . '&doc_id=' . urlencode((string) $rxDocId);
                     echo '<div style="margin:4px 0;"><a href="' . attr($rxUrl) . '" target="_blank">'
-                        . text($rxDoc['name'] ?? '') . '</a></div>';
+                        . text(EyeFormData::text($rxDoc['name'] ?? '')) . '</a></div>';
                     if ($PDF_OUTPUT && $reportPdf instanceof Mpdf) {
                         try {
                             $rxBytes = (new Document($rxDocId))->get_data();
@@ -2505,6 +2525,12 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
             }
 
             ReportRenderer::materialsText($patientId, $eyeFormId, $reportPdf, (bool) $PDF_OUTPUT, eye_mag_materials_for_report(...), eye_mag_embed_materials(...), CurrentRequest::get()->query->getBoolean('printable'));
+            if ($PDF_OUTPUT && $reportPdf instanceof Mpdf) {
+                // materialsText embeds the originals; append their visible pages
+                // too so the core report PDF is not missing the selected
+                // handout and encounter-document pages.
+                \OpenEMR\Forms\EyeMag\Clinical\eye_mag_append_report_materials($reportPdf, $eyeFormId, $patientId);
+            }
             if (!$PDF_OUTPUT && !CurrentRequest::get()->query->getBoolean('printable')) {
                 foreach ($materials->documents as $document) {
                     if ($document->data !== '' && str_starts_with($document->mimeType, 'image/')) {
