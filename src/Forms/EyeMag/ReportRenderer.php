@@ -305,6 +305,16 @@ class ReportRenderer
         if (!$drawing || !$base || imagesx($drawing) !== imagesx($base) || imagesy($drawing) !== imagesy($base)) {
             return false;
         }
+        // The canvas re-encodes the base JPEG once before saving. Re-encode the
+        // base the same way so compression noise is compared against itself;
+        // otherwise a low fixed threshold has to absorb the noise and faint
+        // (pale) clinical marks fall below it and look untouched.
+        ob_start();
+        imagejpeg($base, null, 100);
+        $baseEncoded = @imagecreatefromstring((string) ob_get_clean());
+        if ($baseEncoded && imagesx($baseEncoded) === imagesx($drawing) && imagesy($baseEncoded) === imagesy($drawing)) {
+            $base = $baseEncoded;
+        }
         $width = imagesx($drawing);
         $height = imagesy($drawing);
         for ($y = 0; $y < $height; ++$y) {
@@ -314,7 +324,7 @@ class ReportRenderer
                 $difference = abs((($drawingColor >> 16) & 255) - (($baseColor >> 16) & 255))
                 + abs((($drawingColor >> 8) & 255) - (($baseColor >> 8) & 255))
                 + abs(($drawingColor & 255) - ($baseColor & 255));
-                if ($difference > 40) {
+                if ($difference > 12) {
                     return false;
                 }
             }
@@ -527,6 +537,13 @@ class ReportRenderer
             . $overaction('upperRight', 99, 18)
             . $overaction('lowerLeft', 21, 112)
             . $overaction('lowerRight', 99, 112);
+            // The H chart has no vertical limb for up/down gaze; keep their
+            // grades as labels so switching notation never drops a limitation.
+            foreach (['up' => 16, 'down' => 116] as $verticalKey => $labelY) {
+                if ($grade($verticalKey) > 0) {
+                    $svg .= sprintf('<text x="60" y="%d" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#111">%d</text>', $labelY, $grade($verticalKey));
+                }
+            }
         } else {
             $directions = [
             'up' => [0, -1], 'down' => [0, 1],
@@ -551,12 +568,6 @@ class ReportRenderer
                 . $overaction('upperRight', 99, 18)
                 . $overaction('lowerLeft', 21, 112)
                 . $overaction('lowerRight', 99, 112);
-            if ($grade('up') > 0) {
-                $svg .= sprintf('<text x="60" y="16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#111">%d</text>', $grade('up'));
-            }
-            if ($grade('down') > 0) {
-                $svg .= sprintf('<text x="60" y="116" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#111">%d</text>', $grade('down'));
-            }
             if ($grade('up') > 0) {
                 $svg .= sprintf('<text x="60" y="16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#111">%d</text>', $grade('up'));
             }
