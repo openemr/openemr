@@ -40,6 +40,8 @@ class ClaimHoldTest extends TestCase
 
     private const HOLD_SETTING = 'gbl_hold_claims_that_will_deny';
 
+    private const TRANSLATION_SETTING = 'disable_translation';
+
     private ?SessionInterface $priorSession = null;
 
     private ?SessionStorageInterface $priorStorage = null;
@@ -58,9 +60,9 @@ class ClaimHoldTest extends TestCase
     {
         parent::setUp();
         $globals = OEGlobalsBag::getInstance();
-        $this->translationWasSet = $globals->has('disable_translation');
-        $this->translationBefore = $this->translationWasSet ? $globals->get('disable_translation') : null;
-        $globals->set('disable_translation', true);
+        $this->translationWasSet = $globals->has(self::TRANSLATION_SETTING);
+        $this->translationBefore = $this->translationWasSet ? $globals->get(self::TRANSLATION_SETTING) : null;
+        $globals->set(self::TRANSLATION_SETTING, true);
         $factory = SessionWrapperFactory::getInstance();
         if ($factory->isSessionActive()) {
             $this->priorSession = $factory->getActiveSession();
@@ -95,9 +97,9 @@ class ClaimHoldTest extends TestCase
             $storageProperty->setValue($factory, $this->priorStorage);
         }
         if ($this->translationWasSet) {
-            $globals->set('disable_translation', $this->translationBefore);
+            $globals->set(self::TRANSLATION_SETTING, $this->translationBefore);
         } else {
-            $globals->remove('disable_translation');
+            $globals->remove(self::TRANSLATION_SETTING);
         }
         parent::tearDown();
     }
