@@ -1,0 +1,31 @@
+{
+  "code": "ja",
+  "openemr_name": "Japanese",
+  "script": "latin",
+  "romanization": "hepburn_romaji",
+  "source": {
+    "name": "TBD CC-licensed romaji list",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [
+    "no_long_vowels"
+  ],
+  "notes": "Hepburn romaji; exclude long vowels",
+  "builder": null
+}

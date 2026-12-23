@@ -18,6 +18,11 @@ use Symfony\Contracts\EventDispatcher\Event;
 
 class PatientDocumentEvent extends Event
 {
+    /**
+     * Generic document-action anchor hook for modules (not fax-specific).
+     */
+    const ACTIONS_RENDER_ANCHOR = 'documents.actions.render.anchor';
+
     const ACTIONS_RENDER_FAX_ANCHOR = 'documents.actions.render.fax.anchor';
     const JAVASCRIPT_READY_FAX_DIALOG = 'documents.javascript.fax.dialog';
 }

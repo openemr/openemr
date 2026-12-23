@@ -1,0 +1,29 @@
+{
+  "code": "zh-Hant",
+  "openemr_name": "Chinese (Traditional)",
+  "script": "latin",
+  "romanization": "pinyin_no_tones",
+  "source": {
+    "name": "TBD shared pinyin source with zh-Hans",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [],
+  "notes": "pinyin without tones; may share zh-Hans list",
+  "builder": null
+}

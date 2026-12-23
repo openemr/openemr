@@ -29,6 +29,7 @@ use Symfony\Component\EventDispatcher\GenericEvent;
  *
  * {dispatchPatientDocumentEvent event="javascript_ready_fax_dialog"}
  * {dispatchPatientDocumentEvent event="actions_render_fax_anchor"}
+ * {dispatchPatientDocumentEvent event="actions_render_anchor"}
  *
  * @param array $params
  * @param mixed $smarty
@@ -49,6 +50,8 @@ function smarty_function_dispatchPatientDocumentEvent($params, &$smarty): void
         $eventDispatcher->dispatch(new GenericEvent(), PatientDocumentEvent::JAVASCRIPT_READY_FAX_DIALOG);
     } elseif ($event == "actions_render_fax_anchor") {
         $eventDispatcher->dispatch(new GenericEvent(), PatientDocumentEvent::ACTIONS_RENDER_FAX_ANCHOR);
+    } elseif ($event == "actions_render_anchor") {
+        $eventDispatcher->dispatch(new GenericEvent(), PatientDocumentEvent::ACTIONS_RENDER_ANCHOR);
     } else {
         trigger_error("dispatchPatientDocumentEvent: invalid 'event' parameter", E_USER_WARNING);
         return;

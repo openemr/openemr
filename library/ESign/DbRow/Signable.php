@@ -15,7 +15,10 @@
 
 namespace ESign;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\ESign\ESignSignedEventNotifier;
+use OpenEMR\Events\ESign\ESignVerifyEventNotifier;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Signature.php';
@@ -25,6 +28,9 @@ abstract class DbRow_Signable implements SignableIF
 {
     private $_signatures = [];
     private $_verification;
+
+    /** @var list<string> */
+    private array $lastSignWarnings = [];
 
     public function __construct(protected $_tableId, protected $_tableName)
     {
@@ -111,7 +117,8 @@ abstract class DbRow_Signable implements SignableIF
         }
 
         // Create a hash of the signable object so we can verify it's integrity
-        $hash = $this->_verification->hash($this->getData());
+        $data = $this->getData();
+        $hash = $this->_verification->hash($data);
 
         // Crate a hash of the signature data itself. This is the same data as Signature::getData() method
         $signature = [
@@ -131,7 +138,35 @@ abstract class DbRow_Signable implements SignableIF
             throw new \Exception("Error occurred while attempting to insert a signature into the database.");
         }
 
+        // Fail-open: a throwing listener must not undo the successful insert.
+        $this->lastSignWarnings = [];
+        $signedEvent = (new ESignSignedEventNotifier(
+            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
+            ServiceContainer::getLogger(),
+        ))->notifyAfterSign(
+            $id,
+            $this->_tableId,
+            $this->_tableName,
+            $userId,
+            $isLock === SignatureIF::ESIGN_LOCK,
+            $amendment,
+            $data,
+        );
+        if ($signedEvent !== null) {
+            $this->lastSignWarnings = $signedEvent->getWarnings();
+        }
+
         return $id;
+    }
+
+    /**
+     * Warnings collected from listeners after the last successful sign().
+     *
+     * @return list<string>
+     */
+    public function getLastSignWarnings(): array
+    {
+        return $this->lastSignWarnings;
     }
 
     public function verify()
@@ -162,6 +197,12 @@ abstract class DbRow_Signable implements SignableIF
             }
         }
 
-        return $valid;
+        // Listeners may only tighten true -> false. Fail-open on listener errors.
+        $tableId = (is_int($this->_tableId) || is_string($this->_tableId)) ? $this->_tableId : 0;
+        $tableName = is_string($this->_tableName) ? $this->_tableName : '';
+        return (new ESignVerifyEventNotifier(
+            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
+            ServiceContainer::getLogger(),
+        ))->notify($tableId, $tableName, $valid === true);
     }
 }

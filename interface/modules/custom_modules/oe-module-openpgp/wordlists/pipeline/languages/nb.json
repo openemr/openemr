@@ -1,0 +1,30 @@
+{
+  "code": "nb",
+  "openemr_name": "Norwegian",
+  "script": "latin",
+  "max_words": 8000,
+  "word_re": "^[a-zæøå]{4,9}$",
+  "min_words_for_floor": 6500,
+  "mode": "known_spelling",
+  "frequency_floor_candidates": [
+    5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 150, 200, 300, 500
+  ],
+  "source": {
+    "name": "Norsk ordbank – bokmål 2005 (dump 2022-02-01)",
+    "url": "https://www.nb.no/sprakbanken/ressurskatalog/en/oai-nb-no-sbr-5/",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-4.0/",
+    "local": "/tmp/openpgp-wordlists/lemma.txt",
+    "fullforms_local": "/tmp/openpgp-wordlists/fullformsliste.txt"
+  },
+  "frequency": {
+    "name": "FrequencyWords Norwegian no_full + no_50k (OpenSubtitles 2018)",
+    "url": "https://github.com/hermitdave/FrequencyWords",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "locals": [
+      "/tmp/openpgp-wordlists/no_full.txt",
+      "/tmp/openpgp-wordlists/no_50k.txt"
+    ]
+  }
+}

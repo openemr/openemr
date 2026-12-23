@@ -1,0 +1,763 @@
+# nb semantic-block — derived from nb.semantic-cache.tsv
+# word	category	reason
+absint	drug	alkohol
+adamseple	body_parts	Adam's apple
+afrikansk	ethnicity	nationality/ethnicity adjective
+afro	ethnicity	racial/hairstyle ethnic
+agorafobi	disease	agoraphobia
+aino	ethnicity	aino
+airbag	weapons	airbag
+akkadisk	ethnicity	Akkadian
+akne	disease	acne
+alkis	drug	alcoholic (slang)
+allergen	disease	allergen
+allergi	disease	allergy
+ambolt	weapons	ambolt
+ambulanse	disease	ambulance/medical
+amfetamin	drug	amfetamin
+aminosyre	drug	aminosyre
+amnesi	disease	amnesia
+amper	drug	amper
+anal	sexual	seksuell
+analfabet	insult	pejorative illiterate
+anarkist	ethnicity	political anarchist
+andejakt	violence	andejakt
+anemi	disease	anemia
+anemisk	disease	anemia
+anestesi	disease	anesthesia
+angina	disease	angina
+angiveri	violence	angiveri
+angstfylt	disease	angstfylt
+anoreksi	disease	anorexia
+antabus	drug	antabus
+antikrist	ethnicity	religious Antichrist
+antilope	drug	antilope
+antistoff	disease	antibody medical
+antraks	disease	anthrax
+anus	body_parts	kroppsdel
+aorta	body_parts	anatomy
+apostel	ethnicity	religion
+apoteker	drug	legemidler
+arisk	ethnicity	racial ideology
+armbrøst	weapons	våpen
+armener	ethnicity	armener
+armhule	body_parts	armhule
+arytmi	disease	arrhythmia
+asiatisk	ethnicity	etnisitet
+asperger	disease	Asperger
+aspirin	drug	medicine brand/drug
+astma	disease	sykdom
+astmatisk	disease	astmatisk
+asylsøker	ethnicity	asylum seeker politics
+ateist	ethnicity	religious stance
+atomubåt	weapons	militær
+atomvåpen	weapons	kjernefysisk våpen
+atrofi	disease	atrophy
+atropin	drug	legemiddel
+avføring	body_parts	ekskrement
+avgud	ethnicity	religion
+avhøring	violence	avhøring
+avlat	ethnicity	religious indulgence
+avskum	insult	slur
+babylonsk	ethnicity	babylon
+bajonett	weapons	bayonet
+bakhode	body_parts	hode
+banesår	disease	wound/injury
+barium	drug	barium
+barnerim	violence	barnerim
+bastion	weapons	festning
+batong	weapons	våpen
+beduin	ethnicity	beduin
+beføling	sexual	beføling
+behå	body_parts	bra
+beinmarg	body_parts	beinmarg
+bendelorm	disease	tapeworm
+bengali	ethnicity	bengali
+benmarg	body_parts	benmarg
+berber	ethnicity	berber
+berserk	violence	berserk rage
+beruselse	drug	intoxication
+bestialsk	violence	bestialsk/vold
+bevæpning	weapons	våpen
+bigami	sexual	bigami
+bigamist	sexual	bigami
+bilsyke	disease	bilsyke
+biltyv	violence	car thief/crime
+bimbo	insult	slur
+bindevev	body_parts	bindevev
+biopsi	disease	biopsy
+bipolar	disease	psykisk lidelse
+bitemerke	body_parts	merke
+blod	body_parts	kroppsvæske
+blodomløp	body_parts	blod
+bløder	disease	hemophiliac
+boltesaks	weapons	boltesaks
+bompenger	weapons	bompenger
+bomtur	weapons	bomtur
+bork	non_lemma	non-lemma/odd form
+bortgang	death	passing
+bosnier	ethnicity	bosnier
+bosnisk	ethnicity	bosnisk
+botsgang	ethnicity	penance religious
+brite	ethnicity	British person
+britisk	ethnicity	British
+brom	drug	kjemikal
+brunst	sexual	brunst
+brusboks	drug	rus
+brutal	violence	brutal violence
+brynje	weapons	brynje
+brystmelk	body_parts	bryst/melk
+bulimi	disease	bulimia
+bulimisk	disease	bulimia
+bunkers	weapons	militær
+burka	ethnicity	religious garment
+burmesisk	ethnicity	burmesisk
+buskmann	ethnicity	Bushman
+butan	drug	inhalasjonsmiddel
+butikktyv	violence	shoplifter
+dane	ethnicity	nationality demonym
+delirisk	disease	delirium
+delirium	disease	delirium
+demens	disease	sykdom
+dement	disease	dementia
+dementia	disease	demens
+dept	non_lemma	non-lemma/odd form
+despot	violence	despot
+deuterium	drug	deuterium
+diabetes	disease	sykdom
+dialyse	disease	dialysis
+diare	disease	diarrhea
+difteri	disease	difteri
+digitalis	drug	digitalis
+dildo	sexual	sexleketøy
+dioksin	drug	gift
+dolkestøt	violence	dolking
+dopamin	drug	legemiddel
+dumrian	insult	fool
+duplikat	death	lik
+dysenteri	disease	dysentery
+dysleksi	disease	dyslexia
+ebola	disease	sykdom
+egotripp	insult	ego trip
+eksekutiv	violence	eksekutiv
+eksekutor	violence	eksekutor
+eksem	disease	hudsykdom
+eksfange	violence	fange
+ekstase	sexual	seksuell/rus
+elskov	sexual	sex
+embryo	body_parts	embryo
+emfysem	disease	emphysema
+endoskopi	disease	endoscopy
+englekor	ethnicity	angel choir religious
+englender	ethnicity	englender
+epidemi	disease	smitte
+epidural	drug	epidural
+epilepsi	disease	sykdom
+erotisk	sexual	erotikk
+etanol	drug	etanol
+euforisk	drug	drug-like euphoria
+faens	insult	profanity
+fandens	insult	profanity
+fehode	insult	insult
+feminin	sexual	kjønn
+fenol	drug	fenol
+fertil	disease	fertilitet
+finsk	ethnicity	Finnish
+fisen	body_parts	fjert/kropp
+fitte	sexual	vulgar sexual
+fjor	foreign	odd clipped form; not base lemma for list
+flamsk	ethnicity	flamsk
+flatlus	disease	parasitt
+fluor	drug	fluor
+fluorid	drug	fluorid
+flykaprer	violence	kapring
+flørting	sexual	flørt
+fobi	disease	psykisk
+foldekniv	weapons	kniv
+forføring	sexual	forføring
+forhud	body_parts	forhud
+forpult	sexual	vulgar sexual
+fortann	body_parts	front tooth
+fraktur	disease	fraktur/skade
+freon	drug	chemical refrigerant
+frieri	sexual	frieri/sex
+frigid	sexual	seksuell
+fråtsing	sexual	debauchery
+furie	violence	furie
+furore	violence	opprør
+færøying	ethnicity	færøying
+fødestue	disease	maternity ward
+gangster	violence	gangster crime
+gatebarn	violence	gatebarn
+gatekamp	violence	gatekamp
+genital	body_parts	genital
+genom	body_parts	genome/body
+georgisk	ethnicity	georgisk
+germansk	ethnicity	germansk
+gevær	weapons	skytevåpen
+giftekniv	weapons	kniv
+gigolo	sexual	prostitusjon
+gikt	disease	sykdom
+giktfeber	disease	giktfeber
+giljotin	weapons	giljotin
+godartet	disease	tumor kontekst
+gonore	disease	gonore
+grav	death	grave
+gravsted	death	burial place
+gulfeber	disease	gulfeber
+haitier	ethnicity	haitier
+haitisk	ethnicity	haitisk
+halal	ethnicity	religious dietary
+halvnaken	sexual	nakenhet
+handikap	disease	disability
+harakiri	death	ritual suicide
+harejakt	violence	harejakt
+harem	sexual	seksuell kontekst
+harepest	disease	harepest
+harnisk	weapons	rustning/våpen
+harpun	weapons	våpen
+hebraisk	ethnicity	religion/språkgruppe
+hedensk	ethnicity	religion
+hedenskap	ethnicity	religion
+heit	sexual	hot/sexual slang
+helsefare	disease	helsefare
+helsike	insult	profanity
+helsikes	insult	profanity
+helvete	insult	profanity
+helvetes	insult	profanity
+hemofili	disease	hemofili
+hemoroide	disease	hemorroide
+heroin	drug	narkotika
+heroinist	drug	heroin
+herskesyk	violence	herskesyk
+hestemøkk	insult	horse dung insult/vulgar
+heterofil	sexual	seksuell orientering/identitet
+heteslag	disease	heat stroke
+hevelse	disease	symptom
+hevnakt	violence	hevn
+hevntørst	violence	hevn
+hijab	ethnicity	religious garment
+hindu	ethnicity	religion
+hipster	foreign	loanword opaque
+hodebry	disease	hode
+hodejeger	violence	jeger
+hodelus	disease	lus
+hodeverk	disease	hodepine
+hollender	ethnicity	Dutchman
+holmgang	violence	duell
+homofil	sexual	seksuell orientering/identitet
+homofili	sexual	seksuell orientering/identitet
+homofob	sexual	seksuell orientering/identitet
+homofobi	sexual	homofobi/seksuell orientering
+horehus	sexual	prostitusjon
+horekunde	sexual	prostitusjon
+horeri	sexual	horeri
+horete	sexual	prostitusjon
+horeunge	insult	slur
+hormon	drug	hormon/legemiddel
+horunge	insult	slur
+hotpants	sexual	hotpants
+huner	ethnicity	huner
+hutu	ethnicity	hutu
+hylster	weapons	våpen
+hysteri	disease	psykisk
+hårfeste	body_parts	hårfeste
+hårtap	disease	hårtap
+hårvekst	body_parts	hair growth
+hærskare	violence	hær
+høysnue	disease	allergi
+idiot	insult	insult
+idioti	insult	insult
+imam	ethnicity	religious role
+imbesil	insult	insult
+implantat	disease	medisin
+impotens	disease	medisinsk tilstand
+impotent	disease	seksuell dysfunksjon/medisin
+infarkt	disease	hjerteinfarkt
+influensa	disease	sykdom
+injurie	violence	injurie
+inkubator	disease	medical incubator
+interrail	brand	brand/product
+intim	sexual	intimate/sexual
+invalid	disease	funksjonshemming
+irlender	ethnicity	irlender
+islam	ethnicity	religion
+israeler	ethnicity	israeler
+ister	disease	ister
+italiener	ethnicity	Italian nationality
+jaktgevær	weapons	gevær
+jaktkniv	weapons	kniv
+jaktlag	weapons	jakt
+jaktmark	violence	jaktmark
+jaktrifle	weapons	jaktrifle
+jaktvåpen	weapons	jaktvåpen
+japs	insult	nedsettende
+jentefut	insult	nedsettende
+jevnlike	death	lik
+jomfrudom	sexual	jomfru/sex
+jomfrutur	sexual	jomfru
+jækel	insult	profanity
+jækla	insult	profanity
+jævel	insult	profanity
+jævla	insult	profanity
+jøde	ethnicity	religion/etnisitet
+jødedom	ethnicity	religion
+jødehater	insult	jødehater
+kadaver	death	cadaver
+kafir	insult	religious slur
+kalif	ethnicity	kalif
+kampklar	violence	kamp
+kamprop	violence	kamp
+kanon	weapons	artilleri
+kanonade	weapons	kanon
+kanonbra	weapons	kanonbra
+kanonføde	weapons	kanonføde
+kanonkule	weapons	cannonball
+kanonlag	weapons	kanonlag
+kanontårn	weapons	kanon
+kanyle	drug	kanyle
+kaper	violence	sjørøver
+kaperbrev	violence	kaper
+karantene	disease	quarantine/disease control
+kaserne	violence	kaserne
+kastrat	body_parts	kastrat
+katalansk	ethnicity	katalansk
+katapult	weapons	våpen
+katatoni	disease	katatoni
+kateter	disease	medisinsk
+katolsk	ethnicity	religion
+kaukasisk	ethnicity	kaukasisk
+khmer	ethnicity	khmer
+kikhoste	disease	kikhoste
+kinkig	sexual	seksuell
+kinky	sexual	seksuell
+kiste	death	coffin
+klamydia	disease	chlamydia
+kleptoman	disease	psykisk
+klimaks	sexual	seksuell
+klitoris	body_parts	kjønnsorgan
+kloroform	drug	medisinsk kjemikalie
+klyster	sexual	intim/medisin
+klåfinger	body_parts	kløe
+kneskade	disease	kneskade
+knivblad	weapons	kniv
+knivskarp	weapons	kniv
+kodein	drug	opioid
+koka	drug	narkotika
+kokain	drug	narkotika
+kokosolje	drug	kokosolje
+kolera	disease	sykdom
+koloskopi	disease	medisin
+kols	disease	kols
+kondom	sexual	sex
+kono	sexual	kono
+koran	ethnicity	religious text
+kortisol	drug	kortisol
+kortison	drug	kortison
+kragebein	body_parts	kragebein
+krampe	disease	cramp
+kranium	body_parts	hodeskalle
+kreol	ethnicity	kreol
+kreolsk	ethnicity	kreolsk
+kriminal	violence	criminal
+kriseplan	disease	kriseplan
+krisetid	violence	krise
+kroatisk	ethnicity	kroatisk
+kroppsdel	body_parts	body part
+krusete	drug	rus
+krusifiks	ethnicity	crucifix
+krøpling	insult	ableist slur
+kult	ethnicity	cult
+kulten	ethnicity	the cult
+kurdisk	ethnicity	kurdisk
+kurtisane	sexual	kurtisane
+kusma	disease	sykdom
+kval	disease	kval/kvalme
+kvise	disease	hud
+kysk	sexual	kyskhet
+kyskhet	sexual	seksualitet
+kårde	weapons	kårde
+kåting	sexual	kåt
+lanse	weapons	lance
+laus	non_lemma	non-lemma/odd form
+legeme	body_parts	kropp
+lemen	sexual	kjønnsorgan
+lepra	disease	lepra
+lesbisk	sexual	seksuell orientering/identitet
+leukemi	disease	kreft
+leverjo	body_parts	leverjo
+liberisk	ethnicity	liberisk
+libido	sexual	libido
+libysk	ethnicity	libysk
+liderlig	sexual	liderlig
+lidokain	drug	lidokain
+lik	death	corpse
+likbil	death	hearse
+likhus	death	morgue
+liksvøp	death	burial shroud
+likvake	death	wake/burial
+likør	drug	alkohol
+linselus	disease	lus
+litauer	ethnicity	litauer
+litauisk	ethnicity	Lithuanian nationality
+livlege	disease	personal physician
+livmor	body_parts	uterus
+livskrise	disease	livskrise
+lobotomi	disease	psykiatri
+lort	insult	vulgar insult
+lovbryter	violence	lovbryter
+luftgevær	weapons	våpen
+luftkamp	violence	luftkamp
+luktesalt	drug	luktesalt
+lungepest	disease	lungepest
+lungeødem	disease	lungeødem
+lupus	disease	sykdom
+lusen	disease	parasitt
+lynangrep	violence	angrep
+lysol	drug	disinfectant chemical brand
+lårbein	body_parts	lårbein
+lårben	body_parts	lårben
+løsesum	violence	løsesum
+madame	foreign	fransk tittel
+maestro	foreign	loanword
+magedans	sexual	belly dance sexualized
+magesyre	body_parts	magesyre
+magesår	disease	sykdom
+makedonsk	ethnicity	makedonsk
+maktbruk	violence	use of force
+maktsyke	violence	maktsyke
+malaria	disease	sykdom
+malaysisk	ethnicity	malaysisk
+mamba	disease	not animal
+maori	ethnicity	maori
+marihuana	drug	narkotika
+martini	drug	alcohol
+masai	ethnicity	masai
+maskulin	sexual	kjønn
+mauser	weapons	skytevåpen
+mausoleum	death	mausoleum
+mave	body_parts	mage
+maya	ethnicity	Maya people
+meisel	weapons	meisel
+menopause	disease	menopause
+mentol	drug	mentol/legemiddel
+mers	foreign	odd clipped form; not base lemma for list
+meskalin	drug	hallusinogen
+meslinger	disease	sykdom
+metadon	drug	opioid
+metanol	drug	metanol
+metastase	disease	metastase
+mikstur	drug	mikstur
+miserere	disease	miserere
+misfoster	insult	ableist insult
+misogyn	insult	misogyny
+mongol	insult	ethnic/ableist slur
+mongoloid	insult	ableist slur
+monogami	sexual	monogamy
+monsieur	foreign	fransk tittel
+morbid	disease	sykelig
+morfin	drug	opioid
+mormon	ethnicity	religious
+mormonsk	ethnicity	mormon
+musketer	weapons	musket soldier/weapon
+muslim	ethnicity	religion
+mørkerom	sexual	mørkerom
+mørkhudet	ethnicity	racial descriptor
+nakenhet	sexual	nakenhet
+narko	drug	narkotika
+narkohai	drug	narkotika
+narkoman	drug	narkoman
+narkoreir	drug	narkotika
+narkosak	drug	narkotika
+narkosalg	drug	narkotikasalg
+natron	drug	natron
+navaho	ethnicity	navaho
+nekrofil	sexual	nekrofili
+nekrofili	sexual	nekrofili
+nervebunt	disease	nervebunt
+nervegass	weapons	nerve gas
+nervegift	weapons	giftvåpen
+nervevrak	disease	psykisk
+neseblod	body_parts	blod
+nesebor	body_parts	kroppsdel
+nesespray	drug	nesespray
+nevrotisk	disease	psykisk
+nier	foreign	odd clipped form; not base lemma for list
+nikotin	drug	rusmiddel
+nonne	ethnicity	nun religious
+nudist	sexual	nudist
+nukleær	weapons	atom
+nyfrelst	ethnicity	religion
+nymfe	sexual	nymfe
+nymfoman	disease	psykisk/seksuell
+nyrestein	disease	sykdom
+nyresvikt	disease	sykdom
+obskøn	sexual	obskøn
+olabil	drug	olabil
+onani	sexual	onani
+onanist	sexual	onani
+ondartet	disease	kreft
+onkologi	disease	kreft
+opiat	drug	opiate
+opium	drug	opium
+oral	sexual	oral/sexuelt
+orgasme	sexual	orgasme
+orgie	sexual	gruppesex
+ormebol	disease	orm
+overarm	body_parts	overarm
+overhud	body_parts	hud
+overlege	disease	chief physician
+overvekt	disease	helse
+pakkis	insult	ethnic slur
+pandemi	disease	smitte
+panisk	disease	panisk
+papyrus	drug	rus
+paralyse	disease	lammelse
+paranoid	disease	paranoid
+parese	disease	parese
+parisisk	ethnicity	parisisk
+pastor	ethnicity	religious pastor
+pater	ethnicity	religious father
+patogen	disease	patogen
+patologi	disease	patologi
+pave	ethnicity	pope religious
+pederast	sexual	pederast
+pediatri	disease	pediatri
+pedofil	sexual	seksuelt overgrep
+pedofili	sexual	pedofili
+penis	body_parts	kjønnsorgan
+peruansk	ethnicity	peruansk
+pervers	sexual	perversjon
+pikant	sexual	pikant
+pikebarn	sexual	pike
+pirat	violence	pirate/crime
+pissoar	body_parts	urinal
+pistol	weapons	skytevåpen
+polio	disease	sykdom
+polonium	weapons	polonium
+polygami	sexual	polygami
+porno	sexual	pornografi
+pornoblad	sexual	porno
+pornofilm	sexual	pornografi
+potens	sexual	potens
+preparat	drug	legemiddel
+profet	ethnicity	prophet
+profeti	ethnicity	religious prophecy
+prolaps	disease	prolaps
+prost	ethnicity	church provost
+prostata	body_parts	organ
+protese	disease	medisin
+prøverør	disease	test tube medical
+pubertet	sexual	pubertet
+pulsåre	body_parts	pulsåre
+rabagast	insult	rabagast
+rabies	disease	sykdom
+radikal	ethnicity	political radical
+radiologi	disease	radiologi
+radium	drug	radium
+radon	drug	radon
+ramadan	ethnicity	religious observance
+rasehat	violence	rase
+rasist	ethnicity	racism
+rasistisk	ethnicity	racism
+rassia	violence	raid
+rebelsk	violence	opprør
+reisesyke	disease	reisesyke
+rektum	body_parts	kroppsdel
+religion	ethnicity	religion
+remington	weapons	våpenmerke
+revejakt	violence	revejakt
+revmatisk	disease	revmatisk
+revolt	violence	opprør
+revolver	weapons	skytevåpen
+rumener	ethnicity	rumener
+rumpe	body_parts	kroppsdel
+rusbrus	drug	rusbrus
+ruskevær	drug	rus
+rusletur	drug	rus
+rustfri	drug	rus
+rypejakt	violence	rypejakt
+råolje	drug	råolje
+rævhøl	body_parts	kroppsdel vulgært
+røveri	violence	røveri
+røykfylt	drug	røyk
+røyklukt	drug	røyk
+sabel	weapons	våpen
+salpeter	drug	salpeter
+saltsyre	drug	kjemikalie
+sambo	sexual	sambo
+same	ethnicity	Sámi
+samisk	ethnicity	Sámi
+samleie	sexual	samleie
+sankta	ethnicity	religious saint title
+sarasener	ethnicity	sarasener
+sarkofag	death	sarcophagus
+sarkom	disease	sarkom
+sars	disease	sars
+satan	insult	profanity
+satans	insult	profanity
+satyr	sexual	satyr
+saudier	ethnicity	saudier
+sedativ	drug	sedativ
+sekulær	ethnicity	secular/religious politics
+sengeleie	disease	sickbed
+senilitet	disease	senilitet
+sepsis	disease	sepsis
+septisk	disease	septisk
+serbisk	ethnicity	Serbian
+serum	drug	serum
+siamesisk	ethnicity	siamesisk
+sibirsk	ethnicity	sibirsk
+sikh	ethnicity	religion
+sitrus	drug	rus
+skalp	body_parts	kroppsdel
+skank	insult	slur
+skanse	weapons	forsvarsverk
+skavank	disease	skavank
+skolepike	sexual	pike
+skrotum	body_parts	skrotum
+slankekur	disease	helse/diett
+slibrig	sexual	slibrig
+slåssing	violence	fighting
+småjente	sexual	jente
+smårusk	drug	rus
+småsyk	disease	småsyk
+smørkniv	weapons	kniv
+snue	disease	snue
+somalier	ethnicity	somalier
+sovesyke	disease	sovesyke
+sovjet	ethnicity	politikk/nasjonalitet
+sovjeter	ethnicity	sovjet
+sovjetisk	ethnicity	sovjetisk
+spasme	disease	spasme
+spastisk	disease	spastisk
+spedalsk	disease	sykdom/historisk
+spinal	body_parts	ryggmarg
+spiserør	body_parts	spiserør
+sprøyting	drug	sprøyte
+steril	disease	medisin
+steroid	drug	steroid
+stimulus	weapons	stimulus
+storjury	disease	stor skade/skade
+strange	non_lemma	non-lemma/odd form
+streifsår	disease	wound/injury
+stripete	sexual	striptease assosiasjon
+stroke	disease	slag
+struma	disease	struma
+strupetak	body_parts	strupetak
+stryknin	drug	gift
+stupid	insult	insult
+stymper	insult	insult
+sugemerke	sexual	intim
+svarten	ethnicity	racial slur/label
+svarteper	insult	scapegoat card; racial undertone
+sveitser	ethnicity	sveitser
+svineri	insult	insult
+svulst	disease	svulst
+syfilis	disease	STD
+sykebesøk	disease	sykebesøk
+sykedag	disease	syk
+sykehjem	disease	sykehus
+sykelig	disease	sykelig
+sykepleie	disease	sykepleie
+sykeseng	disease	sykeseng
+sykestue	disease	sykehus
+synagoge	ethnicity	Jewish house of worship
+sårhet	disease	sårhet
+sårsalve	disease	sårsalve
+sædavgang	sexual	sæd
+særing	insult	weirdo pejorative
+sølibat	sexual	seksuell
+sørging	death	mourning
+tagalog	ethnicity	tagalog
+tahitisk	ethnicity	tahitisk
+tamil	ethnicity	tamil
+tampong	sexual	intimhygiene
+tapetkniv	weapons	kniv
+tarmslyng	disease	tarmslyng
+tasmansk	ethnicity	tasmansk
+tater	ethnicity	romanifolk
+teologisk	ethnicity	religious
+testikkel	body_parts	testicle
+tispe	insult	slur
+toksin	drug	toksin
+toksisk	drug	toxic chemical
+torpedo	weapons	våpen
+torso	body_parts	torso
+tortur	violence	tortur
+torturist	violence	tortur
+totalvrak	violence	vrak
+toyota	brand	brand name
+travesti	sexual	travesti
+trekamp	violence	kamp
+tritium	drug	tritium
+truse	sexual	undertøy
+tuberkel	disease	tuberkulose
+tullball	insult	nonsense insult
+tumor	disease	svulst
+tungekyss	sexual	tongue kiss
+tyfus	disease	sykdom
+tyrann	violence	tyrant
+tyrihjelm	drug	gift plante
+tyveri	violence	theft
+tåpe	insult	insult
+ublu	sexual	indecent
+ufør	disease	uførhet
+uføre	disease	disabled
+uhellig	ethnicity	unholy/religious
+uhorvelig	insult	pejorative
+ulvehi	violence	ulv
+umenneske	insult	inhuman insult
+underarm	body_parts	underarm
+undergang	death	downfall/doom
+underliv	body_parts	underliv
+ungarer	ethnicity	ungarer
+ungjente	sexual	jente
+urfolk	ethnicity	urfolk
+urne	death	urn
+usalig	death	unholy/death religious
+usedelig	sexual	indecent/sexual
+utflod	body_parts	utflod
+utroskap	sexual	infidelity/sexual
+utspjåket	violence	utspjåket
+utstøting	violence	utstøting
+utukt	sexual	sexual immorality
+utuktig	sexual	seksuelt/dødelig synd
+utøvelse	violence	utøvelse
+vagina	body_parts	kjønnsorgan
+vaginal	body_parts	kjønnsorgan
+valium	drug	benzodiazepin
+valmue	drug	valmue
+valmuefrø	drug	opium valmue
+vamp	sexual	vampyr
+varetekt	violence	custody/detention
+vaselin	drug	medisinsk
+vellystig	sexual	voluptuous/lustful
+venusberg	sexual	venus
+veterinær	disease	veterinary medical
+vibrator	sexual	sexleketøy
+virologi	disease	virology/disease science
+vitneprov	violence	vitne
+volvo	brand	car brand
+vorspiel	foreign	German loan opaque / sexual sense
+vorte	disease	hud
+vulva	body_parts	vulva
+våpenbror	weapons	våpen
+våpenbruk	weapons	våpen
+yeti	foreign	loanword
+åndenød	disease	pustesymptom
+årelating	disease	bloodletting
+åtsel	death	carrion
+æreløs	insult	dishonorable
+æresvakt	weapons	military honour guard
+ødem	disease	ødem
+ølkrus	drug	rus
+øresus	disease	øresus
+øreverk	body_parts	øreverk
+ørevoks	body_parts	ørevoks
+øyebryn	body_parts	kroppsdel
+øyehule	body_parts	øyehule
+øyekatarr	disease	eye catarrh/conjunctivitis
+øyenbryn	body_parts	kroppsdel
+øyensten	body_parts	øyensten
+øyesten	body_parts	øyesten

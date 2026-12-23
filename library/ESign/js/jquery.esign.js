@@ -98,10 +98,18 @@
 	        			$("#esign-form-error-container").remove();
 	        			$("#esign-mask-content").find("form").append("<div id='esign-form-error-container' class='error'>"+response.message+"</div>");
 	        		} else {
-	        			// Close the form and refresh the log if it's on the screen
-	        			$(".window").hide();
-	        	        $("#esign-mask").hide();
-	        	        events.afterFormSuccess( response );
+	        			events.afterFormSuccess( response );
+	        			if ( response.warnings && response.warnings.length ) {
+	        				// Core e-sign succeeded, but an optional listener reported a warning.
+	        				$("#esign-form-error-container").remove();
+	        				var warn = $("<div id='esign-form-error-container' class='alert alert-warning'></div>");
+	        				warn.text( response.message );
+	        				$("#esign-mask-content").find("form").append( warn );
+	        			} else {
+	        				// Close the form and refresh the log if it's on the screen
+	        				$(".window").hide();
+	        				$("#esign-mask").hide();
+	        			}
 	        		}
 	        	},
 	        	'json'

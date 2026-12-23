@@ -1,0 +1,31 @@
+{
+  "code": "fr-FR",
+  "openemr_name": "French (Standard)",
+  "script": "latin",
+  "romanization": null,
+  "source": {
+    "name": "TBD hunspell fr / Lexique GPL-compatible",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [
+    "fr_fr"
+  ],
+  "notes": "regional phone rules vs fr-CA",
+  "builder": null
+}

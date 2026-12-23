@@ -1,0 +1,29 @@
+{
+  "code": "pl",
+  "openemr_name": "Polish",
+  "script": "latin",
+  "romanization": null,
+  "source": {
+    "name": "TBD hunspell pl_PL",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [],
+  "notes": "",
+  "builder": null
+}

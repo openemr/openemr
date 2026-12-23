@@ -1,0 +1,32 @@
+{
+  "code": "mr",
+  "openemr_name": "Marathi",
+  "script": "devanagari+latin",
+  "romanization": "both",
+  "source": {
+    "name": "TBD hunspell mr_IN",
+    "url": "",
+    "licence": "TBD",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [
+    "native",
+    "romanized"
+  ],
+  "notes": "build native and romanized; report both counts",
+  "builder": null
+}

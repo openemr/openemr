@@ -1,0 +1,31 @@
+{
+  "code": "en-IN",
+  "openemr_name": "English (Indian)",
+  "script": "latin",
+  "romanization": null,
+  "source": {
+    "name": "TBD hunspell/aspell en_IN or shared EFF + en-IN v/w rules",
+    "url": "",
+    "licence": "TBD GPL-3-compatible",
+    "licence_url": "",
+    "local": ""
+  },
+  "pos_filter": "TBD",
+  "phone_spelling": [],
+  "confusable_letters": "",
+  "homophones": "",
+  "category_blocklist": [
+    "sexual",
+    "violence",
+    "medical",
+    "death",
+    "insults",
+    "drugs",
+    "religion_politics"
+  ],
+  "regional_rules": [
+    "v_w_confusion"
+  ],
+  "notes": "Shares English source with en-US; regional v/w phone rules",
+  "builder": null
+}

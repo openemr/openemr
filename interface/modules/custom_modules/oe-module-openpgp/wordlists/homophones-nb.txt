@@ -1,0 +1,14 @@
+# Norwegian homophone / near-homophone starter pairs (UNREVIEWED).
+# Format: word1 word2
+og ogg
+og oak
+ei øy
+vær vær
+vår vår
+legg leg
+tak takk
+sett sett
+sett set
+råd råt
+råd rød
+løve løype

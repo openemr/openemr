@@ -1,0 +1,124 @@
+{#
+ # OpenPGP key registry admin
+ #
+ # @package OpenEMR
+ # @link https://www.open-emr.org
+ # @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ "OpenPGP key registry"|xlt }}</title>
+</head>
+<body class="body_top">
+<div class="container-fluid mt-3">
+    <h2>{{ "OpenPGP key registry"|xlt }}</h2>
+
+    {% if flash %}
+        <div class="alert alert-success">{{ flash|text }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert alert-danger">{{ error|text }}</div>
+    {% endif %}
+
+    <h3 class="mt-4">{{ "Registered keys"|xlt }}</h3>
+    <table class="table table-sm table-striped">
+        <thead>
+        <tr>
+            <th>{{ "Fingerprint"|xlt }}</th>
+            <th>{{ "User id"|xlt }}</th>
+            <th>{{ "Secret"|xlt }}</th>
+            <th>{{ "Verified"|xlt }}</th>
+            <th>{{ "Revoked"|xlt }}</th>
+            <th>{{ "Actions"|xlt }}</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for key in keys %}
+            <tr>
+                <td><code>{{ key.fingerprint|text }}</code></td>
+                <td>
+                    {% if key.user_id is not null %}
+                        {{ key.user_id }}
+                    {% elseif key.has_secret %}
+                        {{ "site"|xlt }}
+                    {% else %}
+                        {{ "unassigned"|xlt }}
+                    {% endif %}
+                </td>
+                <td>{{ key.has_secret ? ("yes"|xlt) : ("no"|xlt) }}</td>
+                <td>
+                    {% if key.verified_at %}
+                        {{ key.verified_at|text }}
+                        ({{ key.verification_method|text }})
+                        #{{ key.verified_by }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>{{ key.revoked ? ("yes"|xlt) : ("no"|xlt) }}</td>
+                <td>
+                    {% if not key.revoked %}
+                        <form method="post" class="d-inline">
+                            <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+                            <input type="hidden" name="action" value="verify">
+                            <input type="hidden" name="fingerprint" value="{{ key.fingerprint|attr }}">
+                            <select name="verification_method" class="form-control form-control-sm d-inline-block w-auto">
+                                <option value="in_person">{{ "in person"|xlt }}</option>
+                                <option value="phone">{{ "phone"|xlt }}</option>
+                                <option value="video">{{ "video"|xlt }}</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary">{{ "Verify fingerprint"|xlt }}</button>
+                        </form>
+                        <form method="post" class="d-inline">
+                            <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+                            <input type="hidden" name="action" value="revoke">
+                            <input type="hidden" name="fingerprint" value="{{ key.fingerprint|attr }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ "Revoke"|xlt }}</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="6">{{ "No keys registered."|xlt }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <h3 class="mt-4">{{ "Register public key"|xlt }}</h3>
+    <form method="post" class="mb-4">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="upload_public">
+        <div class="form-group">
+            <label for="user_id">{{ "User id (empty = address-book / unassigned)"|xlt }}</label>
+            <input class="form-control" type="text" name="user_id" id="user_id" value="">
+        </div>
+        <div class="form-group">
+            <label for="armored_public_key">{{ "ASCII-armored public key"|xlt }}</label>
+            <textarea class="form-control" name="armored_public_key" id="armored_public_key" rows="8" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">{{ "Upload public key"|xlt }}</button>
+    </form>
+
+    <h3 class="mt-4">{{ "Store site signing key (server mode)"|xlt }}</h3>
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrf|attr }}">
+        <input type="hidden" name="action" value="upload_site_secret">
+        <div class="form-group">
+            <label for="site_pub">{{ "ASCII-armored public key"|xlt }}</label>
+            <textarea class="form-control" name="armored_public_key" id="site_pub" rows="6" required></textarea>
+        </div>
+        <div class="form-group">
+            <label for="site_sec">{{ "ASCII-armored secret key"|xlt }}</label>
+            <textarea class="form-control" name="armored_secret_key" id="site_sec" rows="6" required></textarea>
+        </div>
+        <div class="form-group">
+            <label for="passphrase">{{ "Passphrase"|xlt }}</label>
+            <input class="form-control" type="password" name="passphrase" id="passphrase" required autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-warning">{{ "Store site key"|xlt }}</button>
+    </form>
+</div>
+</body>
+</html>

@@ -1,0 +1,2 @@
+status: not offered
+reason: no allowlisted corpus wired (config source='TBD hunspell/aspell en_IN or shared EFF + en-IN v/w rules', licence='TBD GPL-3-compatible'); pipeline scaffold only until a CC BY / CC BY-SA / GPL/MIT/BSD lemma source is recorded and built

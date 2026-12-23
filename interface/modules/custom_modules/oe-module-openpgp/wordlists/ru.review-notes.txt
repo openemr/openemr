@@ -1,0 +1,16 @@
+# Native-speaker review notes for ru.candidate.txt
+# (Do not rebuild from this file automatically.)
+
+Words spotted in sample review for manual decision:
+набег	violence?	raid / incursion — confirm block or keep
+лезвие	weapons?	blade — confirm block or keep
+бичевание	violence?	flogging / scourging — confirm block or keep
+гаубица	weapons?	howitzer — confirm block or keep
+дредноут	weapons?	dreadnought — confirm block or keep
+ишиас	disease?	sciatica — confirm block or keep
+брамин	ethnicity?	Brahmin — confirm block or keep
+намаз	ethnicity?	salah / namaz — confirm block or keep
+мотня	sexual?	slang/vulgar sense? — confirm block or keep
+образок	ethnicity?	small icon (religious) — confirm block or keep
+благодать	ethnicity?	grace (religious) — confirm block or keep
+возмездие	violence?	retribution — confirm block or keep

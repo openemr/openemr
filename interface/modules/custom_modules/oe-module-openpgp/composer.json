@@ -1,0 +1,26 @@
+{
+    "name": "openemr/oe-module-openpgp",
+    "description": "Optional OpenPGP signing, verification, and encrypted transfer for OpenEMR",
+    "type": "openemr-module",
+    "license": "GPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Supermagnum",
+            "email": "krbjhvee@online.no"
+        }
+    ],
+    "require": {
+        "php": ">=8.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "OpenEMR\\Modules\\OpenPgp\\": "src/"
+        }
+    },
+    "extra": {
+        "openemr": {
+            "type": "custom-module",
+            "directory": "oe-module-openpgp"
+        }
+    }
+}
