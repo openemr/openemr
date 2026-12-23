@@ -250,13 +250,13 @@ STYLES;
             foreach ($aoe_list as $aoe_data) {
                 if ($aoe_data['question_code']) {
                     if (stripos((string) $all_procedures[$i]['procedure_name'], 'PAP') !== false) {
-                        if ($aoe_data['answer']) {
+                        if ($aoe_data['answer'] !== '') {
                             $aoe_pap .= '<tr><td style="width:36%;text-align:right;">' . text($aoe_data['question_text']) . ':</td><td style="width:64%;padding-left:8px;">' . text($aoe_data['answer']) . '</td></tr>';
                             $pap_proc = 'AOE Test: ' . $all_procedures[$i]['procedure_code'];
                         }
                         continue;
                     }
-                    if ($aoe_data['question_code'] == "SOURCE" && !empty($aoe_data['answer'])) {
+                    if ($aoe_data['question_code'] == "SOURCE" && $aoe_data['answer'] !== '') {
                         $allspecs[] = $aoe_data['answer'];
                     }
                     if ($aoe_data['question_code'] == 'BLSRCE') {

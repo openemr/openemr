@@ -25,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  * entries that have no code. Those entries used to raise
  * "Undefined array key 1" warnings while the HTML stayed the same, so the
  * tests turn warnings into exceptions and also pin the rendered options.
+ * A code of "0" must render as "0", not fall back to the label.
  */
 class GenerateQoeHtmlIntegrationTest extends TestCase
 {
@@ -82,6 +83,21 @@ class GenerateQoeHtmlIntegrationTest extends TestCase
                 'M',
                 'Alpha:A;Beta',
                 [['A', 'Alpha'], ['Beta', 'Beta']],
+            ],
+            'checkboxes with a code of zero' => [
+                'M',
+                'No:0;Yes:1;0',
+                [['0', 'No'], ['1', 'Yes'], ['0', '0']],
+            ],
+            'radio buttons with a code of zero' => [
+                'S',
+                'No:0;Yes:1;0',
+                [['0', 'No'], ['1', 'Yes'], ['0', '0']],
+            ],
+            'drop list with a code of zero' => [
+                'S',
+                'No:0;a:1;b:2;c:3;d:4;0',
+                [['0', 'No'], ['1', 'a'], ['2', 'b'], ['3', 'c'], ['4', 'd'], ['0', '0']],
             ],
             'radio buttons with a trailing separator' => [
                 'S',
