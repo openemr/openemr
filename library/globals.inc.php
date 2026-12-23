@@ -2283,7 +2283,7 @@ $GLOBALS_METADATA = [
             xl('Also require it for Google sign-ins'),
             'bool',                           // data type
             '1',                              // default ON: Google sign-ins are held like password sign-ins
-            xl('When Require Multi-Factor Authentication for All Users is enabled, this decides whether a user who signs in with Google is also held at TOTP enrollment. Turn it off when your Google Workspace already requires 2-Step Verification, so Google sign-ins need no second enrollment here. Users who have already registered a second factor are still challenged for it however they sign in. Has no effect while Require Multi-Factor Authentication for All Users is off.')
+            xl('When Require Multi-Factor Authentication for All Users is enabled, this decides whether a user who signs in with Google is also held at TOTP enrollment. Turn it off only when the Google sign-in email of every user belongs to a Google Workspace that requires 2-Step Verification; OpenEMR does not check this, and any Google account linked to a user can sign in without enrolling. Users who have already registered a second factor are still challenged for it however they sign in. Has no effect while Require Multi-Factor Authentication for All Users is off.')
         ],
 
         'portal_onetime_max_pin_attempts' => [
