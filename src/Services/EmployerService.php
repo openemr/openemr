@@ -109,6 +109,20 @@ class EmployerService extends BaseService
 
     public function updateEmployerData($pid, $new, $create = false, ?array $patientData = null)
     {
+        $lockId = self::patientLockId($pid);
+        $locked = self::acquireEmployerLock($lockId);
+        try {
+            return $this->writeEmployerHistory($pid, $new, $create, $patientData);
+        } finally {
+            self::releaseEmployerLock($lockId, $locked);
+        }
+    }
+
+    /**
+     * @param array<mixed>|false $new
+     */
+    private function writeEmployerHistory($pid, $new, $create, ?array $patientData)
+    {
         // employer_data keeps a history of changes so by inserting occupation and industry we keep a record
         // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
         // at some point we may want to consider moving occupation and industry completely over, but this has the most minimal impact.
@@ -149,6 +163,56 @@ class EmployerService extends BaseService
         }
 
         return '';
+    }
+
+
+    private static function patientLockId(mixed $pid): int
+    {
+        if (is_int($pid) && $pid > 0) {
+            return $pid;
+        }
+        if (is_string($pid) && ctype_digit($pid)) {
+            return (int) $pid;
+        }
+
+        return 0;
+    }
+
+    private static function acquireEmployerLock(int $lockId): bool
+    {
+        if ($lockId <= 0) {
+            return false;
+        }
+        $got = QueryUtils::fetchSingleValue(
+            "SELECT GET_LOCK(CONCAT(?, MD5(DATABASE())), 10) AS got",
+            'got',
+            ['employer:' . $lockId]
+        );
+        if ($got === 1 || $got === '1') {
+            return true;
+        }
+
+        throw new \RuntimeException('The employer row could not be saved.');
+    }
+
+    private static function releaseEmployerLock(int $lockId, bool $locked): void
+    {
+        if (!$locked) {
+            return;
+        }
+        try {
+            QueryUtils::fetchSingleValue(
+                "SELECT RELEASE_LOCK(CONCAT(?, MD5(DATABASE()))) AS rel",
+                'rel',
+                ['employer:' . $lockId]
+            );
+        } catch (SqlQueryException $failure) {
+            // The history row is already stored. A failed release must not
+            // turn that success into an error.
+            \OpenEMR\BC\ServiceContainer::getLogger()->error('Could not release the employer lock.', [
+                'exception' => $failure,
+            ]);
+        }
     }
 
     // To prevent sql injection on this function, if a variable is used for $given parameter, then
