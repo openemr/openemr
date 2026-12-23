@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Http;
 
 use OpenEMR\Common\Http\InputString;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,5 +39,33 @@ final class InputStringTest extends TestCase
     public function testAnArrayFieldDoesNotThrow(): void
     {
         $this->assertNull(InputString::of(Request::create('/', 'POST', ['field' => ['value']])->request, 'field'));
+    }
+
+    /**
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     *
+     * @return iterable<string, array{mixed, ?string}>
+     */
+    public static function numberCharsProvider(): iterable
+    {
+        yield 'dashed date' => ['2026-12-22', '2026-12-22'];
+        yield 'slashed date' => ['2026/12/22', '20261222'];
+        yield 'signs' => ['+12-3', '+12-3'];
+        yield 'letters and spaces' => [' 1a 2b ', '12'];
+        yield 'decimal point' => ['1.5', '15'];
+        yield 'no number characters' => ['abc', ''];
+        yield 'empty string' => ['', ''];
+        yield 'array' => [['2026-12-22'], null];
+    }
+
+    #[DataProvider('numberCharsProvider')]
+    public function testNumberCharsOf(mixed $value, ?string $expected): void
+    {
+        $this->assertSame($expected, InputString::numberCharsOf(Request::create('/', 'GET', ['field' => $value])->query, 'field'));
+    }
+
+    public function testNumberCharsOfAnAbsentField(): void
+    {
+        $this->assertNull(InputString::numberCharsOf(Request::create('/', 'GET')->query, 'field'));
     }
 }

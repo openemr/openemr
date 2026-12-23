@@ -12,7 +12,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use Composer\Pcre\Preg;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 
@@ -643,9 +642,8 @@ function edih_disp_csvtable()
     //
     $str_html = '';
     $prd = InputString::of(CurrentRequest::get()->query, 'csv_period') ?? '';
-    // Keep only digits, plus and minus, as FILTER_SANITIZE_NUMBER_INT does.
-    $dts = Preg::replace('/[^0-9+\-]/', '', InputString::of(CurrentRequest::get()->query, 'csv_date_start') ?? '');
-    $dte = Preg::replace('/[^0-9+\-]/', '', InputString::of(CurrentRequest::get()->query, 'csv_date_end') ?? '');
+    $dts = InputString::numberCharsOf(CurrentRequest::get()->query, 'csv_date_start') ?? '';
+    $dte = InputString::numberCharsOf(CurrentRequest::get()->query, 'csv_date_end') ?? '';
     $csvfile = InputString::of(CurrentRequest::get()->query, 'csvtables') ?? '';
     //
     // debug
