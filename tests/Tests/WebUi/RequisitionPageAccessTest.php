@@ -222,6 +222,23 @@ final class RequisitionPageAccessTest extends TestCase
         $this->assertPrinted($this->print($http, $page, self::$order), 'the open patient\'s order');
     }
 
+    /**
+     * Only the order form files a requisition as a document, whatever a request to the page posts.
+     */
+    #[Test]
+    #[DataProvider('pageProvider')]
+    public function thePagePrintsTheOrderAndDoesNotFileIt(string $page): void
+    {
+        $http = $this->signInTo(self::$clinician, self::CLINICIAN_PASSWORD, self::$pid, self::$encounter);
+
+        $response = $http->post($this->baseUrl . $page, [
+            'query' => ['debug' => '1', 'formid' => self::$order],
+            'form_params' => ['debug' => '0'],
+        ]);
+
+        $this->assertPrinted($response, 'an order requested with a form post');
+    }
+
     #[Test]
     public function theOrderFormsManualRequisitionLinkPrintsTheOrder(): void
     {

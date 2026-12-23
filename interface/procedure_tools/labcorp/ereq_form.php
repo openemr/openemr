@@ -791,5 +791,6 @@ if (CurrentRequest::get()->query->getBoolean('debug')) {
         PatientSessionUtil::getPid(),
         EncounterSessionUtil::getEncounter(),
         EncounterFormAccess::requireViewableForm(CurrentRequest::get()->query, 'formid', 'procedure_order', xl('Procedure Order')),
+        doDoc: false,
     );
 }
