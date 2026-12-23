@@ -94,7 +94,7 @@ final class FeeSheetHiddenPriceTest extends TestCase
                 ['DELETE FROM prices WHERE pr_id = ?', $this->codeId],
                 ['DELETE FROM prices WHERE pr_id = ?', $this->modifierCodeId],
                 ['DELETE FROM codes WHERE code = ?', self::CODE],
-                ["DELETE FROM list_options WHERE list_id = 'pricelevel' AND option_id = ?", self::LEVEL],
+                ["DELETE FROM list_options WHERE list_id = 'pricelevel' AND title = ?", 'ZZTEST'],
             ] as [$sql, $bind]
         ) {
             QueryUtils::sqlStatementThrowException($sql, [$bind]);
@@ -106,6 +106,14 @@ final class FeeSheetHiddenPriceTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO prices (pr_id, pr_selector, pr_level, pr_price) VALUES (?, ?, ?, ?)',
             [$itemId, $selector, $level, $price]
+        );
+    }
+
+    private function level(string $id, int $seq, int $activity, string $notes = ''): void
+    {
+        QueryUtils::sqlInsert(
+            "INSERT INTO list_options (list_id, option_id, title, seq, is_default, activity, notes) VALUES ('pricelevel', ?, 'ZZTEST', ?, 0, ?, ?)",
+            [$id, $seq, $activity, $notes]
         );
     }
 
@@ -234,6 +242,55 @@ final class FeeSheetHiddenPriceTest extends TestCase
 
         // 20% off the first level's 50.00, not the level's own 30.00.
         $this->assertSame(['40.00'], $this->saveService(['units' => '1', 'pricelevel' => self::LEVEL]));
+    }
+
+    public function testPercentageLevelIgnoresAnInactiveFirstLevel(): void
+    {
+        OEGlobalsBag::getInstance()->set('enable_percent_pricing', true);
+        $this->level('zztest_retired', -900, 0);
+        $this->price($this->codeId, '', 'zztest_retired', '100.00');
+        $this->level('zztest_percent', 901, 1, '20%');
+
+        // 20% off the 50.00 of the first level the page lists, not the retired level's 100.00.
+        $this->assertSame(['40.00'], $this->saveService(['units' => '1', 'pricelevel' => 'zztest_percent']));
+    }
+
+    public function testPercentageLevelIgnoresAFirstLevelWithNoPriceForTheItem(): void
+    {
+        OEGlobalsBag::getInstance()->set('enable_percent_pricing', true);
+        $this->level('zztest_unpriced', -900, 1);
+        $this->level('zztest_percent', 901, 1, '20%');
+
+        $this->assertSame(['40.00'], $this->saveService(['units' => '1', 'pricelevel' => 'zztest_percent']));
+    }
+
+    public function testLevelThatIsNoLongerActiveKeepsItsPrice(): void
+    {
+        $this->level('zztest_retired', 901, 0);
+        $this->price($this->codeId, '', 'zztest_retired', '100.00');
+
+        $this->assertSame(['100.00'], $this->saveService(['units' => '1'], 'zztest_retired'));
+    }
+
+    public function testServiceAtALevelNamedZero(): void
+    {
+        $this->level('0', 901, 1);
+        $this->price($this->codeId, '', '0', '25.00');
+
+        $this->assertSame(['25.00'], $this->saveService(['units' => '1', 'pricelevel' => '0']));
+        $this->assertSame('0', QueryUtils::fetchSingleValue(
+            'SELECT pricelevel FROM billing WHERE pid = ? AND encounter = ? AND activity = 1',
+            'pricelevel',
+            [self::PID, self::ENCOUNTER]
+        ));
+    }
+
+    public function testProductPriceAtALevelNamedZero(): void
+    {
+        $this->level('0', 901, 1);
+        $this->price(self::DRUG_ID, self::SELECTOR, '0', '8.00');
+
+        $this->assertEquals(8, $this->feeSheet()->getPrice('0', 'PROD', (string) self::DRUG_ID, self::SELECTOR));
     }
 
     /**

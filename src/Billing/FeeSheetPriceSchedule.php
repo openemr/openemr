@@ -21,6 +21,8 @@ final readonly class FeeSheetPriceSchedule
     /**
      * @param bool $percentPricing The enable_percent_pricing setting: a level whose notes hold
      *                             a percentage is that much off the first level's price.
+     *                             As on the page, that is the first active level with a price
+     *                             for the item.
      */
     public function __construct(private bool $percentPricing)
     {
@@ -37,24 +39,29 @@ final readonly class FeeSheetPriceSchedule
             SELECT
                 lo.option_id,
                 lo.notes,
+                lo.activity,
                 p.pr_price
             FROM list_options AS lo
             LEFT JOIN
                 prices AS p
                 ON lo.option_id = p.pr_level AND p.pr_id = ? AND p.pr_selector = ?
             WHERE lo.list_id = 'pricelevel'
-            ORDER BY lo.seq
+            ORDER BY lo.seq, lo.title
             SQL,
             // prices.pr_id is a varchar, so a string uses its index.
             [(string) $itemId, $selector]
         );
+        $base = null;
         foreach ($rows as $row) {
+            if ($base === null && $row['pr_price'] !== null && is_numeric($row['activity']) && (int) $row['activity'] === 1) {
+                $base = self::price($row);
+            }
             if ($row['option_id'] !== $level) {
                 continue;
             }
             $percent = $this->percentPricing ? self::percentOff($row['notes']) : 0;
             return $percent > 0
-                ? self::price($rows[0]) * ((100 - $percent) / 100)
+                ? ($base ?? self::price($row)) * ((100 - $percent) / 100)
                 : self::price($row);
         }
         return 0.0;

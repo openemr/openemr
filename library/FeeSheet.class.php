@@ -894,7 +894,7 @@ class FeeSheet
                     : null;
                 // A visit form posts no units for a saved service, which keeps the ones it has.
                 $units     = $this->lineUnits($iter['units'] ?? $saved['units'] ?? 1);
-                $pricelevel = empty($iter['pricelevel']) ? '' : $iter['pricelevel'];
+                $pricelevel = $iter['pricelevel'] ?? '';
                 $revenue_code  = empty($iter['revenue_code']) ? '' : trim((string) $iter['revenue_code']);
                 $modifier  = empty($iter['mod']) ? '' : trim((string) $iter['mod']);
                 $justify   = empty($iter['justify'  ]) ? '' : trim((string) $iter['justify']);
@@ -1131,7 +1131,7 @@ class FeeSheet
                 if (!$units) {
                     $units = 1;
                 }
-                $pricelevel = empty($iter['pricelevel']) ? '' : $iter['pricelevel'];
+                $pricelevel = $iter['pricelevel'] ?? '';
                 $del       = !empty($iter['del']);
                 $rxid      = 0;
                 $warehouse_id = empty($iter['warehouse']) ? '' : $iter['warehouse'];
@@ -1545,7 +1545,7 @@ class FeeSheet
             $pr_id = $crow['id'] ?? 0;
             $selector = '';
         }
-        return $this->schedulePrice($pr_id, $selector, $pr_level ?: $this->patient_pricelevel);
+        return $this->schedulePrice($pr_id, $selector, in_array($pr_level, [null, ''], true) ? $this->patient_pricelevel : $pr_level);
     }
 
     // The values come as the page or the database holds them.
