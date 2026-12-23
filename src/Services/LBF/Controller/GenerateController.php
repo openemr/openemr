@@ -192,12 +192,14 @@ class GenerateController
                     $instanceId = 0;
                 }
             } else {
-                $pid = Values::rowInt($row, 'pid');
-                $encounter = Values::rowInt($row, 'encounter');
-                if (!$this->mayReadEncounter($reader, $pid, $encounter, $notesAny, $notesOwn, $authUser)) {
+                $rowPid = Values::rowInt($row, 'pid');
+                $rowEncounter = Values::rowInt($row, 'encounter');
+                if (!$this->mayReadEncounter($reader, $rowPid, $rowEncounter, $notesAny, $notesOwn, $authUser)) {
                     $error = xl('Access Denied');
                     $instanceId = 0;
                 } else {
+                    $pid = $rowPid;
+                    $encounter = $rowEncounter;
                     $formLocked = $this->writeIsLocked($reader, Values::rowInt($row, 'id'), $encounter);
                     $values = $reader->readValues($instanceId);
                     $meta = $catalog->fieldMeta($formId);
@@ -283,6 +285,7 @@ class GenerateController
                 $row = $reader->instanceRow($instanceId, $formId);
                 if ($row === null || Values::rowInt($row, 'pid') !== $pid) {
                     $error = xl('That form does not belong to this patient.');
+                    $instanceId = 0;
                 } elseif (!$reader->encounterOwnedBy(Values::rowInt($row, 'pid'), Values::rowInt($row, 'encounter'))) {
                     $error = xl('Encounter does not belong to this patient.');
                 } elseif (!$this->mayReadEncounter(
@@ -472,6 +475,8 @@ class GenerateController
                                 } catch (MissingFormException) {
                                     $error = xl('That form is no longer on file.');
                                     $keptDraft = $edited;
+                                    $instanceId = 0;
+                                    $encounter = 0;
                                 } catch (StaleProposalException) {
                                     $error = xl('The statement rules changed after this page was opened. Reload it and try again.');
                                     $keptDraft = $edited;
@@ -486,8 +491,12 @@ class GenerateController
                                     $error = xl('The paragraph changed after this page was opened. Reload it and try again.');
                                     $keptDraft = $edited;
                                     $values = $reader->readValues($instanceId);
-                                    $paragraphCurrent = $values[$paragraphField] ?? '';
+                                    $paragraphField = $catalog->paragraphField($formId);
                                     $meta = $catalog->fieldMeta($formId);
+                                    $paragraphTitle = $paragraphField !== ''
+                                        ? ($meta[$paragraphField]['title'] ?? $paragraphField)
+                                        : '';
+                                    $paragraphCurrent = $paragraphField !== '' ? ($values[$paragraphField] ?? '') : '';
                                     $rules = $this->rulesWithLists(
                                         $repo->rulesForForm($formId, true),
                                         $meta
@@ -525,7 +534,13 @@ class GenerateController
                                 SignatureWriteLock::release('forms', $formsId);
                             }
                             if ($layoutLocked) {
-                                $layoutQueries->releaseLock($layoutLock);
+                                try {
+                                    $layoutQueries->releaseLock($layoutLock);
+                                } catch (SqlQueryException $releaseFailure) {
+                                    ServiceContainer::getLogger()->error('Could not release the layout lock', [
+                                        'exception' => $releaseFailure,
+                                    ]);
+                                }
                             }
                         }
                     }
