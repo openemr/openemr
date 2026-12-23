@@ -85,7 +85,6 @@ function stringToNumeric($str)
     }
 
     return [$num,$txt];
-    return substr((string) $str, 0, ($length - 1));
 }
 function credentials($doc, $r): void
 {

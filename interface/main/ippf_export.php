@@ -587,7 +587,6 @@ if (!empty($form_submit)) {
         // "pid = '$last_pid' AND facility_id = '$last_facility' " .
         "pid = '" . add_escape_custom($last_pid) . "' ";
         // The new logic here is to restrict to the given date range.
-        // Set the above to false if all visits are wanted.
         $query .= "AND " .
         sprintf("date >= '%04u-%02u-01 00:00:00' AND ", add_escape_custom($beg_year), add_escape_custom($beg_month)) .
         sprintf("date < '%04u-%02u-01 00:00:00' ", add_escape_custom($end_year), add_escape_custom($end_month));
