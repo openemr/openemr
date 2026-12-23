@@ -44,6 +44,7 @@ use OpenEMR\Documents\Document;
 use OpenEMR\Documents\ReportArchive;
 use OpenEMR\Documents\ReportDocumentExtension;
 use OpenEMR\Documents\ReportImageUrl;
+use OpenEMR\Events\PatientDemographics\ViewEvent;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\ActiveMedicationListService;
@@ -57,6 +58,13 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 if (!AclMain::aclCheckCore('patients', 'pat_rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/pat_rep: Custom Report", xl("Custom Report"));
+}
+$viewEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(
+    new ViewEvent($pid),
+    ViewEvent::EVENT_HANDLE
+);
+if ($viewEvent->authorized() !== true) {
+    AccessDeniedHelper::denyWithTemplate("ViewEvent denied access to Custom Report", xl("Custom Report"));
 }
 
 $facilityService = new FacilityService();

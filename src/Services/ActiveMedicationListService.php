@@ -191,18 +191,49 @@ SQL,
         );
         $prescriptions = [];
         if ($includePrescriptions) {
+            // A zero id is unset; require > 0 and cast to text so non-numeric option_ids do not match.
+            // Inactive list_options rows stay joined so stored values keep their titles.
             $prescriptions = self::translateListTitles(QueryUtils::fetchRecords(
-                self::prescriptionSelectSql() . "\n"
-                . self::prescriptionFromSql() . "\n"
-                . <<<'MYSQL'
-WHERE p.patient_id = ? AND p.active = '1'
-AND (? = 0 OR p.erx_uploaded != '1')
-AND (
-p.end_date IS NULL OR p.end_date = '0000-00-00'
-OR p.end_date = '0000-00-00 00:00:00' OR p.end_date >= CURDATE()
-)
+                <<<'SQL'
+SELECT
+    p.drug,
+    p.dosage,
+    p.drug_dosage_instructions,
+    p.start_date,
+    p.end_date,
+    p.note,
+    p.size,
+    form_opt.title AS form_title,
+    interval_opt.title AS interval_title,
+    unit_opt.title AS unit_title
+FROM prescriptions p
+LEFT JOIN list_options AS form_opt
+    ON
+        form_opt.list_id = 'drug_form'
+        AND p.form > 0
+        AND form_opt.option_id = CAST(p.form AS CHAR)
+LEFT JOIN list_options AS interval_opt
+    ON
+        interval_opt.list_id = 'drug_interval'
+        AND p.`interval` > 0
+        AND interval_opt.option_id = CAST(p.`interval` AS CHAR)
+LEFT JOIN list_options AS unit_opt
+    ON
+        unit_opt.list_id = 'drug_units'
+        AND p.unit > 0
+        AND unit_opt.option_id = CAST(p.unit AS CHAR)
+WHERE
+    p.patient_id = ?
+    AND p.active = '1'
+    AND (? = 0 OR p.erx_uploaded != '1')
+    AND (
+        p.end_date IS NULL
+        OR p.end_date = '0000-00-00'
+        OR p.end_date = '0000-00-00 00:00:00'
+        OR p.end_date >= CURDATE()
+    )
 ORDER BY p.start_date, p.id
-MYSQL,
+SQL,
                 [$pid, $hide]
             ));
         }
@@ -250,20 +281,48 @@ SQL,
         $prescriptions = [];
         if ($includePrescriptions) {
             $prescriptions = self::translateListTitles(QueryUtils::fetchRecords(
-                self::prescriptionSelectSql() . "\n"
-                . self::prescriptionFromSql() . "\n"
-                . <<<'MYSQL'
-WHERE p.patient_id = ?
-AND (? = 0 OR p.erx_uploaded != '1')
-AND (
-p.active != '1'
-OR (
-p.end_date IS NOT NULL AND p.end_date != '0000-00-00'
-AND p.end_date != '0000-00-00 00:00:00' AND p.end_date < CURDATE()
-)
-)
+                <<<'SQL'
+SELECT
+    p.drug,
+    p.dosage,
+    p.drug_dosage_instructions,
+    p.start_date,
+    p.end_date,
+    p.note,
+    p.size,
+    form_opt.title AS form_title,
+    interval_opt.title AS interval_title,
+    unit_opt.title AS unit_title
+FROM prescriptions p
+LEFT JOIN list_options AS form_opt
+    ON
+        form_opt.list_id = 'drug_form'
+        AND p.form > 0
+        AND form_opt.option_id = CAST(p.form AS CHAR)
+LEFT JOIN list_options AS interval_opt
+    ON
+        interval_opt.list_id = 'drug_interval'
+        AND p.`interval` > 0
+        AND interval_opt.option_id = CAST(p.`interval` AS CHAR)
+LEFT JOIN list_options AS unit_opt
+    ON
+        unit_opt.list_id = 'drug_units'
+        AND p.unit > 0
+        AND unit_opt.option_id = CAST(p.unit AS CHAR)
+WHERE
+    p.patient_id = ?
+    AND (? = 0 OR p.erx_uploaded != '1')
+    AND (
+        p.active != '1'
+        OR (
+            p.end_date IS NOT NULL
+            AND p.end_date != '0000-00-00'
+            AND p.end_date != '0000-00-00 00:00:00'
+            AND p.end_date < CURDATE()
+        )
+    )
 ORDER BY p.start_date, p.id
-MYSQL,
+SQL,
                 [$pid, $hide]
             ));
         }
@@ -334,15 +393,16 @@ MYSQL,
     }
 
     /**
-     * A combination product stores more than one number, separated by a slash, a colon, or a hyphen.
+     * A positive number, including a comma decimal or a combination strength
+     * separated by a slash, a colon, or a hyphen.
      */
     private static function positiveSize(string $trimmed): bool
     {
         if ($trimmed === '') {
             return false;
         }
-        if (is_numeric($trimmed)) {
-            return (float) $trimmed > 0;
+        if (self::positiveNumber($trimmed)) {
+            return true;
         }
         foreach (['/', ':', '-'] as $separator) {
             if (!str_contains($trimmed, $separator)) {
@@ -355,7 +415,7 @@ MYSQL,
             $valid = true;
             foreach ($parts as $part) {
                 $part = trim($part);
-                if ($part === '' || !is_numeric($part) || (float) $part <= 0) {
+                if ($part === '' || !self::positiveNumber($part)) {
                     $valid = false;
                     break;
                 }
@@ -363,6 +423,21 @@ MYSQL,
             if ($valid) {
                 return true;
             }
+        }
+
+        return false;
+    }
+
+    /**
+     * Positive numeric strength, accepting a comma decimal.
+     */
+    private static function positiveNumber(string $value): bool
+    {
+        if (is_numeric($value)) {
+            return (float) $value > 0;
+        }
+        if (Preg::match('/^\d*,\d+$/', $value) === 1) {
+            return (float) str_replace(',', '.', $value) > 0;
         }
 
         return false;
@@ -383,42 +458,6 @@ MYSQL,
         }
 
         return implode(' ', $kept);
-    }
-
-    /**
-     * Columns shared by the active and inactive prescription queries.
-     */
-    private static function prescriptionSelectSql(): string
-    {
-        return <<<'MYSQL'
-SELECT p.drug, p.dosage, p.drug_dosage_instructions, p.start_date, p.end_date,
-p.note, p.size, form_opt.title AS form_title,
-interval_opt.title AS interval_title, unit_opt.title AS unit_title
-MYSQL;
-    }
-
-    /**
-     * Prescription rows with the list titles for form, interval, and unit.
-     *
-     * A zero id is unset. Comparing it as a number would match every
-     * non-numeric option id, so the join keeps only a positive id and
-     * compares that id as text. An inactive option still names the value
-     * stored on the prescription.
-     */
-    private static function prescriptionFromSql(): string
-    {
-        return <<<'MYSQL'
-FROM prescriptions p
-LEFT JOIN list_options AS form_opt
-ON form_opt.list_id = 'drug_form'
-AND p.form > 0 AND form_opt.option_id = CAST(p.form AS CHAR)
-LEFT JOIN list_options AS interval_opt
-ON interval_opt.list_id = 'drug_interval'
-AND p.`interval` > 0 AND interval_opt.option_id = CAST(p.`interval` AS CHAR)
-LEFT JOIN list_options AS unit_opt
-ON unit_opt.list_id = 'drug_units'
-AND p.unit > 0 AND unit_opt.option_id = CAST(p.unit AS CHAR)
-MYSQL;
     }
 
     /**

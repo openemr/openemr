@@ -90,10 +90,10 @@ class ActiveMedicationListEligibilityTest extends TestCase
      */
     public function testPrescriptionRowsFollowActiveEndDateAndForm(): void
     {
-        $this->insertOption('drug_form', '910001', 'Tablet');
-        $this->insertOption('drug_interval', '910002', 'Daily');
-        $this->insertOption('drug_units', '910003', 'mg');
-        $this->insertPrescription('Current lisinopril', 1, 'none', 910001, 910002, 910003, 0);
+        $formId = $this->insertOption('drug_form', 'Tablet');
+        $intervalId = $this->insertOption('drug_interval', 'Daily');
+        $unitId = $this->insertOption('drug_units', 'mg');
+        $this->insertPrescription('Current lisinopril', 1, 'none', $formId, $intervalId, $unitId, 0);
         $this->insertPrescription('Ended atorvastatin', 1, 'yesterday', 0, 0, 0, 0);
         $this->insertPrescription('Inactive metformin', 0, 'none', 0, 0, 0, 0);
         $this->insertPrescription('Uploaded rosuvastatin', 1, 'none', 0, 0, 0, 1);
@@ -215,17 +215,35 @@ class ActiveMedicationListEligibilityTest extends TestCase
     }
 
     /**
-     * Store one list title the prescription joins can print.
+     * Store one list title under an unused option id and record it only after insert.
      */
-    private function insertOption(string $listId, string $optionId, string $title): void
+    private function insertOption(string $listId, string $title): int
     {
-        $this->insertedOptions[] = [$listId, $optionId];
+        $optionId = null;
+        for ($attempt = 0; $attempt < 20; ++$attempt) {
+            $candidate = random_int(900_000, 999_999);
+            $exists = QueryUtils::fetchSingleValue(
+                'SELECT 1 AS found FROM list_options WHERE list_id = ? AND option_id = ?',
+                'found',
+                [$listId, (string) $candidate]
+            );
+            if ($exists === null) {
+                $optionId = $candidate;
+                break;
+            }
+        }
+        if ($optionId === null) {
+            throw new \RuntimeException('Could not allocate an unused list option id');
+        }
         QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO list_options (list_id, option_id, title, seq, activity)
             VALUES (?, ?, ?, 1, 1)
             SQL,
-            [$listId, $optionId, $title]
+            [$listId, (string) $optionId, $title]
         );
+        $this->insertedOptions[] = [$listId, (string) $optionId];
+
+        return $optionId;
     }
 }
