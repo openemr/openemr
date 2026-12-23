@@ -293,6 +293,27 @@ final class FeeSheetHiddenPriceTest extends TestCase
         $this->assertEquals(8, $this->feeSheet()->getPrice('0', 'PROD', (string) self::DRUG_ID, self::SELECTOR));
     }
 
+    public function testPatientLevelNamedZeroPricesALineWithNoLevel(): void
+    {
+        $this->level('0', 901, 1);
+        $this->price($this->codeId, '', '0', '25.00');
+        $fs = $this->feeSheet();
+
+        $fs->updatePriceLevel('0');
+
+        $this->assertSame('0', $fs->getPriceLevel());
+        $this->assertEquals(25, $fs->getPrice('', 'CPT4', self::CODE));
+    }
+
+    public function testBlankPostedLevelKeepsThePatientsLevel(): void
+    {
+        $fs = $this->feeSheet(self::LEVEL);
+
+        $fs->updatePriceLevel('');
+
+        $this->assertSame(self::LEVEL, $fs->getPriceLevel());
+    }
+
     /**
      * The template holds 10 inventory units, so the two sold are 20 in stock.
      *

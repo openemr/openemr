@@ -1484,7 +1484,7 @@ class FeeSheet
   //
     public function updatePriceLevel($pricelevel)
     {
-        if (!empty($pricelevel)) {
+        if ($pricelevel !== null && $pricelevel !== '') {
             if ($this->patient_pricelevel != $pricelevel) {
                 $this->logFSMessage(xl('Price level changed'));
                 sqlStatement(
