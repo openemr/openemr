@@ -69,14 +69,34 @@ final class InvoiceSearchCriteriaTest extends TestCase
             encounter: '345',
             serviceDates: new InvoiceServiceDates('2026-01-01', '2026-01-31'),
             lastStatementBefore: '2026-10-15',
+            statementsFrom: 2,
+            statementsTo: 3,
         );
 
         $this->assertTrue($criteria->hasFilter());
         $this->assertSame([
             'p.lname LIKE ? AND f.pid = ? AND f.encounter = ? AND f.date >= ? AND f.date < DATE_ADD(?, INTERVAL 1 DAY)'
-                . ' AND (f.last_stmt_date IS NULL OR f.last_stmt_date < ?)',
-            ['%Doe%', '12', '345', '2026-01-01', '2026-01-31', '2026-10-15'],
+                . ' AND (f.last_stmt_date IS NULL OR f.last_stmt_date < ?) AND f.stmt_count >= ? AND f.stmt_count <= ?',
+            ['%Doe%', '12', '345', '2026-01-01', '2026-01-31', '2026-10-15', '2', '3'],
         ], $criteria->condition());
+    }
+
+    public function testTheStatementsSentFilterAlone(): void
+    {
+        // "Third statement": invoices sent exactly two before this run.
+        $criteria = new InvoiceSearchCriteria(InvoiceCategory::All, statementsFrom: 2, statementsTo: 2);
+
+        $this->assertTrue($criteria->hasFilter(), 'an All search with only this filter is allowed');
+        $this->assertSame(['f.stmt_count >= ? AND f.stmt_count <= ?', ['2', '2']], $criteria->condition());
+        $this->assertSame(
+            ['f.stmt_count >= ?', ['1']],
+            (new InvoiceSearchCriteria(InvoiceCategory::DuePt, statementsFrom: 1))->condition()
+        );
+        $this->assertSame(
+            ['f.stmt_count <= ?', ['0']],
+            (new InvoiceSearchCriteria(InvoiceCategory::DuePt, statementsTo: 0))->condition(),
+            'zero is a filter, not "any"'
+        );
     }
 
     public function testAnErasClaims(): void
