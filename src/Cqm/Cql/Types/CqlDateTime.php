@@ -14,13 +14,18 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
 
 namespace OpenEMR\Cqm\Cql\Types;
+
+use Composer\Pcre\Preg;
+use OpenEMR\Cqm\Cql\Qdm\JsDate;
 
 final class CqlDateTime extends CqlTemporal implements \Stringable
 {
@@ -119,8 +124,8 @@ final class CqlDateTime extends CqlTemporal implements \Stringable
      */
     public static function fromQdmString(string $string): ?self
     {
-        $pattern = '/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?$/';
-        if (preg_match($pattern, $string, $m) !== 1) {
+        $pattern = '/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})?)?$/D';
+        if (!Preg::isMatch($pattern, $string, $m) || !JsDate::inRange($string)) {
             return null;
         }
         // JavaScript reads a date-only string as UTC and a date-time without
@@ -132,12 +137,12 @@ final class CqlDateTime extends CqlTemporal implements \Stringable
             $offsetMinutes = 0;
         } elseif ($zone !== '') {
             $sign = $zone[0] === '-' ? -1 : 1;
-            $offsetMinutes = $sign * ((int) substr($zone, 1, 2) * 60 + (int) substr($zone, 4, 2));
+            $offsetMinutes = $sign * ((int) substr($zone, 1, 2) * 60 + (int) substr($zone, -2));
         }
         $instant = ZonedInstant::fromLocal(
             (int) $m[1],
-            (int) $m[2],
-            (int) $m[3],
+            (int) (($m[2] ?? '') !== '' ? $m[2] : 1),
+            (int) (($m[3] ?? '') !== '' ? $m[3] : 1),
             (int) ($m[4] ?? 0),
             (int) ($m[5] ?? 0),
             (int) (($m[6] ?? '') !== '' ? $m[6] : 0),
