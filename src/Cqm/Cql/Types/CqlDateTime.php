@@ -29,6 +29,9 @@ use OpenEMR\Cqm\Cql\Qdm\JsDate;
 
 final class CqlDateTime extends CqlTemporal implements \Stringable
 {
+    /** The furthest a JavaScript Date can be from the epoch, either way. */
+    private const MAX_JS_DATE_MS = 8_640_000_000_000_000;
+
     /** The offset used where cql-execution would use the machine's local timezone. */
     public const LOCAL_OFFSET = 0.0;
 
@@ -149,6 +152,9 @@ final class CqlDateTime extends CqlTemporal implements \Stringable
             (int) substr(($m[7] ?? '') . '000', 0, 3),
             $offsetMinutes,
         );
+        if (abs($instant->epochMs) > self::MAX_JS_DATE_MS) {
+            return null;
+        }
         return self::fromEpochMilliseconds($instant->epochMs, 0.0);
     }
 
