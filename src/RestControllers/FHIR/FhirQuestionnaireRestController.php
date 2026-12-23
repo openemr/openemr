@@ -55,7 +55,6 @@ class FhirQuestionnaireRestController
      * that was found for the given request.  Any query search parameters are processed by this method.  If the method
      * is run in the patient context (as a logged in patient) it restricts the search to just that patient.
      *
-     * @param  HttpRestRequest $request
      * @return ResponseInterface
      */
     #[OA\Get(
@@ -132,7 +131,6 @@ class FhirQuestionnaireRestController
      *
      * @see    HttpRestRouteHandler::dispatch to see how this parsing is done.
      * @param  string          $id      The unique id of the resource to be returned.
-     * @param  HttpRestRequest $request
      * @return ResponseInterface
      */
     #[OA\Get(
@@ -188,6 +186,7 @@ class FhirQuestionnaireRestController
         return RestControllerHelper::getResponseForProcessingResult($processingResult);
     }
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Questionnaire resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -195,7 +194,6 @@ class FhirQuestionnaireRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Questionnaire',
         description: 'Creates a new Questionnaire resource.',
@@ -268,7 +266,6 @@ class FhirQuestionnaireRestController
      * - patient (puuid)
      * - date {gt|lt|ge|le}
      *
-     * @param  array   $searchParams
      * @param  ?string $puuidBind    - Optional variable to only allow visibility of the patient with this puuid.
      * @return FHIRBundle|ResponseInterface FHIR bundle with query results, or a 400 OperationOutcome for a search value that didn't parse
      */

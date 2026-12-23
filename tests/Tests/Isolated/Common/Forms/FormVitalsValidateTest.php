@@ -21,7 +21,7 @@ use OpenEMR\Common\Forms\VitalsFieldRanges;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FormVitalsValidateTest extends TestCase
+final class FormVitalsValidateTest extends TestCase
 {
     protected function setUp(): void
     {
@@ -73,7 +73,7 @@ class FormVitalsValidateTest extends TestCase
     public function testValidValueProducesNoErrorsOrWarnings(string $field, float|int $value): void
     {
         $vitals = $this->createVitals();
-        $vitals->$field = $value;
+        $vitals->{$field} = $value;
         $result = $vitals->validate();
         $this->assertSame([], $result['errors'], "Expected no errors for {$field}={$value}");
         $this->assertSame([], $result['warnings'], "Expected no warnings for {$field}={$value}");
@@ -109,7 +109,7 @@ class FormVitalsValidateTest extends TestCase
     public function testNonNumericValueProducesError(string $field): void
     {
         $vitals = $this->createVitals();
-        $vitals->$field = 'abc';
+        $vitals->{$field} = 'abc';
         $result = $vitals->validate();
         $this->assertNotEmpty($result['errors'], "Expected error for non-numeric {$field}");
     }
@@ -118,7 +118,7 @@ class FormVitalsValidateTest extends TestCase
     public function testNegativeValueProducesError(string $field): void
     {
         $vitals = $this->createVitals();
-        $vitals->$field = -1;
+        $vitals->{$field} = -1;
         $result = $vitals->validate();
         $this->assertNotEmpty($result['errors'], "Expected error for negative {$field}");
     }
@@ -130,7 +130,7 @@ class FormVitalsValidateTest extends TestCase
         $this->assertNotNull($range);
 
         $vitals = $this->createVitals();
-        $vitals->$field = $range['max'] + 1;
+        $vitals->{$field} = $range['max'] + 1;
         $result = $vitals->validate();
         $this->assertNotEmpty($result['errors'], "Expected error for {$field} above max");
     }
@@ -139,7 +139,7 @@ class FormVitalsValidateTest extends TestCase
     public function testNullValueIsSkipped(string $field): void
     {
         $vitals = $this->createVitals();
-        $vitals->$field = null;
+        $vitals->{$field} = null;
         $result = $vitals->validate();
         $this->assertSame([], $result['errors'], "Expected no errors for null {$field}");
         $this->assertSame([], $result['warnings'], "Expected no warnings for null {$field}");
@@ -149,7 +149,7 @@ class FormVitalsValidateTest extends TestCase
     public function testEmptyStringIsSkipped(string $field): void
     {
         $vitals = $this->createVitals();
-        $vitals->$field = '';
+        $vitals->{$field} = '';
         $result = $vitals->validate();
         $this->assertSame([], $result['errors'], "Expected no errors for empty string {$field}");
         $this->assertSame([], $result['warnings'], "Expected no warnings for empty string {$field}");
@@ -159,7 +159,7 @@ class FormVitalsValidateTest extends TestCase
     public function testZeroValueIsValidated(string $field): void
     {
         $vitals = $this->createVitals();
-        $vitals->$field = 0;
+        $vitals->{$field} = 0;
         $result = $vitals->validate();
         // Zero should NOT be skipped — it should be validated.
         // For all fields, zero is within hard bounds (min=0), so no error.

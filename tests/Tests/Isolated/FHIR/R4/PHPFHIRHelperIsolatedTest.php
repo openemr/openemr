@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SimpleXMLElement;
 
-class PHPFHIRHelperIsolatedTest extends TestCase
+final class PHPFHIRHelperIsolatedTest extends TestCase
 {
     #[Test]
     public function recursiveXMLImportMergesChildElement(): void

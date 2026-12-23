@@ -48,7 +48,7 @@ use RobThree\Auth\Providers\Qr\BaconQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 use Symfony\Component\DomCrawler\Crawler;
 
-class WebLoginTotpFlowTest extends TestCase
+final class WebLoginTotpFlowTest extends TestCase
 {
     private string $baseUrl;
     /** Admin session used for the mfa_totp.php enrollment + tearDown deletion. */
@@ -57,6 +57,13 @@ class WebLoginTotpFlowTest extends TestCase
     private array $blockedIpIds = [];
     /** Whether a test locked admin out, for tearDown to clear its failed-login counters. */
     private bool $resetsAdminLoginCounters = false;
+    private const FORCE_MFA = 'Require Multi-Factor Authentication for All Users';
+    private const GOOGLE_SIGNIN = 'Enable Google Sign-In';
+    private const GOOGLE_CLIENT_ID = 'Google Sign-In Client ID';
+    /** Admin session that changed globals, for tearDown to put them back. */
+    private ?Client $globalsAdmin = null;
+    /** @var array<string, bool|string> each changed global's value before the test, by label */
+    private array $globalsToRestore = [];
 
     protected function setUp(): void
     {
@@ -76,6 +83,17 @@ class WebLoginTotpFlowTest extends TestCase
     }
 
     protected function tearDown(): void
+    {
+        try {
+            if ($this->globalsAdmin instanceof Client && $this->globalsToRestore !== []) {
+                $this->saveGlobals($this->globalsAdmin, $this->globalsToRestore);
+            }
+        } finally {
+            $this->cleanUpAdmin();
+        }
+    }
+
+    private function cleanUpAdmin(): void
     {
         $admin = $this->adminHttp;
         if ($admin instanceof Client) {
@@ -153,6 +171,276 @@ class WebLoginTotpFlowTest extends TestCase
             $location,
             'Post-login redirect must carry a token_main — its absence means the session was not minted'
         );
+    }
+
+    /**
+     * With the force_mfa global on, a user with no second factor is held at
+     * TOTP enrollment: every other page, the tab shell included, sends them
+     * there. Registering a factor releases them and signs them out, so the
+     * next login is challenged for it.
+     */
+    #[Test]
+    public function testForceMfaHoldsAnUnenrolledUserAtEnrollment(): void
+    {
+        // Turn force_mfa on from a session that signed in before it was on.
+        $settings = $this->buildHttp();
+        $this->signInWithoutMfa($settings);
+        $this->changeGlobals($settings, [self::FORCE_MFA => true]);
+
+        $http = $this->buildHttp(allowRedirects: false);
+        $login = $this->signInWithoutMfa($http);
+        $this->assertSame(302, $login->getStatusCode(), 'Login without a factor should redirect');
+        $this->assertStringContainsString(
+            '/interface/usergroup/mfa_totp.php?action=reg1',
+            $login->getHeaderLine('Location'),
+            'With force_mfa on, a user with no factor should be sent to enrollment, not the tab shell'
+        );
+
+        foreach (['/interface/main/tabs/main.php', '/interface/main/finder/dynamic_finder.php'] as $page) {
+            $resp = $http->get($this->baseUrl . $page);
+            $this->assertSame(302, $resp->getStatusCode(), "{$page} should refuse a user held at enrollment");
+            $this->assertStringContainsString(
+                '/interface/usergroup/mfa_totp.php?action=reg1',
+                $resp->getHeaderLine('Location'),
+                "{$page} should send a user held at enrollment back to enrollment"
+            );
+        }
+
+        // A code that does not come from the new key saves nothing: a key the
+        // user never scanned would lock them out at the next login.
+        [$secret, $reg2Body] = $this->openTotpRegistration($http);
+        $wrong = $this->postRegistration($http, $reg2Body, $this->currentCode($secret) === '000000' ? '111111' : '000000');
+        $this->assertStringContainsString(
+            'mfa_totp.php?action=reg1',
+            (string) $wrong->getBody(),
+            'A wrong code should send the user back to start registration again'
+        );
+        $stillHeld = $http->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php');
+        $this->assertStringContainsString(
+            '/interface/usergroup/mfa_totp.php?action=reg1',
+            $stillHeld->getHeaderLine('Location'),
+            'A wrong code should leave the user held at enrollment'
+        );
+
+        [$secret, $reg2Body] = $this->openTotpRegistration($http);
+        // From here admin may have a factor: tearDown removes it.
+        $this->adminHttp = $settings;
+        $reg3 = $this->postRegistration($http, $reg2Body, $this->currentCode($secret));
+        // js_escape() writes the URL with escaped slashes.
+        $this->assertStringContainsString(
+            'logout.php',
+            (string) $reg3->getBody(),
+            'Registering while held should send the user to sign in again with the new factor'
+        );
+
+        // The session is closed on the server too, not only by the page's script.
+        $after = $http->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php?site=default');
+        $this->assertStringContainsString(
+            'login_screen.php',
+            (string) $after->getBody(),
+            'Registering while held should end the session'
+        );
+    }
+
+    /**
+     * A held session whose user registers a factor from another session is
+     * done: it is signed out at enrollment instead of being shown the key.
+     */
+    #[Test]
+    public function testForceMfaSignsOutAHeldSessionOnceAFactorExists(): void
+    {
+        $settings = $this->buildHttp();
+        $this->signInWithoutMfa($settings);
+        $this->changeGlobals($settings, [self::FORCE_MFA => true]);
+
+        $held = $this->buildHttp(allowRedirects: false);
+        $this->signInWithoutMfa($held);
+
+        // The settings session signed in before force_mfa was on, so it is not
+        // held and registers normally.
+        [$secret, $reg2Body] = $this->openTotpRegistration($settings);
+        $this->adminHttp = $settings;
+        $this->postRegistration($settings, $reg2Body, $this->currentCode($secret));
+
+        $resp = $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1');
+        $this->assertSame(302, $resp->getStatusCode(), 'A held session should be sent away once the user has a factor');
+        $this->assertStringContainsString('/interface/logout.php', $resp->getHeaderLine('Location'));
+        $this->assertStringContainsString(
+            'login_screen.php',
+            (string) $held->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php?site=default')->getBody(),
+            'The held session should be closed'
+        );
+    }
+
+    /**
+     * A held session that posts to main_screen.php after the user registered a
+     * factor from another session is signed out, not let into the app without
+     * answering that factor.
+     */
+    #[Test]
+    public function testForceMfaHeldSessionCannotEnterMainScreenOnceAFactorExists(): void
+    {
+        $settings = $this->buildHttp();
+        $this->signInWithoutMfa($settings);
+        $this->changeGlobals($settings, [self::FORCE_MFA => true]);
+
+        $held = $this->buildHttp(allowRedirects: false);
+        $this->signInWithoutMfa($held);
+        $reg1 = (string) $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1')->getBody();
+        $heldToken = $this->extractCsrfToken($reg1, 'held reg1');
+
+        [$secret, $reg2Body] = $this->openTotpRegistration($settings);
+        $this->adminHttp = $settings;
+        $this->postRegistration($settings, $reg2Body, $this->currentCode($secret));
+
+        $resp = $held->post($this->baseUrl . '/interface/main/main_screen.php?site=default', [
+            'form_params' => ['csrf_token_form' => $heldToken],
+        ]);
+        $this->assertStringNotContainsString(
+            'tabs/main.php',
+            $resp->getHeaderLine('Location'),
+            'A held session must not be sent to the tab shell'
+        );
+        $this->assertStringContainsString(
+            'login_screen.php',
+            (string) $resp->getBody(),
+            'A held session should get the login screen once the user has a factor'
+        );
+        $this->assertStringContainsString(
+            'login_screen.php',
+            (string) $held->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php?site=default')->getBody(),
+            'The held session should be closed'
+        );
+    }
+
+    /**
+     * A held session whose user has registered a factor elsewhere can sign in
+     * again in the same browser: the new sign-in ends the old hold, so passing
+     * the TOTP challenge opens the app.
+     */
+    #[Test]
+    public function testForceMfaHeldSessionSignsInAgainWithItsNewFactor(): void
+    {
+        $settings = $this->buildHttp();
+        $this->signInWithoutMfa($settings);
+        $this->changeGlobals($settings, [self::FORCE_MFA => true]);
+
+        $held = $this->buildHttp(allowRedirects: false);
+        $this->signInWithoutMfa($held);
+
+        [$secret, $reg2Body] = $this->openTotpRegistration($settings);
+        $this->adminHttp = $settings;
+        $this->postRegistration($settings, $reg2Body, $this->currentCode($secret));
+
+        $challenge = $this->postFirstFactor($held);
+        $resp = $held->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => '',
+                'clearPass' => '',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+                'totp' => $this->currentCode($secret),
+                'form_response' => 'true',
+                'mfa_challenge_id' => $this->challengeId($challenge),
+            ],
+        ]);
+        $this->assertSame(302, $resp->getStatusCode(), 'A valid TOTP answer should complete the new sign-in');
+        $this->assertStringContainsString(
+            '/interface/main/tabs/main.php',
+            $resp->getHeaderLine('Location'),
+            'A held session that signs in again with its new factor should reach the tab shell'
+        );
+    }
+
+    /**
+     * Only a verified Google sign-in skips the password step at enrollment. A
+     * password-held session that posts Google sign-in fields to main_screen.php
+     * without signing in must still be asked for its password.
+     */
+    #[Test]
+    public function testForceMfaHeldPasswordSessionCannotClaimGoogleSignIn(): void
+    {
+        $settings = $this->buildHttp();
+        $this->signInWithoutMfa($settings);
+        $this->changeGlobals($settings, [
+            self::FORCE_MFA => true,
+            self::GOOGLE_SIGNIN => true,
+            self::GOOGLE_CLIENT_ID => 'force-mfa-test.apps.googleusercontent.com',
+        ]);
+
+        $held = $this->buildHttp(allowRedirects: false);
+        $login = $this->signInWithoutMfa($held);
+        $this->assertStringContainsString('mfa_totp.php?action=reg1', $login->getHeaderLine('Location'));
+        $reg1 = (string) $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1')->getBody();
+
+        // Google sign-in fields with no token check behind them, on an ordinary
+        // main_screen.php request (no auth=login).
+        $held->post($this->baseUrl . '/interface/main/main_screen.php?site=default', [
+            'form_params' => [
+                'csrf_token_form' => $this->extractCsrfToken($reg1, 'held reg1'),
+                'used_google_signin' => '1',
+                'google_signin_token' => 'not-a-google-token',
+            ],
+        ]);
+
+        $after = (string) $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1')->getBody();
+        $this->assertMatchesRegularExpression(
+            '/<input type="password"[^>]*name="clearPass"/',
+            $after,
+            'A password-held session must still be asked for its password'
+        );
+        $reg2 = $held->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
+            'form_params' => [
+                'csrf_token_form' => $this->extractCsrfToken($after, 'held reg1 after the post'),
+                'action' => 'reg2',
+                'clearPass' => '',
+                'error' => '',
+            ],
+        ]);
+        $this->assertStringContainsString(
+            'error=auth',
+            $reg2->getHeaderLine('Location'),
+            'Enrollment without the password must be refused'
+        );
+    }
+
+    /**
+     * Open TOTP registration (reg1, then reg2 with the password) and return
+     * the new key's secret and the reg2 page.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function openTotpRegistration(Client $http): array
+    {
+        $reg1 = $http->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1');
+        $this->assertSame(200, $reg1->getStatusCode(), 'The enrollment page should open');
+        $reg2 = $http->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
+            'form_params' => [
+                'csrf_token_form' => $this->extractCsrfToken((string) $reg1->getBody(), 'reg1'),
+                'action' => 'reg2',
+                'clearPass' => 'pass',
+                'error' => '',
+            ],
+        ]);
+        $body = (string) $reg2->getBody();
+        return [$this->extractPlainSecret($body), $body];
+    }
+
+    private function postRegistration(Client $http, string $reg2Body, string $code): \Psr\Http\Message\ResponseInterface
+    {
+        return $http->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
+            'form_params' => [
+                'csrf_token_form' => $this->extractCsrfToken($reg2Body, 'reg2'),
+                'action' => 'reg3',
+                'error' => '',
+                'totp_code' => $code,
+            ],
+        ]);
+    }
+
+    private function currentCode(string $secret): string
+    {
+        return (new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg')))->getCode($secret);
     }
 
     /**
@@ -376,6 +664,30 @@ class WebLoginTotpFlowTest extends TestCase
         ]);
         $this->assertSame(302, $rightResp->getStatusCode(), 'The challenge should still complete after other requests');
         $this->assertStringContainsString('/interface/main/tabs/main.php', $rightResp->getHeaderLine('Location'));
+    }
+
+    /**
+     * Only main_screen.php takes a first factor. A password posted to any
+     * other page with auth=login must not sign that request in, or the page
+     * would run without the second-factor challenge (and without the
+     * force_mfa enrollment hold).
+     */
+    #[Test]
+    public function testLoginPostToAnotherPageIsNotSignedIn(): void
+    {
+        $this->enrollAdminTotp();
+        $http = $this->buildHttp(allowRedirects: false);
+        $resp = $http->post($this->baseUrl . '/interface/main/about_page.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $body = (string) $resp->getBody();
+        $this->assertStringContainsString('login_screen', $body, 'A login posted to another page should get the login screen');
+        $this->assertStringNotContainsString('About OpenEMR', $body, 'A login posted to another page must not render it');
     }
 
     /**
@@ -610,15 +922,16 @@ class WebLoginTotpFlowTest extends TestCase
         $reg2Body = (string) $reg2->getBody();
         $secret = $this->extractPlainSecret($reg2Body);
 
-        // Step reg3: POST action=reg3 → server pulls totpSecret from the
-        // session (stashed during reg2) and INSERTs into
-        // login_mfa_registrations server-side.
+        // Step reg3: POST action=reg3 with a code from the new key → server
+        // pulls totpSecret from the session (stashed during reg2), checks the
+        // code against it and INSERTs into login_mfa_registrations.
         $reg2Csrf = $this->extractCsrfToken($reg2Body, 'mfa_totp.php reg2');
         $admin->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
             'form_params' => [
                 'csrf_token_form' => $reg2Csrf,
                 'action' => 'reg3',
                 'error' => '',
+                'totp_code' => $this->currentCode($secret),
             ],
         ]);
 
@@ -644,6 +957,83 @@ class WebLoginTotpFlowTest extends TestCase
         $form = new Crawler((string) $resp->getBody());
         $this->assertGreaterThan(0, $form->filterXPath('//input[@name="totp"]')->count(), 'Login POST should render the TOTP challenge form');
         return $form;
+    }
+
+    /** Sign admin in on a site where admin has no second factor. */
+    private function signInWithoutMfa(Client $http): \Psr\Http\Message\ResponseInterface
+    {
+        $resp = $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $this->assertCount(
+            0,
+            (new Crawler((string) $resp->getBody()))->filterXPath('//input[@name="totp"]'),
+            'admin should have no second factor before this test'
+        );
+        return $resp;
+    }
+
+    /**
+     * Change globals for this test; tearDown puts back the values they had.
+     *
+     * @param array<string, bool|string> $values new values by the label on the Globals page
+     */
+    private function changeGlobals(Client $admin, array $values): void
+    {
+        $this->globalsAdmin = $admin;
+        foreach ($this->saveGlobals($admin, $values) as $label => $before) {
+            if (!array_key_exists($label, $this->globalsToRestore)) {
+                $this->globalsToRestore[$label] = $before;
+            }
+        }
+    }
+
+    /**
+     * Set globals through the Globals page, by the label each row shows. The
+     * whole form is posted back as loaded, as a browser would: the page saves
+     * every global it is sent, so a partial post would clear the others.
+     *
+     * @param array<string, bool|string> $values a checkbox takes a bool, a text field a string
+     * @return array<string, bool|string> the values they had before
+     */
+    private function saveGlobals(Client $admin, array $values): array
+    {
+        $url = $this->baseUrl . '/interface/super/edit_globals.php';
+        $page = new Crawler((string) $admin->get($url)->getBody(), $url);
+        $form = $page->filterXPath('//button[@name="form_save"]')->first()->form();
+        $before = [];
+        foreach ($values as $label => $value) {
+            $input = $page->filterXPath(
+                '//div[contains(@class, "form-group")][div[normalize-space(.) = "' . $label . '"]]//input'
+            )->first();
+            self::assertCount(1, $input, "The Globals page should show {$label}");
+            $name = $input->attr('name');
+            self::assertIsString($name);
+            $field = $form[$name];
+            if (is_bool($value)) {
+                self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\ChoiceFormField::class, $field);
+                $before[$label] = $field->hasValue();
+                if ($value) {
+                    $field->tick();
+                } else {
+                    $field->untick();
+                }
+            } else {
+                self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\InputFormField::class, $field);
+                $current = $field->getValue();
+                self::assertIsString($current);
+                $before[$label] = $current;
+                $field->setValue($value);
+            }
+        }
+        $saved = $admin->post($form->getUri(), ['form_params' => $form->getPhpValues()]);
+        self::assertSame(200, $saved->getStatusCode(), 'Saving the Globals page should succeed');
+        return $before;
     }
 
     /** The challenge id a challenge form echoes back with its answer. */

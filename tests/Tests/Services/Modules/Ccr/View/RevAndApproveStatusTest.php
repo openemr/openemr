@@ -27,7 +27,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use PHPUnit\Framework\TestCase;
 
-class RevAndApproveStatusTest extends TestCase
+final class RevAndApproveStatusTest extends TestCase
 {
     private const PID = 990000321;
 
@@ -157,11 +157,11 @@ class RevAndApproveStatusTest extends TestCase
 
         // The template's view, as Laminas' PhpRenderer gives it: the controller's variables and the two helpers it
         // calls.
-        $view = new class ($this->template, $variables) {
+        $view = new readonly class ($this->template, $variables) {
             /**
              * @param array<string, mixed> $variables
              */
-            public function __construct(private readonly string $templateFile, private readonly array $variables)
+            public function __construct(private string $templateFile, private array $variables)
             {
             }
 

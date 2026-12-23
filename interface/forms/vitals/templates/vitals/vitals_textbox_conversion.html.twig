@@ -1,3 +1,14 @@
+{#
+ # Vitals form rows for a value shown in both USA and metric units.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Stephen Nielson <snielson@discoverandchange.com>
+ # @author    Michael A. Smith <michael@opencoreemr.com>
+ # @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
+ # @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
 {% if is_edit %}
 {#* We hide the hidden input value so we can properly format our data values *#}
 <tr class="hide">
@@ -51,7 +62,7 @@
             </div>
             {% endif %}
             <input type="text" inputmode="decimal" class="form-control vitals-conv-unit skip-template-editor" size='5' id='{{ field.input|attr }}_input_usa'
-                   value="{% if attribute(vitals, field.vitalsValue) is numeric %} {{ attribute(vitals, field.vitalsValue)|number_format(field.precision)|attr }}{% endif %}"
+                   value="{% if attribute(vitals, field.vitalsValue) is numeric %} {{ attribute(vitals, field.vitalsValue)|number_format(field.precision, '.', '')|attr }}{% endif %}"
                    data-system="usa" data-unit="{{ field.unit|attr }}" data-target-input="{{ field.input|attr }}_input"
                    data-target-input-conv="{{ field.input|attr }}_input_metric"
                    title='{{ field.vitalsValueUSAHelpTitle|default('')|attr }}'
@@ -100,7 +111,7 @@
 
             <!-- Note we intentionally use vitalsValue not vitalValuesMetric because of how data is stored internally -->
             <input type="text" inputmode="decimal" class="form-control vitals-conv-unit skip-template-editor" size='5' id='{{ field.input|attr }}_input_metric'
-                   value="{% if attribute(vitals, field.vitalsValue) is numeric %}{{ attribute(vitals, field.vitalsValueMetric)|number_format(field.precision)|attr }}{% endif %}"
+                   value="{% if attribute(vitals, field.vitalsValue) is numeric %}{{ attribute(vitals, field.vitalsValueMetric)|number_format(field.precision, '.', '')|attr }}{% endif %}"
                    data-system="metric" data-unit="{{ field.unit|attr }}" data-target-input="{{ field.input|attr }}_input"
                    data-target-input-conv="{{ field.input|attr }}_input_usa"
                    {% if field.validation is defined and field.validation is not null and field.validation.metricMin is defined %}data-min="{{ field.validation.metricMin|attr }}" data-max="{{ field.validation.metricMax|attr }}" data-warning-min="{{ field.validation.metricWarningMin|attr }}" data-warning-max="{{ field.validation.metricWarningMax|attr }}"{% endif %}/>

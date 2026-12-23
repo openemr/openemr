@@ -42,7 +42,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class AuthorizationGrantJwtAssertionFlowTest extends TestCase
+final class AuthorizationGrantJwtAssertionFlowTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const STATE = 'jwtflow-state-abc';
@@ -192,7 +192,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         // stale token pulled from an earlier session with a different aud).
         $tokenParts = explode('.', $tokens['id_token']);
         $this->assertCount(3, $tokenParts, 'id_token should be a JWT with three segments');
-        $payload = json_decode((string) base64_decode(strtr($tokenParts[1], '-_', '+/'), true), true);
+        $payload = json_decode(\ParagonIE\ConstantTime\Base64::decode(strtr($tokenParts[1], '-_', '+/'), true), true);
         $this->assertIsArray($payload);
         $this->assertSame($this->clientId, $payload['aud'] ?? '', 'id_token aud should match client_id');
         $this->assertSame(self::NONCE, $payload['nonce'] ?? '', 'id_token nonce should match the value sent to /authorize');
@@ -319,7 +319,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $refreshResp->getStatusCode(),
             [400, 401],
             'Refresh with a JWT client_assertion whose signature does not verify against '
-                . 'the registered JWKS must be rejected. Body: ' . (string) $refreshResp->getBody()
+                . 'the registered JWKS must be rejected. Body: ' . $refreshResp->getBody()
         );
         $body = json_decode((string) $refreshResp->getBody(), true);
         $this->assertIsArray($body);

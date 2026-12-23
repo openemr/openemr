@@ -19,6 +19,9 @@ use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormQuestionnaireAssessment;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -60,12 +63,10 @@ $nonNegativeInt = static function (mixed $value): ?int {
     $validated = filter_var($value, FILTER_VALIDATE_INT);
     return is_int($validated) && $validated >= 0 ? $validated : null;
 };
-$formIdInput = filter_input(INPUT_GET, 'form_id', FILTER_VALIDATE_INT);
+$formIdInput = InputInt::of(CurrentRequest::get()->query, 'form_id');
 $formid = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
-$modeInput = filter_input(INPUT_GET, 'mode', FILTER_UNSAFE_RAW, FILTER_REQUIRE_SCALAR);
-$mode = is_string($modeInput) ? $modeInput : '';
-$formNameInput = filter_input(INPUT_POST, 'form_name', FILTER_UNSAFE_RAW, FILTER_REQUIRE_SCALAR);
-$formName = is_string($formNameInput) ? $formNameInput : '';
+$mode = InputString::of(CurrentRequest::get()->query, 'mode') ?? '';
+$formName = InputString::of(CurrentRequest::get()->request, 'form_name') ?? '';
 $questionnaireJson = $_POST['questionnaire'] ?? '';
 $questionnaireResponseJson = $_POST['questionnaire_response'] ?? '';
 $responseMetaInput = $_POST['response_meta'] ?? null;
@@ -178,7 +179,8 @@ if ($isRegistering) {
     );
 
     if (empty($check['id'])) {
-        $questionnaireService = new QuestionnaireService();
+        $availability = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger());
+        $questionnaireService = new QuestionnaireService(null, $availability);
         try {
             $formForeignId = $questionnaireService->saveQuestionnaireResource(
                 $questionnaireJson,
@@ -213,8 +215,7 @@ if ($isRegistering) {
         // registered and then immediately filtered back out of the encounter form menu.
         $registeredQuestionnaireId = is_numeric($formForeignId) ? (int)$formForeignId : 0;
         if ($registeredQuestionnaireId > 0) {
-            (new QuestionnaireAvailabilityService())
-                ->assignDefault($registeredQuestionnaireId, QuestionnaireSurface::Encounter);
+            $availability->assignDefault($registeredQuestionnaireId, QuestionnaireSurface::Encounter);
         }
     } else {
         $msg = "<br /><br /><div><h3 style='color: red;font-weight: normal;'>"
@@ -232,9 +233,9 @@ if ($formid === 0) {
     // New encounter form: persist via Stephen's typed BaseForm abstraction
     // (FormService::saveEncounterForm) instead of the procedural formSubmit() + addForm().
     // This writes the form_questionnaire_assessments row and the forms registry row in one call.
-    $activityInput = filter_input(INPUT_POST, 'activity', FILTER_VALIDATE_INT);
+    $activityInput = InputInt::of(CurrentRequest::get()->request, 'activity');
     $copyrightInput = $_POST['copyright'] ?? null;
-    $questionnaireIdInput = filter_input(INPUT_POST, 'questionnaire_id', FILTER_VALIDATE_INT);
+    $questionnaireIdInput = InputInt::of(CurrentRequest::get()->request, 'questionnaire_id');
 
     $form = new FormQuestionnaireAssessment();
     $form->setEncounter($encounter);
@@ -264,7 +265,7 @@ if ($formid === 0) {
         'questionnaire_assessments',
         $nonNegativeInt($session->get('pid', 0)) ?? 0
     );
-    $formUpdateData = filter_input_array(INPUT_POST, FILTER_UNSAFE_RAW);
+    $formUpdateData = CurrentRequest::get()->request->all();
     unset($formUpdateData['select_item'], $formUpdateData['save_registry'], $formUpdateData['audit_encounter']);
     $formUpdateData['response_id'] = $qrid;
     $formUpdateData['response_meta'] = $responseMeta;

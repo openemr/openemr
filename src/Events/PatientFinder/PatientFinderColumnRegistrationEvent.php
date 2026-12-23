@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderColumnRegistrationEvent
- *
  * Dispatched by both the Patient Finder page (dynamic_finder.php) and its
  * server-side endpoint (dynamic_finder_ajax.php) while the column set is being
  * assembled, after the core `ptlistcols` columns have been seeded. Listeners

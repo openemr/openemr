@@ -51,7 +51,7 @@ class PaymentProcessing
         $uuidUpdate = UuidRegistry::uuidToBytes($uuidUpdate);
 
         // Update the audit log to show the charge was reverted (if successful)
-        if ($success == 1) {
+        if ($success === 1) {
             sqlStatement(
                 "UPDATE `payment_processing_audit` SET `revert_action_name` = ?, `revert_transaction_id` = ?, `revert_audit_data` = ?, `revert_date` = NOW(), `reverted` = 1 WHERE `uuid` = ?",
                 [

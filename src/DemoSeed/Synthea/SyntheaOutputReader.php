@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\DemoSeed\Synthea;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\DemoSeed\PostalAddress;
 
 final class SyntheaOutputReader
@@ -99,7 +100,7 @@ final class SyntheaOutputReader
             throw new SyntheaException('Could not read FHIR file ' . $fhirFile);
         }
         try {
-            $bundle = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+            $bundle = Json::decode($raw);
         } catch (\JsonException $e) {
             throw new SyntheaException('FHIR file is not valid JSON: ' . $fhirFile, 0, $e);
         }

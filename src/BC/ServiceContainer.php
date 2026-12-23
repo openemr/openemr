@@ -4,6 +4,7 @@
  * @package   openemr
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -30,6 +31,8 @@ use OpenEMR\Common\Crypto;
 use OpenEMR\Common\Logging;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Cache\CacheFactory;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use OpenEMR\Services\Storage\Location;
 use OpenEMR\Services\Storage\Manager;
 use OpenEMR\Services\Storage\ManagerInterface;
@@ -37,6 +40,8 @@ use Twig\Environment as TwigEnvironment;
 use Lcobucci\Clock\SystemClock;
 use OpenEMR\Common\Http\Psr17Factory;
 use Psr\Clock\ClockInterface;
+use Psr\SimpleCache\CacheInterface;
+use OpenEMR\Common\Logging\SystemLogger;
 use Psr\Http\Message\{
     RequestFactoryInterface,
     ResponseFactoryInterface,
@@ -125,6 +130,34 @@ class ServiceContainer
         return $instance;
     }
 
+    /**
+     * The application's PSR-16 cache for the current site. See CacheFactory for the backend.
+     */
+    public static function getCache(): CacheInterface
+    {
+        return self::resolveOrCreate(
+            CacheInterface::class,
+            static fn(): CacheInterface => CacheFactory::forSite(
+                OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
+            ),
+        );
+    }
+
+    /**
+     * Claims that hold across the workers sharing the site's cache. See CacheFactory for the
+     * backend; a deployment that overrides the cache with a shared one overrides this too.
+     */
+    public static function getClaimStore(): ClaimStoreInterface
+    {
+        return self::resolveOrCreate(
+            ClaimStoreInterface::class,
+            static fn(): ClaimStoreInterface => CacheFactory::claimStoreForSite(
+                OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
+                self::getCache(),
+            ),
+        );
+    }
+
     public static function getClock(): ClockInterface
     {
         return self::resolveOrCreate(
@@ -184,7 +217,7 @@ class ServiceContainer
     {
         return self::resolveOrCreate(
             LoggerInterface::class,
-            static function () {
+            static function (): NullLogger|SystemLogger {
                 if (defined('PHPUNIT_COMPOSER_INSTALL')) {
                     return new NullLogger();
                 }
@@ -251,7 +284,7 @@ class ServiceContainer
     {
         return self::resolveOrCreate(
             ManagerInterface::class,
-            static function () {
+            static function (): Manager {
                 $manager = new Manager();
                 $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
                 foreach (Location::cases() as $location) {

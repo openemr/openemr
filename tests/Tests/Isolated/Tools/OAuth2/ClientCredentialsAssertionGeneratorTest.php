@@ -9,7 +9,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    Generated Tests
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -21,10 +20,13 @@ use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Token\Parser;
 use Lcobucci\JWT\UnencryptedToken;
+use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
-class ClientCredentialsAssertionGeneratorTest extends TestCase
+final class ClientCredentialsAssertionGeneratorTest extends TestCase
 {
     private string $privateKeyPem = '';
     private string $publicKeyPem = '';
@@ -96,8 +98,7 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
         foreach ($parts as $part) {
             $this->assertNotEmpty($part);
             // JWT uses base64url encoding, not standard base64
-            $decoded = base64_decode(strtr($part, '-_', '+/') . str_repeat('=', (4 - strlen($part) % 4) % 4), true);
-            $this->assertNotFalse($decoded);
+            $decoded = \ParagonIE\ConstantTime\Base64::decode(strtr($part, '-_', '+/') . str_repeat('=', (4 - strlen($part) % 4) % 4), true);
         }
     }
 
@@ -369,5 +370,67 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
 
         $this->assertTrue($token->headers()->has('typ'));
         $this->assertEquals('JWT', $token->headers()->get('typ'));
+    }
+
+    public function testPutsTheKidInTheHeaderWhenGiven(): void
+    {
+        $token = (new Parser(new JoseEncoder()))->parse(self::assertionWithKid('client-key-1'));
+
+        $this->assertSame('client-key-1', $token->headers()->get('kid'));
+    }
+
+    public function testLeavesTheKidOutWhenNotGiven(): void
+    {
+        $token = (new Parser(new JoseEncoder()))->parse(self::assertionWithKid(null));
+
+        $this->assertFalse($token->headers()->has('kid'));
+    }
+
+    public function testFirstKidReadsTheFixtureJwks(): void
+    {
+        $jwks = (new Filesystem())->readFile(__DIR__ . '/../../../data/Unit/Common/Auth/Grant/jwk-public-valid.json');
+
+        $this->assertSame('5c17409c-87f0-4713-814f-c864bfe876bc', ClientCredentialsAssertionGenerator::firstKid($jwks));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function jwksWithoutFirstKidProvider(): array
+    {
+        return [
+            'not an object' => ['"keys"'],
+            'no keys member' => ['{}'],
+            'empty key list' => ['{"keys":[]}'],
+            'key without kid' => ['{"keys":[{"kty":"RSA"}]}'],
+            'empty kid' => ['{"keys":[{"kid":""}]}'],
+            'numeric kid' => ['{"keys":[{"kid":7}]}'],
+        ];
+    }
+
+    #[DataProvider('jwksWithoutFirstKidProvider')]
+    public function testFirstKidRejectsAJwksWhoseFirstKeyHasNoKid(string $jwks): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('The first key in the JWKS has no kid');
+        ClientCredentialsAssertionGenerator::firstKid($jwks);
+    }
+
+    /**
+     * @param ?non-empty-string $kid
+     * @return non-empty-string
+     */
+    private static function assertionWithKid(?string $kid): string
+    {
+        $keyPair = RsaTestKeyPair::generate();
+        return ClientCredentialsAssertionGenerator::generateAssertion(
+            InMemory::plainText($keyPair->privateKeyPem),
+            InMemory::plainText($keyPair->publicKeyPem),
+            'https://example.com/oauth/token',
+            'test-client-id',
+            $kid,
+        );
     }
 }

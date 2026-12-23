@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -17,12 +19,12 @@ class FacilityLocation extends \OpenEMR\Cqm\Qdm\BaseTypes\Any
     /**
      * @property BaseTypes\Code $code
      */
-    public $code = null;
+    public $code;
 
     /**
      * @property BaseTypes\Interval $locationPeriod
      */
-    public $locationPeriod = null;
+    public $locationPeriod;
 
     /**
      * @property string $qdmVersion

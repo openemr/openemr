@@ -6,18 +6,15 @@ use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Processing Result Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
-class ProcessingResultTest extends TestCase
+final class ProcessingResultTest extends TestCase
 {
-    private $processingResult;
+    private ProcessingResult $processingResult;
 
     protected function setUp(): void
     {

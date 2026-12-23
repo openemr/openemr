@@ -18,8 +18,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR PractitionerRole Service CRUD Tests
- *
  * PractitionerRole binds an existing practitioner (users row) to an existing facility,
  * with optional role + specialty codes from `us-core-provider-role` /
  * `us-core-provider-specialty` list_options. Storage is the EAV `facility_user_ids`
@@ -34,15 +32,13 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirPractitionerRoleServiceCrudTest extends TestCase
+final class FhirPractitionerRoleServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private PractitionerFixtureManager $practitionerFixtureManager;
     private FacilityFixtureManager $facilityFixtureManager;
     private FHIRPractitionerRole $fhirPractitionerRoleFixture;
     private FhirPractitionerRoleService $fhirPractitionerRoleService;
-    private string $practitionerUuid;
-    private string $facilityUuid;
 
     protected function setUp(): void
     {
@@ -64,7 +60,7 @@ class FhirPractitionerRoleServiceCrudTest extends TestCase
         if (($practitionerRow['uuid'] ?? '') === '') {
             $this->markTestSkipped('Practitioner fixture did not produce a queryable row');
         }
-        $this->practitionerUuid = UuidRegistry::uuidToString($practitionerRow['uuid']);
+        $practitionerUuid = UuidRegistry::uuidToString($practitionerRow['uuid']);
 
         $this->facilityFixtureManager->installFacilityFixtures();
         $facilityRow = QueryUtils::querySingleRow(
@@ -75,11 +71,11 @@ class FhirPractitionerRoleServiceCrudTest extends TestCase
         if (($facilityRow['uuid'] ?? '') === '') {
             $this->markTestSkipped('Facility fixture did not produce a queryable row');
         }
-        $this->facilityUuid = UuidRegistry::uuidToString($facilityRow['uuid']);
+        $facilityUuid = UuidRegistry::uuidToString($facilityRow['uuid']);
 
         $fixture = (array) $this->fixtureManager->getSingleFhirPractitionerRoleFixture();
-        $fixture['practitioner'] = ['reference' => 'Practitioner/' . $this->practitionerUuid];
-        $fixture['organization'] = ['reference' => 'Organization/' . $this->facilityUuid];
+        $fixture['practitioner'] = ['reference' => 'Practitioner/' . $practitionerUuid];
+        $fixture['organization'] = ['reference' => 'Organization/' . $facilityUuid];
         $this->fhirPractitionerRoleFixture = new FHIRPractitionerRole($fixture);
 
         $this->fhirPractitionerRoleService = new FhirPractitionerRoleService();

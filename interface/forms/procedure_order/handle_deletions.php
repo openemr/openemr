@@ -71,7 +71,7 @@ function deleteProcedure()
         return ['success' => false, 'error' => 'Missing required parameters'];
     }
 
-    return QueryUtils::inTransaction(function () use ($orderId, $orderSeq) {
+    return QueryUtils::inTransaction(function () use ($orderId, $orderSeq): array {
         // Delete procedure answers (QOE)
         sqlStatement(
             "DELETE FROM procedure_answers
@@ -118,8 +118,10 @@ function deleteProcedure()
 
 /**
  * Soft delete a specimen
+ *
+ * @return array{success: bool, error?: string}
  */
-function deleteSpecimen()
+function deleteSpecimen(): array
 {
     $specimenId = (int)($_POST['specimen_id'] ?? 0);
 

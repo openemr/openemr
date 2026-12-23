@@ -1,14 +1,14 @@
 <?php
 
 /**
- * class X12Partner
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Daniel Pflieger <daniel@mi-squared.com>, <daniel@growlingflea.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@mi-squared.com>, <daniel@growlingflea.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -39,7 +39,7 @@ class X12Partner extends ORDataObject
     public $processing_format_array;
     public $x12_gs03; // Application Sender's Code. If this isn't set then we will use the $x12_receiver_id(ISA08).
 
-    //for submitting claims via sftp
+    // for submitting claims via sftp
     public $x12_sftp_login;
     public $x12_sftp_pass;
     public $x12_sftp_host;
@@ -52,7 +52,7 @@ class X12Partner extends ORDataObject
     public ?string $x12_sftp_receive_worked_dir = null;
     public ?string $x12_era_auto_post_user = null; // users.id received 835s are posted as, unattended
     public $x12_client_id;
-    public $x12_client_secret;
+    public ?string $x12_client_secret = null;
     public $x12_token_endpoint;
     public $x12_eligibility_endpoint;
     public $x12_claim_status_endpoint;
@@ -68,7 +68,7 @@ class X12Partner extends ORDataObject
         $this->_table = "x12_partners";
         $this->processing_format_array = $this->_load_enum("processing_format", false);
         $this->processing_format = array_key_first($this->processing_format_array);
-        //most recent x12 version mandated by HIPAA and CMS
+        // most recent x12 version mandated by HIPAA and CMS
         // $this->x12_version = "004010X098A1";
         $this->x12_version = "005010X222A1";
         $this->x12_isa05 = "ZZ";
@@ -139,13 +139,11 @@ class X12Partner extends ORDataObject
     public function get_x12_submitter_name()
     {
         $xa = $this->get_x12_submitter_array();
-        return $xa[$this->get_x12_submitter_id()] ?? null;
+        return $xa[$this->get_x12_submitter_id() ?? ''] ?? null;
     }
 
     /**
      * SFTP credentials for direct submit to x-12 partners.
-     *
-     * @param $string
      */
     public function set_x12_sftp_login($string)
     {
@@ -414,7 +412,7 @@ class X12Partner extends ORDataObject
 
     public function get_processing_format()
     {
-        //this is enum so it can be string or int
+        // this is enum so it can be string or int
         if (!is_numeric($this->processing_format)) {
             $ta = $this->processing_format_array;
             return ($ta[$this->processing_format] ?? null);
@@ -425,7 +423,7 @@ class X12Partner extends ORDataObject
 
     public function get_processing_format_array()
     {
-        //flip it because normally it is an id to name lookup, for templates it needs to be a name to id lookup
+        // flip it because normally it is an id to name lookup, for templates it needs to be a name to id lookup
         return array_flip($this->processing_format_array);
     }
 
@@ -502,12 +500,12 @@ class X12Partner extends ORDataObject
         return $this->x12_client_id;
     }
 
-    public function set_x12_client_secret($string)
+    public function set_x12_client_secret(string $string): void
     {
         $this->x12_client_secret = $string;
     }
 
-    public function get_x12_client_secret()
+    public function get_x12_client_secret(): ?string
     {
         return $this->x12_client_secret;
     }

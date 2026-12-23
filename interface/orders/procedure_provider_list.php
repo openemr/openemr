@@ -150,11 +150,11 @@ function doedclick_edit(ppid) {
         </div>
     </div><!-- End of container div -->
     <?php
-    //home of the help modal ;)
-    //$GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
+    // home of the help modal ;)
+    // $GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         echo "<script>var helpFile = 'procedure_provider_help.php'</script>";
-        //help_modal.php lives in interface, set path accordingly
+        // help_modal.php lives in interface, set path accordingly
         require "../help_modal.php";
     }
     ?>

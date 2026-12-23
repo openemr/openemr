@@ -328,8 +328,8 @@ trait BaseTrait
                     // just clicking a simple/single menu item
                     $menuLink = '//div[@id="mainMenu"]/div/div/div[text()="' . $menuLinkItem . '"]';
                 }
-            } elseif ($counter == 1) {
-                if (count($menuLinkSequenceArray) == 2) {
+            } elseif ($counter === 1) {
+                if (count($menuLinkSequenceArray) === 2) {
                     // click the nested menu item
                     $menuLink = '//div[@id="mainMenu"]/div/div/div/div[text()="' . $menuLinkSequenceArray[0] . '"]/../ul/li/div[text()="' . $menuLinkItem . '"]';
                 } else {
@@ -388,10 +388,24 @@ trait BaseTrait
      */
     private function waitForClickable(string $xpath, int $timeoutSeconds): WebDriverElement
     {
+        $clickableCondition = WebDriverExpectedCondition::elementToBeClickable(
+            WebDriverBy::xpath($xpath)
+        );
         $element = $this->client->wait($timeoutSeconds)->until(
-            WebDriverExpectedCondition::elementToBeClickable(
-                WebDriverBy::xpath($xpath)
-            )
+            static function (RemoteWebDriver $driver) use ($clickableCondition): WebDriverElement|false {
+                $element = $clickableCondition->getApply()($driver);
+                if (!$element instanceof WebDriverElement) {
+                    return false;
+                }
+
+                try {
+                    $size = $element->getSize();
+                } catch (StaleElementReferenceException) {
+                    return false;
+                }
+
+                return $size->getWidth() > 0 && $size->getHeight() > 0 ? $element : false;
+            }
         );
         if (!$element instanceof WebDriverElement) {
             throw new RuntimeException("waitForClickable did not resolve to a WebDriverElement for xpath: $xpath");

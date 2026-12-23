@@ -14,14 +14,24 @@ require_once(__DIR__ . "/../../interface/globals.php");
 require_once(__DIR__ . "/../clinical_rules.php");
 
 use OpenEMR\ClinicalDecisionRules\AMC\CertificationReportTypes;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Reports\AMC\DateRangeValidator;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-//Remove time limit, since script can take many minutes
+// Used by the clinical quality report (patients/med) and the patient reminder
+// batch (admin/batchcom), like collect_new_report_id.php and status_report.php.
+if (!AclMain::aclCheckCore('patients', 'med') && !AclMain::aclCheckCore('admin', 'batchcom')) {
+    AccessDeniedHelper::deny('execute_cdr_report.php: patients/med or admin/batchcom required');
+}
+
+// Remove time limit, since script can take many minutes
 set_time_limit(0);
 
 // Set the "nice" level of the process for these reports. When the "nice" level
@@ -53,6 +63,19 @@ if (!empty($_POST['execute_report_id'])) {
         //   need to send a manual data entry option (number of labs)
         $array_date['dateBegin'] = $_POST['date_begin'] ?? null;
         $array_date['dateTarget'] = $target_date;
+
+        $begin_date = is_string($array_date['dateBegin']) ? $array_date['dateBegin'] : null;
+        $end_date = is_string($array_date['dateTarget']) ? $array_date['dateTarget'] : null;
+        if (DateRangeValidator::isInverted($begin_date, $end_date)) {
+            // Plain text: the report page shows this body in an alert(), never as HTML.
+            (new Response(
+                xl('Begin Date cannot be later than End Date.'),
+                Response::HTTP_BAD_REQUEST,
+                ['Content-Type' => 'text/plain; charset=utf-8'],
+            ))->send();
+            exit;
+        }
+
         $options = ['labs_manual' => $_POST['labs'] ?? 0];
     } else {
         // For others, use the unmodified target date array and send an empty options array

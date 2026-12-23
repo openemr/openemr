@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class AuthorizationLogoutFullFlowTest extends TestCase
+final class AuthorizationLogoutFullFlowTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const LOGOUT_URI = 'https://client.example/logged-out';
@@ -226,7 +226,7 @@ class AuthorizationLogoutFullFlowTest extends TestCase
 
         $tokenParts = explode('.', $idToken);
         $this->assertCount(3, $tokenParts, 'id_token should be a JWT with three segments');
-        $payload = json_decode((string) base64_decode(strtr($tokenParts[1], '-_', '+/'), true), true);
+        $payload = json_decode(\ParagonIE\ConstantTime\Base64::decode(strtr($tokenParts[1], '-_', '+/'), true), true);
         $this->assertIsArray($payload);
         $this->assertSame($this->clientId, $payload['aud'] ?? '', 'id_token aud should match client_id');
         $this->assertSame(self::NONCE, $payload['nonce'] ?? '', 'id_token nonce should match the value sent to /authorize');

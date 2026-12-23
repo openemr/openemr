@@ -44,11 +44,10 @@ class ExportOnsiteMailTableDefinition extends ExportTableDefinition
                     )
                  ) AND owner=sender_id
             )";
-        $resultRecords = QueryUtils::fetchRecords($query, array_merge($patientPids, $patientPids));
 
         // TODO: @adunsulag if for some reason the user ends up not being collected in the export somewhere else, we will need to
         // make sure the sender_id/recipient_id that reference the users.username table get added.
 
-        return $resultRecords;
+        return QueryUtils::fetchRecords($query, array_merge($patientPids, $patientPids));
     }
 }

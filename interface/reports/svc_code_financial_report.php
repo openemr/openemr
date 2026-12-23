@@ -15,7 +15,7 @@
  * @author    Visolve
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (C) 2006-2020 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2006-2020 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -135,7 +135,7 @@ if (!empty($_POST['form_csvexport'])) {
                     // Build a drop-down list of providers.
                             //
                             $query = "SELECT id, lname, fname FROM users WHERE " .
-                              "authorized = 1 ORDER BY lname, fname"; //(CHEMED) facility filter
+                              "authorized = 1 ORDER BY lname, fname"; // (CHEMED) facility filter
                             $ures = sqlStatement($query);
                             echo "   <select name='form_provider' class='form-control'>\n";
                             echo "    <option value=''>-- " . xlt('All') . " --\n";
@@ -231,14 +231,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
 
     if ($_POST['form_csvexport']) {
       // CSV headers:
-        if (true) {
-            echo csvEscape("Procedure codes") . ',';
-            echo csvEscape("Units") . ',';
-            echo csvEscape("Amt Billed") . ',';
-            echo csvEscape("Paid Amt") . ',';
-            echo csvEscape("Adjustment Amt") . ',';
-            echo csvEscape("Balance Amt") . "\n";
-        }
+        echo csvEscape("Procedure codes") . ',';
+        echo csvEscape("Units") . ',';
+        echo csvEscape("Amt Billed") . ',';
+        echo csvEscape("Paid Amt") . ',';
+        echo csvEscape("Adjustment Amt") . ',';
+        echo csvEscape("Balance Amt") . "\n";
     } else {
         ?>
 <div id="report_results">

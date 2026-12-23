@@ -31,9 +31,8 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class DcrEdgeCaseApiTest extends TestCase
+final class DcrEdgeCaseApiTest extends TestCase
 {
-    private string $baseUrl;
     private Client $http;
 
     /** @var list<string> client_ids captured for tearDown cleanup */
@@ -41,9 +40,9 @@ class DcrEdgeCaseApiTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->baseUrl = getenv('OPENEMR_BASE_URL_API', true) ?: 'https://localhost';
+        $baseUrl = getenv('OPENEMR_BASE_URL_API', true) ?: 'https://localhost';
         $this->http = new Client([
-            'base_uri' => $this->baseUrl,
+            'base_uri' => $baseUrl,
             'verify' => false,
             'allow_redirects' => false,
             'http_errors' => false,
@@ -152,7 +151,7 @@ class DcrEdgeCaseApiTest extends TestCase
                 'scope' => 'openid',
             ],
         ]);
-        $this->assertSame(201, $response->getStatusCode(), 'Public DCR must succeed. Body: ' . (string) $response->getBody());
+        $this->assertSame(201, $response->getStatusCode(), 'Public DCR must succeed. Body: ' . $response->getBody());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
         $this->assertArrayHasKey('client_id', $body);
@@ -258,7 +257,7 @@ class DcrEdgeCaseApiTest extends TestCase
         $this->assertLessThan(
             500,
             $status,
-            'IDN redirect_uri must not 500 the server. Body: ' . (string) $response->getBody()
+            'IDN redirect_uri must not 500 the server. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -316,7 +315,7 @@ class DcrEdgeCaseApiTest extends TestCase
         $this->assertLessThan(
             500,
             $status,
-            'A 10 KB redirect_uri must not 500 the server. Body: ' . (string) $response->getBody()
+            'A 10 KB redirect_uri must not 500 the server. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -372,7 +371,7 @@ class DcrEdgeCaseApiTest extends TestCase
         $this->assertLessThan(
             500,
             $status,
-            '100 redirect_uris must not 500 the server. Body: ' . (string) $response->getBody()
+            '100 redirect_uris must not 500 the server. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -419,7 +418,7 @@ class DcrEdgeCaseApiTest extends TestCase
             ],
         ]);
         $status = $response->getStatusCode();
-        $this->assertLessThan(500, $status, 'Huge scope string must not 500. Body: ' . (string) $response->getBody());
+        $this->assertLessThan(500, $status, 'Huge scope string must not 500. Body: ' . $response->getBody());
         $this->assertGreaterThanOrEqual(400, $status, 'Unknown scopes must be rejected, not silently accepted');
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -452,7 +451,7 @@ class DcrEdgeCaseApiTest extends TestCase
             ],
         ]);
         $status = $response->getStatusCode();
-        $this->assertLessThan(500, $status, 'Bad grant_types must not 500. Body: ' . (string) $response->getBody());
+        $this->assertLessThan(500, $status, 'Bad grant_types must not 500. Body: ' . $response->getBody());
         $this->assertGreaterThanOrEqual(400, $status);
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -485,7 +484,7 @@ class DcrEdgeCaseApiTest extends TestCase
             ],
         ]);
         $status = $response->getStatusCode();
-        $this->assertLessThan(500, $status, 'refresh_token-only must not 500. Body: ' . (string) $response->getBody());
+        $this->assertLessThan(500, $status, 'refresh_token-only must not 500. Body: ' . $response->getBody());
         $this->assertGreaterThanOrEqual(400, $status);
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -515,7 +514,7 @@ class DcrEdgeCaseApiTest extends TestCase
         $this->assertSame(
             201,
             $response->getStatusCode(),
-            'DCR should succeed. Body: ' . (string) $response->getBody()
+            'DCR should succeed. Body: ' . $response->getBody()
         );
         $decoded = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($decoded);

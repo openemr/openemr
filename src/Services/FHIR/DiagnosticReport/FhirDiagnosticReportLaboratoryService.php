@@ -53,7 +53,7 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
     /**
      * @var ProcedureService
      */
-    private ProcedureService $service;
+    private readonly ProcedureService $service;
 
     const LAB_CATEGORY = "LAB";
 
@@ -196,6 +196,7 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -284,7 +285,6 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
     /**
      * @param FHIRMeta $meta
      * @param array $dataRecord
-     * @return void
      */
     protected function addProfilesToMeta(FHIRMeta $fhirMeta, array $dataRecordReport): void
     {

@@ -70,7 +70,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2010-2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2010-2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -118,7 +118,7 @@ for ($i = 1; $i < $argc; $i++) {
 // Convert BLANK settings to empty
 $tempInstallSettings = [];
 foreach ($installSettings as $setting => $value) {
-    if ($value == "BLANK") {
+    if ($value === "BLANK") {
         $value = '';
     }
 

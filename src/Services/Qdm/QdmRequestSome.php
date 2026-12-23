@@ -15,13 +15,8 @@ use OpenEMR\Services\Qdm\Interfaces\QdmRequestInterface;
 
 class QdmRequestSome implements QdmRequestInterface
 {
-    protected $filter = null;
+    protected $filter;
 
-    /**
-     * QdmQuery constructor.
-     *
-     * @param array $pids
-     */
     public function __construct(array $pids)
     {
         $filterClause = str_repeat("?,", count($pids));

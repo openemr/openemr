@@ -24,10 +24,9 @@ class MfaUtils
     const TOTP = 'TOTP';
     const U2F = 'U2F';
 
-    private $types = []; //type of MFA
+    private $types = []; // type of MFA
     private $regs;
     private $registrations;
-    private $var1U2F;
     /**
      * List of TOTP registrations for this user. Each entry is
      * ['name' => string, 'var1' => string]. The schema PK
@@ -42,8 +41,8 @@ class MfaUtils
     private $appId;
 
     /**
-     * MfaUtils constructor.
      * Load the settings of user from login_mfa_registrations
+     *
      * @param $uid User Id who try connect
      */
     public function __construct(private $uid)
@@ -56,7 +55,6 @@ class MfaUtils
         while ($row = sqlFetchArray($res)) {
             if ($row['method'] == 'U2F') {
                 $this->types[] = 'U2F';
-                $this->var1U2F = $row['var1'];
                 $regobj = json_decode((string) $row['var1']);
                 $this->regs[json_encode($regobj->keyHandle)] = $row['name'];
                 $this->registrations[] = $regobj;
@@ -100,11 +98,24 @@ class MfaUtils
 
     /**
      * Check if user registered to MFA
-     * @return bool
      */
     public function isMfaRequired(): bool
     {
         return !empty($this->types);
+    }
+
+    /**
+     * Whether this user must enroll a second factor before they are let in.
+     *
+     * True only when the site requires MFA ($forceMfa, the force_mfa global)
+     * and the user has no registered second factor yet. A user who already
+     * has one is challenged for it instead, so this returns false for them.
+     * The caller passes the global in rather than this class reading it, so
+     * the decision stays testable in isolation.
+     */
+    public function mustEnrollMfa(bool $forceMfa): bool
+    {
+        return $forceMfa && !$this->isMfaRequired();
     }
 
     public function getType()
@@ -113,12 +124,12 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * Check the validity of the authentication token
+     *
      * @return bool
      * @throws \Exception
      */
-    public function check($token, $type)
+    public function check(#[\SensitiveParameter] $token, $type)
     {
         return match ($type) {
             'TOTP' => $this->checkTOTP($token),
@@ -129,6 +140,7 @@ class MfaUtils
 
     /**
      * Return the Error message
+     *
      * @return string
      */
     public function errorMessage()
@@ -144,6 +156,7 @@ class MfaUtils
 
     /**
      * Initial U2F settings
+     *
      * @return false|string
      * @throws \u2flib_server\Error
      */
@@ -161,9 +174,8 @@ class MfaUtils
     /**
      * @param $token - token that sent in the request
      * Check code from TOTP application or device
-     * @return bool
      */
-    private function checkTOTP($token): bool
+    private function checkTOTP(#[\SensitiveParameter] $token): bool
     {
         // Refuse further attempts if this user or IP has already
         // exceeded the standard lockout threshold on MFA challenges.
@@ -298,9 +310,7 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * Check code from U2F Key
-     * @return bool
      */
     private function checkU2F($token): bool
     {
@@ -344,11 +354,11 @@ class MfaUtils
                     [json_encode($registration), $this->uid, $this->regs[$strhandle]]
                 );
                 return true;
-            } else {
-                error_log("Unexpected keyHandle returned from doAuthenticate(): '" . errorLogEscape($strhandle) . "'");
-                $authUtils->recordFailedMfaChallenge($authUser);
-                return false;
             }
+
+            error_log("Unexpected keyHandle returned from doAuthenticate(): '" . errorLogEscape($strhandle) . "'");
+            $authUtils->recordFailedMfaChallenge($authUser);
+            return false;
         } catch (\u2flib_server\Error $e) {
             // Authentication failed so we will build the U2F form again.
             $form_response = '';
@@ -359,12 +369,12 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * check if token valid
+     *
      * @return bool
      * @throws \Exception
      */
-    private function validateToken($token, $type)
+    private function validateToken(#[\SensitiveParameter] $token, $type)
     {
         return match ($type) {
             'TOTP' => strlen((string) $token) === self::TOTP_TOKEN_LENGTH && is_numeric($token),

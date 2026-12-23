@@ -73,37 +73,37 @@ class FHIRClaimResponsePayment extends FHIRBackboneElement implements \JsonSeria
      * Whether this represents partial or complete payment of the benefits payable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Total amount of all adjustments to this payment included in this transaction which are not related to this claim's adjudication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $adjustment = null;
+    public $adjustment;
 
     /**
      * Reason for the payment adjustment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $adjustmentReason = null;
+    public $adjustmentReason;
 
     /**
      * Estimated date the payment will be issued or the actual issue date of payment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $date = null;
+    public $date;
 
     /**
      * Benefits payable less any payment adjustment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * Issuer's unique identifier for the payment instrument.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * @var string

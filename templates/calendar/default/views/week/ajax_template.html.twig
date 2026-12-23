@@ -196,7 +196,7 @@
                         <table class="table calendar-times-table">
                             {% for slot in timeRows %}
                                 <tr>
-                                    <td class="timeslot{% if isHolidayDay %} timeslot-holiday{% endif %}">
+                                    <td class="timeslot{% if isHolidayDay %} timeslot-holiday{% endif %}" data-time="{{ '%02d:%02d'|format(slot.hour, slot.minute)|attr }}">
                                         {% if isHolidayDay %}
                                             <span class="timeslot-label timeslot-holiday-label" title="{{ 'Clinic closed for holiday — new appointments are blocked'|xla }}">
                                                 {{ slot.displayLabel|text }}

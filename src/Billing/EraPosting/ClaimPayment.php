@@ -79,6 +79,7 @@ final readonly class ClaimPayment
                 is_numeric($allowed) ? (float) $allowed : null,
                 is_scalar($remark) ? (string) $remark : null,
                 $adjustments,
+                self::string($svc, 'line_ctrl'),
             );
         }
 
@@ -100,6 +101,21 @@ final readonly class ClaimPayment
             serviceLines: $serviceLines,
             paymentAmount: self::float($out, 'amount_approved'),
         );
+    }
+
+    /**
+     * The payer's REF*6R values that can name a billing row, excluding LX01 counters 1–999.
+     *
+     * @return list<int>
+     */
+    public function lineControlNumbers(): array
+    {
+        return LineControlNumbers::fromEra([
+            'line_control_numbers' => array_map(
+                static fn(ServiceLine $line): string => $line->lineControlNumber,
+                $this->serviceLines
+            ),
+        ]);
     }
 
     /**

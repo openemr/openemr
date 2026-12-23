@@ -11,6 +11,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\AdodbTransactionCommit;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -50,6 +51,30 @@ class ADODB_mysqli_log extends ADODB_mysqli
             EventAuditLogger::getInstance()->auditSQLEvent($sql, $outcome, $inputarr);
         }
         return $retval;
+    }
+
+    /**
+     * Commits the transaction, returning false when the COMMIT fails
+     * (see AdodbTransactionCommit). Smart transactions and $ok = false are
+     * left to the driver.
+     *
+     * @param bool $ok false rolls the transaction back instead of committing it
+     * @return bool whether the transaction was committed
+     */
+    public function CommitTrans($ok = true)
+    {
+        if ($this->transOff || !$ok) {
+            return parent::CommitTrans($ok);
+        }
+        return AdodbTransactionCommit::commit($this);
+    }
+
+    /**
+     * Turns autocommit back on when a transaction ends, as the driver does.
+     */
+    public function restoreAutocommit(): void
+    {
+        mysqli_autocommit($this->_connectionID, true);
     }
 
     /**

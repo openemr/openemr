@@ -19,14 +19,12 @@ use OpenEMR\Core\OEGlobalsBag;
 
 class ESign
 {
-    public function __construct(private readonly ConfigurationIF $_configuration, private readonly SignableIF $_signable, private readonly ButtonIF $_button, private readonly LogIF $_log)
+    public function __construct(private readonly SignableIF $_signable, private readonly ButtonIF $_button, private readonly LogIF $_log)
     {
     }
 
     /**
      * Check if the signable object is locked from further editing
-     *
-     * @return bool
      */
     public function isLocked(): bool
     {
@@ -40,8 +38,8 @@ class ESign
 
     /**
      * Check if the log is viewable
+     *
      * @param  string  $mode  Currently supports "default" and "report"
-     * @return bool
      */
     public function isLogViewable($mode = "default"): bool
     {
@@ -64,8 +62,6 @@ class ESign
 
     /**
      * Check if is signed
-     *
-     * @return bool
      */
     public function isSigned(): bool
     {

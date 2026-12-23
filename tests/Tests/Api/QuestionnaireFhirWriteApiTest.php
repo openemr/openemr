@@ -22,7 +22,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class QuestionnaireFhirWriteApiTest extends TestCase
+final class QuestionnaireFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Questionnaire';
     private const RESOURCE_TYPE = 'Questionnaire';

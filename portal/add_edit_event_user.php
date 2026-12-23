@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Modified from interface/main/calendar/add_edit_event.php for
  * the patient portal.
  *
@@ -10,8 +9,8 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2005-2006 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (C) 2016-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2005-2006 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2016-2021 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -19,6 +18,8 @@
 use OpenEMR\Common\Calendar\RecurrenceStartDateAdjuster;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -30,7 +31,7 @@ require_once(__DIR__ . "/../vendor/autoload.php");
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $globalsBag = OEGlobalsBag::getInstance();
 
-//landing page definition -- where to go if something goes wrong
+// landing page definition -- where to go if something goes wrong
 $landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
 //
 
@@ -54,7 +55,7 @@ require_once("$srcdir/appointments.inc.php");
 // Things that might be passed by our opener.
 //
 $eid = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0; // only for existing events
-$date = filter_input(INPUT_GET, 'date') ?: '';
+$date = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
 $userid = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
 $default_catid = filter_input(INPUT_GET, 'catid', FILTER_VALIDATE_INT) ?: 5;
 $patientid = filter_input(INPUT_GET, 'patid', FILTER_VALIDATE_INT) ?: 0;
@@ -70,7 +71,7 @@ if ($eid !== 0 && $checkEidInAppt === false) {
     exit();
 }
 
-$form_action = filter_input(INPUT_POST, 'form_action') ?: '';
+$form_action = InputString::of(CurrentRequest::get()->request, 'form_action') ?: '';
 $facility = filter_input(INPUT_POST, 'facility', FILTER_VALIDATE_INT) ?: 0;
 $form_provider_ae = filter_input(INPUT_POST, 'form_provider_ae', FILTER_VALIDATE_INT) ?: 0;
 $form_repeat_type = filter_input(INPUT_POST, 'form_repeat_type', FILTER_VALIDATE_INT) ?: 0;
@@ -94,7 +95,7 @@ if (!empty($_POST['form_pid'])) {
     }
 }
 
-$date = $date ? substr((string) $date, 0, 4) . '-' . substr((string) $date, 4, 2) . '-' . substr((string) $date, 6) : date("Y-m-d");
+$date = $date ? substr($date, 0, 4) . '-' . substr($date, 4, 2) . '-' . substr($date, 6) : date("Y-m-d");
 // internationalize the date
 $date = oeFormatShortDate($date);
 
@@ -121,7 +122,7 @@ $startampm = '';
 $info_msg = "";
 
 // EVENTS TO FACILITIES (lemonsoftware)
-//(CHEMED) get facility name
+// (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
 if ($eid !== 0) {
     $selfacil = '';
@@ -289,7 +290,7 @@ if ($form_action === "save") {
                         ]
                     );
                 } // foreach
-            } //if count
+            } // if count
 
 
             // after the two diffs above, we must update for remaining providers
@@ -559,7 +560,7 @@ if ($patientid) {
 $ures = sqlStatement("SELECT `id`, `username`, `fname`, `lname`, `mname` FROM `users` WHERE " .
     "`authorized` != 0 AND `active` = 1 AND `username` > '' ORDER BY `lname`, `fname`");
 
-//Set default facility for a new event based on the given 'userid'
+// Set default facility for a new event based on the given 'userid'
 if ($userid) {
     $pref_facility = sqlFetchArray(sqlStatement("SELECT facility_id, facility FROM users WHERE id = ?", [$userid]));
     $e2f = $pref_facility['facility_id'];

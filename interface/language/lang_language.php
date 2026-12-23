@@ -12,6 +12,7 @@
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 // Ensure this script is not called separately
@@ -32,7 +33,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['add'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    //validate
+    // validate
     $pat = "^[a-z]{2}\$";
     if (!check_pattern($_POST['lang_code'], $pat)) {
         echo xlt("Code must be two letter lowercase") . '<br />';
@@ -40,7 +41,7 @@ if (!empty($_POST['add'])) {
     }
 
     $sql = "SELECT * FROM lang_languages WHERE lang_code LIKE ? or lang_description LIKE ? limit 1" ;
-    $res = SqlQuery($sql, ["%" . $_POST['lang_code'] . "%","%" . $_POST['lang_name']]);
+    $res = QueryUtils::querySingleRow($sql, ['%' . $_POST['lang_code'] . '%', '%' . $_POST['lang_name']]);
     if ($res) {
         echo xlt("Data Alike is already in database, please change code and/or description") . '<br />';
         $err = 'y';
@@ -50,11 +51,11 @@ if (!empty($_POST['add'])) {
         $val_lang_code = $_POST['lang_code'];
         $val_lang_name = $_POST['lang_name'];
     } else {
-            //insert into the main table
+            // insert into the main table
         $sql = "INSERT INTO lang_languages SET lang_code=?, lang_description=?";
         sqlStatement($sql, [$_POST['lang_code'],$_POST['lang_name']]);
 
-        //insert into the log table - to allow persistent customizations
+        // insert into the log table - to allow persistent customizations
         insert_language_log($_POST['lang_name'], $_POST['lang_code'], '', '');
 
             echo xlt('Language definition added') . '<br />';

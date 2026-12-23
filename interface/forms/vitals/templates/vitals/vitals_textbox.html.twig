@@ -1,3 +1,14 @@
+{#
+ # Vitals form row for a value with a single unit.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Stephen Nielson <snielson@discoverandchange.com>
+ # @author    Michael A. Smith <michael@opencoreemr.com>
+ # @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
+ # @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
 {% if field.hide %}
 <tr class="hide">
     {%else %}
@@ -10,7 +21,7 @@
     <td class='currentvalues p-2'>
         {% if field.precision is defined %}
         <input type="text" inputmode="decimal" class="form-control skip-template-editor" size='5' name='{{ field.input|attr }}' id='{{ field.input|attr }}_input'
-               value="{% if attribute(vitals,field.vitalsValue) is numeric %}{{ attribute(vitals,field.vitalsValue)|number_format(field.precision)|attr }}{% endif %}"
+               value="{% if attribute(vitals,field.vitalsValue) is numeric %}{{ attribute(vitals,field.vitalsValue)|number_format(field.precision, '.', '')|attr }}{% endif %}"
                {% if field.validation is defined and field.validation is not null %}data-min="{{ field.validation.min|attr }}" data-max="{{ field.validation.max|attr }}" data-warning-min="{{ field.validation.warningMin|attr }}" data-warning-max="{{ field.validation.warningMax|attr }}"{% endif %}/>
         {% else %}
             {# This seems odd that we still do an is numeric check, copied over from the vitals_textbox.tpl file, but it would seem we'd skip the is_numeric check here#}

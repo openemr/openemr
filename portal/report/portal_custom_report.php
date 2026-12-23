@@ -24,6 +24,7 @@ use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\EmployerService;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -73,13 +74,13 @@ if ($PDF_OUTPUT) {
 }
 
 // get various authorization levels
-$auth_notes_a  = true; //AclMain::aclCheckCore('encounters', 'notes_a');
-$auth_notes    = true; //AclMain::aclCheckCore('encounters', 'notes');
-$auth_coding_a = true; //AclMain::aclCheckCore('encounters', 'coding_a');
-$auth_coding   = true; //AclMain::aclCheckCore('encounters', 'coding');
-$auth_relaxed  = true; //AclMain::aclCheckCore('encounters', 'relaxed');
-$auth_med      = true; //AclMain::aclCheckCore('patients'  , 'med');
-$auth_demo     = true; //AclMain::aclCheckCore('patients'  , 'demo');
+$auth_notes_a  = true; // AclMain::aclCheckCore('encounters', 'notes_a');
+$auth_notes    = true; // AclMain::aclCheckCore('encounters', 'notes');
+$auth_coding_a = true; // AclMain::aclCheckCore('encounters', 'coding_a');
+$auth_coding   = true; // AclMain::aclCheckCore('encounters', 'coding');
+$auth_relaxed  = true; // AclMain::aclCheckCore('encounters', 'relaxed');
+$auth_med      = true; // AclMain::aclCheckCore('patients'  , 'med');
+$auth_demo     = true; // AclMain::aclCheckCore('patients'  , 'demo');
 
 $esignApi = new Api();
 
@@ -477,7 +478,7 @@ foreach ($ar as $key => $val) {
             print "<h1>" . xlt('Patient Data') . ":</h1>";
             // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
             $result1 = getPatientData($pid);
-            $result2 = getEmployerData($pid);
+            $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
             echo "   <table>\n";
             display_layout_rows('DEM', $result1, $result2);
             echo "   </table>\n";
@@ -485,14 +486,14 @@ foreach ($ar as $key => $val) {
         } elseif ($val == "history") {
             echo "<hr />";
             echo "<div class='text history' id='HIS'>\n";
-            //if (AclMain::aclCheckCore('patients', 'med')) {
+            // if (AclMain::aclCheckCore('patients', 'med')) {
                 print "<h1>" . xlt('History Data') . ":</h1>";
                 // printRecDataOne($history_data_array, getRecHistoryData ($pid), $N);
                 $result1 = getHistoryData($pid);
                 echo "   <table>\n";
                 display_layout_rows('HIS', $result1);
                 echo "   </table>\n";
-            //}
+            // }
             echo "</div>";
 
             // } elseif ($val == "employer") {
@@ -545,7 +546,7 @@ foreach ($ar as $key => $val) {
                 echo "<tr><td class='font-weight-bold'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
                 echo "</table>";
                 echo "<pre>";
-                //print_r($billings);
+                // print_r($billings);
                 echo "</pre>";
             } else {
                 printPatientBilling($pid);
@@ -554,7 +555,6 @@ foreach ($ar as $key => $val) {
             echo "</div>\n"; // end of billing DIV
 
     /****
-
         } elseif ($val == "allergies") {
 
             print "<span class='font-weight-bold'>Patient Allergies:</span><br />";
@@ -569,10 +569,9 @@ foreach ($ar as $key => $val) {
 
             print "<span class='font-weight-bold'>Patient Medical Problems:</span><br />";
             printListData($pid, "medical_problem", "1");
-
     ****/
         } elseif ($val == "immunizations") {
-            //if (AclMain::aclCheckCore('patients', 'med')) {
+            // if (AclMain::aclCheckCore('patients', 'med')) {
                 echo "<hr />";
                 echo "<div class='text immunizations'>\n";
                 print "<h1>" . xlt('Patient Immunization') . ":</h1>";
@@ -604,7 +603,7 @@ foreach ($ar as $key => $val) {
             }
 
                 echo "</div>\n";
-            //}
+            // }
 
         // communication report
         } elseif ($val == "batchcom") {
@@ -691,10 +690,10 @@ foreach ($ar as $key => $val) {
                 $dcodes = explode(";", (string) $diagnosis);
                 foreach ($dcodes as $dcode) {
                     echo "<span class='italic'>" . text($dcode) . "</span>: ";
-                    echo lookup_code_descriptions($dcode) . "<br />\n";
+                    echo text(lookup_code_descriptions($dcode)) . "<br />\n";
                 }
 
-                //echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
+                // echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
                 echo "</div>";
             }
 
@@ -709,7 +708,7 @@ foreach ($ar as $key => $val) {
                 echo "   </table>\n";
             }
 
-            echo "</div>\n"; //end the issue DIV
+            echo "</div>\n"; // end the issue DIV
         } else {
             // we have an "encounter form" form field whose name is like
             // dirname_formid, with a value which is the encounter ID.
@@ -823,7 +822,7 @@ if ($PDF_OUTPUT) {
         die(text($exception));
     }
 
-    if ($PDF_OUTPUT == 1) {
+    if ($PDF_OUTPUT === 1) {
         try {
             $pdf->Output($fn, $globalsBag->get('pdf_output')); // D = Download, I = Inline
         } catch (\Throwable $exception) {

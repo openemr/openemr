@@ -74,13 +74,13 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      * A business identifier associated with the kind of specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * The kind of material to be collected.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $typeCollected = null;
+    public $typeCollected;
 
     /**
      * Preparation of the patient for specimen collection.
@@ -92,7 +92,7 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      * Time aspect of specimen collection (duration or offset).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $timeAspect = null;
+    public $timeAspect;
 
     /**
      * The action to be performed for collecting the specimen.
@@ -347,23 +347,17 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->typeCollected)) {
             $this->typeCollected->xmlSerialize(true, $sxe->addChild('typeCollected'));
         }
-        if (0 < count($this->patientPreparation)) {
-            foreach ($this->patientPreparation as $patientPreparation) {
-                $patientPreparation->xmlSerialize(true, $sxe->addChild('patientPreparation'));
-            }
+        foreach ($this->patientPreparation as $patientPreparation) {
+            $patientPreparation->xmlSerialize(true, $sxe->addChild('patientPreparation'));
         }
         if (isset($this->timeAspect)) {
             $this->timeAspect->xmlSerialize(true, $sxe->addChild('timeAspect'));
         }
-        if (0 < count($this->collection)) {
-            foreach ($this->collection as $collection) {
-                $collection->xmlSerialize(true, $sxe->addChild('collection'));
-            }
+        foreach ($this->collection as $collection) {
+            $collection->xmlSerialize(true, $sxe->addChild('collection'));
         }
-        if (0 < count($this->typeTested)) {
-            foreach ($this->typeTested as $typeTested) {
-                $typeTested->xmlSerialize(true, $sxe->addChild('typeTested'));
-            }
+        foreach ($this->typeTested as $typeTested) {
+            $typeTested->xmlSerialize(true, $sxe->addChild('typeTested'));
         }
         if ($returnSXE) {
             return $sxe;

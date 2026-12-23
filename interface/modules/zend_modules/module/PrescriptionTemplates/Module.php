@@ -7,7 +7,7 @@
  * @link      https://www.open-emr.org
  * @author    Amiel Elboim <amielel@matrix.co.il>
  * @author    Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2018 Amiel Elboim <amielel@matrix.co.il>
+ * @copyright Copyright (c) 2018 Amiel Elboim <amielel@matrix.co.il>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -51,7 +51,6 @@ class Module
 
     /**
      * load global variables foe every controllers
-     * @param ModuleManager $manager
      */
     public function init(ModuleManager $manager)
     {
@@ -65,7 +64,7 @@ class Module
                 AccessDeniedHelper::deny('Prescription templates module: patients/rx');
             }
             $controller = $e->getTarget();
-            //$controller->layout()->setVariable('status', null);
+            // $controller->layout()->setVariable('status', null);
             $controller->layout('PrescriptionTemplate/layout/layout');
         }, 100);
     }

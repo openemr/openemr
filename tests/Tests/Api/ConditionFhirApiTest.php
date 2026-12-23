@@ -39,7 +39,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   into structured coding (see FhirConditionProblemListItemService::searchForOpenEMRRecords).
  *   ICD-10 coding (code.coding) requires a separate product fix; do not assert it here.
  */
-class ConditionFhirApiTest extends TestCase
+final class ConditionFhirApiTest extends TestCase
 {
     private ApiTestClient $testClient;
     private FixtureManager $fixtureManager;

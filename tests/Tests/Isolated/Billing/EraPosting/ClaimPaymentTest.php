@@ -19,11 +19,12 @@ use OpenEMR\Billing\EraPosting\ClaimIssue;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraPosting\ClaimPosting;
 use OpenEMR\Billing\EraPosting\ClaimPostingResult;
+use OpenEMR\Billing\EraPosting\LineControlNumbers;
 use OpenEMR\Billing\EraPosting\ReportStyle;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ClaimPaymentTest extends TestCase
+final class ClaimPaymentTest extends TestCase
 {
     public function testParsesTheClaimArrayFromParseEra(): void
     {
@@ -112,6 +113,34 @@ class ClaimPaymentTest extends TestCase
 
         $this->assertSame('', $claim->serviceDate);
         $this->assertSame([], $claim->serviceLines);
+    }
+
+    public function testNormalizesLineControlNumbers(): void
+    {
+        $claim = ClaimPayment::fromParsedEra([
+            'svc' => [
+                ['line_ctrl' => '1'],
+                ['line_ctrl' => '000999'],
+                ['line_ctrl' => '001000'],
+                ['line_ctrl' => '0001234'],
+                ['line_ctrl' => 'not-a-number'],
+                ['line_ctrl' => '999999999999999999999999999999'],
+            ],
+        ]);
+
+        $this->assertSame([1000, 1234], $claim->lineControlNumbers());
+        $this->assertSame('0001234', $claim->serviceLines[3]->lineControlNumber);
+    }
+
+    public function testEraCandidateListExcludesCountersForBothParsedLinesAndListedNumbers(): void
+    {
+        $this->assertSame(
+            [1000],
+            LineControlNumbers::fromEra([
+                'line_control_numbers' => ['1', '000999', '001000', '999999999999999999999999', 'ABC'],
+                'svc' => [['line_ctrl' => '999'], ['line_ctrl' => '1000']],
+            ])
+        );
     }
 
     #[DataProvider('dateProvider')]

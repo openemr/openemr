@@ -135,7 +135,7 @@ final readonly class QuestionnaireObservationExtraction
         // lock is the only one recording needs; the writer reads the response's rows unlocked.
         $row = QueryUtils::querySingleRow(
             'SELECT `id`, `response_id`, `encounter`, `status`, `questionnaire`, `questionnaire_response`,'
-            . ' `questionnaire_foreign_id`, `questionnaire_name`, `create_time`, `creator_user_id`'
+            . ' `questionnaire_foreign_id`, `questionnaire_id`, `questionnaire_name`, `create_time`, `creator_user_id`'
             . ' FROM `questionnaire_response` WHERE `id` = ? AND `patient_id` = ? FOR UPDATE',
             [$responseId, $pid]
         );
@@ -156,6 +156,18 @@ final readonly class QuestionnaireObservationExtraction
                 return 0;
             }
             $status = 'entered-in-error';
+        }
+        // Turned off in Questionnaire Availability: off stops new recordings. A response whose
+        // recording is still in the chart keeps that recording up to date, so no value goes stale
+        // and none leaves the chart because of the switch, but adds nothing to it; a delete or
+        // reopen still takes it back. One whose recording was taken back has nothing live, so it
+        // does not record again.
+        $updateOnly = false;
+        if ($status !== 'entered-in-error' && !$this->recordsObservations($row)) {
+            if (!$this->hasLiveRecording($responseId, $pid)) {
+                return 0;
+            }
+            $updateOnly = true;
         }
         $answers = self::json($row['questionnaire_response'] ?? null);
         $observations = $status === 'entered-in-error'
@@ -178,7 +190,7 @@ final readonly class QuestionnaireObservationExtraction
             answeredBy: $answeredBy !== '' ? $answeredBy : null,
             recordedBy: $recordedBy,
         );
-        $count = $this->writer->write($response, $observations);
+        $count = $this->writer->write($response, $observations, $updateOnly);
         if ($count > 0 || ($status === 'entered-in-error' && $this->recordedAnything($responseId, $pid))) {
             EventAuditLogger::getInstance()->newEvent(
                 'questionnaire-observations',
@@ -230,6 +242,22 @@ final readonly class QuestionnaireObservationExtraction
     }
 
     /**
+     * Whether the response has a recording still in the chart: an active observation recorded
+     * from its answers that is not entered in error, or active vitals. What a reopen or a delete
+     * took back does not count.
+     */
+    private function hasLiveRecording(int $responseId, int $pid): bool
+    {
+        return QueryUtils::fetchSingleValue(
+            'SELECT `id` FROM `form_observation` WHERE `questionnaire_response_id` = ? AND `pid` = ?'
+            . " AND `questionnaire_item_link_id` IS NOT NULL AND `activity` = 1 AND `ob_status` <> 'entered-in-error'"
+            . ' UNION ALL SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? AND `activity` = 1 LIMIT 1',
+            'id',
+            [$responseId, $pid, $responseId, $pid]
+        ) !== null;
+    }
+
+    /**
      * Whether the response is held by Questionnaire Assessments forms that are all deleted. A
      * response with no such form (a dashboard save, a FHIR write) is not.
      */
@@ -262,6 +290,55 @@ final readonly class QuestionnaireObservationExtraction
             'id',
             [$responseId, $pid]
         ));
+    }
+
+    /**
+     * Whether the response's questionnaire may record observations: false only when its
+     * repository questionnaire is turned off in Questionnaire Availability. A response linked to
+     * an active row follows that row's setting. Otherwise (no link, a link to a row since
+     * deleted, or a link to an inactive row) every active row with the same questionnaire id
+     * must allow it, since the grid shows a box for each. With no active row, a response linked
+     * to an inactive one keeps that row's setting, and any other response records.
+     *
+     * @param array<array-key, mixed> $row
+     */
+    private function recordsObservations(array $row): bool
+    {
+        $foreignId = self::int($row['questionnaire_foreign_id'] ?? null);
+        $questionnaireId = self::text($row['questionnaire_id'] ?? null);
+        $linked = $foreignId === null ? null : QueryUtils::querySingleRow(
+            'SELECT `record_observations`, `active`, `questionnaire_id` FROM `questionnaire_repository` WHERE `id` = ?',
+            [$foreignId]
+        );
+        if (is_array($linked) && self::int($linked['active'] ?? null) === 1) {
+            return self::recording($linked['record_observations'] ?? null);
+        }
+        // No link, a link to a row since deleted, or a link to an inactive row: the active rows
+        // with the questionnaire id, the only kind whose setting the availability grid shows
+        // and changes. The grid has a box for each, so it records only if every one allows it.
+        if (is_array($linked) && self::text($linked['questionnaire_id'] ?? null) !== '') {
+            $questionnaireId = self::text($linked['questionnaire_id'] ?? null);
+        }
+        if ($questionnaireId !== '') {
+            $active = QueryUtils::fetchSingleValue(
+                'SELECT MIN(`record_observations`) AS `record_observations` FROM `questionnaire_repository`'
+                . ' WHERE `questionnaire_id` = ? AND `active` = 1',
+                'record_observations',
+                [$questionnaireId]
+            );
+            if ($active !== null) {
+                return self::recording($active);
+            }
+        }
+
+        // No active row for it: a linked inactive questionnaire keeps the setting it had when it
+        // was made inactive; anything else records.
+        return is_array($linked) ? self::recording($linked['record_observations'] ?? null) : true;
+    }
+
+    private static function recording(mixed $record): bool
+    {
+        return !is_numeric($record) || (int) $record !== 0;
     }
 
     /**

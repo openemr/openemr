@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Services;
 
 use C_Document;
@@ -22,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
-class DocumentControllerWriteAclTest extends TestCase
+final class DocumentControllerWriteAclTest extends TestCase
 {
     /** Arbitrary patient id the fixture document belongs to. */
     private const DOC_PATIENT_ID = 987654;
@@ -57,7 +59,7 @@ class DocumentControllerWriteAclTest extends TestCase
             $owner
         );
         $rawDocumentId = $document->get_id();
-        self::assertTrue(is_numeric($rawDocumentId), 'fixture document should expose a numeric id');
+        self::assertIsNumeric($rawDocumentId, 'fixture document should expose a numeric id');
         $this->documentId = (int) $rawDocumentId;
         self::assertNotSame(0, $this->documentId, 'fixture document should have been created');
     }
@@ -87,7 +89,7 @@ class DocumentControllerWriteAclTest extends TestCase
     {
         $document = $this->authorizeWrite((string) self::DOC_PATIENT_ID);
         $documentId = $document->get_id();
-        self::assertTrue(is_numeric($documentId));
+        self::assertIsNumeric($documentId);
         self::assertSame($this->documentId, (int) $documentId);
     }
 

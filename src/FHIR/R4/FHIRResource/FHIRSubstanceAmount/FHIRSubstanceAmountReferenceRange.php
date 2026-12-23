@@ -74,13 +74,13 @@ class FHIRSubstanceAmountReferenceRange extends FHIRBackboneElement implements \
      * Lower limit possible or expected.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $lowLimit = null;
+    public $lowLimit;
 
     /**
      * Upper limit possible or expected.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $highLimit = null;
+    public $highLimit;
 
     /**
      * @var string

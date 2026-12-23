@@ -18,7 +18,7 @@ use OpenEMR\Billing\X125010837I;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class X125010837IPhysicianNpiTest extends TestCase
+final class X125010837IPhysicianNpiTest extends TestCase
 {
     /**
      * @return array<string, array{mixed, string}>

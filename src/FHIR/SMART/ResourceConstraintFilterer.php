@@ -18,15 +18,15 @@ namespace OpenEMR\FHIR\SMART;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Http\HttpRestRequest;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
+use Psr\Log\LoggerAwareTrait;
 
 class ResourceConstraintFilterer {
 
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     public function canAccessResource(FHIRDomainResource $resource, HttpRestRequest $request): bool {
         if (!$request->hasRequestRequiredScope()) {
@@ -80,7 +80,7 @@ class ResourceConstraintFilterer {
         // but this allows us to expand this in the future
         if (method_exists($resource, 'get' . ucfirst($key))) {
             $getter = 'get' . ucfirst($key);
-            return $resource->$getter();
+            return $resource->{$getter}();
         }
         // TODO: we could try to map some common keys to resource fields here
         return null;
@@ -117,8 +117,7 @@ class ResourceConstraintFilterer {
             // check system|code match
             foreach ($constraintValues as $constraint) {
                 $parts = explode('|', (string) $constraint);
-                $code = $parts[1] ?? null;
-                if (count($parts) == 2) {
+                if (count($parts) === 2) {
                     $system = $parts[0];
                     $code = $parts[1];
                 } else {

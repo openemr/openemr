@@ -80,13 +80,13 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * The state of the goal throughout its lifecycle.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGoalLifecycleStatus
      */
-    public $lifecycleStatus = null;
+    public $lifecycleStatus;
 
     /**
      * Describes the progression, or lack thereof, towards the goal against the target.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $achievementStatus = null;
+    public $achievementStatus;
 
     /**
      * Indicates a category the goal falls within.
@@ -98,29 +98,29 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * Identifies the mutually agreed level of importance associated with reaching/sustaining the goal.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * Human-readable and/or coded description of a specific desired objective of care, such as "control blood pressure" or "negotiate an obstacle course" or "dance with child at wedding".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $description = null;
+    public $description;
 
     /**
      * Identifies the patient, group or organization for whom the goal is being established.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $startDate = null;
+    public $startDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $startCodeableConcept = null;
+    public $startCodeableConcept;
 
     /**
      * Indicates what should be done by when.
@@ -132,19 +132,19 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * Identifies when the current status.  I.e. When initially created, when achieved, when cancelled, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $statusDate = null;
+    public $statusDate;
 
     /**
      * Captures the reason for the current status.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * Indicates whose goal this is - patient goal, practitioner goal, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $expressedBy = null;
+    public $expressedBy;
 
     /**
      * The identified conditions and other health record elements that are intended to be addressed by the goal.
@@ -723,10 +723,8 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
     {
         $sxe ??= new \SimpleXMLElement('<Goal xmlns="http://hl7.org/fhir"></Goal>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->lifecycleStatus)) {
             $this->lifecycleStatus->xmlSerialize(true, $sxe->addChild('lifecycleStatus'));
@@ -734,10 +732,8 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->achievementStatus)) {
             $this->achievementStatus->xmlSerialize(true, $sxe->addChild('achievementStatus'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
         if (isset($this->priority)) {
             $this->priority->xmlSerialize(true, $sxe->addChild('priority'));
@@ -754,10 +750,8 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->startCodeableConcept)) {
             $this->startCodeableConcept->xmlSerialize(true, $sxe->addChild('startCodeableConcept'));
         }
-        if (0 < count($this->target)) {
-            foreach ($this->target as $target) {
-                $target->xmlSerialize(true, $sxe->addChild('target'));
-            }
+        foreach ($this->target as $target) {
+            $target->xmlSerialize(true, $sxe->addChild('target'));
         }
         if (isset($this->statusDate)) {
             $this->statusDate->xmlSerialize(true, $sxe->addChild('statusDate'));
@@ -768,25 +762,17 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->expressedBy)) {
             $this->expressedBy->xmlSerialize(true, $sxe->addChild('expressedBy'));
         }
-        if (0 < count($this->addresses)) {
-            foreach ($this->addresses as $addresses) {
-                $addresses->xmlSerialize(true, $sxe->addChild('addresses'));
-            }
+        foreach ($this->addresses as $addresses) {
+            $addresses->xmlSerialize(true, $sxe->addChild('addresses'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
-        if (0 < count($this->outcomeCode)) {
-            foreach ($this->outcomeCode as $outcomeCode) {
-                $outcomeCode->xmlSerialize(true, $sxe->addChild('outcomeCode'));
-            }
+        foreach ($this->outcomeCode as $outcomeCode) {
+            $outcomeCode->xmlSerialize(true, $sxe->addChild('outcomeCode'));
         }
-        if (0 < count($this->outcomeReference)) {
-            foreach ($this->outcomeReference as $outcomeReference) {
-                $outcomeReference->xmlSerialize(true, $sxe->addChild('outcomeReference'));
-            }
+        foreach ($this->outcomeReference as $outcomeReference) {
+            $outcomeReference->xmlSerialize(true, $sxe->addChild('outcomeReference'));
         }
         if ($returnSXE) {
             return $sxe;
