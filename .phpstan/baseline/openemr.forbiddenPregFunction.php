@@ -152,13 +152,48 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/CAMOS/rx_print.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:matchAll\\(\\) instead of preg_match_all\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/SpectacleRx.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 9,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/SpectacleRx.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:split\\(\\) instead of preg_split\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/SpectacleRx.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/drawing_background.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 11,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/php/clinical_helpers.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:matchAll\\(\\) instead of preg_match_all\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/php/drawing_backgrounds.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 10,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/php/drawing_backgrounds.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 8,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/php/eye_mag_functions.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 30,
+    'count' => 31,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/php/eye_mag_functions.php',
 ];
 $ignoreErrors[] = [
@@ -170,6 +205,16 @@ $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/report.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/save.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
@@ -360,6 +405,21 @@ $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 4,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-faxsms/src/Utils/SignalWireWebhookValidator.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-medex/public/index.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-medex/src/Installer.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-medex/src/PracticeProfile.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
@@ -1609,7 +1669,32 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/EyeFormData.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
     'path' => __DIR__ . '/../../src/Forms/EyeMag/FamilyHistory.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/ReportRenderer.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replaceCallback\\(\\) instead of preg_replace_callback\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/ReportRenderer.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/ReportRenderer.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:split\\(\\) instead of preg_split\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/ReportRenderer.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
@@ -2340,6 +2425,11 @@ $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:matchAll\\(\\) instead of preg_match_all\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../tests/Tests/Isolated/Forms/EyeMag/NewFormRedirectUrlTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Forms/EyeMag/ReportRendererTest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
