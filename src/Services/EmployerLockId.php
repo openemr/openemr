@@ -36,6 +36,10 @@ final class EmployerLockId
             return 0;
         }
         $pid = trim($pid);
+        // MySQL coerces a leading plus, so the lock uses that same patient.
+        if (str_starts_with($pid, '+')) {
+            $pid = substr($pid, 1);
+        }
         if ($pid !== '' && ctype_digit($pid)) {
             $value = (int) $pid;
 
