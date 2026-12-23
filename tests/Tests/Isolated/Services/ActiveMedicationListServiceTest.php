@@ -450,6 +450,41 @@ final class ActiveMedicationListServiceTest extends TestCase
         ], $doses);
     }
 
+    public function testMergeKeepsARatioStrength(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [],
+            [
+                [
+                    'drug' => 'Epinephrine',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'solution',
+                    'interval_title' => 'PRN',
+                    'size' => '1:10000',
+                    'unit_title' => 'mL',
+                    'start_date' => '2026-02-01',
+                ],
+                [
+                    'drug' => 'Epinephrine',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'solution',
+                    'interval_title' => 'PRN',
+                    'size' => '1:1000',
+                    'unit_title' => 'mL',
+                    'start_date' => '2026-01-01',
+                ],
+            ]
+        );
+        $doses = array_column($rows, 'dose');
+        sort($doses);
+        $this->assertSame([
+            '1 solution PRN 1:1000 mL',
+            '1 solution PRN 1:10000 mL',
+        ], $doses);
+    }
+
     /**
      * Free-text instructions stay as written, and a missing note stays blank.
      */
