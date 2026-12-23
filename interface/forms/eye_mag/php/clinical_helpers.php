@@ -334,7 +334,11 @@ function display_VisualAcuitiesModern(mixed $pid = 0, array $priors = [], string
         }
 
         $rows[] = [
-            'date' => date('Y-m-d', $visitTimestamp),
+            // Keep the stored ISO date when the caller supplies one: formatting
+            // the timestamp can shift the day in a different timezone.
+            'date' => EyeFormData::text($prior['visit_date_iso'] ?? '') !== ''
+                ? EyeFormData::text($prior['visit_date_iso'])
+                : date('Y-m-d', $visitTimestamp),
             'display_date' => EyeFormData::text($prior['visit_date'] ?? ''),
             'values' => $values,
         ];
@@ -1295,7 +1299,7 @@ function eye_mag_prior_refractions(mixed $pid, mixed $beforeId, int $limit = 3):
     $limit = max(1, min(10, EyeFormData::integer($limit)));
     $sql = "SELECT r.id
               FROM form_eye_refraction r
-              JOIN form_eye_acuity a ON a.id=r.id AND a.pid=r.pid
+              LEFT JOIN form_eye_acuity a ON a.id=r.id AND a.pid=r.pid
               JOIN forms f ON f.form_id=r.id AND f.pid=r.pid AND f.formdir='eye_mag' AND f.deleted=0
              WHERE r.pid=? AND r.id < ?
                AND (
