@@ -29,7 +29,7 @@ services:
       retries: 3
   openemr:
     restart: always
-    image: openemr/openemr:flex@sha256:fbc4c89b7885d6a5bd5f530d88cd7993474289e2e7e123e2faebf3ca78608319
+    image: openemr/openemr:flex@sha256:c30ab6465652481985db3f48dc015c345a0040d5f1b2ca6d1ced77e1d36e4a8f
     ports:
     - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTP_PORT:-8300}:80"
     - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTPS_PORT:-9300}:443"
