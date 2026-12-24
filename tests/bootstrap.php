@@ -4,6 +4,11 @@
  * PHPUnit bootstrap file for integration tests.
  *
  * @codeCoverageIgnore Bootstrap files run before coverage instrumentation starts.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    zerai <teclaizerai@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
@@ -30,3 +35,7 @@ register_shutdown_function(function (): void {
 $_GET['site'] = 'default';
 $ignoreAuth = true;
 require_once(__DIR__ . "/../interface/globals.php");
+
+// PHPUnit skips installing its own error handler when one is already set, which
+// would disable failOnDeprecation. Remove the one globals.php installed.
+restore_error_handler();
