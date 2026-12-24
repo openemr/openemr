@@ -22,6 +22,7 @@ use Application\Model\SendtoTable;
 use Carecoordination\Model\CarecoordinationTable;
 use Documents\Plugin\Documents;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Cda\ImmunizationCdaStatus;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Filesystem\SafeIncludeResolver;
 use OpenEMR\Common\ORDataObject\ContactAddress;
@@ -1830,7 +1831,7 @@ class EncounterccdadispatchTable
         <note>" . xmlEscape($row['note']) . "</note>
         <route_of_administration>" . xmlEscape(Listener::z_xlt($row['route_of_administration'])) . "</route_of_administration>
         <route_code>" . (xmlEscape($row['route_code']) ?: xmlEscape($row['route_code_notes'])) . "</route_code>
-        <status>completed</status>
+        <status>" . xmlEscape(ImmunizationCdaStatus::fromCompletionStatus($row['completion_status'])) . "</status>
         <facility_name>" . xmlEscape($row['name']) . "</facility_name>
         <facility_phone>" . xmlEscape($row['phone']) . "</facility_phone>
         </immunization>";
