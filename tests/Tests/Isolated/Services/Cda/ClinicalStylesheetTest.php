@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Cda;
 
+use Composer\Pcre\Preg;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -63,33 +64,49 @@ final class ClinicalStylesheetTest extends TestCase
     }
 
     #[Test]
-    #[DataProvider('imageProvider')]
-    public function ccdImageStaysOnThisHost(string $address, bool $isShown): void
+    #[DataProvider('addressProvider')]
+    public function imageStaysOnThisHost(string $stylesheet, string $address, bool $isLoaded): void
     {
-        $html = $this->transform('ccd.xsl', '<ClinicalDocument xmlns="urn:hl7-org:v3"><component><structuredBody><component><section>'
+        $html = $this->transform($stylesheet, '<ClinicalDocument xmlns="urn:hl7-org:v3"><component><structuredBody><component><section>'
             . '<title>Images</title><text><renderMultiMedia referencedObject="IMG"/></text>'
             . '<entry><observationMedia ID="IMG"><value mediaType="image/gif"><reference value="' . $address . '"/></value></observationMedia></entry>'
             . '</section></component></structuredBody></component></ClinicalDocument>');
 
-        $this->assertStringContainsString('<img', $html);
-        $this->assertSame($isShown, str_contains($html, 'src='));
+        $this->assertSame($isLoaded, Preg::isMatch('/<img[^>]*\ssrc=/i', $html));
+    }
+
+    #[Test]
+    #[DataProvider('addressProvider')]
+    public function frameStaysOnThisHostAndRunsNoScript(string $stylesheet, string $address, bool $isLoaded): void
+    {
+        $html = $this->transform($stylesheet, '<ClinicalDocument xmlns="urn:hl7-org:v3"><component><nonXMLBody>'
+            . '<text mediaType="text/html"><reference value="' . $address . '"/></text></nonXMLBody></component></ClinicalDocument>');
+
+        // cda.xsl shows a warning instead of a frame for some of these, embedded images included.
+        $hasFrame = Preg::isMatch('/<iframe name="nonXMLBody"/i', $html);
+        $this->assertSame($isLoaded && $hasFrame, Preg::isMatch('/<iframe name="nonXMLBody"[^>]*\ssrc=/i', $html));
+        $this->assertSame($hasFrame, Preg::isMatch('#<iframe name="nonXMLBody"[^>]*\ssandbox=""[^>]*></iframe>#i', $html));
+        $this->assertTrue($hasFrame || $address !== 'scan.gif');
     }
 
     /**
-     * @return array<string, array{string, bool}>
+     * @return iterable<string, array{string, string, bool}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
-    public static function imageProvider(): array
+    public static function addressProvider(): iterable
     {
-        return [
-            'local file' => ['scan.gif', true],
-            'embedded' => ['data:image/gif;base64,R0lGODlhAQABAAAAACw=', true],
-            'other host' => ['https://example.org/a.gif', false],
-            'other host without a scheme' => ['//example.org/a.gif', false],
-            'other host with backslashes' => ['\\\\example.org/a.gif', false],
-            'other host behind white space' => ['/&#9;/example.org/a.gif', false],
-        ];
+        foreach (['ccd.xsl', 'cda.xsl', 'qrda.xsl'] as $stylesheet) {
+            yield "$stylesheet: local file" => [$stylesheet, 'scan.gif', true];
+            yield "$stylesheet: embedded image" => [$stylesheet, 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', true];
+            yield "$stylesheet: embedded page" => [$stylesheet, 'data:text/html,x', false];
+            yield "$stylesheet: script" => [$stylesheet, 'javascript:x()', false];
+            yield "$stylesheet: script behind white space" => [$stylesheet, 'java&#9;script:x()', false];
+            yield "$stylesheet: other host" => [$stylesheet, 'https://example.org/a.gif', false];
+            yield "$stylesheet: other host without a scheme" => [$stylesheet, '//example.org/a.gif', false];
+            yield "$stylesheet: other host with backslashes" => [$stylesheet, '\\\\example.org/a.gif', false];
+            yield "$stylesheet: other host behind white space" => [$stylesheet, '/&#9;/example.org/a.gif', false];
+        }
     }
 
     /** Runs a document through a stylesheet, as the document viewer does. */
@@ -101,7 +118,14 @@ final class ClinicalStylesheetTest extends TestCase
         $this->assertTrue($style->load(self::STYLESHEETS . $stylesheet));
         $processor = new \XSLTProcessor();
         $this->assertTrue($processor->importStylesheet($style));
-        $html = $processor->transformToXml($source);
+        // cda.xsl reports what it leaves out through xsl:message, which PHP raises as a warning.
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $html = $processor->transformToXml($source);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
         $this->assertIsString($html);
         return $html;
     }

@@ -181,6 +181,23 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertContains($id, $this->listedIds());
     }
 
+    /** Reading a document the user may not open ends the request, so the scan has to pass over it. */
+    #[Test]
+    public function scanSkipsDeletedDocumentsAndThoseTheUserMayNotOpen(): void
+    {
+        $id = $this->storeDocument('<ContinuityOfCareRecord/>', 'application/xml');
+        QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$id]);
+        $this->assertContains($id, array_column(Documents::fetchXmlDocuments(), 'doc_id'));
+
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $session->set('authUser', 'no-such-user');
+        $this->assertNotContains($id, array_column(Documents::fetchXmlDocuments(), 'doc_id'));
+
+        $session->set('authUser', 'admin');
+        QueryUtils::sqlStatementThrowException('UPDATE documents SET deleted = 1 WHERE id = ?', [$id]);
+        $this->assertNotContains($id, array_column(Documents::fetchXmlDocuments(), 'doc_id'));
+    }
+
     #[Test]
     public function leavesADocumentThatWasGivenToAPatient(): void
     {

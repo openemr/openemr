@@ -1067,7 +1067,10 @@
       <xsl:choose>
          <!-- if there is a reference, use that in an IFRAME -->
          <xsl:when test='n1:text/n1:reference'>
-            <IFRAME name='nonXMLBody' id='nonXMLBody' WIDTH='80%' HEIGHT='600' src='{n1:text/n1:reference/@value}'/>
+            <IFRAME name='nonXMLBody' id='nonXMLBody' WIDTH='80%' HEIGHT='600' sandbox=''>
+               <xsl:call-template name="localSource"><xsl:with-param name="address" select="n1:text/n1:reference/@value"/></xsl:call-template>
+            </IFRAME>
+            <p><xsl:value-of select='n1:text/n1:reference/@value'/></p>
          </xsl:when>
          <xsl:when test='n1:text/@mediaType="text/plain"'>
             <pre>
@@ -1314,7 +1317,7 @@
  @mediaType='image/jpeg']">
                <br clear="all"/>
                <xsl:element name="img">
-                  <xsl:attribute name="src"><xsl:value-of select="//n1:regionOfInterest[@ID=$imageRef]//n1:observationMedia/n1:value/n1:reference/@value"/></xsl:attribute>
+                  <xsl:call-template name="localSource"><xsl:with-param name="address" select="//n1:regionOfInterest[@ID=$imageRef]//n1:observationMedia/n1:value/n1:reference/@value"/></xsl:call-template>
                </xsl:element>
             </xsl:if>
          </xsl:when>
@@ -1323,7 +1326,7 @@
             <xsl:if test="//n1:observationMedia[@ID=$imageRef]/n1:value[@mediaType='image/gif' or @mediaType='image/jpeg']">
                <br clear="all"/>
                <xsl:element name="img">
-                  <xsl:attribute name="src"><xsl:value-of select="//n1:observationMedia[@ID=$imageRef]/n1:value/n1:reference/@value"/></xsl:attribute>
+                  <xsl:call-template name="localSource"><xsl:with-param name="address" select="//n1:observationMedia[@ID=$imageRef]/n1:value/n1:reference/@value"/></xsl:call-template>
                </xsl:element>
             </xsl:if>
          </xsl:otherwise>
@@ -2345,4 +2348,13 @@ td {
           </xsl:text>
       </style>
    </xsl:template>
+  <!-- Sets the src of an image or frame, unless the address would make the reader's browser contact another host.
+       Browsers ignore white space in an address and read a backslash as a slash. -->
+  <xsl:template name="localSource">
+    <xsl:param name="address"/>
+    <xsl:variable name="plain" select="translate($address, '\&#9;&#10;&#13;&#32;', '/')"/>
+    <xsl:if test="starts-with($plain, 'data:image/') or not(contains($plain, ':') or starts-with($plain, '//'))">
+      <xsl:attribute name="src"><xsl:value-of select="$address"/></xsl:attribute>
+    </xsl:if>
+  </xsl:template>
 </xsl:stylesheet>

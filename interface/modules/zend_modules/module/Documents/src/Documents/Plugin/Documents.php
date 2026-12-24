@@ -71,6 +71,7 @@ class Documents extends AbstractPlugin
 	    FROM categories_to_documents AS cat_doc
 	    JOIN documents AS doc
 	        ON doc.imported = 0
+	        AND doc.deleted = 0
 	        AND doc.id = cat_doc.document_id
 	        AND doc.mimetype IN ('text/xml', 'application/xml')
 	        AND (doc.foreign_id = 0 OR doc.foreign_id IS NULL)
@@ -79,6 +80,10 @@ class Documents extends AbstractPlugin
         $module = [];
         foreach ($result as $row) {
             $documentId = is_numeric($row['id']) ? (int) $row['id'] : 0;
+            // Reading one the user may not open would end the request, and with it the whole page.
+            if (!(new \Document($documentId))->can_access()) {
+                continue;
+            }
             $module[] = [
                 'doc_id' => $documentId,
                 'doc_type' => ClinicalDocumentType::tryFromContent((string) self::getDocument($documentId)),
