@@ -158,10 +158,18 @@ final class CarecoordinationImportTypeTest extends TestCase
             $service->file($id, ClinicalDocumentType::Ccr);
             $this->assertSame(1, $service->categoryIdFor(ClinicalDocumentType::Ccr));
             $listed = $this->listedIds($service);
+
+            // A later visit starts over: the scan finds the document again, and filing it lists it again.
+            $found = Documents::fetchXmlDocuments();
+            $laterService = new UnimportedClinicalDocumentService(new NullLogger());
+            $laterService->file($id, ClinicalDocumentType::Ccr);
+            $listedLater = $this->listedIds($laterService);
         } finally {
             QueryUtils::sqlStatementThrowException("UPDATE categories SET name = 'CCR' WHERE name = 'CCR renamed by test'", []);
         }
         $this->assertContains($id, $listed);
+        $this->assertContains(['doc_id' => $id, 'doc_type' => ClinicalDocumentType::Ccr], $found);
+        $this->assertContains($id, $listedLater);
 
         $service->file($id, ClinicalDocumentType::Ccr);
         $this->assertSame('CCR', $this->documentState($id)['category']);
