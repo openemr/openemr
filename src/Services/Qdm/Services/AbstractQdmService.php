@@ -4,7 +4,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -79,6 +81,11 @@ abstract class AbstractQdmService
 
     abstract public function makeQdmModel(QdmRecord $recordObj);
 
+    /** Session settings a service's SQL needs, applied just before its query runs. */
+    protected function prepareConnection(): void
+    {
+    }
+
     public function executeQuery()
     {
         // The request's patient filter applies to the service's rows, by the pid column each row
@@ -97,6 +104,7 @@ abstract class AbstractQdmService
             $binds = $this->request->getFilter()->getBoundValues();
         }
 
+        $this->prepareConnection();
         try {
             $result = sqlStatementThrowException($sql, $binds);
         } catch (SqlQueryException $exception) {
