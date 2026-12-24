@@ -674,7 +674,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
         return str_contains($stored, ':') ? $stored : null;
     }
 
-    public function createProvenanceResource($dataRecord, $encode = false)
+    public function createProvenanceResource($dataRecord, $encode = false): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
         if (!($dataRecord instanceof FHIRGoal)) {
             throw new \BadMethodCallException("Data record should be correct instance class");

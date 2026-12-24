@@ -232,7 +232,10 @@ function getFacilities($first = '')
 }
 
 // (CHEMED) facility filter
-function getProviderInfo($providerID = "%", $providers_only = true, $facility = '')
+/**
+ * @return array<int, array<mixed>>|null
+ */
+function getProviderInfo($providerID = "%", $providers_only = true, $facility = ''): ?array
 {
     $param1 = "";
     if ($providers_only === 'any') {
@@ -332,11 +335,20 @@ function getHistoryData($pid, $given = "*", $dateStart = '', $dateEnd = '')
     return $res;
 }
 
-// function getInsuranceData($pid, $type = "primary", $given = "insd.*, DATE_FORMAT(subscriber_DOB,'%m/%d/%Y') as subscriber_DOB, ic.name as provider_name")
-// To prevent sql injection on this function, if a variable is used for $given parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
+/**
+ * The policy at a level with the latest effective date, in force or not.
+ *
+ * To prevent sql injection on this function, if a variable is used for $given parameter, then
+ * it needs to be escaped via whitelisting prior to using this function.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\Insurance\PoliciesOnDay::read() for the policy in
+ *             force on a day, or InsuranceService::getNewestPolicy() for this same row. A service
+ *             can't take the raw SQL column list in $given. Nothing in OpenEMR calls it. Scheduled
+ *             for removal no earlier than 8.8.0.
+ */
 function getInsuranceData($pid, $type = "primary", $given = "insd.*, ic.name as provider_name")
 {
+    Deprecation::emit('getInsuranceData() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read() or InsuranceService::getNewestPolicy().');
     $sql = "select $given from insurance_data as insd " .
     "left join insurance_companies as ic on ic.id = insd.provider " .
     "where pid = ? and type = ? order by date DESC limit 1";

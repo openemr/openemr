@@ -705,24 +705,24 @@ final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends 
 
     #[Test]
     public function testServiceSupportsAdvanceCareDirectiveCategory(): void
-            {
-                // Verify service declares support for advance-care-directive category
-                $this->assertTrue(
-                    $this->fhirAdiDocService->supportsCategory(DocumentReferenceCategoryEnum::ADVANCE_CARE_DIRECTIVE->value),
-                    'Service must support ADVANCE_CARE_DIRECTIVE enum value'
-                );
+    {
+        // Verify service declares support for advance-care-directive category
+        $this->assertTrue(
+            $this->fhirAdiDocService->supportsCategory(DocumentReferenceCategoryEnum::ADVANCE_CARE_DIRECTIVE->value),
+            'Service must support ADVANCE_CARE_DIRECTIVE enum value'
+        );
     }
 
     #[Test]
     public function testGetProfileUrlReturnsUSCore8Profile(): void
-            {
-                $profileUrl = $this->fhirAdiDocService->getProfileUrl();
+    {
+        $profileUrl = $this->fhirAdiDocService->getProfileUrl();
 
-                $this->assertEquals(
-                    'http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference',
-                    $profileUrl,
-                    'Service must return US Core 8.0 ADI DocumentReference profile URL'
-                );
+        $this->assertEquals(
+            'http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference',
+            $profileUrl,
+            'Service must return US Core 8.0 ADI DocumentReference profile URL'
+        );
     }
 
     #[Test]

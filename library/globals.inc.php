@@ -1149,6 +1149,13 @@ $GLOBALS_METADATA = [
             xl('Allow moving appointments, Visit List patients and Visit List blocks by dragging them in the calendar. Off by default. While it is off, appointments are moved from the appointment dialog, and the Calendar setting that asks before saving a drag and drop move has no effect.')
         ],
 
+        'gbl_dashboard_scroll_long_lists' => [
+            xl('Scroll Long Dashboard Lists'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('On the patient dashboard, let a long Medical Problems or Medications list scroll inside its card instead of stretching the top row and pushing the rest of the dashboard down. Allergies always show in full. A printed dashboard shows every row. Off by default.')
+        ],
+
     ],
     // Report Tab
     //

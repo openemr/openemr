@@ -10,9 +10,11 @@
  * @author    Jan Jajalla <Jajalla23@gmail.com>
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Jan Jajalla <Jajalla23@gmail.com>
  * @copyright Copyright (c) 2014 Roberto Vasquez <robertogagliotta@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -66,14 +68,8 @@ use OpenEMR\Core\OEGlobalsBag;
 
         //Update Plan status
         $("#cdr-status").click(function () {
-            if (window.buttonStatus == "active") {
-                $deactivatePlan();
-                $togglePlanStatus(false);
-            } else {
-
-                $activatePlan();
-                $togglePlanStatus(true);
-            }
+            // Show the new status only once the server has saved it.
+            $togglePlanStatus(window.buttonStatus != "active");
         });
 
         //Cancel
@@ -94,11 +90,11 @@ use OpenEMR\Core\OEGlobalsBag;
 
                 $("body").addClass("loading");
 
-                $.post
-                (
-                    'index.php?action=ajax!deletePlan&plan_id=' + encodeURIComponent(selected_plan)
+                $.ajax({
+                    type: 'POST', headers: {'X-CSRF-Token': top.csrf_token_js},
+                    url: 'index.php?action=ajax!deletePlan&plan_id=' + encodeURIComponent(selected_plan)
                     + '&plan_pid=' + encodeURIComponent(selected_plan_pid)
-                ).done(function (resp) {
+                }).done(function (resp) {
                     $("body").removeClass("loading");
                     location.reload();
                 }).fail(function (jqXHR, textStatus) {
@@ -164,9 +160,9 @@ use OpenEMR\Core\OEGlobalsBag;
                 }
             var dataString = JSON.stringify(postData);
 
-            $.post(
-                'index.php?action=ajax!commitChanges',
-                dataString).done(function (obj) {
+            $.ajax({type: 'POST', headers: {'X-CSRF-Token': top.csrf_token_js},
+                url: 'index.php?action=ajax!commitChanges',
+                data: dataString}).done(function (obj) {
                 if (obj.status_code == '000') {
                     //Success
                     if (is_new_plan) {
@@ -305,10 +301,14 @@ use OpenEMR\Core\OEGlobalsBag;
             }
         var dataStringToggle = JSON.stringify(postToggle);
 
-        $.post(
-            'index.php?action=ajax!togglePlanStatus'
-            , dataStringToggle).done(function (obj) {
+        $.ajax({type: 'POST', headers: {'X-CSRF-Token': top.csrf_token_js},
+            url: 'index.php?action=ajax!togglePlanStatus',
+            data: dataStringToggle}).done(function (obj) {
             if (obj == '007') {
+                // Leave the page alone if another plan was selected while this one saved.
+                if ($('#cdr-plans-select').find('option:selected').attr('id') === selected_plan) {
+                    if (isActive) { $activatePlan(); } else { $deactivatePlan(); }
+                }
                 alert(<?php echo xlj('Plan Status Changed'); ?>);
             }
             if (obj == '002') {

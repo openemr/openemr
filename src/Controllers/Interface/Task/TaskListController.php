@@ -22,6 +22,7 @@ namespace OpenEMR\Controllers\Interface\Task;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Services\PatientFlags\FlagAccess;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAction;
@@ -35,6 +36,8 @@ use OpenEMR\Task\TaskQueueAdmin;
 use OpenEMR\Task\TaskQueueSetup;
 use OpenEMR\Task\TaskRecurrence;
 use OpenEMR\Task\TaskSettings;
+use OpenEMR\Task\TaskSettingsBusyException;
+use OpenEMR\Task\TaskSettingsLock;
 use OpenEMR\Task\TaskSourceKind;
 use OpenEMR\Task\TaskSourceQueries;
 use OpenEMR\Task\TaskSourceSetup;
@@ -62,7 +65,7 @@ final readonly class TaskListController
     public const LIMIT = 500;
 
     /** What a redirect tells the page about the change just posted. */
-    public const NOTICES = ['created', 'created-warned', 'saved', 'saved-warned', 'conflict', 'not-allowed', 'not-found', 'invalid', 'bulk'];
+    public const NOTICES = ['created', 'created-warned', 'saved', 'saved-warned', 'conflict', 'not-allowed', 'not-found', 'invalid', 'bulk', 'busy'];
 
     /** The changes the Task queues page posts, which go back to that page. */
     private const QUEUE_PAGE_ACTIONS = ['queue_setup', 'source_setup', 'template_save'];
@@ -81,8 +84,14 @@ final readonly class TaskListController
         private ClockInterface $clock,
         private TaskAccess $access,
         private LoggerInterface $logger,
+        // Held by the task sweep while it runs; a change to what it reads waits for it.
+        private TaskSettingsLock $settingsLock,
         // Administration > Config > Features > Disable Tasks (TaskFeature): off, every view says so.
         private bool $enabled = true,
+        // Who may see a patient flag (its ACO), for a flag task's panel; none when not given.
+        private ?FlagAccess $flagAccess = null,
+        // May set up Patient Flags (admin/practice): only then are the practice's flag answers shown and saved here.
+        private bool $managesFlags = false,
     ) {
     }
 
@@ -193,6 +202,8 @@ final readonly class TaskListController
             };
         } catch (\DomainException) {
             return 'invalid';
+        } catch (TaskSettingsBusyException) {
+            return 'busy';
         }
         if ($post->getString('action') === 'create' && $outcome->isSaved()) {
             return $outcome === TaskWriteOutcome::Done ? 'created' : 'created-warned';
@@ -353,13 +364,15 @@ final readonly class TaskListController
      */
     public function history(string $uuid, TaskActor $actor): Response
     {
+        // Read before the task, as detail() does, so a Mark as new landing meanwhile isn't cleared.
+        $marks = $this->marksBefore($uuid, $actor->userId);
         $task = $this->list->task($uuid);
         if ($task === null || !$this->access->allows($task->patientId)) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
         $html = $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]);
         // Seen once it is ready to show, not before: a history that failed to load wasn't seen.
-        return self::fragment($html, $this->acknowledge($uuid, $actor->userId, $task->version));
+        return self::fragment($html, $marks !== null && $this->acknowledge($uuid, $actor->userId, $task->version, $marks));
     }
 
     /**
@@ -370,13 +383,22 @@ final readonly class TaskListController
     public function detail(Request $request, TaskActor $actor): Response
     {
         $uuid = self::queryText($request, 'uuid');
+        // Read before the task: a Mark as new that lands while this panel is made is a later mark,
+        // which recording this view as seen mustn't clear.
+        $marks = $this->marksBefore($uuid, $actor->userId);
         $task = $this->list->task($uuid);
         if ($task === null || !$this->access->allows($task->patientId)) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
         $now = $this->clock->now();
+        // A flag task's flag is read now, not copied into the task: a flag limited to some users
+        // since is shown only to them.
+        $flag = $task->source === null ? null : $this->sources->flagForTask($task->source);
+        $flagHidden = $flag !== null && ($this->flagAccess === null || !$this->flagAccess->canSee($flag->acoSpec));
         $html = $this->twig->render(self::DETAIL_TEMPLATE, [
             'row' => $task,
+            'flag' => $flagHidden ? null : $flag,
+            'flagHidden' => $flagHidden,
             'entries' => $this->list->history($uuid),
             'selfQuery' => http_build_query(TaskFilter::fromQuery($request->query)->toQuery()),
             'owners' => $this->list->owners(),
@@ -388,14 +410,15 @@ final readonly class TaskListController
         ]);
         // Seen once it is ready to show, not before. A panel the list reloads on its own (peek=1)
         // isn't seen at all: the person hasn't looked; opening it marks it.
-        $seen = self::queryText($request, 'peek') === '1' || $this->acknowledge($uuid, $actor->userId, $task->version);
+        $seen = self::queryText($request, 'peek') === '1'
+            || ($marks !== null && $this->acknowledge($uuid, $actor->userId, $task->version, $marks));
         return self::fragment($html, $seen);
     }
 
     /**
      * A panel the list loads under a task. X-Task-Fragment tells it apart from the login page an
-     * ended session sends instead; X-Task-Seen: 0 says opening it couldn't be recorded, so the
-     * list keeps the task New.
+     * ended session sends instead; X-Task-Seen: 0 says opening it couldn't be recorded, or that the
+     * task was marked new while it was being made, so the list keeps the task New.
      */
     private static function fragment(string $html, bool $seen): Response
     {
@@ -436,6 +459,9 @@ final readonly class TaskListController
             $this->twig->render(self::QUEUES_TEMPLATE, [
                 'setups' => $this->queueAdmin->queueSetups(),
                 'sources' => $this->sources->sourceSetups(),
+                'flagAnswers' => $this->managesFlags ? $this->sources->flagAnswerChoices() : [],
+                'managesFlags' => $this->managesFlags,
+                'maxLeadDays' => TaskSourceSetup::MAX_LEAD_DAYS,
                 'templates' => $this->settings->templates(true),
                 'priorities' => TaskPriority::cases(),
                 'queues' => $this->list->queues(),
@@ -476,15 +502,30 @@ final readonly class TaskListController
     }
 
     /**
+     * How many times the user had marked the task new, read before a panel reads the task, or null
+     * when it couldn't be read: the panel is still shown, but not recorded as seen, since recording
+     * it without the count could clear a mark set meanwhile.
+     */
+    private function marksBefore(string $uuid, int $userId): ?int
+    {
+        try {
+            return $this->list->seenMarks($uuid, $userId);
+        } catch (SqlQueryException $e) {
+            $this->logger->warning('Tasks: could not read whether a task was marked new', ['task' => $uuid, 'exception' => $e]);
+            return null;
+        }
+    }
+
+    /**
      * Notes that the user has seen a task, after a change they made or a panel they opened. A
      * failure here is logged, not passed on: the change is saved and the panel shown, so neither
      * is reported as failed, and a bulk change goes on to its other tasks. Returns whether it was recorded.
      */
-    private function acknowledge(string $uuid, int $userId, int $version): bool
+    private function acknowledge(string $uuid, int $userId, int $version, ?int $marks = null): bool
     {
         try {
-            $this->list->markSeen($uuid, $userId, $version);
-            return true;
+            // Still marked new when the person marked it so while this was being made.
+            return $this->list->markSeen($uuid, $userId, $version, $marks);
         } catch (SqlQueryException $e) {
             $this->logger->warning('Tasks: a task could not be marked as seen', ['task' => $uuid, 'exception' => $e]);
             return false;
@@ -547,13 +588,14 @@ final readonly class TaskListController
                 $members[] = $id;
             }
         }
-        $this->queueAdmin->saveQueueSetup(new TaskQueueSetup(
+        $setup = new TaskQueueSetup(
             $post->getString('queue'),
             '',
             $members,
             $hours === '' ? null : (int)$hours,
             self::optional($post->getString('escalate_to')),
-        ));
+        );
+        $this->whileSweepWaits(fn() => $this->queueAdmin->saveQueueSetup($setup));
         return TaskWriteOutcome::Done;
     }
 
@@ -609,10 +651,12 @@ final readonly class TaskListController
     }
 
     /**
-     * Turns a kind of automatic task on or off, and sets its queue, from the Task queues page.
+     * Turns a kind of automatic task on or off, and sets its queue, from the Task queues page; for
+     * patient flags, also which answers open a task (for those who may set up Patient Flags) and how
+     * many days ahead a lapsing one is renewed.
      *
      * @param InputBag<covariant bool|float|int|string|null> $post
-     * @throws \DomainException for a queue that isn't an active one
+     * @throws \DomainException for a queue that isn't an active one, or days ahead that aren't a whole number in range
      */
     private function saveSourceSetup(InputBag $post): TaskWriteOutcome
     {
@@ -620,8 +664,47 @@ final readonly class TaskListController
         if (!$this->access->manageQueues || $kind === null) {
             return TaskWriteOutcome::NotAllowed;
         }
-        $this->sources->saveSourceSetup(new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue'))));
+        $leadDays = null;
+        if ($kind === TaskSourceKind::PatientFlag) {
+            $days = trim($post->getString('lead_days'));
+            if ($days !== '' && !ctype_digit($days)) {
+                throw new \DomainException('Days ahead to renew is a whole number of days');
+            }
+            $leadDays = $days === '' ? null : (int)$days;
+        }
+        // Without Patient Flags setup the answers weren't shown, so they're left as they are.
+        $answers = null;
+        if ($kind === TaskSourceKind::PatientFlag && $this->managesFlags) {
+            $answers = [];
+            foreach ($post->all('answers') as $answer) {
+                if (is_string($answer) && ($id = self::positiveInt($answer)) !== null) {
+                    $answers[] = $id;
+                }
+            }
+        }
+        $setup = new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue')), $leadDays);
+        // One save, under the settings lock: the setup and its answers together.
+        $this->whileSweepWaits(fn() => $this->sources->saveSourceSetup($setup, $answers));
         return TaskWriteOutcome::Done;
+    }
+
+    /**
+     * Saves a change to what the sweep reads while holding the settings lock, so a running sweep
+     * finishes with the settings it began with and the next one starts with the change.
+     *
+     * @param callable(): void $save
+     * @throws TaskSettingsBusyException when a sweep is still running after the wait; nothing is saved
+     */
+    private function whileSweepWaits(callable $save): void
+    {
+        if (!$this->settingsLock->acquire(TaskSettingsLock::SAVE_WAIT)) {
+            throw new TaskSettingsBusyException('The task sweep is still running');
+        }
+        try {
+            $save();
+        } finally {
+            $this->settingsLock->release();
+        }
     }
 
     /**

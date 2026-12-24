@@ -3,10 +3,9 @@
  */
 
 /**
- * The prior-visit canvas image URL routes through controller.php's positional
- * dispatcher, which maps the remaining query-string parameters to
- * C_Document::retrieve_action($patient_id, $document_id, $as_file) in order.
- * patient_id must come before document_id.
+ * The prior-visit canvas image URL routes through controller.php, which maps
+ * query-string parameters to C_Document::retrieve_action($patient_id,
+ * $document_id, $as_file) by name.
  *
  * Run with: npm run test:js -- tests/js/eye-mag-prior-canvas-url.test.js
  *
@@ -42,7 +41,7 @@ function stubJquery(captured) {
 }
 
 describe('show_PRIOR_CANVAS_section', () => {
-    test('passes patient_id, document_id and as_file in retrieve_action order', () => {
+    test('passes patient_id, document_id and as_file as retrieve_action parameters', () => {
         const captured = {};
         showPRIORCANVASSection(stubJquery(captured), '/openemr')('ANTSEG', '99');
 

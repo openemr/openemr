@@ -14,6 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Services\ProcedureOrder\QuestionOption;
 
 /**
  * Generate HTML for the QOE form suitable for insertion into a <div>.
@@ -166,15 +167,12 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
         } elseif ($fldtype == 'M') {
             // List of checkboxes.
             $a = explode(';', (string) $qrow['options']);
+            $answers = QuestionOption::answerCodes($a, $answers);
             $i = 0;
             foreach ($a as $aval) {
-                // An entry with no ':' (the '' after a trailing ';') has no code part.
-                [$desc, $code] = array_pad(explode(':', $aval), 2, '');
-                if (empty($code)) {
-                    $code = $desc;
-                }
-                // saveProcedureAnswers() stores each answer trimmed, so post and compare the trimmed code.
-                $code = trim($code);
+                $option = QuestionOption::fromChoice($aval);
+                $desc = $option->label;
+                $code = $option->code;
                 // A trailing ';', or an entry of ':' (load_compendium.php writes one when both answer columns are
                 // blank), would draw a blank box whose empty answer goes to the lab.
                 if ($code === '') {
@@ -186,7 +184,6 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                 }
 
                 $s .= "<label class='radio-inline'><input class='input-sm' type='checkbox' name='" . attr($qfieldid . '[]') . "' value='" . attr($code) . "'";
-                // Strict: loosely, codes such as "01" and "1" match each other and both boxes would come back checked.
                 if (in_array($code, $answers, true)) {
                     $s .= " checked";
                 }
@@ -197,17 +194,17 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
         } else {
             // Radio buttons or drop-list, depending on the number of choices.
             $a = explode(';', (string) $qrow['options']);
+            $answers = QuestionOption::answerCodes($a, $answers);
             if (count($a) > 5) {
                 $s .= "<select class='input-sm' name='" . attr($qfieldid) . "'";
                 $s .= ">";
                 foreach ($a as $aval) {
-                    [$desc, $code] = array_pad(explode(':', $aval), 2, '');
-                    if (empty($code)) {
-                        $code = $desc;
-                    }
+                    $option = QuestionOption::fromChoice($aval);
+                    $desc = $option->label;
+                    $code = $option->code;
 
                     $s .= "<option value='" . attr($code) . "'";
-                    if (in_array($code, $answers)) {
+                    if (in_array($code, $answers, true)) {
                         $s .= " selected";
                     }
 
@@ -218,20 +215,16 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
             } else {
                 $i = 0;
                 foreach ($a as $aval) {
-                    [$desc, $code] = array_pad(explode(':', $aval), 2, '');
-                    if (empty($code)) {
-                        $code = $desc;
-                        if (empty($code)) {
-                            $desc = "No Answer";
-                        }
-                    }
+                    $option = QuestionOption::fromChoice($aval);
+                    $desc = $option->code === '' ? xl('No Answer') : $option->label;
+                    $code = $option->code;
 
                     if ($i) {
                         $s .= "<br />";
                     }
 
                     $s .= "<label class='radio-inline'><input type='radio' name='" . attr($qfieldid) . "' value='" . attr($code) . "'";
-                    if (in_array($code, $answers)) {
+                    if (in_array($code, $answers, true)) {
                         $s .= " checked";
                     }
 

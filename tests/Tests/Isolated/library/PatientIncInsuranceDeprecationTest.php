@@ -19,7 +19,7 @@ use OpenEMR\BC\DeprecationMode;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @deprecated since 8.7.0; delete this test along with the two functions.
+ * @deprecated since 8.7.0; delete this test along with the three functions.
  */
 final class PatientIncInsuranceDeprecationTest extends TestCase
 {
@@ -34,6 +34,14 @@ final class PatientIncInsuranceDeprecationTest extends TestCase
     protected function tearDown(): void
     {
         Deprecation::$mode = $this->originalMode;
+    }
+
+    public function testGetInsuranceDataNamesItsReplacements(): void
+    {
+        $this->expectException(ErrorException::class);
+        $this->expectExceptionMessage('Deprecated: getInsuranceData() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read() or InsuranceService::getNewestPolicy().');
+
+        getInsuranceData(1);
     }
 
     public function testGetInsuranceDataByDateNamesItsReplacement(): void
