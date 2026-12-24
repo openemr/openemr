@@ -48,7 +48,8 @@ final class StatementLog
 
     /**
      * The statements a visit has been on, oldest first. A statement whose
-     * saved document has since been deleted has no document.
+     * saved document has since been deleted, or moved to another patient,
+     * has no document.
      *
      * @return list<StatementLogEntry>
      */
@@ -62,7 +63,9 @@ final class StatementLog
                     ps.amount,
                     d.id AS document_id
                 FROM patient_statements AS ps
-                LEFT JOIN documents AS d ON d.id = ps.document_id AND d.deleted = 0
+                LEFT JOIN
+                    documents AS d
+                    ON d.id = ps.document_id AND d.foreign_id = ps.pid AND d.deleted = 0
                 WHERE ps.pid = ? AND ps.encounter = ?
                 ORDER BY ps.statement_date, ps.id
                 SQL,

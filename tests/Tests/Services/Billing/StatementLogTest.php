@@ -109,6 +109,14 @@ final class StatementLogTest extends TestCase
         $this->assertEquals([new StatementLogEntry('2026-12-01', 'mail', '30.00', null)], StatementLog::forVisit(self::PID, 99993101));
     }
 
+    public function testAStatementWhoseDocumentWasMovedToAnotherPatientReadsBackWithNone(): void
+    {
+        $this->addDocument(self::DOCUMENT_ID, self::OTHER_PID, false);
+        StatementLog::record(self::PID, StatementDelivery::Pdf, [new StatementVisit($this->ids[99993101], 99993101, '30.00')], self::DOCUMENT_ID, '2026-12-01', self::USER_ID);
+
+        $this->assertEquals([new StatementLogEntry('2026-12-01', 'mail', '30.00', null)], StatementLog::forVisit(self::PID, 99993101));
+    }
+
     private function steps(): PageStatementRunSteps
     {
         $session = new Session(new MockArraySessionStorage());
