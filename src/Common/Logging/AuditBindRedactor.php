@@ -91,6 +91,12 @@ final class AuditBindRedactor
         while ($index < $count) {
             $token = $tokens[$index];
             if ($afterList) {
+                if ($token['k'] === 'punct' && $token['t'] === ')') {
+                    $closed = self::depth($token, $depth);
+                    if ($closed < $base && $closed > 0) {
+                        $base = $closed;
+                    }
+                }
                 if ($token['k'] === 'word' && strtolower($token['t']) === 'union' && ($depth === 0 || $depth === $base)) {
                     $afterList = false;
                     $inSelect = false;
@@ -169,6 +175,9 @@ final class AuditBindRedactor
                 $afterList = true;
                 $inSelect = false;
                 $depth = $nextDepth;
+                if ($nextDepth > 0) {
+                    $base = $nextDepth;
+                }
                 $index++;
                 continue;
             }
@@ -307,10 +316,19 @@ final class AuditBindRedactor
                     && $token['k'] === 'word'
                     && (strcasecmp($token['t'], 'values') === 0 || strcasecmp($token['t'], 'value') === 0)
                     && strcasecmp($previousWord, 'into') !== 0
+                    && strcasecmp($previousWord, 'insert') !== 0
+                    && strcasecmp($previousWord, 'replace') !== 0
+                    && $previousWord !== '.'
                 ) {
                     $inValues = true;
                 }
-                $previousWord = $token['k'] === 'word' ? $token['t'] : '';
+                if ($token['k'] === 'word') {
+                    $previousWord = $token['t'];
+                } elseif ($token['k'] === 'punct' && $token['t'] === '.') {
+                    $previousWord = '.';
+                } else {
+                    $previousWord = '';
+                }
                 $index++;
                 continue;
             }
@@ -399,7 +417,7 @@ final class AuditBindRedactor
                 && $token['k'] === 'word'
                 && (
                     strcasecmp($token['t'], 'select') === 0
-                    || ($isValuesWord && strcasecmp($previous, 'into') !== 0)
+                    || ($isValuesWord && !in_array(strtolower($previous), ['into', 'insert', 'replace', '.'], true))
                 )
             ) {
                 break;
@@ -421,6 +439,8 @@ final class AuditBindRedactor
             }
             if ($token['k'] === 'word') {
                 $previous = $token['t'];
+            } elseif ($token['k'] === 'punct' && $token['t'] === '.') {
+                $previous = '.';
             } else {
                 $previous = '';
             }
