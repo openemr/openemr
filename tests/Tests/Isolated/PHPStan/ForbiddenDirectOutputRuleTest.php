@@ -57,12 +57,14 @@ final class ForbiddenDirectOutputRuleTest extends RuleTestCase
             ['vprintf() writes output directly and is forbidden. Build the string with vsprintf() and return it in a Response or pass it to a template.', 27, self::TIP],
             ['readfile() writes output directly and is forbidden. Send files with a Symfony BinaryFileResponse.', 28, self::TIP],
             ['fpassthru() writes output directly and is forbidden. Stream file contents with a Symfony StreamedResponse or BinaryFileResponse.', 29, self::TIP],
-            [self::ECHO, 31, self::TIP],
-            [self::HTML, 46, self::TIP],
-            [self::ECHO, 47, self::TIP],
-            [self::HTML, 49, self::TIP],
-            [self::HTML, 55, self::TIP],
-            [self::ECHO, 56, self::TIP],
+            ['header() sends response headers directly and is forbidden. Set headers on a Symfony Response ($response->headers->set(), HeaderUtils::makeDisposition() for Content-Disposition).', 30, self::TIP],
+            ['http_response_code() sends response headers directly and is forbidden. Set the status on a Symfony Response (new Response($body, $status) or $response->setStatusCode()).', 31, self::TIP],
+            [self::ECHO, 33, self::TIP],
+            [self::HTML, 48, self::TIP],
+            [self::ECHO, 49, self::TIP],
+            [self::HTML, 51, self::TIP],
+            [self::HTML, 57, self::TIP],
+            [self::ECHO, 58, self::TIP],
         ]);
     }
 

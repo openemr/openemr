@@ -4,8 +4,9 @@
  * Custom PHPStan Rule to Forbid Direct Output
  *
  * Flags PHP that writes to the output stream itself: inline HTML outside a
- * PHP block, echo (including <?= ?>), print, and the printf family. Output
- * belongs in a Symfony Response or a Twig template. Existing occurrences live
+ * PHP block, echo (including <?= ?>), print, and the printf family, plus
+ * header() and http_response_code(). Output, headers included, belongs in a
+ * Symfony Response or a Twig template. Existing occurrences live
  * in the baseline, whose per-file counts can only go down.
  *
  * @package   OpenEMR
@@ -54,6 +55,11 @@ class ForbiddenDirectOutputRule implements Rule
         'printf' => 'Build the string with sprintf() and return it in a Response or pass it to a template.',
         'readfile' => 'Send files with a Symfony BinaryFileResponse.',
         'vprintf' => 'Build the string with vsprintf() and return it in a Response or pass it to a template.',
+    ];
+
+    private const HEADER_FUNCTIONS = [
+        'header' => 'Set headers on a Symfony Response ($response->headers->set(), HeaderUtils::makeDisposition() for Content-Disposition).',
+        'http_response_code' => 'Set the status on a Symfony Response (new Response($body, $status) or $response->setStatusCode()).',
     ];
 
     private readonly string $projectRoot;
@@ -122,13 +128,19 @@ class ForbiddenDirectOutputRule implements Rule
             return [];
         }
         $functionName = $node->name->toLowerString();
-        if (!isset(self::OUTPUT_FUNCTIONS[$functionName])) {
-            return [];
+        if (isset(self::OUTPUT_FUNCTIONS[$functionName])) {
+            return [$this->error(
+                sprintf('%s() writes output directly and is forbidden. %s', $functionName, self::OUTPUT_FUNCTIONS[$functionName]),
+                $node->getStartLine(),
+            )];
         }
-        return [$this->error(
-            sprintf('%s() writes output directly and is forbidden. %s', $functionName, self::OUTPUT_FUNCTIONS[$functionName]),
-            $node->getStartLine(),
-        )];
+        if (isset(self::HEADER_FUNCTIONS[$functionName])) {
+            return [$this->error(
+                sprintf('%s() sends response headers directly and is forbidden. %s', $functionName, self::HEADER_FUNCTIONS[$functionName]),
+                $node->getStartLine(),
+            )];
+        }
+        return [];
     }
 
     /**
