@@ -35,7 +35,6 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\Insurance\InsuranceLevel;
 use OpenEMR\Services\Insurance\PoliciesOnDay;
-use OpenEMR\Services\InsuranceCompanyService;
 use OpenEMR\Services\InsuranceService;
 
 if (!AclMain::aclCheckCore('acct', 'rep_a')) {
@@ -631,6 +630,8 @@ if (!empty($_POST['form_refresh'])) {
             $query .= " ORDER BY s.payment_method, s.deposit_date, a.post_time, a.pid, a.encounter, fe.id";
         }
 
+        // Names the payer for payments posted without one; built on the first such payment, once per report.
+        $insuranceService = null;
         //
         $res = sqlStatement($query, $sqlBindArray);
         while ($row = sqlFetchArray($res)) {
@@ -644,40 +645,29 @@ if (!empty($_POST['form_refresh'])) {
 
           // Compute reporting key: insurance company name or payment method.
             $rowmethod = '';
+            $rowreference = '';
             if ($form_report_by == '1') {
                 if (empty($row['payer_id'])) {
-                    // 'ar_session' is not capturing payer_id when entering payments through invoice or era posting
-                    if ($row['payer_type'] == '1') {
-                        $insurance_id = (new InsuranceService())->getOneByPid($row['pid'], "primary");
-                    } elseif ($row['payer_type'] == '2') {
-                        $insurance_id = (new InsuranceService())->getOneByPid($row['pid'], "secondary");
-                    } elseif ($row['payer_type'] == '3') {
-                        $insurance_id = (new InsuranceService())->getOneByPid($row['pid'], "tertiary");
-                    } elseif ($row['payer_type'] == '0') {
+                    // 'ar_session' is not capturing payer_id when entering payments through invoice or era posting,
+                    // so name the company of the policy in force at the paying level on the date of service.
+                    $payerLevel = InsuranceLevel::fromPayerType(is_numeric($row['payer_type']) ? (int) $row['payer_type'] : -1);
+                    if ($row['payer_type'] == '0') {
                         $rowmethod = xl('Personal pay');
                         $rowreference = trim((string) $row['reference']);
+                    } elseif ($payerLevel === null) {
+                        $rowmethod = xl('Unnamed insurance company');
                     } else {
-                        $rowmethod = xl('Unnamed insurance company');
-                    }
-                    if (!empty($insurance_id['provider'])) {
-                        // getOneById delegates to sqlQuery which can return
-                        // array|false|null. Normalize to [] so the ['name']
-                        // lookup below can't trip on a non-array value.
-                        $insurance_company = (new InsuranceCompanyService())->getOneById($insurance_id['provider']) ?: [];
-                        $insurance_company_name = $insurance_company['name'] ?? null;
-                        if (is_string($insurance_company_name) && trim($insurance_company_name) !== '') {
-                            $rowmethod = $insurance_company_name;
-                        } else {
-                            // Fall back to the same label the missing-provider
-                            // branch below uses, so empty payer keys don't get
-                            // bucketed as "Patient"/"Unknown" downstream.
-                            $rowmethod = xl('Unnamed insurance company');
-                        }
-                    } elseif ($row['payer_type'] != '0') {
-                        $rowmethod = xl('Unnamed insurance company');
+                        $insuranceService ??= new InsuranceService();
+                        $companyName = PoliciesOnDay::read($insuranceService, $row['pid'], $row['date'])->companyName($payerLevel);
+                        // The name as stored, like payments that carry a payer_id, so one company gets one heading.
+                        // A blank name gets the same label as a payment with no company, so it isn't bucketed as
+                        // "Patient" or "Unknown" downstream.
+                        $rowmethod = trim($companyName) !== '' ? $companyName : xl('Unnamed insurance company');
                     }
                 } else {
-                    $rowmethod = $row['name'];
+                    // The insurer's name as stored; NULL when the company was since deleted (LEFT JOIN).
+                    $storedName = $row['name'];
+                    $rowmethod = is_string($storedName) && trim($storedName) !== '' ? $storedName : xl('Unnamed insurance company');
                 }
             } else {
                 if (empty($row['session_id'])) {
@@ -691,7 +681,7 @@ if (!empty($_POST['form_refresh'])) {
             receiptsByMethodLineItem(
                 $row['pid'],
                 $row['encounter'],
-                ($rowreference ?? ''),
+                $rowreference,
                 $thedate,
                 $rowmethod,
                 $row['pay_amount'],
