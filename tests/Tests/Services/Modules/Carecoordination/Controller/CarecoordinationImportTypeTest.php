@@ -24,6 +24,7 @@ use Laminas\Stdlib\Parameters;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
 use OpenEMR\Services\Cda\UnimportedClinicalDocumentService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -187,6 +188,27 @@ final class CarecoordinationImportTypeTest extends TestCase
 
         $service->file($id, ClinicalDocumentType::Ccr);
         $this->assertContains($id, $this->listedIds());
+    }
+
+    /** One broken file must not take the import screen down with it on every visit. */
+    #[Test]
+    public function reportsADocumentThatIsNotValidXml(): void
+    {
+        $id = $this->storeDocument('<ClinicalDocument xmlns="urn:hl7-org:v3"><templateId root="2.16.840.1.113883.10.20.22.1.2"/><component>');
+        QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$id]);
+        $this->assertContains(['doc_id' => $id, 'doc_type' => ClinicalDocumentType::Ccda], Documents::fetchXmlDocuments());
+
+        $service = new UnimportedClinicalDocumentService(new NullLogger());
+        $this->assertNotContains($id, $this->listedIds($service));
+        try {
+            $this->import($id);
+            $this->fail('The import accepted a document that is not valid XML');
+        } catch (XmlParseException $e) {
+            $service->reportUnreadable($id, $e);
+        }
+
+        $this->assertContains($id, $this->listedIds($service));
+        $this->assertSame(0, $this->documentState($id)['imported']);
     }
 
     /** Reading a document the user may not open ends the request, so the scan has to pass over it. */

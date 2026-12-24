@@ -310,6 +310,7 @@ final class TwigTemplateRenderTest extends TestCase
             [
                 'documents' => [
                     ['document_id' => 7, 'name' => '<b>old</b>.xml', 'date' => '', 'type' => 'CCD'],
+                    ['document_id' => 8, 'name' => 'broken.xml', 'date' => '', 'type' => null],
                 ],
                 'viewUrl' => '/base/documents/documents/retrieve/',
             ],

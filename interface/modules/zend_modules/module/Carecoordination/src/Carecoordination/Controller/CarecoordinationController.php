@@ -29,6 +29,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
@@ -159,39 +160,25 @@ class CarecoordinationController extends AbstractActionController
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
 
         if ($upload == 1) {
-            $time_start = date('Y-m-d H:i:s');
             $obj_doc = $this->documentsController;
             if ($obj_doc->isZipUpload($request)) {
                 $this->importZipUpload($request);
             } else {
-                $cdoc = $obj_doc->uploadAction($request);
-                $session = SessionWrapperFactory::getInstance()->getActiveSession();
-                $uploaded_documents = $this->getCarecoordinationTable()->fetch_uploaded_documents(
-                    ['user' => $session->get('authUserID'), 'time_start' => $time_start, 'time_end' => date('Y-m-d H:i:s')]
-                );
-                if ($uploaded_documents[0]['id'] > 0) {
-                    $this->internalBatchContext = true;
-                    $this->internalBatchDocId = (int) $uploaded_documents[0]['id'];
-                    try {
-                        $this->importAction();
-                    } finally {
-                        $this->internalBatchContext = false;
-                        $this->internalBatchDocId = null;
-                    }
+                $obj_doc->uploadAction($request);
+                foreach ($obj_doc->getUploadedDocumentIds() as $documentId) {
+                    $this->importInBatch($documentId);
                 }
             }
         } else {
-            $result = $this->Documents()->fetchXmlDocuments();
-            foreach ($result as $row) {
-                if ($row['doc_type'] !== null) {
-                    $this->internalBatchContext = true;
-                    $this->internalBatchDocId = $row['doc_id'];
-                    try {
-                        $this->importAction();
-                    } finally {
-                        $this->internalBatchContext = false;
-                        $this->internalBatchDocId = null;
-                    }
+            foreach ($this->Documents()->fetchXmlDocuments() as $row) {
+                if ($row['doc_type'] === null) {
+                    continue;
+                }
+                try {
+                    $this->importInBatch($row['doc_id']);
+                } catch (XmlParseException $e) {
+                    // It stays in place, so without this every later visit to the screen would fail too.
+                    $this->unimportedDocuments->reportUnreadable($row['doc_id'], $e);
                 }
             }
         }
@@ -275,6 +262,19 @@ class CarecoordinationController extends AbstractActionController
             sleep(1);
         }
         return $view;
+    }
+
+    /** Runs the import for a document this request found or saved itself, without the checks on outside callers. */
+    private function importInBatch(int $documentId): void
+    {
+        $this->internalBatchContext = true;
+        $this->internalBatchDocId = $documentId;
+        try {
+            $this->importAction();
+        } finally {
+            $this->internalBatchContext = false;
+            $this->internalBatchDocId = null;
+        }
     }
 
     /*

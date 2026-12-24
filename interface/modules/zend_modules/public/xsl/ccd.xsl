@@ -1065,7 +1065,16 @@
             <IFRAME name='nonXMLBody' id='nonXMLBody' WIDTH='80%' HEIGHT='600' sandbox=''>
                <xsl:call-template name="localSource"><xsl:with-param name="address" select="n1:text/n1:reference/@value"/></xsl:call-template>
             </IFRAME>
-            <p><xsl:value-of select='n1:text/n1:reference/@value'/></p>
+            <!-- The sandbox keeps browsers from showing a PDF in the frame, so the address is also a link -->
+            <p>
+               <a target="_blank" rel="noopener noreferrer">
+                  <xsl:call-template name="localSource">
+                     <xsl:with-param name="address" select="n1:text/n1:reference/@value"/>
+                     <xsl:with-param name="attribute" select="'href'"/>
+                  </xsl:call-template>
+                  <xsl:value-of select="n1:text/n1:reference/@value"/>
+               </a>
+            </p>
          </xsl:when>
          <xsl:when test='n1:text/@mediaType="text/plain"'>
             <pre>
@@ -2292,13 +2301,15 @@ td {
           </xsl:text>
       </style>
    </xsl:template>
-  <!-- Sets the src of an image or frame, unless the address would make the reader's browser contact another host.
-       Browsers ignore white space in an address and read a backslash as a slash. -->
+  <!-- Sets the src of an image or frame, or a link's href, unless the address would make the reader's browser
+       contact another host. Browsers ignore white space and case in the scheme and read a backslash as a slash.
+       An embedded SVG image is left out too: in a frame it could load images from another host. -->
   <xsl:template name="localSource">
     <xsl:param name="address"/>
-    <xsl:variable name="plain" select="translate($address, '\&#9;&#10;&#13;&#32;', '/')"/>
-    <xsl:if test="starts-with($plain, 'data:image/') or not(contains($plain, ':') or starts-with($plain, '//'))">
-      <xsl:attribute name="src"><xsl:value-of select="$address"/></xsl:attribute>
+    <xsl:param name="attribute" select="'src'"/>
+    <xsl:variable name="plain" select="translate($address, '\ABCDEFGHIJKLMNOPQRSTUVWXYZ&#9;&#10;&#13;&#32;', '/abcdefghijklmnopqrstuvwxyz')"/>
+    <xsl:if test="starts-with($plain, 'data:image/gif') or starts-with($plain, 'data:image/jpeg') or starts-with($plain, 'data:image/png') or not(contains($plain, ':') or starts-with($plain, '//'))">
+      <xsl:attribute name="{$attribute}"><xsl:value-of select="$address"/></xsl:attribute>
     </xsl:if>
   </xsl:template>
 </xsl:stylesheet>

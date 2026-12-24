@@ -27,6 +27,9 @@ use XSLTProcessor;
 
 class DocumentsController extends AbstractActionController
 {
+    /** @var list<int> */
+    private array $uploadedDocumentIds = [];
+
     protected $documentsTable;
     protected $listenerObject;
 
@@ -61,6 +64,16 @@ class DocumentsController extends AbstractActionController
             }
         }
         return false;
+    }
+
+    /**
+     * The documents that uploadAction() saved in this request.
+     *
+     * @return list<int>
+     */
+    public function getUploadedDocumentIds(): array
+    {
+        return $this->uploadedDocumentIds;
     }
 
     /*
@@ -126,6 +139,10 @@ class DocumentsController extends AbstractActionController
 
                 $ob = new Document();
                 $ret = $ob->createDocument($pid, $category_id, $file_name, $file['type'], $filetext, '', 1, 0);
+                $savedId = $ob->get_id();
+                if (is_numeric($savedId)) {
+                    $this->uploadedDocumentIds[] = (int) $savedId;
+                }
             }
         }
     }

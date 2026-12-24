@@ -23,6 +23,7 @@ use Exception;
 use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaComponentParseHelpers;
 use OpenEMR\Services\Cda\CdaSocialHistoryWriter;
@@ -192,6 +193,8 @@ class CarecoordinationTable
             $this->parseTemplates->conditionedXmlContent = $this->conditionedXmlContent;
             $xml_to_array = new XmlExtended();
             $xml = $xml_to_array->fromString($this->conditionedXmlContent);
+        } catch (XmlParseException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             throw new Exception($e->getMessage());
         }
@@ -2054,7 +2057,7 @@ class CarecoordinationTable
      * @param string $xmlContent The raw CCDA XML string.
      * @param bool   $removeBr   Whether to remove <br/> tags. Defaults to false.
      * @return string Cleaned XML content.
-     * @throws Exception If the input XML is invalid or cannot be parsed.
+     * @throws XmlParseException If the input XML is invalid or cannot be parsed.
      */
     public function cleanCcdaXmlContent(string $xmlContent, bool $replaceBr = false): string
     {
@@ -2075,7 +2078,7 @@ class CarecoordinationTable
         if (!$dom->loadXML($xmlContent, LIBXML_NOERROR | LIBXML_NOWARNING)) {
             $errors = libxml_get_errors();
             libxml_clear_errors();
-            throw new Exception("Invalid XML provided: " . implode(", ", array_map(fn($e): string => $e->message, $errors)));
+            throw new XmlParseException("Invalid XML provided: " . implode(", ", array_map(fn($e): string => $e->message, $errors)));
         }
         // Normalize and ensure UTF-8 encoding
         $dom->encoding = 'UTF-8';

@@ -16,6 +16,7 @@ namespace OpenEMR\Services\Cda;
 
 use Document;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\XmlParseException;
 use Psr\Log\LoggerInterface;
 
 class UnimportedClinicalDocumentService
@@ -25,6 +26,9 @@ class UnimportedClinicalDocumentService
 
     /** @var array<int, ClinicalDocumentType> documents found in this request whose own category doesn't exist */
     private array $withoutCategory = [];
+
+    /** @var array<int, true> */
+    private array $unreadable = [];
 
     public function __construct(private readonly LoggerInterface $logger)
     {
@@ -72,9 +76,21 @@ class UnimportedClinicalDocumentService
     }
 
     /**
+     * Lists a document in the root category that claims to be importable but isn't valid XML.
+     */
+    public function reportUnreadable(int $documentId, XmlParseException $exception): void
+    {
+        $this->unreadable[$documentId] = true;
+        $this->logger->error('Clinical document not imported: it is not valid XML', [
+            'document_id' => $documentId,
+            'exception' => $exception,
+        ]);
+    }
+
+    /**
      * The documents that were not imported, have no patient yet, and that the current user may open, newest first.
      *
-     * @return list<array{document_id: int, name: string, date: string, type: string}>
+     * @return list<array{document_id: int, name: string, date: string, type: ?string}>
      */
     public function listForCurrentUser(): array
     {
@@ -106,14 +122,15 @@ class UnimportedClinicalDocumentService
             $type = is_string($row['category_name']) ? ClinicalDocumentType::tryFrom($row['category_name']) : null;
             $type ??= $this->withoutCategory[$id] ?? null;
             // The names of uploaded files can identify a patient, so the list follows the document permissions too.
-            if ($type === null || !(new Document($id))->can_access()) {
+            $isUnreadable = isset($this->unreadable[$id]);
+            if (($type === null && !$isUnreadable) || !(new Document($id))->can_access()) {
                 continue;
             }
             $documents[] = [
                 'document_id' => $id,
                 'name' => is_string($row['name']) && $row['name'] !== '' ? $row['name'] : (string) $id,
                 'date' => is_string($row['date']) ? $row['date'] : '',
-                'type' => $type->value,
+                'type' => $type?->value,
             ];
         }
         return $documents;

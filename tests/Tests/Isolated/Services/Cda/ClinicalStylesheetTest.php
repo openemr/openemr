@@ -78,10 +78,9 @@ final class ClinicalStylesheetTest extends TestCase
                 . '<title>Images</title><text><renderMultiMedia referencedObject="IMG"/></text><entry>' . $entry . '</entry>'
                 . '</section></component></structuredBody></component></ClinicalDocument>');
 
-            // For a region of interest, cda.xsl puts a warning in place of any address with a colon.
-            $isWarning = str_contains($html, 'WARNING: non-local image found');
-            $this->assertSame($isLoaded && !$isWarning, Preg::isMatch('/<img[^>]*\ssrc=/i', $html), $kind);
-            $this->assertTrue(!$isWarning || str_contains($address, ':') || str_starts_with($address, '\\\\'), $kind);
+            // cda.xsl puts a warning in place of any region of interest address with a colon.
+            $isRefused = $stylesheet === 'cda.xsl' && $kind === 'region of interest' && str_contains($address, ':');
+            $this->assertSame($isLoaded && !$isRefused, Preg::isMatch('/<img[^>]*\ssrc=/i', $html), $kind);
         }
     }
 
@@ -92,11 +91,11 @@ final class ClinicalStylesheetTest extends TestCase
         $html = $this->transform($stylesheet, '<ClinicalDocument xmlns="urn:hl7-org:v3"><component><nonXMLBody>'
             . '<text mediaType="text/html"><reference value="' . $address . '"/></text></nonXMLBody></component></ClinicalDocument>');
 
-        // cda.xsl shows a warning instead of a frame for some of these, embedded images included.
-        $hasFrame = Preg::isMatch('/<iframe name="nonXMLBody"/i', $html);
-        $this->assertSame($isLoaded && $hasFrame, Preg::isMatch('/<iframe name="nonXMLBody"[^>]*\ssrc=/i', $html));
-        $this->assertSame($hasFrame, Preg::isMatch('#<iframe name="nonXMLBody"[^>]*\ssandbox=""[^>]*></iframe>#i', $html));
-        $this->assertTrue($hasFrame || $address !== 'scan.gif');
+        // cda.xsl shows a warning in place of a frame for any address with a colon or a semicolon in it.
+        $isRefused = $stylesheet === 'cda.xsl' && str_contains($address, ':');
+        $this->assertSame($isLoaded && !$isRefused, Preg::isMatch('/<iframe name="nonXMLBody"[^>]*\ssrc=/i', $html));
+        $this->assertSame(!$isRefused, Preg::isMatch('#<iframe name="nonXMLBody"[^>]*\ssandbox=""[^>]*></iframe>#i', $html));
+        $this->assertSame($isLoaded && !$isRefused, Preg::isMatch('/<a target="_blank" rel="noopener noreferrer" href=/', $html));
     }
 
     /**
@@ -109,6 +108,9 @@ final class ClinicalStylesheetTest extends TestCase
         foreach (['ccd.xsl', 'cda.xsl', 'qrda.xsl'] as $stylesheet) {
             yield "$stylesheet: local file" => [$stylesheet, 'scan.gif', true];
             yield "$stylesheet: embedded image" => [$stylesheet, 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', true];
+            yield "$stylesheet: embedded image in capitals" => [$stylesheet, 'DATA:IMAGE/GIF;base64,R0lGODlhAQABAAAAACw=', true];
+            yield "$stylesheet: embedded SVG image" => [$stylesheet, 'data:image/svg+xml,x', false];
+            yield "$stylesheet: local PDF" => [$stylesheet, 'scan.pdf', true];
             yield "$stylesheet: embedded page" => [$stylesheet, 'data:text/html,x', false];
             yield "$stylesheet: script" => [$stylesheet, 'javascript:x()', false];
             yield "$stylesheet: script behind white space" => [$stylesheet, 'java&#9;script:x()', false];
