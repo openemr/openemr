@@ -976,7 +976,7 @@ this XSLT back to the community.
                                     <td>
                                       <strong class="clinical">
                                         <span>
-                                          <xsl:value-of disable-output-escaping="yes" select="a:Description/a:Text"/>
+                                          <xsl:value-of select="a:Description/a:Text"/>
                                         </span>
                                       </strong>
                                     </td>
@@ -1203,7 +1203,7 @@ this XSLT back to the community.
                                                   </td>
                                                   <td width="65%">
                                                   <span>
-                                                  <xsl:value-of disable-output-escaping="yes" select="a:TestResult/a:Description/a:Text"/>
+                                                  <xsl:value-of select="a:TestResult/a:Description/a:Text"/>
                                                   </span>
                                                   </td>
                                                   <td width="15%">
@@ -1219,7 +1219,7 @@ this XSLT back to the community.
                                                   </strong>
                                                   </td>
                                                   <td width="65%">
-                                                  <xsl:value-of disable-output-escaping="yes" select="a:TestResult/a:Description/a:Text"/>
+                                                  <xsl:value-of select="a:TestResult/a:Description/a:Text"/>
                                                   </td>
                                                   <td width="15%">
                                                   <xsl:value-of select="a:Flag/a:Text"/>
@@ -1370,10 +1370,10 @@ this XSLT back to the community.
                                         <xsl:value-of select="a:Description/a:Text"/>
                                       </td>
                                       <td>
-                                        <xsl:value-of disable-output-escaping="yes" select="a:OrderRequest/a:Description/a:Text"/>
+                                        <xsl:value-of select="a:OrderRequest/a:Description/a:Text"/>
                                       </td>
                                       <td>
-                                        <xsl:value-of disable-output-escaping="yes" select="a:OrderRequest/a:Goals/a:Goal/a:Description/a:Text"/>
+                                        <xsl:value-of select="a:OrderRequest/a:Goals/a:Goal/a:Description/a:Text"/>
                                       </td>
                                       <td>
                                         <xsl:value-of select="a:Status/a:Text"/>

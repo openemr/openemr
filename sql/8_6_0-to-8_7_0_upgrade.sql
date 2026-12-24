@@ -625,13 +625,18 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
 #EndIf
 
--- v_database 609: the CCR import module is gone. Its row in modules goes last, so an upgrade
--- stopped part way removes the rest when run again.
+-- v_database 609: the CCR import module is gone. Its row in modules goes last, and only once nothing
+-- refers to it, so running the upgrade again finishes a cleanup that stopped or failed part way.
 #IfRow modules mod_name Ccr
 DELETE FROM `module_acl_group_settings` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
 DELETE FROM `module_acl_user_settings` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
 DELETE FROM `module_acl_sections` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
 DELETE FROM `modules_hooks_settings` WHERE `mod_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
 DELETE FROM `modules_settings` WHERE `mod_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
-DELETE FROM `modules` WHERE `mod_name` = 'Ccr';
+DELETE FROM `modules` WHERE `mod_name` = 'Ccr'
+  AND NOT EXISTS (SELECT 1 FROM `module_acl_group_settings` AS `g` WHERE `g`.`module_id` = `modules`.`mod_id`)
+  AND NOT EXISTS (SELECT 1 FROM `module_acl_user_settings` AS `u` WHERE `u`.`module_id` = `modules`.`mod_id`)
+  AND NOT EXISTS (SELECT 1 FROM `module_acl_sections` AS `s` WHERE `s`.`module_id` = `modules`.`mod_id`)
+  AND NOT EXISTS (SELECT 1 FROM `modules_hooks_settings` AS `h` WHERE `h`.`mod_id` = `modules`.`mod_id`)
+  AND NOT EXISTS (SELECT 1 FROM `modules_settings` AS `m` WHERE `m`.`mod_id` = `modules`.`mod_id`);
 #EndIf

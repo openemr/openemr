@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Cda;
 
-use Composer\Pcre\Preg;
+use XMLReader;
 
 /**
  * Each value is the name of the document category that holds the type.
@@ -31,9 +31,9 @@ enum ClinicalDocumentType: string
     case Ccr = 'CCR';
 
     /** The document templates C-CDA defines, the US Realm Header among them, are all under this OID */
-    private const CCDA_DOCUMENT_TEMPLATE = '/\broot\s*=\s*["\']2\.16\.840\.1\.113883\.10\.20\.22\.1\.\d+["\']/';
+    private const CCDA_DOCUMENT_TEMPLATES = '2.16.840.1.113883.10.20.22.1.';
 
-    private const C32_TEMPLATE = '/\broot\s*=\s*["\']2\.16\.840\.1\.113883\.3\.88\.11\.32\.1["\']/';
+    private const C32_TEMPLATE = '2.16.840.1.113883.3.88.11.32.1';
 
     /**
      * The type of this document, or null when it isn't a clinical document.
@@ -42,13 +42,65 @@ enum ClinicalDocumentType: string
      */
     public static function tryFromContent(string $content): ?self
     {
-        if (Preg::isMatch('/<ClinicalDocument\b/', $content)) {
-            $isLegacy = Preg::isMatch(self::C32_TEMPLATE, $content)
-                && !Preg::isMatch(self::CCDA_DOCUMENT_TEMPLATE, $content);
-            return $isLegacy ? self::LegacyCcd : self::Ccda;
+        if ($content === '') {
+            return null;
         }
 
-        return Preg::isMatch('/<(?:ccr:)?ContinuityOfCareRecord\b/', $content) ? self::Ccr : null;
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $reader = XMLReader::XML($content, null, LIBXML_NONET | LIBXML_PARSEHUGE);
+            return $reader instanceof XMLReader ? self::fromReader($reader) : null;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+    }
+
+    private static function fromReader(XMLReader $reader): ?self
+    {
+        do {
+            if (!$reader->read()) {
+                return null;
+            }
+        } while ($reader->nodeType !== XMLReader::ELEMENT);
+
+        return match ($reader->localName) {
+            'ClinicalDocument' => self::fromTemplates(self::documentTemplates($reader)),
+            'ContinuityOfCareRecord' => self::Ccr,
+            default => null,
+        };
+    }
+
+    /**
+     * @param list<string> $templates
+     */
+    private static function fromTemplates(array $templates): self
+    {
+        foreach ($templates as $template) {
+            if (str_starts_with($template, self::CCDA_DOCUMENT_TEMPLATES)) {
+                return self::Ccda;
+            }
+        }
+        return in_array(self::C32_TEMPLATE, $templates, true) ? self::LegacyCcd : self::Ccda;
+    }
+
+    /**
+     * The template IDs the document itself declares. Those of its sections, entries and any document inside it say
+     * nothing about the document, so only the root element's own children count.
+     *
+     * @return list<string>
+     */
+    private static function documentTemplates(XMLReader $reader): array
+    {
+        $templates = [];
+        $more = $reader->read();
+        while ($more && $reader->depth > 0) {
+            if ($reader->nodeType === XMLReader::ELEMENT && $reader->localName === 'templateId') {
+                $templates[] = trim((string) $reader->getAttribute('root'));
+            }
+            $more = $reader->next();
+        }
+        return $templates;
     }
 
     /** Whether the C-CDA import reads documents of this type. */

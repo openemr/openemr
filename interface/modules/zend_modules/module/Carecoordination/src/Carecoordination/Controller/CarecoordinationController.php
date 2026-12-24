@@ -32,6 +32,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
+use OpenEMR\Services\Cda\UnimportedClinicalDocumentService;
 
 /**
  * @method \Application\Plugin\CommonPlugin CommonPlugin()
@@ -65,9 +66,12 @@ class CarecoordinationController extends AbstractActionController
      */
     private ?int $internalBatchDocId = null;
 
+    private readonly UnimportedClinicalDocumentService $unimportedDocuments;
+
     public function __construct(private readonly CarecoordinationTable $carecoordinationTable, private readonly DocumentsController $documentsController)
     {
         $this->listenerObject = new Listener();
+        $this->unimportedDocuments = new UnimportedClinicalDocumentService(ServiceContainer::getLogger());
         $this->date_format = ApplicationTable::dateFormat(OEGlobalsBag::getInstance()->get('date_display_format'));
     }
 
@@ -253,7 +257,14 @@ class CarecoordinationController extends AbstractActionController
 
         $view = new ViewModel([
             'records' => $records,
-            'notImported' => $this->Documents()->fetchUnimportedLegacyDocuments(),
+            'notImportedHtml' => ServiceContainer::getTwig()->render(
+                'carecoordination/not_imported.html.twig',
+                [
+                    'documents' => $this->unimportedDocuments->listForCurrentUser(),
+                    'viewUrl' => OEGlobalsBag::getInstance()->getString('webroot')
+                        . '/interface/modules/zend_modules/public/documents/documents/retrieve/',
+                ]
+            ),
             'category_id' => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
             'patient_id' => '00',
@@ -335,7 +346,7 @@ class CarecoordinationController extends AbstractActionController
         if ($imported) {
             $this->importDocument($queryId, $ccdaCategoryId);
         } else {
-            $this->fileWithoutImport($queryId, $documentType);
+            $this->unimportedDocuments->file($queryId, $documentType);
         }
 
         $view = new JsonModel(['imported' => $imported]);
@@ -363,19 +374,6 @@ class CarecoordinationController extends AbstractActionController
             1,
             "doc_id=$documentId"
         );
-    }
-
-    /**
-     * Puts a document the import can't read in its own category, where the import screen lists it as not imported
-     * and the document viewer picks the right stylesheet.
-     */
-    private function fileWithoutImport(int $documentId, ClinicalDocumentType $documentType): void
-    {
-        $this->documentsController->getDocumentsTable()->updateDocumentCategoryUsingCatname($documentType->value, $documentId);
-        ServiceContainer::getLogger()->warning('Clinical document not imported: the C-CDA import does not read this type', [
-            'document_id' => $documentId,
-            'type' => $documentType->value,
-        ]);
     }
 
     public function revandapproveAction()
@@ -1195,18 +1193,20 @@ class CarecoordinationController extends AbstractActionController
                 $ob = new Document();
                 $contents = $z->getFromIndex($i);
                 if (stripos($file_name, '.xml') !== false) {
-                    $ret = $ob->createDocument($pid, $catId, $file_name, 'text/xml', $contents);
+                    $documentType = ClinicalDocumentType::tryFromContent((string) $contents);
+                    $isImported = $documentType?->isImportable() !== false;
+                    // Saved in its final category from the start, so an interrupted upload can't leave it unlisted.
+                    $saveCategoryId = $isImported ? $catId : $this->unimportedDocuments->categoryIdFor($documentType);
+                    $ret = $ob->createDocument($pid, $saveCategoryId, $file_name, 'text/xml', $contents);
                     if (!empty($ret)) {
                         throw new \RuntimeException("Failed to create document from zip file " . $file_name . " error returned was " . $ret);
                     }
 
-                    $documentType = ClinicalDocumentType::tryFromContent((string) $contents);
-                    if ($documentType?->isImportable() === false) {
-                        $documentId = $ob->get_id();
-                        if (!is_numeric($documentId)) {
-                            throw new \RuntimeException('A document saved from the zip file has no id');
-                        }
-                        $this->fileWithoutImport((int) $documentId, $documentType);
+                    if (!$isImported) {
+                        ServiceContainer::getLogger()->warning('Clinical document in a zip file not imported: the C-CDA import does not read this type', [
+                            'document_id' => $ob->get_id(),
+                            'type' => $documentType->value,
+                        ]);
                         continue;
                     }
 

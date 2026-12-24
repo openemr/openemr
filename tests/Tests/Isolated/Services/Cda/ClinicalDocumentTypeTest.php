@@ -52,6 +52,23 @@ final class ClinicalDocumentTypeTest extends TestCase
                 self::cda($c32 . '<templateId root="2.16.840.1.113883.10.20.22.2.6.1"/>'),
                 ClinicalDocumentType::LegacyCcd,
             ],
+            'C32 with a C-CDA template in a comment' => [
+                self::cda($c32 . '<!-- ' . $usRealm . ' -->'),
+                ClinicalDocumentType::LegacyCcd,
+            ],
+            'C32 that holds a C-CDA document' => [
+                self::cda($c32 . '<component><section>' . $usRealm . '</section></component>'),
+                ClinicalDocumentType::LegacyCcd,
+            ],
+            'C-CDA with a C32 template in a section' => [
+                self::cda('<component><section>' . $c32 . '</section></component>' . $usRealm),
+                ClinicalDocumentType::Ccda,
+            ],
+            'CCR that quotes a CDA element' => [
+                '<ContinuityOfCareRecord><!-- <ClinicalDocument> --></ContinuityOfCareRecord>',
+                ClinicalDocumentType::Ccr,
+            ],
+            'not XML' => ['<ClinicalDocument', null],
             'C32 mentioned in the text' => [self::cda('<text>2.16.840.1.113883.3.88.11.32.1</text>'), ClinicalDocumentType::Ccda],
             'no template' => [self::cda(''), ClinicalDocumentType::Ccda],
             'CCR with a prefix' => ['<ccr:ContinuityOfCareRecord xmlns:ccr="urn:astm-org:CCR"/>', ClinicalDocumentType::Ccr],

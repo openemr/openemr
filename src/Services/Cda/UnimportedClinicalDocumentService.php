@@ -1,0 +1,117 @@
+<?php
+
+/**
+ * Files and lists the clinical documents the C-CDA import can't read: older CCDs (C32) and CCRs.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Services\Cda;
+
+use Document;
+use OpenEMR\Common\Database\QueryUtils;
+use Psr\Log\LoggerInterface;
+
+class UnimportedClinicalDocumentService
+{
+    /** The root category, which the import screen scans each time it opens. */
+    private const ROOT_CATEGORY_ID = 1;
+
+    /** @var array<int, ClinicalDocumentType> documents found in this request whose own category doesn't exist */
+    private array $withoutCategory = [];
+
+    public function __construct(private readonly LoggerInterface $logger)
+    {
+    }
+
+    /**
+     * The category for documents of this type.
+     *
+     * A site can rename or delete the CCD and CCR categories. The root category stands in for a missing one: the
+     * import screen scans it, so the document is found again, and filed once the category is back.
+     */
+    public function categoryIdFor(ClinicalDocumentType $type): int
+    {
+        return $this->findCategoryId($type) ?? self::ROOT_CATEGORY_ID;
+    }
+
+    /**
+     * Puts a document that won't be imported in its own category, where the viewer picks the right stylesheet.
+     */
+    public function file(int $documentId, ClinicalDocumentType $type): void
+    {
+        $categoryId = $this->findCategoryId($type);
+        if ($categoryId === null) {
+            $this->withoutCategory[$documentId] = $type;
+        }
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE categories_to_documents SET category_id = ? WHERE document_id = ?',
+            [$categoryId ?? self::ROOT_CATEGORY_ID, $documentId]
+        );
+        $this->logger->warning('Clinical document not imported: the C-CDA import does not read this type', [
+            'document_id' => $documentId,
+            'type' => $type->value,
+            'category_found' => $categoryId !== null,
+        ]);
+    }
+
+    /**
+     * The documents that were not imported, have no patient yet, and that the current user may open, newest first.
+     *
+     * @return list<array{document_id: int, name: string, date: string, type: string}>
+     */
+    public function listForCurrentUser(): array
+    {
+        $rows = QueryUtils::fetchRecords(
+            <<<'SQL'
+            SELECT
+                d.id,
+                d.name,
+                d.date,
+                c.id AS category_id,
+                c.name AS category_name
+            FROM documents AS d
+            INNER JOIN categories_to_documents AS cd ON d.id = cd.document_id
+            INNER JOIN categories AS c ON cd.category_id = c.id
+            WHERE
+                (c.name IN (?, ?) OR c.id = ?)
+                AND d.mimetype IN ('text/xml', 'application/xml')
+                AND d.imported = 0
+                AND d.deleted = 0
+                AND (d.foreign_id = 0 OR d.foreign_id IS NULL)
+            ORDER BY d.date DESC, d.id DESC
+            SQL,
+            [ClinicalDocumentType::LegacyCcd->value, ClinicalDocumentType::Ccr->value, self::ROOT_CATEGORY_ID]
+        );
+
+        $documents = [];
+        foreach ($rows as $row) {
+            $id = is_numeric($row['id']) ? (int) $row['id'] : 0;
+            $type = is_string($row['category_name']) ? ClinicalDocumentType::tryFrom($row['category_name']) : null;
+            $type ??= $this->withoutCategory[$id] ?? null;
+            // The names of uploaded files can identify a patient, so the list follows the document permissions too.
+            if ($type === null || !(new Document($id))->can_access()) {
+                continue;
+            }
+            $documents[] = [
+                'document_id' => $id,
+                'name' => is_string($row['name']) && $row['name'] !== '' ? $row['name'] : (string) $id,
+                'date' => is_string($row['date']) ? $row['date'] : '',
+                'type' => $type->value,
+            ];
+        }
+        return $documents;
+    }
+
+    private function findCategoryId(ClinicalDocumentType $type): ?int
+    {
+        $id = QueryUtils::fetchSingleValue('SELECT id FROM categories WHERE name = ? ORDER BY id LIMIT 1', 'id', [$type->value]);
+        return is_numeric($id) ? (int) $id : null;
+    }
+}

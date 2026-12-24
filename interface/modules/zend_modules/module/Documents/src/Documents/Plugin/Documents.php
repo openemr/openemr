@@ -87,31 +87,4 @@ class Documents extends AbstractPlugin
 
         return $module;
     }
-
-    /**
-     * XML documents in the CCD and CCR categories that were never imported and have no patient yet.
-     *
-     * @return list<array<mixed>> document_id, name, date and category_name, newest first
-     */
-    public static function fetchUnimportedLegacyDocuments(): array
-    {
-        $sql = <<<'SQL'
-            SELECT
-                d.id AS document_id,
-                d.name,
-                d.date,
-                c.name AS category_name
-            FROM documents AS d
-            INNER JOIN categories_to_documents AS cd ON d.id = cd.document_id
-            INNER JOIN categories AS c ON cd.category_id = c.id
-            WHERE
-                c.name IN (?, ?)
-                AND d.mimetype IN ('text/xml', 'application/xml')
-                AND d.imported = 0
-                AND d.deleted = 0
-                AND (d.foreign_id = 0 OR d.foreign_id IS NULL)
-            ORDER BY d.date DESC, d.id DESC
-            SQL;
-        return QueryUtils::fetchRecords($sql, [ClinicalDocumentType::LegacyCcd->value, ClinicalDocumentType::Ccr->value]);
-    }
 }

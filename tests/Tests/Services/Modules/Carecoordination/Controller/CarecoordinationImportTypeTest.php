@@ -19,14 +19,16 @@ use Carecoordination\Model\CarecoordinationTable;
 use Document;
 use Documents\Controller\DocumentsController;
 use Documents\Model\DocumentsTable;
-use Documents\Plugin\Documents;
 use Laminas\Stdlib\Parameters;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\Cda\ClinicalDocumentType;
+use OpenEMR\Services\Cda\UnimportedClinicalDocumentService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 final class CarecoordinationImportTypeTest extends TestCase
 {
@@ -131,6 +133,39 @@ final class CarecoordinationImportTypeTest extends TestCase
         ];
     }
 
+    /** File names can identify a patient, so the list is no way around the category's permissions. */
+    #[Test]
+    public function listsOnlyDocumentsTheUserMayOpen(): void
+    {
+        $id = $this->storeDocument('<ContinuityOfCareRecord/>');
+        $this->import($id);
+        $this->assertContains($id, $this->listedIds());
+
+        SessionWrapperFactory::getInstance()->getActiveSession()->set('authUser', 'no-such-user');
+
+        $this->assertNotContains($id, $this->listedIds());
+    }
+
+    /** With no category to file it in, the document goes where the import screen finds it each time. */
+    #[Test]
+    public function keepsADocumentListedWhenItsCategoryIsMissing(): void
+    {
+        $service = new UnimportedClinicalDocumentService(new NullLogger());
+        $id = $this->storeDocument('<ContinuityOfCareRecord/>');
+        QueryUtils::sqlStatementThrowException("UPDATE categories SET name = 'CCR renamed by test' WHERE name = 'CCR'", []);
+        try {
+            $service->file($id, ClinicalDocumentType::Ccr);
+            $this->assertSame(1, $service->categoryIdFor(ClinicalDocumentType::Ccr));
+            $listed = $this->listedIds($service);
+        } finally {
+            QueryUtils::sqlStatementThrowException("UPDATE categories SET name = 'CCR' WHERE name = 'CCR renamed by test'", []);
+        }
+        $this->assertContains($id, $listed);
+
+        $service->file($id, ClinicalDocumentType::Ccr);
+        $this->assertSame('CCR', $this->documentState($id)['category']);
+    }
+
     /** Saves an unassigned document in the CCDA category, as the upload does. */
     private function storeDocument(string $content): int
     {
@@ -184,13 +219,9 @@ final class CarecoordinationImportTypeTest extends TestCase
     }
 
     /** @return list<int> */
-    private function listedIds(): array
+    private function listedIds(?UnimportedClinicalDocumentService $service = null): array
     {
-        $ids = [];
-        foreach (Documents::fetchUnimportedLegacyDocuments() as $row) {
-            $this->assertIsNumeric($row['document_id']);
-            $ids[] = (int) $row['document_id'];
-        }
-        return $ids;
+        $service ??= new UnimportedClinicalDocumentService(new NullLogger());
+        return array_column($service->listForCurrentUser(), 'document_id');
     }
 }

@@ -160,7 +160,12 @@ class DocumentsController extends AbstractActionController
         // @see Documents/Plugin/Documents
         $document = $this->Documents()->getDocument($documentId, $doEncryption, $encryptionKey);
         $categoryIds = $this->getDocumentsTable()->getCategoryIDs(['CCD', 'CCR', 'CCDA']);
-        if (in_array($result['category_id'], $categoryIds) && $contentType == 'text/xml' && !$doEncryption) {
+        $isClinicalDocument = is_array($result) && is_array($categoryIds) && in_array($result['category_id'], $categoryIds);
+        if ($isClinicalDocument && $contentType === 'application/xml') {
+            // The upload accepts either MIME type for these documents, and both open with a stylesheet.
+            $contentType = $result['mimetype'] = 'text/xml';
+        }
+        if ($isClinicalDocument && $contentType == 'text/xml' && !$doEncryption) {
             $xml = XmlUtils::loadString((string) $document);
             $xsl = new DomDocument();
             $qrda = $xml->templateId[2]['root'];
@@ -183,7 +188,7 @@ class DocumentsController extends AbstractActionController
 
         if ($type === "inline" && !$doEncryption) {
             if (in_array($result['mimetype'], $previewAvailableFiles)) {
-                if (in_array($result['category_id'], $categoryIds) && $contentType == 'text/xml') {
+                if ($isClinicalDocument && $contentType == 'text/xml') {
                     $contentType = 'text/html';
                 }
             } else {
