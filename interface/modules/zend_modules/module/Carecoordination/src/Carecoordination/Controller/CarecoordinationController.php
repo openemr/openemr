@@ -1202,7 +1202,11 @@ class CarecoordinationController extends AbstractActionController
 
                     $documentType = ClinicalDocumentType::tryFromContent((string) $contents);
                     if ($documentType?->isImportable() === false) {
-                        $this->fileWithoutImport((int) $ob->get_id(), $documentType);
+                        $documentId = $ob->get_id();
+                        if (!is_numeric($documentId)) {
+                            throw new \RuntimeException('A document saved from the zip file has no id');
+                        }
+                        $this->fileWithoutImport((int) $documentId, $documentType);
                         continue;
                     }
 
