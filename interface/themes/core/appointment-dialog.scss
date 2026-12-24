@@ -217,6 +217,11 @@ $appointment-question-border: 4px solid $warning;
   margin-bottom: 0.5rem;
 }
 
+// The live search's list drops down from the Patient box, at the box's width.
+.appointment-field > .patient-lookup {
+  position: relative;
+}
+
 // Labels in gray, so the values in the boxes stand out.
 .appointment-field > label,
 .appointment-field-labels {
