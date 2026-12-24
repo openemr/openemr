@@ -60,7 +60,10 @@ class EhiExporter
     // history is its child (patient_review_event.request_id), so they are only reached by following child keys.
     const PARENT_FK_TABLES_TRAVERSAL = ['patient_data', 'insurance_data', 'eligibility_verification', 'form_vitals'
         , 'lbt_data',  'lbf_data', 'patient_tracker', 'documents', 'form_track_anything', 'contact', 'task'
-        , 'patient_review_request'];
+        , 'patient_review_request', 'x12_claim_ack_277'
+        ];
+    // x12_claim_ack_277 is patient-scoped: every row carries pid, so its child status/ref rows
+    // belong to that same patient. Safe to traverse unlike multi-patient tables (era_*) which are excluded.
     /**
      * Binary uuids that the uuid registry doesn't cover: written to the CSV as uuid strings, as `uuid` is. That's the
      * task tables' references and a review request's own uuid, which the queue issues. Other tables' binary columns

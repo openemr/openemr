@@ -585,7 +585,7 @@ ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 
 -- v_database 606: index every 277 claim status (#15530 step 2).
 #IfNotTable x12_claim_ack_277
 CREATE TABLE `x12_claim_ack_277` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the acknowledgment record',
   `file_sha256` char(64) NOT NULL COMMENT 'sha256 of the file content: one indexing per content, whatever its name',
   `file_name` varchar(255) NOT NULL DEFAULT '' COMMENT 'name it is stored under in EDI History',
   `block_ordinal` int(11) NOT NULL COMMENT 'position of the claim block in the file, from 0',
@@ -595,8 +595,8 @@ CREATE TABLE `x12_claim_ack_277` (
   `claim_reference` varchar(64) NOT NULL DEFAULT '' COMMENT 'TRN02, the submitter''s claim number (CLM01 of the 837) in a 277CA',
   `pid` bigint(20) NOT NULL DEFAULT 0 COMMENT '0 when the reference is not pid-encounter',
   `encounter` bigint(20) NOT NULL DEFAULT 0 COMMENT '0 when the reference is not pid-encounter',
-  `patient_last_name` varchar(255) NOT NULL DEFAULT '',
-  `patient_first_name` varchar(255) NOT NULL DEFAULT '',
+  `patient_last_name` varchar(255) NOT NULL DEFAULT '' COMMENT 'Patient last name as indexed from the claim block',
+  `patient_first_name` varchar(255) NOT NULL DEFAULT '' COMMENT 'Patient first name as indexed from the claim block',
   `service_date_from` date DEFAULT NULL COMMENT 'DTP*472, or the first day of a range',
   `service_date_to` date DEFAULT NULL COMMENT 'the same date, or the last day of a range',
   `source_entity_code` varchar(8) NOT NULL DEFAULT '' COMMENT 'NM101 of the information source, PR or AY',
@@ -605,16 +605,16 @@ CREATE TABLE `x12_claim_ack_277` (
   `source_id_qualifier` varchar(8) NOT NULL DEFAULT '' COMMENT 'NM108, what kind of ID the identifier is',
   `source_id` varchar(64) NOT NULL DEFAULT '' COMMENT 'NM109',
   `source_received_date` date DEFAULT NULL COMMENT 'DTP*050, the date the source says it received the claims',
-  `indexed_at` datetime NOT NULL,
+  `indexed_at` datetime NOT NULL COMMENT 'When the file was indexed',
   PRIMARY KEY (`id`),
   UNIQUE KEY `file_block` (`file_sha256`,`block_ordinal`),
   KEY `patient_encounter` (`pid`,`encounter`),
   KEY `claim_reference` (`claim_reference`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='277 claim-status acknowledgments indexed from EDI History files';
 #EndIf
 #IfNotTable x12_claim_status_277
 CREATE TABLE `x12_claim_status_277` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the status record',
   `ack_id` bigint(20) NOT NULL COMMENT 'x12_claim_ack_277.id',
   `position` int(11) NOT NULL COMMENT 'position of the status in the claim block, from 0',
   `category` varchar(8) NOT NULL DEFAULT '' COMMENT 'STC status category, e.g. A1 received, A2 accepted',
@@ -630,16 +630,16 @@ CREATE TABLE `x12_claim_status_277` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ack_position` (`ack_id`,`position`),
   KEY `category` (`category`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='277 claim-status details; one row per status in a claim block';
 #EndIf
 #IfNotTable x12_claim_ref_277
 CREATE TABLE `x12_claim_ref_277` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the reference record',
   `ack_id` bigint(20) NOT NULL COMMENT 'x12_claim_ack_277.id',
   `qualifier` varchar(8) NOT NULL DEFAULT '' COMMENT 'REF01, e.g. 1K payer claim number, D9 clearinghouse trace',
   `ref_value` varchar(64) NOT NULL DEFAULT '' COMMENT 'REF02',
   PRIMARY KEY (`id`),
   KEY `ack` (`ack_id`),
   KEY `qualifier_value` (`qualifier`,`ref_value`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='277 claim-status reference codes; one row per REF segment in a claim block';
 #EndIf

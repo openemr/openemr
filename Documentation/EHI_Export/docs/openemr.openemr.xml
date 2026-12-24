@@ -6440,6 +6440,7 @@
             <child catalog="openemr" column="pid" foreignKey="FK_ehi_export_job_task_patients_patient_id" implied="false" onDeleteCascade="true" table="ehi_export_job_task_patients"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="employer_data"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="era_auto_post_claim"/>
+            <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="x12_claim_ack_277"/>
             <child catalog="openemr" column="patient_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="extended_log"/>
             <child catalog="openemr" column="ee_pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="external_encounters"/>
             <child catalog="openemr" column="ep_pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="external_procedures"/>
@@ -9018,6 +9019,96 @@
          </index>
          <index name="remote_key" unique="true">
             <column ascending="true" name="remote_key"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="x12_claim_ack_277" numRows="0" remarks="277 claim-status acknowledgments indexed from EDI History files" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate id of the acknowledgment record" size="19" type="BIGINT" typeCode="-5">
+            <child catalog="openemr" column="ack_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="x12_claim_status_277"/>
+            <child catalog="openemr" column="ack_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="x12_claim_ref_277"/>
+         </column>
+         <column autoUpdated="false" defaultValue="" digits="0" id="1" name="file_sha256" nullable="false" remarks="sha256 of the file content: one indexing per content, whatever its name" size="64" type="CHAR" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="2" name="file_name" nullable="false" remarks="name it is stored under in EDI History" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="3" name="block_ordinal" nullable="false" remarks="position of the claim block in the file, from 0" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="4" name="interchange_control_number" nullable="false" remarks="ISA13" size="32" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="5" name="transaction_control_number" nullable="false" remarks="ST02" size="32" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="6" name="interchange_date" nullable="true" remarks="ISA09; NULL when absent or not a date" size="10" type="DATE" typeCode="91"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="7" name="claim_reference" nullable="false" remarks="TRN02, the submitter's claim number (CLM01 of the 837) in a 277CA" size="64" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="8" name="pid" nullable="false" remarks="0 when the reference is not pid-encounter" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_data"/>
+         </column>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="9" name="encounter" nullable="false" remarks="0 when the reference is not pid-encounter" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="10" name="patient_last_name" nullable="false" remarks="Patient last name as indexed from the claim block" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="11" name="patient_first_name" nullable="false" remarks="Patient first name as indexed from the claim block" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="12" name="service_date_from" nullable="true" remarks="DTP*472, or the first day of a range" size="10" type="DATE" typeCode="91"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="13" name="service_date_to" nullable="true" remarks="the same date, or the last day of a range" size="10" type="DATE" typeCode="91"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="14" name="source_entity_code" nullable="false" remarks="NM101 of the information source, PR or AY" size="8" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="15" name="source_kind" nullable="false" remarks="ClaimStatusSourceKind: Payer, Clearinghouse or Other" size="16" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="16" name="source_name" nullable="false" remarks="NM103" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="17" name="source_id_qualifier" nullable="false" remarks="NM108, what kind of ID the identifier is" size="8" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="18" name="source_id" nullable="false" remarks="NM109" size="64" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="19" name="source_received_date" nullable="true" remarks="DTP*050, the date the source says it received the claims" size="10" type="DATE" typeCode="91"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="20" name="indexed_at" nullable="false" remarks="When the file was indexed" size="19" type="DATETIME" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="file_block" unique="true">
+            <column ascending="true" name="file_sha256"/>
+            <column ascending="true" name="block_ordinal"/>
+         </index>
+         <index name="patient_encounter" unique="false">
+            <column ascending="true" name="pid"/>
+            <column ascending="true" name="encounter"/>
+         </index>
+         <index name="claim_reference" unique="false">
+            <column ascending="true" name="claim_reference"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="x12_claim_status_277" numRows="0" remarks="277 claim-status details; one row per status in a claim block" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate id of the status record" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="ack_id" nullable="false" remarks="x12_claim_ack_277.id" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="x12_claim_ack_277"/>
+         </column>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="2" name="position" nullable="false" remarks="position of the status in the claim block, from 0" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="3" name="category" nullable="false" remarks="STC status category, e.g. A1 received, A2 accepted" size="8" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="4" name="code" nullable="false" remarks="STC status code" size="8" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="5" name="entity_code" nullable="false" remarks="the entity the status code is about, when it needs one" size="8" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="6" name="effective_date" nullable="true" remarks="STC02; NULL when absent or not a date" size="10" type="DATE" typeCode="91"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="7" name="action_code" nullable="false" remarks="STC03" size="8" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="8" name="amount" nullable="false" remarks="STC04, as written in the file" size="31" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="9" name="status_text" nullable="false" remarks="STC12, the source's free text" size="511" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="10" name="service_line" nullable="false" remarks="SVC01 for a service line status; empty for a claim status" size="64" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="11" name="rejected" nullable="false" remarks="ClaimStatus::isRejected()" size="3" type="TINYINT" typeCode="-6"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="12" name="accepted" nullable="false" remarks="ClaimStatus::isAccepted()" size="3" type="TINYINT" typeCode="-6"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ack_position" unique="true">
+            <column ascending="true" name="ack_id"/>
+            <column ascending="true" name="position"/>
+         </index>
+         <index name="category" unique="false">
+            <column ascending="true" name="category"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="x12_claim_ref_277" numRows="0" remarks="277 claim-status reference codes; one row per REF segment in a claim block" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate id of the reference record" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="ack_id" nullable="false" remarks="x12_claim_ack_277.id" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="x12_claim_ack_277"/>
+         </column>
+         <column autoUpdated="false" defaultValue="" digits="0" id="2" name="qualifier" nullable="false" remarks="REF01, e.g. 1K payer claim number, D9 clearinghouse trace" size="8" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="" digits="0" id="3" name="ref_value" nullable="false" remarks="REF02" size="64" type="VARCHAR" typeCode="12"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="ack" unique="false">
+            <column ascending="true" name="ack_id"/>
+         </index>
+         <index name="qualifier_value" unique="false">
+            <column ascending="true" name="qualifier"/>
+            <column ascending="true" name="ref_value"/>
          </index>
       </table>
       <table catalog="openemr" name="x12_remote_tracker" remarks="" type="TABLE">

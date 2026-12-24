@@ -24,7 +24,7 @@ use OpenEMR\Common\Database\SqlQueryException;
 final class ClaimStatusLookup
 {
     /**
-     * @param list<array<string, mixed>> $csvRows rows of claims_f277.csv, keyed by column name
+     * @param list<array<mixed>> $csvRows rows of claims_f277.csv, keyed by column name
      * @return array<string, array{source: string, received: string, result: string, payer_numbers: string}>
      */
     public static function forCsvRows(array $csvRows): array
@@ -32,11 +32,14 @@ final class ClaimStatusLookup
         $files = [];
         $references = [];
         foreach ($csvRows as $row) {
-            $fileName = (string) ($row['FileName'] ?? '');
+            $fileNameRaw = $row['FileName'] ?? '';
+            $fileName = is_string($fileNameRaw) ? $fileNameRaw : '';
             // A 277CA carries the reference in CLM01; a response to a 276 carries it in Trace.
-            $reference = (string) ($row['Trace'] ?? '');
+            $referenceRaw = $row['Trace'] ?? '';
+            $reference = is_string($referenceRaw) ? $referenceRaw : '';
             if ($reference === '') {
-                $reference = (string) ($row['CLM01'] ?? '');
+                $clm01Raw = $row['CLM01'] ?? '';
+                $reference = is_string($clm01Raw) ? $clm01Raw : '';
             }
             if ($fileName === '' || $reference === '') {
                 continue;
@@ -44,7 +47,8 @@ final class ClaimStatusLookup
             $files[$fileName] = true;
             $references[$reference] = true;
         }
-        if ($files === [] || $references === []) {
+        // Both are filled together, so one check covers both.
+        if ($references === []) {
             return [];
         }
 
@@ -63,7 +67,8 @@ final class ClaimStatusLookup
                 'SELECT a.file_name, a.claim_reference, a.source_name, a.source_kind,'
                 . ' a.source_received_date, s.accepted, s.rejected'
                 . ' FROM `x12_claim_ack_277` a'
-                . ' LEFT JOIN `x12_claim_status_277` s ON s.ack_id = a.id' . $where,
+                . ' LEFT JOIN `x12_claim_status_277` s ON s.ack_id = a.id' . $where
+                . ' ORDER BY a.source_received_date DESC, a.id DESC',
                 $binds
             );
             $refRows = QueryUtils::fetchRecords(

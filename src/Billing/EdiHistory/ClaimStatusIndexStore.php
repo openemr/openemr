@@ -31,4 +31,12 @@ interface ClaimStatusIndexStore
      * @param list<array{ack: array<string, mixed>, statuses: list<array<string, mixed>>, references: list<array{qualifier: string, ref_value: string}>}> $claims
      */
     public function recordFile(array $claims): void;
+
+    /**
+     * The names of files already indexed, so a directory sweep can skip them
+     * without re-reading content (content-hash check still applies to the rest).
+     *
+     * @return list<string>
+     */
+    public function indexedFileNames(): array;
 }

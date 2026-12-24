@@ -2805,6 +2805,56 @@
             </column>
             <column name="worked_at" comments="When the file was marked worked; NULL when not marked"/>
         </table>
+        <table name="x12_claim_ack_277" comments="277 claim-status acknowledgments indexed from EDI History files">
+            <column name="id" comments="Surrogate id of the acknowledgment record"/>
+            <column name="file_sha256" comments="sha256 of the file content: one indexing per content, whatever its name"/>
+            <column name="file_name" comments="name it is stored under in EDI History"/>
+            <column name="block_ordinal" comments="position of the claim block in the file, from 0"/>
+            <column name="interchange_control_number" comments="ISA13"/>
+            <column name="transaction_control_number" comments="ST02"/>
+            <column name="interchange_date" comments="ISA09; NULL when absent or not a date"/>
+            <column name="claim_reference" comments="TRN02, the submitter's claim number (CLM01 of the 837) in a 277CA"/>
+            <column name="pid" comments="0 when the reference is not pid-encounter">
+                <foreignKey table="patient_data" column="pid" />
+            </column>
+            <column name="encounter" comments="0 when the reference is not pid-encounter"/>
+            <column name="patient_last_name" comments="Patient last name as indexed from the claim block"/>
+            <column name="patient_first_name" comments="Patient first name as indexed from the claim block"/>
+            <column name="service_date_from" comments="DTP*472, or the first day of a range"/>
+            <column name="service_date_to" comments="the same date, or the last day of a range"/>
+            <column name="source_entity_code" comments="NM101 of the information source, PR or AY"/>
+            <column name="source_kind" comments="ClaimStatusSourceKind: Payer, Clearinghouse or Other"/>
+            <column name="source_name" comments="NM103"/>
+            <column name="source_id_qualifier" comments="NM108, what kind of ID the identifier is"/>
+            <column name="source_id" comments="NM109"/>
+            <column name="source_received_date" comments="DTP*050, the date the source says it received the claims"/>
+            <column name="indexed_at" comments="When the file was indexed"/>
+        </table>
+        <table name="x12_claim_status_277" comments="277 claim-status details; one row per status in a claim block">
+            <column name="id" comments="Surrogate id of the status record"/>
+            <column name="ack_id" comments="x12_claim_ack_277.id">
+                <foreignKey table="x12_claim_ack_277" column="id" />
+            </column>
+            <column name="position" comments="position of the status in the claim block, from 0"/>
+            <column name="category" comments="STC status category, e.g. A1 received, A2 accepted"/>
+            <column name="code" comments="STC status code"/>
+            <column name="entity_code" comments="the entity the status code is about, when it needs one"/>
+            <column name="effective_date" comments="STC02; NULL when absent or not a date"/>
+            <column name="action_code" comments="STC03"/>
+            <column name="amount" comments="STC04, as written in the file"/>
+            <column name="status_text" comments="STC12, the source's free text"/>
+            <column name="service_line" comments="SVC01 for a service line status; empty for a claim status"/>
+            <column name="rejected" comments="ClaimStatus::isRejected()"/>
+            <column name="accepted" comments="ClaimStatus::isAccepted()"/>
+        </table>
+        <table name="x12_claim_ref_277" comments="277 claim-status reference codes; one row per REF segment in a claim block">
+            <column name="id" comments="Surrogate id of the reference record"/>
+            <column name="ack_id" comments="x12_claim_ack_277.id">
+                <foreignKey table="x12_claim_ack_277" column="id" />
+            </column>
+            <column name="qualifier" comments="REF01, e.g. 1K payer claim number, D9 clearinghouse trace"/>
+            <column name="ref_value" comments="REF02"/>
+        </table>
         <table name="users_taxonomy" comments="Additional NUCC provider taxonomy codes of a user; users.taxonomy stays the primary code">
             <column name="id" comments="Row id"/>
             <column name="user_id" comments="The user the additional taxonomy code belongs to">

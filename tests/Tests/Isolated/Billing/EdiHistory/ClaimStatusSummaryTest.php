@@ -19,6 +19,9 @@ use PHPUnit\Framework\TestCase;
 
 class ClaimStatusSummaryTest extends TestCase
 {
+    /**
+     * @return array<string, mixed>
+     */
     private static function statusRow(string $reference, int $accepted, int $rejected, string $file = 'ack.277'): array
     {
         return [
@@ -32,6 +35,11 @@ class ClaimStatusSummaryTest extends TestCase
         ];
     }
 
+    /**
+     * @param list<array<mixed>> $statusRows
+     * @param list<array<mixed>> $refRows
+     * @return array<string, array{source: string, received: string, result: string, payer_numbers: string}>
+     */
     private function summary(array $statusRows, array $refRows = []): array
     {
         return ClaimStatusSummary::byClaim($statusRows, $refRows);
@@ -94,10 +102,15 @@ class ClaimStatusSummaryTest extends TestCase
 
     public function testASourceWithNoNameShowsNothing(): void
     {
-        $row = self::statusRow('100-200', 0, 0);
-        $row['source_name'] = '';
-        $row['source_kind'] = 'Other';
-        $row['source_received_date'] = null;
+        $row = [
+            'file_name' => 'ack.277',
+            'claim_reference' => '100-200',
+            'source_name' => '',
+            'source_kind' => 'Other',
+            'source_received_date' => null,
+            'accepted' => 0,
+            'rejected' => 0,
+        ];
         $out = $this->summary([$row]);
         $claim = $out[ClaimStatusSummary::key('ack.277', '100-200')];
         $this->assertSame('', $claim['source']);
@@ -112,5 +125,34 @@ class ClaimStatusSummaryTest extends TestCase
             [['file_name' => 'ack.277', 'claim_reference' => '999-999', 'ref_value' => 'X']]
         );
         $this->assertSame('', $out[ClaimStatusSummary::key('ack.277', '100-200')]['payer_numbers']);
+    }
+
+    public function testEverySourceIsListedWithItsOwnReceivedDate(): void
+    {
+        $payer = self::statusRow('100-200', 1, 0);
+        $clearinghouse = self::statusRow('100-200', 0, 1);
+        $clearinghouse['source_name'] = 'EXAMPLE CLEARINGHOUSE';
+        $clearinghouse['source_kind'] = 'Clearinghouse';
+        $clearinghouse['source_received_date'] = '2026-01-20';
+
+        $out = $this->summary([$payer, $clearinghouse]);
+        $claim = $out[ClaimStatusSummary::key('ack.277', '100-200')];
+
+        $this->assertSame('EXAMPLE HEALTH PLAN (Payer); EXAMPLE CLEARINGHOUSE (Clearinghouse)', $claim['source']);
+        $this->assertSame('2026-01-28; 2026-01-20', $claim['received']);
+        $this->assertSame('Accepted, Rejected', $claim['result']);
+    }
+
+    public function testRepeatedStatusesFromOneSourceListItOnce(): void
+    {
+        $out = $this->summary([
+            self::statusRow('100-200', 1, 0),
+            self::statusRow('100-200', 0, 1),
+        ]);
+        $claim = $out[ClaimStatusSummary::key('ack.277', '100-200')];
+
+        $this->assertSame('EXAMPLE HEALTH PLAN (Payer)', $claim['source']);
+        $this->assertSame('2026-01-28', $claim['received']);
+        $this->assertSame('Accepted, Rejected', $claim['result']);
     }
 }

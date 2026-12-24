@@ -14,9 +14,14 @@
 declare(strict_types=1);
 
 if (!function_exists('csv_edihist_log')) {
-    function csv_edihist_log($msg_str): int
+    function csv_edihist_log(string $msg_str): int
     {
-        $GLOBALS['edih_test_log'][] = $msg_str;
+        $log = $GLOBALS['edih_test_log'] ?? [];
+        if (!is_array($log)) {
+            $log = [];
+        }
+        $log[] = $msg_str;
+        $GLOBALS['edih_test_log'] = $log;
         return 0;
     }
 }

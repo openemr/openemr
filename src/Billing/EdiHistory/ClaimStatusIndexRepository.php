@@ -68,4 +68,23 @@ final class ClaimStatusIndexRepository implements ClaimStatusIndexStore
             }
         });
     }
+
+    /**
+     * @return list<string>
+     */
+    public function indexedFileNames(): array
+    {
+        $rows = QueryUtils::fetchRecords(
+            'SELECT DISTINCT `file_name` FROM `x12_claim_ack_277` ORDER BY `file_name`',
+            []
+        );
+        $names = [];
+        foreach ($rows as $row) {
+            $name = $row['file_name'] ?? '';
+            if (is_string($name)) {
+                $names[] = $name;
+            }
+        }
+        return $names;
+    }
 }

@@ -17,13 +17,14 @@ namespace OpenEMR\Billing\EdiHistory;
 /**
  * Gathers the indexed statuses of each claim into one line for the table (#15530 step 2).
  * Nothing is inferred: a claim whose statuses include both an acceptance and a rejection
- * shows both, and a source with no name shows nothing.
+ * shows both, every source that reported on the claim is listed with its own received date,
+ * and a source with no name shows nothing.
  */
 final class ClaimStatusSummary
 {
     /**
-     * @param list<array<string, mixed>> $statusRows the ack rows joined to their statuses
-     * @param list<array<string, mixed>> $refRows    the ack rows joined to their REF*1K values
+     * @param list<array<mixed>> $statusRows the ack rows joined to their statuses
+     * @param list<array<mixed>> $refRows    the ack rows joined to their REF*1K values
      * @return array<string, array{source: string, received: string, result: string, payer_numbers: string}>
      *               keyed by file name and claim reference
      */
@@ -35,29 +36,43 @@ final class ClaimStatusSummary
         $numbers = [];
 
         foreach ($statusRows as $row) {
-            $key = self::key((string) ($row['file_name'] ?? ''), (string) ($row['claim_reference'] ?? ''));
-            if (!isset($claims[$key])) {
-                $name = (string) ($row['source_name'] ?? '');
-                $kind = (string) ($row['source_kind'] ?? '');
-                $claims[$key] = [
-                    'source' => $name === '' ? '' : $name . ' (' . $kind . ')',
-                    'received' => (string) ($row['source_received_date'] ?? ''),
-                ];
-            }
-            if (!empty($row['accepted'])) {
+            $fileNameRaw = $row['file_name'] ?? '';
+            $fileName = is_string($fileNameRaw) ? $fileNameRaw : '';
+            $claimRefRaw = $row['claim_reference'] ?? '';
+            $claimReference = is_string($claimRefRaw) ? $claimRefRaw : '';
+            $key = self::key($fileName, $claimReference);
+            $nameRaw = $row['source_name'] ?? '';
+            $name = is_string($nameRaw) ? $nameRaw : '';
+            $kindRaw = $row['source_kind'] ?? '';
+            $kind = is_string($kindRaw) ? $kindRaw : '';
+            $receivedRaw = $row['source_received_date'] ?? '';
+            $received = is_string($receivedRaw) ? $receivedRaw : '';
+            $source = $name === '' ? '' : $name . ' (' . $kind . ')';
+            // Keep every source that reported on this claim, each with its own received date.
+            // Repeated statuses from one source share that date, so the pair dedupes them.
+            $claims[$key] ??= [];
+            $claims[$key][$source . "\0" . $received] = ['source' => $source, 'received' => $received];
+            $acceptedRaw = $row['accepted'] ?? null;
+            if ($acceptedRaw === 1 || $acceptedRaw === '1') {
                 $accepted[$key] = true;
             }
-            if (!empty($row['rejected'])) {
+            $rejectedRaw = $row['rejected'] ?? null;
+            if ($rejectedRaw === 1 || $rejectedRaw === '1') {
                 $rejected[$key] = true;
             }
         }
 
         foreach ($refRows as $row) {
-            $key = self::key((string) ($row['file_name'] ?? ''), (string) ($row['claim_reference'] ?? ''));
+            $fileNameRaw = $row['file_name'] ?? '';
+            $fileName = is_string($fileNameRaw) ? $fileNameRaw : '';
+            $claimRefRaw = $row['claim_reference'] ?? '';
+            $claimReference = is_string($claimRefRaw) ? $claimRefRaw : '';
+            $key = self::key($fileName, $claimReference);
             if (!isset($claims[$key])) {
                 continue;
             }
-            $value = (string) ($row['ref_value'] ?? '');
+            $refValueRaw = $row['ref_value'] ?? '';
+            $value = is_string($refValueRaw) ? $refValueRaw : '';
             if ($value !== '' && !in_array($value, $numbers[$key] ?? [], true)) {
                 $numbers[$key][] = $value;
             }
@@ -73,8 +88,8 @@ final class ClaimStatusSummary
                 $parts[] = 'Rejected';
             }
             $out[$key] = [
-                'source' => $claim['source'],
-                'received' => $claim['received'],
+                'source' => implode('; ', array_column($claim, 'source')),
+                'received' => implode('; ', array_column($claim, 'received')),
                 'result' => implode(', ', $parts),
                 'payer_numbers' => implode(', ', $numbers[$key] ?? []),
             ];

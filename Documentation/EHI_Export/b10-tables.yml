@@ -65,6 +65,11 @@ groups:
     - era_auto_post_claim
     - era_auto_post_check
     - x12_remote_received
+    # 277 claim-status index: one indexing per content hash (file_sha256), reached from the patient
+    # through x12_claim_ack_277.pid; status and ref rows hang off the ack.
+    - x12_claim_ack_277
+    - x12_claim_status_277
+    - x12_claim_ref_277
     # Statements sent to the patient: one row per visit on each statement. Reached from the patient
     # through patient_statements.pid.
     - patient_statements

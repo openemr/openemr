@@ -15,10 +15,10 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing\EdiHistory;
 
 use OpenEMR\Billing\EdiHistory\X12File;
-use PHPUnit\Framework\Attributes\RunClassInSeparateProcess;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
-#[RunClassInSeparateProcess]
+#[RunTestsInSeparateProcesses]
 class Edih277CsvDataTest extends TestCase
 {
     private const ISA = 'ISA*00*          *00*          *ZZ*CLEARINGHOUSE  *ZZ*SUBMITTER      '
@@ -51,6 +51,9 @@ class Edih277CsvDataTest extends TestCase
             . 'GE*' . count($transactions) . '*101~IEA*1*000000101~';
     }
 
+    /**
+     * @return array<array-key, array<'claim'|'file'|'type', mixed>>
+     */
     private function parse(string $text): array
     {
         $path = sys_get_temp_dir() . '/edih277_' . getmypid() . '_' . mt_rand() . '.277';
@@ -62,9 +65,24 @@ class Edih277CsvDataTest extends TestCase
         }
     }
 
+    /**
+     * @param array<array-key, array<'claim'|'file'|'type', mixed>> $ret
+     * @return list<array<mixed>>
+     */
     private function claims(array $ret): array
     {
-        return $ret['000000101']['claim'];
+        $transaction = $ret['000000101'] ?? [];
+        $claims = $transaction['claim'] ?? [];
+        if (!is_array($claims)) {
+            return [];
+        }
+        $result = [];
+        foreach ($claims as $claim) {
+            if (is_array($claim)) {
+                $result[] = $claim;
+            }
+        }
+        return $result;
     }
 
     public function testSeveralClaimsUnderOnePatientEachKeepTheirOwnRow(): void
@@ -144,7 +162,15 @@ class Edih277CsvDataTest extends TestCase
             . 'SE*12*0001~'
         ));
 
-        $file = $ret['000000101']['file'][0];
+        $transaction = $ret['000000101'] ?? [];
+        $files = $transaction['file'] ?? [];
+        if (!is_array($files)) {
+            $this->fail('no file data');
+        }
+        $file = $files[0] ?? null;
+        if (!is_array($file)) {
+            $this->fail('no file row');
+        }
         $this->assertSame(3, $file['Accept']);
         $this->assertSame(1, $file['Reject']);
         $this->assertSame(700, $file['AccAmt']);

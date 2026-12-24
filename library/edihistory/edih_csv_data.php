@@ -583,7 +583,7 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
     // $csv_html .= "<table id='csvTable' class='csvDisplay'>".PHP_EOL;  class='display'max-width: fit-content
     $csv_html .= "<table id='csvTable' style='width: fit-content; float: left'>" . PHP_EOL;
     $thead = null;
-    if ($tp == 'f277' && $csv_type == 'claim') {
+    if ($tp === 'f277' && $csv_type == 'claim') {
         // The index adds what the acknowledgment said; the CSV columns are unchanged.
         $thead = array_merge(csv_table_header($tp, $csv_type), ['Source', 'Received', 'Result', 'Payer Claim #']);
     }
@@ -749,17 +749,33 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
         } elseif ($tp === 'f277') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // array('PtName', 'SvcDate', 'CLM01', 'Status', 'BHT03', 'FileName', 'Payer', 'Ins_ID', 'Trace');
-            $summaries = \OpenEMR\Billing\EdiHistory\ClaimStatusLookup::forCsvRows($csv_d);
+            $csvRows = array_values(array_filter($csv_d, is_array(...)));
+            $summaries = \OpenEMR\Billing\EdiHistory\ClaimStatusLookup::forCsvRows($csvRows);
             foreach ($csv_d as $val) {
+                if (!is_array($val)) {
+                    continue;
+                }
                 $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 // needed values for links
-                $fn = $val['FileName'];
-                $bht03 = $val['BHT03'];
-                $trc = $val['CLM01'];
+                $fn = $val['FileName'] ?? '';
+                if (!is_string($fn)) {
+                    continue;
+                }
+                $bht03 = $val['BHT03'] ?? '';
+                if (!is_string($bht03)) {
+                    $bht03 = '';
+                }
+                $trc = $val['CLM01'] ?? '';
+                if (!is_string($trc)) {
+                    continue;
+                }
                 foreach ($val as $k => $v) {
+                    if (!is_string($v)) {
+                        continue;
+                    }
                     if ($k == 'SvcDate') {
-                        $csv_html .= "<td>" . text(substr((string) $v, 0, 4)) . '-' . text(substr((string) $v, 4, 2)) . '-' . text(substr((string) $v, 6, 2)) . "</td>" . PHP_EOL;
+                        $csv_html .= "<td>" . text(substr($v, 0, 4)) . '-' . text(substr($v, 4, 2)) . '-' . text(substr($v, 6, 2)) . "</td>" . PHP_EOL;
                     } elseif ($k == 'CLM01') {
                         $csv_html .= "<td><a class='sub' href='edih_main.php?gtbl=claim&trace=" . attr_url($v) . "&ftype=" . attr_url($tp) . "&rsptype=f837&fmt=seg&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "'>" . text($v) . "</a></td>" . PHP_EOL;
                     } elseif ($k == 'BHT03') {
@@ -775,8 +791,15 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
 
                 // What the index kept: who reported the status, when, the result, and the
                 // number the payer gave the claim (#15530 step 2).
-                $ref = ($val['Trace'] ?? '') !== '' ? $val['Trace'] : $val['CLM01'];
-                $sum = $summaries[\OpenEMR\Billing\EdiHistory\ClaimStatusSummary::key($fn, (string) $ref)] ?? [];
+                $trcRaw = $val['Trace'] ?? '';
+                $clm01Raw = $val['CLM01'] ?? '';
+                $ref = '';
+                if (is_string($trcRaw) && $trcRaw !== '') {
+                    $ref = $trcRaw;
+                } elseif (is_string($clm01Raw)) {
+                    $ref = $clm01Raw;
+                }
+                $sum = $summaries[\OpenEMR\Billing\EdiHistory\ClaimStatusSummary::key($fn, $ref)] ?? [];
                 $csv_html .= "<td>" . text($sum['source'] ?? '') . "</td>" . PHP_EOL;
                 $csv_html .= "<td>" . text($sum['received'] ?? '') . "</td>" . PHP_EOL;
                 $csv_html .= "<td>" . text($sum['result'] ?? '') . "</td>" . PHP_EOL;
@@ -788,12 +811,21 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // array('PtName', 'ReqDate', 'CLM01', 'InsBnft', 'BHT03', 'FileName', 'Payer', 'Trace');
             foreach ($csv_d as $val) {
+                if (!is_array($val)) {
+                    continue;
+                }
                 $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 // needed values for links
-                $fn = $val['FileName'];
-                $bht03 = $val['BHT03'];
-                $trc = $val['CLM01'];
+                $fn = $val['FileName'] ?? '';
+                if (!is_string($fn)) {
+                    continue;
+                }
+                $bht03 = $val['BHT03'] ?? '';
+                if (!is_string($bht03)) {
+                    continue;
+                }
+                $trc = $val['CLM01'] ?? '';
                 foreach ($val as $k => $v) {
                     if ($k == 'ReqDate') {
                         $csv_html .= "<td>" . text(substr((string) $v, 0, 4)) . '-' . text(substr((string) $v, 4, 2)) . '-' . text(substr((string) $v, 6, 2)) . "</td>" . PHP_EOL;
@@ -906,7 +938,8 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
                     } elseif ($k == 'Trace') {
                         $csv_html .= "<td><a class='seg' href='edih_main.php?gtbl=claim&fname=" . attr_url($fn) . "&ftype=" . attr_url($tp) . "&trace=" . attr_url($v) . "&rsptype=" . attr_url($rsp) . "&err=" . attr_url($err) . "&fmt=seg&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "'>" . text($v) . "</a></td>" . PHP_EOL;
                     } elseif ($k == 'err_seg') {
-                        $csv_html .= "<td title='" . attr($v) . "'>" . text(substr((string) $v, 0, 8)) . "...</td>" . PHP_EOL;
+                        $errStr = is_string($v) ? substr($v, 0, 8) : '';
+                        $csv_html .= "<td title='" . attr($v) . "'>" . text($errStr) . "...</td>" . PHP_EOL;
                     } else {
                         $csv_html .= "<td>" . text($v) . "</td>" . PHP_EOL;
                     }

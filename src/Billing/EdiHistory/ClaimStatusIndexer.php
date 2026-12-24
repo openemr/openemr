@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\EdiHistory;
 
+use Composer\Pcre\Preg;
 use RuntimeException;
 
 /**
@@ -75,9 +76,15 @@ final readonly class ClaimStatusIndexer
         if (!is_dir($directory)) {
             return $summary;
         }
+        $indexedNames = array_flip($this->store->indexedFileNames());
         $names = scandir($directory) ?: [];
         foreach ($names as $name) {
             if ($name === '.' || $name === '..') {
+                continue;
+            }
+            // Already indexed under this name: skip without re-reading content.
+            if (isset($indexedNames[$name])) {
+                $summary['skipped']++;
                 continue;
             }
             $path = $directory . DIRECTORY_SEPARATOR . $name;
@@ -104,7 +111,7 @@ final readonly class ClaimStatusIndexer
     {
         $pid = 0;
         $encounter = 0;
-        if (preg_match('/^(\d+)-(\d+)$/', trim($report->claimReference), $m) === 1) {
+        if (Preg::match('/^(\d+)-(\d+)$/', trim($report->claimReference), $m)) {
             $pid = (int) $m[1];
             $encounter = (int) $m[2];
         }
