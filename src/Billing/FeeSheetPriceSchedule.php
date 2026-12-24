@@ -34,6 +34,12 @@ final readonly class FeeSheetPriceSchedule
      */
     public function unitPrice(int $itemId, string $selector, string $level): float
     {
+        return $this->scheduledPrice($itemId, $selector, $level) ?? 0.0;
+    }
+
+    /** The same price, or null when the item has none at the level, so a price of zero can be told apart. */
+    public function scheduledPrice(int $itemId, string $selector, string $level): ?float
+    {
         $rows = QueryUtils::fetchRecords(
             <<<'SQL'
             SELECT
@@ -53,18 +59,17 @@ final readonly class FeeSheetPriceSchedule
         );
         $base = null;
         foreach ($rows as $row) {
-            if ($base === null && $row['pr_price'] !== null && is_numeric($row['activity']) && (int) $row['activity'] === 1) {
+            if ($base === null && is_numeric($row['activity']) && (int) $row['activity'] === 1) {
                 $base = self::price($row);
             }
             if ($row['option_id'] !== $level) {
                 continue;
             }
             $percent = $this->percentPricing ? self::percentOff($row['notes']) : 0;
-            return $percent > 0
-                ? ($base ?? self::price($row)) * ((100 - $percent) / 100)
-                : self::price($row);
+            $price = $percent > 0 ? $base ?? self::price($row) : self::price($row);
+            return $price === null ? null : $price * ((100 - max($percent, 0)) / 100);
         }
-        return 0.0;
+        return null;
     }
 
     /** The level the fee sheet selects for a line that has none, or '' when no level is the default. */
@@ -89,9 +94,9 @@ final readonly class FeeSheetPriceSchedule
     }
 
     /** @param array<mixed> $row */
-    private static function price(array $row): float
+    private static function price(array $row): ?float
     {
         $price = $row['pr_price'] ?? null;
-        return is_numeric($price) ? (float) $price : 0.0;
+        return is_numeric($price) ? (float) $price : null;
     }
 }

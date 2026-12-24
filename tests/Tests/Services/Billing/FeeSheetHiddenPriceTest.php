@@ -225,6 +225,54 @@ final class FeeSheetHiddenPriceTest extends TestCase
         $this->assertSame(['50.00'], $this->saveService(['units' => '1', 'mod' => '25']));
     }
 
+    public function testNewServiceWithAModifierWhoseCodeHasNoPrice(): void
+    {
+        QueryUtils::sqlStatementThrowException('DELETE FROM prices WHERE pr_id = ?', [$this->modifierCodeId]);
+
+        $this->assertSame(['50.00'], $this->saveService(['units' => '1', 'mod' => '26']));
+    }
+
+    public function testNewServiceWithAModifierWhoseCodeHasNoPriceAtTheLevel(): void
+    {
+        $this->assertSame(['30.00'], $this->saveService(['units' => '1', 'mod' => '26', 'pricelevel' => self::LEVEL]));
+    }
+
+    public function testNewServiceWithAModifierWhoseCodeIsInactive(): void
+    {
+        QueryUtils::sqlStatementThrowException('UPDATE codes SET active = 0 WHERE id = ?', [$this->modifierCodeId]);
+
+        $this->assertSame(['50.00'], $this->saveService(['units' => '1', 'mod' => '26']));
+    }
+
+    public function testNewServiceWithAModifierPricedAtZero(): void
+    {
+        QueryUtils::sqlStatementThrowException("UPDATE prices SET pr_price = '0.00' WHERE pr_id = ?", [$this->modifierCodeId]);
+
+        $this->assertSame(['0.00'], $this->saveService(['units' => '1', 'mod' => '26']));
+    }
+
+    public function testChangingThePatientsLevelRepricesALineWithANullLevel(): void
+    {
+        $id = $this->savedService('65.00', 1, null);
+        $fs = $this->feeSheet();
+        $bill = [['id' => $id, 'code_type' => 'CPT4', 'code' => self::CODE, 'price' => 'X', 'units' => '1', 'pricelevel' => self::LEVEL]];
+        $prod = [];
+
+        // The page updates the patient first, then saves the lines.
+        $fs->updatePriceLevel(self::LEVEL);
+        $fs->save($bill, $prod);
+
+        $this->assertSame('30.00', QueryUtils::fetchSingleValue('SELECT fee FROM billing WHERE id = ?', 'fee', [$id]));
+    }
+
+    public function testVisitFormSaveKeepsTheStoredUnits(): void
+    {
+        $id = $this->savedService('130.00', 2, '');
+
+        $this->assertSame(['130.00'], $this->saveService(['id' => $id, 'price' => '65']));
+        $this->assertEquals(2, QueryUtils::fetchSingleValue('SELECT units FROM billing WHERE id = ?', 'units', [$id]));
+    }
+
     public function testSavedServiceWithANullLevelShowedThePatientsLevel(): void
     {
         $id = $this->savedService('65.00', 1, null);

@@ -54,6 +54,7 @@ class FeeSheet
     public $patient_age = 0;                    // Age in years as of the visit date
     public $patient_male = 0;                   // 1 if male
     public $patient_pricelevel = '';            // From patient_data.pricelevel
+    private mixed $replacedPriceLevel = null;   // The patient's level the page showed, once this save changes it
     public $provider_id = 0;
     public $supervisor_id = 0;
     public $code_is_in_fee_sheet = false;       // Set by genCodeSelectorValue()
@@ -289,7 +290,7 @@ class FeeSheet
         if (is_array($logarr)) {
             array_unshift($logarr, $newvalue);
             foreach ($logarr as $tmp) {
-                $user_notes .= '|' . str_replace('|', '', $tmp);
+                $user_notes .= '|' . str_replace('|', '', $tmp ?? '');
             }
         }
 
@@ -1491,6 +1492,7 @@ class FeeSheet
                     "UPDATE patient_data SET pricelevel = ? WHERE pid = ?",
                     [$pricelevel, $this->pid]
                 );
+                $this->replacedPriceLevel ??= $this->patient_pricelevel;
                 $this->patient_pricelevel = $pricelevel;
             }
         }
@@ -1529,23 +1531,33 @@ class FeeSheet
 
     // Get price for a charge item and its price level. With no price level given (the page posts
     // none when only one is in use) this is the patient's level, as when the line was added.
-    // A modifier picks the code's row that has it, when there is one.
+    // A modifier picks the code's active row that has it, when that row has a price at the level.
     //
     public function getPrice($pr_level, $codetype, $code, $selector = '', string $modifier = ''): float
     {
         global $code_types;
+        $level = in_array($pr_level, [null, ''], true) ? $this->patient_pricelevel : $pr_level;
         if ($codetype == 'PROD') {
-            $pr_id = $code;
-        } else {
-            $crow = sqlQuery(
-                "SELECT id FROM codes WHERE code_type = ? AND code = ? " .
-                "ORDER BY (modifier != '' AND modifier = ?) DESC, active DESC, modifier, id LIMIT 1",
-                [$code_types[$codetype]['id'], $code, $modifier]
-            );
-            $pr_id = $crow['id'] ?? 0;
-            $selector = '';
+            return $this->schedulePrice($code, $selector, $level);
         }
-        return $this->schedulePrice($pr_id, $selector, in_array($pr_level, [null, ''], true) ? $this->patient_pricelevel : $pr_level);
+        $codeTypeId = $code_types[$codetype]['id'];
+        if ($modifier !== '') {
+            $crow = QueryUtils::querySingleRow(
+                "SELECT id FROM codes WHERE code_type = ? AND code = ? AND modifier = ? AND active = 1 ORDER BY id LIMIT 1",
+                [$codeTypeId, $code, $modifier]
+            );
+            $price = is_array($crow) && is_numeric($crow['id']) && is_string($level)
+                ? $this->priceSchedule()->scheduledPrice((int) $crow['id'], '', $level)
+                : null;
+            if ($price !== null) {
+                return $price;
+            }
+        }
+        $crow = QueryUtils::querySingleRow(
+            "SELECT id FROM codes WHERE code_type = ? AND code = ? ORDER BY active DESC, modifier, id LIMIT 1",
+            [$codeTypeId, $code]
+        );
+        return $this->schedulePrice($crow['id'] ?? 0, '', $level);
     }
 
     // The values come as the page or the database holds them.
@@ -1578,7 +1590,9 @@ class FeeSheet
             return null;
         }
         // The page shows the patient's level for a null one, and selects the default for a blank one.
-        $shownLevel = isset($row['pricelevel']) ? $this->priceSchedule()->defaultLevel() : $this->patient_pricelevel;
+        $shownLevel = isset($row['pricelevel'])
+            ? $this->priceSchedule()->defaultLevel()
+            : $this->replacedPriceLevel ?? $this->patient_pricelevel;
         return FeeSheetSavedPrice::fromRow($row, $unitsColumn, is_numeric($basicUnits) ? (float) $basicUnits : 1.0)
             ->unitPrice(is_string($pricelevel) ? $pricelevel : '', is_string($shownLevel) ? $shownLevel : '');
     }
