@@ -505,7 +505,7 @@ if (empty($FEE_SHEET_COLUMNS)) {
 }
 
 // Update price level in patient demographics if it's changed.
-if (!empty($_POST['pricelevel'])) {
+if (isset($_POST['pricelevel'])) {
     $fs->updatePriceLevel($_POST['pricelevel']);
 }
 
@@ -1456,11 +1456,18 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             $units = 1; // units may be negative.
                                         }
 
+                                        $lineModifier = trim($iter["mod"] ?? '');
                                         // Price display is conditional.
                                         if ($iter['price'] != 'X') {
                                             $fee = formatMoneyNumber((0 + trim((string) ($iter['price'] ?? null))) * $units);
                                         } else {
-                                            $fee = $fs->getPrice($iter['pricelevel'], $iter['code_type'], $iter['code']);
+                                            $fee = $fs->getPrice(
+                                                $iter['pricelevel'] ?? '',
+                                                $iter['code_type'],
+                                                $iter['code'],
+                                                '',
+                                                $lineModifier
+                                            );
                                             $fee = formatMoneyNumber((0 + $fee) * $units);
                                         }
 
@@ -1477,7 +1484,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 'codetype'    => $iter['code_type'],
                                                 'code'        => trim((string) $iter['code']),
                                                 'revenue_code'    => $revenue_code ?? null,
-                                                'modifier'    => trim($iter["mod"] ?? ''),
+                                                'modifier'    => $lineModifier,
                                                 'ndc_info'    => $ndc_info,
                                                 'auth'        => $iter['auth'] ?? '',
                                                 'del'         => $iter['del'] ?? null,
