@@ -37,9 +37,16 @@ final readonly class CalendarHoverDetails
      *                                 without it, no phones are loaded and each event's date of
      *                                 birth, age and address are taken out, so neither the box nor
      *                                 the tooltip shows them
+     * @param bool $withBoxDetails whether the site shows the hover box (gbl_calendar_hover_box):
+     *                             without it, nothing is queried, and patient details are still
+     *                             taken out for a user who may not see them
      */
-    public function __construct(?callable $fetchRecords = null, ?callable $translate = null, private bool $withPatientDetails = true)
-    {
+    public function __construct(
+        ?callable $fetchRecords = null,
+        ?callable $translate = null,
+        private bool $withPatientDetails = true,
+        private bool $withBoxDetails = true,
+    ) {
         $this->fetchRecords = $fetchRecords === null
             ? static fn(string $sql, array $binds): array => QueryUtils::fetchRecords($sql, $binds)
             : $fetchRecords(...);
@@ -71,6 +78,10 @@ final readonly class CalendarHoverDetails
                     $patientIds[$patientId] = $patientId;
                 }
             }
+        }
+        if (!$this->withBoxDetails) {
+            $eventIds = [];
+            $patientIds = [];
         }
         if ($eventIds === [] && $this->withPatientDetails) {
             return $eventsByDate;

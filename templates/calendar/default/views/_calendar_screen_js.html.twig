@@ -100,8 +100,14 @@
  }
 </script>
 <script src="{{ webroot }}/library/js/calendarVisitList.js?v={{ assetVersion|attr_url }}"></script>
+{# The site can turn off the hover box and drag and drop, each on its own. Without the hover
+   box's script the elements keep their title attributes, so the plain tooltips show. #}
+{% if hoverBox|default(false) %}
 <script src="{{ webroot }}/library/js/calendarHoverCard.js?v={{ assetVersion|attr_url }}"></script>
+{% endif %}
+{% if dragDrop|default(false) %}
 <script src="{{ webroot }}/library/js/calendarDragDrop.js?v={{ assetVersion|attr_url }}"></script>
+{% endif %}
 {# The hover box's R/S other date picker. #}
 <link rel="stylesheet" href="{{ webroot }}/public/assets/jquery-datetimepicker/build/jquery.datetimepicker.min.css?v={{ assetVersion|attr_url }}">
 <script src="{{ webroot }}/public/assets/jquery-datetimepicker/build/jquery.datetimepicker.full.min.js?v={{ assetVersion|attr_url }}"></script>
@@ -200,7 +206,9 @@
         $within.find(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });
         $within.find('.providerXbtn').on('click', providerXclick);
         if (redrawn) {
-            pcHover.adopt(within);
+            if (pcHover) {
+                pcHover.adopt(within);
+            }
             if (typeof setupDirectTime === 'function') {
                 setupDirectTime();
             }
@@ -301,7 +309,7 @@
             });
     }
 
-    // Posts a hover box request to index.php and reads its JSON answer.
+    // Posts a hover box or drag and drop request to index.php and reads its JSON answer.
     function pcHoverPost(fields) {
         top.restoreSession();
         return fetch({{ (webroot ~ '/interface/main/calendar/index.php')|js_escape }}, {
@@ -313,7 +321,9 @@
         });
     }
 
+    // The hover boxes; null when the site has them turned off.
     var pcHover = null;
+{% if hoverBox|default(false) %}
     $(function () {
         // Resting the pointer on an appointment, a Visit List patient or a block (or focusing
         // one) opens a box with its details and buttons to edit it and open the chart.
@@ -430,7 +440,9 @@
             } : null
         });
     });
+{% endif %}
 
+{% if dragDrop|default(false) %}
     $(function () {
         // Dragging an appointment, a Visit List patient or a block moves it (index.php answers
         // {saved, reason}); the hover box is the keyboard's way to do the same. Whether a drop
@@ -498,6 +510,7 @@
             }
         });
     });
+{% endif %}
 
     /* edit an existing event */
     // moved: open on the saved date rather than the element's (see the hover box's edit).

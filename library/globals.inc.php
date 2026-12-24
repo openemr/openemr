@@ -1114,6 +1114,28 @@ $GLOBALS_METADATA = [
         ],
 
     ],
+
+    // UI/UX Enhancements Tab
+    //
+    // Switches for screen features a practice may turn off, such as changes that have not had
+    // clinical safety review yet. Each says whether it is on or off by default.
+    'UI/UX Enhancements' => [
+
+        'gbl_calendar_hover_box' => [
+            xl('Show the Calendar Hover Box'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Show a box with an appointment\'s details when the pointer rests on it in the calendar, and allow rescheduling and changing the appointment from that box. Off by default. While it is off, the calendar shows plain tooltips and appointments are changed from the appointment dialog.')
+        ],
+
+        'gbl_calendar_drag_drop' => [
+            xl('Allow Calendar Drag and Drop'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Allow moving appointments, Visit List patients and Visit List blocks by dragging them in the calendar. Off by default. While it is off, appointments are moved from the appointment dialog, and the Calendar setting that asks before saving a drag and drop move has no effect.')
+        ],
+
+    ],
     // Report Tab
     //
     'Report' => [

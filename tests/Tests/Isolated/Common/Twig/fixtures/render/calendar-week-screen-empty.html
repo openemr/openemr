@@ -276,7 +276,9 @@
         $within.find(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });
         $within.find('.providerXbtn').on('click', providerXclick);
         if (redrawn) {
-            pcHover.adopt(within);
+            if (pcHover) {
+                pcHover.adopt(within);
+            }
             if (typeof setupDirectTime === 'function') {
                 setupDirectTime();
             }
@@ -377,7 +379,7 @@
             });
     }
 
-    // Posts a hover box request to index.php and reads its JSON answer.
+    // Posts a hover box or drag and drop request to index.php and reads its JSON answer.
     function pcHoverPost(fields) {
         top.restoreSession();
         return fetch("\/interface\/main\/calendar\/index.php", {
@@ -389,6 +391,7 @@
         });
     }
 
+    // The hover boxes; null when the site has them turned off.
     var pcHover = null;
     $(function () {
         // Resting the pointer on an appointment, a Visit List patient or a block (or focusing
