@@ -185,6 +185,18 @@ final class PatientLookupTest extends TestCase
     }
 
     #[Test]
+    public function aPatientFoundByPhoneAndDobShowsTheNumberItMatched(): void
+    {
+        $row = self::row(1, 'Smith', 'Jo', cell: '212-555-0100', home: '555-314-1980');
+        $this->answers = [[$row], [$row], []];
+
+        $patients = $this->lookup()->find(self::term('3/14/1980'))->patients;
+
+        $this->assertCount(1, $patients);
+        $this->assertSame('555-314-1980', $patients[0]->phone);
+    }
+
+    #[Test]
     public function aMatchedEmergencyContactNumberIsShown(): void
     {
         $this->answers = [[self::row(1, 'Smith', 'Jo', cell: '212-555-0100', contact: '555-444-3333')], []];
@@ -254,7 +266,7 @@ final class PatientLookupTest extends TestCase
 
         $this->assertStringContainsString('( patient_data.pid <> ? )', $this->queries[0][0]);
         $this->assertContains(99, $this->queries[0][1]);
-        $this->assertStringContainsString('`DOB` LIKE ?', $this->queries[0][0]);
+        $this->assertStringContainsString('`DOB` LIKE ?', $this->queries[1][0]);
     }
 
     #[Test]
