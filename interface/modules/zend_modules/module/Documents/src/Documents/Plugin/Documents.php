@@ -72,7 +72,7 @@ class Documents extends AbstractPlugin
 	    JOIN documents AS doc
 	        ON doc.imported = 0
 	        AND doc.id = cat_doc.document_id
-	        AND doc.mimetype = 'text/xml'
+	        AND doc.mimetype IN ('text/xml', 'application/xml')
 	        AND (doc.foreign_id = 0 OR doc.foreign_id IS NULL)
 	    WHERE cat_doc.category_id = 1";
         $result = QueryUtils::fetchRecords($query);

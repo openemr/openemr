@@ -1559,10 +1559,14 @@ this XSLT back to the community.
                                       </strong>
                                     </td>
                                     <td>
-                                      <a target="_blank">
-                                        <xsl:attribute name="href">
-                                          <xsl:value-of select="a:Locations/a:Location/a:Description/a:Text"/>
-                                        </xsl:attribute>
+                                      <a target="_blank" rel="noopener noreferrer">
+                                        <!-- The document supplies this address, so only a web address becomes a link -->
+                                        <xsl:variable name="address" select="translate(a:Locations/a:Location/a:Description/a:Text, 'HTPS', 'htps')"/>
+                                        <xsl:if test="starts-with($address, 'http://') or starts-with($address, 'https://')">
+                                          <xsl:attribute name="href">
+                                            <xsl:value-of select="a:Locations/a:Location/a:Description/a:Text"/>
+                                          </xsl:attribute>
+                                        </xsl:if>
                                         <xsl:value-of select="a:Locations/a:Location/a:Description/a:Text"/>
                                       </a>
                                     </td>

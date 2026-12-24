@@ -13,7 +13,7 @@
     <ul>
         {% for document in documents %}
         <li>
-            <a target="_blank" rel="noopener" href="{{ (viewUrl ~ document.document_id)|attr }}">{{ document.name|text }}</a>
+            <a target="_blank" rel="noopener" href="{{ (viewUrl ~ document.document_id)|safe_href }}">{{ document.name|text }}</a>
             ({{ document.type|text }}, {{ document.date|oeFormatDateTime|text }})
         </li>
         {% endfor %}

@@ -19,6 +19,7 @@ use Carecoordination\Model\CarecoordinationTable;
 use Document;
 use Documents\Controller\DocumentsController;
 use Documents\Model\DocumentsTable;
+use Documents\Plugin\Documents;
 use Laminas\Stdlib\Parameters;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
@@ -166,13 +167,38 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertSame('CCR', $this->documentState($id)['category']);
     }
 
+    /** The next visit to the import screen has to find the document again, whichever XML type it was uploaded as. */
+    #[Test]
+    public function scansTheRootCategoryForBothXmlTypes(): void
+    {
+        $service = new UnimportedClinicalDocumentService(new NullLogger());
+        $id = $this->storeDocument('<ContinuityOfCareRecord/>', 'application/xml');
+        QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$id]);
+
+        $this->assertContains(['doc_id' => $id, 'doc_type' => ClinicalDocumentType::Ccr], Documents::fetchXmlDocuments());
+
+        $service->file($id, ClinicalDocumentType::Ccr);
+        $this->assertContains($id, $this->listedIds());
+    }
+
+    #[Test]
+    public function leavesADocumentThatWasGivenToAPatient(): void
+    {
+        $id = $this->storeDocument('<ContinuityOfCareRecord/>');
+        QueryUtils::sqlStatementThrowException('UPDATE documents SET foreign_id = 1 WHERE id = ?', [$id]);
+
+        (new UnimportedClinicalDocumentService(new NullLogger()))->file($id, ClinicalDocumentType::Ccr);
+
+        $this->assertSame('CCDA', $this->documentState($id)['category']);
+    }
+
     /** Saves an unassigned document in the CCDA category, as the upload does. */
-    private function storeDocument(string $content): int
+    private function storeDocument(string $content, string $mimeType = 'text/xml'): int
     {
         $categoryId = QueryUtils::fetchSingleValue("SELECT id FROM categories WHERE name = 'CCDA'", 'id');
         $this->assertIsNumeric($categoryId);
         $document = new Document();
-        $this->assertSame('', $document->createDocument('0', (int) $categoryId, 'fixture-import-type.xml', 'text/xml', $content));
+        $this->assertSame('', $document->createDocument('0', (int) $categoryId, 'fixture-import-type.xml', $mimeType, $content));
         $id = $document->get_id();
         $this->assertIsNumeric($id);
         $this->documentIds[] = (int) $id;

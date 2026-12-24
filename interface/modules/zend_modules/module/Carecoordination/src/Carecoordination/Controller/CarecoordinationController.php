@@ -331,12 +331,6 @@ class CarecoordinationController extends AbstractActionController
             }
         }
 
-        $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
-        $ccdaCategoryId = (int) ($category_details[0]['id'] ?? 0);
-        if ($ccdaCategoryId <= 0) {
-            AccessDeniedHelper::deny('CarecoordinationController::importAction: CCDA category missing');
-        }
-
         $_REQUEST["document_id"] = $queryId;
 
         // The import would take the demographics from an older CCD, drop most of
@@ -344,7 +338,7 @@ class CarecoordinationController extends AbstractActionController
         $documentType = ClinicalDocumentType::tryFromContent($this->getCarecoordinationTable()->getDocument($queryId));
         $imported = $documentType?->isImportable() !== false;
         if ($imported) {
-            $this->importDocument($queryId, $ccdaCategoryId);
+            $this->importDocument($queryId);
         } else {
             $this->unimportedDocuments->file($queryId, $documentType);
         }
@@ -357,8 +351,14 @@ class CarecoordinationController extends AbstractActionController
     /**
      * Stages a document for review and moves it to the CCDA category.
      */
-    private function importDocument(int $documentId, int $ccdaCategoryId): void
+    private function importDocument(int $documentId): void
     {
+        $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
+        $ccdaCategoryId = (int) ($category_details[0]['id'] ?? 0);
+        if ($ccdaCategoryId <= 0) {
+            AccessDeniedHelper::deny('CarecoordinationController::importAction: CCDA category missing');
+        }
+
         // Run the import parse FIRST so a malformed CCDA never reclassifies
         // the document. Only on parse success do we move the row into the
         // CCDA category — on failure the document stays in its original

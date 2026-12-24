@@ -1309,7 +1309,7 @@
  @mediaType='image/jpeg']">
                <br clear="all"/>
                <xsl:element name="img">
-                  <xsl:attribute name="src"><xsl:value-of select="//n1:regionOfInterest[@ID=$imageRef]//n1:observationMedia/n1:value/n1:reference/@value"/></xsl:attribute>
+                  <xsl:call-template name="localImageSource"><xsl:with-param name="address" select="//n1:regionOfInterest[@ID=$imageRef]//n1:observationMedia/n1:value/n1:reference/@value"/></xsl:call-template>
                </xsl:element>
             </xsl:if>
          </xsl:when>
@@ -1318,7 +1318,7 @@
             <xsl:if test="//n1:observationMedia[@ID=$imageRef]/n1:value[@mediaType='image/gif' or @mediaType='image/jpeg']">
                <br clear="all"/>
                <xsl:element name="img">
-                  <xsl:attribute name="src"><xsl:value-of select="//n1:observationMedia[@ID=$imageRef]/n1:value/n1:reference/@value"/></xsl:attribute>
+                  <xsl:call-template name="localImageSource"><xsl:with-param name="address" select="//n1:observationMedia[@ID=$imageRef]/n1:value/n1:reference/@value"/></xsl:call-template>
                </xsl:element>
             </xsl:if>
          </xsl:otherwise>
@@ -2289,4 +2289,13 @@ td {
           </xsl:text>
       </style>
    </xsl:template>
+  <!-- Sets an image's src, unless the address would make the reader's browser contact another host.
+       Browsers ignore white space in an address and read a backslash as a slash. -->
+  <xsl:template name="localImageSource">
+    <xsl:param name="address"/>
+    <xsl:variable name="plain" select="translate($address, '\&#9;&#10;&#13;&#32;', '/')"/>
+    <xsl:if test="starts-with($plain, 'data:image/') or not(contains($plain, ':') or starts-with($plain, '//'))">
+      <xsl:attribute name="src"><xsl:value-of select="$address"/></xsl:attribute>
+    </xsl:if>
+  </xsl:template>
 </xsl:stylesheet>

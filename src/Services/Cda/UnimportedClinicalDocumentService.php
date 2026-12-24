@@ -43,6 +43,8 @@ class UnimportedClinicalDocumentService
 
     /**
      * Puts a document that won't be imported in its own category, where the viewer picks the right stylesheet.
+     *
+     * One that someone has given to a patient in the meantime stays where they put it.
      */
     public function file(int $documentId, ClinicalDocumentType $type): void
     {
@@ -51,7 +53,15 @@ class UnimportedClinicalDocumentService
             $this->withoutCategory[$documentId] = $type;
         }
         QueryUtils::sqlStatementThrowException(
-            'UPDATE categories_to_documents SET category_id = ? WHERE document_id = ?',
+            <<<'SQL'
+            UPDATE categories_to_documents AS cd
+            INNER JOIN documents AS d ON cd.document_id = d.id
+            SET cd.category_id = ?
+            WHERE
+                cd.document_id = ?
+                AND d.imported = 0
+                AND (d.foreign_id = 0 OR d.foreign_id IS NULL)
+            SQL,
             [$categoryId ?? self::ROOT_CATEGORY_ID, $documentId]
         );
         $this->logger->warning('Clinical document not imported: the C-CDA import does not read this type', [
