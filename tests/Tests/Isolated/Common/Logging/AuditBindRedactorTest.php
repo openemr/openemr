@@ -230,4 +230,84 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('123-45-6789', $comment);
         $this->assertStringContainsString("'4'", $comment);
     }
+
+    public function testAParenthesizedSelectStillRedactsTheDuplicateUpdate(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (ss, fname) (SELECT ?, ?) ON DUPLICATE KEY UPDATE ss = ?',
+            ['111-11-1111', 'Ada', '222-22-2222']
+        );
+
+        $this->assertStringNotContainsString('111-11-1111', $comment);
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testEachUnionBranchRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) SELECT fname, ? FROM staging_a UNION ALL SELECT fname, ? FROM staging_b WHERE id = ?',
+            ['111-11-1111', '222-22-2222', 4]
+        );
+
+        $this->assertStringNotContainsString('111-11-1111', $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testATableNamedValueIsNotTheValuesKeyword(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO value (fname, ss) VALUES (?, ?)',
+            ['Ada', '123-45-6789']
+        );
+
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+    }
+
+    public function testAnExecutableCommentStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'UPDATE patient_data SET fname = ?, /*!50000 ss = ? */ WHERE pid = ?',
+            ['Ada', '123-45-6789', 4]
+        );
+
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testABacktickPartitionTableIsNotThePartitionClause(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO `partition` (fname, ss) VALUES (?, ?)',
+            ['Ada', '123-45-6789']
+        );
+
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+    }
+
+    public function testADollarInAColumnNameDoesNotShiftSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (a$b, ss) VALUES (?, ?)',
+            ['Ada', '123-45-6789']
+        );
+
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+    }
+
+    public function testADoublyWrappedSelectStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) ((SELECT fname, ? FROM staging WHERE id = ?))',
+            ['123-45-6789', 4]
+        );
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
 }

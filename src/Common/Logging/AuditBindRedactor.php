@@ -86,11 +86,32 @@ final class AuditBindRedactor
         $acceptWrappedSelect = false;
         $previousWord = '';
         $placeholders = 0;
+        $afterList = false;
         $stops = ['from', 'where', 'group', 'having', 'order', 'limit', 'union', 'on'];
         while ($index < $count) {
             $token = $tokens[$index];
+            if ($afterList) {
+                if ($token['k'] === 'word' && strtolower($token['t']) === 'union') {
+                    $afterList = false;
+                    $inSelect = false;
+                    $position = 0;
+                    $base = 0;
+                    $acceptWrappedSelect = false;
+                } elseif (
+                    $token['k'] === 'word'
+                    && strcasecmp($token['t'], 'on') === 0
+                    && self::duplicateUpdateAt($tokens, $index)
+                ) {
+                    return array_merge($names, self::duplicateAssignments($tokens, $index));
+                } elseif ($token['k'] === 'ph') {
+                    $names[] = '';
+                }
+                $depth = self::depth($token, $depth);
+                $index++;
+                continue;
+            }
             if (!$inSelect) {
-                $wrapped = $depth === 1 && $acceptWrappedSelect;
+                $wrapped = $depth >= 1 && $acceptWrappedSelect;
                 if (
                     $token['k'] === 'word'
                     && strcasecmp($token['t'], 'select') === 0
@@ -106,6 +127,8 @@ final class AuditBindRedactor
                 }
                 if ($token['k'] === 'word') {
                     $previousWord = $token['t'];
+                } else {
+                    $previousWord = '';
                 }
                 $depth = self::depth($token, $depth);
                 $index++;
@@ -118,9 +141,27 @@ final class AuditBindRedactor
             ) {
                 self::emitColumn($names, $columns, $position, $placeholders);
                 $placeholders = 0;
-                break;
+                if (strtolower($token['t']) === 'union') {
+                    $inSelect = false;
+                    $position = 0;
+                    $base = 0;
+                    $acceptWrappedSelect = false;
+                    $depth = self::depth($token, $depth);
+                    $index++;
+                    continue;
+                }
+                $afterList = true;
+                $inSelect = false;
+                $depth = self::depth($token, $depth);
+                $index++;
+                continue;
             }
             $nextDepth = self::depth($token, $depth);
+            if ($nextDepth < $base) {
+                self::emitColumn($names, $columns, $position, $placeholders);
+                $placeholders = 0;
+                break;
+            }
             if ($depth === $base && $token['k'] === 'punct' && $token['t'] === ',') {
                 self::emitColumn($names, $columns, $position, $placeholders);
                 $position++;
@@ -246,6 +287,7 @@ final class AuditBindRedactor
         $depth = 0;
         $index = 0;
         $inValues = false;
+        $previousWord = '';
         while ($index < $count) {
             $token = $tokens[$index];
             if (!$inValues) {
@@ -254,9 +296,11 @@ final class AuditBindRedactor
                     $depth === 0
                     && $token['k'] === 'word'
                     && (strcasecmp($token['t'], 'values') === 0 || strcasecmp($token['t'], 'value') === 0)
+                    && strcasecmp($previousWord, 'into') !== 0
                 ) {
                     $inValues = true;
                 }
+                $previousWord = $token['k'] === 'word' ? $token['t'] : '';
                 $index++;
                 continue;
             }
@@ -338,11 +382,15 @@ final class AuditBindRedactor
         $collecting = false;
         $previous = '';
         foreach ($tokens as $token) {
+            $isValuesWord = strcasecmp($token['t'], 'values') === 0 || strcasecmp($token['t'], 'value') === 0;
             if (
                 !$collecting
                 && $depth === 0
                 && $token['k'] === 'word'
-                && (strcasecmp($token['t'], 'values') === 0 || strcasecmp($token['t'], 'value') === 0 || strcasecmp($token['t'], 'select') === 0)
+                && (
+                    strcasecmp($token['t'], 'select') === 0
+                    || ($isValuesWord && strcasecmp($previous, 'into') !== 0)
+                )
             ) {
                 break;
             }
@@ -361,7 +409,7 @@ final class AuditBindRedactor
                 $depth = max(0, $depth - 1);
                 continue;
             }
-            if ($token['k'] === 'word' || $token['k'] === 'ident') {
+            if ($token['k'] === 'word') {
                 $previous = $token['t'];
             } else {
                 $previous = '';
@@ -399,7 +447,7 @@ final class AuditBindRedactor
         $depth = 0;
         foreach ($tokens as $token) {
             $word = $token['k'] === 'word' ? strtolower($token['t']) : '';
-            $seesSelect = $want === 'select' && $word === 'select' && $depth === 1;
+            $seesSelect = $want === 'select' && $word === 'select' && $depth >= 1;
             if (($depth === 0 || $seesSelect) && $word !== '') {
                 if (in_array($word, $earlier, true)) {
                     return false;
@@ -508,8 +556,19 @@ final class AuditBindRedactor
                 continue;
             }
             if ($character === '/' && $next === '*') {
+                if (($sql[$index + 2] ?? '') === '!') {
+                    $index += 3;
+                    while ($index < $length && ctype_digit($sql[$index])) {
+                        $index++;
+                    }
+                    continue;
+                }
                 $end = strpos($sql, '*/', $index + 2);
                 $index = $end === false ? $length : $end + 2;
+                continue;
+            }
+            if ($character === '*' && $next === '/') {
+                $index += 2;
                 continue;
             }
             if ($character === "'" || $character === '"' || $character === '`') {
@@ -542,9 +601,9 @@ final class AuditBindRedactor
                 $index++;
                 continue;
             }
-            if (ctype_alpha($character) || $character === '_') {
+            if (ctype_alpha($character) || $character === '_' || $character === '$') {
                 $end = $index + 1;
-                while ($end < $length && (ctype_alnum($sql[$end]) || $sql[$end] === '_')) {
+                while ($end < $length && (ctype_alnum($sql[$end]) || $sql[$end] === '_' || $sql[$end] === '$')) {
                     $end++;
                 }
                 $tokens[] = ['k' => 'word', 't' => substr($sql, $index, $end - $index)];
