@@ -329,6 +329,25 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('222-22-2222', $comment);
     }
 
+    public function testARecursiveCommonTableNamedValueStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) WITH RECURSIVE value AS (SELECT ? AS fname) SELECT fname, ? FROM value',
+            ['Ada', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testASelectWithoutAColumnListDoesNotRedactTheBind(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (SELECT ss, ? FROM staging)',
+            ['Ada']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+    }
+
     public function testACommonTableNamedValueStillRedactsSs(): void
     {
         $comment = AuditBindRedactor::comment(
