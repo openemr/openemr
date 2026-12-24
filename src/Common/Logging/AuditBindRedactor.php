@@ -461,6 +461,10 @@ final class AuditBindRedactor
                 $previous = '';
             }
             if ($collecting && $depth === 1 && ($token['k'] === 'word' || $token['k'] === 'ident')) {
+                if ($columns === [] && in_array(strtolower($token['t']), ['select', 'with'], true)) {
+                    $collecting = false;
+                    break;
+                }
                 $columns[] = $token['t'];
             }
         }
@@ -481,6 +485,7 @@ final class AuditBindRedactor
             'insert',
             'replace',
             'with',
+            'recursive',
             'as',
             'ignore',
             'low_priority',
