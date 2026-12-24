@@ -99,7 +99,7 @@ final class AuditBindRedactor
                     }
                 }
                 $listed = $token['k'] === 'word' ? strtolower($token['t']) : '';
-                if ($listed === 'order' || $listed === 'limit') {
+                if (($listed === 'order' || $listed === 'limit') && $depth === 0) {
                     $selectFinished = true;
                 }
                 if (
