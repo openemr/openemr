@@ -77,9 +77,9 @@ final class InsuranceServiceNewestPolicyTest extends TestCase
         QueryUtils::sqlStatementThrowException("DELETE FROM `insurance_companies` WHERE `id` IN ($marks)", $companies);
     }
 
-    private function addPolicy(string $type, int $company, ?string $start, ?string $end, string $policyNumber): void
+    private function addPolicy(string $type, int $company, ?string $start, ?string $end, string $policyNumber): int
     {
-        QueryUtils::sqlInsert(
+        return QueryUtils::sqlInsert(
             "INSERT INTO `insurance_data` (`uuid`, `pid`, `type`, `provider`, `date`, `date_end`, `policy_number`)"
             . " VALUES (?, ?, ?, ?, ?, ?, ?)",
             [(new UuidRegistry(['table_name' => 'insurance_data']))->createUuid(), $this->pid, $type, (string) $company, $start, $end, $policyNumber]
@@ -100,18 +100,15 @@ final class InsuranceServiceNewestPolicyTest extends TestCase
     }
 
     #[Test]
-    public function itMatchesTheRowGetInsuranceDataReturns(): void
+    public function itReturnsThePolicysOwnIdNotItsCompanys(): void
     {
         $this->addPolicy('primary', self::OLD, '2024-01-01', '2024-12-31', 'OLD-1');
-        $this->addPolicy('primary', self::CURRENT, '2025-01-01', null, 'CURRENT-1');
+        $id = $this->addPolicy('primary', self::CURRENT, '2025-01-01', null, 'CURRENT-1');
 
-        $legacy = getInsuranceData($this->pid, 'primary');
         $policy = (new InsuranceService())->getNewestPolicy($this->pid, InsuranceLevel::Primary);
 
-        self::assertIsArray($legacy);
-        self::assertSame($legacy['id'], $policy['id'] ?? null);
-        self::assertSame($legacy['uuid'], $policy['uuid'] ?? null);
-        self::assertSame($legacy['provider_name'], $policy['provider_name'] ?? null);
+        self::assertEquals($id, $policy['id'] ?? null);
+        self::assertSame('Current Payer', $policy['provider_name'] ?? null);
     }
 
     #[Test]
