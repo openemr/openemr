@@ -502,6 +502,38 @@ final class TwigTemplateRenderTest extends TestCase
             ];
         }
 
+        foreach (['live' => true, 'popup' => false] as $search => $live) {
+            yield "appointment editor patient box, $search search" => [
+                'calendar/add_edit_event/patient_field.html.twig',
+                [
+                    'liveSearch' => $live,
+                    'patientName' => 'O\'Brien, "Jo" <Ann>',
+                    'patientId' => 7,
+                    'canAddPatient' => true,
+                    'webroot' => '/openemr',
+                    'csrfToken' => 'token',
+                    'minLength' => 2,
+                    'assetVersion' => (string) self::ASSET_VERSION,
+                ],
+                $fixtureDir . "/appointment-patient-field-$search.html",
+            ];
+        }
+
+        yield 'appointment editor patient box, live search with no patient and no add link' => [
+            'calendar/add_edit_event/patient_field.html.twig',
+            [
+                'liveSearch' => true,
+                'patientName' => '',
+                'patientId' => 0,
+                'canAddPatient' => false,
+                'webroot' => '/openemr',
+                'csrfToken' => 'token',
+                'minLength' => 1,
+                'assetVersion' => (string) self::ASSET_VERSION,
+            ],
+            $fixtureDir . '/appointment-patient-field-live-empty.html',
+        ];
+
         yield 'appointment editor refused save' => [
             'calendar/add_edit_event/refused.html.twig',
             ['message' => 'The follow-up is "too" long.'],
