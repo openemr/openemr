@@ -25,7 +25,6 @@ use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use Psr\Log\LoggerAwareTrait;
 
 class ResourceConstraintFilterer {
-
     use LoggerAwareTrait;
 
     public function canAccessResource(FHIRDomainResource $resource, HttpRestRequest $request): bool {

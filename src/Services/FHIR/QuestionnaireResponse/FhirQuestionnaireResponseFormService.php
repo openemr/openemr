@@ -64,17 +64,17 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     IPatientCompartmentResourceService
 {
     /**
+     * If you'd prefer to keep out the empty methods that are doing nothing uncomment the following helper trait
+     */
+    use FhirServiceBaseEmptyTrait;
+    use PatientSearchTrait;
+
+    /**
      * A caregiver source: a relative reference to a RelatedPerson by its uuid (group 1). A patient
      * app's response is held only when it names one of the patient's related persons this way,
      * and read back with that source.
      */
     public const CAREGIVER_SOURCE_REFERENCE = '#^RelatedPerson/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$#';
-
-    /**
-     * If you'd prefer to keep out the empty methods that are doing nothing uncomment the following helper trait
-     */
-    use FhirServiceBaseEmptyTrait;
-    use PatientSearchTrait;
 
     /**
      * @var QuestionnaireResponseService

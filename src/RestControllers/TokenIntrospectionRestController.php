@@ -49,7 +49,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class TokenIntrospectionRestController {
-
     use LoggerAwareTrait;
     use GlobalInterfaceTrait;
 
