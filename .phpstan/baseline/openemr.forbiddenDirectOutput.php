@@ -738,7 +738,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
-    'count' => 492,
+    'count' => 486,
     'path' => __DIR__ . '/../../interface/billing/sl_eob_invoice.php',
 ];
 $ignoreErrors[] = [
