@@ -1203,10 +1203,12 @@ class CarecoordinationController extends AbstractActionController
                     }
 
                     if (!$isImported) {
-                        ServiceContainer::getLogger()->warning('Clinical document in a zip file not imported: the C-CDA import does not read this type', [
-                            'document_id' => $ob->get_id(),
-                            'type' => $documentType->value,
-                        ]);
+                        $documentId = $ob->get_id();
+                        if (!is_numeric($documentId)) {
+                            throw new \RuntimeException('A document saved from the zip file has no id');
+                        }
+                        // Already in its category. This logs it, and lists it now if that category is missing.
+                        $this->unimportedDocuments->file((int) $documentId, $documentType);
                         continue;
                     }
 
