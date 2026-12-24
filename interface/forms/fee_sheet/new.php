@@ -564,7 +564,7 @@ if (isset($_POST['form_checksum'])) {
 }
 
 // Update price level in patient demographics if it's changed.
-if (!$alertmsg && ($_POST['pricelevel'] ?? false)) {
+if (!$alertmsg && isset($_POST['pricelevel'])) {
     $fs->updatePriceLevel($_POST['pricelevel']);
 }
 
