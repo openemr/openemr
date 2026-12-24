@@ -14,6 +14,7 @@
 
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Forms\Gad7Labels;
+use OpenEMR\Common\Forms\Gad7Total;
 
 require_once("gad7.inc.php");
 
@@ -25,7 +26,7 @@ function gad7_report($pid, $encounter, $cols, $id): void
 
     $count = 0;
     $value = 0;
-    $gad7_total = 0; /* initialise back to zero */
+    $gad7_total = new Gad7Total($labels->values);
 
     $str_issues = ["nervous_score" => xl('Feeling nervous'),"control_worry_score" => xl('Not controlling worry'),"worry_score" => xl('Worrying'),"relax_score" => xl('Trouble relaxing'),"restless_score" => xl('Being restless'),"irritable_score" => xl('Being irritable'),"fear_score" => xl('Feeling afraid'), "difficulty" => xl('Difficulty working etc.'),"total" => xl('Total GAD-7 score')];
 
@@ -44,10 +45,7 @@ function gad7_report($pid, $encounter, $cols, $id): void
                 print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text((is_int($value) || is_string($value)) ? ($str_difficulty_values[$value] ?? '') : '') . "</span></td>";
             } else {
                 print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text((is_int($value) || is_string($value)) ? ($labels->values[$value] ?? '') : '') . "</span></td>";
-                // only count supported integer scores (0-3); anything else (1e30, 2.5, -5) is ignored
-                if ((is_int($value) || is_string($value)) && isset($labels->values[$value])) {
-                    $gad7_total += (int)$value;
-                }
+                $gad7_total->add($value);
             }
             $count++;
             if ($count == $cols) {
@@ -56,13 +54,13 @@ function gad7_report($pid, $encounter, $cols, $id): void
             }
         }
         // print the total
-        $exp = match (intdiv($gad7_total, 5)) {
+        $exp = match (intdiv($gad7_total->value(), 5)) {
             0 => $str_score_analysis[0],
             1, 2 => $str_score_analysis[5],
             default => $str_score_analysis[15],
         };
 
-          print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text((string) $gad7_total) . " - " . text($exp) . "</span></td>";
+          print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text((string) $gad7_total->value()) . " - " . text($exp) . "</span></td>";
     }
 
 
