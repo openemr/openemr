@@ -1,12 +1,12 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once('ClinicalType.php');
 
 class Communication extends ClinicalType
@@ -15,7 +15,7 @@ class Communication extends ClinicalType
     const COUNS_NUTRITION = 'comm_couns_nutrition'; // Communication to patient: counseling for nutrition
     const COUNS_PHYS_ACTIVITY = 'comm_couns_phys_activity'; // Communication to patient: counseling for physical activity
     const PREV_RECEIPT_VACCINE = 'comm_previous_receipt_vaccine';
-    public function getListId()
+    public function getListId(): string
     {
         return 'Clinical_Rules_Comm_Types';
     }
@@ -26,7 +26,7 @@ class Communication extends ClinicalType
         // TODO How to check for patient communication?
         // for now, check for any encounter
         $encounters = getEncounters($patient->id, $beginDate, $endDate);
-        ( empty($encounters) ) ? $totalNumberAppt = 0 : $totalNumberAppt = count($encounters);
+        $totalNumberAppt = ( empty($encounters) ) ? 0 : count($encounters);
         if ($totalNumberAppt < 1) {
             return false;
         } else {

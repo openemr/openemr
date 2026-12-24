@@ -73,7 +73,7 @@ class FHIRCapabilityStatementSecurity extends FHIRBackboneElement implements \Js
      * Server adds CORS headers when responding to requests - this enables Javascript applications to use the server.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $cors = null;
+    public $cors;
 
     /**
      * Types of security services that are supported/required by the system.
@@ -85,7 +85,7 @@ class FHIRCapabilityStatementSecurity extends FHIRBackboneElement implements \Js
      * General description of how security works.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var string
@@ -228,10 +228,8 @@ class FHIRCapabilityStatementSecurity extends FHIRBackboneElement implements \Js
         if (isset($this->cors)) {
             $this->cors->xmlSerialize(true, $sxe->addChild('cors'));
         }
-        if (0 < count($this->service)) {
-            foreach ($this->service as $service) {
-                $service->xmlSerialize(true, $sxe->addChild('service'));
-            }
+        foreach ($this->service as $service) {
+            $service->xmlSerialize(true, $sxe->addChild('service'));
         }
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));

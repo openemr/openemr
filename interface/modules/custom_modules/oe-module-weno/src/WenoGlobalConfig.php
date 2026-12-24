@@ -14,13 +14,11 @@
 
 namespace OpenEMR\Modules\WenoModule;
 
-use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Services\Globals\GlobalSetting;
 
 class WenoGlobalConfig
 {
-    //globals variable
+    // globals variable
     const WENO_ENCRYPTION_KEY = 'weno_encryption_key';
     const WENO_ADMIN_USERNAME = 'weno_admin_username';
     const WENO_ADMIN_PASSWORD = 'weno_admin_password';
@@ -32,13 +30,6 @@ class WenoGlobalConfig
     const WENO_PROVIDER_UID = 'weno_provider_uid';
 
     const GLOBAL_SECTION_NAME = 'Weno';
-
-    private readonly CryptoInterface $cryptoGen;
-
-    public function __construct()
-    {
-        $this->cryptoGen = ServiceContainer::getCrypto();
-    }
 
     /**
      * @return array[]

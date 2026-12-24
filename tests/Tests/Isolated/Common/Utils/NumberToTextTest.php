@@ -18,6 +18,9 @@ use NumberToText;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @deprecated Tests the deprecated NumberToText class.
+ */
 final class NumberToTextTest extends TestCase
 {
     public function testZero(): void
@@ -40,12 +43,16 @@ final class NumberToTextTest extends TestCase
     {
         return [
             'one' => [1, 'one'],
+            'nine' => [9, 'nine'],
             'nineteen' => [19, 'nineteen'],
             'twenty' => [20, 'twenty'],
             'twenty-five' => [25, 'twenty-five'],
+            'ninety-nine' => [99, 'ninety-nine'],
             'one hundred' => [100, 'one hundred'],
             'one hundred twenty-five' => [125, 'one hundred twenty-five'],
             'one thousand' => [1000, 'one thousand'],
+            'one thousand one hundred eleven' => [1111, 'one thousand one hundred eleven'],
+            'fourteen thousand' => [14000, 'fourteen thousand'],
             'one million' => [1000000, 'one million'],
         ];
     }

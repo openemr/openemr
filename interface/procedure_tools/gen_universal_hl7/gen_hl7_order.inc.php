@@ -47,7 +47,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
  * @param  date    $encounter_date  YYYY-MM-DD date.
  * @return array   Array containing an array of data for each payer.
  */
-function universal_loadPayerInfo($pid, $date = '')
+function universal_loadPayerInfo($pid, $date = ''): array
 {
     if (empty($date)) {
         $date = date('Y-m-d');
@@ -207,7 +207,7 @@ function universal_gen_hl7_order(int $orderid): Hl7OrderResult
     $ins_type = trim((string) $porow['billing_type']);
     $payers = universal_loadPayerInfo($porow['pid'], $porow['date_ordered']);
     $setid = 0;
-    if ($ins_type == 'T') {
+    if ($ins_type === 'T') {
         // only send primary and secondary insurance
         foreach ($payers as $payer) {
             $payer_object = $payer['object'];
@@ -254,7 +254,7 @@ function universal_gen_hl7_order(int $orderid): Hl7OrderResult
         ++$setid;
         $out .= "IN1|$setid||||||||||||||||||||||||||||||||||||||||||||||$ins_type" . $d0;
     }
-    if ($ins_type != 'C') {
+    if ($ins_type !== 'C') {
         $out .= "GT1" .
             $d1 . "1" .                      // Set ID (always just 1 of these)
             $d1 .
@@ -398,7 +398,7 @@ function universal_gen_hl7_order(int $orderid): Hl7OrderResult
  * @param  string  $out   The HL7 text to be sent.
  * @return string         Error text, or empty if no errors.
  */
-function universal_send_hl7_order($ppid, $out)
+function universal_send_hl7_order($ppid, $out): string
 {
     global $srcdir;
 

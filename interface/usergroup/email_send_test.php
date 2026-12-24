@@ -21,6 +21,8 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\Email\EmailSendMethod;
@@ -36,8 +38,7 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
     );
 }
 
-$requestMethod = filter_input(INPUT_SERVER, 'REQUEST_METHOD') ?: 'GET';
-$isPost = $requestMethod === 'POST';
+$isPost = CurrentRequest::get()->isMethod('POST');
 
 /** @var list<EmailTestResult> $results */
 $results = [];
@@ -47,19 +48,18 @@ $submittedSender = '';
 $submittedMethods = [];
 
 if ($isPost) {
-    $csrfToken = filter_input(INPUT_POST, 'csrf_token_form');
+    $post = CurrentRequest::get()->request;
+    $csrfToken = InputString::of($post, 'csrf_token_form');
     if (!is_string($csrfToken) || !CsrfUtils::verifyCsrfToken($csrfToken, session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
 
-    $rawSender = filter_input(INPUT_POST, 'sender');
+    $rawSender = InputString::of($post, 'sender');
     $submittedSender = is_string($rawSender) ? trim($rawSender) : '';
-    $rawRecipient = filter_input(INPUT_POST, 'recipient');
+    $rawRecipient = InputString::of($post, 'recipient');
     $submittedRecipient = is_string($rawRecipient) ? trim($rawRecipient) : '';
 
-    // filter_input cannot handle array inputs; use filter_input_array
-    $postData = filter_input_array(INPUT_POST) ?: [];
-    $rawMethods = $postData['methods'] ?? [];
+    $rawMethods = $post->all()['methods'] ?? [];
     $submittedMethods = is_array($rawMethods) ? array_filter($rawMethods, is_string(...)) : [];
 
     $methods = [];

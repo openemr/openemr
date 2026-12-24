@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Services\Qrda;
 
 use DOMDocument;
@@ -17,7 +19,7 @@ use OpenEMR\Services\Qrda\QrdaReportService;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 
-class QrdaReportServiceTest extends TestCase {
+final class QrdaReportServiceTest extends TestCase {
 
     private FixtureManager $fixtureManager;
     protected function setUp(): void
@@ -33,10 +35,10 @@ class QrdaReportServiceTest extends TestCase {
 
     public function testGenerateCategoryIIIXml(): void
     {
-        $measureFolder = __DIR__ . '/../../../../ccdaservice/node_modules/oe-cqm-parsers/2024_reporting_period/json_measures/CMS122v12';
+        $measureFolder = __DIR__ . '/../../../../vendor/openemr/oe-cqm-parsers/2024_reporting_period/json_measures/CMS122v12';
         $measureFile = $measureFolder . '/CMS122v12.json';
         if (!file_exists($measureFile)) {
-            $this->fail("Measure file {$measureFile} does not exist. Make sure the oe-cqm-parsers module is installed.");
+            $this->fail("Measure file {$measureFile} does not exist. Make sure composer has installed openemr/oe-cqm-parsers.");
             return;
         }
 

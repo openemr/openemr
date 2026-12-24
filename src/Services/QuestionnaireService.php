@@ -13,6 +13,8 @@
 namespace OpenEMR\Services;
 
 use Exception;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\Config\ServerConfig;
@@ -21,6 +23,8 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRUri;
 use OpenEMR\Services\FHIR\Questionnaire\QuestionnaireItemNormalizer;
+use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
+use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 
 class QuestionnaireService extends BaseService
 {
@@ -29,9 +33,13 @@ class QuestionnaireService extends BaseService
     public const TABLE_NAME = 'questionnaire_repository';
 
     /**
-     * Default constructor.
+     * @param ?QuestionnaireAvailabilityService $availability assigns a newly imported
+     *     questionnaire to the dashboard. Entry points that save questionnaires pass it in.
+     *     When it isn't given (the FHIR write path, whose services are built without
+     *     injection, and callers that only read), it is built with the default collaborators,
+     *     only when a new questionnaire is saved.
      */
-    public function __construct($base_table = null)
+    public function __construct($base_table = null, private ?QuestionnaireAvailabilityService $availability = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
     }
@@ -42,10 +50,8 @@ class QuestionnaireService extends BaseService
     }
 
     /**
-     * @param      $name
      * @param ?string $q_id
      * @param ?string $uuid
-     * @return array
      */
     public function getQuestionnaireIdAndVersion($name, $q_id = null, $uuid = null): array
     {
@@ -63,9 +69,6 @@ class QuestionnaireService extends BaseService
     }
 
     /**
-     * @param $name
-     * @param $q_id
-     * @param $uuid
      * @return array
      */
     public function fetchQuestionnaireResource($name, $q_id = null, $uuid = null)
@@ -85,13 +88,12 @@ class QuestionnaireService extends BaseService
 
     /**
      * TODO: There are so many arguments here this should be refactored to use a data object.
-     * @param $q
-     * @param $name
-     * @param ?int $q_record_id
-     * @param $q_id
-     * @param $lform
-     * @param $type
-     * @param ?string $category the grouping category of the questionnaire
+     *
+     * @param int|array<string, mixed>|null $q_record_id the `questionnaire_repository` row being updated, either as
+     *                                      the bare row id or as a row array carrying `id` and `version`
+     * @param ?string $category the grouping category of the questionnaire. Null on an update keeps
+     *                          the stored category: category availability rules read it, and a
+     *                          caller with no opinion must not take the questionnaire out of them
      * @return false|int|mixed
      * @throws Exception
      */
@@ -131,7 +133,17 @@ class QuestionnaireService extends BaseService
             $name = $q_ob['name'] ?? null;
         }
         $name = trim((string) $name);
-        $id = empty($q_record_id) ? $this->getQuestionnaireIdAndVersion($name, $q_id) : $q_record_id;
+        if (empty($q_record_id)) {
+            $id = $this->getQuestionnaireIdAndVersion($name, $q_id);
+        } elseif (is_array($q_record_id)) {
+            // already the row shape the update branch below reads
+            $id = $q_record_id;
+        } else {
+            // a bare `questionnaire_repository`.`id`: resolve it to the same row shape so the
+            // update branch can read `id` and `version` off it. Without this the update branch
+            // indexes an int and silently writes `WHERE id = NULL`, updating nothing.
+            $id = $this->fetchQuestionnaireById($q_record_id);
+        }
         $q_uuid = null;
         $q_url = null;
         if (empty($id)) {
@@ -178,7 +190,7 @@ class QuestionnaireService extends BaseService
         ];
 
         $sql_insert = "INSERT INTO `questionnaire_repository` (`id`, `uuid`, `questionnaire_id`, `provider`, `version`, `created_date`, `modified_date`, `name`, `type`, `profile`, `active`, `status`, `source_url`, `code`, `code_display`, `questionnaire`, `lform`,`category`) VALUES (NULL, ?, ?, ?, ?, current_timestamp(), ?, ?, ?, ?, '1', ?, ?, ?, ?, ?, ?,?)";
-        $sql_update = "UPDATE `questionnaire_repository` SET `provider` = ?,`version` = ?, `modified_date` = ?, `name` = ?, `type` = ?, `profile` = ?, `status` = ?, `code` = ?, `code_display` = ?, `questionnaire` = ?, `lform` = ?, `category` = ? WHERE `questionnaire_repository`.`id` = ?";
+        $sql_update = "UPDATE `questionnaire_repository` SET `provider` = ?,`version` = ?, `modified_date` = ?, `name` = ?, `type` = ?, `profile` = ?, `status` = ?, `code` = ?, `code_display` = ?, `questionnaire` = ?, `lform` = COALESCE(?, `lform`), `category` = COALESCE(?, `category`) WHERE `questionnaire_repository`.`id` = ?";
 
         if (!empty($id)) {
             $version_update = (int)$id['version'] + 1;
@@ -201,21 +213,23 @@ class QuestionnaireService extends BaseService
             $id = $id['id'];
         } else {
             $id = sqlInsert($sql_insert, $bind) ?: 0;
+            // A newly imported questionnaire is offered on the dashboard, which is what
+            // happened before assignments existed. Only new records get this: re-saving an
+            // existing questionnaire must not resurrect an assignment an admin removed.
+            if ($id > 0) {
+                $this->availability()->assignDefault($id, QuestionnaireSurface::Dashboard);
+            }
         }
 
         return $id;
     }
 
-    /**
-     * @param $name
-     * @return array
-     */
     public function fetchEncounterQuestionnaireForm($name): array
     {
         $sql = "Select `form_foreign_id` From `registry` Where `state` = 1 And `name` = ?";
         $q_id = sqlQuery($sql, [$name])['form_foreign_id'];
 
-        return $this->fetchQuestionnaireById($q_id) ?: [];
+        return $this->fetchQuestionnaireById($q_id);
     }
 
     public function getQuestionnaireList($encounter_exist_delimit = false): array
@@ -240,11 +254,6 @@ class QuestionnaireService extends BaseService
         return $response;
     }
 
-    /**
-     * @param $id
-     * @param $uuid
-     * @return array
-     */
     public function fetchQuestionnaireById($id, $uuid = null): array
     {
         $sql = "Select * From `questionnaire_repository` Where (`id` = ?) Or (`uuid` IS NOT NULL And `uuid` = ?)";
@@ -261,8 +270,6 @@ class QuestionnaireService extends BaseService
     }
 
     /**
-     * @param $questionnaire
-     * @return array
      * @throws Exception
      */
     public function createQuestionnaireFormDictionary($questionnaire): array
@@ -297,7 +304,7 @@ class QuestionnaireService extends BaseService
                     $forms[$path] = &$form;
                     if ($this->isRepeating($parent)) {
                         $c = $this->checkForNestedRepeatingGroups($parents);
-                        $repeatingFormNames[] = $instrumentName; //for response parsing;
+                        $repeatingFormNames[] = $instrumentName; // for response parsing;
                         $repeatingFormPaths[] = ['name' => $instrumentName, 'path' => $linkPath, 'depth' => $c];
                     }
                 }
@@ -329,9 +336,9 @@ class QuestionnaireService extends BaseService
             $formDictionary[] = array_combine($keys, $d);
         }
         // grab our dictionary
-        //rewind($out);
-        //$csv = stream_get_contents($out);
-        //$form_out['csv_dictionary'] = $csv; // Just not sure if we'll need, but I may store anyway.
+        // rewind($out);
+        // $csv = stream_get_contents($out);
+        // $form_out['csv_dictionary'] = $csv; // Just not sure if we'll need, but I may store anyway.
         fclose($out);
         $form_out['form_display']['labels'] = $formDisplayNames;
         $form_out['form_display']['paths'] = $formDisplayPaths;
@@ -343,9 +350,6 @@ class QuestionnaireService extends BaseService
     }
 
     /**
-     * @param $parents
-     * @param $fieldAction
-     * @return void
      * @throws Exception
      */
     private function walkQuestionnaireForms($parents, $fieldAction): void
@@ -372,11 +376,6 @@ class QuestionnaireService extends BaseService
         }
     }
 
-    /**
-     * @param $parents
-     * @param $formName
-     * @return string
-     */
     private function getQuestionnairePath($parents, $formName): string
     {
         $parts = [];
@@ -388,10 +387,6 @@ class QuestionnaireService extends BaseService
         return implode('/', $parts);
     }
 
-    /**
-     * @param $groups
-     * @return int
-     */
     private function checkForNestedRepeatingGroups($groups): int
     {
         $repeatingCount = 0;
@@ -404,10 +399,6 @@ class QuestionnaireService extends BaseService
         return $repeatingCount;
     }
 
-    /**
-     * @param $item
-     * @return string|null
-     */
     private function getAnswerChoices($item): ?string
     {
         if (empty($item->getAnswerOption())) {
@@ -421,10 +412,6 @@ class QuestionnaireService extends BaseService
         return implode('|', $choices);
     }
 
-    /**
-     * @param $item
-     * @return array
-     */
     private function getQuestionnaireAnswers($item): array
     {
         // TODO add enableWhen properties to results
@@ -450,5 +437,10 @@ class QuestionnaireService extends BaseService
         }
 
         return $answers;
+    }
+
+    private function availability(): QuestionnaireAvailabilityService
+    {
+        return $this->availability ??= new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger());
     }
 }

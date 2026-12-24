@@ -39,7 +39,9 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\EncryptedGlobalValue;
 use OpenEMR\Services\Globals\GlobalSetting;
+use OpenEMR\Services\Globals\UserSettingsService;
 use Ramsey\Uuid\Uuid;
 
 // Set up crypto object
@@ -97,7 +99,7 @@ function checkCreateCDB(): bool
  */
 function updateBackgroundService($name, $active, $interval)
 {
-    //order important here: next_run change dependent on _old_ value of execute_interval so it comes first
+    // order important here: next_run change dependent on _old_ value of execute_interval so it comes first
     $sql = 'UPDATE background_services SET active=?, '
         . 'next_run = next_run + INTERVAL (? - execute_interval) MINUTE, execute_interval=? WHERE name=?';
     return sqlStatement($sql, [$active, $interval, $interval, $name]);
@@ -119,7 +121,7 @@ function updateBackgroundService($name, $active, $interval)
  */
 function checkBackgroundServices(): void
 {
-    //load up any necessary globals
+    // load up any necessary globals
     $bgservices = sqlStatement(
         "SELECT gl_name, gl_index, gl_value FROM globals WHERE gl_name IN
         (
@@ -133,7 +135,7 @@ function checkBackgroundServices(): void
         OEGlobalsBag::getInstance()->set($globalsrow['gl_name'], $globalsrow['gl_value']);
     }
 
-    //Set up phimail service
+    // Set up phimail service
     $phimail_active = !OEGlobalsBag::getInstance()->getBoolean('phimail_enable') ? '0' : '1';
     $phimail_interval = max(0, OEGlobalsBag::getInstance()->getInt('phimail_interval'));
     updateBackgroundService('phimail', $phimail_active, $phimail_interval);
@@ -148,9 +150,23 @@ function checkBackgroundServices(): void
 
     /**
      * Setup background services for Weno when it is enabled
-     * this is to sync the prescription logs
+     * this is to sync the prescription logs.
+     * weno_rx_enable keeps its value when the module is disabled in Module
+     * Manager, so the module state must agree too. Otherwise saving globals
+     * would restart services whose module code is not loaded.
+     * This matches the module's own rule (ModuleService::setModuleState()):
+     * the services run only when mod_active = 1 and mod_ui_active = 0, i.e.
+     * enabled and configured. mod_ui_active = 1 means installed, disabled, or
+     * enabled with setup incomplete.
      */
-    $wenoservices = (OEGlobalsBag::getInstance()->get('weno_rx_enable') ?? '') == 1 ? '1' : '0';
+    $wenoModule = QueryUtils::querySingleRow(
+        "SELECT `mod_active`, `mod_ui_active` FROM `modules` WHERE `mod_directory` = ?",
+        ['oe-module-weno']
+    );
+    $wenoReady = is_array($wenoModule)
+        && ($wenoModule['mod_active'] ?? 0) == 1
+        && ($wenoModule['mod_ui_active'] ?? 1) == 0;
+    $wenoservices = ($wenoReady && OEGlobalsBag::getInstance()->getBoolean('weno_rx_enable')) ? '1' : '0';
     updateBackgroundService('WenoExchange', $wenoservices, 60);
     updateBackgroundService('WenoExchangePharmacies', $wenoservices, 1440);
 }
@@ -184,14 +200,23 @@ function checkBackgroundServices(): void
                                     // a new value has been inputted, so create the hash that will then be stored
                                     $tmpValue = (new AuthHash())->passwordHash($tmpValue);
                                 }
-                                $fldvalue = $cryptoGen->encryptForDatabase(is_string($tmpValue) ? $tmpValue : null);
+                                $fldvalue = $cryptoGen->encryptForDatabase($tmpValue);
                             }
                         } else {
                             $fldvalue = trim($_POST["form_$i"] ?? '');
                         }
-                        setUserSetting($label, $fldvalue, $authUserID, false);
+                        // An encrypted value that could not be decrypted was shown empty;
+                        // leaving it empty keeps the stored value rather than clearing it.
+                        $keepUndecryptable = EncryptedGlobalValue::keepStoredValue(
+                            $fldtype,
+                            $fldvalue,
+                            CurrentRequest::get()->request->getString(EncryptedGlobalValue::undecryptableFieldName($i))
+                        );
+                        if (!$keepUndecryptable) {
+                            UserSettingsService::setUserSetting($label, $fldvalue, $authUserID, false);
+                        }
                         if (($_POST["toggle_$i"] ?? '') == "YES") {
-                            removeUserSetting($label);
+                            UserSettingsService::removeUserSetting($label);
                         }
 
                         ++$i;
@@ -267,15 +292,27 @@ function checkBackgroundServices(): void
                                     // a new value has been inputted, so create the hash that will then be stored
                                     $tmpValue = (new AuthHash())->passwordHash($tmpValue);
                                 }
-                                $fldvalue = $cryptoGen->encryptForDatabase(is_string($tmpValue) ? $tmpValue : null);
+                                $fldvalue = $cryptoGen->encryptForDatabase($tmpValue);
                             }
                         }
 
+                        // An encrypted value that could not be decrypted was shown empty;
+                        // leaving it empty keeps the stored value rather than clearing it.
+                        $keepUndecryptable = EncryptedGlobalValue::keepStoredValue(
+                            $fldtype,
+                            $fldvalue,
+                            $postedGlobals->getString(EncryptedGlobalValue::undecryptableFieldName($i))
+                        );
+
                         // We rely on the fact that set of keys in globals.inc.php === set of keys in `globals` table!
                         if (
-                            !isset($old_globals[$fldid]) // if the key not found in database - update database
-                            ||
-                            (isset($old_globals[$fldid]) && $old_globals[$fldid]['gl_value'] !== $fldvalue) // if the value in database is different
+                            !$keepUndecryptable
+                            &&
+                            (
+                                !isset($old_globals[$fldid]) // if the key not found in database - update database
+                                ||
+                                (isset($old_globals[$fldid]) && $old_globals[$fldid]['gl_value'] !== $fldvalue) // if the value in database is different
+                            )
                         ) {
                             // special treatment for some vars
                             switch ($fldid) {
@@ -289,7 +326,7 @@ function checkBackgroundServices(): void
                             sqlStatement('DELETE FROM `globals` WHERE gl_name = ?', [$fldid]);
                             sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?, ?, ? )', [$fldid, 0, $fldvalue]);
                         } else {
-                            //error_log("No need to update $fldid");
+                            // error_log("No need to update $fldid");
                         }
                     }
 
@@ -331,7 +368,7 @@ function checkBackgroundServices(): void
     $title = ($userMode) ? xlt("User Settings") : xlt("Configuration");
     ?>
     <title><?php echo $title; ?></title>
-    <?php Header::setupHeader(['common', 'jscolor']); ?>
+    <?php Header::setupHeader(['common', 'jscolor', 'multi-sorted-list-widget']); ?>
 
     <style>
       #oe-nav-ul.tabNav {
@@ -362,10 +399,10 @@ function checkBackgroundServices(): void
         'heading_title' => $heading_title,
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => true,
-        'expandable_files' => ["edit_globals_xpd"],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["edit_globals_xpd"],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -389,6 +426,65 @@ function checkBackgroundServices(): void
                 <?php echo $oemr_ui->pageHeading() . "\r\n"; ?>
             </div>
         </div>
+        <?php
+        // A stored secret that cannot be decrypted usually means the site's encryption keys
+        // changed, which is serious and reaches beyond this page. The fields below still render
+        // so a value can be replaced, so say it here where it is seen on every tab, and log it.
+        $encryptedStored = [];
+        // Setting name => its label; the labels in the metadata are already translated.
+        $encryptedTitles = [];
+        foreach ($GLOBALS_METADATA as $grparr) {
+            foreach ($grparr as $fldid => $fldarr) {
+                $isEncrypted = ($fldarr[1] ?? null) === GlobalSetting::DATA_TYPE_ENCRYPTED || ($fldarr[1] ?? null) === GlobalSetting::DATA_TYPE_ENCRYPTED_HASH;
+                if ($isEncrypted && (!$userMode || in_array($fldid, $USER_SPECIFIC_GLOBALS, true))) {
+                    $encryptedStored[$fldid] = null;
+                    $encryptedTitles[$fldid] = is_string($fldarr[0] ?? null) ? $fldarr[0] : $fldid;
+                }
+            }
+        }
+        if ($encryptedStored !== []) {
+            $encryptedNames = array_keys($encryptedStored);
+            $placeholders = implode(',', array_fill(0, count($encryptedNames), '?'));
+            foreach (QueryUtils::fetchRecords("SELECT `gl_name`, `gl_value` FROM `globals` WHERE `gl_index` = 0 AND `gl_name` IN ($placeholders)", $encryptedNames) as $row) {
+                if (is_string($row['gl_name'] ?? null)) {
+                    $encryptedStored[$row['gl_name']] = $row['gl_value'] ?? null;
+                }
+            }
+            if ($userMode) {
+                // A user's own setting is shown in place of the global one.
+                $userLabels = array_map(static fn (string $name): string => 'global:' . $name, $encryptedNames);
+                foreach (QueryUtils::fetchRecords("SELECT `setting_label`, `setting_value` FROM `user_settings` WHERE `setting_user` = ? AND `setting_label` IN ($placeholders)", [$session->get('authUserID'), ...$userLabels]) as $row) {
+                    if (is_string($row['setting_label'] ?? null)) {
+                        $encryptedStored[substr($row['setting_label'], strlen('global:'))] = $row['setting_value'] ?? null;
+                    }
+                }
+            }
+        }
+        $undecryptable = EncryptedGlobalValue::findUndecryptable($cryptoGen, $encryptedStored);
+        if ($undecryptable['failed'] !== []) {
+            $undecryptableCount = count($undecryptable['failed']);
+            ServiceContainer::getLogger()->error('Encrypted settings cannot be decrypted in the Config editor', [
+                'failed' => $undecryptableCount,
+                'stored' => $undecryptable['total'],
+                'settings' => $undecryptable['failed'],
+                'userMode' => $userMode,
+            ]);
+            ?>
+        <div class="row">
+            <div class="col-sm-12 px-0">
+                <div class="alert alert-danger" role="alert" id="undecryptable-alert">
+                    <h5 class="alert-heading"><?php echo xlt('Stored encrypted settings could not be decrypted'); ?>: <?php echo text($undecryptableCount . ' / ' . $undecryptable['total']); ?></h5>
+                    <?php if (EncryptedGlobalValue::keysLikelyChanged($undecryptableCount, $undecryptable['total'])) { ?>
+                    <p class="font-weight-bold"><?php echo xlt('None of the stored encrypted settings can be decrypted. This points to missing or replaced encryption keys, not to a single damaged value.'); ?></p>
+                    <?php } ?>
+                    <p><?php echo xlt('This usually means the encryption keys of this site were changed or were not carried over during an upgrade or migration. Other encrypted data, such as encrypted documents, will then be unreadable too.'); ?></p>
+                    <p><?php echo xlt('Restore the original encryption keys before entering new values. A marked setting that is left empty keeps its stored value, so it works again once the keys are restored. Enter a new value only if the original keys cannot be recovered.'); ?></p>
+                    <p class="mb-0"><?php echo xlt('Affected settings'); ?>:
+                        <?php echo text(implode(', ', array_map(static fn (string $name): string => $encryptedTitles[$name] ?? $name, $undecryptable['failed']))); ?></p>
+                </div>
+            </div>
+        </div>
+        <?php } ?>
         <div class="row">
             <div class="col-sm-12 px-0">
                 <?php if ($userMode) { ?>
@@ -438,7 +534,7 @@ function checkBackgroundServices(): void
                                         echo " <div class='tab w-100 h-auto" . ($i ? "" : " current") . "' style='font-size: 0.9rem'>\n";
 
                                         echo '<div class="striped">';
-                                        $addendum = $grpname == 'Appearance' ? ' (*' . xl("need to logout/login after changing these settings") . ')' : '';
+                                        $addendum = $grpname === 'Appearance' ? ' (*' . xl("need to logout/login after changing these settings") . ')' : '';
                                         // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
                                         $tabHeading = xlt($grpnameStr);
                                         $addendumHtml = text($addendum);
@@ -525,8 +621,8 @@ function checkBackgroundServices(): void
 
                                                         echo "   <option value='" . attr($key) . "'";
 
-                                                        //Casting value to string so the comparison will be always the same type and the only thing that will check is the value
-                                                        //Tried to use === but it will fail in already existing variables
+                                                        // Casting value to string so the comparison will be always the same type and the only thing that will check is the value
+                                                        // Tried to use === but it will fail in already existing variables
                                                         if ((string)$key == (string)$fldvalue) {
                                                             echo " selected";
                                                         }
@@ -569,11 +665,24 @@ function checkBackgroundServices(): void
                                                     echo "  <input type='text' class='form-control' name='form_$i' id='form_$i' " .
                                                         "maxlength='255' value='" . attr($fldvalue) . "' />\n";
                                                 } elseif (($fldtype == GlobalSetting::DATA_TYPE_ENCRYPTED) || ($fldtype == GlobalSetting::DATA_TYPE_ENCRYPTED_HASH)) {
-                                                    $fldvalueDecrypted = $cryptoGen->decryptFromDatabase(is_string($fldvalue) ? $fldvalue : null);
+                                                    // A stored value that cannot be decrypted (for example after the
+                                                    // site's encryption keys changed) must not stop this page from
+                                                    // rendering: this page is the only place the value can be replaced.
+                                                    // Show the field empty with a notice so a new value can be saved.
+                                                    $fldvalueDecrypted = EncryptedGlobalValue::decryptForEdit($cryptoGen, $fldvalue);
+                                                    $decryptFailed = $fldvalueDecrypted === null;
+                                                    $fldvalueDecrypted ??= '';
                                                     echo "  <input type='password' class='form-control' name='form_$i' id='form_$i' " .
                                                         "maxlength='255' value='" . attr($fldvalueDecrypted) . "' />\n";
+                                                    if ($decryptFailed) {
+                                                        // Tells the save handler to keep the stored value if this
+                                                        // field is left empty, instead of overwriting it with ''.
+                                                        echo "  <input type='hidden' name='" . attr(EncryptedGlobalValue::undecryptableFieldName($i)) . "' value='1' />\n";
+                                                        echo "  <small class='form-text text-danger'>" .
+                                                            xlt('The stored value could not be decrypted. Enter a new value and save, or leave it empty to keep the stored value.') . "</small>\n";
+                                                    }
                                                     if ($userMode) {
-                                                        $globalTitle = $cryptoGen->decryptFromDatabase(is_string($globalValue) ? $globalValue : null);
+                                                        $globalTitle = EncryptedGlobalValue::decryptForEdit($cryptoGen, $globalValue) ?? '';
                                                     }
                                                     $fldvalueDecrypted = '';
                                                 } elseif ($fldtype == GlobalSetting::DATA_TYPE_PASS) {
@@ -655,6 +764,8 @@ function checkBackgroundServices(): void
                                                         ['card_abrev' => 'card_care_experience', 'card_name' => 'Care Experience Preferences'],
                                                         ['card_abrev' => 'card_treatment_preferences', 'card_name' => 'Treatment Intervention Preferences'],
                                                         ['card_abrev' => 'card_care_plan', 'card_name' => 'Care Plan'],
+                                                        ['card_abrev' => 'card_patient_flags', 'card_name' => 'Patient Flags'],
+                                                        ['card_abrev' => 'card_tasks', 'card_name' => 'Tasks'],
                                                     ];
                                                     echo "  <select multiple class='form-control' name='form_{$i}[]' id='form_{$i}[]' size='14'>\n";
                                                     foreach ($res as $row) {
@@ -724,8 +835,8 @@ function checkBackgroundServices(): void
                                                                 $patternStyle = 'style_';
                                                             }
                                                             if (
-                                                                $tfname == 'style_blue.css' ||
-                                                                $tfname == 'style_pdf.css' ||
+                                                                $tfname === 'style_blue.css' ||
+                                                                $tfname === 'style_pdf.css' ||
                                                                 !preg_match("/^" . $patternStyle . ".*\.css$/", $tfname)
                                                             ) {
                                                                 continue;
@@ -776,7 +887,7 @@ function checkBackgroundServices(): void
                                                             echo "12 AM";
                                                         } elseif ($h < 12) {
                                                             echo "$h AM";
-                                                        } elseif ($h == 12) {
+                                                        } elseif ($h === 12) {
                                                             echo "12 PM";
                                                         } else {
                                                             echo ($h - 12) . " PM";

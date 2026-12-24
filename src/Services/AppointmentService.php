@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -19,8 +17,13 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Services\ServiceDeleteEvent;
+use OpenEMR\Services\Search\BasicSearchField;
 use OpenEMR\Services\Search\DateSearchField;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
+use OpenEMR\Services\Search\ISearchField;
+use OpenEMR\Services\Search\ReferenceSearchValue;
+use OpenEMR\Services\Search\SearchModifier;
+use OpenEMR\Services\Search\StringSearchField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
@@ -46,9 +49,6 @@ class AppointmentService extends BaseService
      */
     private $patientService;
 
-  /**
-   * Default constructor.
-   */
     public function __construct()
     {
         parent::__construct(self::TABLE_NAME);
@@ -101,15 +101,18 @@ class AppointmentService extends BaseService
         $validator->required('pc_facility')->numeric();
         $validator->required('pc_billing_location')->numeric();
         $validator->optional('pc_aid')->numeric()
-            ->callback(function ($value, $data) {
+            ->callback(function ($value, $data): bool {
                 $id = QueryUtils::fetchSingleValue('Select id FROM users WHERE id = ? ', 'id', [$value]);
                 if (empty($id)) {
                     throw new InvalidValueException('pc_aid must be for a valid user', 'pc_aid');
                 }
                 return true;
             });
-        $validator->optional('pid')->callback(function ($value, $data) {
-            $id = QueryUtils::fetchSingleValue('Select id FROM patient_data WHERE pid = ? ', 'id', [$value]);
+        $validator->optional('pid')->callback(function ($value, $data): bool {
+            // The plain number the pc_pid lookups match ('05' is patient 5). Text the numeric comparison would
+            // also read as 5 ('5abc', '5e0') names no patient: stored as given, no lookup would find it again.
+            $pid = is_int($value) || is_string($value) ? self::calendarPid($value) : '';
+            $id = ctype_digit($pid) ? QueryUtils::fetchSingleValue('Select id FROM patient_data WHERE pid = ? ', 'id', [$pid]) : null;
             if (empty($id)) {
                 throw new InvalidValueException('pid must be for a valid patient', 'pid');
             }
@@ -120,7 +123,7 @@ class AppointmentService extends BaseService
         return $validator->validate($appointment);
     }
 
-    public function search($search, $isAndCondition = true)
+    public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sql = "SELECT pce.pc_eid,
                        pce.pc_uuid,
@@ -187,6 +190,16 @@ class AppointmentService extends BaseService
                       ) pd ON pd.pid = pce.pc_pid
                        LEFT JOIN users as providers ON pce.pc_aid = providers.id";
 
+        // A patient's events are found through pc_pid, a varchar whose index serves only a comparison with text.
+        // The join above compares it with patient_data.pid, a number, which reads every event; a cast in SQL
+        // clashes with the column's collation on MySQL 8. So the named patients' pids are looked up and bound as text.
+        if ($isAndCondition && ($search['puuid'] ?? null) instanceof ISearchField && !isset($search['pc_pid'])) {
+            $pids = self::patientPids($search['puuid']);
+            if ($pids !== []) {
+                $search['pc_pid'] = new StringSearchField('pc_pid', $pids, SearchModifier::EXACT, usesIndex: true);
+            }
+        }
+
         $whereClause = FhirSearchWhereClauseBuilder::build($search, $isAndCondition);
 
         $sql .= $whereClause->getFragment();
@@ -201,7 +214,79 @@ class AppointmentService extends BaseService
         return $processingResult;
     }
 
-    public function getAppointmentsForPatient($pid)
+    /**
+     * A pid as openemr_postcalendar_events.pc_pid is matched and written: as text. pc_pid is a varchar, so
+     * compared with a number the database reads and converts every event; compared with text its index finds
+     * the patient's. The pid is trimmed, and digits become the plain number OpenEMR writes ("05", " 5" and
+     * "5\n" are "5"), as the numeric comparison matched them. Other text comes back trimmed; '' is no patient.
+     */
+    public static function calendarPid(int|string $pid): string
+    {
+        if (is_int($pid)) {
+            return (string) $pid;
+        }
+        $pid = trim($pid);
+        if (ctype_digit($pid)) {
+            $plain = ltrim($pid, '0');
+            return $plain === '' ? '0' : $plain;
+        }
+        return $pid;
+    }
+
+    /**
+     * calendarPid() for a value typed mixed (a database row, a global, an untyped parameter): null, which
+     * matches no event, for anything but an int or a string.
+     */
+    public static function calendarPidOrNull(mixed $pid): ?string
+    {
+        return is_int($pid) || is_string($pid) ? self::calendarPid($pid) : null;
+    }
+
+    /**
+     * The pids of the patients a plain puuid match names, as text; [] when the field is anything else (a
+     * modifier, or values that aren't uuids), so the search runs as before.
+     *
+     * @return list<string>
+     */
+    private static function patientPids(ISearchField $field): array
+    {
+        if (!$field instanceof BasicSearchField) {
+            return [];
+        }
+        // getModifier() is documented as a string but is null when none was given.
+        if (!in_array($field->getModifier(), [null, ''], true)) {
+            return [];
+        }
+        $uuids = [];
+        foreach ($field->getValues() as $value) {
+            $uuid = match (true) {
+                $value instanceof ReferenceSearchValue => $value->getId(),
+                $value instanceof TokenSearchValue => $value->getCode(),
+                default => null,
+            };
+            if (!is_string($uuid) || strlen($uuid) !== 16) {
+                return [];
+            }
+            $uuids[] = $uuid;
+        }
+        if ($uuids === []) {
+            return [];
+        }
+        // One query for all the patients named, however many there are.
+        $rows = QueryUtils::fetchRecords(
+            'SELECT pid FROM patient_data WHERE uuid IN (' . implode(',', array_fill(0, count($uuids), '?')) . ')',
+            $uuids
+        );
+        $pids = [];
+        foreach ($rows as $row) {
+            if (is_numeric($row['pid'] ?? null)) {
+                $pids[] = (string) $row['pid'];
+            }
+        }
+        return $pids;
+    }
+
+    public function getAppointmentsForPatient($pid): array
     {
         $sqlBindArray = [];
 
@@ -241,22 +326,30 @@ class AppointmentService extends BaseService
                        LEFT JOIN patient_data as pd ON pd.pid = pce.pc_pid
                        LEFT JOIN users as providers ON pce.pc_aid = providers.id";
 
-        if ($pid) {
-            $sql .= " WHERE pd.pid = ?";
-            array_push($sqlBindArray, $pid);
+        // pc_pid bound as text lets its index find the patient's events. No pid (null, false, 0, '' or '0', as
+        // master's `if ($pid)` read them) lists every appointment; any other value names one patient, or none.
+        if (!in_array($pid, [null, false, 0, '', '0'], true)) {
+            $calendarPid = is_int($pid) || is_string($pid) ? self::calendarPid($pid) : '';
+            if ($calendarPid === '' || $calendarPid === '0') {
+                // '00' or ' ' names no patient (it would find the events with none, or holidays), and neither does a
+                // value that's neither a number nor text: never every patient's events.
+                return [];
+            }
+            // The patient has to exist, as master's join on pd.pid required: events whose pc_pid names no patient
+            // (a removed one, or text) aren't anyone's. The pc_pid index still finds the rows.
+            $sql .= " WHERE pce.pc_pid = ? AND pd.pid IS NOT NULL";
+            $sqlBindArray[] = $calendarPid;
         }
 
         $records = QueryUtils::fetchRecords($sql, $sqlBindArray);
         $finalRecords = [];
-        if (!empty($records)) {
-            foreach ($records as $record) {
-                $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
-            }
+        foreach ($records as $record) {
+            $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
         }
         return $finalRecords;
     }
 
-    public function getAppointment($eid)
+    public function getAppointment($eid): array
     {
         $sql = "SELECT pce.pc_eid,
                        pce.uuid AS pc_uuid,
@@ -300,10 +393,8 @@ class AppointmentService extends BaseService
 
         $records = QueryUtils::fetchRecords($sql, [$eid]);
         $finalRecords = [];
-        if (!empty($records)) {
-            foreach ($records as $record) {
-                $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
-            }
+        foreach ($records as $record) {
+            $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
         }
         return $finalRecords;
     }
@@ -342,11 +433,12 @@ class AppointmentService extends BaseService
         $sql .= "     pc_aid=?,";
         $sql .= "     pc_website=?";
 
-        $results = sqlInsert(
+        return sqlInsert(
             $sql,
             [
                 $uuid,
-                $pid,
+                // the plain number, which the text lookups of pc_pid match ("05" from a URL is stored as "5")
+                self::calendarPidOrNull($pid),
                 $data["pc_catid"],
                 $data["pc_title"],
                 $data["pc_duration"],
@@ -362,14 +454,9 @@ class AppointmentService extends BaseService
                 $data["pc_website"] ?? null,
             ]
         );
-
-        return $results;
     }
 
     /**
-     * @param $eid
-     * @param $recurr_affect
-     * @param $event_selected_date
      * @return void
      */
     public function deleteAppointment($eid, $recurr_affect, $event_selected_date)
@@ -404,18 +491,12 @@ class AppointmentService extends BaseService
                     // get the original event's repeat specs
                     $origEvent = sqlQuery("SELECT pc_recurrspec FROM openemr_postcalendar_events " .
                         " WHERE pc_aid <=> ? AND pc_multiple=?", [$provider,$row['pc_multiple']]);
-                    $oldRecurrspec = unserialize($origEvent['pc_recurrspec'], ['allowed_classes' => false]);
-                    $selected_date = date("Y-m-d", strtotime((string) $event_selected_date));
-                    if ($oldRecurrspec['exdate'] != "") {
-                        $oldRecurrspec['exdate'] .= "," . $selected_date;
-                    } else {
-                        $oldRecurrspec['exdate'] .= $selected_date;
-                    }
+                    $selected_date = date("Ymd", strtotime((string) $event_selected_date));
 
                     // mod original event recur specs to exclude this date
                     sqlStatement("UPDATE openemr_postcalendar_events SET " .
                         " pc_recurrspec = ? " .
-                        " WHERE " . $whereClause, [serialize($oldRecurrspec), $whereBind]);
+                        " WHERE " . $whereClause, [self::withExcludedDate($origEvent['pc_recurrspec'] ?? null, $selected_date), $whereBind]);
                 }
             } elseif ($recurr_affect == 'future') {
                 // update all existing event records to stop recurring on this date-1
@@ -458,17 +539,11 @@ class AppointmentService extends BaseService
                 // mod original event recur specs to exclude this date
                 // get the original event's repeat specs
                 $origEvent = sqlQuery("SELECT pc_recurrspec FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
-                $oldRecurrspec = unserialize($origEvent['pc_recurrspec'], ['allowed_classes' => false]);
                 $selected_date = date("Ymd", strtotime((string) $_POST['selected_date']));
-                if ($oldRecurrspec['exdate'] != "") {
-                    $oldRecurrspec['exdate'] .= "," . $selected_date;
-                } else {
-                    $oldRecurrspec['exdate'] .= $selected_date;
-                }
 
                 sqlStatement("UPDATE openemr_postcalendar_events SET " .
                     " pc_recurrspec = ? " .
-                    " WHERE pc_eid = ?", [serialize($oldRecurrspec),$eid]);
+                    " WHERE pc_eid = ?", [self::withExcludedDate($origEvent['pc_recurrspec'] ?? null, $selected_date), $eid]);
             } elseif ($recurr_affect == 'future') {
                 // mod original event to stop recurring on this date-1
                 $selected_date = date("Ymd", (strtotime((string) $_POST['selected_date']) - 24 * 60 * 60));
@@ -480,6 +555,24 @@ class AppointmentService extends BaseService
                 $this->deleteAppointmentRecord($eid);
             }
         }
+    }
+
+    /**
+     * An event's serialized repeat settings with one more date excluded from its series.
+     *
+     * @param mixed  $recurrspec the event's pc_recurrspec as stored
+     * @param string $date       the date to exclude (Ymd, the format the calendar compares)
+     */
+    private static function withExcludedDate(mixed $recurrspec, string $date): string
+    {
+        $spec = is_string($recurrspec) ? unserialize($recurrspec, ['allowed_classes' => false]) : false;
+        if (!is_array($spec)) {
+            $spec = [];
+        }
+        $exdate = $spec['exdate'] ?? '';
+        $exdate = is_string($exdate) ? $exdate : '';
+        $spec['exdate'] = $exdate === '' ? $date : $exdate . ',' . $date;
+        return serialize($spec);
     }
 
     public function deleteAppointmentRecord($eid, ?int $pid = null): bool
@@ -505,6 +598,7 @@ class AppointmentService extends BaseService
 
     /**
      * Returns a list of categories
+     *
      * @return array
      */
     public function getCalendarCategories()
@@ -516,58 +610,42 @@ class AppointmentService extends BaseService
 
     /**
      * check to see if a status code exist as a check in
-     * @param $option
-     * @return bool
      */
     public static function isCheckInStatus($option): bool
     {
         $row = sqlQuery("SELECT toggle_setting_1 FROM list_options WHERE " .
             "list_id = 'apptstat' AND option_id = ? AND activity = 1", [$option]);
-        if (empty($row['toggle_setting_1'])) {
-            return(false);
-        }
-
-        return(true);
+        return is_array($row) && !in_array($row['toggle_setting_1'], [0, '0'], true);
     }
 
     /**
      * check to see if a status code exist as a check out
-     * @param $option
-     * @return bool
      */
     public static function isCheckOutStatus($option): bool
     {
         $row = sqlQuery("SELECT toggle_setting_2 FROM list_options WHERE " .
             "list_id = 'apptstat' AND option_id = ? AND activity = 1", [$option]);
-        if (empty($row['toggle_setting_2'])) {
-            return(false);
-        }
-
-        return(true);
+        return is_array($row) && !in_array($row['toggle_setting_2'], [0, '0'], true);
     }
 
     public function isPendingStatus($option): bool
     {
         // TODO: @adunsulag is there ANY way to track this in the database of what statii are pending?
-        if ($option == '^') {
-            return true;
-        }
-        return false;
+        return $option === '^';
     }
 
     /**
      * Returns a list of appointment statuses (also used with encounters).
-     * @return array
      */
-    public function getAppointmentStatuses()
+    public function getAppointmentStatuses(): array
     {
         $listService = new ListService();
-        $options = $listService->getOptionsByListName('apptstat', ['activity' => 1]);
-        return $options;
+        return $listService->getOptionsByListName('apptstat', ['activity' => 1]);
     }
 
     /**
      * Checks to see if the passed in status is a valid appointment status for calendar appointments.
+     *
      * @param $status_option_id The status to check if its a valid appointment status
      * @return bool True if its valid, false otherwise
      */
@@ -575,14 +653,12 @@ class AppointmentService extends BaseService
     {
         $listService = new ListService();
         $option = $listService->getListOption('apptstat', $status_option_id);
-        if (!empty($option)) {
-            return true;
-        }
-        return false;
+        return !empty($option);
     }
 
     /**
      * Updates the status for an appointment.  TODO: should be refactored at some point to update the entire record
+     *
      * @param $eid number The id of the appointment event
      * @param $status string The status the appointment event should be set to.
      * @param $user number The user performing the update
@@ -593,10 +669,10 @@ class AppointmentService extends BaseService
         $appt = $this->getAppointment($eid);
         if (empty($appt)) {
             throw new \InvalidArgumentException("Appointment does not exist for eid " . $eid);
-        } else {
-            // TODO: Not sure why getAppointment returns an array of records instead of a single record
-            $appt = $appt[0];
         }
+
+        // TODO: Not sure why getAppointment returns an array of records instead of a single record
+        $appt = $appt[0];
 
         $sql = "UPDATE " . self::TABLE_NAME . " SET pc_apptstatus = ? WHERE pc_eid = ? ";
         $binds = [$status, $eid];
@@ -612,8 +688,6 @@ class AppointmentService extends BaseService
     }
 
     /**
-     * @param $eid
-     * @param $pid
      * @return array The most recent encounter for a given appointment
      */
     public function getEncounterForAppointment($pc_eid, $pid)
@@ -686,6 +760,7 @@ class AppointmentService extends BaseService
 
     /**
      * Returns the calendar category record from a supplied category id
+     *
      * @return array
      */
     public function getOneCalendarCategory($cat_id)
@@ -694,7 +769,7 @@ class AppointmentService extends BaseService
         return QueryUtils::fetchRecords($sql, [$cat_id]);
     }
 
-    public function searchCalendarCategories(array $oeSearchParameters)
+    public function searchCalendarCategories(array $oeSearchParameters): ProcessingResult
     {
         $sql = "SELECT * FROM openemr_postcalendar_categories ";
         $whereClause = FhirSearchWhereClauseBuilder::build($oeSearchParameters, true);

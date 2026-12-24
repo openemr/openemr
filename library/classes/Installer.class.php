@@ -12,19 +12,24 @@
  * @copyright Copyright (c) 2010 Andrew Moore <amoore@cpan.org>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2025-2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\DatabaseConnectionFactory;
 use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Command\RootCliGuard;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Installer\InstallerInterface;
+use OpenEMR\Common\Installer\SiteCopySource;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
 use OpenEMR\Gacl\GaclApi;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
+use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * @phpstan-import-type InstallParams from InstallerInterface
@@ -166,12 +171,7 @@ class Installer implements InstallerInterface
         if ($input_text == '') {
             return false;
         }
-
-        if (preg_match('@[\\\\;()<>/\'"]@', $input_text)) {
-            return false;
-        }
-
-        return true;
+        return !Preg::isMatch('@[\\\\;()<>/\'"]@', $input_text);
     }
 
     /**
@@ -185,10 +185,7 @@ class Installer implements InstallerInterface
         if (empty($name)) {
             return false;
         }
-        if (preg_match('/[^A-Za-z0-9_-]/', $name)) {
-            return false;
-        }
-        return true;
+        return !Preg::isMatch('/[^A-Za-z0-9_-]/', $name);
     }
 
     /**
@@ -203,10 +200,7 @@ class Installer implements InstallerInterface
         if (empty($name)) {
             return false;
         }
-        if (preg_match('/[^A-Za-z0-9_-]/', $name)) {
-            return false;
-        }
-        return true;
+        return !Preg::isMatch('/[^A-Za-z0-9_-]/', $name);
     }
 
     /**
@@ -301,10 +295,10 @@ class Installer implements InstallerInterface
             }
 
             return true;
-        } else {
-            $this->error_message = 'unable to connect to database as root';
-            return false;
         }
+
+        $this->error_message = 'unable to connect to database as root';
+        return false;
     }
 
     /**
@@ -352,7 +346,7 @@ class Installer implements InstallerInterface
     public function create_database(): bool
     {
         $sql = "create database " . $this->escapeDatabaseName($this->dbname);
-        if (empty($this->collate) || ($this->collate == 'utf8_general_ci')) {
+        if (empty($this->collate) || ($this->collate === 'utf8_general_ci')) {
             $this->collate = 'utf8mb4_general_ci';
         }
         $sql .= " character set utf8mb4 collate " . $this->escapeCollateName($this->collate);
@@ -406,18 +400,18 @@ class Installer implements InstallerInterface
                 $returnSql = $this->execute_sql("SET PASSWORD FOR '{$escapedLogin}'@'{$escapedHost}' = PASSWORD('{$escapedPass}')");
             }
             return $returnSql;
-        } else {
-            // the mysql user does not yet exist, so create the user
-            if (getenv('FORCE_DATABASE_X509_CONNECT', true) == 1) {
-                // this use case is to allow enforcement of x509 database connection use in applicable docker and kubernetes auto installations
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE X509");
-            } elseif (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
-                // this use case is to allow enforcement of ssl database connection use in applicable docker and kubernetes auto installations
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE SSL");
-            } else {
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}'");
-            }
         }
+
+        // the mysql user does not yet exist, so create the user
+        if (getenv('FORCE_DATABASE_X509_CONNECT', true) == 1) {
+            // this use case is to allow enforcement of x509 database connection use in applicable docker and kubernetes auto installations
+            return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE X509");
+        } elseif (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
+            // this use case is to allow enforcement of ssl database connection use in applicable docker and kubernetes auto installations
+            return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE SSL");
+        }
+
+        return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}'");
     }
 
     /**
@@ -454,7 +448,6 @@ class Installer implements InstallerInterface
     {
         $sql_results = ''; // information string which is returned
         foreach ($this->dumpfiles as $filename => $title) {
-            $sql_results_temp = '';
             $sql_results_temp = $this->load_file($filename, $title);
             if ($sql_results_temp == false) {
                 return false;
@@ -518,7 +511,7 @@ class Installer implements InstallerInterface
             }
             $query .= $line;
             $chr = substr($query, strlen($query) - 1, 1);
-            if ($chr == ";") { // valid query, execute
+            if ($chr === ";") { // valid query, execute
                 $query = rtrim($query, ";");
                 if (! $this->execute_sql($query)) {
                     return false;
@@ -631,16 +624,11 @@ class Installer implements InstallerInterface
 
     /**
      * Handle the additional users now that our gacl's have finished installing.
-     *
-     * @return bool
      */
     public function install_additional_users(): bool
     {
         // Add the official openemr users (services)
-        if ($this->load_file($this->additional_users, "Additional Official Users") == false) {
-            return false;
-        }
-        return true;
+        return $this->load_file($this->additional_users, 'Additional Official Users') !== false;
     }
 
     /**
@@ -687,8 +675,6 @@ class Installer implements InstallerInterface
 
     /**
      * Generates the initial user's 2FA QR Code
-     *
-     * @return Totp|false
      */
     public function get_initial_user_mfa_totp(): Totp|false
     {
@@ -698,15 +684,33 @@ class Installer implements InstallerInterface
         return false;
     }
 
-  /**
-   * Create site directory if it is missing.
-   *
-   * @global string $GLOBALS['OE_SITE_DIR'] contains the name of the site directory to create
-   * @return bool true if the site directory was created or false if it already exists
-   */
+    private function siteDirectoryExists(): bool
+    {
+        return $this->fileExists(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'));
+    }
+
+    public function validate_site_source(): bool
+    {
+        return $this->siteDirectoryExists() || $this->validateCopySource();
+    }
+
+    private function validateCopySource(): bool
+    {
+        $base = OEGlobalsBag::getInstance()->getString('OE_SITES_BASE');
+        $error = SiteCopySource::validationError($this->source_site_id, $base);
+        if ($error !== null) {
+            $this->error_message = $error;
+            return false;
+        }
+        return true;
+    }
+
     public function create_site_directory(): bool
     {
-        if (!$this->fileExists($GLOBALS['OE_SITE_DIR'])) {
+        if (!$this->siteDirectoryExists()) {
+            if (!$this->validateCopySource()) {
+                return false;
+            }
             $source_directory      = $GLOBALS['OE_SITES_BASE'] . "/" . $this->source_site_id;
             $destination_directory = $GLOBALS['OE_SITE_DIR'];
             if (! $this->recurse_copy($source_directory, $destination_directory)) {
@@ -733,10 +737,10 @@ class Installer implements InstallerInterface
      *
      * @return bool True if configuration written successfully, false otherwise
      */
-    public function write_configuration_file(): bool
+    public function write_configuration_file(bool $configured = true): bool
     {
-        if (!$this->fileExists($GLOBALS['OE_SITE_DIR'])) {
-            $this->create_site_directory();
+        if (!$this->create_site_directory()) {
+            return false;
         }
         @$this->touchFile($this->conffile); // php bug
         $fd = @$this->openFile($this->conffile, 'w');
@@ -751,17 +755,34 @@ class Installer implements InstallerInterface
 
 ';
 
-        $it_died = 0;   //fmg: variable keeps running track of any errors
+        $it_died = 0;   // fmg: variable keeps running track of any errors
 
-        $this->writeToFile($fd, $string) or $it_died++;
-        $this->writeToFile($fd, "\$host\t= '$this->server';\n") or $it_died++;
-        $this->writeToFile($fd, "\$port\t= '$this->port';\n") or $it_died++;
-        $this->writeToFile($fd, "\$login\t= '$this->login';\n") or $it_died++;
-        $this->writeToFile($fd, "\$pass\t= '$this->pass';\n") or $it_died++;
-        $this->writeToFile($fd, "\$dbase\t= '$this->dbname';\n") or $it_died++;
+        // writeToFile returns int|false — bytes written, or false. The
+        // prior `writeToFile(...) or $it_died++` idiom only caught false
+        // (and empty-string writes); a short write (fwrite returning
+        // fewer bytes than requested, e.g. disk full mid-write) returned
+        // a truthy positive int and was silently accepted, leaving
+        // sqlconf.php truncated while quick_install reported success.
+        // Treat any return value shorter than strlen() as a failure.
+        $writeFull = fn(string $data): bool => $this->writeToFile($fd, $data) === strlen($data);
 
+        $writeFull($string) or $it_died++;
+        $writeFull("\$host\t= '$this->server';\n") or $it_died++;
+        $writeFull("\$port\t= '$this->port';\n") or $it_died++;
+        $writeFull("\$login\t= '$this->login';\n") or $it_died++;
+        $writeFull("\$pass\t= '$this->pass';\n") or $it_died++;
+        $writeFull("\$dbase\t= '$this->dbname';\n") or $it_died++;
+
+        // The $config marker tells the docker entrypoint (and setup.php
+        // web flow) whether install has fully committed. Callers writing
+        // credentials mid-install pass $configured=false — so Gacl and
+        // other helpers that read sqlconf.php can find connection
+        // details — then re-call with $configured=true after every
+        // seeding step has committed. See the two-phase write in
+        // quick_install() below.
+        $configMarker = $configured ? '1' : '0';
         $string = '
-$sqlconf = array();
+$sqlconf = [];
 global $sqlconf;
 $sqlconf["host"]= $host;
 $sqlconf["port"] = $port;
@@ -773,17 +794,17 @@ $sqlconf["dbase"] = $dbase;
 //////////////////////////
 //////////////////////////
 //////DO NOT TOUCH THIS///
-$config = 1; /////////////
+$config = ' . $configMarker . '; /////////////
 //////////////////////////
 //////////////////////////
 //////////////////////////
 ?>
 ';
 
-        $this->writeToFile($fd, $string) or $it_died++;
+        $writeFull($string) or $it_died++;
         $this->closeFile($fd) or $it_died++;
 
-        //it's rather irresponsible to not report errors when writing this file.
+        // it's rather irresponsible to not report errors when writing this file.
         if ($it_died != 0) {
             $this->error_message = "ERROR. Couldn't write $it_died lines to config file '$this->conffile'.\n";
             return false;
@@ -908,14 +929,14 @@ $config = 1; /////////////
         // xl('Lists')
         $gacl->add_object_section('Patients', 'patients', 10, 0, 'ACO');
         // xl('Patients')
-        $gacl->add_object_section('Squads', 'squads', 10, 0, 'ACO');
-        // xl('Squads')
         $gacl->add_object_section('Sensitivities', 'sensitivities', 10, 0, 'ACO');
         // xl('Sensitivities')
         $gacl->add_object_section('Placeholder', 'placeholder', 10, 0, 'ACO');
         // xl('Placeholder')
         $gacl->add_object_section('Nation Notes', 'nationnotes', 10, 0, 'ACO');
         // xl('Nation Notes')
+        $gacl->add_object_section('CAMOS', 'camos', 10, 0, 'ACO');
+        // xl('CAMOS')
         $gacl->add_object_section('Patient Portal', 'patientportal', 10, 0, 'ACO');
         // xl('Patient Portal')
         $gacl->add_object_section('Menus', 'menus', 10, 0, 'ACO');
@@ -1035,6 +1056,8 @@ $config = 1; /////////////
         // xl('Lab Results (write,addonly optional)')
         $gacl->add_object('patients', 'Patient Report', 'pat_rep', 10, 0, 'ACO');
         // xl('Patient Report')
+        $gacl->add_object('patients', 'Patient Flags (write optional)', 'flags', 10, 0, 'ACO');
+        // xl('Patient Flags (write optional)')
 
 
         $gacl->add_object('groups', 'View/Add/Update groups', 'gadd', 10, 0, 'ACO');
@@ -1061,6 +1084,10 @@ $config = 1; /////////////
         // Create ACO for nationnotes.
         $gacl->add_object('nationnotes', 'Nation Notes Configure', 'nn_configure', 10, 0, 'ACO');
         // xl('Nation Notes Configure')
+
+        // Create ACO for CAMOS template curation.
+        $gacl->add_object('camos', 'CAMOS Template Curator', 'administer', 10, 0, 'ACO');
+        // xl('CAMOS Template Curator')
 
         // Create ACOs for Inventory.
         $gacl->add_object('inventory', 'Lots', 'lots', 10, 0, 'ACO');
@@ -1120,9 +1147,10 @@ $config = 1; /////////////
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
                 'lists' => ['default','state','country','language','ethrace'],
-                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
                 'sensitivities' => ['normal', 'high'],
                 'nationnotes' => ['nn_configure'],
+                'camos' => ['administer'],
                 'patientportal' => ['portal'],
                 'menus' => ['modle'],
                 'groups' => ['gadd','gcalendar','glog','gdlog','gm']
@@ -1187,8 +1215,9 @@ $config = 1; /////////////
                 'admin' => ['drugs'],
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert',
-                    'disclosure', 'rx', 'amendment', 'lab'],
+                    'disclosure', 'rx', 'amendment', 'lab', 'flags'],
                 'sensitivities' => ['normal', 'high'],
+                'camos' => ['administer'],
                 'groups' => ['gcalendar','glog']
             ],
             null,
@@ -1235,20 +1264,6 @@ $config = 1; /////////////
         // xl('Things that clinicians can read and enter but not modify')
         $gacl->add_acl(
             [
-                'patients' => ['med']
-            ],
-            null,
-            [$clin],
-            null,
-            null,
-            1,
-            1,
-            'write',
-            'Things that clinicians can read and modify'
-        );
-        // xl('Things that clinicians can read and modify')
-        $gacl->add_acl(
-            [
                 'placeholder' => ['filler']
             ],
             null,
@@ -1264,8 +1279,9 @@ $config = 1; /////////////
         $gacl->add_acl(
             [
                 'admin' => ['drugs'],
+                'camos' => ['administer'],
                 'encounters' => ['auth', 'coding', 'notes'],
-                'patients' => ['appt'],
+                'patients' => ['appt', 'med', 'flags'],
                 'groups' => ['gcalendar', 'glog']
             ],
             null,
@@ -1324,7 +1340,7 @@ $config = 1; /////////////
         // xl('Things that front office can read and partly modify')
         $gacl->add_acl(
             [
-                'patients' => ['appt', 'demo'],
+                'patients' => ['appt', 'demo', 'flags'],
                 'groups' => ['gcalendar']
             ],
             null,
@@ -1341,7 +1357,7 @@ $config = 1; /////////////
         // Set permissions for back office staff.
         $gacl->add_acl(
             [
-                'patients' => ['alert']
+                'patients' => ['alert', 'flags']
             ],
             null,
             [$back],
@@ -1407,9 +1423,10 @@ $config = 1; /////////////
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
                 'lists' => ['default','state','country','language','ethrace'],
-                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
                 'sensitivities' => ['normal', 'high'],
                 'nationnotes' => ['nn_configure'],
+                'camos' => ['administer'],
                 'patientportal' => ['portal'],
                 'menus' => ['modle'],
                 'groups' => ['gadd','gcalendar','glog','gdlog','gm']
@@ -1428,15 +1445,7 @@ $config = 1; /////////////
         return true;
     }
 
-    /**
-     * Perform a complete OpenEMR installation process.
-     *
-     * Orchestrates the entire installation by validating settings,
-     * creating databases and users, loading SQL files, configuring
-     * access controls, and setting up the initial system state.
-     *
-     * @return bool True if installation completed successfully, false otherwise
-     */
+    /** Validate settings, prepare the database and commit the site configuration. */
     public function quick_install(): bool
     {
         // Refuse to run the installer as root from the CLI. The Installer
@@ -1455,25 +1464,15 @@ $config = 1; /////////////
         //   (applicable if not cloning from another database)
         if (empty($this->clone_database)) {
             $this->logger->debug('Validating installation parameters');
-            if (! $this->login_is_valid()) {
-                return false;
-            }
-
-            if (! $this->iuser_is_valid()) {
-                return false;
-            }
-
-            if (! $this->user_password_is_valid()) {
-                return false;
-            }
-
-            if (! $this->igroup_is_valid()) {
+            if (
+                ! $this->login_is_valid() || ! $this->iuser_is_valid()
+                || ! $this->user_password_is_valid() || ! $this->igroup_is_valid()
+            ) {
                 return false;
             }
         }
 
-        // Validation of mysql database password
-        if (! $this->password_is_valid()) {
+        if (! $this->password_is_valid() || ! $this->validate_site_source()) {
             return false;
         }
 
@@ -1553,9 +1552,18 @@ $config = 1; /////////////
             return false;
         }
 
-        // Write the sql configuration file
-        $this->logger->debug('Writing configuration file');
-        if (! $this->write_configuration_file()) {
+        // Write the sql configuration file with $config = 0 (install
+        // not yet committed). install_gacl() instantiates GaclApi,
+        // whose constructor reads sqlconf.php to open its own DB
+        // connection, so the file must exist before the seeding block.
+        // When source_site_id is set the copied sqlconf.php from the
+        // source site already has $config = 1 baked in — this call
+        // overwrites that marker to 0 so a kubelet-killed restart
+        // doesn't see the source's "committed" state and skip install.
+        // A second call at the end of this method flips $config to 1
+        // once every seeding step has committed.
+        $this->logger->debug('Writing configuration file (uncommitted)');
+        if (! $this->write_configuration_file(configured: false)) {
             return false;
         }
 
@@ -1598,7 +1606,22 @@ $config = 1; /////////////
             }
         }
 
-        return true;
+        // Second phase of the config-file write: flip $config to 1 to
+        // signal that install has fully committed. Every entrypoint
+        // reads this marker to decide whether auto_configure.php needs
+        // to run. A container killed between the uncommitted write above
+        // and this commit (e.g. a Kubernetes startup-probe timeout while
+        // quick_install is still executing) restarts with $config = 0;
+        // the entrypoint re-runs the install cleanly, and
+        // load_dumpfiles() drops+recreates every table rather than
+        // compounding on a half-seeded database. Previously sqlconf.php
+        // was written with $config = 1 right after load_dumpfiles(), so
+        // a crash between there and install_gacl() left the file
+        // advertising "configured" while gacl_groups_aro_map had no
+        // admin row — manifesting as a flaky AclMain::aclCheckCore()
+        // failure in Kubernetes CI.
+        $this->logger->debug('Committing configuration file ($config = 1)');
+        return $this->write_configuration_file(configured: true);
     }
 
     /**
@@ -1656,14 +1679,14 @@ $config = 1; /////////////
             $results = $this->mysqliQuery($this->dbh, $sql);
             if ($results) {
                 return $results;
-            } else {
-                if ($showError) {
-                    $error_mes = $this->mysqliError($this->dbh);
-                    $this->error_message = "unable to execute SQL: '$sql' due to: " . $error_mes;
-                    $this->logger->error("ERROR IN OPENEMR INSTALL: Unable to execute SQL: {sql} due to: {error}", ['sql' => $sql, 'error' => $error_mes]);
-                }
-                return false;
             }
+
+            if ($showError) {
+                $error_mes = $this->mysqliError($this->dbh);
+                $this->error_message = "unable to execute SQL: '$sql' due to: " . $error_mes;
+                $this->logger->error("ERROR IN OPENEMR INSTALL: Unable to execute SQL: {sql} due to: {error}", ['sql' => $sql, 'error' => $error_mes]);
+            }
+            return false;
         // this exception only occurs if MYSQLI_REPORT_STRICT is enabled (see https://www.php.net/manual/en/mysqli.query.php)
         } catch (\mysqli_sql_exception $exception) {
             if ($showError) {
@@ -1729,8 +1752,6 @@ $config = 1; /////////////
     * be loaded into the database, including the correct translation
     * dumpfile.
     * The keys are the paths of the dumpfiles, and the values are the titles
-    *
-    * @return array
     */
     protected function initialize_dumpfile_list(): array
     {
@@ -1762,32 +1783,70 @@ $config = 1; /////////////
     }
 
     /**
-     * Directory copy logic borrowed from a user comment at
-     * http://www.php.net/manual/en/function.copy.php
-     *
-     * @param string $src name of the directory to copy
-     * @param string $dst name of the destination to copy to
-     * @return bool indicating success
+     * Publish only complete sites. A retry treats an existing destination as ready.
      */
     protected function recurse_copy(string $src, string $dst): bool
     {
-        $dir = opendir($src);
-        if (! @mkdir($dst)) {
-            $this->error_message = "unable to create directory: '$dst'";
+        $staging = dirname($dst) . '/.site-copy-' . bin2hex(random_bytes(12));
+        if (!@mkdir($staging)) {
+            $this->error_message = "unable to create temporary directory for '$dst'";
             return false;
         }
 
-        while (false !== ($file = readdir($dir))) {
-            if ($file != '.' && $file != '..') {
-                if (is_dir($src . '/' . $file)) {
-                    $this->recurse_copy($src . '/' . $file, $dst . '/' . $file);
-                } else {
-                    copy($src . '/' . $file, $dst . '/' . $file);
+        $published = false;
+        try {
+            if (!$this->copySiteContents($src, $staging)) {
+                return false;
+            }
+            if (file_exists($dst) || !@rename($staging, $dst)) {
+                $this->error_message = "unable to publish site directory: '$dst'";
+                return false;
+            }
+            $published = true;
+            return true;
+        } finally {
+            if (!$published) {
+                try {
+                    (new Filesystem())->remove($staging);
+                } catch (IOExceptionInterface $e) {
+                    $this->error_message .= ' ' . $e->getMessage();
                 }
             }
         }
+    }
 
-        closedir($dir);
+    private function copySiteContents(string $src, string $dst): bool
+    {
+        $dir = @opendir($src);
+        if ($dir === false) {
+            $this->error_message = "unable to open directory: '$src'";
+            return false;
+        }
+
+        try {
+            while (($file = readdir($dir)) !== false) {
+                if ($file === '.' || $file === '..') {
+                    continue;
+                }
+                $source = $src . '/' . $file;
+                $target = $dst . '/' . $file;
+                if (is_dir($source)) {
+                    if (!@mkdir($target)) {
+                        $this->error_message = "unable to create directory: '$target'";
+                        return false;
+                    }
+                    if (!$this->copySiteContents($source, $target)) {
+                        return false;
+                    }
+                } elseif (!@copy($source, $target)) {
+                    $this->error_message = "unable to copy file: '$source'";
+                    return false;
+                }
+            }
+        } finally {
+            closedir($dir);
+        }
+
         return true;
     }
 
@@ -1835,9 +1894,7 @@ $config = 1; /////////////
      */
     protected function get_backup_filename(): string
     {
-        $backup_file = stristr(PHP_OS, 'WIN') ? 'C:/windows/temp/setup_dump.sql' : '/tmp/setup_dump.sql';
-
-        return $backup_file;
+        return stristr(PHP_OS, 'WIN') ? 'C:/windows/temp/setup_dump.sql' : '/tmp/setup_dump.sql';
     }
 
     /**
@@ -1880,8 +1937,7 @@ $config = 1; /////////////
     public function listThemes(): array
     {
         $themes_img_dir = "public/images/stylesheets/";
-        $arr_themes_img = array_values(array_filter($this->scanDir($themes_img_dir), fn($item): bool => $item[0] !== '.'));
-        return $arr_themes_img;
+        return array_values(array_filter($this->scanDir($themes_img_dir), fn($item): bool => $item[0] !== '.'));
     }
 
     protected function extractFileName(string $theme_file_name = ''): array
@@ -1898,8 +1954,6 @@ $config = 1; /////////////
      *
      * Generates radio button interface with theme preview images
      * for the installation theme selection step.
-     *
-     * @return void
      */
     public function displayThemesDivs(): void
     {
@@ -1919,9 +1973,9 @@ $config = 1; /////////////
                                             <label for='my_radio_button_id" . attr($id) . "'><img height='160px' src='" . attr($theme_file_path) . "' width='100%'></label>
                                             <p class='m-0'>" . text($theme_title) . "</p><input id='my_radio_button_id" . attr($id) . "' name='stylesheet' type='radio' value='" . attr($theme_value) . "'>
                                         </div>";
-            $theme_img_number = $i % 6; //to ensure that last file in array will always generate 5 and will end the row
+            $theme_img_number = $i % 6; // to ensure that last file in array will always generate 5 and will end the row
             switch ($theme_img_number) {
-                case 0: //start row
+                case 0: // start row
                     echo $div_start . "\r\n";
                     echo $img_div . "\r\n";
                     break;
@@ -1933,7 +1987,7 @@ $config = 1; /////////////
                     echo $img_div . "\r\n";
                     break;
 
-                case 5://end row
+                case 5:// end row
                     echo $img_div . "\r\n";
                     echo $div_end . "\r\n";
                     echo "<br />" . "\r\n";
@@ -1952,8 +2006,6 @@ $config = 1; /////////////
      * Display the currently selected theme information.
      *
      * Shows theme preview and details for the currently active theme.
-     *
-     * @return void
      */
     public function displaySelectedThemeDiv(): void
     {
@@ -1984,8 +2036,6 @@ DSTD;
      *
      * Shows preview of the theme that will be applied after installation.
      * For cloned sites, defaults to current theme if no new theme selected.
-     *
-     * @return void
      */
     public function displayNewThemeDiv(): void
     {
@@ -2019,8 +2069,6 @@ DSTD;
      *
      * Generates HTML and JavaScript for a modal popup that shows
      * installation help documentation in an iframe.
-     *
-     * @return void
      */
     public function setupHelpModal(): void
     {
@@ -2070,7 +2118,6 @@ SETHLP;
      * @codeCoverageIgnore
      *
      * @param resource $stream
-     * @return bool
      */
     protected function atEndOfFile($stream): bool
     {
@@ -2083,7 +2130,6 @@ SETHLP;
      * @codeCoverageIgnore
      *
      * @param resource $stream
-     * @return bool
      */
     protected function closeFile($stream): bool
     {
@@ -2097,7 +2143,6 @@ SETHLP;
      *
      * @param string $secret The TOTP secret
      * @param string $user The username
-     * @return Totp
      */
     protected function createTotpInstance(string $secret, string $user): Totp
     {
@@ -2108,8 +2153,6 @@ SETHLP;
      * Check if OpenEMR CryptoGen class exists.
      *
      * @codeCoverageIgnore
-     *
-     * @return bool
      */
     protected function cryptoGenClassExists(): bool
     {
@@ -2120,8 +2163,6 @@ SETHLP;
      * Wrapper for die() to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @return never
      */
     protected function die(string $message): never
     {
@@ -2133,8 +2174,6 @@ SETHLP;
      * Close the mysqli connection.
      *
      * @codeCoverageIgnore
-     *
-     * @return true
      */
     public function disconnect(): true
     {
@@ -2173,9 +2212,6 @@ SETHLP;
      * Wrapper for file_exists to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param string $fileName
-     * @return bool
      */
     protected function fileExists(string $fileName): bool
     {
@@ -2188,7 +2224,6 @@ SETHLP;
      * @codeCoverageIgnore
      *
      * @param resource $stream
-     * @return string|false
      */
     protected function getLine($stream): string|false
     {
@@ -2199,10 +2234,6 @@ SETHLP;
      * Wrapper for glob to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param string $pattern
-     * @param int $flags
-     * @return array|false
      */
     protected function globPattern(string $pattern, int $flags = 0): array|false
     {
@@ -2213,9 +2244,6 @@ SETHLP;
      * Wrapper for mysqli_errno to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli $mysql
-     * @return int
      */
     protected function mysqliErrno(mysqli $mysql): int
     {
@@ -2226,9 +2254,6 @@ SETHLP;
      * Wrapper for mysqli_error to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli $mysql
-     * @return string
      */
     protected function mysqliError(mysqli $mysql): string
     {
@@ -2239,10 +2264,6 @@ SETHLP;
      * Wrapper for mysqli_fetch_array to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli_result $result
-     * @param int $mode
-     * @return array|null|false
      */
     protected function mysqliFetchArray(mysqli_result $result, int $mode = MYSQLI_BOTH): array|null|false
     {
@@ -2253,9 +2274,6 @@ SETHLP;
      * Wrapper for mysqli_connect to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli_result $result
-     * @return int
      */
     protected function mysqliNumRows(mysqli_result $result): int
     {
@@ -2266,10 +2284,6 @@ SETHLP;
      * Wrapper for mysqli_query to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli $mysql
-     * @param string $query
-     * @return mysqli_result|bool
      */
     protected function mysqliQuery(mysqli $mysql, string $query): mysqli_result|bool
     {
@@ -2280,10 +2294,6 @@ SETHLP;
      * Wrapper for mysqli_connect to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param mysqli $mysql
-     * @param string $dbname
-     * @return bool
      */
     protected function mysqliSelectDb(mysqli $mysql, string $dbname): bool
     {
@@ -2307,8 +2317,6 @@ SETHLP;
      *
      * @codeCoverageIgnore
      *
-     * @param string $filename
-     * @param string $mode
      * @return resource|false
      */
     protected function openFile(string $filename, string $mode)
@@ -2321,7 +2329,6 @@ SETHLP;
      *
      * @codeCoverageIgnore
      *
-     * @param string $directory
      * @return array|false
      */
     protected function scanDir(string $directory)
@@ -2333,8 +2340,6 @@ SETHLP;
      * Check if Totp class exists.
      *
      * @codeCoverageIgnore
-     *
-     * @return bool
      */
     protected function totpClassExists(): bool
     {
@@ -2345,11 +2350,6 @@ SETHLP;
      * Wrapper for touch to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param string $filename
-     * @param ?int $mtime
-     * @param ?int $atime
-     * @return bool
      */
     protected function touchFile(string $filename, ?int $mtime = null, ?int $atime = null): bool
     {
@@ -2360,9 +2360,6 @@ SETHLP;
      * Wrapper for unlink to facilitate unit testing.
      *
      * @codeCoverageIgnore
-     *
-     * @param string $filename
-     * @return bool
      */
     protected function unlinkFile(string $filename): bool
     {
@@ -2375,9 +2372,6 @@ SETHLP;
      * @codeCoverageIgnore
      *
      * @param resource $stream
-     * @param string $data
-     * @param ?int $length
-     * @return int|false
      */
     protected function writeToFile($stream, string $data, ?int $length = null): int|false
     {

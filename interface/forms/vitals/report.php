@@ -17,16 +17,16 @@ use OpenEMR\Core\OEGlobalsBag;
 
 require_once(__DIR__ . "/../../globals.php");
 
-function US_weight($pounds, $mode = 1)
+function US_weight($pounds, $mode = 1): string
 {
 
     if ($mode == 1) {
         return $pounds . " " . xl('lb') ;
-    } else {
-        $pounds_int = floor($pounds);
-        $ounces = round(($pounds - $pounds_int) * 16);
-        return $pounds_int . " " . xl('lb') . " " . $ounces . " " . xl('oz');
     }
+
+    $pounds_int = floor($pounds);
+    $ounces = round(($pounds - $pounds_int) * 16);
+    return $pounds_int . " " . xl('lb') . " " . $ounces . " " . xl('oz');
 }
 
 function vitals_report($pid, $encounter, $cols, $id, $print = true)
@@ -62,9 +62,9 @@ function vitals_report($pid, $encounter, $cols, $id, $print = true)
 
             $key = ucwords(str_replace("_", " ", $key));
 
-            //modified by BM 06-2009 for required translation
-            if ($key == "Temp Method" || $key == "BMI Status") {
-                if ($key == "BMI Status") {
+            // modified by BM 06-2009 for required translation
+            if ($key === "Temp Method" || $key === "BMI Status") {
+                if ($key === "BMI Status") {
                     if ($is_pediatric_patient) {
                         $value = "See Growth-Chart";
                     }
@@ -76,21 +76,21 @@ function vitals_report($pid, $encounter, $cols, $id, $print = true)
                 // @phpstan-ignore argument.type (vitals values are dynamic content)
                 $valueLabel = xl($valueStr);
                 $vitals .= '<td><div class="bold" style="display:inline-block">' . text($keyLabel) . ': </div></td><td><div class="text" style="display:inline-block">' . text($valueLabel) . "</div></td>";
-            } elseif ($key == "Bps") {
+            } elseif ($key === "Bps") {
                 $bps = $value;
                 if (!empty($bpd)) {
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt('Blood Pressure') . ": </div></td><td><div class='text' style='display:inline-block'>" . text($bps) . "/" . text($bpd)  . "</div></td>";
                 } else {
                     continue;
                 }
-            } elseif ($key == "Bpd") {
+            } elseif ($key === "Bpd") {
                 $bpd = $value;
                 if ($bps) {
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt('Blood Pressure') . ": </div></td><td><div class='text' style='display:inline-block'>" . text($bps) . "/" . text($bpd)  . "</div></td>";
                 } else {
                     continue;
                 }
-            } elseif ($key == "Weight") {
+            } elseif ($key === "Weight") {
                 $value = floatval($value);
                 $convValue = number_format($value * 0.45359237, 2);
                 $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>";
@@ -120,7 +120,7 @@ function vitals_report($pid, $encounter, $cols, $id, $print = true)
                 } else { // = 1 or not set
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>" . text($value) . " " . xlt('in') . " (" . text($convValue) . " " . xlt('cm')  . ")</div></td>";
                 }
-            } elseif ($key == "Temperature") {
+            } elseif ($key === "Temperature") {
                 $value = floatval($value);
                 $convValue = number_format((($value - 32) * 0.5556), 2);
                 // show appropriate units
@@ -136,25 +136,25 @@ function vitals_report($pid, $encounter, $cols, $id, $print = true)
             } elseif (in_array($key, ["Pulse", "Respiration", "Oxygen Saturation", "BMI", "Oxygen Flow Rate"])) {
                 $value = floatval($value);
                 $c_value = number_format($value, 0);
-                if ($key == "Oxygen Saturation") {
+                if ($key === "Oxygen Saturation") {
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('%') . "</div></td>";
-                } elseif ($key == "Oxygen Flow Rate") {
+                } elseif ($key === "Oxygen Flow Rate") {
                     $c_value = number_format($value, 2);
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('l/min') . "</div></td>";
-                } elseif ($key == "BMI") {
+                } elseif ($key === "BMI") {
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('kg/m^2') . "</div></td>";
-                } else { //pulse and respirations
+                } else { // pulse and respirations
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('per min') . "</div></td>";
                 }
             } elseif (in_array($key, ["Ped Weight Height", 'Ped Bmi', 'Ped Head Circ'])) {
                 $value = floatval($value);
                 if ($is_pediatric_patient) {
                     $c_value = number_format($value, 0);
-                    if ($key == "Ped Weight Height") {
+                    if ($key === "Ped Weight Height") {
                         $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt("Pediatric Height Weight Percentile") . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('%') . "</div></td>";
-                    } elseif ($key == "Ped Bmi") {
+                    } elseif ($key === "Ped Bmi") {
                         $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt("Pediatric BMI Percentile") . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('%') . "</div></td>";
-                    } elseif ($key == "Ped Head Circ") {
+                    } elseif ($key === "Ped Head Circ") {
                         $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt("Pediatric Head Circumference Percentile") . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('%') . "</div></td>";
                     }
                 }

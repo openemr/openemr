@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 #[Group('isolated')]
 #[Group('background-services')]
-class BackgroundServiceRestControllerTest extends TestCase
+final class BackgroundServiceRestControllerTest extends TestCase
 {
     public function testRunAllDueReturnsResultsArray(): void
     {
@@ -43,6 +43,19 @@ class BackgroundServiceRestControllerTest extends TestCase
         // behavior; a regression here would break that guarantee.
         $this->assertNull($runner->lastServiceName);
         $this->assertFalse($runner->lastForce);
+    }
+
+    /** A named service that deferred its work did not run: the endpoint's non-execution answer, 409. */
+    public function testRunServiceAnswersConflictForADeferredService(): void
+    {
+        $controller = new BackgroundServiceRestController(
+            runner: new BackgroundServiceRunnerFixture([['name' => 'Task_Sweep', 'status' => 'deferred']]),
+        );
+
+        $response = $controller->runService('Task_Sweep');
+
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
+        $this->assertSame(['service' => 'Task_Sweep', 'status' => 'deferred'], $this->decodeJsonBody($response));
     }
 
     public function testRunAllDueReturnsEmptyResultsWhenNothingDue(): void

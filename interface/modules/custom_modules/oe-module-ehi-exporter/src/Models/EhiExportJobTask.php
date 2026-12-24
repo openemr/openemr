@@ -57,12 +57,12 @@ class EhiExportJobTask
         $this->ehi_task_id = $id;
     }
 
-    public function getId()
+    public function getId(): ?int
     {
         return $this->ehi_task_id;
     }
 
-    public function isCompleted()
+    public function isCompleted(): bool
     {
         return $this->status == 'completed';
     }
@@ -92,12 +92,12 @@ class EhiExportJobTask
     {
         return $this->pids;
     }
-    public function hasPatientIds()
+    public function hasPatientIds(): bool
     {
         return !empty($this->pids);
     }
 
-    public function getJSON()
+    public function getJSON(): array
     {
         $data = [
             'status' => $this->status

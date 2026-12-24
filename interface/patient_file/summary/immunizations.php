@@ -15,6 +15,8 @@ $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 require_once($srcdir . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\Types\EncounterListOptionType;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -24,6 +26,9 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\PatientMenuRole;
 
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Immunizations", xl("Immunizations"));
+}
 
 /**
  * @var int $pid should come from globals, but to fix phpstan issues we are declaring it here
@@ -41,6 +46,12 @@ $code_text = '';
 
 if (isset($_GET['mode'])) {
     CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
+    if (
+        in_array($_GET['mode'], ['add', 'delete', 'added_error'], true)
+        && !AclMain::aclCheckCore('patients', 'med', '', ['write', 'addonly'])
+    ) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med write: Immunizations", xl("Immunizations"));
+    }
 
     /*
      * THIS IS A BUG. IF NEW IMMUN IS ADDED AND USER PRINTS PDF,
@@ -119,20 +130,24 @@ if (isset($_GET['mode'])) {
         // log the event
         EventAuditLogger::getInstance()->newEvent("delete", $session->get('authUser'), $session->get('authProvider'), 1, "Immunization id " . $_GET['id'] . " deleted from pid " . $pid);
         // delete the immunization
-        $sql = "DELETE FROM immunizations WHERE id =? LIMIT 1";
-        sqlStatement($sql, [$_GET['id']]);
+        $sql = "DELETE FROM immunizations WHERE id = ? AND patient_id = ? LIMIT 1";
+        sqlStatement($sql, [$_GET['id'], $pid]);
     } elseif ($_GET['mode'] == "added_error") {
         $sql = "UPDATE immunizations " .
                "SET added_erroneously=? "  .
-               "WHERE id=?";
+               "WHERE id=? AND patient_id=?";
         $sql_arg_array = [
             ($_GET['isError'] === 'true'),
-            $_GET['id']
+            $_GET['id'],
+            $pid,
         ];
         sqlStatement($sql, $sql_arg_array);
     } elseif ($_GET['mode'] == "edit") {
-        $sql = "select * from immunizations where id = ?";
-        $result = sqlQuery($sql, [$_GET['id']]);
+        $sql = "select * from immunizations where id = ? AND patient_id = ?";
+        $result = sqlQuery($sql, [$_GET['id'], $pid]);
+        if (!is_array($result)) {
+            AccessDeniedHelper::denyWithTemplate("Immunization not found for current patient", xl("Immunizations"));
+        }
 
         $administered_date = new DateTime($result['administered_date']);
         $uuid = null;
@@ -184,7 +199,7 @@ if (isset($_GET['mode'])) {
         $immuniz_completion_status = $result['completion_status'];
         $immuniz_information_source = $result['information_source'];
         $immuniz_refusal_reason     = $result['refusal_reason'];
-        //set id for page
+        // set id for page
         $id = $_GET['id'];
 
         $immunizationEncounter = $result['encounter_id'];
@@ -200,7 +215,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('use_custom_immun_list')) {
     $useCVX = false;
 } else {
     if (!empty($_GET['mode']) && ($_GET['mode'] == "edit")) {
-        //depends on if a cvx code is enterer already
+        // depends on if a cvx code is enterer already
         $useCVX = !empty($cvx_code);
     } else { // $_GET['mode'] == "add"
         $useCVX = true;
@@ -245,7 +260,10 @@ if (!empty($_POST['type']) && ($_POST['type'] == 'duplicate_row_2')) {
     exit;
 }
 
-function getImmunizationObservationLists($k)
+/**
+ * @return mixed[]
+ */
+function getImmunizationObservationLists($k): array
 {
     if ($k == 1) {
         $observation_criteria = [];
@@ -257,20 +275,20 @@ function getImmunizationObservationLists($k)
         }
 
         return $observation_criteria;
-    } else {
-        $observation_criteria_value = [];
-        $observation_criteria_value_res = sqlStatement("SELECT * FROM list_options WHERE list_id = ? AND activity=1 ORDER BY seq, title", ['imm_vac_eligibility_results']);
-        for ($iter = 0; $row = sqlFetchArray($observation_criteria_value_res); $iter++) {
-            $observation_criteria_value[0]['option_id'] = '';
-            $observation_criteria_value[0]['title']     = 'Unassigned';
-            $observation_criteria_value[++$iter] = $row;
-        }
-
-        return $observation_criteria_value;
     }
+
+    $observation_criteria_value = [];
+    $observation_criteria_value_res = sqlStatement("SELECT * FROM list_options WHERE list_id = ? AND activity=1 ORDER BY seq, title", ['imm_vac_eligibility_results']);
+    for ($iter = 0; $row = sqlFetchArray($observation_criteria_value_res); $iter++) {
+        $observation_criteria_value[0]['option_id'] = '';
+        $observation_criteria_value[0]['title']     = 'Unassigned';
+        $observation_criteria_value[++$iter] = $row;
+    }
+
+    return $observation_criteria_value;
 }
 
-function getImmunizationObservationResults()
+function getImmunizationObservationResults(): array
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $obs_res_q = "SELECT
@@ -292,16 +310,14 @@ function saveImmunizationObservationResults($id, $immunizationdata): void
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $imm_obs_data = getImmunizationObservationResults();
-    if (!empty($imm_obs_data) && count($imm_obs_data) > 0) {
-        foreach ($imm_obs_data as $val) {
-            if ($val['imo_id'] && $val['imo_id'] != 0) {
-                $sql2                   = " DELETE
+    foreach ($imm_obs_data as $val) {
+        if ($val['imo_id'] && $val['imo_id'] != 0) {
+            $sql2                   = " DELETE
                                             FROM
                                               immunization_observation
                                             WHERE imo_im_id = ?
                                               AND imo_pid = ?";
-                $result2                = sqlQuery($sql2, [$val['imo_im_id'],$val['imo_pid']]);
-            }
+            $result2                = sqlQuery($sql2, [$val['imo_im_id'],$val['imo_pid']]);
         }
     }
 

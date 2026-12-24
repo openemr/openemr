@@ -22,7 +22,7 @@ use OpenEMR\Services\Search\SearchFieldOrder;
 use OpenEMR\Services\Search\SearchQueryConfig;
 use PHPUnit\Framework\TestCase;
 
-class SearchConfigClauseBuilderTest extends TestCase
+final class SearchConfigClauseBuilderTest extends TestCase
 {
     private const ALLOWED_COLUMNS = ['name', 'date', 'status', 'id'];
 

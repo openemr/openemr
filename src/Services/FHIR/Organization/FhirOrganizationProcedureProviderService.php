@@ -2,6 +2,7 @@
 
 /**
  * FhirOrganizationProcedureProviderService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -14,6 +15,7 @@ namespace OpenEMR\Services\FHIR\Organization;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\FhirServiceBase;
@@ -35,10 +37,7 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
     use FhirServiceBaseEmptyTrait;
 
 
-    /**
-     * @var ProcedureProviderService
-     */
-    private $service;
+    private readonly ProcedureProviderService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -51,7 +50,7 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
      *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
@@ -67,7 +66,6 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -95,9 +93,9 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['last_updated'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['last_updated']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['last_updated'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $organizationResource->setMeta($meta);
         $organizationResource->setActive($dataRecord['active'] == '1');
@@ -140,8 +138,8 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 }

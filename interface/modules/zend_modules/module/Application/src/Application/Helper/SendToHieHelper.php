@@ -22,21 +22,21 @@ class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
     {
     }
 
-  /**
-   * @var ServiceLocatorInterface
-   */
+    /**
+     * @var ServiceLocatorInterface
+     */
     protected $serviceLocator;
 
-  /**
-   * Get variables from actions view model object
-   * @param String $controllerName Controller
-   * @param String $actionName Action
-   * @param Array $params Parameters to action
-   * @return Array
-   * @author  Basil PT <basil@zhservices.com>
-   **/
+    /**
+     * Get variables from actions view model object
+     *
+     * @param String $controllerName Controller
+     * @param String $actionName Action
+     * @param Array $params Parameters to action
+     * @author  Basil PT <basil@zhservices.com>
+     **/
 
-    public function __invoke($layoutName, array $required_buttons, $send_via, $download_format = null)
+    public function __invoke($layoutName, array $required_buttons, $send_via, $download_format = null): string
     {
         $viewModel = $this->sendController->sendAction();
         $arr = $viewModel->getVariables();
@@ -46,30 +46,23 @@ class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
             $arr['download_format'] = $download_format;
         }
 
-        $this->getView()->layout('carecoordination/layout/encountermanager');
+        $this->getView()->layout($layoutName);
         echo $this->getView()->partial("application/sendto/send", $arr);
         return '';
     }
 
-  /**
-   * Set the service locator.
-   *
-   * @param ServiceLocatorInterface $serviceLocator
-   * @return AbstractHelper
-   *
-   */
+    /**
+     * @return AbstractHelper
+     */
     public function setServiceLocator(ServiceLocatorInterface $serviceLocator)
     {
         $this->serviceLocator = $serviceLocator;
         return $this;
     }
 
-  /**
-   * Get the service locator.
-   *
-   * @return \Laminas\ServiceManager\ServiceLocatorInterface
-   *
-   */
+    /**
+     * @return \Laminas\ServiceManager\ServiceLocatorInterface
+     */
     public function getServiceLocator()
     {
         return $this->serviceLocator;

@@ -73,13 +73,13 @@ class FHIRBundleLink extends FHIRBackboneElement implements \JsonSerializable
      * A name which details the functional use for this link - see [http://www.iana.org/assignments/link-relations/link-relations.xhtml#link-relations-1](http://www.iana.org/assignments/link-relations/link-relations.xhtml#link-relations-1).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $relation = null;
+    public $relation;
 
     /**
      * The reference details for the link.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * @var string

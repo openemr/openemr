@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirProcedureRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -21,8 +19,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirProcedureRestController
 {
-    private $fhirProcedureService;
-    private $fhirService;
+    private readonly FhirProcedureService $fhirProcedureService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {
@@ -32,6 +30,7 @@ class FhirProcedureRestController
 
     /**
      * Queries for a single FHIR procedure resource by FHIR id
+     *
      * @param $fhirId The FHIR procedure resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -95,7 +94,9 @@ class FhirProcedureRestController
      * Queries for FHIR procedure resources using various search parameters.
      * Search parameters include:
      * - patient (puuid)
-     * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
+     *
+     * @param array<string, mixed> $searchParams
+     * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -171,6 +172,10 @@ class FhirProcedureRestController
     public function getAll($searchParams, $puuidBind = null)
     {
         $processingResult = $this->fhirProcedureService->getAll($searchParams, $puuidBind);
+        $searchError = RestControllerHelper::getFhirSearchErrorResponse($processingResult);
+        if ($searchError !== null) {
+            return $searchError;
+        }
         $bundleEntries = [];
         foreach ($processingResult->getData() as $searchResult) {
             $bundleEntry = [
@@ -178,10 +183,9 @@ class FhirProcedureRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Procedure', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 }

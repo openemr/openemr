@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -19,7 +21,7 @@ class Patient extends \OpenEMR\Cqm\Qdm\BaseTypes\Any
     /**
      * @property BaseTypes\DateTime $birthDatetime
      */
-    public $birthDatetime = null;
+    public $birthDatetime;
 
     /**
      * @property string $qdmVersion

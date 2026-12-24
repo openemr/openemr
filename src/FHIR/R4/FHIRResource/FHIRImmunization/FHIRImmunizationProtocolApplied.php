@@ -73,13 +73,13 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      * One possible path to achieve presumed immunity against a disease - within the context of an authority.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $series = null;
+    public $series;
 
     /**
      * Indicates the authority who published the protocol (e.g. ACIP) that is being followed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $authority = null;
+    public $authority;
 
     /**
      * The vaccine preventable disease the dose is being administered against.
@@ -90,22 +90,22 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $doseNumberPositiveInt = null;
+    public $doseNumberPositiveInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $doseNumberString = null;
+    public $doseNumberString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $seriesDosesPositiveInt = null;
+    public $seriesDosesPositiveInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $seriesDosesString = null;
+    public $seriesDosesString;
 
     /**
      * @var string
@@ -347,10 +347,8 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
         if (isset($this->authority)) {
             $this->authority->xmlSerialize(true, $sxe->addChild('authority'));
         }
-        if (0 < count($this->targetDisease)) {
-            foreach ($this->targetDisease as $targetDisease) {
-                $targetDisease->xmlSerialize(true, $sxe->addChild('targetDisease'));
-            }
+        foreach ($this->targetDisease as $targetDisease) {
+            $targetDisease->xmlSerialize(true, $sxe->addChild('targetDisease'));
         }
         if (isset($this->doseNumberPositiveInt)) {
             $this->doseNumberPositiveInt->xmlSerialize(true, $sxe->addChild('doseNumberPositiveInt'));

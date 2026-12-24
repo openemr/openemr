@@ -73,13 +73,13 @@ class FHIRNutritionOrderTexture extends FHIRBackboneElement implements \JsonSeri
      * Any texture modifications (for solid foods) that should be made, e.g. easy to chew, chopped, ground, and pureed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $modifier = null;
+    public $modifier;
 
     /**
      * The food type(s) (e.g. meats, all foods)  that the texture modification applies to.  This could be all foods types.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $foodType = null;
+    public $foodType;
 
     /**
      * @var string

@@ -109,7 +109,7 @@ $appts = fetchNextXAppts($current_date2, $pid, $apptLimit);
 $past_appts = fetchXPastAppts($pid, 10);
 
 $appointments = $past_appointments = [];
-if ($appts) {
+if ($appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';
     $count = 0;
@@ -144,7 +144,7 @@ if ($appts) {
         $appointments[] = $filteredEvent->getAppointment();
     }
 }
-if ($past_appts) {
+if ($past_appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';
     $pastCount = 0;
@@ -188,8 +188,8 @@ function collectStyles(): array
     $styleArray = [];
     while (false !== ($tfname = readdir($dh))) {
         if (
-            $tfname == 'style_blue.css' ||
-            $tfname == 'style_pdf.css' ||
+            $tfname === 'style_blue.css' ||
+            $tfname === 'style_pdf.css' ||
             !str_starts_with($tfname, 'style_') ||
             !str_ends_with($tfname, '.css')
         ) {

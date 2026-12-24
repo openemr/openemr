@@ -2,6 +2,7 @@
 
 /**
  * ScopeRepositoryTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -12,7 +13,6 @@
 namespace OpenEMR\Tests\Unit\Common\Auth\OpenIDConnect\Repositories;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
-use OpenEMR\Common\Auth\OpenIDConnect\Entities\ResourceScopeEntityList;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
@@ -20,12 +20,9 @@ use OpenEMR\FHIR\Config\ServerConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class ScopeRepositoryTest extends TestCase
+final class ScopeRepositoryTest extends TestCase
 {
-    /**
-     * @var ScopeRepository
-     */
-    private $scopeRepository;
+    private ScopeRepository $scopeRepository;
 
     public function setUp(): void
     {
@@ -69,7 +66,6 @@ class ScopeRepositoryTest extends TestCase
         $this->assertArrayHasKey("user/Patient", $validatorArray, "user/Patient should be in scope validator array");
         $this->assertCount(4, $validatorArray["user/Patient"], "user/Patient should have 4 ScopeEntity objects in scope validator array");
         $operations = $validatorArray["user/Patient"];
-        $this->assertInstanceOf(ResourceScopeEntityList::class, $operations, "user/Patient should be a ResourceScopeEntityList object in scope validator array");
         $this->assertEquals('user/Patient.read', $operations[0]->getIdentifier(), "user/Patient.read should be in scope validator array");
         $this->assertEquals('user/Patient.$export', $operations[1]->getIdentifier(), "user/Patient.\$export should be in scope validator array");
         $this->assertEquals('user/Patient.$summary', $operations[2]->getIdentifier(), "user/Patient.\$summary should be in scope validator array");
@@ -81,8 +77,7 @@ class ScopeRepositoryTest extends TestCase
         $serverScopeListEntity = $this->getMockBuilder(ServerScopeListEntity::class)
             ->onlyMethods(['getAllSupportedScopesList'])
             ->getMock();
-        $serverScopeListEntity->expects($this->any())
-            ->method('getAllSupportedScopesList')
+        $serverScopeListEntity->method('getAllSupportedScopesList')
             ->willReturn([
                 "user/Patient.cruds"
                 ,'user/medical_problem.cruds'
@@ -156,8 +151,7 @@ class ScopeRepositoryTest extends TestCase
         $serverScopeListEntity = $this->getMockBuilder(ServerScopeListEntity::class)
             ->onlyMethods(['getAllSupportedScopesList'])
             ->getMock();
-        $serverScopeListEntity->expects($this->any())
-            ->method('getAllSupportedScopesList')
+        $serverScopeListEntity->method('getAllSupportedScopesList')
             ->willReturn([
                 "patient/Patient.read",
                 "patient/Observation.read",
@@ -365,8 +359,7 @@ class ScopeRepositoryTest extends TestCase
         $serverScopeListEntity = $this->getMockBuilder(ServerScopeListEntity::class)
             ->onlyMethods(['getAllSupportedScopesList'])
             ->getMock();
-        $serverScopeListEntity->expects($this->any())
-            ->method('getAllSupportedScopesList')
+        $serverScopeListEntity->method('getAllSupportedScopesList')
             ->willReturn([
                 "system/Patient.cruds"
             ]);

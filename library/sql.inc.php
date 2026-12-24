@@ -17,8 +17,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/sqlconf.php");
-
 use OpenEMR\BC\{
     DatabaseConnectionFactory,
     DatabaseConnectionOptions,
@@ -27,22 +25,9 @@ use OpenEMR\BC\{
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
+use OpenEMR\Common\System\MissingSiteException;
 
-/**
- * Variables set by sqlconf.php
- *
- * @var string $host
- * @var string $port
- * @var string $login
- * @var string $pass
- * @var string $dbase
- * @var string $secure_host
- * @var string $secure_port
- * @var string $secure_login
- * @var string $secure_pass
- * @var string $secure_dbase
- */
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 if (!defined('ADODB_FETCH_ASSOC')) {
     define('ADODB_FETCH_ASSOC', 2);
@@ -56,18 +41,22 @@ $ADODB_LASTDB = 'mysqli_log';
 // The OPENEMR_STATIC_ANALYSIS constant can be defined in static analysis tool bootstrap files
 if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
     // Note: too early to use OEGlobalsBag reliably here.
-    $config = DatabaseConnectionOptions::forSite($GLOBALS['OE_SITE_DIR']);
+    $siteDir = $GLOBALS['OE_SITE_DIR'] ?? null;
+    if (!is_string($siteDir) || $siteDir === '') {
+        throw new MissingSiteException();
+    }
+    $connectionOptions = DatabaseConnectionOptions::forSite($siteDir);
     $persistent = DatabaseConnectionFactory::detectConnectionPersistenceFromGlobalState();
-    $database = DatabaseConnectionFactory::createAdodb($config, $persistent);
+    $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
     $GLOBALS['adodb']['db'] = $database;
     $GLOBALS['dbh'] = $database->_connectionID;
 
 // This makes the login screen informative when no connection can be made
     if (!$GLOBALS['dbh']) {
-        if ($host === "localhost") {
+        if ($connectionOptions->host === null || $connectionOptions->host === "localhost") {
             echo "Check that mysqld is running.<p>";
         } else {
-            echo "Check that you can ping the server " . text($host) . ".<p>";
+            echo "Check that you can ping the server " . text($connectionOptions->host) . ".<p>";
         }
         HelpfulDie("Could not connect to server!", QueryUtils::getLastError());
     }
@@ -79,20 +68,20 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
 
 
 /**
-* Standard sql query in OpenEMR.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection. Will continue to
-* be compatible with previous function calls that do
-* not use binding.
-* It will return a recordset object.
-* The sqlFetchArray() function should be used to
-* utilize the return object.
-*
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @return ADORecordSet
-*/
+ * Standard sql query in OpenEMR.
+ *
+ * Function that will allow use of the adodb binding
+ * feature to prevent sql-injection. Will continue to
+ * be compatible with previous function calls that do
+ * not use binding.
+ * It will return a recordset object.
+ * The sqlFetchArray() function should be used to
+ * utilize the return object.
+ *
+ * @param  string  $statement  query
+ * @param  array   $binds      binded variables array (optional)
+ * @return ADORecordSet
+ */
 function sqlStatement($statement, $binds = false)
 {
     try {
@@ -126,6 +115,7 @@ function sqlStatementThrowException($statement, $binds = false)
 
 /**
  * Return the last inserted sql id for a query.
+ *
  * @return int
  */
 function sqlGetLastInsertId()
@@ -134,24 +124,24 @@ function sqlGetLastInsertId()
 }
 
 /**
-* Specialized sql query in OpenEMR that skips auditing.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection. Will continue to
-* be compatible with previous function calls that do
-* not use binding. It is equivalent to the
-* sqlStatement() function, EXCEPT it skips the
-* audit engine. This function should only be used
-* in very special situations.
-* It will return a recordset object.
-* The sqlFetchArray() function should be used to
-* utilize the return object.
-*
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @param  bool    $throw_exception_on_error  if true throws SqlQueryException instead of calling HelpfulDie
-* @return ADORecordSet
-*/
+ * Specialized sql query in OpenEMR that skips auditing.
+ *
+ * Function that will allow use of the adodb binding
+ * feature to prevent sql-injection. Will continue to
+ * be compatible with previous function calls that do
+ * not use binding. It is equivalent to the
+ * sqlStatement() function, EXCEPT it skips the
+ * audit engine. This function should only be used
+ * in very special situations.
+ * It will return a recordset object.
+ * The sqlFetchArray() function should be used to
+ * utilize the return object.
+ *
+ * @param  string  $statement  query
+ * @param  array   $binds      binded variables array (optional)
+ * @param  bool    $throw_exception_on_error  if true throws SqlQueryException instead of calling HelpfulDie
+ * @return ADORecordSet
+ */
 function sqlStatementNoLog($statement, $binds = false, $throw_exception_on_error = false)
 {
     try {
@@ -166,14 +156,14 @@ function sqlStatementNoLog($statement, $binds = false, $throw_exception_on_error
 }
 
 /**
-* sqlStatement() function wrapper for CDR engine in OpenEMR.
-* Allows option to turn on/off auditing specifically for the
-* CDR engine.
-*
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @return ADORecordSet
-*/
+ * sqlStatement() function wrapper for CDR engine in OpenEMR.
+ * Allows option to turn on/off auditing specifically for the
+ * CDR engine.
+ *
+ * @param  string  $statement  query
+ * @param  array   $binds      binded variables array (optional)
+ * @return ADORecordSet
+ */
 function sqlStatementCdrEngine($statement, $binds = false)
 {
     // Below line is to avoid a nasty bug in windows.
@@ -183,22 +173,22 @@ function sqlStatementCdrEngine($statement, $binds = false)
 
     if ($GLOBALS['audit_events_cdr']) {
         return sqlStatement($statement, $binds);
-    } else {
-        return sqlStatementNoLog($statement, $binds);
     }
+
+    return sqlStatementNoLog($statement, $binds);
 }
 
 /**
-* Returns a row (as an array) from a sql recordset.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection.
-* It will act upon the object returned from the
-* sqlStatement() function (and sqlQ() function).
-*
-* @param ADORecordSet|false $r
-* @return array|false
-*/
+ * Returns a row (as an array) from a sql recordset.
+ *
+ * Function that will allow use of the adodb binding
+ * feature to prevent sql-injection.
+ * It will act upon the object returned from the
+ * sqlStatement() function.
+ *
+ * @param ADORecordSet|false $r
+ * @return array|false
+ */
 function sqlFetchArray($r)
 {
     return QueryUtils::fetchArrayFromResultSet($r);
@@ -223,21 +213,21 @@ function sqlGetAssoc($sql, $bindvars = false, $forceArray = false, $first2Cols =
 }
 
 /**
-* Standard sql insert query in OpenEMR.
-*  Only use this function if you need to have the
-*  id returned. If doing an insert query and do
-*  not need the id returned, then use the
-*  sqlStatement function instead.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection. This function
-* is specialized for insert function and will return
-* the last id generated from the insert.
-*
-* @param  string   $statement  query
-* @param  array    $binds      binded variables array (optional)
-* @return int Last id generated from the sql insert command
-*/
+ * Standard sql insert query in OpenEMR.
+ *  Only use this function if you need to have the
+ *  id returned. If doing an insert query and do
+ *  not need the id returned, then use the
+ *  sqlStatement function instead.
+ *
+ * Function that will allow use of the adodb binding
+ * feature to prevent sql-injection. This function
+ * is specialized for insert function and will return
+ * the last id generated from the insert.
+ *
+ * @param  string   $statement  query
+ * @param  array    $binds      binded variables array (optional)
+ * @return int Last id generated from the sql insert command
+ */
 function sqlInsert($statement, $binds = false)
 {
     try {
@@ -249,16 +239,16 @@ function sqlInsert($statement, $binds = false)
 }
 
 /**
-* Specialized sql query in OpenEMR that only returns
-* the first row of query results as an associative array.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection.
-*
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @return array|false
-*/
+ * Specialized sql query in OpenEMR that only returns
+ * the first row of query results as an associative array.
+ *
+ * Function that will allow use of the adodb binding
+ * feature to prevent sql-injection.
+ *
+ * @param  string  $statement  query
+ * @param  array   $binds      binded variables array (optional)
+ * @return array|false
+ */
 function sqlQuery($statement, $binds = false)
 {
     try {
@@ -270,23 +260,23 @@ function sqlQuery($statement, $binds = false)
 }
 
 /**
-* Specialized sql query in OpenEMR that bypasses the auditing engine
-* and only returns the first row of query results as an associative array.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection. It is equivalent to the
-* sqlQuery() function, EXCEPT it skips the
-* audit engine. This function should only be used
-* in very special situations.
-*
-* Note: This function is not suitable for INSERT or UPDATE statements;
-* use sqlStatementNoLog() instead.
-*
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @param  bool    $throw_exception_on_error  if true throws SqlQueryException instead of calling HelpfulDie
-* @return array|false
-*/
+ * Specialized sql query in OpenEMR that bypasses the auditing engine
+ * and only returns the first row of query results as an associative array.
+ *
+ * Function that will allow use of the adodb binding
+ * feature to prevent sql-injection. It is equivalent to the
+ * sqlQuery() function, EXCEPT it skips the
+ * audit engine. This function should only be used
+ * in very special situations.
+ *
+ * Note: This function is not suitable for INSERT or UPDATE statements;
+ * use sqlStatementNoLog() instead.
+ *
+ * @param  string  $statement  query
+ * @param  array   $binds      binded variables array (optional)
+ * @param  bool    $throw_exception_on_error  if true throws SqlQueryException instead of calling HelpfulDie
+ * @return array|false
+ */
 function sqlQueryNoLog($statement, $binds = false, $throw_exception_on_error = false)
 {
     try {
@@ -302,14 +292,14 @@ function sqlQueryNoLog($statement, $binds = false, $throw_exception_on_error = f
 
 
 /**
-* sqlQuery() function wrapper for CDR engine in OpenEMR.
-* Allows option to turn on/off auditing specifically for the
-* CDR engine.
-*
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @return array|false
-*/
+ * sqlQuery() function wrapper for CDR engine in OpenEMR.
+ * Allows option to turn on/off auditing specifically for the
+ * CDR engine.
+ *
+ * @param  string  $statement  query
+ * @param  array   $binds      binded variables array (optional)
+ * @return array|false
+ */
 function sqlQueryCdrEngine($statement, $binds = false)
 {
     // Below line is to avoid a nasty bug in windows.
@@ -319,19 +309,19 @@ function sqlQueryCdrEngine($statement, $binds = false)
 
     if ($GLOBALS['audit_events_cdr']) {
         return sqlQuery($statement, $binds);
-    } else {
-        return sqlQueryNoLog($statement, $binds);
     }
+
+    return sqlQueryNoLog($statement, $binds);
 }
 
 /**
-* Specialized sql query in OpenEMR that skips auditing.
-*
-* This function should only be used in very special situations.
-*
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-*/
+ * Specialized sql query in OpenEMR that skips auditing.
+ *
+ * This function should only be used in very special situations.
+ *
+ * @param  string  $statement  query
+ * @param  array   $binds      binded variables array (optional)
+ */
 function sqlInsertClean_audit($statement, $binds = false): void
 {
     try {
@@ -343,34 +333,34 @@ function sqlInsertClean_audit($statement, $binds = false): void
 }
 
 /**
-* Function that will return an array listing
-* of columns that exist in a table.
-*
-* @param   string  $table sql table
-* @return  array
-*/
+ * Function that will return an array listing
+ * of columns that exist in a table.
+ *
+ * @param   string  $table sql table
+ * @return  array
+ */
 function sqlListFields($table)
 {
     return QueryUtils::listTableFields($table);
 }
 
 /**
-* Returns the number of sql rows
-*
-* @param ADORecordSet $r
-* @return int Number of rows
-*/
+ * Returns the number of sql rows
+ *
+ * @param ADORecordSet $r
+ * @return int Number of rows
+ */
 function sqlNumRows($r)
 {
     return $r->RecordCount();
 }
 
 /**
-* Error function for OpenEMR sql functions
-*
-* @param string $statement
-* @param string $sqlerr
-*/
+ * Error function for OpenEMR sql functions
+ *
+ * @param string $statement
+ * @param string $sqlerr
+ */
 function HelpfulDie($statement, $sqlerr = ''): never
 {
     echo "<h2><font color='red'>" . xlt('Query Error') . "</font></h2>";
@@ -383,7 +373,7 @@ function HelpfulDie($statement, $sqlerr = ''): never
             echo "<p>Error: <font color='red'>" . text($sqlerr) . "</font></p>";
         }
         $logMsg .= "--" . $sqlerr;
-    }//if error
+    }// if error
     $backtrace = debug_backtrace();
     if (!($GLOBALS['sql_string_no_show_screen'] ?? '')) {
         for ($level = 1; $level < count($backtrace); $level++) {
@@ -401,68 +391,23 @@ function HelpfulDie($statement, $sqlerr = ''): never
 }
 
 /**
-* Function provides generation of sequence numbers with built-in ADOdb function.
-* Increments the number in the sequences table.
-* One example of use is the counter for form_id in the forms table.
-*
-* @return int
-*/
+ * Function provides generation of sequence numbers with built-in ADOdb function.
+ * Increments the number in the sequences table.
+ * One example of use is the counter for form_id in the forms table.
+ */
 function generate_id(): int
 {
     return QueryUtils::generateId();
 }
 
 /**
-* Deprecated function. Standard sql query in OpenEMR.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection. Will continue to
-* be compatible with previous function calls that do
-* not use binding.
-* It will return a recordset object.
-* The sqlFetchArray() function should be used to
-* utilize the return object.
-*
-* @deprecated
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @return ADORecordSet
-*/
-function sqlQ($statement, $binds = false)
-{
-    try {
-        return QueryUtils::sqlStatementThrowException($statement, $binds);
-    } catch (SqlQueryException $e) {
-        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
-        HelpfulDie("query failed: $statement", $e->sqlError);
-    }
-}
-
-
-/**
-* Sql close connection function (deprecated)
-*
-* No longer needed since PHP does this automatically.
-*
-* @deprecated
-* @return bool
-*/
-function sqlClose()
-{
-  //----------Close our mysql connection
-    $closed = $GLOBALS['adodb']['db']->close or
-    HelpfulDie("could not disconnect from mysql server link", QueryUtils::getLastError());
-    return $closed;
-}
-
-/**
-* Very simple wrapper function and not necessary (deprecated)
-*
-* Do not use.
-*
-* @deprecated
-* @return ADODB_mysqli_log
-*/
+ * Very simple wrapper function and not necessary (deprecated)
+ *
+ * Do not use.
+ *
+ * @deprecated
+ * @return ADODB_mysqli_log
+ */
 function get_db()
 {
     return $GLOBALS['adodb']['db'];
@@ -497,68 +442,12 @@ function sqlRollbackTrans(): void
 }
 
 /**
- * @deprecated Use the standard DB connections instead.
- * @return ADODB_mysqli_log
+ * Function provides generation of sequence numbers with built-in ADOdb function.
+ * Increments the number in the edi_sequences table.
+ * One example of use is the counter for batches in the 837 claims creation.
+ *
+ * @return int
  */
-function getPrivDB()
-{
-    if (file_exists($GLOBALS['OE_SITE_DIR'] . "/secure_sqlconf.php")) {
-        ServiceContainer::getLogger()
-            ->error('secure_sqlconf.php file detected but is no longer supported.');
-    }
-    return get_db();
-}
-/**
- * mechanism to use "super user" for SQL queries related to password operations
- *
- * @deprecated Use the standard DB connections instead.
- *
- * @param string $sql
- * @param array|null $params
- * @return ADORecordSet
- */
-function privStatement($sql, $params = null)
-{
-    $recordset = is_array($params) ? getPrivDB()->ExecuteNoLog($sql, $params) : getPrivDB()->ExecuteNoLog($sql);
-
-    if ($recordset === false) {
-        // These error messages are explicitly NOT run through xl() because we still
-        // need them if there is a database problem.
-        echo "Failure during database access! Check server error log.";
-        $backtrace = debug_backtrace();
-
-        error_log("Executing as user:" . errorLogEscape(getPrivDB()->user) . " Statement failed:" . errorLogEscape($sql) . ":" . errorLogEscape($GLOBALS['last_mysql_error'])
-            . "==>" . errorLogEscape($backtrace[1]["file"]) . " at " . errorLogEscape($backtrace[1]["line"]) . ":" . errorLogEscape($backtrace[1]["function"]));
-        exit(1);
-    }
-
-    return $recordset;
-}
-
-/**
- * Wrapper for privStatement that just returns the first row of a query or FALSE
- * if there were no results.
- *
- * @deprecated Use the standard DB connections instead.
- *
- * @param string $sql
- * @param array|null $params
- * @return array|false
- */
-function privQuery($sql, $params = null)
-{
-    $recordset = privStatement($sql, $params);
-    return QueryUtils::fetchArrayFromResultSet($recordset);
-}
-
-
-/**
-* Function provides generation of sequence numbers with built-in ADOdb function.
-* Increments the number in the edi_sequences table.
-* One example of use is the counter for batches in the 837 claims creation.
-*
-* @return int
-*/
 function edi_generate_id()
 {
     return QueryUtils::ediGenerateId();

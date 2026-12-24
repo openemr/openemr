@@ -52,7 +52,7 @@ if (! AclMain::aclCheckCore('acct', 'rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: Patient Ledger by Date", xl("Patient Ledger by Date"));
 }
 
-function GetAllUnapplied($pat = '', $from_dt = '', $to_dt = '')
+function GetAllUnapplied($pat = '', $from_dt = '', $to_dt = ''): array
 {
     $all = [];
     if (!$pat) {
@@ -109,7 +109,7 @@ function List_Look($thisData, $thisList)
     return $dispValue;
 }
 
-function GetAllCredits($enc = '', $pat = '')
+function GetAllCredits($enc = '', $pat = ''): array
 {
     $all = [];
     if (!$enc || !$pat) {
@@ -191,7 +191,7 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
 
             $description .= '[' . $memo . ']';
         }
-        if ($uap_flag === true) {
+        if ($uap_flag) {
             if ($description) {
                 $description .= ' ';
             }
@@ -250,7 +250,7 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
         $print .= "</tr>\n";
         echo $print;
         if (!empty($pmt['follow_up_note'])) {
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             $print = "<tr style='background-color:" . attr($bgcolor) . ";'>";
             $print .= "<td class='detail' colspan='2'>&nbsp;</td>";
             $print .= "<td colspan='7'>" . xlt('Follow Up Note') . ": ";
@@ -417,10 +417,10 @@ if ($_REQUEST['form_csvexport']) {
         'heading_title' => xl('Report') . " - " . xl('Patient Ledger by Date'),
         'include_patient_name' => false,
         'expandable' => false,
-        'expandable_files' => ["patient_ledger_report_xpd"],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["patient_ledger_report_xpd"],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link and back
+        'action_href' => "",// only for actions - reset, link and back
         'show_help_icon' => false,
         'help_file_name' => ""
         ];
@@ -429,10 +429,10 @@ if ($_REQUEST['form_csvexport']) {
         'heading_title' => xl('Patient Ledger'),
         'include_patient_name' => true,
         'expandable' => true,
-        'expandable_files' => ["patient_ledger_patient_xpd", "stats_full_patient_xpd", "external_data_patient_xpd"],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["patient_ledger_patient_xpd", "stats_full_patient_xpd", "external_data_patient_xpd"],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link and back
+        'action_href' => "",// only for actions - reset, link and back
         'show_help_icon' => true,
         'help_file_name' => "ledger_dashboard_help.php"
         ];
@@ -446,25 +446,15 @@ if ($_REQUEST['form_csvexport']) {
             <div class="col-sm-12">
                 <?php
                 if ($type_form != '0') {
-                    require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getIncludeRoot() . "/patient_file/summary/dashboard_header.php");
+                    // The patient tab row names the section, so the page title is left out.
+                    // Collect the patient menu then build it
+                    $menuPatient = new PatientMenuRole();
+                    $menuPatient->displayHorizNavBarMenu($oemr_ui->tabRowControls(), 'ledger', $oemr_ui->screenReaderHeading());
                 } else {
                     echo  $oemr_ui->pageHeading() . "\r\n";
                 } ?>
             </div>
         </div>
-        <?php if ($type_form != '0') { ?>
-        <div class="row">
-            <div class="col-sm-12">
-                <?php
-                $list_id = "ledger"; // to indicate nav item is active, count and give correct id
-                // Collect the patient menu then build it
-                $menuPatient = new PatientMenuRole();
-                $menuPatient->displayHorizNavBarMenu();
-                ?>
-            </div>
-        </div>
-
-        <?php } ?>
 
         <div class="row hideaway" >
             <div class="col-sm-12">
@@ -600,12 +590,12 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
     array_push($sqlBindArray, $from_date, $to_date, $form_pid);
     if ($form_facility) {
         $query .= "AND fe.facility_id = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= "AND b.provider_id = ? ";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= "AND c.ct_proc = '1' ";
@@ -614,13 +604,11 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
 
     if ($_REQUEST['form_csvexport']) {
       // CSV headers:
-        if (true) {
-            echo csvEscape("Code/Enc Dt") . ',';
-            echo csvEscape("Description") . ',';
-            echo csvEscape("Billed/Who") . ',';
-            echo csvEscape("Type/Units") . ',';
-            echo csvEscape("Chg/Pmt Amount") . "\n";
-        }
+        echo csvEscape("Code/Enc Dt") . ',';
+        echo csvEscape("Description") . ',';
+        echo csvEscape("Billed/Who") . ',';
+        echo csvEscape("Type/Units") . ',';
+        echo csvEscape("Chg/Pmt Amount") . "\n";
     } else {
         $facility = !$form_facility ? $facilityService->getPrimaryBusinessEntity() : $facilityService->getById($form_facility);
 
@@ -774,7 +762,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
                 $code_desc = substr((string) $code_desc, 0, 50) . '...';
             }
 
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             $print = "<tr style='background-color:" . attr($bgcolor) . ";'>";
             $print .= "<td class='detail'>" . text($erow['code']);
             if ($erow['modifier']) {
@@ -836,7 +824,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
     $uac = GetAllUnapplied($form_pid, $from_date, $to_date);
     if (count($uac) > 0) {
         if ($orow) {
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             echo "<tr style='background-color: var(--white);'><td colspan='9'>&nbsp;</td></tr>\n";
         }
 
@@ -899,12 +887,6 @@ if (! $_REQUEST['form_csvexport']) {
         </div>
     </div><!--end of container div-->
     <?php assert(isset($oemr_ui)); $oemr_ui->oeBelowContainerDiv();?>
-    <script>
-        var listId = '#' + <?php echo js_escape($list_id ?? null); ?>;
-        $(function () {
-            $(listId).addClass("active");
-        });
-    </script>
 </body>
 
 </html>

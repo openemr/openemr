@@ -1,11 +1,12 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalDetail;
@@ -15,8 +16,8 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 /**
  * This object maintains a collection of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalDetail for a given rule.
  * Reminder details are derived from the rule_reminder table.
- * @author aron
  *
+ * @author aron
  */
 class ReminderIntervals
 {
@@ -29,6 +30,7 @@ class ReminderIntervals
 
     /**
      * Adds a OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalDetail to the collection, which is a map
+     *
      * @param ReminderIntervalDetail $detail
      */
     public function addDetail($detail)
@@ -40,7 +42,7 @@ class ReminderIntervals
         $this->detailMap[$detail->intervalType->code] = $details;
     }
 
-    public function getTypes()
+    public function getTypes(): array
     {
         $types = [];
         foreach (array_keys($this->detailMap) as $code) {
@@ -73,7 +75,7 @@ class ReminderIntervals
         return null;
     }
 
-    public function displayDetails($type)
+    public function displayDetails($type): string
     {
         $details = $this->getDetailFor($type);
         $display = "";

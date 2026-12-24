@@ -73,49 +73,49 @@ class FHIRTestScriptVariable extends FHIRBackboneElement implements \JsonSeriali
      * Descriptive name for this variable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A default, hard-coded, or user-defined value for this variable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $defaultValue = null;
+    public $defaultValue;
 
     /**
      * A free text natural language description of the variable and its purpose.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The FHIRPath expression to evaluate against the fixture body. When variables are defined, only one of either expression, headerField or path must be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * Will be used to grab the HTTP header field value from the headers that sourceId is pointing to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $headerField = null;
+    public $headerField;
 
     /**
      * Displayable text string with hint help information to the user when entering a default value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $hint = null;
+    public $hint;
 
     /**
      * XPath or JSONPath to evaluate against the fixture body.  When variables are defined, only one of either expression, headerField or path must be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $path = null;
+    public $path;
 
     /**
      * Fixture to evaluate the XPath/JSONPath expression or the headerField  against within this variable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $sourceId = null;
+    public $sourceId;
 
     /**
      * @var string

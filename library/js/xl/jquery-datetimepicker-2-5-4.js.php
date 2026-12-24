@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * This is to allow internationalization by OpenEMR of the jquery-datetimepicker.
  * (with and without a time selector)
  *
@@ -34,7 +33,6 @@
  *   -DateToYYYYMMDD() function when insert the formatted date into database or codebase works on it
  * $language_direction - optional; if pre-set by the caller before any output is sent, the session
  *  will not be reopened mid-output. If not set, it will be read from the active session here.
- *
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

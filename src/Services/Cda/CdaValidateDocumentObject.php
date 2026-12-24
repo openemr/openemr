@@ -11,6 +11,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Cda;
 
 use Document;
@@ -29,14 +31,11 @@ class CdaValidateDocumentObject
         }
 
         $cdaMimeTypes = ['text/xml', 'application/xml'];
-        if (in_array($document->get_mimetype(), $cdaMimeTypes)) {
-            // now we can open the file and check if we actually have a cda document...
-            return true;
-        }
-        return false;
+        // now we can open the file and check if we actually have a cda document...
+        return in_array($document->get_mimetype(), $cdaMimeTypes, true);
     }
 
-    public function getValidationErrorsForDocument(Document $document)
+    public function getValidationErrorsForDocument(Document $document): array
     {
         $cdaValidateDocuments = new CdaValidateDocuments();
         // TODO: @adunsulag do we need to cache this get_data here?  also need to figure out the doc type
@@ -44,7 +43,7 @@ class CdaValidateDocumentObject
         return $errors;
     }
 
-    private function isZipDocument(Document $document)
+    private function isZipDocument(Document $document): bool
     {
         return in_array($document->get_mimetype(), ['application/zip', 'application/octet-stream']);
     }

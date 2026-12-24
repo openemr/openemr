@@ -180,7 +180,7 @@ $check_sum = isset($_GET['check_sum']);
 </FORM>
 
 
-<?php if ($start_date && $end_date && $err_message != 1) { ?>
+<?php if ($start_date && $end_date && $err_message !== 1) { ?>
 <div id="logview">
 <span class="text" id="display_tamper" style="display:none;"><?php echo xlt('Following rows in the audit log have been tampered'); ?></span>
 <table>
@@ -192,8 +192,8 @@ $check_sum = isset($_GET['check_sum']);
   <th id="sortby_pid" class="text" title="<?php echo xla('Sort by PatientID'); ?>"><?php echo xlt('PatientID'); ?></th>
   <th id="sortby_comments" class="text" title="<?php echo xla('Sort by Comments'); ?>"><?php echo xlt('Comments'); ?></th>
     <?php  if ($check_sum) {?>
-  <th id="sortby_newchecksum" class="text" title="<?php xla('Sort by New Checksum'); ?>"><?php echo xlt('Tampered Checksum'); ?></th>
-  <th id="sortby_oldchecksum" class="text" title="<?php xla('Sort by Old Checksum'); ?>"><?php echo xlt('Original Checksum'); ?></th>
+  <th id="sortby_newchecksum" class="text" title="<?php echo xla('Sort by New Checksum'); ?>"><?php echo xlt('Tampered Checksum'); ?></th>
+  <th id="sortby_oldchecksum" class="text" title="<?php echo xla('Sort by Old Checksum'); ?>"><?php echo xlt('Original Checksum'); ?></th>
     <?php } ?>
  </tr>
     <?php
@@ -234,7 +234,7 @@ $check_sum = isset($_GET['check_sum']);
                 continue;
             }
 
-            //translate comments
+            // translate comments
             $patterns =  ['/^success/','/^failure/','/ encounter/'];
             $replace =  [ xl('success'), xl('failure'), sprintf(' %s', xl('encounter'))];
 
@@ -306,12 +306,12 @@ $check_sum = isset($_GET['check_sum']);
                 // base64 decode if applicable (note the $encryptVersion is a misnomer here, we have added in base64 encoding
                 //  of comments in OpenEMR 6.0.0 and greater when the comments are not encrypted since they hold binary (uuid) elements)
                 if ($encryptVersion >= 4) {
-                    $iter["comments"] = base64_decode(is_string($iter["comments"]) ? $iter["comments"] : '');
+                    $iter["comments"] = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($iter["comments"]) ? $iter["comments"] : '');
                 }
                 $trans_comments = preg_replace($patterns, $replace, trim(is_string($iter["comments"]) ? $iter["comments"] : ''));
             }
 
-            //Alter Checksum value records only display here
+            // Alter Checksum value records only display here
             if ($dispCheck) {
                 $dispArr[] = $icnt++;
                 ?>

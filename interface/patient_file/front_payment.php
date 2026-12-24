@@ -32,6 +32,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGen;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -112,11 +113,29 @@ if (!empty($_POST['form_save'])) {
         $alertmsg = xl('Check or Reference Number is required for this payment method.');
     }
 
+    // In House card dialog: its approval code and the card's last four digits arrive as their
+    // own fields and are checked as the dialog checks them; together they are the reference.
+    $inHouseCard = CurrentRequest::get()->request;
+    if ($alertmsg === '' && $globalsBag->getString('payment_gateway') === 'InHouse' && $inHouseCard->getString('inhouse_card') === '1') {
+        $inHouseAuthCode = trim($inHouseCard->getString('inhouse_auth_code'));
+        $inHouseLast4 = trim($inHouseCard->getString('inhouse_last4'));
+        if (
+            $form_method !== 'credit_card'
+            || $inHouseAuthCode === ''
+            || mb_strlen($inHouseAuthCode) > 40
+            || ($inHouseLast4 !== '' && preg_match('/^\d{4}$/', $inHouseLast4) !== 1)
+        ) {
+            $alertmsg = xl('The card approval code is required, and the last four digits must be four numbers.');
+        } else {
+            $form_source = $inHouseLast4 === '' ? $inHouseAuthCode : $inHouseAuthCode . ' : ' . $inHouseLast4;
+        }
+    }
+
     if ($alertmsg === '') {
         $patdata = getPatientData($form_pid, 'fname,mname,lname,pubpid');
         $NameNew = $patdata['fname'] . " " . $patdata['lname'] . " " . $patdata['mname'];
 
-        //Update the invoice_refno
+        // Update the invoice_refno
         sqlStatement(
             "update form_encounter set invoice_refno=? where encounter=? and pid=? ",
             [$invoice_refno, $encounter, $form_pid]
@@ -141,7 +160,7 @@ if (!empty($_POST['form_save'])) {
                 [0, $form_pid, $session->get('authUserID'), 0, $form_source, $_REQUEST['form_prepayment'], $NameNew, $form_method]
             );
 
-         frontPayment($form_pid, 0, $form_method, $form_source, $_REQUEST['form_prepayment'], 0, $timestamp);//insertion to 'payments' table.
+         frontPayment($form_pid, 0, $form_method, $form_source, $_REQUEST['form_prepayment'], 0, $timestamp);// insertion to 'payments' table.
     }
 
     if ($alertmsg === '' && $_POST['form_upay'] && $_REQUEST['radio_type_of_payment'] != 'pre_payment') {
@@ -149,18 +168,12 @@ if (!empty($_POST['form_save'])) {
             $payment = floatval($payment);
             if ($amount = $payment) {
                  $zero_enc = $enc;
-                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance') {
-                    if (!$enc) {
-                        $enc = calendar_arrived($form_pid);
-                    }
-                } else {
-                    if (!$enc) {
-                           $enc = calendar_arrived($form_pid);
-                    }
+                if (!$enc) {
+                    $enc = calendar_arrived($form_pid);
                 }
 
                 //----------------------------------------------------------------------------------------------------
-                  //Fetching the existing code and modifier
+                  // Fetching the existing code and modifier
                   $ResultSearchNew = sqlStatement(
                       "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key " .
                       "WHERE code_types.ct_fee=1 AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
@@ -177,7 +190,7 @@ if (!empty($_POST['form_save'])) {
                 }
 
                 //----------------------------------------------------------------------------------------------------
-                if ($_REQUEST['radio_type_of_payment'] == 'copay') {//copay saving to ar_session and ar_activity tables
+                if ($_REQUEST['radio_type_of_payment'] == 'copay') {// copay saving to ar_session and ar_activity tables
                     $session_id = sqlInsert(
                         "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
                         " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
@@ -199,10 +212,10 @@ if (!empty($_POST['form_save'])) {
                         'accountCode' => 'PCP',
                     ]);
 
-                    frontPayment($form_pid, $enc, $form_method, $form_source, $amount, 0, $timestamp);//insertion to 'payments' table.
+                    frontPayment($form_pid, $enc, $form_method, $form_source, $amount, 0, $timestamp);// insertion to 'payments' table.
                 }
 
-                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance' || $_REQUEST['radio_type_of_payment'] == 'cash') {                //Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
+                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance' || $_REQUEST['radio_type_of_payment'] == 'cash') {                // Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
                     if ($_REQUEST['radio_type_of_payment'] == 'cash') {
                         sqlStatement(
                             "update form_encounter set last_level_closed=? where encounter=? and pid=? ",
@@ -234,7 +247,7 @@ if (!empty($_POST['form_save'])) {
 
                     //--------------------------------------------------------------------------------------------------------------------
 
-                            frontPayment($form_pid, $enc, $form_method, $form_source, 0, $amount, $timestamp);//insertion to 'payments' table.
+                            frontPayment($form_pid, $enc, $form_method, $form_source, 0, $amount, $timestamp);// insertion to 'payments' table.
 
                     //--------------------------------------------------------------------------------------------------------------------
 
@@ -242,13 +255,13 @@ if (!empty($_POST['form_save'])) {
                                 "SELECT sum(pay_amount) as PatientPay FROM ar_activity where pid =? and " .
                                 "encounter = ? and payer_type = 0 and account_code = 'PCP' AND deleted IS NULL",
                                 [$form_pid, $enc]
-                            );//new fees screen copay gives account_code='PCP'
+                            );// new fees screen copay gives account_code='PCP'
                             $rowMoneyGot = sqlFetchArray($resMoneyGot);
                             $Copay = $rowMoneyGot['PatientPay'];
 
                     //--------------------------------------------------------------------------------------------------------------------
 
-                            //Looping the existing code and modifier
+                            // Looping the existing code and modifier
                             $ResultSearchNew = sqlStatement(
                                 "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key WHERE code_types.ct_fee=1 " .
                                 "AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
@@ -265,7 +278,7 @@ if (!empty($_POST['form_save'])) {
                             "and code_type=? and code=? and modifier=? and encounter =? and !(payer_type=0 and account_code='PCP')",
                             [$form_pid, $Codetype, $Code, $Modifier, $enc]
                         );
-                        //new fees screen copay gives account_code='PCP'
+                        // new fees screen copay gives account_code='PCP'
                         $rowMoneyGot = sqlFetchArray($resMoneyGot);
                         $MoneyGot = $rowMoneyGot['MoneyGot'];
 
@@ -301,9 +314,9 @@ if (!empty($_POST['form_save'])) {
                                 'adjustmentAmount' => '0.0',
                                 'accountCode' => 'PP',
                             ]);
-                        }//if
-                    }//while
-                    if ($amount != 0) {//if any excess is there.
+                        }// if
+                    }// while
+                    if ($amount != 0) {// if any excess is there.
                         $recorder->recordActivity([
                             'patientId' => $form_pid,
                             'encounterId' => $enc,
@@ -320,11 +333,11 @@ if (!empty($_POST['form_save'])) {
                     }
 
                     //--------------------------------------------------------------------------------------------------------------------
-                }//invoice_balance
-            }//if ($amount = 0 + $payment)
-        }//foreach
-    }//if ($_POST['form_upay'])
-}//if ($_POST['form_save'])
+                }// invoice_balance
+            }// if ($amount = 0 + $payment)
+        }// foreach
+    }// if ($_POST['form_upay'])
+}// if ($_POST['form_save'])
 
 if ($alertmsg === '' && (!empty($_POST['form_save']) || !empty($_REQUEST['receipt']))) {
     if (!empty($_REQUEST['receipt'])) {
@@ -358,7 +371,7 @@ if ($alertmsg === '' && (!empty($_POST['form_save']) || !empty($_REQUEST['receip
 
     // Create key for deleting, just in case.
     $ref_id = ($_REQUEST['radio_type_of_payment'] == 'copay') ? $session_id : $payment_id;
-    $payment_key = $form_pid . '.' . preg_replace('/[^0-9]/', '', (string) $timestamp) . '.' . $ref_id;
+    $payment_key = $form_pid . '.' . preg_replace('/[^0-9]/', '', $timestamp) . '.' . $ref_id;
 
     if ($_REQUEST['radio_type_of_payment'] != 'pre_payment') {
         // get facility from encounter
@@ -526,8 +539,11 @@ function toencounter(enc, datestr, topframe) {
                             <bold class="bg-color"><?php echo text($frow['name']) ?></bold> <br /> <br />
                             <?php echo text($frow['street']) ?><br />
                             <?php echo text($frow['city'] . ', ' . $frow['state']) . ' ' . text($frow['postal_code']) ?><br />
-                            <?php echo text("[Phone]" . $frow['phone']) ?><br />
-                            <?php echo text("[Email] " . $frow['email']) ?><br />
+                            <?php foreach ([$frow['phone'] ?? '', $frow['email'] ?? ''] as $facilityContact) { ?>
+                                <?php if (is_string($facilityContact) && $facilityContact !== '') { ?>
+                                    <?php echo text($facilityContact) ?><br />
+                                <?php } ?>
+                            <?php } ?>
 
                             <br />
                             <?php echo xlt('Patient'); ?>:
@@ -710,24 +726,117 @@ function toencounter(enc, datestr, topframe) {
 
 <script>
     var chargeMsg = <?php echo xlj('Payment was successfully authorized and charged. Thank You.'); ?>;
-    var publicKey = <?php echo json_encode($cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_public_key'))); ?>;
+    var [publicKey, stripeAppVersion] = <?php echo json_encode([$cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_public_key')), \OpenEMR\Billing\StripeAppInfoClient::openemrVersion()]); ?>;
 $(function() {
     $('#openPayModal').on('show.bs.modal', function () {
-        let total = $("[name='form_paytotal']").val();
-        let prepay = $("#form_prepayment").val();
+        // The amount charged is the amount the save records: the prepayment when Pre Pay is
+        // selected, otherwise the invoice lines.
+        const total = chargeAmount();
         if (Number(total) < 1) {
-            if (Number(prepay) < 1) {
-                let error = <?php echo xlj("Please enter a payment amount"); ?>;
-                alert(error);
-                return false;
-            }
-            total = prepay;
+            alert(<?php echo xlj("Please enter a payment amount"); ?>);
+            return false;
         }
+        <?php if ($globalsBag->getString('payment_gateway') === 'InHouse') { ?>
+        // In House: staff charge the card on their terminal before saving, so everything that
+        // would stop the save is checked before the dialog asks them to.
+        const methodSelect = document.getElementById('form_method');
+        if (![...methodSelect.options].some((option) => option.value === 'credit_card')) {
+            alert(<?php echo xlj('The Credit Card payment method is not active. Turn it on in the payment_method list.'); ?>);
+            return false;
+        }
+        // Only the fields the selected payment type saves: switching type hides the others
+        // without clearing them.
+        const prepaying = document.getElementById('radio_type_of_payment4').checked;
+        const amountFields = prepaying
+            ? document.querySelectorAll('#form_prepayment')
+            : document.querySelectorAll('input[name^="form_upay["], input[name^="form_bpay["]');
+        // A line may be cents only (".50"), as posting accepts; a prepayment needs whole dollars.
+        const amountFormat = prepaying ? /^\d+(\.\d{1,2})?$/ : /^(\d+(\.\d{1,2})?|\.\d{1,2})$/;
+        if ([...amountFields].some((field) => field.value.trim() !== '' && !amountFormat.test(field.value.trim()))) {
+            alert(<?php echo xlj('Enter each amount as a number such as 50.00'); ?>);
+            return false;
+        }
+        const todayPayment = document.querySelector('input[name="form_upay[0]"]');
+        if (!prepaying && todayPayment && Number(todayPayment.value) > 0) {
+            alert(<?php echo xlj("Create today's encounter before taking a card payment for it."); ?>);
+            return false;
+        }
+        inHousePreviousMethod = methodSelect.value;
+        inHouseRecorded = false;
         $("#form_method").val('credit_card');
+        // The full check, save confirmation included: everything is asked before the card is
+        // charged, and the save after recording does not ask again.
+        if (!validate()) {
+            $("#form_method").val(inHousePreviousMethod);
+            return false;
+        }
+        <?php } else { ?>
+        $("#form_method").val('credit_card');
+        <?php } ?>
         $("#payTotal").text(total);
         $("#paymentAmount").val(total);
     });
+    <?php if ($globalsBag->getString('payment_gateway') === 'InHouse') { ?>
+    // Cancelled without recording: put back the payment method staff had chosen, and clear the
+    // approval so it cannot be recorded against another payment.
+    $('#openPayModal').on('hidden.bs.modal', function () {
+        if (!inHouseRecorded) {
+            if (inHousePreviousMethod !== null) {
+                $("#form_method").val(inHousePreviousMethod);
+            }
+            $("#inHouseAuthCode, #inHouseLast4").val('');
+        }
+    });
+    <?php } ?>
 });
+
+let inHousePreviousMethod = null;
+let inHouseRecorded = false;
+
+// What a card payment charges: the prepayment when Pre Pay is selected, otherwise the invoice
+// lines' total. The save records the same field, so the two cannot differ. Always two decimals
+// ("100" is "100.00"): the POS terminal reads the amount in cents by dropping the point. Empty
+// when the amount is not a plain number.
+function chargeAmount() {
+    const amount = document.getElementById('radio_type_of_payment4').checked
+        ? $("#form_prepayment").val().trim()
+        : $("[name='form_paytotal']").val();
+    if (!/^\d+(\.\d{1,2})?$/.test(amount)) {
+        return '';
+    }
+    const [dollars, cents = ''] = amount.split('.');
+    return dollars + '.' + cents.padEnd(2, '0');
+}
+
+// In House: the card is run on the clinic's own terminal, so the dialog only records the
+// approval and saves the payment as a credit card payment. No card data is sent or kept.
+function recordInHouseCardPayment(e) {
+    e.preventDefault();
+    // Already saving this approval: a second click must not save the payment twice.
+    if (inHouseRecorded) {
+        return;
+    }
+    let auth = $("#inHouseAuthCode").val().trim();
+    let last4 = $("#inHouseLast4").val().trim();
+    if (auth === '') {
+        alert(<?php echo xlj('Please enter the card approval code'); ?>);
+        $("#inHouseAuthCode").trigger('focus');
+        return;
+    }
+    if (last4 !== '' && !/^\d{4}$/.test(last4)) {
+        alert(<?php echo xlj('The last four digits must be four numbers'); ?>);
+        $("#inHouseLast4").trigger('focus');
+        return;
+    }
+    $("#form_method").val('credit_card');
+    $("#check_number").prop('disabled', false).val(last4 === '' ? auth : auth + ' : ' + last4);
+    $("#inhouse_card").val('1');
+    $("#inhouse_auth_code").val(auth);
+    $("#inhouse_last4").val(last4);
+    inHouseRecorded = true;
+    $('#openPayModal').modal('hide');
+    $("[name='form_save']").click();
+}
     <?php require($srcdir . "/restoreSession.php"); ?>
 function closeHow(e) {
     if (opener) {
@@ -1066,10 +1175,10 @@ function make_insurance() {
     'heading_title' => xl('Accept Payment'),
     'include_patient_name' => true,// use only in appropriate pages
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => false,
     'help_file_name' => ""
     ];
@@ -1092,7 +1201,7 @@ function make_insurance() {
         </div>
         <div class="row">
             <div class="col-sm-12">
-                <form class="form form-vertical" method='post' action='front_payment.php<?php echo (!empty($payid)) ? "?payid=" . attr_url($payid) : ""; ?>' onsubmit='return validate();'>
+                <form class="form form-vertical" method='post' action='front_payment.php<?php echo (!empty($payid)) ? "?payid=" . attr_url($payid) : ""; ?>' onsubmit='return inHouseRecorded === true || validate();'>
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <input name='form_pid' type='hidden' value='<?php echo attr($pid) ?>' />
                     <fieldset>
@@ -1195,7 +1304,7 @@ function make_insurance() {
                                 $query = "SELECT fe.encounter, b.code_type, b.code, b.modifier, b.fee, " .
                                 "LEFT(fe.date, 10) AS encdate ,fe.last_level_closed " .
                                 "FROM  form_encounter AS fe left join billing AS b  on " .
-                                "b.pid = ? AND b.activity = 1  AND " . //AND b.billed = 0
+                                "b.pid = ? AND b.activity = 1  AND " . // AND b.billed = 0
                                 "b.code_type != 'TAX' AND b.fee != 0 " .
                                 "AND fe.pid = b.pid AND fe.encounter = b.encounter " .
                                 "where fe.pid = ? " .
@@ -1216,7 +1325,7 @@ function make_insurance() {
                                     }
 
                                     if ($brow['code_type'] === 'COPAY') {
-                                        //$encs[$key]['payments'] -= $brow['fee'];
+                                        // $encs[$key]['payments'] -= $brow['fee'];
                                     } else {
                                         $encs[$key]['charges'] += $brow['fee'];
                                         // Add taxes.
@@ -1227,7 +1336,7 @@ function make_insurance() {
                                         array_push($sql_array, ($code_types[$brow['code_type']]['id'] ?? null), $brow['code']);
                                         if ($brow['modifier']) {
                                             $query .= "modifier = ?";
-                                            array_push($sql_array, $brow['modifier']);
+                                            $sql_array[] = $brow['modifier'];
                                         } else {
                                             $query .= "(modifier IS NULL OR modifier = '')";
                                         }
@@ -1243,7 +1352,7 @@ function make_insurance() {
                                 $query = "SELECT fe.encounter, s.drug_id, s.fee, " .
                                 "LEFT(fe.date, 10) AS encdate,fe.last_level_closed " .
                                 "FROM form_encounter AS fe left join drug_sales AS s " .
-                                "on s.pid = ? AND s.fee != 0 " . //AND s.billed = 0
+                                "on s.pid = ? AND s.fee != 0 " . // AND s.billed = 0
                                 "AND fe.pid = s.pid AND fe.encounter = s.encounter " .
                                 "where fe.pid = ? " .
                                 "ORDER BY s.encounter";
@@ -1270,7 +1379,7 @@ function make_insurance() {
 
                                 ksort($encs, SORT_NUMERIC);
                                 $gottoday = false;
-                                //Bringing on top the Today always
+                                // Bringing on top the Today always
                                 foreach ($encs as $value) {
                                     $dispdate = $value['date'];
                                     if ($dispdate === $today && !$gottoday) {
@@ -1323,7 +1432,7 @@ function make_insurance() {
                                     //------------------------------------------------------------------------------------
                                     $inscopay = BillingUtilities::getCopay($pid, $dispdate);
                                     $patcopay = BillingUtilities::getPatientCopay($pid, $enc);
-                                    //Insurance Payment
+                                    // Insurance Payment
                                     //-----------------
                                     $drow = sqlQuery(
                                         "SELECT  SUM(pay_amount) AS payments, " .
@@ -1334,7 +1443,7 @@ function make_insurance() {
                                     );
                                     $dpayment = $drow['payments'];
                                     $dadjustment = $drow['adjustments'];
-                                    //Patient Payment
+                                    // Patient Payment
                                     //---------------
                                     $drow = sqlQuery(
                                         "SELECT  SUM(pay_amount) AS payments, " .
@@ -1346,14 +1455,14 @@ function make_insurance() {
                                     $dpayment_pat = $drow['payments'];
 
                                     //------------------------------------------------------------------------------------
-                                    //NumberOfInsurance
+                                    // NumberOfInsurance
                                     $ResultNumberOfInsurance = sqlStatement("SELECT COUNT( DISTINCT TYPE ) NumberOfInsurance FROM `insurance_data`
                                     where pid = ? and provider>0 ", [$pid]);
                                     $RowNumberOfInsurance = sqlFetchArray($ResultNumberOfInsurance);
                                     $NumberOfInsurance = $RowNumberOfInsurance['NumberOfInsurance'] * 1;
                                     //------------------------------------------------------------------------------------
                                     $duept = 0;
-                                    if ((($NumberOfInsurance == 0 || $value['last_level_closed'] == 4 || $NumberOfInsurance == $value['last_level_closed']))) {//Patient balance
+                                    if ((($NumberOfInsurance == 0 || $value['last_level_closed'] == 4 || $NumberOfInsurance == $value['last_level_closed']))) {// Patient balance
                                         $brow = sqlQuery("SELECT SUM(fee) AS amount FROM `billing` WHERE " .
                                             "pid = ? and encounter = ? AND activity = 1", [$pid, $enc]);
                                         $srow = sqlQuery("SELECT SUM(fee) AS amount FROM `drug_sales` WHERE " .
@@ -1421,18 +1530,21 @@ function make_insurance() {
                         <div class="col-sm-12 text-left position-override">
                             <div class="form-group" role="group" id="button-group">
                                 <button type='submit' class="btn btn-primary btn-save" name='form_save' value='<?php echo xla('Generate Invoice');?>'><?php echo xlt('Generate Invoice');?></button>
-                                <?php if (OEGlobalsBag::getInstance()->getBoolean('cc_front_payments') && OEGlobalsBag::getInstance()->get('payment_gateway') != 'InHouse') {
+                                <?php if (OEGlobalsBag::getInstance()->getBoolean('cc_front_payments')) {
                                     if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Sphere') {
                                         echo SpherePayment::renderSphereHtml('clinic');
                                     } else {
                                         echo '<button type="button" id="paynowbutton" class="btn btn-success btn-transmit mx-1" data-toggle="modal" data-target="#openPayModal">' . xlt("Credit Card Pay") . '</button>';
-                                        if (OEGlobalsBag::getInstance()->getBoolean('cc_stripe_terminal')) {
+                                        if (OEGlobalsBag::getInstance()->getBoolean('cc_stripe_terminal') && $globalsBag->getString('payment_gateway') === 'Stripe') {
                                             echo '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="posDialog()">' . xlt("POS Payment") . '</button>';
                                         }
                                     }
                                 }  ?>
                                 <button type='button' class="btn btn-secondary btn-cancel" value='<?php echo xla('Cancel'); ?>' onclick='closeHow(event)'><?php echo xlt('Cancel'); ?></button>
                                 <input type="hidden" name="hidden_patient_code" id="hidden_patient_code" value="<?php echo attr($pid);?>"/>
+                                <input type="hidden" name="inhouse_card" id="inhouse_card" value="" />
+                                <input type="hidden" name="inhouse_auth_code" id="inhouse_auth_code" value="" />
+                                <input type="hidden" name="inhouse_last4" id="inhouse_last4" value="" />
                                 <input type='hidden' name='ajax_mode' id='ajax_mode' value='' />
                                 <input type='hidden' name='mode' id='mode' value='' />
                             </div>
@@ -1452,6 +1564,18 @@ function make_insurance() {
                         <h4><?php echo xlt('Submit Payment for Authorization'); ?></h4>
                     </div>
                     <div class="modal-body">
+                        <?php if ($globalsBag->getString('payment_gateway') === 'InHouse') { ?>
+                            <p><?php echo xlt('Charge the card on your card terminal, then record its approval here.'); ?></p>
+                            <div class="form-group">
+                                <label class="control-label" for="inHouseAuthCode"><?php echo xlt('Approval Code'); ?></label>
+                                <input id="inHouseAuthCode" type="text" class="form-control" autocomplete="off" maxlength="40" />
+                            </div>
+                            <div class="form-group">
+                                <label class="control-label" for="inHouseLast4"><?php echo xlt('Card Last Four Digits'); ?></label>
+                                <input id="inHouseLast4" type="text" class="form-control" autocomplete="off" maxlength="4" inputmode="numeric" />
+                            </div>
+                            <h5><?php echo xlt('Payment Amount'); ?>:&nbsp;<strong><span id="payTotal"></span></strong></h5>
+                        <?php } ?>
                         <?php if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'AuthorizeNet') { ?>
                             <form id='paymentForm' method='post' action='./front_payment_cc.php'>
                                 <fieldset>
@@ -1579,6 +1703,10 @@ function make_insurance() {
                             <?php }
                             if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Stripe') { ?>
                                 <button id="stripeSubmit" class="btn btn-primary"><?php echo xlt('Pay Now'); ?></button>
+                            <?php }
+                            if ($globalsBag->getString('payment_gateway') === 'InHouse') { ?>
+                                <button type="button" id="inHouseRecord" class="btn btn-primary"
+                                    onclick="recordInHouseCardPayment(event)"><?php echo xlt('Record Payment'); ?></button>
                             <?php } ?>
                         </div>
                     </div>
@@ -1708,7 +1836,7 @@ function make_insurance() {
                 const waitValidate = async (state = false) => {
                     return await validate(state);
                 }
-                const stripe = Stripe(publicKey);
+                const stripe = Stripe(publicKey); stripe.registerAppInfo({name: 'OpenEMR', version: stripeAppVersion, url: 'https://www.open-emr.org'});
                 const elements = stripe.elements();
                 const style = {
                     base: {
@@ -1830,16 +1958,10 @@ function make_insurance() {
                             alert(xl("Must have an encounter to take credit card payment."));
                             return true;
                         }
-                        let total = $("[name='form_paytotal']").val();
-                        let prepay = $("#form_prepayment").val();
-                        // just to be sure. validate() should catch...
+                        const total = chargeAmount();
                         if (Number(total) < 1) {
-                            if (Number(prepay) < 1) {
-                                let error = xl("Please enter a payment amount");
-                                alert(error);
-                                return false;
-                            }
-                            total = prepay;
+                            alert(xl("Please enter a payment amount"));
+                            return false;
                         }
                         $("#payTotal").text(total);
                         $("#paymentAmount").val(total);

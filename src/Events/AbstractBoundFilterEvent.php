@@ -7,6 +7,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -30,8 +32,6 @@ abstract class AbstractBoundFilterEvent extends Event
     }
 
     /**
-     * @param $customWhereFilter
-     *
      * Add a custom filter to the WHERE clause of patient finder query
      */
     public function setBoundFilter(BoundFilter $boundFilter)

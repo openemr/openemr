@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * This is to allow internationalization by OpenEMR of the select2 asset.
  *
  * Example code in script:
@@ -10,7 +9,6 @@
  *
  * Note there is a optional mechanism to override translations via the
  *  $translationsSelect2Override array.
- *
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

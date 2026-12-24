@@ -110,6 +110,7 @@ class BackgroundServiceRunner
      * @return list<array{name: string, status: string}> Results per service
      *   Possible status values:
      *   - 'executed'        — service ran successfully
+     *   - 'deferred'        — service chose not to work this run (BackgroundServiceDeferredException)
      *   - 'skipped'         — inactive, or manual-mode without --force
      *   - 'already_running' — another process holds an unexpired lease
      *   - 'not_due'         — interval has not elapsed yet (NOW() <= next_run)
@@ -286,6 +287,13 @@ class BackgroundServiceRunner
         try {
             $this->executeService($service);
             return ['name' => $name, 'status' => 'executed'];
+        } catch (BackgroundServiceDeferredException $e) {
+            // A routine state, not a failure: the service said why, and its next run does the work.
+            $this->logger->info('Background service deferred its work to a later run.', [
+                'service' => $name,
+                'reason' => $e->getMessage(),
+            ]);
+            return ['name' => $name, 'status' => 'deferred'];
         } catch (\Throwable $e) {
             // Without this log the orchestrator records status=error with
             // no exception class, message, file, line, or trace anywhere.
@@ -314,8 +322,15 @@ class BackgroundServiceRunner
     private function resolveSpawner(): BackgroundServiceProcessSpawner
     {
         if ($this->spawner === null) {
-            $projectDir = OEGlobalsBag::getInstance()->getProjectDir();
-            $this->spawner = new SymfonyBackgroundServiceSpawner($projectDir, $this->logger);
+            $globals = OEGlobalsBag::getInstance();
+            // Children must bootstrap the same site as this process; OE_SITE_DIR
+            // is sites/<site_id> for whichever site this process was started for.
+            $siteDir = $globals->getString('OE_SITE_DIR');
+            $this->spawner = new SymfonyBackgroundServiceSpawner(
+                $globals->getProjectDir(),
+                $this->logger,
+                site: $siteDir === '' ? null : basename($siteDir),
+            );
         }
         return $this->spawner;
     }
@@ -397,11 +412,13 @@ class BackgroundServiceRunner
         // and, unless --force, the service is due (NOW() > next_run).
         $sql = <<<'SQL'
             UPDATE background_services
-               SET running = 1,
-                   lock_expires_at = NOW() + INTERVAL ? MINUTE,
-                   next_run = NOW() + INTERVAL ? MINUTE
-             WHERE name = ?
-               AND (lock_expires_at IS NULL OR lock_expires_at < NOW())
+            SET
+                running = 1,
+                lock_expires_at = NOW() + INTERVAL ? MINUTE,
+                next_run = NOW() + INTERVAL ? MINUTE
+            WHERE
+                name = ?
+                AND (lock_expires_at IS NULL OR lock_expires_at < NOW())
             SQL;
         if (!$force) {
             $sql .= ' AND NOW() > next_run';
@@ -437,8 +454,8 @@ class BackgroundServiceRunner
         $liveLease = QueryUtils::querySingleRow(
             <<<'SQL'
             SELECT 1 AS live
-              FROM background_services
-             WHERE name = ? AND lock_expires_at > NOW()
+            FROM background_services
+            WHERE name = ? AND lock_expires_at > NOW()
             SQL,
             [$service['name']],
             false,
@@ -508,6 +525,10 @@ class BackgroundServiceRunner
     }
 
     /**
+     * The `function` column names either a global function or a public
+     * static method as `Class::method`, called with no arguments. A class
+     * handler is autoloaded, so its row leaves `require_once` empty.
+     *
      * @param BackgroundServicesRow $service
      */
     protected function executeService(array $service): void
@@ -526,15 +547,17 @@ class BackgroundServiceRunner
             require_once($resolvedPath);
         }
 
-        $function = $service['function'];
-        if (!function_exists($function)) {
+        // is_callable() rejects instance and non-public methods named as
+        // Class::method, so only the two documented forms get through.
+        $handler = $service['function'];
+        if (!is_callable($handler)) {
             throw new \RuntimeException(sprintf(
-                'Background service "%s" is misconfigured: function "%s" does not exist.',
+                'Background service "%s" is misconfigured: handler "%s" is not callable.',
                 $service['name'],
-                $function,
+                $handler,
             ));
         }
 
-        $function();
+        $handler();
     }
 }

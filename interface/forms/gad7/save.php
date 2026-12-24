@@ -15,11 +15,14 @@ require_once("../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -31,7 +34,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$formIdInput = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+$formIdInput = InputInt::of(CurrentRequest::get()->query, 'id');
 $formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
 
 EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'gad7');
@@ -42,7 +45,7 @@ if (!$encounter) {
 
 if ($_GET["mode"] == "new") {
     $newid = formSubmit("form_gad7", $_POST, $formId, $userauthorized);
-    addForm($encounter, "GAD-7 Form", $newid, "gad7", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "GAD-7 Form", $newid, "gad7", $pid, $userauthorized);
 } elseif ($_GET["mode"] == "update") {
     EncounterFormAccess::requirePositiveFormId($formId, 'gad7');
     $pid = $session->get('pid');

@@ -19,6 +19,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Messaging\SendSmsEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -69,10 +70,10 @@ $isEmail = !empty($globalsBag->get('oe_enable_email') ?? 0);
 $showSMS = $isSMS && IS_DASHBOARD;
 $dashuser = [];
 if (IS_DASHBOARD) {
-    $dashuser = getUserIDInfo($session->get('authUserID'));
+    $dashuser = UserSettingsService::getUserIDInfo($session->get('authUserID'));
 }
 
-function getAuthPortalUsers()
+function getAuthPortalUsers(): array
 {
     $resultpd = $resultusers = $resultpatients = [];
 
@@ -143,10 +144,12 @@ $jsVersion = $globalsBag->getString('v_js_includes', '');
                 confirmOne: <?php echo xlj('Confirm to Archive Current Thread?'); ?>,
                 confirmAll: <?php echo xlj('Confirm to Archive Selected Messages?'); ?>,
                 sendingToSelf: <?php echo xlj('You are sending to yourself!'); ?>,
+                replyNoRecipient: <?php echo xlj('This message has no sender to reply to.'); ?>,
                 conversationFrom: <?php echo xlj('Conversation from'); ?>,
                 regarding: <?php echo xlj('regarding'); ?>,
                 onPrep: <?php echo xlj('on'); ?>,
                 archiveTitle: <?php echo xlj('Archive this message'); ?>,
+                composeForwardTitle: <?php echo xlj('Forward Message'); ?>,
                 composeReplyTitle: <?php echo xlj('Compose Reply Message'); ?>,
                 composeNewTitle: <?php echo xlj('Compose New Message'); ?>
             }
@@ -254,8 +257,8 @@ $jsVersion = $globalsBag->getString('v_js_includes', '');
                 <div class="float-right my-2" id="pagingControls">
                     <span class="text-muted" id="pagingInfo"></span>
                     <div class="btn-group" id="pagingButtons">
-                        <button type="button" class="btn btn-secondary btn-lg" id="btnPrev"><i class="fa fa-chevron-left"></i></button>
-                        <button type="button" class="btn btn-secondary btn-lg" id="btnNext"><i class="fa fa-chevron-right"></i></button>
+                        <button type="button" class="btn btn-secondary btn-lg" id="btnPrev" aria-label="<?php echo xla('Previous page'); ?>"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-secondary btn-lg" id="btnNext" aria-label="<?php echo xla('Next page'); ?>"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
                     </div>
                 </div>
             </div>

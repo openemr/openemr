@@ -1,8 +1,6 @@
 <?php
 
 /**
- * class InsuranceNumbers
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    tekknogenius
@@ -88,7 +86,10 @@ class InsuranceNumbers extends ORDataObject
             $ic = null;
         }
 
-        public function insurance_numbers_factory($provider_id)
+        /**
+         * @return InsuranceNumbers[]
+         */
+        public function insurance_numbers_factory($provider_id): array
         {
             $ins = [];
             $sql = "SELECT id FROM "  . escape_table_name($this->_table) .

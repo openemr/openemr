@@ -73,31 +73,31 @@ class FHIRSubstanceSpecificationIsotope extends FHIRBackboneElement implements \
      * Substance identifier for each non-natural or radioisotope.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Substance name for each non-natural or radioisotope.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $name = null;
+    public $name;
 
     /**
      * The type of isotopic substitution present in a single substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $substitution = null;
+    public $substitution;
 
     /**
      * Half life - for a non-natural nuclide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $halfLife = null;
+    public $halfLife;
 
     /**
      * The molecular weight or weight range (for proteins, polymers or nucleic acids).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationMolecularWeight
      */
-    public $molecularWeight = null;
+    public $molecularWeight;
 
     /**
      * @var string

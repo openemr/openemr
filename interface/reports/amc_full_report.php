@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Full Automated Measure Calculation (AMC) report with itemized patient data.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2022 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once("../globals.php");
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 // TODO: @adunsulag we need to move ALL this AMC stuff into a namespace.  Any AMC classes should use autoloader not requires.
@@ -24,7 +34,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: AMC Full Report", xl("AMC Full Report"));
 }
 
-function formatPatientReportData($report_id, &$data, $type_report, $amc_report_types = [])
+function formatPatientReportData($report_id, &$data, $type_report, $amc_report_types = []): array
 {
     $dataSheet = (json_decode((string) $data, true)) ?? [];
     $formatted = [];
@@ -75,7 +85,7 @@ function formatPatientReportData($report_id, &$data, $type_report, $amc_report_t
     return $formatted;
 }
 
-function collectItemizedPatientData($report_id, $itemized_test_id)
+function collectItemizedPatientData($report_id, $itemized_test_id): array
 {
     $has_results = true;
     $batchSize = 100; // we will do 100 results at a time so we don't overload the MySQL server
@@ -101,7 +111,8 @@ function collectItemizedPatientData($report_id, $itemized_test_id)
             $ruleId = $row['rule_id'] ?? null;
             if (!empty($ruleId) && !empty($row['item_details'])) {
                 if (empty($ruleObjectHash[$ruleId])) {
-                    $ruleObjectHash[$ruleId] = getRuleObjectForId($ruleId) ?? new AMC_Unimplemented();
+                    $ruleObject = getRuleObjectForId($ruleId);
+                    $ruleObjectHash[$ruleId] = $ruleObject instanceof AbstractAmcReport ? $ruleObject : new AMC_Unimplemented();
                 }
                 $data = (json_decode((string) $row['item_details'], true)) ?? null;
                 if (!empty($data)) {
@@ -170,14 +181,13 @@ function collectItemizedPatientData($report_id, $itemized_test_id)
     return ['patients' => $aggregatedPatientRecords, 'numeratorHeaders' => $numHeaders, 'denominatorHeaders' => $denomHeaders];
 }
 
-function getRuleObjectForId($ruleId)
+function getRuleObjectForId($ruleId): ?object
 {
 
     try {
         $reportManager = new AmcReportFactory();
         $rule = ReportTypes::getClassName($ruleId);
-        $report = $reportManager->createReport($rule, ['id' => $ruleId], [], [], []);
-        return $report;
+        return $reportManager->createReport($rule, ['id' => $ruleId], [], [], []);
     } catch (\Throwable $error) {
         ServiceContainer::getLogger()->error("Failed to instantiate rule class for rule", ['exception' => $error, 'rule_id' => $ruleId]);
     }

@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Views and downloads the clinical decision rules alert log.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 
 use League\Csv\CannotInsertRecord;
@@ -52,13 +62,13 @@ class ControllerLog extends BaseController
 
         $this->set_view("view.php");
     }
-    public function _action_download()
+    public function _action_download(): Response
     {
         $form_begin_date = DateTimeToYYYYMMDDHHMMSS(Common::get('form_begin_date', ''));
         $form_end_date = DateTimeToYYYYMMDDHHMMSS(Common::get('form_end_date', ''));
 
         $records = $this->getLogRecordsFromRequest($form_begin_date, $form_end_date);
-        $writer = Writer::createFromString();
+        $writer = Writer::fromString();
         $writer->addFormatter(new EscapeFormula());
         $writer->insertOne(self::HEADERS);
         foreach ($records as $record) {
@@ -78,11 +88,10 @@ class ControllerLog extends BaseController
             }
         }
         $fileName = date(\DateTimeImmutable::ATOM) . "_log.csv";
-        $response = new Response($writer->toString(), 200, ['Content-Type' => 'text/csv', 'Content-Disposition' => 'attachment; filename="' . $fileName . '"']);
-        return $response;
+        return new Response($writer->toString(), 200, ['Content-Type' => 'text/csv', 'Content-Disposition' => 'attachment; filename="' . $fileName . '"']);
     }
 
-    private function getLogRecordsFromRequest($form_begin_date, $form_end_date)
+    private function getLogRecordsFromRequest($form_begin_date, $form_end_date): array
     {
         $res = listingCDRReminderLog($form_begin_date, $form_end_date);
 
@@ -113,7 +122,7 @@ class ControllerLog extends BaseController
         return $records;
     }
 
-    private function getFormattedAlerts($alerts, &$row)
+    private function getFormattedAlerts($alerts, &$row): array
     {
         $formattedAlerts = [];
         foreach ($alerts as $targetInfo => $alert) {

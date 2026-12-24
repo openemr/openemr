@@ -73,13 +73,13 @@ class FHIRPersonLink extends FHIRBackboneElement implements \JsonSerializable
      * The resource to which this actual person is associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $target = null;
+    public $target;
 
     /**
      * Level of assurance that this link is associated with the target resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentityAssuranceLevel
      */
-    public $assurance = null;
+    public $assurance;
 
     /**
      * @var string

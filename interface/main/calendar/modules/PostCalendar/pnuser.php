@@ -45,7 +45,7 @@ pnModAPILoad(__POSTCALENDAR__, 'user');
  * This is a standard function to provide an overview of all of the items
  * available from the module.
  */
-function postcalendar_user_view()
+function postcalendar_user_view(): string
 {
     // get the vars that were passed in
     [$Date, $print, $viewtype, $jumpday, $jumpmonth, $jumpyear] = pnVarCleanFromInput(
@@ -74,10 +74,8 @@ function postcalendar_user_view()
     }
 
     $displayResult = postcalendar_user_display(['viewtype' => $viewtype,'Date' => $Date,'print' => $print]);
-    $footer = postcalendar_footer();
     $displayStr = is_string($displayResult) ? $displayResult : '';
-    $footerStr = is_string($footer) ? $footer : '';
-    return $displayStr . $footerStr;
+    return $displayStr . postcalendar_footer();
 }
 
 /**
@@ -124,7 +122,7 @@ function postcalendar_user_display($args)
 /**
  * search events
  */
-function postcalendar_user_search()
+function postcalendar_user_search(): string
 {
     $tpl = CalendarRenderer::create();
     $k = pnVarCleanFromInput('pc_keywords') ?? '';
@@ -196,7 +194,7 @@ function postcalendar_user_search()
     // (from the multi-select pc_username[] input); normalize to the first one.
     $firstPcUsername = is_array($sessionPcUsername) ? ($sessionPcUsername[0] ?? null) : $sessionPcUsername;
     $provider_options .= ">" . xlt('All Providers') . "</option>";
-    foreach ($provinfo as $provider) {
+    foreach ($provinfo ?? [] as $provider) {
         $selected = "";
         // if we don't have a ProviderID chosen, pick the first one from the
         // pc_username Session variable
@@ -315,7 +313,7 @@ function postcalendar_user_search()
     //=================================================================
     //  Perform the search if we have data
     //=================================================================
-    if (!empty($submit) && strtolower((string) $submit) == "find first") {
+    if (!empty($submit) && strtolower((string) $submit) === "find first") {
         // not sure how we get here...
         $searchargs = [];
         $searchargs['start'] = pnVarCleanFromInput("event_startmonth") . "/" . pnVarCleanFromInput("event_startday") . "/" . pnVarCleanFromInput("event_startyear");
@@ -344,7 +342,7 @@ function postcalendar_user_search()
         $tpl->assign('A_EVENTS', $eventsByDate);
     }
 
-    if (!empty($submit) && strtolower((string) $submit) == "listapps") {
+    if (!empty($submit) && strtolower((string) $submit) === "listapps") {
         // not sure how we get here...
         $searchargs = [];
         $searchargs['start'] = date("m/d/Y");
@@ -394,9 +392,7 @@ function postcalendar_user_search()
         }
 
         $searchargs = [];
-        if (!empty($sqlKeywords)) {
-            $searchargs['s_keywords'] = $sqlKeywords;
-        }
+        $searchargs['s_keywords'] = $sqlKeywords;
 
         if (!empty($s_category)) {
             $searchargs['s_category'] = $s_category;

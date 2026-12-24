@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PrescriptionRouteAclEnforcementIsolatedTest
- *
  * The four prescription REST routes previously all gated on `patients/med`
  * — the Medical Records / History ACL — which let a user with only
  * read-level medical-records access reach the POST and DELETE routes. That
@@ -21,7 +19,7 @@
  * trips this test before it ships.
  *
  * Design rationale for source-inspection rather than dispatch-invocation
- * tests: the standard-route callbacks reach `RestConfig::request_authorization_check`
+ * tests: the standard-route callbacks reach `RestApiAclPermissionChecker::getInstance()->check`
  * which reads the process-wide `$_SESSION` / `authUser`. Building a full
  * dispatch harness that authenticates a real user is out of scope for an
  * isolated (no-DB, no-session) test tier — the DB-backed API tests under
@@ -47,7 +45,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('security')]
-class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
+final class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
 {
     private string $routeContent = '';
 
@@ -75,7 +73,7 @@ class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
     private function extractRouteBody(string $routeKey): string
     {
         $escapedKey = preg_quote($routeKey, '/');
-        $pattern = '/["\']' . $escapedKey . '["\']\s*=>\s*function\s*\([^)]*\)\s*\{(.*?)\n    \},/s';
+        $pattern = '/["\']' . $escapedKey . '["\']\s*=>\s*function\s*\([^)]*\)(?:\s*:\s*[\w\\\\|?]+)?\s*\{(.*?)\n    \},/s';
         if (preg_match($pattern, $this->routeContent, $matches) === 1) {
             return $matches[1];
         }
@@ -107,7 +105,7 @@ class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
         $body = $this->extractRouteBody($routeKey);
         $this->assertNotSame('', $body, sprintf('%s route must exist', $routeKey));
         $this->assertMatchesRegularExpression(
-            '/RestConfig::request_authorization_check\(\s*\$request,\s*["\']patients["\'],\s*["\']rx["\']/',
+            '/RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\$request,\s*["\']patients["\'],\s*["\']rx["\']/',
             $body,
             sprintf(
                 '%s must gate on (patients, rx) — was previously (patients, med) which let read-level medical-records users through',
@@ -117,7 +115,7 @@ class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
         // Belt-and-braces: make sure a stray patients/med gate did not survive
         // (e.g. a copy-paste reintroducing the Medical Records ACL).
         $this->assertDoesNotMatchRegularExpression(
-            '/RestConfig::request_authorization_check\(\s*\$request,\s*["\']patients["\'],\s*["\']med["\']/',
+            '/RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\$request,\s*["\']patients["\'],\s*["\']med["\']/',
             $body,
             sprintf('%s must NOT reference the previous (patients, med) ACL', $routeKey)
         );
@@ -138,7 +136,7 @@ class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
         // The previous call passed no permission bit at all, so any
         // allow-row on `patients/rx` counted, including plain view.
         $this->assertMatchesRegularExpression(
-            "/RestConfig::request_authorization_check\(\s*\\\$request,\s*['\"]patients['\"],\s*['\"]rx['\"],\s*\[\s*['\"]write['\"]\s*,\s*['\"]addonly['\"]\s*\]/",
+            "/RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\\\$request,\s*['\"]patients['\"],\s*['\"]rx['\"],\s*\[\s*['\"]write['\"]\s*,\s*['\"]addonly['\"]\s*\]/",
             $body,
             'POST /api/prescription must require the write OR addonly permission bit — plain patients/rx view must not be sufficient to create a prescription'
         );
@@ -149,7 +147,7 @@ class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
         $body = $this->extractRouteBody('DELETE /api/prescription/:uuid');
         $this->assertNotSame('', $body, 'DELETE /api/prescription/:uuid route must exist');
         $this->assertMatchesRegularExpression(
-            "/RestConfig::request_authorization_check\(\s*\\\$request,\s*['\"]patients['\"],\s*['\"]rx['\"],\s*\[\s*['\"]write['\"]\s*\]/",
+            "/RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\\\$request,\s*['\"]patients['\"],\s*['\"]rx['\"],\s*\[\s*['\"]write['\"]\s*\]/",
             $body,
             'DELETE /api/prescription/:uuid must require the write permission bit — plain patients/rx view must not be sufficient to deactivate a prescription'
         );
@@ -167,10 +165,10 @@ class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
         $body = $this->extractRouteBody($routeKey);
         $this->assertNotSame('', $body, sprintf('%s route must exist', $routeKey));
         $this->assertStringContainsString(
-            'RestConfig::request_authorization_check(',
+            'RestApiAclPermissionChecker::getInstance()->check(',
             $body,
             sprintf(
-                '%s must call RestConfig::request_authorization_check inline — do not move to an event listener that respects skipAuthorization, which lets the local-session bridge bypass the check for this route',
+                '%s must call RestApiAclPermissionChecker::getInstance()->check inline — do not move to an event listener that respects skipAuthorization, which lets the local-session bridge bypass the check for this route',
                 $routeKey
             )
         );

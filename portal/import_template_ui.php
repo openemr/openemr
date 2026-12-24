@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -26,6 +28,12 @@ require_once(__DIR__ . "/../vendor/autoload.php");
 $globalsBag = OEGlobalsBag::getInstance();
 
 require_once("../interface/globals.php");
+
+// The patient list and search take demographics (the chart's portal card opens this page)
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::deny('Portal templates: patients/demo required');
+}
+
 if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
     echo xlt('Patient Portal is turned off');
     exit;
@@ -226,22 +234,12 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
             });
 
             $('#fetch_files').change(function (e) {
-                const file = document.getElementById("fetch_files").files.item(0);
-                const fileName = file.name;
-                let howManyFiles = document.getElementById("fetch_files").files.length;
-                $('#upload_submit').removeClass('d-none');
-                if (howManyFiles === 1 && document.getElementById("upload_scope").checked) {
-                    if (fileName.toLowerCase().indexOf('.json') > 0 || file.type === 'application/json') {
-                        $('#upload_submit_questionnaire').removeClass('d-none');
-                        resolveImport();
-                    }
-                } else {
-                    if (fileName.toLowerCase().indexOf('.json') > 0 || file.type === 'application/json') {
-                        document.getElementById("upload_submit_questionnaire").type = 'submit';
-                        document.getElementById("upload_submit_questionnaire").removeAttribute("onclick");
-                        document.getElementById("upload_submit_questionnaire").innerText = xl("Questionnaires Repository All")
-                        $('#upload_submit_questionnaire').removeClass('d-none');
-                    }
+                const files = Array.from(document.getElementById("fetch_files").files);
+                const isJson = (file) => file.name.toLowerCase().endsWith('.json') || file.type === 'application/json';
+                $('#upload_submit').toggleClass('d-none', files.every(isJson));
+                $('#upload_submit_questionnaire').toggleClass('d-none', !files.some(isJson));
+                if (files.length > 0 && files.every(isJson)) {
+                    resolveImport('file');
                 }
                 return false;
             });
@@ -307,34 +305,24 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
             $('#upload_scope_category').empty().append(' ' + xl('For Category') + ': ' + selCat);
         });
 
-        // a callback from dlgclose(fn) in render form
-        function doImportSubmit() {
-            // todo add message to user
-            top.restoreSession();
-            document.getElementById('form_upload').submit();
-            return false;
+        // a callback from dlgclose(fn) in the importer, so the repository picker lists the import
+        // Called by the importer dialog when it closes after an import; reloads the template lists.
+        function questionnaireImportDone() {
+            document.edit_form.submit();
         }
 
-        function resolveImport(mode = 'render_import') {
-            if (mode === 'render_import') {
-                const file = document.getElementById("fetch_files").files.item(0);
-                if (file.name.toLowerCase().indexOf('.json') === -1 && file.type !== 'application/json') {
-                    return false;
-                }
-            }
+        // Open the questionnaire importer in a dialog, starting on the file or paste source.
+        function resolveImport(source = 'file') {
             top.restoreSession();
-            let callBack = '';
-            let url = './questionnaire_render.php?mode=' + encodeURIComponent(mode);
-            dlgopen(url, 'pop-questionnaire', 'modal-lg', 850, '', '', {
+            const url = '../interface/super/manage_questionnaire_availability.php?view=import&dialog=1'
+                + '&source=' + encodeURIComponent(source)
+                + '&template_category=' + encodeURIComponent($('#template_category').val());
+            dlgopen(url, 'pop-questionnaire', 'modal-xl', 850, '', '', {
                 allowDrag: true,
                 allowResize: true,
                 sizeHeight: 'full',
-                resolvePromiseOn: 'close',
-            }).then(() => {
-                // set callBackCmd from iframe then eval here
-                // currently using callback from dlgclose();
-                return false;
             });
+            return false;
         }
 
         let questionnaireViewCurrent = function (encounter, flag = '') {
@@ -385,6 +373,7 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
             return checked;
         }
 
+        // Move a template to the category chosen in its row's list.
         function updateCategory(id) {
             top.restoreSession();
             let url = 'import_template.php';
@@ -393,6 +382,7 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
             data.append('docid', id);
             data.append('category', category);
             data.append('mode', 'update_category');
+            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
             fetch(url, {
                 method: 'POST',
                 body: data,
@@ -408,6 +398,7 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
             });
         }
 
+        // Send the ticked templates and profiles to the selected patients or groups.
         function sendTemplate(mode = 'send', content = '') {
             top.restoreSession();
             let url = 'import_template.php';
@@ -420,6 +411,7 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
             data.append('checked', JSON.stringify(checked));
             data.append('mode', mode);
             data.append('content', content);
+            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
             fetch(url, {
                 method: 'POST',
                 body: data,
@@ -435,6 +427,7 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
             });
         }
 
+        // Make the ticked profiles active in the portal.
         function sendProfiles() {
             top.restoreSession();
             let mode = 'send_profiles'
@@ -443,6 +436,7 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
             const data = new FormData();
             data.append('checked', JSON.stringify(checked));
             data.append('mode', mode);
+            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
             fetch(url, {
                 method: 'POST',
                 body: data,
@@ -620,7 +614,7 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
                         </div>
                     </div>
                     <div class="form-row form-inline mx-1 w-100">
-                        <!--<label class='font-weight-bold mx-1' for='selected_patients'><?php /*echo xlt('Location'); */ ?></label>-->
+                        <!--<label class='font-weight-bold mx-1' for='selected_patients'><?php /* echo xlt('Location'); */ ?></label>-->
                         <?PHP
                         $searchTerm = '';
                         $ppt = [
@@ -684,19 +678,15 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
                             <hr />
                             <div class='col'>
                                 <div id='upload_scope_category'></div>
-                                <div class="input-group">
-                                    <label class="form-check"><?php echo xlt('If questionnaire import, use Questionnaire tool'); ?>
-                                        <input type="checkbox" class='form-check-inline ml-1' id='upload_scope' checked>
-                                </div>
                             </div>
                             <div class='form-group col'>
                                 <input type='file' class='btn btn-outline-info mr-1 mt-1' id="fetch_files" name='template_files[]' multiple />
                                 <div class="mt-1">
-                                    <button class='btn btn-outline-success d-none' type='submit' name='upload_submit' id='upload_submit' title="<?php echo xla("Import a template file or if a Questionnaire then auto create a questionnaire template."); ?>">
+                                    <button class='btn btn-outline-success d-none' type='submit' name='upload_submit' id='upload_submit' title="<?php echo xla("Import a template file."); ?>">
                                         <i class='fa fa-upload mr-1' aria-hidden='true'></i><?php echo xlt("Templates"); ?></button>
-                                    <button class='btn btn-outline-success d-none' type='button' name='upload_submit_questionnaire' id='upload_submit_questionnaire' title="<?php echo xla("Import to the questionnaire repository for later use in encounters or FHIR API"); ?>" onclick="return resolveImport();">
-                                        <i class='fa fa-upload mr-1' aria-hidden='true'></i><?php echo xlt("Questionnaires Repository"); ?></button>
-                                    <button type='button' id='render-nav-button' name='render-nav-button' class='btn btn-save btn-outline-primary' onclick="return resolveImport('render_import_manual');" title="<?php echo xla('Used to cut and paste Questionnaire or LHC Form json. Will then convert and import to questionnaire repository.') ?>"><?php echo xlt('Manual Questionnaire') ?></button>
+                                    <button class='btn btn-outline-success d-none' type='button' name='upload_submit_questionnaire' id='upload_submit_questionnaire' title="<?php echo xla("Review and import to the questionnaire repository. Can also create a portal template."); ?>" onclick="return resolveImport('file');">
+                                        <i class='fa fa-upload mr-1' aria-hidden='true'></i><?php echo xlt("Import Questionnaires"); ?></button>
+                                    <button type='button' id='render-nav-button' name='render-nav-button' class='btn btn-save btn-outline-primary' onclick="return resolveImport('paste');" title="<?php echo xla('Paste FHIR Questionnaire JSON to review and import to the questionnaire repository.') ?>"><?php echo xlt('Manual Questionnaire') ?></button>
                                     <button type='submit' id='blank-nav-button' name='blank-nav-button' class='btn btn-save btn-outline-primary' onclick="return createBlankTemplate();" title="<?php echo xla('Use this to create a new empty template for use with built in editor.') ?>"><?php echo xlt('New Empty Template') ?></button>
                                 </div>
                             </div>
@@ -725,9 +715,6 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
                             <input type='hidden' name='upload_pid' value='<?php echo attr(json_encode([-1])); ?>' />
                             <input type='hidden' name="template_category" value='<?php echo attr($category); ?>' />
                             <input type='hidden' name='upload_name' id='upload_name' value='<?php echo attr(json_encode([-1])); ?>' />
-                            <input type="hidden" id="q_mode" name="q_mode" value="" />
-                            <input type="hidden" id="lform" name="lform" value="" />
-                            <input type="hidden" id="questionnaire" name="questionnaire" value="" />
                         </form>
                     <?php } else { ?>
                         <div class="alert alert-danger"><?php echo xlt("Not Authorized to Upload Templates") ?></div>
@@ -916,7 +903,7 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
                         foreach ($files as $file) {
                             $template_id = $file['id'];
                             echo '<tr>';
-                            /*echo "<td><input type='checkbox' class='form-check-inline' id='send' name='send' value='" . attr($template_id) . "' /></td>";*/
+                            /* echo "<td><input type='checkbox' class='form-check-inline' id='send' name='send' value='" . attr($template_id) . "' /></td>"; */
                             echo '<td>' . text(ucwords((string) $cat)) . '</td><td>';
                             echo '<button id="templateEdit' . attr($template_id) .
                                 '" class="btn btn-sm btn-outline-primary" onclick="templateEdit(' . attr_js($template_id) . ')" type="button">' . text($file['template_name']) . '</button>';
@@ -977,7 +964,7 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
                             attr('#id' . ++$idcnt) . "' role='button'>" . text($name) .
                             " (" . text($count . ' ' . xl('Templates')) . ") in " . text($fetched_groups) . "</td></tr>";
                         echo "<td class='collapse' id='" . attr('id' . $idcnt) . "'><table class='table table-sm table-striped table-bordered'>\n";
-                        //echo '<caption><h5>' . text($name) . '</h5></caption>';
+                        // echo '<caption><h5>' . text($name) . '</h5></caption>';
                         echo "<thead>\n";
                         echo "<tr>\n" .
                             '<th>' . xlt('Category') . '</th>' .

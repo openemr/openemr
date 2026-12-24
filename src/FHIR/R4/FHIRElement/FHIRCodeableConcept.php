@@ -80,7 +80,7 @@ class FHIRCodeableConcept extends FHIRElement implements \JsonSerializable
      * A human language representation of the concept as seen/selected/uttered by the user who entered the data and/or which represents the intended meaning of the user.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * @var string
@@ -194,10 +194,8 @@ class FHIRCodeableConcept extends FHIRElement implements \JsonSerializable
     {
         $sxe ??= new \SimpleXMLElement('<CodeableConcept xmlns="http://hl7.org/fhir"></CodeableConcept>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->coding)) {
-            foreach ($this->coding as $coding) {
-                $coding->xmlSerialize(true, $sxe->addChild('coding'));
-            }
+        foreach ($this->coding as $coding) {
+            $coding->xmlSerialize(true, $sxe->addChild('coding'));
         }
         if (isset($this->text)) {
             $this->text->xmlSerialize(true, $sxe->addChild('text'));

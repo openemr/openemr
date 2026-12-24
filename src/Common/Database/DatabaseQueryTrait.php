@@ -142,9 +142,9 @@ trait DatabaseQueryTrait
      *   join?: string,
      *   limit?: int,
      * } $map
-     * @return array
+     * @return ?array list of rows, or for a limit of 1 the single row (null if none matched)
      */
-    protected function selectHelper($sqlUpToFromStatement, $map)
+    protected function selectHelper($sqlUpToFromStatement, $map): ?array
     {
         return QueryUtils::selectHelper($sqlUpToFromStatement, $map);
     }
@@ -190,7 +190,6 @@ trait DatabaseQueryTrait
 
     /**
      * @param mixed[] $params
-     * @param bool $log
      * @return array<mixed>|false
      */
     protected function querySingleRow(string $sql, array $params, bool $log = true)

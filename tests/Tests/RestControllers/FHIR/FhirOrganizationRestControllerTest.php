@@ -18,10 +18,11 @@ use Symfony\Component\HttpFoundation\Response;
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirOrganizationRestControllerTest extends TestCase
+final class FhirOrganizationRestControllerTest extends TestCase
 {
     use JsonResponseHandlerTrait;
     use FhirResponseAssertionTrait;
+
     /**
      * @var FhirOrganizationRestController
      */
@@ -38,7 +39,7 @@ class FhirOrganizationRestControllerTest extends TestCase
     {
         $this->fhirOrganizationController = new FhirOrganizationRestController();
         // disable regular error logging
-        $this->fhirOrganizationController->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirOrganizationController->setLogger($this->createMock(LoggerInterface::class));
         $this->fixtureManager = new FacilityFixtureManager();
 
         $this->fhirFixture = (array) $this->fixtureManager->getSingleFhirFacilityFixture();

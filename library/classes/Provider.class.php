@@ -1,17 +1,11 @@
 <?php
 
-/************************************************************************
-                        prescription.php - Copyright duhlman
-
-/usr/share/apps/umbrello/headings/heading.php
-
-This file was generated on %date% at %time%
-The original location of this file is /home/duhlman/uml-generated-code/prescription.php
-**************************************************************************/
-
 /**
- * class Provider
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    duhlman
+ * @copyright Copyright (c) duhlman
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Database\QueryUtils;
@@ -27,9 +21,9 @@ class Provider extends ORDataObject
         public $npi;
         public $state_license_number;
 
-        /**
-         * Constructor sets all Prescription attributes to their default value
-         */
+    /**
+     * Constructor sets all Prescription attributes to their default value
+     */
     public function __construct(public $id = "")
     {
         $this->federal_drug_id = "";
@@ -59,7 +53,10 @@ class Provider extends ORDataObject
         $this->insurance_numbers = $ins->insurance_numbers_factory($this->id);
     }
 
-    public function utility_provider_array()
+    /**
+     * @return non-falsy-string[]
+     */
+    public function utility_provider_array(): array
     {
         $provider_array = [];
         $records = QueryUtils::fetchRecords("Select id,fname,lname  from users where authorized = 1");
@@ -70,7 +67,10 @@ class Provider extends ORDataObject
         return $provider_array;
     }
 
-    public function providers_factory($sort = "ORDER BY lname,fname")
+    /**
+     * @return Provider[]
+     */
+    public function providers_factory($sort = "ORDER BY lname,fname"): array
     {
         $psa = [];
         $sql = "SELECT id FROM "  . $this->_table . " where authorized = 1 " . $sort;
@@ -88,7 +88,7 @@ class Provider extends ORDataObject
         return $this->id;
     }
 
-    public function get_name_display()
+    public function get_name_display(): string
     {
         return $this->fname . " " . $this->lname;
     }

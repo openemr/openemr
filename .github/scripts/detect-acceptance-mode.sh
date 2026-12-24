@@ -51,6 +51,9 @@
 #   build_locally=<true|false>
 #   to_version=<X.Y.Z>
 #   from_version=<X.Y.Z>
+#   run_upgrade=<true|false>   false only for the rel-820 case in
+#                              emit_run_upgrade (openemr/openemr#15930);
+#                              drops the upgrade matrix cells.
 #   expected_version=<X.Y.Z>   version the running artifact will
 #                              self-report post-install/post-upgrade.
 #                              Equals to_version on the shipped-tarball
@@ -82,6 +85,15 @@
 # assigned" check can't see the workflow-side origin.
 
 set -euo pipefail
+shopt -s inherit_errexit
+
+# Sql-side enumeration of from-version candidates is shared with the
+# docker side (acceptance-docker.yml upgrade cell) via a lib so the
+# two consumers can't drift. See the lib header for the full
+# rationale + the "docker is sql-only, package adds manifest
+# intersect" invariant.
+# shellcheck source=/dev/null
+source "$(dirname -- "${BASH_SOURCE[0]}")/lib/derive-from-version.sh"
 
 # Last to_version resolved by emit_to_version. emit_expected_version
 # reads this on the non-build_locally path so the "expected" value
@@ -276,42 +288,25 @@ fetch_shipped_versions() {
 # config maintenance. See openemr/openemr#13573 for the full
 # symptom trace.
 derive_from_version() {
+    # Sql-side enumeration is now in a shared lib so the docker side
+    # (acceptance-docker.yml upgrade cell) can read the same signal
+    # without duplicating the sql-parse logic. The lib's return=1
+    # paths cover sql/-missing + no-well-formed-filenames; it emits
+    # its own actionable ::error:: on stderr (lib function name as
+    # prefix). We additionally emit a `derive_from_version:`-prefixed
+    # line that mirrors the historical shape this function used to
+    # emit inline, so existing BATS assertions + any log-grep
+    # tooling keyed on `derive_from_version:` keep working. The
+    # layered output also gives operators both the raw signal
+    # (lib's error) and the function-level context (ours) when
+    # diagnosing a failure.
     local candidates
-    # Guard the `find` on directory existence first — under `set -e`
-    # a bare `find sql` when sql/ doesn't exist returns 1 and would
-    # tear down the whole script before our empty-result check
-    # below could emit a useful error message. Same shape as the
-    # `[[ ! -f ]]` guards elsewhere in this script.
-    if [[ ! -d sql ]]; then
-        echo "::error::derive_from_version: no sql/*-to-*_upgrade.sql files found in checkout" >&2
-        exit 1
-    fi
-    # Enumerate `sql/*-to-*_upgrade.sql` (filenames like
-    # `sql/8_1_0-to-8_1_1_upgrade.sql`) via `find` rather than `ls`
-    # (shellcheck SC2012; also more robust to non-alphanumeric
-    # names should the convention ever drift). Strip the `sql/`
-    # prefix and the `-to-<version>_upgrade.sql` suffix to get the
-    # from-version in underscore-shape (`8_1_1`), swap underscores
-    # to dots.
-    # Post-strip grep filters out any candidate that isn't in strict
-    # X.Y.Z shape — defense against a hypothetical drift in the
-    # sql/*-to-*_upgrade.sql filename convention (e.g., a stray
-    # `sql/8_1-to-8_2_0_upgrade.sql` two-segment left-side would
-    # otherwise slip through to the manifest intersect and silently
-    # exclude itself with a confusing "no candidate matched" error).
-    # Explicit shape enforcement here surfaces the drift cleanly at
-    # the enumeration step.
-    #
-    # `|| true` on the pipeline because grep exits 1 when nothing
-    # matches (all candidates malformed). The empty-check below
-    # handles that case with a specific error message.
-    candidates=$(find sql -maxdepth 1 -name '*-to-*_upgrade.sql' -type f 2>/dev/null \
-        | sed -E 's|^sql/||; s|-to-[0-9_]+_upgrade\.sql$||' \
-        | tr '_' '.' \
-        | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
-        | sort -uV || true)
-    if [[ -z "${candidates}" ]]; then
-        echo "::error::derive_from_version: no well-formed sql/*-to-*_upgrade.sql files found in checkout (expected X_Y_Z-to-A_B_C shape)" >&2
+    if ! candidates=$(derive_from_version_sql_candidates "."); then
+        if [[ ! -d sql ]]; then
+            echo "::error::derive_from_version: no sql/*-to-*_upgrade.sql files found in checkout" >&2
+        else
+            echo "::error::derive_from_version: no well-formed sql/*-to-*_upgrade.sql files found in checkout (expected X_Y_Z-to-A_B_C shape)" >&2
+        fi
         exit 1
     fi
     # Fetch the shipped-versions manifest and intersect. See
@@ -409,6 +404,54 @@ emit_from_version() {
     fi
     echo "from_version=${candidate}" >> "${GITHUB_OUTPUT}"
     echo "==> resolved from_version=${candidate}"
+    local derived=false
+    [[ -z "${DISPATCH_FROM_VERSION}" ]] && derived=true
+    emit_run_upgrade "${candidate}" "${derived}"
+}
+
+# emit_run_upgrade <from_version> <derived> — writes run_upgrade=<bool>,
+# which acceptance-package.yml uses to keep or drop the upgrade and
+# wizard-upgrade matrix cells.
+#
+# Always true except for ONE known case: the 8.2.x line (rel-820) with
+# an auto-derived from_version of 8.0.0. rel-820's upgrade files offer
+# 7.0.4, 8.0.0, 8.1.0 and 8.1.1; 8.1.x never shipped, so the newest
+# shipped choice is 8.0.0. But 8.0.0 predates automated releases and
+# has no v8_0_0 GitHub Release to download (only v8_0_0_2 and
+# v8_0_0_3), so those cells could only 404. See openemr/openemr#15930
+# (G58 in docs/release-mechanism-gaps.md).
+#
+# Deliberately an exact (line, from_version) match, not "skip when the
+# tarball is missing": on every other line a missing from-tarball is a
+# real problem and the upgrade cells must still run and fail loudly.
+# An explicit DISPATCH_FROM_VERSION is never skipped either -- the
+# operator asked for that upgrade. rel-800 does not carry
+# acceptance-package.yml, so it never reaches this.
+REL820_LINE="8.2"
+REL820_UNDOWNLOADABLE_FROM="8.0.0"
+emit_run_upgrade() {
+    local from_version="$1"
+    local derived="$2"
+    local run_upgrade=true
+    if [[ "${derived}" == "true" && "${from_version}" == "${REL820_UNDOWNLOADABLE_FROM}" ]]; then
+        local tree_version
+        # Same SC2310 pattern as emit_expected_version: read_tree_version
+        # emits its own ::error:: and returns 1, which we propagate.
+        # shellcheck disable=SC2310
+        if ! tree_version=$(read_tree_version); then
+            exit 1
+        fi
+        if [[ "${tree_version%.*}" == "${REL820_LINE}" ]]; then
+            run_upgrade=false
+            local msg="Skipping the upgrade and wizard-upgrade cells on the ${REL820_LINE}.x line: the derived from_version ${from_version} has no GitHub Release tarball (openemr/openemr#15930)."
+            echo "::notice::${msg}"
+            if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+                echo "${msg}" >> "${GITHUB_STEP_SUMMARY}"
+            fi
+        fi
+    fi
+    echo "run_upgrade=${run_upgrade}" >> "${GITHUB_OUTPUT}"
+    echo "==> resolved run_upgrade=${run_upgrade}"
 }
 
 # Phase 7c workflow_call gate — caller (build-release.yml)

@@ -73,13 +73,13 @@ class FHIRMolecularSequenceOuter extends FHIRBackboneElement implements \JsonSer
      * Structural variant outer start. If the coordinate system is either 0-based or 1-based, then start position is inclusive.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $start = null;
+    public $start;
 
     /**
      * Structural variant outer end. If the coordinate system is 0-based then end is exclusive and does not include the last position. If the coordinate system is 1-base, then end is inclusive and includes the last position.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $end = null;
+    public $end;
 
     /**
      * @var string

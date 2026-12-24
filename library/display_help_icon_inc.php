@@ -1,6 +1,6 @@
 <?php
 
- /**
+/**
  * Help Icon
  *
  * @package   OpenEMR

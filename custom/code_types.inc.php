@@ -38,7 +38,6 @@
  *
  *  </pre>
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
@@ -49,12 +48,16 @@
  * @copyright Copyright (c) 2006-2010 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021-2023 Robert Down <robertdown@live.com>
- * @copyright Copyright (C) 2025 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2025 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Codes\ExternalCodesCreatedEvent;
+use OpenEMR\Services\CodeTypes\Search\CodeSearchQueryBuilder;
+use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\Icd10\Icd10DxCodeForms;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 $isStaticAnalysis = defined('OPENEMR_STATIC_ANALYSIS') && OPENEMR_STATIC_ANALYSIS;
@@ -163,7 +166,7 @@ if (!$isStaticAnalysis) {
     // ICD9 External Definitions
     define_external_table($code_external_tables, 4, 'icd9_dx_code', 'formatted_dx_code', 'long_desc', 'short_desc', ["active='1'"], 'revision DESC');
     define_external_table($code_external_tables, 5, 'icd9_sg_code', 'formatted_sg_code', 'long_desc', 'short_desc', ["active='1'"], 'revision DESC');
-    //**** End ICD9 External Definitions
+    // **** End ICD9 External Definitions
 
     // SNOMED Definitions
     // For generic SNOMED-CT, there is no need to join with the descriptions table to get a specific description Type
@@ -178,12 +181,12 @@ if (!$isStaticAnalysis) {
     // For disorders, use the preferred term (DescriptionType=1)
     define_external_table($code_external_tables, 2, 'sct_descriptions', 'ConceptId', 'Term', 'Term', ["DescriptionStatus=0","DescriptionType=1"], "", [$SNOMED_joins]);
     // Add the filter to choose only disorders. This filter happens as part of the join with the sct_concepts table
-    array_push($code_external_tables[2][EXT_JOINS][0][JOIN_FIELDS], "FullySpecifiedName like '%(disorder)'");
+    $code_external_tables[2][EXT_JOINS][0][JOIN_FIELDS][] = "FullySpecifiedName like '%(disorder)'";
 
     // SNOMED-PR definition
     define_external_table($code_external_tables, 9, 'sct_descriptions', 'ConceptId', 'Term', 'Term', ["DescriptionStatus=0","DescriptionType=1"], "", [$SNOMED_joins]);
     // Add the filter to choose only procedures. This filter happens as part of the join with the sct_concepts table
-    array_push($code_external_tables[9][EXT_JOINS][0][JOIN_FIELDS], "FullySpecifiedName like '%(procedure)'");
+    $code_external_tables[9][EXT_JOINS][0][JOIN_FIELDS][] = "FullySpecifiedName like '%(procedure)'";
 
     // SNOMED RF2 definitions
     define_external_table($code_external_tables, 11, 'sct2_description', 'conceptId', 'term', 'term', ["active=1"], "", [], "", [CODE_COLUMN_TYPE => CODE_COLUMN_TYPE_NUMERIC, SKIP_TOTAL_TABLE_COUNT => true]);
@@ -197,12 +200,12 @@ if (!$isStaticAnalysis) {
 
     define('SNOMED_RF2_EXTERNAL_TABLE_INDEXES', [10,11,12]);
 
-    //**** End SNOMED Definitions
+    // **** End SNOMED Definitions
 
     // ICD 10 Definitions
     define_external_table($code_external_tables, 1, 'icd10_dx_order_code', 'formatted_dx_code', 'long_desc', 'short_desc', ["active='1'","valid_for_coding = '1'"], 'revision DESC');
     define_external_table($code_external_tables, 6, 'icd10_pcs_order_code', 'pcs_code', 'long_desc', 'short_desc', ["active='1'","valid_for_coding = '1'"], 'revision DESC');
-    //**** End ICD 10 Definitions
+    // **** End ICD 10 Definitions
 
     define_external_table($code_external_tables, 13, 'valueset', 'code', 'description', 'description', [], '');
     define_external_table($code_external_tables, 14, 'valueset_oid', 'code', 'description', 'description', [], '');
@@ -211,6 +214,7 @@ if (!$isStaticAnalysis) {
 /**
  * This array stores the external table options. See above for $code_types array
  * 'external' attribute for explanation of the option listings.
+ *
  * @var array
  */
 global $ct_external_options;
@@ -245,23 +249,16 @@ if (!$isStaticAnalysis) {
 
 /**
  * Checks to see if using spanish snomed
- *
- * @return bool
  */
 function isSnomedSpanish(): bool
 {
     // See if most recent SNOMED entry is International:Spanish
     $sql = sqlQuery("SELECT `revision_version` FROM `standardized_tables_track` WHERE `name` = 'SNOMED' ORDER BY `id` DESC");
-    if ((!empty($sql)) && ($sql['revision_version'] == "International:Spanish")) {
-        return true;
-    }
-    return false;
+    return is_array($sql) && $sql['revision_version'] === 'International:Spanish';
 }
 
 /**
  * Checks is fee are applicable to any of the code types.
- *
- * @return bool
  */
 function fees_are_used(): bool
 {
@@ -280,7 +277,6 @@ function fees_are_used(): bool
  * (If a code type is not set to show in the fee sheet, then is ignored)
  *
  * @param  bool $fee_sheet Will ignore code types that are not shown in the fee sheet
- * @return bool
  */
 function modifiers_are_used(bool $fee_sheet = false): bool
 {
@@ -300,8 +296,6 @@ function modifiers_are_used(bool $fee_sheet = false): bool
 
 /**
  * Checks if justifiers are applicable to any of the code types.
- *
- * @return bool
  */
 function justifiers_are_used(): bool
 {
@@ -317,8 +311,6 @@ function justifiers_are_used(): bool
 
 /**
  * Checks is related codes are applicable to any of the code types.
- *
- * @return bool
  */
 function related_codes_are_used(): bool
 {
@@ -351,9 +343,6 @@ function convert_type_id_to_key($id)
 
 /**
  * Checks to see if code allows justification (ct_just)
- *
- * @param  string $key
- * @return bool
  */
 function check_is_code_type_justify(bool $key): bool
 {
@@ -366,7 +355,6 @@ function check_is_code_type_justify(bool $key): bool
  *
  * @param   string   $key
  * @param   array    $filter (array of elements that can include 'active','fee','rel','nofs','diag','claim','proc','term','problem')
- * @return bool
  */
 function check_code_set_filters($key, $filters = []): bool
 {
@@ -386,70 +374,6 @@ function check_code_set_filters($key, $filters = []): bool
 
     // Filter was passed
     return true;
-}
-
-/**
- * Return listing of pertinent and active code types.
- *
- * Function will return listing (ct_key) of pertinent
- * active code types, such as diagnosis codes or procedure
- * codes in a chosen format. Supported returned formats include
- * as 1) an array and as 2) a comma-separated lists that has been
- * process by urlencode() in order to place into URL  address safely.
- *
- * @param  string       $category       category of code types('diagnosis', 'procedure', 'clinical_term', 'active' or 'medical_problem')
- * @param  string       $return_format  format or returned code types ('array' or 'csv')
- * @deprecated use CodeTypesService::collectCodeTypes()
- * @return string|array
- */
-function collect_codetypes($category, $return_format = "array")
-{
-    global $code_types;
-
-    $return = [];
-
-    foreach ($code_types as $ct_key => $ct_arr) {
-        if (!$ct_arr['active']) {
-            continue;
-        }
-
-        if ($category == "diagnosis") {
-            if ($ct_arr['diag']) {
-                $return[] = $ct_key;
-            }
-        } elseif ($category == "procedure") {
-            if ($ct_arr['proc']) {
-                $return[] = $ct_key;
-            }
-        } elseif ($category == "clinical_term") {
-            if ($ct_arr['term']) {
-                $return[] = $ct_key;
-            }
-        } elseif ($category == "active") {
-            if ($ct_arr['active']) {
-                $return[] = $ct_key;
-            }
-        } elseif ($category == "medical_problem") {
-            if ($ct_arr['problem']) {
-                $return[] = $ct_key;
-            }
-        } elseif ($category == "drug") {
-            if ($ct_arr['drug']) {
-                $return[] = $ct_key;
-            }
-        } else {
-            //return nothing since no supported category was chosen
-        }
-    }
-
-    if ($return_format == "csv") {
-        //return it as a csv string
-        return csv_like_join($return);
-    }
-
-    //$return_format == "array"
-    //return the array
-    return $return;
 }
 
 /**
@@ -478,7 +402,7 @@ function return_code_information($form_code_type, $code, $active = true)
  * @param string|array $form_code_type code set key(s) (can either be one key in a string or multiple/one key(s) in an array
  * @param string        $search_term      search term
  * @param int $limit Number of results to return (NULL means return all)
- * @param string        $category         Category of code sets. This WILL OVERRIDE the $form_code_type setting (category options can be found in the collect_codetypes() function above)
+ * @param string        $category         Category of code sets. This WILL OVERRIDE the $form_code_type setting (category options can be found in CodeTypesService::collectCodeTypes())
  * @param bool $active if true, then will only return active entries
  * @param array         $modes            Holds the search modes to process along with the order of processing (if NULL, then default behavior is sequential code then description search)
  * @param bool $count if true, then will only return the number of entries
@@ -492,7 +416,12 @@ function main_code_set_search($form_code_type, $search_term, $limit = null, $cat
 
     // check for a category
     if (!empty($category)) {
-        $form_code_type = collect_codetypes($category, "array");
+        try {
+            $form_code_type = (new CodeTypesService())->collectCodeTypes($category, "array");
+        } catch (InvalidArgumentException) {
+            // An unknown category matches no code sets, so the search finds nothing
+            $form_code_type = [];
+        }
     }
 
     // do the search
@@ -502,7 +431,7 @@ function main_code_set_search($form_code_type, $search_term, $limit = null, $cat
             return multiple_code_set_search($form_code_type, $search_term, $limit, $modes, $count, $active, $start, $number, $filter_elements);
         }
 
-        if (is_array($form_code_type) && (count($form_code_type) == 1)) {
+        if (is_array($form_code_type) && (count($form_code_type) === 1)) {
             // prepare the variable (ie. convert the one array item to a string) for the non-multiple code set search
             $form_code_type = $form_code_type[0];
         }
@@ -666,8 +595,13 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
             // Setup the where clause based on MODE
             $query .= " WHERE ";
             if ($return_only_one) {
-                $query .= $table_dot . $code_col . " = ? ";
-                $sql_bind_array[] = $search_term;
+                // Match a 3-character ICD-10 code saved as "I10." or "I10" in either stored form.
+                $match_values = [$search_term];
+                if ($table === 'icd10_dx_order_code') {
+                    $match_values = Icd10DxCodeForms::matchValues($search_term);
+                }
+                $query .= $table_dot . $code_col . (count($match_values) === 1 ? " = ? " : " IN (?, ?) ");
+                array_push($sql_bind_array, ...$match_values);
             } elseif ($mode == "code") {
                 // if a table (like snomed) uses a numeric code column the search performance is horrendous if a string is used as a comparison
                 if ($table_info[CODE_COLUMN_TYPE] == CODE_COLUMN_TYPE_NUMERIC) {
@@ -684,32 +618,31 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
                     $sql_bind_array[] = $search_term . "%";
                 }
             } elseif ($mode == "description") {
-                $description_keywords = preg_split("/ /", $search_term, -1, PREG_SPLIT_NO_EMPTY);
-                $query .= "(1=1 ";
-                if (strlen($search_term) >= 3) {
-                    $result = sqlQuery("SHOW INDEX FROM " . $table . " WHERE Column_name = ? AND Index_type = 'FULLTEXT'", [$code_text_col]);
-                    if (!empty($result)) {
-                        // Use FULLTEXT search
-                        $query .= "AND MATCH(" . $table_dot . $code_text_col . ") AGAINST (? IN BOOLEAN MODE)";
-                        if (str_starts_with($search_term, "") && str_ends_with($search_term, '"')) {
-                            $sql_bind_array[] = $search_term; // Exact match
-                        } else {
-                            // we believe people don't want OR conditions in their search, so we will use AND
-                            $sql_bind_array[] = '"' . $search_term . '*"'; // Add wildcard for partial matches
-                        }
-                    } else {
-                        foreach ($description_keywords as $keyword) {
-                            $query .= " AND " . $table_dot . $code_text_col . " LIKE ? ";
-                            $sql_bind_array[] = "%" . $keyword . "%";
-                        }
-                    }
-                } elseif (!empty($code_text_col)) {
-                    // do only a prefix search on small character codes
-                    $query .= " AND " . $table_dot . $code_text_col . " LIKE ? ";
-                    $sql_bind_array[] = $search_term . "%";
+                // Description search is built by the isolated, unit-tested query builder
+                // (OpenEMR\Services\CodeTypes\Search\CodeSearchQueryBuilder). It turns the
+                // raw term into a FULLTEXT boolean-mode prefix match ("+dia*", so "dia"
+                // matches "diabetes"), an explicit phrase match when the user quoted the
+                // whole term, or a LIKE fallback when the column has no FULLTEXT index.
+                // The caller still owns the one thing the builder cannot do without a
+                // database: detect whether the description column has a FULLTEXT index.
+                // $table comes from the legacy, untyped $table_info array; narrow it to a
+                // string before using it as an identifier. A non-string value (never
+                // expected) degrades safely to the LIKE path below.
+                $hasFulltextIndex = is_string($table) && QueryUtils::fetchRecords(
+                    "SHOW INDEX FROM " . QueryUtils::escapeTableName($table)
+                        . " WHERE Column_name = ? AND Index_type = 'FULLTEXT'",
+                    [$code_text_col]
+                ) !== [];
+                $descriptionWhere = (new CodeSearchQueryBuilder())
+                    ->buildDescriptionWhere(
+                        (string) $search_term,
+                        $table_dot . $code_text_col,
+                        $hasFulltextIndex
+                    );
+                $query .= $descriptionWhere->sql . " ";
+                foreach ($descriptionWhere->binds as $descriptionBind) {
+                    $sql_bind_array[] = $descriptionBind;
                 }
-
-                $query .= ")";
             } else { // $mode == "default"
                 $query .= "(" . $table_dot . $code_text_col . " LIKE ? OR " . $table_dot . $code_col . " LIKE ?) ";
                 array_push($sql_bind_array, "%" . $search_term . "%", "%" . $search_term . "%");
@@ -768,7 +701,7 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
  * @param  string $desc_detail Can choose either the normal description('code_text') or the brief description('code_text_short').
  * @return string         Is of the form "description;description; etc.".
  */
-function lookup_code_descriptions($codes, $desc_detail = "code_text")
+function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
 {
     global $code_types, $code_external_tables;
 
@@ -798,7 +731,7 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text")
 
             $table_id = $code_types[$codetype]['external'] ?? '';
             if (!isset($code_external_tables[$table_id])) {
-                //using an external code that is not yet supported, so skip.
+                // using an external code that is not yet supported, so skip.
                 continue;
             }
 
@@ -841,9 +774,16 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text")
                 $sql .= " code_type = '" . add_escape_custom($code_types[$codetype]['id']) . "' AND ";
             }
 
+            // Match a 3-character ICD-10 code saved as "I10." or "I10" in either stored form.
+            $code_values = [$code];
+            if ($table_name === 'icd10_dx_order_code' && is_string($code)) {
+                $code_values = Icd10DxCodeForms::matchValues($code);
+            }
+            $code_match = count($code_values) === 1 ? "=? " : " IN (?, ?) ";
+
             // Specify the code in the query.
-            $sql .= $table_name . "." . $code_col . "=? ";
-            $sqlArray[] = $code;
+            $sql .= $table_name . "." . $code_col . $code_match;
+            array_push($sqlArray, ...$code_values);
 
             // Add the modifier if necessary for CPT and HCPCS which differentiates code
             if ($modifier) {
@@ -915,10 +855,10 @@ function sequential_code_set_search($form_code_type, $search_term, $limit = null
             if ($is_hit_mode) {
                 // just return the mode
                 return $mode;
-            } else {
-                // returns the count number if count is true or returns the data if count is false
-                return $res;
             }
+
+            // returns the count number if count is true or returns the data if count is false
+            return $res;
         }
     }
 
@@ -947,11 +887,11 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
 
     if (empty($form_code_types)) {
         // Collect the active code types
-        $form_code_types = collect_codetypes("active", "array");
+        $form_code_types = (new CodeTypesService())->collectCodeTypes("active", "array");
     }
 
     if ($count) {
-        //start the counter
+        // start the counter
         $counter = 0;
     } else {
         // Figure out the appropriate limit clause
@@ -966,10 +906,8 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
 
     // Loop through each code type
     $flag_first = true;
-    $flag_hit = false; //ensure there is a hit to avoid trying an empty query
+    $flag_hit = false; // ensure there is a hit to avoid trying an empty query
     foreach ($form_code_types as $form_code_type) {
-        // see if there is a hit
-        $mode_hit = null;
         // only use the count method here, since it's much more efficient than doing the actual query
         $mode_hit = sequential_code_set_search($form_code_type, $search_term, null, $modes, true, $active, null, null, $filter_elements, true);
         if ($mode_hit) {
@@ -1000,16 +938,16 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
     }
 
     if ($count) {
-        //return the count
+        // return the count
         return $counter;
-    } else {
-        // Finish the query string
-        $query .= ")) as atari $limit_query";
+    }
 
-        // Process and return the query (if there was a hit)
-        if ($flag_hit) {
-            return sqlStatement($query, $sql_bind_array);
-        }
+    // Finish the query string
+    $query .= ")) as atari $limit_query";
+
+    // Process and return the query (if there was a hit)
+    if ($flag_hit) {
+        return sqlStatement($query, $sql_bind_array);
     }
 
     return null;
@@ -1022,9 +960,8 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
  * @param int $start Query start limit (for pagination)
  * @param int $number Query number returned (for pagination)
  * @param bool $return_only_one if true, then will only return one perfect matching item
- * @return mixed recordset/integer
  */
-function limit_query_string($limit = null, $start = null, $number = null, $return_only_one = false)
+function limit_query_string($limit = null, $start = null, $number = null, $return_only_one = false): string
 {
     if (!is_null($start) && !is_null($number)) {
         // For pagination of results

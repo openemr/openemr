@@ -1,11 +1,15 @@
 <?php
 
-// Copyright (C) 2006 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * Dispense a drug and record the sale.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2006 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../globals.php");
 require_once("drugs.inc.php");
@@ -14,8 +18,10 @@ require_once("$srcdir/options.inc.php");
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\DrugSalesService;
 use OpenEMR\Services\FacilityService;
 
 $facilityService = new FacilityService();
@@ -40,16 +46,24 @@ function send_email($subject, $body): void
     }
 }
 
-$sale_id         = $_REQUEST['sale_id'];
-$drug_id         = $_REQUEST['drug_id'];
-$prescription_id = $_REQUEST['prescription'];
-$quantity        = $_REQUEST['quantity'];
-$fee             = $_REQUEST['fee'];
+$sale_id         = $_REQUEST['sale_id'] ?? '';
+$drug_id         = $_REQUEST['drug_id'] ?? '';
+$prescription_id = $_REQUEST['prescription'] ?? '';
+$quantity        = $_REQUEST['quantity'] ?? '';
+$fee             = $_REQUEST['fee'] ?? '';
 $user            = $session->get('authUser');
 $encounter       = $_REQUEST['encounter'] ?? $session->get('encounter') ?? 0;
 
 if (!AclMain::aclCheckCore('admin', 'drugs')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/drugs: Dispense Drug", xl("Dispense Drug"));
+}
+
+// New-dispensation (create-sale) path mutates inventory — require CSRF and write permission.
+if (!$sale_id) {
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
+    if (!AclMain::aclCheckCore('admin', 'drugs', '', 'write')) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/drugs write: Dispense Drug", xl("Dispense Drug"));
+    }
 }
 
 if (!$drug_id) {
@@ -79,7 +93,7 @@ try {
         // Post the order and update inventory, deal with errors.
         //
         if ($drug_id) {
-            $sale_id = sellDrug($drug_id, $quantity, $fee, $pid, $encounter, $prescription_id, $today, $user);
+            $sale_id = (new DrugSalesService())->sellDrug($drug_id, $quantity, $fee, $pid, $encounter, $prescription_id, $today, $user);
             if (!$sale_id) {
                 throw new Exception(xl('Inventory is not available for this order.'));
             }

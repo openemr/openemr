@@ -5,8 +5,9 @@
  *
  * This is the engine behind the Merge Patients page. It exists to correct the error of creating a
  * duplicate patient: everything on the source chart that is not identity data (demographics,
- * history, insurance) is repointed at the target chart, the source's documents are moved, and the
- * source's identity rows are deleted.
+ * history) is repointed at the target chart, the source's documents are moved, and the source's
+ * identity rows are deleted. The source's insurance policies move too, except one whose level and
+ * start date the target already has; see {@see self::moveInsurance()}.
  *
  * Two behaviors are worth knowing before changing anything here:
  *
@@ -43,6 +44,7 @@ use Document;
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Services\AppointmentService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -52,7 +54,7 @@ class PatientMergeService
      * Tables that describe who the patient is. The target chart's copies are authoritative, so
      * the source's rows are deleted rather than repointed.
      */
-    private const IDENTITY_TABLES = ['patient_data', 'history_data', 'insurance_data'];
+    private const IDENTITY_TABLES = ['patient_data', 'history_data'];
 
     /**
      * @param string $documentsDirectory Absolute path of the site's documents directory; each
@@ -310,6 +312,8 @@ class PatientMergeService
 
             if (in_array($tableName, self::IDENTITY_TABLES, true)) {
                 $this->deleteRows($tableName, 'pid', $sourcePid, $targetPid, $log);
+            } elseif ($tableName === 'insurance_data') {
+                $this->moveInsurance($sourcePid, $targetPid, $log);
             } elseif ($tableName === 'chart_tracker') {
                 $this->updateRows($tableName, 'ct_pid', $sourcePid, $targetPid, $log);
             } elseif ($tableName === 'documents') {
@@ -319,6 +323,11 @@ class PatientMergeService
                 $this->updateRows($tableName, 'pc_pid', $sourcePid, $targetPid, $log);
             } elseif ($tableName === 'lists_touch') {
                 $this->mergeRows($tableName, 'pid', $sourcePid, $targetPid, $log);
+            } elseif ($tableName === 'patient_flag') {
+                $this->mergePatientFlags($sourcePid, $targetPid, $log);
+            } elseif ($tableName === 'patient_flag_history') {
+                // Moved by mergePatientFlags(), in the same transaction as the answers.
+                continue;
             } elseif ($tableName === 'log') {
                 // Audit data is never rewritten.
                 continue;
@@ -415,6 +424,49 @@ class PatientMergeService
     }
 
     /**
+     * Move the source patient's policies to the target, except one whose level and start date the
+     * target already has.
+     *
+     * The source's visits, claims and payments move to the target, and a secondary claim or a
+     * rebill for one of them looks up the policy in force on the visit's date, so the policies move
+     * with them. insurance_data is unique on (pid, type, date): where the target already holds a
+     * policy at that level and start date, the target's is kept and the source's is deleted. An
+     * undated policy counts as starting on the same day as another undated one at its level, so a
+     * merge doesn't give the target a second undated policy at a level for a reader to choose
+     * between.
+     */
+    private function moveInsurance(int $sourcePid, int $targetPid, PatientMergeLog $log): void
+    {
+        $collisions = [];
+        $rows = QueryUtils::fetchRecords(
+            "SELECT DISTINCT `s`.`id` FROM `insurance_data` AS `s` JOIN `insurance_data` AS `t`"
+            . " ON `t`.`pid` = ? AND `t`.`type` <=> `s`.`type` AND `t`.`date` <=> `s`.`date`"
+            . " WHERE `s`.`pid` = ? ORDER BY `s`.`id`",
+            [$targetPid, $sourcePid]
+        );
+        foreach ($rows as $row) {
+            $collisions[] = self::asInt($row['id'] ?? 0);
+        }
+
+        if ($collisions !== []) {
+            $sql = "DELETE FROM `insurance_data` WHERE `pid` = ? AND `id` IN ("
+                . implode(', ', array_fill(0, count($collisions), '?')) . ")";
+            $log->add("$sql (" . count($collisions) . ")");
+            if ($this->production) {
+                QueryUtils::sqlStatementThrowException($sql, [$sourcePid, ...$collisions]);
+                $this->logMergeEvent(
+                    $targetPid,
+                    'delete',
+                    "Deleted rows with pid = $sourcePid in table insurance_data whose type and date the target"
+                    . " already has (id " . implode(', ', $collisions) . ")"
+                );
+            }
+        }
+
+        $this->updateRows('insurance_data', 'pid', $sourcePid, $targetPid, $log);
+    }
+
+    /**
      * Repoint the source patient's rows at the target patient.
      */
     private function updateRows(
@@ -438,12 +490,120 @@ class PatientMergeService
             return;
         }
 
-        QueryUtils::sqlStatementThrowException($sql, [$targetPid, $sourcePid]);
+        QueryUtils::sqlStatementThrowException($sql, [self::boundPid($columnName, $targetPid), self::boundPid($columnName, $sourcePid)]);
         $this->logMergeEvent(
             $targetPid,
             'update',
             "Updated rows with $columnName = $sourcePid to $targetPid in table $tableName"
         );
+    }
+
+    /**
+     * Move the source patient's flags onto the target.
+     *
+     * A patient has one patient_flag row per flag, so where both charts answered the same flag the
+     * more recently set answer wins and the other is dropped. A clear counts as an answer too: a
+     * flag either chart cleared after the other's answer was set ends up cleared. The flags' history moves in the same transaction, so both
+     * answers stay on record there and answers and history can't be split.
+     */
+    private function mergePatientFlags(int $sourcePid, int $targetPid, PatientMergeLog $log): void
+    {
+        $count = $this->countRows('patient_flag', 'pid', $sourcePid);
+        $historyCount = $this->countRows('patient_flag_history', 'pid', $sourcePid);
+        if ($count === 0 && $historyCount === 0) {
+            return;
+        }
+        $log->add("patient_flag count is ($count)");
+        $log->add("patient_flag_history count is ($historyCount)");
+
+        $statements = [];
+        if ($historyCount > 0) {
+            // The source cleared the flag after the target's answer was set: clear it on the target.
+            $statements[] = [
+                'DELETE t FROM `patient_flag` t
+                   JOIN `patient_flag_history` h ON h.`flag_definition_id` = t.`flag_definition_id` AND h.`pid` = ?
+                  WHERE t.`pid` = ? AND h.`new_option_id` IS NULL AND h.`changed_at` > t.`updated_at`
+                    AND NOT EXISTS (
+                        SELECT 1 FROM `patient_flag_history` later
+                         WHERE later.`pid` = h.`pid` AND later.`flag_definition_id` = h.`flag_definition_id`
+                           AND (later.`changed_at` > h.`changed_at` OR (later.`changed_at` = h.`changed_at` AND later.`id` > h.`id`))
+                    )',
+                [$sourcePid, $targetPid],
+                'delete',
+                "Deleted rows with pid = $targetPid for flags the source cleared later in table patient_flag",
+            ];
+        }
+        $statements = [...$statements, ...($count === 0 ? [] : [
+            // The target cleared the flag after the source's answer was set: keep it cleared.
+            [
+                'DELETE s FROM `patient_flag` s
+                   JOIN `patient_flag_history` h ON h.`flag_definition_id` = s.`flag_definition_id` AND h.`pid` = ?
+                  WHERE s.`pid` = ? AND h.`new_option_id` IS NULL AND h.`changed_at` >= s.`updated_at`
+                    AND NOT EXISTS (
+                        SELECT 1 FROM `patient_flag_history` later
+                         WHERE later.`pid` = h.`pid` AND later.`flag_definition_id` = h.`flag_definition_id`
+                           AND (later.`changed_at` > h.`changed_at` OR (later.`changed_at` = h.`changed_at` AND later.`id` > h.`id`))
+                    )',
+                [$targetPid, $sourcePid],
+                'delete',
+                "Deleted rows with pid = $sourcePid for flags the target cleared later in table patient_flag",
+            ],
+            // The target's answer is older than the source's: drop it so the source's can move across.
+            [
+                'DELETE t FROM `patient_flag` t
+                   JOIN `patient_flag` s ON s.`flag_definition_id` = t.`flag_definition_id` AND s.`pid` = ?
+                  WHERE t.`pid` = ? AND s.`updated_at` > t.`updated_at`',
+                [$sourcePid, $targetPid],
+                'delete',
+                "Deleted older rows with pid = $targetPid that the merge replaces in table patient_flag",
+            ],
+            // The target's answer is as new or newer: the source's is discarded.
+            [
+                'DELETE s FROM `patient_flag` s
+                   JOIN `patient_flag` t ON t.`flag_definition_id` = s.`flag_definition_id` AND t.`pid` = ?
+                  WHERE s.`pid` = ? AND s.`updated_at` <= t.`updated_at`',
+                [$targetPid, $sourcePid],
+                'delete',
+                "Deleted rows with pid = $sourcePid that the target already answers in table patient_flag",
+            ],
+            [
+                'UPDATE `patient_flag` SET `pid` = ? WHERE `pid` = ?',
+                [$targetPid, $sourcePid],
+                'update',
+                "Updated rows with pid = $sourcePid to $targetPid in table patient_flag",
+            ],
+        ])];
+        if ($historyCount > 0) {
+            $statements[] = [
+                'UPDATE `patient_flag_history` SET `pid` = ? WHERE `pid` = ?',
+                [$targetPid, $sourcePid],
+                'update',
+                "Updated rows with pid = $sourcePid to $targetPid in table patient_flag_history",
+            ];
+        }
+
+        foreach ($statements as [$sql]) {
+            $log->add($sql);
+        }
+        if (!$this->production) {
+            return;
+        }
+        // One transaction, so a failure after the first DELETE can't lose the target's answer.
+        QueryUtils::inTransaction(static function () use ($statements, $sourcePid, $targetPid): void {
+            // Setting a flag locks its patient's row first, so with both rows locked no
+            // change can land between the statements below. Lowest pid first, so two merges cannot deadlock.
+            QueryUtils::fetchRecordsNoLog(
+                'SELECT `pid` FROM `patient_data` WHERE `pid` IN (?, ?) ORDER BY `pid` FOR UPDATE',
+                [$sourcePid, $targetPid]
+            );
+            foreach ($statements as [$sql, $binds]) {
+                QueryUtils::sqlStatementThrowException($sql, $binds);
+            }
+        });
+        // The audit log has its own connection, which a rollback wouldn't undo: log after the commit.
+        foreach ($statements as [, , $eventType, $message]) {
+            $this->logMergeEvent($targetPid, $eventType, $message);
+        }
     }
 
     /**
@@ -548,10 +708,19 @@ class PatientMergeService
         $row = QueryUtils::querySingleRow(
             "SELECT COUNT(*) AS count FROM " . QueryUtils::escapeTableName($tableName)
             . " WHERE " . QueryUtils::escapeColumnName($columnName, [$tableName]) . " = ?",
-            [$pid]
+            [self::boundPid($columnName, $pid)]
         );
 
         return is_array($row) ? self::asInt($row['count'] ?? 0) : 0;
+    }
+
+    /**
+     * A pid bound as its column holds it. openemr_postcalendar_events.pc_pid is a varchar, whose index serves
+     * only a comparison with text (see AppointmentService::calendarPid()); the other pid columns are numbers.
+     */
+    private static function boundPid(string $columnName, int $pid): int|string
+    {
+        return $columnName === 'pc_pid' ? AppointmentService::calendarPid($pid) : $pid;
     }
 
     /**

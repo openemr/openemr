@@ -26,7 +26,7 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-function formatcyp($amount)
+function formatcyp($amount): string
 {
     if ($amount) {
         return sprintf("%.2f", $amount);
@@ -37,15 +37,6 @@ function formatcyp($amount)
 
 /**
  * Render a line item for the CYP report HTML table.
- *
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $description
- * @param string $transdate
- * @param int $qty
- * @param float $cypfactor
- * @param string $irnumber
- * @return void
  */
 function cypReportLineItem(int $patient_id, int $encounter_id, string $description, string $transdate, int $qty, float $cypfactor, string $irnumber = ''): void
 {
@@ -306,7 +297,7 @@ if ($_POST['form_refresh'] || $_POST['form_csvexport']) {
     // If a facility was specified.
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= " ORDER BY b.code, fe.date, fe.id";
@@ -339,7 +330,7 @@ if ($_POST['form_refresh'] || $_POST['form_csvexport']) {
     // If a facility was specified.
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= " ORDER BY d.name, fe.date, fe.id";

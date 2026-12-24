@@ -73,13 +73,13 @@ class FHIRMedicationAdministrationPerformer extends FHIRBackboneElement implemen
      * Distinguishes the type of involvement of the performer in the medication administration.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $function = null;
+    public $function;
 
     /**
      * Indicates who or what performed the medication administration.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $actor = null;
+    public $actor;
 
     /**
      * @var string

@@ -1,13 +1,15 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/config.php";
 
-/**
- * class OFX
- *
- */
 class OFX
 {
     public $config;
@@ -19,7 +21,7 @@ class OFX
         $this->config = OEGlobalsBag::getInstance()->get('oer_config')['ofx'];
     }
 
-    public function get_OFX()
+    public function get_OFX(): string
     {
         $string = $this->_ofx_header() . "\n";
         $trns = [];
@@ -69,7 +71,7 @@ class OFX
         return $string;
     }
 
-    public function _ofx_header()
+    public function _ofx_header(): string
     {
         $string .= "OFXHEADER:100\n";
         $string .= "DATA:OFXSGML\n";
@@ -123,7 +125,7 @@ class OFX
         return $string;
     }
 
-    public function _ofx_footer($sum)
+    public function _ofx_footer($sum): string
     {
         $string = "</BANKTRANLIST>\n";
         $string .= "<LEDGERBAL>\n";

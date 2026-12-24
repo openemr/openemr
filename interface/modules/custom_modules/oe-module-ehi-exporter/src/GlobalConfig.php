@@ -13,21 +13,14 @@
 
 namespace OpenEMR\Modules\EhiExporter;
 
-use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Crypto\CryptoInterface;
-
 class GlobalConfig
 {
-    private readonly CryptoInterface $cryptoGen;
-
-    public function __construct(private array $globalsArray)
+    public function __construct(private readonly array $globalsArray)
     {
-        $this->cryptoGen = ServiceContainer::getCrypto();
     }
 
     /**
      * Returns true if all of the settings have been configured.  Otherwise it returns false.
-     * @return bool
      */
     public function isConfigured(): bool
     {
@@ -45,10 +38,9 @@ class GlobalConfig
         return $this->globalsArray[$settingKey] ?? null;
     }
 
-    public function getGlobalSettingSectionConfiguration()
+    public function getGlobalSettingSectionConfiguration(): array
     {
-        $settings = [
+        return [
         ];
-        return $settings;
     }
 }

@@ -13,7 +13,7 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
- * @copyright Copyright (C) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Rod Roark <rod@sunsetsystems.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -25,7 +25,11 @@ require_once("../../custom/code_types.inc.php");
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Billing\PaymentDistributionIdentifier;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -61,14 +65,14 @@ if (isset($_POST["mode"])) {
     if ($_POST["mode"] == "DeletePaymentDistribution") {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
         $DeletePaymentDistributionId = (isset($_POST['DeletePaymentDistributionId']) ? trim((string) $_POST['DeletePaymentDistributionId']) : '');
-        $DeletePaymentDistributionIdArray = explode('_', $DeletePaymentDistributionId);
+        $DeletePaymentDistributionIdArray = PaymentDistributionIdentifier::decode($DeletePaymentDistributionId);
         $payment_id = $DeletePaymentDistributionIdArray[0];
         $PId = $DeletePaymentDistributionIdArray[1];
         $Encounter = $DeletePaymentDistributionIdArray[2];
         $Code = $DeletePaymentDistributionIdArray[3];
         $Modifier = $DeletePaymentDistributionIdArray[4];
         $Codetype = $DeletePaymentDistributionIdArray[5];
-        //delete and log that action
+        // delete and log that action
         payment_row_modify(
             "ar_activity",
             "deleted = NOW()",
@@ -87,14 +91,14 @@ if (isset($_POST["mode"])) {
 }
 
 //===============================================================================
-//Modify Payment Code.
+// Modify Payment Code.
 //===============================================================================
 
 // CSRF + raw-body re-parse for the two mutating modes. Done in a top
 // guard block so a parser failure can fail closed: $saveError is set, the
 // existing write block below short-circuits on it, and the page renders
 // the banner instead of silently committing a partial post.
-$paymentMode = filter_input(INPUT_POST, 'mode');
+$paymentMode = InputString::of(CurrentRequest::get()->request, 'mode');
 if (in_array($paymentMode, ['ModifyPayments', 'FinishPayments'], true)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     try {
@@ -109,8 +113,8 @@ if (in_array($paymentMode, ['ModifyPayments', 'FinishPayments'], true)) {
         ServiceContainer::getLogger()->error('raw POST parse failed', [
             'component' => 'edit_payment',
             'mode' => $paymentMode,
-            'payment_id' => filter_input(INPUT_POST, 'payment_id', FILTER_VALIDATE_INT),
-            'content_length' => filter_input(INPUT_SERVER, 'CONTENT_LENGTH', FILTER_VALIDATE_INT),
+            'payment_id' => InputInt::of(CurrentRequest::get()->request, 'payment_id'),
+            'content_length' => CurrentRequest::get()->headers->get('Content-Length'),
             'max_input_vars' => filter_var(ini_get('max_input_vars'), FILTER_VALIDATE_INT),
             'exception' => $e,
         ]);
@@ -120,13 +124,13 @@ if (in_array($paymentMode, ['ModifyPayments', 'FinishPayments'], true)) {
 if ($saveError === null && isset($_POST["mode"])) {
     if ($_POST["mode"] == "ModifyPayments" || $_POST["mode"] == "FinishPayments") {
         $payment_id = $_REQUEST['payment_id'];
-        //ar_session Code
+        // ar_session Code
         //===============================================================================
         $updatedValues = [];
-        if (trim((string) $_POST['type_name']) == 'insurance') {
+        if (trim((string) $_POST['type_name']) === 'insurance') {
             $updatedValues['payer_id'] = trimPost('hidden_type_code');
             $updatedValues['patient_id'] = 0;
-        } elseif (trim((string) $_POST['type_name']) == 'patient') {
+        } elseif (trim((string) $_POST['type_name']) === 'patient') {
             $updatedValues['payer_id'] = 0;
             $updatedValues['patient_id'] = trimPost('hidden_type_code');
         }
@@ -181,8 +185,8 @@ if ($saveError === null && isset($_POST["mode"])) {
         $user_id = $session->get('authUserID');
         $created_time = date('Y-m-d H:i:s');
         //==================================================================
-        //UPDATION
-        //It is done with out deleting any old entries.
+        // UPDATION
+        // It is done with out deleting any old entries.
         //==================================================================
         for ($CountRow = 1; $CountRow <= $CountIndexAbove; $CountRow++) {
             if (isset($_POST["HiddenEncounter$CountRow"])) {
@@ -196,7 +200,7 @@ if ($saveError === null && isset($_POST["mode"])) {
 
                 $where = "$where1 AND pay_amount > 0";
                 if (!empty($_POST["Payment$CountRow"])) {
-                    if (trim((string) $_POST['type_name']) == 'insurance') {
+                    if (trim((string) $_POST['type_name']) === 'insurance') {
                         if (trim((string) $_POST["HiddenIns$CountRow"]) == 1) {
                             $AccountCode = "IPP";
                         }
@@ -206,7 +210,7 @@ if ($saveError === null && isset($_POST["mode"])) {
                         if (trim((string) $_POST["HiddenIns$CountRow"]) == 3) {
                             $AccountCode = "ITP";
                         }
-                    } elseif (trim((string) $_POST['type_name']) == 'patient') {
+                    } elseif (trim((string) $_POST['type_name']) === 'patient') {
                         $AccountCode = "PP";
                     }
                     $resPayment = sqlStatement("SELECT * from ar_activity $where");
@@ -221,7 +225,7 @@ if ($saveError === null && isset($_POST["mode"])) {
                         'modifier' => trimPost("HiddenModifier$CountRow"),
                         'payerType' => trimPost("HiddenIns$CountRow"),
                         'reasonCode' => trimPost("ReasonCode$CountRow"),
-                        'postUser' => trim((string) add_escape_custom($user_id)),
+                        'postUser' => trim(add_escape_custom($user_id)),
                         'sessionId' => trimPost('payment_id'),
                         'payAmount' => trimPost("Payment$CountRow"),
                         'adjustmentAmount' => '0.0',
@@ -235,10 +239,10 @@ if ($saveError === null && isset($_POST["mode"])) {
 
                 $where = "$where1 AND adj_amount != 0";
                 if (!empty($_POST["AdjAmount$CountRow"]) && floatval($_POST["AdjAmount$CountRow"]) !== 0) {
-                    if (trim((string) $_POST['type_name']) == 'insurance') {
+                    if (trim((string) $_POST['type_name']) === 'insurance') {
                         $AdjustString = "Ins adjust Ins" . trim((string) $_POST["HiddenIns$CountRow"]);
                         $AccountCode = "IA";
-                    } elseif (trim((string) $_POST['type_name']) == 'patient') {
+                    } elseif (trim((string) $_POST['type_name']) === 'patient') {
                         $AdjustString = "Pt adjust";
                         $AccountCode = "PA";
                     }
@@ -254,7 +258,7 @@ if ($saveError === null && isset($_POST["mode"])) {
                         'code' => trimPost("HiddenCode$CountRow"),
                         'modifier' => trimPost("HiddenModifier$CountRow"),
                         'payerType' => trimPost("HiddenIns$CountRow"),
-                        'postUser' => trim((string) add_escape_custom($user_id)),
+                        'postUser' => trim(add_escape_custom($user_id)),
                         'sessionId' => trimPost('payment_id'),
                         'payAmount' => '0.0',
                         'adjustmentAmount' => trimPost("AdjAmount$CountRow"),
@@ -280,7 +284,7 @@ if ($saveError === null && isset($_POST["mode"])) {
                         'code' => trimPost("HiddenCode$CountRow"),
                         'modifier' => trimPost("HiddenModifier$CountRow"),
                         'payerType' => trimPost("HiddenIns$CountRow"),
-                        'postUser' => trim((string) add_escape_custom($user_id)),
+                        'postUser' => trim(add_escape_custom($user_id)),
                         'sessionId' => trimPost('payment_id'),
                         'payAmount' => '0.0',
                         'adjustmentAmount' => '0.0',
@@ -306,7 +310,7 @@ if ($saveError === null && isset($_POST["mode"])) {
                         'code' => trimPost("HiddenCode$CountRow"),
                         'modifier' => trimPost("HiddenModifier$CountRow"),
                         'payerType' => trimPost("HiddenIns$CountRow"),
-                        'postUser' => trim((string) add_escape_custom($user_id)),
+                        'postUser' => trim(add_escape_custom($user_id)),
                         'sessionId' => trimPost('payment_id'),
                         'payAmount' => strval(floatval(trimPost("Takeback$CountRow")) * -1),
                         'adjustmentAmount' => '0.0',
@@ -331,7 +335,7 @@ if ($saveError === null && isset($_POST["mode"])) {
                         'code' => trimPost("HiddenCode$CountRow"),
                         'modifier' => trimPost("HiddenModifier$CountRow"),
                         'payerType' => trimPost("HiddenIns$CountRow"),
-                        'postUser' => trim((string) add_escape_custom($user_id)),
+                        'postUser' => trim(add_escape_custom($user_id)),
                         'sessionId' => trimPost('payment_id'),
                         'payAmount' => '0.0',
                         'adjustmentAmount' => '0.0',
@@ -349,7 +353,7 @@ if ($saveError === null && isset($_POST["mode"])) {
         }
 
         //=========
-        //INSERTION of new entries,continuation of modification.
+        // INSERTION of new entries,continuation of modification.
         //=========
         for ($CountRow = $CountIndexAbove + 1; $CountRow <= $CountIndexAbove + $CountIndexBelow; $CountRow++) {
             if (isset($_POST["HiddenEncounter$CountRow"])) {
@@ -378,7 +382,7 @@ if ($saveError === null && isset($_POST["mode"])) {
 }
 
 //==============================================================================
-//Search Code
+// Search Code
 //===============================================================================
 $payment_id = !empty($payment_id) ? (int) $payment_id : (int) $_REQUEST['payment_id'];
 $ResultSearchSub = sqlStatement(
@@ -664,11 +668,11 @@ $ResultSearchSub = sqlStatement(
             if (!empty($payment_id)) { ?>
             <fieldset>
                 <?php
-                require_once("payment_master.inc.php");  //Check/cash details are entered here.
+                require_once("payment_master.inc.php");  // Check/cash details are entered here.
                 ?>
-                <?php }//End of if($payment_id*1>0) ?>
+                <?php }// End of if($payment_id*1>0) ?>
                 <?php
-                if (!empty($payment_id)) {//Distribution rows already in the database are displayed.
+                if (!empty($payment_id)) {// Distribution rows already in the database are displayed.
                     ?>
                     <?php //
                     $resCount = sqlStatement(
@@ -769,14 +773,14 @@ $ResultSearchSub = sqlStatement(
                                     $rowPayer = sqlFetchArray($resPayer);
                                     $Ins = $rowPayer['payer_type'];
 
-                                    //Always associating the copay to a particular charge.
+                                    // Always associating the copay to a particular charge.
                                     $BillingId = $RowSearch['id'];
                                     $resId = sqlStatement("SELECT id FROM billing where code_type != 'ICD9' and code_type != 'COPAY' and
                                     pid =? and encounter =? and billing.activity!=0 order by id", [$PId, $Encounter]);
                                     $rowId = sqlFetchArray($resId);
                                     $Id = $rowId['id'];
 
-                                    if ($BillingId != $Id) {//multiple cpt in single encounter
+                                    if ($BillingId != $Id) {// multiple cpt in single encounter
                                         $Copay = 0.00;
                                     } else {
                                         $resCopay = sqlStatement("SELECT sum(fee) as copay FROM billing where
@@ -789,15 +793,15 @@ $ResultSearchSub = sqlStatement(
                                             "deleted IS NULL AND pid = ? and encounter = ? AND " .
                                             "payer_type = 0 AND account_code = 'PCP'",
                                             [$PId, $Encounter]
-                                        ); //new fees screen copay gives account_code='PCP'
+                                        ); // new fees screen copay gives account_code='PCP'
                                         $rowMoneyGot = sqlFetchArray($resMoneyGot);
                                         $PatientPay = $rowMoneyGot['PatientPay'];
 
                                         $Copay += $PatientPay;
                                     }
 
-                                    //For calculating Remainder
-                                    if ($Ins == 0) {//Fetch all values
+                                    // For calculating Remainder
+                                    if ($Ins == 0) {// Fetch all values
                                         $resMoneyGot = sqlStatement(
                                             "SELECT sum(pay_amount) as MoneyGot FROM ar_activity WHERE " .
                                             "deleted IS NULL AND pid = ? and code_type = ? AND code = ? AND " .
@@ -805,7 +809,7 @@ $ResultSearchSub = sqlStatement(
                                             "!(payer_type = 0 AND account_code = 'PCP')",
                                             [$PId, $Codetype, $Code, $Modifier, $Encounter]
                                         );
-                                        //new fees screen copay gives account_code='PCP'
+                                        // new fees screen copay gives account_code='PCP'
                                         $rowMoneyGot = sqlFetchArray($resMoneyGot);
                                         $MoneyGot = $rowMoneyGot['MoneyGot'];
 
@@ -846,8 +850,8 @@ $ResultSearchSub = sqlStatement(
                                         $MoneyAdjusted = $rowMoneyAdjusted['MoneyAdjusted'];
                                     }
                                     $Remainder = $Fee - $Copay - $MoneyGot - $MoneyAdjusted;
-                                    //For calculating RemainderJS.Used while restoring back the values.
-                                    if ($Ins == 0) {//Got just before Patient
+                                    // For calculating RemainderJS.Used while restoring back the values.
+                                    if ($Ins == 0) {// Got just before Patient
                                         $resMoneyGot = sqlStatement(
                                             "SELECT sum(pay_amount) AS MoneyGot FROM ar_activity WHERE " .
                                             "deleted IS NULL AND pid = ? AND code_type = ? AND code = ? AND " .
@@ -896,7 +900,7 @@ $ResultSearchSub = sqlStatement(
                                         $rowMoneyAdjusted = sqlFetchArray($resMoneyAdjusted);
                                         $MoneyAdjusted = $rowMoneyAdjusted['MoneyAdjusted'];
                                     }
-                                    //Stored in hidden so that can be used while restoring back the values.
+                                    // Stored in hidden so that can be used while restoring back the values.
                                     $RemainderJS = $Fee - $Copay - $MoneyGot - $MoneyAdjusted;
 
                                     $resPayment = sqlStatement(
@@ -977,7 +981,7 @@ $ResultSearchSub = sqlStatement(
 
                                 <tr class="border-dark" bgcolor='<?php echo attr($bgcolor); ?>' class="text" id="trCharges<?php echo attr($CountIndex); ?>">
                                     <td align="left">
-                                        <a href="#" onclick="javascript:return DeletePaymentDistribution(<?php echo attr_js($payment_id . '_' . $PId . '_' . $Encounter . '_' . $Code . '_' . $Modifier . '_' . $Codetype); ?>);"><img border="0" src="../pic/Delete.gif"></a>
+                                        <a href="#" onclick="javascript:return DeletePaymentDistribution(<?php echo attr_js(PaymentDistributionIdentifier::encodeDatabaseValues($payment_id, $PId, $Encounter, $Code, $Modifier, $Codetype)); ?>);"><img border="0" src="../pic/Delete.gif"></a>
                                     </td>
                                     <td align="left">
                                         <?php echo text($NameDB); ?><input name="HiddenPId<?php echo attr($CountIndex); ?>" type="hidden" value="<?php echo attr($PId); ?>" />
@@ -1030,10 +1034,10 @@ $ResultSearchSub = sqlStatement(
                                         <input id="FollowUpReason<?php echo attr($CountIndex); ?>" name="FollowUpReason<?php echo attr($CountIndex); ?>" onkeydown="PreventIt(event)" class=" input-sm w-100" type="text" value="<?php echo attr($FollowUpReasonDB); ?>" readonly>
                                     </td>
                                     </tr><?php
-                                }//End of while ($RowSearch = sqlFetchArray($ResultSearch))
+                                }// End of while ($RowSearch = sqlFetchArray($ResultSearch))
                                 ?>
                                 <?php
-                            }//End of if(sqlNumRows($ResultSearch)>0)
+                            }// End of if(sqlNumRows($ResultSearch)>0)
                         } while ($RowSearchSub = sqlFetchArray($ResultSearchSub));
                         if ($Table == 'yes') { ?>
                             <tr>
@@ -1055,19 +1059,19 @@ $ResultSearchSub = sqlStatement(
                         ?>
                         <?php
                         echo '<br/>';
-                    }//End of if($RowSearchSub = sqlFetchArray($ResultSearchSub))
+                    }// End of if($RowSearchSub = sqlFetchArray($ResultSearchSub))
                     ?>
                     </div>
                     </div>
                     <div>
                         <?php
-                        require_once("payment_pat_sel.inc.php"); //Patient ajax section and listing of charges.
+                        require_once("payment_pat_sel.inc.php"); // Patient ajax section and listing of charges.
                         ?>
                     </div>
                     <?php
-                }//End of if($payment_id*1>0)
+                }// End of if($payment_id*1>0)
                 ?>
-                <?php //can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
+                <?php // can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
                 <div class="form-group clearfix">
                     <div class="col-sm-12 text-left position-override">
                         <div class="btn-group" role="group">

@@ -18,22 +18,13 @@
  *   'date_report_complete'       - Set to date of the report completion (date and time)
  * </pre>
  *
- * Copyright (C) 2012 Brady Miller <brady.g.miller@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
  * @package OpenEMR
  * @author  Brady Miller <brady.g.miller@gmail.com>
+ * @author  Michael A. Smith <michael@opencoreemr.com>
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2012 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -204,7 +195,7 @@ function finishReportDatabase($report_id, $data): void
  * @param int $report_id Report id
  * @return  array                Array of id/values for a report
  */
-function collectReportDatabase($report_id)
+function collectReportDatabase($report_id): array
 {
 
   // Collect the rows of data
@@ -225,7 +216,7 @@ function collectReportDatabase($report_id)
  * @param int $report_id Report id
  * @return  string               Status report (PENDING, COMPLETE, or return a string with progress)
  */
-function getStatusReportDatabase($report_id)
+function getStatusReportDatabase($report_id): string
 {
 
   // Collect the pertinent rows of data
@@ -273,7 +264,7 @@ function insertItemReportTracker($report_id, $itemized_test_id, $pass, $patient_
  *
  * @param int $report_id Report id
  * @param int $itemized_test_id Itemized test id
- * @param int $numerator_label Numerator label (if applicable)
+ * @param string $numerator_label Numerator label (if applicable)
  * @return string|bool Rule title for itemization display (false if nothing found)
  */
 function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerator_label = '')
@@ -377,7 +368,7 @@ function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerat
  * @param int $report_id Report id
  * @param int $itemized_test_id Itemized test id
  * @param   string   $pass              options are 'fail', 'pass', 'exclude', 'init_patients', 'exception' and 'all'
- * @param int $numerator_label Numerator label (if applicable)
+ * @param string $numerator_label Numerator label (if applicable)
  * @param int $sqllimit Sql query pagination info
  * @param int $fstart Sql query pagination info
  * @return array|int Array list or a count
@@ -460,6 +451,7 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
 
 /**
  * Formats the report data into a format that can be consumed by the twig rendering output.
+ *
  * @param $report_id The report that we are formatting
  * @param $data string json encoded report data retrieved from the database
  * @param $is_amc boolean True if this is an AMC report
@@ -468,7 +460,7 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
  * @param $amc_report_types If an AMC report, the specific AMC report type
  * @return array A formatted array of record rows to be used for displaying a CQM/AMC/Standard report.
  */
-function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $amc_report_types = [])
+function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $amc_report_types = []): array
 {
     $dataSheet = (json_decode((string) $data, true)) ?? [];
     $formatted = [];

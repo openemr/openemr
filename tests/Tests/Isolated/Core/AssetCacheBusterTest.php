@@ -35,14 +35,13 @@ use Symfony\Component\Process\Process;
 
 #[Group('isolated')]
 #[Group('core')]
-class AssetCacheBusterTest extends TestCase
+final class AssetCacheBusterTest extends TestCase
 {
     /**
      * Path prefixes outside the served application: vendored libraries,
      * generated documentation, and test fixtures.
      */
     private const SKIP_PREFIXES = [
-        'ccdaservice/',
         'contrib/',
         'docs/',
         'Documentation/',
