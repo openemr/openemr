@@ -20,10 +20,15 @@ use Documents\Model\DocumentsTable;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\Cda\UnassignedDocumentImport;
 
 /**
  * @method \Laminas\Http\Request getRequest()
+ * @method \Laminas\Http\Response getResponse()
  */
 class CcdController extends AbstractActionController
 {
@@ -55,18 +60,18 @@ class CcdController extends AbstractActionController
             $uploaded_documents = [];
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             $uploaded_documents = $this->getCarecoordinationTable()->fetch_uploaded_documents(['user' => $session->get('authUserID'), 'time_start' => $time_start, 'time_end' => date('Y-m-d H:i:s')]);
-            if ($uploaded_documents[0]['id'] > 0) {
-                $_REQUEST["document_id"]    = $uploaded_documents[0]['id'];
-                $_REQUEST["batch_import"]   = 'YES';
-                $this->importAction();
+            $uploadedId = UnassignedDocumentImport::parseId(array_column($uploaded_documents, 'id')[0] ?? null);
+            if ($uploadedId !== null) {
+                $this->readDocument($uploadedId)();
             }
         } else {
             $result = \Documents\Plugin\Documents::fetchXmlDocuments();
             foreach ($result as $row) {
-                if ($row['doc_type'] == 'CCD') {
-                    $_REQUEST["document_id"] = $row['doc_id'];
-                    $this->importAction();
-                    $this->documentsController->getDocumentsTable()->updateDocumentCategoryUsingCatname($row['doc_type'], $row['doc_id']);
+                $pendingId = is_array($row) ? UnassignedDocumentImport::parseId($row['doc_id'] ?? null) : null;
+                // The document type is absent when the file is not a clinical document.
+                if ($pendingId !== null && ($row['doc_type'] ?? null) === 'CCD') {
+                    $this->readDocument($pendingId)();
+                    $this->getDocumentsTable()->updateDocumentCategoryUsingCatname('CCD', $pendingId);
                 }
             }
         }
@@ -83,33 +88,50 @@ class CcdController extends AbstractActionController
         return $view;
     }
 
-    /*
-    * Function to import the data CCD file to audit tables.
-    *
-    * @param    document_id     integer value
-    */
+    /**
+     * Stage one unassigned document, named by the request's document_id, for review.
+     *
+     * The upload and batch paths call readDocument() directly. They choose the document themselves.
+     */
     public function importAction(): JsonModel
     {
-        $request     = $this->getRequest();
-        if ($request->getQuery('document_id')) {
-            $_REQUEST["document_id"] = $request->getQuery('document_id');
-            $category_details          = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
-            $this->getDocumentsTable()->updateDocumentCategory($category_details[0]['id'], $_REQUEST["document_id"]);
+        $request = $this->getRequest();
+        $import = new UnassignedDocumentImport(
+            'CCD',
+            'ccd-import',
+            $this->readDocument(...),
+            SessionWrapperFactory::getInstance()->getActiveSession(),
+            EventAuditLogger::getInstance(),
+            ServiceContainer::getLogger(),
+        );
+        $refusal = $import->import(
+            $request->getQuery('csrf_token_form') ?? $request->getPost('csrf_token_form'),
+            $request->getQuery('document_id') ?? $request->getPost('document_id'),
+        );
+        if ($refusal !== null) {
+            AccessDeniedHelper::logDenial("CcdController::importAction: $refusal");
+            $this->getResponse()->setStatusCode(403);
         }
 
-        $document_id                      =    $_REQUEST["document_id"];
-        $xml_content                      =    $this->getCarecoordinationTable()->getDocument($document_id);
-
-        $xmltoarray                       =    new \Laminas\Config\Reader\Xml();
-        $array                            =    $xmltoarray->fromString($xml_content);
-
-        $this->getCcdTable()->import($array, $document_id);
-
-        // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
-        $view = new \Laminas\View\Model\JsonModel();
+        // Laminas reports an error if an action returns no response at all.
+        $view = new JsonModel();
         $view->setTerminal(true);
         return $view;
     }
+
+    /**
+     * Read and parse a stored CCD.
+     *
+     * @return \Closure(): void writes the parsed CCD to the audit tables, where it waits for review
+     */
+    private function readDocument(int $documentId): \Closure
+    {
+        $xml = (new \Laminas\Config\Reader\Xml())->fromString($this->getCarecoordinationTable()->getDocument($documentId));
+        return function () use ($xml, $documentId): void {
+            $this->getCcdTable()->import($xml, $documentId);
+        };
+    }
+
     /**
      * Table gateway
      *
