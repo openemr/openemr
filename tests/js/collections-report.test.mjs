@@ -10,6 +10,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+import { readFileSync } from 'node:fs';
 import { prepareCollectionsCsv } from '../../public/js/collections_report.js';
 
 test('large CSV selections use one field and keep the options after the checkboxes', () => {
@@ -58,4 +59,31 @@ test.each([
 
     expect(data.has('form_cb[7.8]')).toBe(false);
     expect(JSON.parse(data.get('form_csv_invoices'))).toEqual(['7.8', '7.9']);
+});
+
+// Clear Insurance Debt answers with a download, so the page stays open with its
+// flag set: the next button must not post it again.
+test.each([
+    ['Export Selected as CSV', { form_csvexport: 'true', form_export: '', form_clear_ins_debt: '' }],
+    ['Export Selected to Collections', { form_csvexport: '', form_export: 'true', form_clear_ins_debt: '' }],
+])('%s after Clear Insurance Debt does not clear again', (label, expected) => {
+    const page = readFileSync(new URL('../../interface/reports/collections_report.php', import.meta.url), 'utf8');
+    const fields = { form_csvexport: '', form_export: '', form_clear_ins_debt: '' };
+    let submitted = null;
+    // The few jQuery calls the buttons make.
+    const $ = selector => ({
+        attr: (_name, value) => { fields[selector.slice(1)] = value; },
+        val: value => { fields[selector.slice(1)] = value; },
+        submit: () => { submitted = { ...fields }; },
+    });
+    const click = button => {
+        const [, handler] = new RegExp(`onclick='([^']*)'>\\s*<\\?php echo xlt\\('${button}'\\)`).exec(page);
+        new Function('$', handler)($);
+    };
+
+    click('Clear Insurance Debt');
+    expect(submitted).toEqual({ form_csvexport: 'true', form_export: '', form_clear_ins_debt: 'true' });
+
+    click(label);
+    expect(submitted).toEqual(expected);
 });

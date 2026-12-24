@@ -15,9 +15,13 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Billing;
 
+use Doctrine\DBAL\DriverManager;
+use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Billing\InsuranceDebtWriteOff;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
 class InsuranceDebtWriteOffTest extends TestCase
@@ -67,6 +71,42 @@ class InsuranceDebtWriteOffTest extends TestCase
 
         $this->assertSame([], $this->writeOffs());
         $this->assertSame(0, $this->lastLevelClosed(self::DUE_PRIMARY));
+    }
+
+    public function testNothingIsPostedWhenTheLevelCannotBeClosed(): void
+    {
+        // Another connection holds the visit's row, so the last write, the level, times out.
+        $other = DriverManager::getConnection(
+            DatabaseConnectionOptions::forSite(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'))->toDbalParams()
+        );
+        $timeout = self::int(QueryUtils::fetchSingleValue('SELECT @@SESSION.innodb_lock_wait_timeout AS seconds', 'seconds'));
+        QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = 1');
+        $other->beginTransaction();
+        try {
+            $other->fetchOne(
+                'SELECT id FROM form_encounter WHERE pid = ? AND encounter = ? FOR UPDATE',
+                [self::PID, self::DUE_PRIMARY]
+            );
+            $failed = false;
+            try {
+                $this->clear(self::DUE_PRIMARY, self::PRIMARY_PLAN, 1);
+            } catch (SqlQueryException) {
+                $failed = true;
+            }
+        } finally {
+            $other->rollBack();
+            $other->close();
+            QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = ' . $timeout);
+        }
+
+        $this->assertTrue($failed, 'the level update should have timed out');
+        $this->assertSame([], $this->writeOffs());
+        $this->assertSame(100.0, $this->balance(self::DUE_PRIMARY));
+
+        // A second try, with the row free, clears it.
+        $this->clear(self::DUE_PRIMARY, self::PRIMARY_PLAN, 1);
+        $this->assertSame(0.0, $this->balance(self::DUE_PRIMARY));
+        $this->assertSame(1, $this->lastLevelClosed(self::DUE_PRIMARY));
     }
 
     private function clear(int $encounter, int $plan, int $level): void

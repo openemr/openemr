@@ -79,7 +79,8 @@ final class InsuranceDebtWriteOff
         if ($writeOffs === [] || $payerId <= 0 || $level < 1 || $level > 3) {
             return;
         }
-        QueryUtils::inTransaction(static function () use ($pid, $encounter, $payerId, $level, $writeOffs, $date, $userId): void {
+        // Recorder starts a transaction of its own for each line; those join this one.
+        QueryUtils::inOuterTransaction(static function () use ($pid, $encounter, $payerId, $level, $writeOffs, $date, $userId): void {
             $sessionId = self::session($payerId, $date, $userId);
             $recorder = new Recorder();
             foreach ($writeOffs as $writeOff) {
