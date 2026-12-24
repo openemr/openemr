@@ -3,7 +3,7 @@
 /**
  * Analyser input for ForbiddenDirectOutputRuleTest: calls that look like
  * output functions but send nothing. The namespace-local functions it calls
- * are in direct_output_lookalike_functions.php.
+ * are in ../Lookalikes/functions.php.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -14,7 +14,7 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Tests\Isolated\PHPStan\data\Lookalikes;
+namespace OpenEMR\Tests\Isolated\PHPStan\Lookalikes;
 
 function lookalikes(): string
 {

@@ -3,7 +3,7 @@
 /**
  * Namespace-local functions named like built-in output functions, for
  * ForbiddenDirectOutputRuleTest. The test loads this file so reflection
- * knows them when it analyses direct_output_lookalikes.php.txt.
+ * knows them when it analyses data/direct_output_lookalikes.php.txt.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -14,7 +14,7 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Tests\Isolated\PHPStan\data\Lookalikes;
+namespace OpenEMR\Tests\Isolated\PHPStan\Lookalikes;
 
 function header(string $value): string
 {

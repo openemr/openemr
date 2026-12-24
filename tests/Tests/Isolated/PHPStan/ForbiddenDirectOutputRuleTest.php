@@ -15,7 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\ForbiddenDirectOutputRule;
-use OpenEMR\Tests\Isolated\PHPStan\data\Lookalikes;
+use OpenEMR\Tests\Isolated\PHPStan\Lookalikes;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\RuleTestCase;
 
@@ -77,7 +77,7 @@ final class ForbiddenDirectOutputRuleTest extends RuleTestCase
     public function testSkipsNamespaceLocalFunctionsAndFirstClassCallables(): void
     {
         // Load the namespace-local functions so reflection knows them.
-        require_once __DIR__ . '/data/direct_output_lookalike_functions.php';
+        require_once __DIR__ . '/Lookalikes/functions.php';
         self::assertSame('title', Lookalikes\header('title'));
         self::assertSame(200, Lookalikes\http_response_code(200));
 
