@@ -25,9 +25,9 @@
         <div class="{{ hiddenClass|trim|attr }}">
             <div>
                 <div class="appointment-segmented" role="radiogroup" aria-labelledby="appointment_when_title">
-                    <input class="appointment-toggle" type="radio" name="form_allday" onclick="set_allday()" value="0" id="rballday2"{{ allDay ? '' : ' checked' }} />
+                    <input class="appointment-toggle" type="radio" name="form_allday" onclick="set_allday()" value="0" id="rballday2"{% if not allDay %} checked{% endif %} />
                     <label for="rballday2" id="tdallday2">{{ 'Time'|xlt }}</label>
-                    <input class="appointment-toggle" type="radio" name="form_allday" onclick="set_allday()" value="1" id="rballday1"{{ allDay ? ' checked' : '' }} />
+                    <input class="appointment-toggle" type="radio" name="form_allday" onclick="set_allday()" value="1" id="rballday1"{% if allDay %} checked{% endif %} />
                     <label for="rballday1" id="tdallday1">{{ 'All day event'|xlt }}</label>
                 </div>
             </div>
@@ -50,7 +50,7 @@
                 {% if twelveHour %}
                     <select class="form-control appointment-time-ampm" name="form_ampm" title="{{ 'Note: 12:00 noon is PM, not AM'|xla }}" aria-label="{{ 'AM'|xla }}/{{ 'PM'|xla }}">
                         <option value="1">{{ 'AM'|xlt }}</option>
-                        <option value="2"{{ pm ? ' selected' : '' }}>{{ 'PM'|xlt }}</option>
+                        <option value="2"{% if pm %} selected{% endif %}>{{ 'PM'|xlt }}</option>
                     </select>
                 {% endif %}
             </div>
@@ -77,10 +77,10 @@
     <div class="appointment-repeat{{ hiddenClass|attr }}">
         <div>
             <div class="appointment-chips">
-                <input class="appointment-toggle" type="checkbox" name="form_repeat" id="form_repeat" onclick="set_repeat(this)" value="1"{{ repeatsRegularly ? ' checked' : '' }} />
+                <input class="appointment-toggle" type="checkbox" name="form_repeat" id="form_repeat" onclick="set_repeat(this)" value="1"{% if repeatsRegularly %} checked{% endif %} />
                 <label class="appointment-chip" for="form_repeat" id="tdrepeat1"><i class="fa fa-redo" aria-hidden="true"></i>{{ 'Repeats'|xlt }}</label>
                 <span id="days_every_week_row">
-                    <input class="appointment-toggle" type="checkbox" id="days_every_week" name="days_every_week" onclick="set_days_every_week()"{{ repeatsOnDays ? ' checked' : '' }} />
+                    <input class="appointment-toggle" type="checkbox" id="days_every_week" name="days_every_week" onclick="set_days_every_week()"{% if repeatsOnDays %} checked{% endif %} />
                     <label class="appointment-chip" for="days_every_week" id="days_label"><i class="fa fa-calendar-week" aria-hidden="true"></i>{{ 'Days Of Week'|xlt }}</label>
                 </span>
             </div>
@@ -90,13 +90,13 @@
                 <div class="appointment-inline">
                     <select class="form-control appointment-input-auto" name="form_repeat_freq" title="{{ 'Every, every other, every 3rd, etc.'|xla }}">
                         {% for value, label in frequencies %}
-                            <option value="{{ value|attr }}"{{ frequency is not null and value == frequency ? ' selected' : '' }}>{{ label|text }}</option>
+                            <option value="{{ value|attr }}"{% if frequency is not null and value == frequency %} selected{% endif %}>{{ label|text }}</option>
                         {% endfor %}
                     </select>
                     {# Values 5 and 6 (nth and last weekday of the month) are labeled by dateChanged() from the date. #}
                     <select class="form-control appointment-input-auto" name="form_repeat_type" aria-label="{{ 'Repeats'|xla }}">
                         {% for value, label in repeatTypes %}
-                            <option value="{{ value|attr }}"{{ repeatType is not null and value == repeatType ? ' selected' : '' }}>{{ label|text }}</option>
+                            <option value="{{ value|attr }}"{% if repeatType is not null and value == repeatType %} selected{% endif %}>{{ label|text }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -106,7 +106,7 @@
             <div class="appointment-days">
                 {% for day, label in weekdays %}
                     <span class="appointment-day">
-                        <input class="appointment-toggle" type="checkbox" name="day_{{ day|attr }}" id="day_{{ day|attr }}"{{ day in checkedDays ? ' checked' : '' }} />
+                        <input class="appointment-toggle" type="checkbox" name="day_{{ day|attr }}" id="day_{{ day|attr }}"{% if day in checkedDays %} checked{% endif %} />
                         <label class="appointment-day-label" for="day_{{ day|attr }}">{{ label|text }}</label>
                     </span>
                 {% endfor %}

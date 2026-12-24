@@ -67,13 +67,13 @@
     {% if multiProviders %}
         <select class='form-control' name='form_provider[]' id='provd' multiple='multiple' size='5' >
         {% for provider in providers %}
-            <option value='{{ provider.id|attr }}'{{ userId and (provider.id in chosenProviders or provider.id == userId) ? ' selected' : '' }}>{{ provider.lname|text }}{{ provider.fname != '' ? ', ' ~ provider.fname|text : '' }}{{ provider.active ? '' : ' (' ~ 'Inactive'|xlt ~ ')' }}</option>
+            <option value='{{ provider.id|attr }}'{% if userId and (provider.id in chosenProviders or provider.id == userId) %} selected{% endif %}>{{ provider.lname|text }}{{ provider.fname != '' ? ', ' ~ provider.fname|text : '' }}{{ provider.active ? '' : ' (' ~ 'Inactive'|xlt ~ ')' }}</option>
         {% endfor %}
         </select>
     {% else %}
         <select class='form-control' name='form_provider' id='provd'>
         {% for provider in providers %}
-            <option value='{{ provider.id|attr }}'{{ provider.id == defaultProvider ? ' selected' : '' }}>{{ provider.lname|text }}{{ provider.fname != '' ? ', ' ~ provider.fname|text : '' }}{{ provider.active ? '' : ' (' ~ 'Inactive'|xlt ~ ')' }}</option>
+            <option value='{{ provider.id|attr }}'{% if provider.id == defaultProvider %} selected{% endif %}>{{ provider.lname|text }}{{ provider.fname != '' ? ', ' ~ provider.fname|text : '' }}{{ provider.active ? '' : ' (' ~ 'Inactive'|xlt ~ ')' }}</option>
         {% endfor %}
         </select>
     {% endif %}
@@ -98,7 +98,7 @@
     <div>
         <select class="form-control" name="facility" id="facility">
             {% for facility in facilities %}
-                <option value='{{ facility.id|attr }}'{{ facility.id == facilityId ? ' selected="selected"' : '' }}>{{ facility.name|text }}</option>
+                <option value='{{ facility.id|attr }}'{% if facility.id == facilityId %} selected="selected"{% endif %}>{{ facility.name|text }}</option>
             {% endfor %}
         </select>
     </div>

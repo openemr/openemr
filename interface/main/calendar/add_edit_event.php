@@ -1360,7 +1360,7 @@ $detailsFields = [
             }
         }
     }
-    echo ServiceContainer::getTwig()->render('calendar/add_edit_event/schedule_fields.html.twig', [
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/schedule_fields.html.twig', [
     'date' => oeFormatShortDate($date),
     'allDay' => $thisduration == 1440,
     'startHour' => $starttimeh,
@@ -1385,7 +1385,7 @@ $detailsFields = [
     'excludedDatesTitle' => $excludedDatesTitle,
     'weekdays' => [1 => xl('Su{{Sunday}}'), 2 => xl('Mo{{Monday}}'), 3 => xl('Tu{{Tuesday}}'), 4 => xl('We{{Wednesday}}'), 5 => xl('Th{{Thursday}}'), 6 => xl('Fr{{Friday}}'), 7 => xl('Sa{{Saturday}}')],
     'checkedDays' => $repeatStyle === RepeatStyle::DaysOfWeek ? explode(',', (string) $repeatfreq) : [],
-    ]);
+    ])))->sendContent();
     echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
     'comments' => $hometext,
     'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),

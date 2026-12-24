@@ -83,7 +83,7 @@
         <label for="facility">{{ 'Facility'|xlt }}:</label>
         <select class="form-control" name="facility" id="facility">
             {% for facility in facilities %}
-                <option value='{{ facility.id|attr }}'{{ facility.id == facilityId ? ' selected="selected"' : '' }}>{{ facility.name|text }}</option>
+                <option value='{{ facility.id|attr }}'{% if facility.id == facilityId %} selected="selected"{% endif %}>{{ facility.name|text }}</option>
             {% endfor %}
         </select>
     </div>
@@ -145,13 +145,13 @@
     {% if multiProviders %}
         <select class='form-control' name='form_provider[]' id='provd' multiple='multiple' size='5' >
         {% for provider in providers %}
-            <option value='{{ provider.id|attr }}'{{ userId and (provider.id in chosenProviders or provider.id == userId) ? ' selected' : '' }}>{{ provider.lname|text }}{{ provider.fname != '' ? ', ' ~ provider.fname|text : '' }}{{ provider.active ? '' : ' (' ~ 'Inactive'|xlt ~ ')' }}</option>
+            <option value='{{ provider.id|attr }}'{% if userId and (provider.id in chosenProviders or provider.id == userId) %} selected{% endif %}>{{ provider.lname|text }}{{ provider.fname != '' ? ', ' ~ provider.fname|text : '' }}{{ provider.active ? '' : ' (' ~ 'Inactive'|xlt ~ ')' }}</option>
         {% endfor %}
         </select>
     {% else %}
         <select class='form-control' name='form_provider' id='provd'>
         {% for provider in providers %}
-            <option value='{{ provider.id|attr }}'{{ provider.id == defaultProvider ? ' selected' : '' }}>{{ provider.lname|text }}{{ provider.fname != '' ? ', ' ~ provider.fname|text : '' }}{{ provider.active ? '' : ' (' ~ 'Inactive'|xlt ~ ')' }}</option>
+            <option value='{{ provider.id|attr }}'{% if provider.id == defaultProvider %} selected{% endif %}>{{ provider.lname|text }}{{ provider.fname != '' ? ', ' ~ provider.fname|text : '' }}{{ provider.active ? '' : ' (' ~ 'Inactive'|xlt ~ ')' }}</option>
         {% endfor %}
         </select>
     {% endif %}
@@ -160,13 +160,13 @@
 <div class="jumbotron jumbotron-fluid px-3 py-4 my-2">
     <div class="form-row mb-sm-2">
         <div class='col-sm-2 form-check form-check-inline{{ visitListHidden|attr }}'>
-            <input type='radio' class='form-check-input' name='form_allday' onclick='set_allday()' value='1' id='rballday1'{{ duration == 1440 ? ' checked' : '' }} />
+            <input type='radio' class='form-check-input' name='form_allday' onclick='set_allday()' value='1' id='rballday1'{% if duration == 1440 %} checked{% endif %} />
             <label for="rballday1" class='form-check-label' id='tdallday1'>{{ 'All day event'|xlt }}</label>
         </div>
-        <label class='{{ visitListMode ? 'col-sm-2' : 'col-sm' }} col-form-label' for='form_date'>{{ 'Date'|xlt }}:</label>
+        <label class='col-sm{% if visitListMode %}-2{% endif %} col-form-label' for='form_date'>{{ 'Date'|xlt }}:</label>
         <input class="col-sm-2 form-control datepicker" type='text' size='10' name='form_date' id='form_date' value='{{ shortDate|attr }}' title='{{ 'event date or starting date'|xla }}' onchange='dateChanged()' />
         <div class='col-sm form-check form-check-inline{{ visitListHidden|attr }}'>
-            <input class="form-check-input" type='radio' name='form_allday' onclick='set_allday()' value='0' id='rballday2'{{ duration != 1440 ? ' checked ' : '' }} />
+            <input class="form-check-input" type='radio' name='form_allday' onclick='set_allday()' value='0' id='rballday2'{% if duration != 1440 %} checked {% endif %} />
             <label class="form-check-label" for="rballday2" id='tdallday2'>{{ 'Time'|xlt }}</label>
         </div>
         <input class='col-sm form-control{{ visitListHidden|attr }}' type='text' size='2' name='form_hour' value='{{ startHour|attr }}' title='{{ 'Event start time'|xla }}' />
@@ -174,7 +174,7 @@
         {% if twelveHour %}
         <select class='input-sm{{ visitListHidden|attr }}' name='form_ampm' title='{{ 'Note: 12:00 noon is PM, not AM'|xla }}'>
             <option value='1'>{{ 'AM'|xlt }}</option>
-            <option value='2'{{ startAmPm == '2' ? ' selected' : '' }}>{{ 'PM'|xlt }}</option>
+            <option value='2'{% if startAmPm == '2' %} selected{% endif %}>{{ 'PM'|xlt }}</option>
         </select>
         {% endif %}
         <label class='col-sm col-form-label{{ visitListHidden|attr }}' id='tdallday4'>{{ 'duration'|xlt }}</label>
@@ -183,7 +183,7 @@
     {{ include('calendar/add_edit_event/classic/visit_list_fields.html.twig', {form: visitListForm}, with_context = false) }}
     <div class="form-row mb-sm-2{{ visitListHidden|attr }}">
         <div class="col-sm form-check-inline">
-            <input class='form-check-input' type='checkbox' name='form_repeat' id="form_repeat" onclick='set_repeat(this)' value='1'{{ repeatsRegularly ? ' checked' : '' }}/>
+            <input class='form-check-input' type='checkbox' name='form_repeat' id="form_repeat" onclick='set_repeat(this)' value='1'{% if repeatsRegularly %} checked{% endif %}/>
             <label class='form-check-label' id='tdrepeat1'>{{ 'Repeats'|xlt }}</label>
         </div>
         <input type='hidden' name='form_repeat_exdate' id='form_repeat_exdate' value='{{ (excludedDates ?? '')|attr }}' />
@@ -191,13 +191,13 @@
         <select class='col-sm form-control form-control-sm' name='form_repeat_freq' title='{{ 'Every, every other, every 3rd, etc.'|xla }}'>
             {# Added options for 7th, 8th, and 9th. #}
             {% for key, value in {1: 'every'|xl, 2: '2nd{{every}}'|xl, 3: '3rd{{every}}'|xl, 4: '4th{{every}}'|xl, 5: '5th{{every}}'|xl, 6: '6th{{every}}'|xl, 7: '7th{{every}}'|xl, 8: '8th{{every}}'|xl, 9: '9th{{every}}'|xl} %}
-                <option value='{{ key|attr }}'{{ key == repeatFreq and repeatsRegularly ? ' selected' : '' }}>{{ value|text }}</option>
+                <option value='{{ key|attr }}'{% if key == repeatFreq and repeatsRegularly %} selected{% endif %}>{{ value|text }}</option>
             {% endfor %}
         </select>
         <select class='col-sm form-control form-control-sm' name='form_repeat_type'>
             {# See common.api.php for these. Options 5 and 6 are filled in when the start date is set. #}
             {% for key, value in {0: 'day'|xl, 4: 'workday'|xl, 1: 'week'|xl, 2: 'month'|xl, 3: 'year'|xl, 5: '?', 6: '?'} %}
-                <option value='{{ key|attr }}'{{ key == repeatType and repeatsRegularly ? ' selected' : '' }}>{{ value|text }}</option>
+                <option value='{{ key|attr }}'{% if key == repeatType and repeatsRegularly %} selected{% endif %}>{{ value|text }}</option>
             {% endfor %}
         </select>
         <label class='col-sm col-form-label' id='tdrepeat2'>{{ 'until date'|xlt }}</label>
@@ -213,14 +213,14 @@
     <!-- Days of Week -->
     <div class="form-row{{ visitListHidden|attr }}" id="days_every_week_row">
         <div class="col-sm-4 form-check-inline">
-            <input class="form-check-input" type='checkbox' id='days_every_week' name='days_every_week' onclick='set_days_every_week()' {{ repeatsOnDays ? ' checked' : '' }}/>
+            <input class="form-check-input" type='checkbox' id='days_every_week' name='days_every_week' onclick='set_days_every_week()' {% if repeatsOnDays %} checked{% endif %}/>
             <label class="form-check-label" for="days_every_week" id="days_label">{{ 'Days Of Week'|xlt }}: </label>
         </div>
         <div class="col-sm input-group" id="days">
             {% set checkedDays = (repeatFreq ~ '')|split(',') %}
             {% for key, value in {1: 'Su{{Sunday}}'|xl, 2: 'Mo{{Monday}}'|xl, 3: 'Tu{{Tuesday}}'|xl, 4: 'We{{Wednesday}}'|xl, 5: 'Th{{Thursday}}'|xl, 6: 'Fr{{Friday}}'|xl, 7: 'Sa{{Saturday}}'|xl} %}
                 <div class="form-check-inline">
-                    <input class="form-check-input" type="checkbox" name="day_{{ key|attr }}" id="day_{{ key|attr }}" {{ (key ~ '') in checkedDays and repeatsOnDays ? 'checked' : '' }}>
+                    <input class="form-check-input" type="checkbox" name="day_{{ key|attr }}" id="day_{{ key|attr }}" {% if (key ~ '') in checkedDays and repeatsOnDays %}checked{% endif %}>
                     <label class="form-check-label" for="day_{{ key|attr }}">
                         {{ value|text }}
                     </label>
@@ -269,7 +269,7 @@
     {% if showFindAvailable %}
         <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' id='find_available' value='{{ 'Find Available{{Provider}}'|xla }}' />
     {% endif %}
-    <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-danger" type='button' name='form_delete' id='form_delete' value='{{ 'Delete'|xla }}'{{ eid ? '' : ' disabled' }} />
+    <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-danger" type='button' name='form_delete' id='form_delete' value='{{ 'Delete'|xla }}'{% if not eid %} disabled{% endif %} />
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' id='cancel' onclick="dlgclose()" value='{{ 'Cancel'|xla }}' />
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' name='form_duplicate' id='form_duplicate' value='{{ 'Create Duplicate'|xla }}' />
 </div>

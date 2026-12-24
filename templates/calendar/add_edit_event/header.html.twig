@@ -19,7 +19,7 @@
     <ul class="nav nav-pills appointment-kind" aria-label="{{ 'Appointment for'|xla }}">
         {% for kind in kinds %}
             <li class="nav-item">
-                <a class="nav-link{{ kind.active ? ' active' : '' }}" href="{{ kind.href|attr }}"{{ kind.active ? ' aria-current="page"' : '' }}>{{ kind.label|text }}</a>
+                <a class="nav-link{{ kind.active ? ' active' : '' }}" href="{{ kind.href|safe_href }}"{% if kind.active %} aria-current="page"{% endif %}>{{ kind.label|text }}</a>
             </li>
         {% endfor %}
     </ul>
