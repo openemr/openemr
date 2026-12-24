@@ -121,6 +121,7 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
     setTotalItemsReportDatabase($report_id, $totalNumPatients);
 
     $patient_counter = 0;
+    $update_rem_log = [];
     for ($i = 0; $i < $totalNumberBatches; $i++) {
         $patient_counter = $batchSize * ($i + 1);
         if ($patient_counter > $totalNumPatients) {
@@ -128,7 +129,6 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
         }
 
         $update_rem_log_batch = update_reminders($dateTarget, '', (($batchSize * $i) + 1), $batchSize);
-        $update_rem_log = [];
         if ($i == 0) {
             // For first cycle, simply copy it to update_rem_log
             $update_rem_log = $update_rem_log_batch;
@@ -226,8 +226,8 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
             } else {
                 $patient_id_complete .= "," . $patient['pid'];
             }
+            $collectedReminders = array_merge($collectedReminders, $tempCollectReminders);
         }
-        $collectedReminders = array_merge($collectedReminders, $tempCollectReminders);
     }
 
     $logging['total_active_actions'] = count($collectedReminders);
@@ -422,7 +422,7 @@ function send_reminders(): array
 /**
  * Function to fetch reminders.
  *
- * @param int|array $patient_id pid(s) of patient(s).
+ * @param int|string|array<int|string> $patient_id pid, comma-separated pids or array of pids.
  * @param  string         $type        Can choose unsent ('unsent') vs all active (BLANK) reminders
  * @param  string         $due_status  due status of reminders (soon_due,due,past_due). If blank, then will return all.
  * @param  string         $select      Select component of select statement. If blank, then will return all columns.
@@ -435,8 +435,9 @@ function patient_fetch_reminders($patient_id = '', $type = '', $due_status = '',
 
     if (!empty($patient_id)) {
         // check the specified pid(s)
-        $where = "`pid` IN (?) AND ";
-        $arraySqlBind[] = $patient_id;
+        $pids = is_array($patient_id) ? $patient_id : explode(',', (string)$patient_id);
+        $where = "`pid` IN (" . implode(',', array_fill(0, count($pids), '?')) . ") AND ";
+        array_push($arraySqlBind, ...$pids);
     }
 
     if (!empty($due_status)) {
