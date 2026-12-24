@@ -31,6 +31,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
+use OpenEMR\Services\Cda\ClinicalDocumentType;
 
 /**
  * @method \Application\Plugin\CommonPlugin CommonPlugin()
@@ -178,16 +179,15 @@ class CarecoordinationController extends AbstractActionController
         } else {
             $result = $this->Documents()->fetchXmlDocuments();
             foreach ($result as $row) {
-                if ($row['doc_type'] == 'CCDA') {
+                if ($row['doc_type'] !== null) {
                     $this->internalBatchContext = true;
-                    $this->internalBatchDocId = (int) $row['doc_id'];
+                    $this->internalBatchDocId = $row['doc_id'];
                     try {
                         $this->importAction();
                     } finally {
                         $this->internalBatchContext = false;
                         $this->internalBatchDocId = null;
                     }
-                    $this->documentsController->getDocumentsTable()->updateDocumentCategoryUsingCatname($row['doc_type'], $row['doc_id']);
                 }
             }
         }
@@ -253,6 +253,7 @@ class CarecoordinationController extends AbstractActionController
 
         $view = new ViewModel([
             'records' => $records,
+            'notImported' => $this->Documents()->fetchUnimportedLegacyDocuments(),
             'category_id' => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
             'patient_id' => '00',
@@ -311,7 +312,7 @@ class CarecoordinationController extends AbstractActionController
                 AccessDeniedHelper::deny('CarecoordinationController::importAction: source document ACL denied');
             }
             // Carecoordination's import pipeline is designed to pull unassigned
-            // CCDA/CCR uploads (foreign_id=0) into the per-patient audit tables.
+            // CCDA uploads (foreign_id=0) into the per-patient audit tables.
             // Anything else is already assigned to a patient and must not be
             // reclassified through this path.
             if ((int) $document->get_foreign_id() !== 0) {
@@ -327,12 +328,32 @@ class CarecoordinationController extends AbstractActionController
 
         $_REQUEST["document_id"] = $queryId;
 
+        // The import would take the demographics from an older CCD, drop most of
+        // its clinical sections and report nothing, so it isn't imported at all.
+        $documentType = ClinicalDocumentType::tryFromContent($this->getCarecoordinationTable()->getDocument($queryId));
+        $imported = $documentType?->isImportable() !== false;
+        if ($imported) {
+            $this->importDocument($queryId, $ccdaCategoryId);
+        } else {
+            $this->fileWithoutImport($queryId, $documentType);
+        }
+
+        $view = new JsonModel(['imported' => $imported]);
+        $view->setTerminal(true);
+        return $view;
+    }
+
+    /**
+     * Stages a document for review and moves it to the CCDA category.
+     */
+    private function importDocument(int $documentId, int $ccdaCategoryId): void
+    {
         // Run the import parse FIRST so a malformed CCDA never reclassifies
         // the document. Only on parse success do we move the row into the
         // CCDA category — on failure the document stays in its original
         // category with no audit trail churn to clean up.
-        $this->getCarecoordinationTable()->import($queryId);
-        $this->documentsController->getDocumentsTable()->updateDocumentCategory($ccdaCategoryId, $queryId);
+        $this->getCarecoordinationTable()->import($documentId);
+        $this->documentsController->getDocumentsTable()->updateDocumentCategory($ccdaCategoryId, $documentId);
 
         [$authUser, $authProvider] = $this->auditIdentity();
         EventAuditLogger::getInstance()->newEvent(
@@ -340,12 +361,21 @@ class CarecoordinationController extends AbstractActionController
             $authUser,
             $authProvider,
             1,
-            "doc_id=$queryId"
+            "doc_id=$documentId"
         );
+    }
 
-        $view = new JsonModel();
-        $view->setTerminal(true);
-        return $view;
+    /**
+     * Puts a document the import can't read in its own category, where the import screen lists it as not imported
+     * and the document viewer picks the right stylesheet.
+     */
+    private function fileWithoutImport(int $documentId, ClinicalDocumentType $documentType): void
+    {
+        $this->documentsController->getDocumentsTable()->updateDocumentCategoryUsingCatname($documentType->value, $documentId);
+        ServiceContainer::getLogger()->warning('Clinical document not imported: the C-CDA import does not read this type', [
+            'document_id' => $documentId,
+            'type' => $documentType->value,
+        ]);
     }
 
     public function revandapproveAction()
@@ -1168,6 +1198,12 @@ class CarecoordinationController extends AbstractActionController
                     $ret = $ob->createDocument($pid, $catId, $file_name, 'text/xml', $contents);
                     if (!empty($ret)) {
                         throw new \RuntimeException("Failed to create document from zip file " . $file_name . " error returned was " . $ret);
+                    }
+
+                    $documentType = ClinicalDocumentType::tryFromContent((string) $contents);
+                    if ($documentType?->isImportable() === false) {
+                        $this->fileWithoutImport((int) $ob->get_id(), $documentType);
+                        continue;
                     }
 
                     $auditMasterRecordId = $this->getCarecoordinationTable()->import($ob->get_id());

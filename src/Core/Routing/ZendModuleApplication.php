@@ -55,7 +55,7 @@ final readonly class ZendModuleApplication
      * The canary (Application IndexController::indexAction -> JsonModel([])) uses
      * none of that context. Routes graduate onto this list as each controller is
      * migrated (Plan 3). The seam does not yet fire `dispatch`, so module init()
-     * listeners do not run. For Acl, Carecoordination, Ccr, and Immunization
+     * listeners do not run. For Acl, Carecoordination, and Immunization
      * those listeners are the access checks, so their routes stay off this
      * list until the seam runs them.
      *

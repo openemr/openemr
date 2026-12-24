@@ -1,0 +1,196 @@
+<?php
+
+/**
+ * The C-CDA import stages the documents it can read. An older CCD (C32) or a CCR is saved, not staged, and listed.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Services\Modules\CareCoordination\Controller;
+
+use Carecoordination\Controller\CarecoordinationController;
+use Carecoordination\Model\CarecoordinationTable;
+use Document;
+use Documents\Controller\DocumentsController;
+use Documents\Model\DocumentsTable;
+use Documents\Plugin\Documents;
+use Laminas\Stdlib\Parameters;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+final class CarecoordinationImportTypeTest extends TestCase
+{
+    private const CCDA = __DIR__ . '/../../../../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/ccda-example-response1.xml';
+    private const C32_TEMPLATE = '<templateId root="2.16.840.1.113883.3.88.11.32.1"/>';
+    private const SESSION_KEYS = ['authUser', 'authUserID', 'authProvider', 'csrf_private_key'];
+
+    /** @var list<int> */
+    private array $documentIds = [];
+
+    /** @var array<string, mixed> */
+    private array $savedSession = [];
+
+    protected function setUp(): void
+    {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        foreach (self::SESSION_KEYS as $key) {
+            $this->savedSession[$key] = $session->get($key);
+        }
+        $session->set('authUser', 'admin');
+        $session->set('authUserID', 1);
+        $session->set('authProvider', 'Default');
+        CsrfUtils::setupCsrfKey($session);
+    }
+
+    /** Removes the documents, their files and anything staged from them. */
+    protected function tearDown(): void
+    {
+        foreach ($this->documentIds as $id) {
+            $path = substr((new Document($id))->get_url() ?? '', strlen('file://'));
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM audit_details WHERE audit_master_id IN (SELECT audit_master_id FROM documents WHERE id = ?)',
+                [$id]
+            );
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM audit_master WHERE id IN (SELECT audit_master_id FROM documents WHERE id = ?)',
+                [$id]
+            );
+            QueryUtils::sqlStatementThrowException('DELETE FROM categories_to_documents WHERE document_id = ?', [$id]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM documents WHERE id = ?', [$id]);
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        foreach ($this->savedSession as $key => $value) {
+            $session->set($key, $value);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('unreadableProvider')]
+    public function savesAndListsADocumentItCannotRead(string $content, string $category): void
+    {
+        $id = $this->storeDocument($content);
+
+        $this->assertFalse($this->import($id));
+
+        $this->assertSame(['category' => $category, 'imported' => 0, 'staged' => 0], $this->documentState($id));
+        $this->assertContains($id, $this->listedIds());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unreadableProvider(): array
+    {
+        return [
+            'C32' => ['<ClinicalDocument xmlns="urn:hl7-org:v3">' . self::C32_TEMPLATE . '</ClinicalDocument>', 'CCD'],
+            'CCR' => ['<ccr:ContinuityOfCareRecord xmlns:ccr="urn:astm-org:CCR"/>', 'CCR'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('extraTemplateProvider')]
+    public function stagesACcda(string $extraTemplate): void
+    {
+        $content = file_get_contents(self::CCDA);
+        $this->assertIsString($content);
+        $position = strpos($content, '<templateId');
+        $this->assertIsInt($position);
+        $id = $this->storeDocument(substr_replace($content, $extraTemplate, $position, 0));
+
+        $this->assertTrue($this->import($id));
+
+        $this->assertSame(['category' => 'CCDA', 'imported' => 1, 'staged' => 1], $this->documentState($id));
+        $this->assertNotContains($id, $this->listedIds());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function extraTemplateProvider(): array
+    {
+        return [
+            'C-CDA' => [''],
+            'C-CDA that claims C32 too' => [self::C32_TEMPLATE],
+        ];
+    }
+
+    /** Saves an unassigned document in the CCDA category, as the upload does. */
+    private function storeDocument(string $content): int
+    {
+        $categoryId = QueryUtils::fetchSingleValue("SELECT id FROM categories WHERE name = 'CCDA'", 'id');
+        $this->assertIsNumeric($categoryId);
+        $document = new Document();
+        $this->assertSame('', $document->createDocument('0', (int) $categoryId, 'fixture-import-type.xml', 'text/xml', $content));
+        $id = $document->get_id();
+        $this->assertIsNumeric($id);
+        $this->documentIds[] = (int) $id;
+        return (int) $id;
+    }
+
+    /** Runs the import action for a document and returns what it reports. */
+    private function import(int $documentId): mixed
+    {
+        $controller = new CarecoordinationController(
+            new CarecoordinationTable(),
+            new DocumentsController(new DocumentsTable())
+        );
+        $controller->getRequest()->setQuery(new Parameters([
+            'document_id' => (string) $documentId,
+            'csrf_token_form' => CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->getActiveSession()),
+        ]));
+        return $controller->importAction()->getVariable('imported');
+    }
+
+    /** @return array{category: mixed, imported: int, staged: int} */
+    private function documentState(int $id): array
+    {
+        $row = QueryUtils::querySingleRow(
+            <<<'SQL'
+            SELECT
+                c.name,
+                d.imported,
+                (
+                    SELECT COUNT(*) FROM audit_master AS am
+                    WHERE am.id = d.audit_master_id AND am.type = '12'
+                ) AS staged
+            FROM documents AS d
+            INNER JOIN categories_to_documents AS cd ON d.id = cd.document_id
+            INNER JOIN categories AS c ON cd.category_id = c.id
+            WHERE d.id = ?
+            SQL,
+            [$id]
+        );
+        $this->assertIsArray($row);
+        $this->assertIsNumeric($row['imported']);
+        $this->assertIsNumeric($row['staged']);
+        return ['category' => $row['name'], 'imported' => (int) $row['imported'], 'staged' => (int) $row['staged']];
+    }
+
+    /** @return list<int> */
+    private function listedIds(): array
+    {
+        $ids = [];
+        foreach (Documents::fetchUnimportedLegacyDocuments() as $row) {
+            $this->assertIsNumeric($row['document_id']);
+            $ids[] = (int) $row['document_id'];
+        }
+        return $ids;
+    }
+}
