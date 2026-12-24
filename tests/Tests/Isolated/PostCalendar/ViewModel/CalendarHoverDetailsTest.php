@@ -64,6 +64,28 @@ final class CalendarHoverDetailsTest extends TestCase
         ], $result);
     }
 
+    public function testNothingIsQueriedWhenTheHoverBoxIsOff(): void
+    {
+        $queries = 0;
+        $fetch = static function (string $sql, array $binds) use (&$queries): array {
+            $queries++;
+            return [];
+        };
+        $translate = static fn(string $title): string => $title;
+        $events = ['2026-03-09' => [
+            ['eid' => '60', 'pid' => '12', 'patient_dob' => '1970-01-02', 'patient_age' => '56', 'patient_address' => '1 Main St'],
+        ]];
+
+        $allowed = new CalendarHoverDetails($fetch, $translate, withBoxDetails: false);
+        $this->assertSame($events, $allowed->attach($events));
+
+        // A user without patients/demo still gets no patient details, in the tooltip either.
+        $restricted = new CalendarHoverDetails($fetch, $translate, withPatientDetails: false, withBoxDetails: false);
+        $this->assertSame(['2026-03-09' => [['eid' => '60', 'pid' => '12']]], $restricted->attach($events));
+
+        $this->assertSame(0, $queries);
+    }
+
     public function testWithoutDemographicsAccessNoPhonesAndNoBirthDateAgeOrAddress(): void
     {
         $queries = [];
