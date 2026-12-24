@@ -306,9 +306,8 @@ function getLanguageTitle($val)
     $res = sqlStatement("select lang_description from lang_languages where lang_id =?", [$lang_id]);
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
         $result[$iter] = $row;
-    };
-    $languageTitle = $result[0]["lang_description"];
-    return $languageTitle;
+    }
+    return $result[0]["lang_description"];
 }
 
 
@@ -316,6 +315,7 @@ function getLanguageTitle($val)
 
 /**
  * Returns language directionality as string 'rtl' or 'ltr'
+ *
  * @param int $lang_id language code
  * @return string 'ltr' 'rtl'
  * @author Amiel <amielel@matrix.co.il>

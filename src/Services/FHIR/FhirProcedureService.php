@@ -7,8 +7,8 @@
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786gmail.com>
  * @author             Stephen Nielson <stephen@nielson.org>
- * @copyright          Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
- * @copyright          Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
+ * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -39,20 +39,6 @@ class FhirProcedureService extends FhirServiceBase implements IResourceUSCIGProf
     use BulkExportSupportAllOperationsTrait;
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
-
-    /**
-     * @deprecated use EventStatusEnum::COMPLETED.
-     */
-    const FHIR_PROCEDURE_STATUS_COMPLETED = EventStatusEnum::COMPLETED->value;
-    /**
-     * @deprecated use EventStatusEnum::IN_PROGRESS.
-     */
-    const FHIR_PROCEDURE_STATUS_IN_PROGRESS = EventStatusEnum::IN_PROGRESS->value;
-
-    /**
-     * @deprecated use EventStatusEnum::UNKNOWN.
-     */
-    const FHIR_PROCEDURE_STATUS_UNKNOWN = EventStatusEnum::UNKNOWN->value;
 
     const PROCEDURE_STATUS_COMPLETED = EventStatusEnum::COMPLETED->value;
     const PROCEDURE_STATUS_PENDING = "pending";
@@ -119,6 +105,7 @@ class FhirProcedureService extends FhirServiceBase implements IResourceUSCIGProf
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

@@ -14,6 +14,7 @@ namespace OpenEMR\Tests\Acceptance\Support\OAuth2;
 
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\LoginFlow;
 use OpenEMR\Tests\Acceptance\Support\ResponseHeaders;
@@ -234,14 +235,14 @@ final class AuthCodeFlow
     {
         $browser = ArtifactBrowser::create();
         $browser->followRedirects(false);
-        $regBody = json_encode([
+        $regBody = Json::encode([
             'application_type' => 'private',
             'redirect_uris' => [self::REDIRECT_URI],
             'client_name' => $clientName,
             'token_endpoint_auth_method' => 'client_secret_post',
             'contacts' => ['acceptance-harness@openemr.example'],
             'scope' => $scope,
-        ], JSON_THROW_ON_ERROR);
+        ]);
         $browser->request(
             'POST',
             $baseUrl . '/oauth2/default/registration',
@@ -256,7 +257,7 @@ final class AuthCodeFlow
             DcrStatus::expected(),
             DcrStatus::describe() . ' — 404 means the OAuth server is unreachable, 400 means the registration body was rejected',
         );
-        $client = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $client = Json::decode($browser->getResponse()->getContent());
         Assert::assertIsArray($client);
         Assert::assertArrayHasKey('client_id', $client, 'DCR response must include client_id');
         Assert::assertArrayHasKey('client_secret', $client, 'DCR response must include client_secret — empty secret usually means application_type was not "private"');
@@ -288,7 +289,7 @@ final class AuthCodeFlow
 
         $browser = ArtifactBrowser::create();
         $browser->followRedirects(false);
-        $regBody = json_encode([
+        $regBody = Json::encode([
             'application_type' => 'private',
             'redirect_uris' => [self::REDIRECT_URI],
             'client_name' => $clientName,
@@ -296,7 +297,7 @@ final class AuthCodeFlow
             'contacts' => ['acceptance-harness@openemr.example'],
             'scope' => $scope,
             'jwks' => $jwks,
-        ], JSON_THROW_ON_ERROR);
+        ]);
         $browser->request(
             'POST',
             $baseUrl . '/oauth2/default/registration',
@@ -310,7 +311,7 @@ final class AuthCodeFlow
             DcrStatus::expected(),
             '(private_key_jwt) ' . DcrStatus::describe() . ' — 400 usually means the JWKS payload was rejected or token_endpoint_auth_method is not accepted',
         );
-        $client = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $client = Json::decode($browser->getResponse()->getContent());
         Assert::assertIsArray($client);
         Assert::assertArrayHasKey('client_id', $client, 'DCR response must include client_id');
         $clientId = $client['client_id'];
@@ -406,7 +407,7 @@ final class AuthCodeFlow
             $browser->getResponse()->getStatusCode(),
             'Token exchange should return 200 — 401 invalid_client means the client-enable step did not stick, the client_secret was wrong, or the JWT client assertion failed validation; 400 means the code was invalid/expired/reused',
         );
-        $tokens = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $tokens = Json::decode($browser->getResponse()->getContent());
         Assert::assertIsArray($tokens);
         Assert::assertArrayHasKey('access_token', $tokens, 'Token response must include access_token');
         Assert::assertIsString($tokens['access_token']);

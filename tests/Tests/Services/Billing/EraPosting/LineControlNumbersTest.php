@@ -19,7 +19,7 @@ use OpenEMR\Billing\EraPosting\LineControlNumbers;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class LineControlNumbersTest extends TestCase
+final class LineControlNumbersTest extends TestCase
 {
     private const PID = 99990051;
     private const ENC = 99990151;

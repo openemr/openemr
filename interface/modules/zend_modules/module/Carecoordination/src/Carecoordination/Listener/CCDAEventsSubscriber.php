@@ -38,7 +38,7 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
         $this->viewCcdaUrl = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/modules/zend_modules/public/encountermanager/previewDocument";
     }
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             PatientDocumentCreateCCDAEvent::EVENT_NAME_CCDA_CREATE => 'onCCDACreateEvent',
@@ -51,6 +51,7 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
     /**
      * Receives an event request to generate a ccda document.  Generates the document and then stores it back in the
      * event for consumers to use.
+     *
      * @return PatientDocumentCreateCCDAEvent
      */
     public function onCCDACreateEvent(PatientDocumentCreateCCDAEvent $event)
@@ -102,6 +103,7 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
     /**
      * When a CCDA is viewed in the system (in the module or outside of it), grab the CCDA and transform it based upon
      * the user's ccda display preferences.
+     *
      * @return PatientDocumentViewCCDAEvent
      */
     public function onCCDAViewEvent(PatientDocumentViewCCDAEvent $event)
@@ -123,14 +125,14 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
             $type = $event->getCcdaType();
 
             $format = $event->getFormat();
-            if ($format == 'html') {
+            if ($format === 'html') {
                 // time to use our stylesheets
                 $stylesheet = __DIR__ . "/../../../../../public/xsl/";
 
                 // from original ccr/display.php code
-                if ($type == 'CCR') {
+                if ($type === 'CCR') {
                     $stylesheet .= "ccr.xsl";
-                } elseif ($type == "CCD") {
+                } elseif ($type === "CCD") {
                     $stylesheet .= "cda.xsl";
                 }
                 if (!file_exists($stylesheet)) {

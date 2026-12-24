@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SessionRequiredPagesTest extends TestCase
+final class SessionRequiredPagesTest extends TestCase
 {
     private const PAGES = [
         'finder' => '/interface/main/finder/dynamic_finder_ajax.php?site=default&sEcho=1',

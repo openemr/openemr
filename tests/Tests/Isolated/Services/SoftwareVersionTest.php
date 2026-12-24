@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SoftwareVersionTest extends TestCase
+final class SoftwareVersionTest extends TestCase
 {
     #[Test]
     public function baseIsAlwaysMajorMinorPatch(): void

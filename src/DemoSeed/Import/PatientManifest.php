@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\DemoSeed\Import;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\DemoSeed\Synthea\SyntheaException;
 use OpenEMR\DemoSeed\Synthea\SyntheaPatient;
 use Symfony\Component\Filesystem\Filesystem;
@@ -39,10 +40,7 @@ final readonly class PatientManifest
         );
         $this->filesystem->dumpFile(
             $path,
-            json_encode(
-                ['site' => $site, 'patients' => $rows],
-                JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
-            ) . "\n",
+            Json::encode(['site' => $site, 'patients' => $rows], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
         );
     }
 
@@ -89,7 +87,7 @@ final readonly class PatientManifest
             throw new ImportException('Could not read the patient manifest at ' . $path);
         }
         try {
-            $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+            $decoded = Json::decode($raw);
         } catch (\JsonException $e) {
             throw new ImportException('The patient manifest is not valid JSON: ' . $path, 0, $e);
         }

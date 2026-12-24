@@ -19,8 +19,12 @@
 
 declare(strict_types=1);
 
+use ParagonIE\ConstantTime\Base64;
+
 // @codeCoverageIgnoreStart
 // This script runs in a child process, which coverage does not instrument.
+require __DIR__ . '/../../../../../../../vendor/autoload.php';
+
 $expected = $argv[1] ?? '';
 $offerTls = ($argv[2] ?? 'starttls') === 'starttls';
 
@@ -133,7 +137,11 @@ while (($line = fgets($conn)) !== false) {
         $tlsOn = true;
         $report('tls on');
     } elseif ($verb === 'AUTH') {
-        $given = base64_decode(substr($line, strlen('AUTH XOAUTH2 ')), true);
+        try {
+            $given = Base64::decode(substr($line, strlen('AUTH XOAUTH2 ')), true);
+        } catch (\RangeException) {
+            $given = null;
+        }
         if (str_starts_with(strtoupper($line), 'AUTH XOAUTH2 ') && $given === $expected) {
             $report('auth ok');
             $say('235 2.7.0 Authentication successful');

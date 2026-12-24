@@ -53,7 +53,7 @@ $gacl_api = new GaclAdminApi(is_array($gacl_options ?? null) ? $gacl_options : n
 
 $db = $gacl_api->db;
 
-$smarty = new Smarty;
+$smarty = new Smarty();
 $smarty->setCompileCheck(true);
 $smarty->setTemplateDir($gacl_options['smarty_template_dir'] ?? '');
 $smarty->setCompileDir((new CacheDirectory())->for('openemr-smarty'));

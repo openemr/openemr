@@ -55,15 +55,14 @@ function mapCodeType($incode): string
 {
     $outcode = null;
     $code = explode(":", (string) $incode);
-    $outcode = match ($code[0]) {
+
+    return match ($code[0]) {
         "ICD9" => "I9CDX",
         "ICD10" => "I10",
         "SNOMED-CT" => "SCT",
         "US Ext SNOMEDCT" => "SCT",
         default => "I9CDX",
     };
-
-    return $outcode;
 }
 
 
@@ -104,7 +103,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
   "l.id not in (select lists_id from syndromic_surveillance) and ";
 if (!empty($from_date)) {
     $query .= "l.date >= ? " ;
-    array_push($sqlBindArray, $from_date);
+    $sqlBindArray[] = $from_date;
 }
 
 if (!empty($from_date) && !empty($to_date)) {
@@ -113,7 +112,7 @@ if (!empty($from_date) && !empty($to_date)) {
 
 if (!empty($to_date)) {
     $query .= "l.date <= ? ";
-    array_push($sqlBindArray, $to_date);
+    $sqlBindArray[] = $to_date;
 }
 
 if (!empty($from_date) || !empty($to_date)) {
@@ -127,7 +126,7 @@ if (empty($form_code)) {
     $query_codes = 'c.id in (';
     foreach ($form_code as $code) {
         $query_codes .= '?,';
-        array_push($sqlBindArray, $code);
+        $sqlBindArray[] = $code;
     }
     $query_codes = substr($query_codes, 0, -1);
     $query_codes .= ') and ';
@@ -138,7 +137,7 @@ if (empty($form_code)) {
   "l.diagnosis LIKE 'ICD9:%' and " .
   "substring(l.diagnosis,6) = c.code ";
 
-//echo "<p> DEBUG query: $query </p>\n"; // debugging
+// echo "<p> DEBUG query: $query </p>\n"; // debugging
 
 $D = "\r";
 $nowdate = date('YmdHi');
@@ -255,7 +254,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
     }
 
   // Ensoftek: Jul-2015: No need to tr the content
-  //$content = strtr($content, ' ', '^');
+  // $content = strtr($content, ' ', '^');
 
   // send the header here
     header('Content-type: text/plain');
@@ -351,7 +350,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
    " where reportable=1 ORDER BY name";
  $cres = sqlStatement($query1);
  echo "   <select multiple='multiple' size='3' name='form_code[]' class='form-control'>\n";
- //echo "    <option value=''>-- " . xl('All Codes') . " --\n";
+ // echo "    <option value=''>-- " . xl('All Codes') . " --\n";
 while ($crow = sqlFetchArray($cres)) {
     if (convert_type_id_to_key($crow['code_type']) == "ICD9") {
        // This report currently only works for ICD9 codes. Need to make this work for other
@@ -443,7 +442,7 @@ if (!empty($_POST['form_refresh'])) {
 <tbody>
     <?php
     $total = 0;
-//echo "<p> DEBUG query: $query </p>\n"; // debugging
+// echo "<p> DEBUG query: $query </p>\n"; // debugging
     $res = sqlStatement($query, $sqlBindArray);
 
 

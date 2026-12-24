@@ -18,7 +18,12 @@ require_once("fee_sheet_queries.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputBool;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
+use OpenEMR\Forms\FeeSheet\Review\ReviewCodes;
 
 if (!AclMain::aclCheckCore('acct', 'bill')) {
     AccessDeniedHelper::deny('Unauthorized access to fee sheet justification');
@@ -26,24 +31,22 @@ if (!AclMain::aclCheckCore('acct', 'bill')) {
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$req_pid = filter_input(INPUT_POST, 'pid', FILTER_VALIDATE_INT) ?: 0;
-$req_encounter = filter_input(INPUT_POST, 'encounter', FILTER_VALIDATE_INT) ?: 0;
-$task = filter_input(INPUT_POST, 'task');
-$billing_id = filter_input(INPUT_POST, 'billing_id', FILTER_VALIDATE_INT) ?: 0;
-$skip_issues = filter_input(INPUT_POST, 'skip_issues', FILTER_VALIDATE_BOOLEAN) ?: false;
-$diags_raw = filter_input(INPUT_POST, 'diags');
+$post = CurrentRequest::get()->request;
+$req_pid = InputInt::of($post, 'pid') ?? 0;
+$req_encounter = InputInt::of($post, 'encounter') ?? 0;
+$task = InputString::of($post, 'task');
+$billing_id = InputInt::of($post, 'billing_id') ?? 0;
+$skip_issues = InputBool::of($post, 'skip_issues') ?? false;
+$diags_raw = InputString::of($post, 'diags');
 
 switch ($task) {
     case 'retrieve':
         $retval = [];
         $patient = issue_diagnoses($req_pid, $req_encounter);
-        $common = common_diagnoses();
+        $common = (new ReviewCodes())->mostCommonDiagnoses();
         $retval['patient'] = $patient;
         $retval['common'] = $common;
-        $fee_sheet_diags = [];
-        $fee_sheet_procs = [];
-        fee_sheet_items($req_pid, $req_encounter, $fee_sheet_diags, $fee_sheet_procs);
-        $retval['current'] = $fee_sheet_diags;
+        $retval['current'] = (new ReviewCodes())->forEncounter($req_encounter)['diagnoses'];
         echo json_encode($retval);
         return;
     case 'update':

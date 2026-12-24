@@ -24,6 +24,7 @@ class CodeTypesService
 {
     /**
      * translates to code_types.ct_key WHERE code_types.external_id is 11 @see code_types.inc.php
+     *
      * @const string
      */
     const CODE_TYPE_SNOMED_CT = "SNOMED-CT";
@@ -182,11 +183,10 @@ class CodeTypesService
     }
 
     /**
-     * @param       $code
      * @param bool $useOid
      * @return string|null
      */
-    public function getSystemForCode($code, $useOid = false)
+    public function getSystemForCode($code, $useOid = false): ?string
     {
         $codeType = $this->getCodeTypeForCode($code);
         if (!empty($codeType)) {
@@ -195,9 +195,6 @@ class CodeTypesService
         return null;
     }
 
-    /**
-     * @param $code
-     */
     public function parseCode($code): array
     {
         $parsedCode = $code;
@@ -223,7 +220,7 @@ class CodeTypesService
             return "";
         }
         $tmp = explode(':', (string) $code);
-        if (is_array($tmp) && count($tmp ?? []) === 2) {
+        if (count($tmp ?? []) === 2) {
             if (!$oe_format) {
                 return $code;
             }
@@ -238,7 +235,6 @@ class CodeTypesService
     }
 
     /**
-     * @param $code
      * @return mixed
      */
     public function getCodeTypeForCode($code)
@@ -257,7 +253,6 @@ class CodeTypesService
 
     /**
      * Returns the most appropriate code type for a given system URL.
-     * @param string $system
      */
     public function getCodeTypeForSystemUrl(string $system): ?string
     {
@@ -266,7 +261,7 @@ class CodeTypesService
     }
 
     public function getCodeTypeListForSystem(?string $system): array {
-        $codeType = match ($system) {
+        return match ($system) {
             FhirCodeSystemConstants::SNOMED_CT => [self::CODE_TYPE_SNOMED_CT, self::CODE_TYPE_SNOMED, self::CODE_TYPE_SNOMED_PROCEDURE],
             FhirCodeSystemConstants::NUCC_PROVIDER => [self::CODE_TYPE_NUCC],
             FhirCodeSystemConstants::LOINC => [self::CODE_TYPE_LOINC],
@@ -282,7 +277,6 @@ class CodeTypesService
             FHIRCodeSystemConstants::HSOC => [self::CODE_TYPE_HSOC],
             default => [],
         };
-        return $codeType;
     }
 
     /**
@@ -290,7 +284,7 @@ class CodeTypesService
      * @param bool  $useOid
      * @return string|null
      */
-    public function getSystemForCodeType($codeType, $useOid = false)
+    public function getSystemForCodeType($codeType, $useOid = false): ?string
     {
         $system = null;
 
@@ -412,8 +406,6 @@ class CodeTypesService
     /**
      * Returns a resolved code set including using valueset table to try and get a code set.
      *
-     * @param        $code
-     * @param        $codeType
      * @param string $currentCodeText
      * @param string $codeDescriptionType
      */
@@ -603,7 +595,7 @@ class CodeTypesService
      */
     private static function isFlagSet(mixed $value): bool
     {
-        return $value === true || $value === 1 || $value === '1';
+        return in_array($value, [true, 1, '1'], true);
     }
 
     /**
@@ -658,8 +650,6 @@ class CodeTypesService
 
     /**
      * Given a system URL and code, return the first valid OpenEMR formatted code with type prefix if applicable.
-     * @param string|null $system
-     * @param float|bool|int|string $code
      */
     public function getOpenEMRCodeForSystemAndCode(?string $system, float|bool|int|string $code): string
     {
@@ -677,11 +667,8 @@ class CodeTypesService
         $codes = [];
         if (!empty($system)) {
             $codeTypeList = $this->getCodeTypeListForSystem($system);
-            if (!empty($codeTypeList)) {
-                foreach ($codeTypeList as $codeType) {
-                    $codes[] = $this->getCodeWithType($code, $codeType);
-                }
-
+            foreach ($codeTypeList as $codeType) {
+                $codes[] = $this->getCodeWithType($code, $codeType);
             }
         } else {
             $codes[] = $code;

@@ -17,8 +17,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR CareTeam Service CRUD Tests
- *
  * CareTeam is patient-scoped (one team per patient). Practitioner participants
  * are resolved to users.id; non-Practitioner participants are not persisted on
  * write in this implementation.
@@ -31,7 +29,7 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirCareTeamServiceCrudTest extends TestCase
+final class FhirCareTeamServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private PractitionerFixtureManager $practitionerFixtureManager;

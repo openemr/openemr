@@ -9,7 +9,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    Generated Tests
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -27,7 +26,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
-class ClientCredentialsAssertionGeneratorTest extends TestCase
+final class ClientCredentialsAssertionGeneratorTest extends TestCase
 {
     private string $privateKeyPem = '';
     private string $publicKeyPem = '';
@@ -99,8 +98,7 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
         foreach ($parts as $part) {
             $this->assertNotEmpty($part);
             // JWT uses base64url encoding, not standard base64
-            $decoded = base64_decode(strtr($part, '-_', '+/') . str_repeat('=', (4 - strlen($part) % 4) % 4), true);
-            $this->assertNotFalse($decoded);
+            $decoded = \ParagonIE\ConstantTime\Base64::decode(strtr($part, '-_', '+/') . str_repeat('=', (4 - strlen($part) % 4) % 4), true);
         }
     }
 

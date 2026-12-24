@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 #[Group('isolated')]
-class FirstFactorTest extends TestCase
+final class FirstFactorTest extends TestCase
 {
     private const GOOGLE_ON = ['google_signin_enabled' => true, 'google_signin_client_id' => 'client'];
     private const GOOGLE_POST = ['used_google_signin' => 'true', 'google_signin_token' => 'token'];

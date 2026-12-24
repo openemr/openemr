@@ -19,7 +19,7 @@ class DeviceAppliedService extends AbstractQdmService implements QdmServiceInter
 {
     public function getSqlStatement(): string
     {
-        $sql = "SELECT
+        return "SELECT
                     O.patient_id AS pid,
                     O.encounter_id AS encounter,
                     O.procedure_order_type,
@@ -30,8 +30,6 @@ class DeviceAppliedService extends AbstractQdmService implements QdmServiceInter
                 WHERE O.procedure_order_type = 'device' AND O.activity != 0
                 AND " . self::countedFormRow('O.procedure_order_id', 'O.patient_id', QdmForm::ProcedureOrder) . "
                 ";
-
-        return $sql;
     }
 
     public function makeQdmModel(QdmRecord $recordObj): DeviceApplied

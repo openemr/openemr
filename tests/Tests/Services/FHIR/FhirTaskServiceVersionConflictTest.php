@@ -24,7 +24,7 @@ use OpenEMR\Services\TaskService;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 
-class FhirTaskServiceVersionConflictTest extends TestCase
+final class FhirTaskServiceVersionConflictTest extends TestCase
 {
     private FixtureManager $fixtureManager;
 

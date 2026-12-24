@@ -314,7 +314,7 @@ function getPatientBillingEncounter($pid, $encounter): array
 
 function printPatientForms($pid, $cols): void
 {
-    //this function takes a $pid
+    // this function takes a $pid
     $formsBaseDir = OEGlobalsBag::getInstance()->getKernel()->getIncludeRoot() . "/forms";
     $inclookupres = sqlStatement("select distinct formdir from forms where pid=? AND deleted=0", [$pid]);
     while ($result = sqlFetchArray($inclookupres)) {
@@ -342,7 +342,7 @@ function printPatientForms($pid, $cols): void
                                     "FROM forms AS f, users AS u WHERE " .
                                     "f.pid = ? AND f.encounter = ? AND " .
                                     "f.formdir = 'newpatient' AND u.username = f.user " .
-                                    " AND f.deleted=0 " . //--JRM--
+                                    " AND f.deleted=0 " . // --JRM--
                                     "ORDER BY f.id LIMIT 1", [$pid, $result['encounter']]);
             echo " " . xlt('Provider') . ": " . text($tmp['title']) . " " .
                 text($tmp['fname']) . " " . text($tmp['mname']) . " " . text($tmp['lname']);
@@ -389,23 +389,23 @@ function printPatientForms($pid, $cols): void
 
 function getRecHistoryData($pid)
 {
-    //data is returned as a multi-level array:
-    //column name->dates->values
-    //$return["lname"][0..n]["date"]
-    //$return["lname"][0..n]["value"]
+    // data is returned as a multi-level array:
+    // column name->dates->values
+    // $return["lname"][0..n]["date"]
+    // $return["lname"][0..n]["value"]
     $res = sqlStatement("select * from history_data where pid=? order by date", [$pid]);
 
     while ($result = sqlFetchArray($res)) {
         foreach ($result as $key => $val) {
             if (in_array($key, ["pid", "date", "id"])) {
                 continue;
-            } else {
-                $curdate = $result["date"];
-                if (($retar[$key][$arcount[$key]]["value"] != $val)) {
-                    $arcount[$key]++;
-                    $retar[$key][$arcount[$key]]["value"] = $val;
-                    $retar[$key][$arcount[$key]]["date"] = $curdate;
-                }
+            }
+
+            $curdate = $result["date"];
+            if (($retar[$key][$arcount[$key]]["value"] != $val)) {
+                $arcount[$key]++;
+                $retar[$key][$arcount[$key]]["value"] = $val;
+                $retar[$key][$arcount[$key]]["date"] = $curdate;
             }
         }
     }
@@ -415,10 +415,10 @@ function getRecHistoryData($pid)
 
 function getRecEmployerData($pid): array
 {
-    //data is returned as a multi-level array:
-    //column name->dates->values
-    //$return["lname"][0..n]["date"]
-    //$return["lname"][0..n]["value"]
+    // data is returned as a multi-level array:
+    // column name->dates->values
+    // $return["lname"][0..n]["date"]
+    // $return["lname"][0..n]["value"]
     $res = sqlStatement("select * from employer_data where pid=? order by date", [$pid]);
 
     $retar = [];
@@ -426,15 +426,15 @@ function getRecEmployerData($pid): array
         foreach ($result as $key => $val) {
             if (in_array($key, ["pid", "date", "id"])) {
                 continue;
-            } else {
-                $curdate = $result["date"];
+            }
 
-                $arcount[$key] ??= null;
-                if (empty($retar[$key][$arcount[$key]]["value"]) || ($retar[$key][$arcount[$key]]["value"] != $val)) {
-                    $arcount[$key]++;
-                    $retar[$key][$arcount[$key]]["value"] = $val;
-                    $retar[$key][$arcount[$key]]["date"] = $curdate;
-                }
+            $curdate = $result["date"];
+
+            $arcount[$key] ??= null;
+            if (empty($retar[$key][$arcount[$key]]["value"]) || ($retar[$key][$arcount[$key]]["value"] != $val)) {
+                $arcount[$key]++;
+                $retar[$key][$arcount[$key]]["value"] = $val;
+                $retar[$key][$arcount[$key]]["date"] = $curdate;
             }
         }
     }
@@ -444,10 +444,10 @@ function getRecEmployerData($pid): array
 
 function getRecPatientData($pid): array
 {
-    //data is returned as a multi-level array:
-    //column name->dates->values
-    //$return["lname"][0..n]["date"]
-    //$return["lname"][0..n]["value"]
+    // data is returned as a multi-level array:
+    // column name->dates->values
+    // $return["lname"][0..n]["date"]
+    // $return["lname"][0..n]["value"]
     $res = sqlStatement("select * from patient_data where pid=? order by date", [$pid]);
 
     $retar = [];
@@ -456,14 +456,14 @@ function getRecPatientData($pid): array
         foreach ($result as $key => $val) {
             if (in_array($key, ["pid", "date", "id", "uuid"])) {
                 continue;
-            } else {
-                $curdate = $result["date"];
-                $arcount[$key] ??= null;
-                if (($retar[$key][$arcount[$key]]["value"] ?? '') != $val) {
-                    $arcount[$key] = (!empty($arcount[$key])) ? ($arcount[$key] + 1) : 1;
-                    $retar[$key][$arcount[$key]]["value"] = $val ?? '';
-                    $retar[$key][$arcount[$key]]["date"] = $curdate;
-                }
+            }
+
+            $curdate = $result["date"];
+            $arcount[$key] ??= null;
+            if (($retar[$key][$arcount[$key]]["value"] ?? '') != $val) {
+                $arcount[$key] = (!empty($arcount[$key])) ? ($arcount[$key] + 1) : 1;
+                $retar[$key][$arcount[$key]]["value"] = $val ?? '';
+                $retar[$key][$arcount[$key]]["date"] = $curdate;
             }
         }
     }
@@ -473,10 +473,10 @@ function getRecPatientData($pid): array
 
 function getRecInsuranceData($pid, $ins_type): array
 {
-    //data is returned as a multi-level array:
-    //column name->dates->values
-    //$return["lname"][0..n]["date"]
-    //$return["lname"][0..n]["value"]
+    // data is returned as a multi-level array:
+    // column name->dates->values
+    // $return["lname"][0..n]["date"]
+    // $return["lname"][0..n]["value"]
     $res = sqlStatement("select *, ic.name as provider_name from insurance_data left join insurance_companies as ic on ic.id = provider where pid=? and type=? order by date", [$pid,$ins_type]);
 
     $retar = [];
@@ -485,14 +485,14 @@ function getRecInsuranceData($pid, $ins_type): array
         foreach ($result as $key => $val) {
             if (in_array($key, ["pid", "date", "id", "uuid"])) {
                 continue;
-            } else {
-                $curdate = $result["date"];
-                $arcount[$key] ??= null;
-                if (($retar[$key][$arcount[$key]]["value"] ?? '') != $val) {
-                    $arcount[$key] = (!empty($arcount[$key])) ? ($arcount[$key] + 1) : 1;
-                    $retar[$key][$arcount[$key]]["value"] = $val ?? '';
-                    $retar[$key][$arcount[$key]]["date"] = $curdate;
-                }
+            }
+
+            $curdate = $result["date"];
+            $arcount[$key] ??= null;
+            if (($retar[$key][$arcount[$key]]["value"] ?? '') != $val) {
+                $arcount[$key] = (!empty($arcount[$key])) ? ($arcount[$key] + 1) : 1;
+                $retar[$key][$arcount[$key]]["value"] = $val ?? '';
+                $retar[$key][$arcount[$key]]["date"] = $curdate;
             }
         }
     }
@@ -502,13 +502,13 @@ function getRecInsuranceData($pid, $ins_type): array
 
 function printRecData($data_array, $recres, $N): void
 {
-    //this function generates a formatted history of all changes to the data
-    //it is a multi-level recursive function that exhaustively displays all of
-    //the changes, with dates, of any data in the database under the given
-    //argument restrictions.
-    //$data_array is an array with table_column_name => "display name"
-    //$recres is the return from getRecPatientData for example
-    //$N is the number of items to display in one row
+    // this function generates a formatted history of all changes to the data
+    // it is a multi-level recursive function that exhaustively displays all of
+    // the changes, with dates, of any data in the database under the given
+    // argument restrictions.
+    // $data_array is an array with table_column_name => "display name"
+    // $recres is the return from getRecPatientData for example
+    // $N is the number of items to display in one row
     print "<table><tr>\n";
     $count = 0;
     foreach ($data_array as $akey => $aval) {
@@ -528,7 +528,7 @@ function printRecData($data_array, $recres, $N): void
 
 function printData($retar, $key, $sep, $date_format): void
 {
-    //$retar[$key]
+    // $retar[$key]
     if (@array_key_exists($key, $retar)) {
         $length = count($retar[$key]);
         for ($iter = $length; $iter >= 1; $iter--) {
@@ -541,14 +541,14 @@ function printData($retar, $key, $sep, $date_format): void
 
 function printRecDataOne($data_array, $recres, $N): void
 {
-    //this function is like printRecData except it will only print out those elements that
-    //have values. when they do have values, this function will only print out the most recent
-    //value of each element.
-    //this may be considered a compressed data viewer.
-    //this function generates a formatted history of all changes to the data
-    //$data_array is an array with table_column_name => "display name"
-    //$recres is the return from getRecPatientData for example
-    //$N is the number of items to display in one row
+    // this function is like printRecData except it will only print out those elements that
+    // have values. when they do have values, this function will only print out the most recent
+    // value of each element.
+    // this may be considered a compressed data viewer.
+    // this function generates a formatted history of all changes to the data
+    // $data_array is an array with table_column_name => "display name"
+    // $recres is the return from getRecPatientData for example
+    // $N is the number of items to display in one row
     print "<table><tr>\n";
     $count = 0;
     foreach ($data_array as $akey => $aval) {
@@ -570,7 +570,7 @@ function printRecDataOne($data_array, $recres, $N): void
 
 function printDataOne($retar, $key, $sep, $date_format): void
 {
-    //this function supports the printRecDataOne function above
+    // this function supports the printRecDataOne function above
     if (@array_key_exists($key, $retar)) {
         $length = count($retar[$key]);
         if (!Utilities::isDateEmpty($retar[$key][$length]["value"])) {

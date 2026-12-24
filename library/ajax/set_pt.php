@@ -22,6 +22,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Tabs\PatientBarInfoEndpoint;
@@ -37,7 +38,7 @@ CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 $setPid = $request->query->getString('set_pid');
 $sessionPid = $session->get('pid');
 $sessionPidText = is_int($sessionPid) || is_string($sessionPid) ? (string) $sessionPid : '';
-if ($setPid !== '' && $setPid !== '0' && $setPid !== $sessionPidText) {
+if (!in_array($setPid, ['', '0', $sessionPidText], true)) {
     // The only live caller of this branch is the Messages Center document-attach
     // flow in interface/main/messages/templates/linked_documents.php, which
     // requires patients/docs. Widen if future callers legitimately need it.
@@ -58,7 +59,7 @@ if ($mode === 'session_key') {
 
     if (in_array($key, $allowedKeys, true)) {
         $current = $session->get($key) ?? ($key === 'pid' ? ($pid ?? 0) : 0);
-        echo text(json_encode($current, JSON_THROW_ON_ERROR));
+        echo text(Json::encode($current));
     }
 }
 

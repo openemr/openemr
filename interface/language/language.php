@@ -37,7 +37,7 @@ function activate_lang_tab($linkid): string
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 <html>
 <head>

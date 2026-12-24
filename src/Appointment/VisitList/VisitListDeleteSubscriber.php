@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListDeleteSubscriber
- *
  * Closes the gap a deleted Visit List patient leaves: before AppointmentService deletes an
  * appointment it notes the list the patient is on, and afterwards renumbers that list 1 to n.
  * AppointmentService::deleteAppointmentRecord() sends both events, so this covers deletes

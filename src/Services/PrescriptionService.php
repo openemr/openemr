@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PrescriptionService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -37,9 +35,6 @@ class PrescriptionService extends BaseService
     private const ENCOUNTER_TABLE = "form_encounter";
     private const PRACTITIONER_TABLE = "users";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::PRESCRIPTION_TABLE);

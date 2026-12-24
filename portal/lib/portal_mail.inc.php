@@ -15,23 +15,6 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
-/**
- * @param $owner
- * @param $newtext
- * @param $authorized
- * @param $activity
- * @param $title
- * @param $assigned_to
- * @param $datetime
- * @param $message_status
- * @param $master_note
- * @param $sid
- * @param $sn
- * @param $rid
- * @param $rn
- * @param $replyid
- * @return int
- */
 function addPortalMailboxMail(
     $owner,
     $newtext,
@@ -86,13 +69,6 @@ function addPortalMailboxMail(
     );
 }
 
-/**
- * @param $owner
- * @param $limit
- * @param $offset
- * @param $search
- * @return array
- */
 function getPortalPatientDeleted($owner = '', $limit = '', $offset = 0, $search = ''): array
 {
     $limitSql = "";
@@ -140,13 +116,6 @@ function getPortalPatientDeleted($owner = '', $limit = '', $offset = 0, $search 
     return $all;
 }
 
-/**
- * @param $owner
- * @param $limit
- * @param $offset
- * @param $search
- * @return array
- */
 function getPortalPatientNotes($owner = '', $limit = '', $offset = 0, $search = ''): array
 {
     $limitSql = "";
@@ -194,13 +163,6 @@ function getPortalPatientNotes($owner = '', $limit = '', $offset = 0, $search = 
     return $all;
 }
 
-/**
- * @param $owner
- * @param $limit
- * @param $offset
- * @param $search
- * @return array
- */
 function getPortalPatientNotifications($owner = '', $limit = '', $offset = 0, $search = ''): array
 {
     $limitSql = "";
@@ -240,13 +202,6 @@ function getPortalPatientNotifications($owner = '', $limit = '', $offset = 0, $s
     return QueryUtils::fetchRecords($sql, $data);
 }
 
-/**
- * @param $owner
- * @param $limit
- * @param $offset
- * @param $search
- * @return array
- */
 function getPortalPatientSentNotes($owner = '', $limit = '', $offset = 0, $search = ''): array
 {
     $limitSql = "";
@@ -289,12 +244,6 @@ function getPortalPatientSentNotes($owner = '', $limit = '', $offset = 0, $searc
     return QueryUtils::fetchRecords($sql, $data);
 }
 
-/**
- * @param $id
- * @param $message_status
- * @param $owner
- * @return void
- */
 function updatePortalMailMessageStatus($id, $message_status, $owner): void
 {
     if ($message_status == "Done") {
@@ -339,10 +288,6 @@ function updatePortalMailMessageStatus($id, $message_status, $owner): void
 }
 
 /**
- * @param $owner
- * @param $dotype
- * @param $nsrch
- * @param $nfsrch
  * @return array|string|void
  */
 function getMails($owner, $dotype, $nsrch, $nfsrch)
@@ -357,44 +302,25 @@ function getMails($owner, $dotype, $nsrch, $nfsrch)
                 $result_notes = getPortalPatientNotes($owner);
                 $result_notifications = getPortalPatientNotifications($owner);
                 $result = array_merge($result_notes, $result_notifications);
-                //$result = $result_notes;
+                // $result = $result_notes;
             }
 
             return $result;
         } elseif ($dotype == "sent") {
-            $result_sent_notes = $nsrch ? getPortalPatientSentNotes($owner, '', '0', $nsrch) : getPortalPatientSentNotes($owner);
-
-            return $result_sent_notes;
+            return $nsrch ? getPortalPatientSentNotes($owner, '', '0', $nsrch) : getPortalPatientSentNotes($owner);
         } elseif ($dotype == "all") {
             $result = [];
             $result_notes = getPortalPatientNotes($owner, '', '0', "OR (p.deleted != 1 AND (p.owner = ?)) ");
             $result_notifications = getPortalPatientNotifications($owner);
-            $result = array_merge($result_notes, $result_notifications);
-            return $result;
+            return array_merge($result_notes, $result_notifications);
         } elseif ($dotype == "deleted") {
-            $result = [];
-            $result = getPortalPatientDeleted($owner, '', '0', "OR (p.deleted = 1 AND (p.owner = ?)) ");
-            return $result;
+            return getPortalPatientDeleted($owner, '', '0', "OR (p.deleted = 1 AND (p.owner = ?)) ");
         }
     } else {
         return 'failed';
     }
 }
 
-/**
- * @param $owner
- * @param $note
- * @param $title
- * @param $to
- * @param $noteid
- * @param $sid
- * @param $sn
- * @param $rid
- * @param $rn
- * @param $status
- * @param $replyid
- * @return int|string
- */
 function sendMail($owner, $note, $title, $to, $noteid, $sid, $sn, $rid, $rn, $status = 'New', $replyid = ''): int|string
 {
     if (!$title) {
@@ -403,7 +329,7 @@ function sendMail($owner, $note, $title, $to, $noteid, $sid, $sn, $rid, $rn, $st
     if ($owner) {
         addPortalMailboxMail($owner, $note, '1', '1', $title, $to, '', $status, $noteid, $sid, $sn, $rid, $rn, $replyid);
         return 1;
-    } else {
-        return 'failed';
     }
+
+    return 'failed';
 }

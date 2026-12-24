@@ -19,10 +19,9 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright 2022 Discover and Change, Inc.
+ * @copyright Copyright (c) 2022 Discover and Change, Inc.
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 class AMC_315g_2c extends AbstractAmcReport

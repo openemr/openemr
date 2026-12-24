@@ -583,7 +583,7 @@ if (!empty($_POST['form_csvexport'])) {
                         <?php echo xlt('Payor'); ?>:
                         </td>
                         <td>
-                        <?php  //added dropdown for payors (TLH)
+                        <?php  // added dropdown for payors (TLH)
                         insuranceSelect();
                         ?>
                         </td>
@@ -616,7 +616,7 @@ if (!empty($_POST['form_csvexport'])) {
                                # Added (TLH)
 
                                $query = "SELECT id, lname, fname FROM users WHERE " .
-                               "authorized = 1  ORDER BY lname, fname"; #(CHEMED) facility filter
+                               "authorized = 1  ORDER BY lname, fname"; # (CHEMED) facility filter
 
                                $ures = sqlStatement($query);
 
@@ -713,10 +713,10 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
              # added this condition to handle the downloading of individual invoices (TLH)
             if (($_POST['form_individual'] ?? '') == 1) {
                 $where .= " OR f.encounter = ? ";
-                array_push($sqlArray, $newencounter);
+                $sqlArray[] = $newencounter;
             } else {
                 $where .= " OR f.pid = ? ";
-                array_push($sqlArray, $newkey);
+                $sqlArray[] = $newkey;
             }
         }
 
@@ -743,7 +743,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         }
 
         $where .= "f.facility_id = ? ";
-        array_push($sqlArray, $form_facility);
+        $sqlArray[] = $form_facility;
     }
 
     # added for filtering by provider (TLH)
@@ -753,7 +753,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         }
 
         $where .= "f.provider_id = ? ";
-        array_push($sqlArray, $form_provider);
+        $sqlArray[] = $form_provider;
     }
 
     if (! $where) {
@@ -925,7 +925,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
             }
 
             $lckey = strtolower((string) $key);
-            if ($lckey == 'co-pay' || $lckey == 'claim') {
+            if ($lckey === 'co-pay' || $lckey === 'claim') {
                 continue;
             }
 
@@ -966,14 +966,14 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
 
         // Look up insurance policy number if we need it.
         if ($form_cb_policy) {
-            $instype = ($insposition == 2) ? 'secondary' : (($insposition == 3) ? 'tertiary' : 'primary');
+            $instype = ($insposition === 2) ? 'secondary' : (($insposition === 3) ? 'tertiary' : 'primary');
             $insrow = sqlQuery("SELECT policy_number FROM insurance_data WHERE " .
             "pid = ? AND type = ? AND (date <= ? OR date IS NULL) " .
             "ORDER BY date DESC LIMIT 1", [$patient_id, $instype, $svcdate]);
             $row['policy'] = $insrow['policy_number'] ?? '';
         }
         if ($form_cb_group_number) {
-            $instype = ($insposition == 2) ? 'secondary' : (($insposition == 3) ? 'tertiary' : 'primary');
+            $instype = ($insposition === 2) ? 'secondary' : (($insposition === 3) ? 'tertiary' : 'primary');
             $insrow = sqlQuery("SELECT group_number FROM insurance_data WHERE " .
             "pid = ? AND type = ? AND (date <= ? OR date IS NULL) " .
             "ORDER BY date DESC LIMIT 1", [$patient_id, $instype, $svcdate]);

@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
-class DateFormatterUtilsTest extends TestCase
+final class DateFormatterUtilsTest extends TestCase
 {
     private function createGlobals(int $dateFormat = 0, int $timeFormat = 0): ParameterBag
     {
@@ -79,6 +79,42 @@ class DateFormatterUtilsTest extends TestCase
         // MySQL DATETIME always includes seconds; a truncated time must not
         // silently pass as valid.
         $this->assertNull(DateFormatterUtils::dbDateToYmd('2026-05-13 14:30'));
+    }
+
+    /**
+     * @return array<string, array{?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function invalidDbDateTimeProvider(): array
+    {
+        return [
+            'null' => [null],
+            'empty' => [''],
+            'zero date' => ['0000-00-00'],
+            'zero datetime' => ['0000-00-00 00:00:00'],
+            'overflow date' => ['2026-02-30 09:00:00'],
+            'truncated time' => ['2026-05-13 14:30'],
+            'malformed' => ['not-a-date'],
+        ];
+    }
+
+    #[DataProvider('invalidDbDateTimeProvider')]
+    public function testFormatDbDateTimeLeavesInvalidTimestampsBlank(?string $value): void
+    {
+        $this->assertSame('', DateFormatterUtils::formatDbDateTime($value, $this->createGlobals()));
+    }
+
+    public function testFormatDbDateTimeUsesTheConfiguredDateAndTimeFormats(): void
+    {
+        $globals = $this->createGlobals(DateFormatterUtils::DATE_FORMAT_US, DateFormatterUtils::TIME_FORMAT_12HR);
+
+        $this->assertSame('02/29/2024 7:45 pm', DateFormatterUtils::formatDbDateTime('2024-02-29 19:45:23', $globals));
+    }
+
+    public function testFormatDbDateTimePreservesMidnightAtTheUnixEpoch(): void
+    {
+        $this->assertSame('1970-01-01 00:00', DateFormatterUtils::formatDbDateTime('1970-01-01 00:00:00', $this->createGlobals()));
     }
 
     // ==========================================================================

@@ -3,6 +3,7 @@
 /**
  * SearchQueryConfig represents a configuration for a search query.  It handles both the pagination and the search field order
  * for a given search query request.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>

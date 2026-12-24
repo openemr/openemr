@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
 use OpenEMR\Tests\Fixtures\FixtureManager;
@@ -26,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class AppointmentFhirApiTest extends TestCase
+final class AppointmentFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/Appointment';
     private const ABSENT_ID = '11111111-1111-1111-1111-111111111111';
@@ -247,7 +248,7 @@ class AppointmentFhirApiTest extends TestCase
             $response->getStatusCode(),
             'Seeding the appointment should return 201. Body: ' . $responseBody
         );
-        $created = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+        $created = Json::decode($responseBody);
         $this->assertIsArray($created);
         $id = $created['pc_uuid'] ?? null;
         $this->assertIsString($id);
@@ -360,7 +361,7 @@ class AppointmentFhirApiTest extends TestCase
      */
     private function decodeJson(ResponseInterface $response): array
     {
-        $body = json_decode($response->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR);
+        $body = Json::decode($response->getBody()->getContents());
         $this->assertIsArray($body);
         return $body;
     }

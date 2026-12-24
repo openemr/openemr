@@ -40,7 +40,7 @@ switch ($type) {
         // load patients ids for select2.js library, expect receive 'text' and 'id'.
         $results = getPatientId("$search%", 'pubpid as text, pid as id', 'pubpid');
         foreach ($results as $key => $result) {
-            //clean data using 'text' function
+            // clean data using 'text' function
             $results[$key] = array_map(text(...), $result);
         }
         break;
@@ -48,13 +48,13 @@ switch ($type) {
         // load patients names for select2.js library, expect receive 'text' and 'id'.
         $results = getPatientLnames("%$search%", 'pid as id, CONCAT(lname, ", ",fname)  as text', 'lname ASC, fname ASC');
         foreach ($results as $key => $result) {
-            //clean data using 'text' function
+            // clean data using 'text' function
             $results[$key] = array_map(text(...), $result);
         }
         break;
     case 'patient-by-id':
         $results = getPatientData($query->getInt('search'), 'id, pid, lname, fname, mname, pubpid, ss, DOB, phone_home');
-        //clean data using 'text' function
+        // clean data using 'text' function
         $results = array_map(text(...), $results);
         $results['DOB'] = oeFormatShortDate($results['DOB']);
         break;

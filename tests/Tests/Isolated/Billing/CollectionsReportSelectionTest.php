@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use OpenEMR\Billing\CollectionsReportSelection;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
 
 final class CollectionsReportSelectionTest extends TestCase
@@ -29,7 +30,7 @@ final class CollectionsReportSelectionTest extends TestCase
         }
         $selection = CollectionsReportSelection::fromPost([
             'form_csvexport' => 'true',
-            'form_csv_invoices' => json_encode($invoices, JSON_THROW_ON_ERROR),
+            'form_csv_invoices' => Json::encode($invoices),
         ]);
 
         self::assertSame($invoices, array_keys($selection));

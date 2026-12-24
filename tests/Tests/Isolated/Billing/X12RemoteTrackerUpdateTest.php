@@ -20,7 +20,7 @@ use OpenEMR\Billing\BillingProcessor\X12RemoteTracker;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-class X12RemoteTrackerUpdateTest extends TestCase
+final class X12RemoteTrackerUpdateTest extends TestCase
 {
     public function testFormatTimestampUsesA24HourClock(): void
     {

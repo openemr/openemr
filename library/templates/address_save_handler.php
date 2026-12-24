@@ -197,8 +197,10 @@ function handleUpdateAddress(array $addressData, int $index, ContactAddressServi
 
 /**
  * Handle inactivating an address
+ *
+ * @return array{contact_address_id: mixed, status: string}|null
  */
-function handleInactivateAddress(array $addressData, int $index, ContactAddressService $cotactAddressService)
+function handleInactivateAddress(array $addressData, int $index, ContactAddressService $cotactAddressService): ?array
 {
     $logger = ServiceContainer::getLogger();
     $contactAddressId = $addressData['contact_address_id'][$index] ?? null;

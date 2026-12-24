@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Tests for PlaintextKeyInDbKeysTable
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
@@ -50,6 +52,19 @@ final class PlaintextKeyInDbKeysTableTest extends TestCase
         $result = $storage->getKey(new KeyMaterialId('test-key'));
 
         self::assertSame($rawKey, $result->key, 'Retrieved key should match original');
+    }
+
+    public function testGetKeyAcceptsWhitespaceInTheStoredValue(): void
+    {
+        $rawKey = 'test_secret_key_________________';
+        $encodedValue = chunk_split(base64_encode($rawKey), 16, chr(13) . chr(10)) . ' ';
+
+        $this->queryBuilder->method('fetchOne')->willReturn($encodedValue);
+        $this->connection->method('createQueryBuilder')->willReturn($this->queryBuilder);
+
+        $storage = new PlaintextKeyInDbKeysTable($this->connection);
+
+        self::assertSame($rawKey, $storage->getKey(new KeyMaterialId('test-key'))->key);
     }
 
     public function testGetKeyThrowsOutOfBoundsWhenNotFound(): void

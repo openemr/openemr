@@ -22,7 +22,7 @@ use OpenEMR\Services\PatientReview\ReviewType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ReviewStatusIsolatedTest extends TestCase
+final class ReviewStatusIsolatedTest extends TestCase
 {
     /**
      * Every pair of states, so adding a status forces a decision about each transition.

@@ -2,6 +2,7 @@
 
 /**
  * FhirProvenanceService handles all data model operations against a FHIR provenance resource.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -72,9 +73,6 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         parent::__construct($fhirApiURL);
     }
 
-    /**
-     * @param FhirServiceLocator $serviceLocator
-     */
     public function setServiceLocator(FhirServiceLocator $serviceLocator): void
     {
         $this->serviceLocator = $serviceLocator;
@@ -89,11 +87,12 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
      * Given a FHIR domain object (such as Patient/AllergyIntolerance,etc), grab the provenance record for that resource.
      * If there is a connected user object to the resource attempt to create the provenance record using that individual.
      * Otherwise the provenance is tied to the main business organization designated in the system.
+     *
      * @param FHIRDomainResource $resource The resource we are retrieving the provenance for
      * @param FHIRReference|null $userWHO The user that will be the provenance agent
      * @return FHIRProvenance|null
      */
-    public function createProvenanceForDomainResource(FHIRDomainResource $resource, ?FHIRReference $userWHO = null)
+    public function createProvenanceForDomainResource(FHIRDomainResource $resource, ?FHIRReference $userWHO = null): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
 
         $fhirProvenance = new FHIRProvenance();
@@ -292,6 +291,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
     /**
      * Given a provenance record id retrieve the provenance record for the given resource and its uuid
+     *
      * @param $id string in the format of <resource>:<uuid>
      * @param $puuidBind string The patient uuid we will bind requests to in order to avoid patient data leaking
      */
@@ -338,6 +338,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -348,6 +349,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
     /**
      * Given a FHIRDomainResource resource generate the surrogate key.  If either column is empty it uses an empty string as the value.
+     *
      * @param array $resource The domain resource
      * @return string The surrogate key.
      */
@@ -382,6 +384,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
     /**
      * Given the surrogate key representing a Provenance, split the key into its component parts.
+     *
      * @param $key string the key to parse
      * @return array The broken up key parts.
      */
@@ -392,17 +395,17 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
             $delimiter = self::SURROGATE_KEY_SEPARATOR_V1;
         }
         $parts = explode($delimiter, (string) $key);
-        $key = [
+        return [
             "resource" => $parts[0] ?? ""
             ,"id" => $parts[1] ?? ""
         ];
-        return $key;
     }
     /**
      * Grabs all the objects in my service that match the criteria specified in the ExportJob.  If a
      * $lastResourceIdExported is provided, The service executes the same data collection query it used previously and
      * startes processing at the resource that is immediately after (ordered by date) the resource that matches the id of
      * $lastResourceIdExported.  This allows processing of the service to be resumed or paused.
+     *
      * @param ExportStreamWriter $writer Object that writes out to a stream any object that extend the FhirResource object
      * @param ExportJob $job The export job we are processing the request for.  Holds all of the context information needed for the export service.
      * @throws ExportWillShutdownException  Thrown if the export is about to be shutdown and all processing must be halted.

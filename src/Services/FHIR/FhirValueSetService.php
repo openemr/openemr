@@ -2,6 +2,7 @@
 
 /**
  * FhirDeviceService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Robert Jones (Analog Informatics Corporation) <robert@analoginfo.com>, <robert@justjones.org>
@@ -34,15 +35,9 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
     use BulkExportSupportAllOperationsTrait;
     use FhirBulkExportDomainResourceTrait;
 
-    /**
-     * @var AppointmentService
-     */
-    private $appointmentService;
+    private readonly AppointmentService $appointmentService;
 
-    /**
-     * @var ListService
-     */
-    private $listOptionService;
+    private readonly ListService $listOptionService;
 
     /**
      * NB: started w Device as a base, but DocumentReference is what I needed... no underlying service either
@@ -81,7 +76,6 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
      *  | adjreason                       | Bad check         | Bad check             |  15 |          0 |            1 |         | NULL  |       |
      *  | adjreason                       | Bad debt          | Bad debt              |  20 |          0 |            1 |         | NULL  |       |
      *  | adjreason                       | Coll w/o          | Coll w/o              |  25 |          0 |            1 |         | NULL  |       |
-     *
      */
 
 
@@ -146,6 +140,7 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -154,7 +149,7 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
         return [self::USCGI_PROFILE_URI];
     }
 
-    private function addAppointmentCategoriesValueSetForSearch(ProcessingResult $fhirSearchResult, array $fhirSearchParameters, ?string $puuidBind = null)
+    private function addAppointmentCategoriesValueSetForSearch(ProcessingResult $fhirSearchResult, array $fhirSearchParameters, ?string $puuidBind = null): ProcessingResult
     {
         $this->getSearchFieldFactory()->setSearchFieldDefinition('_lastUpdated', $this->getLastModifiedSearchFieldForAppointmentCategories());
         $oeSearchParameters = $this->createOpenEMRSearchParameters($fhirSearchParameters, $puuidBind);
@@ -196,7 +191,7 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
         return $fhirSearchResult;
     }
 
-    private function addListOptionsValueSetsForSearch(ProcessingResult $fhirSearchResult, array $fhirSearchParameters, ?string $puuidBind = null)
+    private function addListOptionsValueSetsForSearch(ProcessingResult $fhirSearchResult, array $fhirSearchParameters, ?string $puuidBind = null): ProcessingResult
     {
         $this->getSearchFieldFactory()->setSearchFieldDefinition('_lastUpdated', $this->getLastModifiedSearchField());
         $oeSearchParameters = $this->createOpenEMRSearchParameters($fhirSearchParameters, $puuidBind);

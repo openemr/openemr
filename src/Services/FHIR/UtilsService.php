@@ -121,7 +121,7 @@ class UtilsService
         return $parsed_url;
     }
 
-    public static function getUuidFromReference(?FHIRReference $reference)
+    public static function getUuidFromReference(?FHIRReference $reference): ?string
     {
         if ($reference === null) {
             return null;
@@ -222,6 +222,7 @@ class UtilsService
      * The returned object serializes as {"extension": [<data-absent-reason>]} and has no url
      * itself, so don't add it to another element's extensions; use
      * createDataAbsentReasonExtension() for that.
+     *
      * @see http://hl7.org/fhir/us/core/general-guidance.html#missing-data
      */
     public static function createDataMissingExtension(): FHIRExtension
@@ -234,6 +235,7 @@ class UtilsService
     /**
      * The data-absent-reason extension with the code "unknown", for adding to an element's
      * extensions, e.g. $reference->addExtension(UtilsService::createDataAbsentReasonExtension()).
+     *
      * @see http://hl7.org/fhir/us/core/general-guidance.html#missing-data
      */
     public static function createDataAbsentReasonExtension(): FHIRExtension
@@ -468,8 +470,7 @@ class UtilsService
         // $date = gmdate('c', strtotime($dataRecord['date']));
         // w/ DST the date 2015-06-22 00:00:00 server time becomes 2015-06-22T04:00:00+00:00 w/o DST the server time becomes 2015-06-22T00:00:00-04:00
         $date = new \DateTime("@" . $date, new \DateTimeZone(date('P')));
-        $utcDate = $date->format(DATE_ATOM);
-        return $utcDate;
+        return $date->format(DATE_ATOM);
     }
 
     public static function getLocalDateAsUTC($date): string
@@ -482,15 +483,13 @@ class UtilsService
         // $date = gmdate('c', strtotime($dataRecord['date']));
         // w/ DST the date 2015-06-22 00:00:00 server time becomes 2015-06-22T04:00:00+00:00 w/o DST the server time becomes 2015-06-22T00:00:00-04:00
         $date = new \DateTime($date, new \DateTimeZone(date('P')));
-        $utcDate = $date->format(DATE_ATOM);
-        return $utcDate;
+        return $date->format(DATE_ATOM);
     }
 
     public static function createOperationOutcomeSuccess(string $resourceType, int|string $id)
     {
-        $operation = self::createOperationOutcomeResource('success', 'success');
         // TODO: if we wanted to put the resource path we would do that here
-        return $operation;
+        return self::createOperationOutcomeResource('success', 'success');
     }
 
     public static function createOperationOutcomeResource(

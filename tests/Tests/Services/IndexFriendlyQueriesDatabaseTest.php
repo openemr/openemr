@@ -43,7 +43,7 @@ require_once dirname(__DIR__, 3) . '/library/appointments.inc.php';
  * full read (of the table, or of the whole index) shows in the session's Handler_read_rnd_next and
  * Handler_read_next counts, and checks that a patient's events come back exactly as before.
  */
-class IndexFriendlyQueriesDatabaseTest extends TestCase
+final class IndexFriendlyQueriesDatabaseTest extends TestCase
 {
     private const FILLER = 500;
 

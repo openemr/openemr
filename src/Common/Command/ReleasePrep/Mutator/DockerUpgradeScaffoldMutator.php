@@ -64,6 +64,7 @@ namespace OpenEMR\Common\Command\ReleasePrep\Mutator;
 use OpenEMR\Common\Command\ReleasePrep\MutatorContext;
 use OpenEMR\Common\Command\ReleasePrep\MutatorInterface;
 use OpenEMR\Common\Command\ReleasePrep\MutatorResult;
+use OpenEMR\Common\Utils\Json;
 
 final readonly class DockerUpgradeScaffoldMutator implements MutatorInterface
 {
@@ -104,7 +105,7 @@ final readonly class DockerUpgradeScaffoldMutator implements MutatorInterface
         if (count($unique) !== 1) {
             throw new \RuntimeException(
                 'docker-version files disagree across the three locations: '
-                . json_encode($currentVersions, JSON_THROW_ON_ERROR)
+                . Json::encode($currentVersions)
                 . ' — resolve drift manually before re-running.',
             );
         }
@@ -255,7 +256,7 @@ final readonly class DockerUpgradeScaffoldMutator implements MutatorInterface
         $priorVersion = $context->fromVersion
             ?? $this->derivePriorOpenemrVersionFromSql($context->projectDir);
         $target = $context->versionString();
-        if (version_compare($priorVersion, $target, '<') !== true) {
+        if (!version_compare($priorVersion, $target, '<')) {
             throw new \RuntimeException(sprintf(
                 'priorOpenemrVersion %s must be strictly less than target %s. '
                 . 'This usually indicates SqlUpgradeSkeletonMutator ran before '

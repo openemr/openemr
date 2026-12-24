@@ -23,10 +23,11 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 #[Group('isolated')]
 #[Group('core')]
-class ZendModuleApplicationIsolatedTest extends TestCase
+final class ZendModuleApplicationIsolatedTest extends TestCase
 {
     private function routeLoader(): ZendModuleRouteLoader
     {
@@ -111,7 +112,7 @@ class ZendModuleApplicationIsolatedTest extends TestCase
         $response = $this->application(['Application'])->handle(Request::create('/application'));
 
         $this->assertInstanceOf(JsonResponse::class, $response);
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('[]', $response->getContent());
     }
 }

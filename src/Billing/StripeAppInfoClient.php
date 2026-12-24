@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace OpenEMR\Billing;
 
 use Omnipay\Common\Http\ClientInterface;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
@@ -53,7 +54,6 @@ final readonly class StripeAppInfoClient implements ClientInterface
      * @param array<mixed>                          $headers
      * @param resource|string|StreamInterface|null  $body
      * @param string                                $protocolVersion
-     * @return ResponseInterface
      */
     public function request($method, $uri, array $headers = [], $body = null, $protocolVersion = '1.1'): ResponseInterface
     {
@@ -72,13 +72,13 @@ final readonly class StripeAppInfoClient implements ClientInterface
             unset($headers[$name]);
         }
         $headers['User-Agent'] = $existing === '' ? $appAgent : $existing . ' ' . $appAgent;
-        $headers['X-Stripe-Client-User-Agent'] = json_encode([
+        $headers['X-Stripe-Client-User-Agent'] = Json::encode([
             'application' => [
                 'name' => 'OpenEMR',
                 'version' => $this->version,
                 'url' => 'https://www.open-emr.org',
             ],
-        ], JSON_THROW_ON_ERROR);
+        ]);
 
         return $this->inner->request($method, $uri, $headers, $body, $protocolVersion);
     }

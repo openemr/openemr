@@ -57,10 +57,8 @@ switch ($postAction) {
                 }
             }
 
-            if (count($retry) > 0) {
-                foreach ($retry as $group_id) {
-                    $gacl_api->del_group($group_id, TRUE, $group_type);
-                }
+            foreach ($retry as $group_id) {
+                $gacl_api->del_group($group_id, TRUE, $group_type);
             }
 
         }

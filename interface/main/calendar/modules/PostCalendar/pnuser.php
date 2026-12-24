@@ -194,7 +194,7 @@ function postcalendar_user_search(): string
     // (from the multi-select pc_username[] input); normalize to the first one.
     $firstPcUsername = is_array($sessionPcUsername) ? ($sessionPcUsername[0] ?? null) : $sessionPcUsername;
     $provider_options .= ">" . xlt('All Providers') . "</option>";
-    foreach ($provinfo as $provider) {
+    foreach ($provinfo ?? [] as $provider) {
         $selected = "";
         // if we don't have a ProviderID chosen, pick the first one from the
         // pc_username Session variable
@@ -313,7 +313,7 @@ function postcalendar_user_search(): string
     //=================================================================
     //  Perform the search if we have data
     //=================================================================
-    if (!empty($submit) && strtolower((string) $submit) == "find first") {
+    if (!empty($submit) && strtolower((string) $submit) === "find first") {
         // not sure how we get here...
         $searchargs = [];
         $searchargs['start'] = pnVarCleanFromInput("event_startmonth") . "/" . pnVarCleanFromInput("event_startday") . "/" . pnVarCleanFromInput("event_startyear");
@@ -342,7 +342,7 @@ function postcalendar_user_search(): string
         $tpl->assign('A_EVENTS', $eventsByDate);
     }
 
-    if (!empty($submit) && strtolower((string) $submit) == "listapps") {
+    if (!empty($submit) && strtolower((string) $submit) === "listapps") {
         // not sure how we get here...
         $searchargs = [];
         $searchargs['start'] = date("m/d/Y");
@@ -392,9 +392,7 @@ function postcalendar_user_search(): string
         }
 
         $searchargs = [];
-        if (!empty($sqlKeywords)) {
-            $searchargs['s_keywords'] = $sqlKeywords;
-        }
+        $searchargs['s_keywords'] = $sqlKeywords;
 
         if (!empty($s_category)) {
             $searchargs['s_category'] = $s_category;

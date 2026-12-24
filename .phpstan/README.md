@@ -51,6 +51,8 @@ $apiKey = $cryptoGen->decryptStandard($globals->get('gateway_api_key'));
 - `call_user_func()` and `call_user_func_array()` functions (use modern PHP syntax instead)
 - `error_log()` function (use `Psr\Log\LoggerInterface` instead, through OpenEMR\BC\ServiceContainer::getLogger() if needed)
 - `preg_match()`, `preg_match_all()`, `preg_replace()`, `preg_replace_callback()`, `preg_replace_callback_array()`, `preg_split()` and `preg_grep()` (use `Composer\Pcre\Preg` instead)
+- `filter_input()`, `filter_input_array()` and `filter_has_var()` (read the Symfony `Request` input bags instead)
+- `base64_decode()` (use `ParagonIE\ConstantTime\Base64::decode()` instead)
 
 **Rationale for SQL functions:** Contributors should use `QueryUtils` or `DatabaseQueryTrait` instead for modern database patterns.
 
@@ -136,6 +138,49 @@ Some calls need more than a rename, because `Preg` rejects arguments that change
 - **`PREG_OFFSET_CAPTURE`** in a match: call `matchWithOffsets()` or `matchAllWithOffsets()` instead, and `splitWithOffsets()` for `PREG_SPLIT_OFFSET_CAPTURE`. `replaceCallback()` and `replaceCallbackArray()` accept the flag, so keep it there.
 - **An array `$subject`** in `replace()`, `replaceCallback()` or `replaceCallbackArray()`: pass one string at a time in a `foreach`. Each call resets `$count`, so if the caller uses it, add up the count from every iteration.
 
+**Rationale for filter_input():** It reports a rejected value as `false` and a missing one as `null`, and the `FILTER_NULL_ON_FAILURE` flag swaps the two, so `??` lets `false` through as a value. It also reads the raw request, so it misses the `$_SERVER` values the front controller rewrites. The `Request` input bags return the declared type. "Request Input" in `AGENTS.md` maps each superglobal to its bag. The rule leaves `filter_var()` alone, because it validates a value the code already holds.
+
+**Before (❌ Forbidden):**
+```php
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+if ($id === false || $id === null) {
+```
+
+**After (✅ Recommended):**
+```php
+use OpenEMR\Common\Http\CurrentRequest;
+
+$id = CurrentRequest::get()->query->getInt('id');
+if ($id === 0) {
+```
+
+`getInt()` and `getString()` throw `BadRequestException` when the client sends an array, and `getInt()` also throws for a value that is not an integer. For a string field that may arrive as an array, `OpenEMR\Common\Http\InputString::of()` returns `null` instead.
+
+**Rationale for base64_decode:** In strict mode it returns `false` on bad input, which a caller can miss and pass on as `''`. Without strict mode it never fails: it drops every byte outside the base64 alphabet, decodes through misplaced padding, and turns bad input into wrong bytes. `ParagonIE\ConstantTime\Base64::decode($s, true)` returns a `string` and throws `RangeException` instead. `base64_encode()` cannot fail and stays allowed. Error identifier: `openemr.forbiddenBase64Decode`.
+
+**Before (❌ Forbidden):**
+```php
+$raw = base64_decode($value, true);
+if ($raw === false) {
+    return null;
+}
+```
+
+**After (✅ Recommended):**
+```php
+use ParagonIE\ConstantTime\Base64;
+
+try {
+    $raw = Base64::decode($value, true);
+} catch (\RangeException) {
+    return null;
+}
+```
+
+`Base64::decode($s, true)` also rejects two inputs that strict `base64_decode()` accepts: whitespace anywhere in the input, and non-zero bits after the last full byte (`YR==`). If the input can carry line breaks, such as MIME or PEM text, remove them on purpose before decoding. `StrictBase64DecodeToConstantTimeRector` converts the strict calls whose `false` handling carries over, and skips the rest.
+
+`OpenEMR\Common\Utils\LenientBase64::decode()` keeps the non-strict behavior for calls whose input has not been checked yet. Don't add new callers; move existing ones to `Base64::decode($s, true)` once their input is known to be canonical.
+
 ### ForbiddenClassesRule
 
 **Purpose:** Prevents use of `laminas-db` classes outside of the `zend_modules` directory.
@@ -215,14 +260,44 @@ if (isset($array['key'])) {         // Check if array key exists and is not null
 if (array_key_exists('key', $array)) {  // Check if array key exists (even if null)
 ```
 
-**Configuration:** This rule is provided by `phpstan/phpstan-strict-rules` with only `disallowedEmpty` enabled:
+**Configuration:** This rule is provided by `phpstan/phpstan-strict-rules`, which is enabled rule by rule:
 
 ```yaml
 parameters:
   strictRules:
     allRules: false
     disallowedEmpty: true
+    noVariableVariables: true
 ```
+
+### No variable method, property or variable names (via phpstan-strict-rules)
+
+**Purpose:** Requires every method call, property access and variable to be named in the source, so PHPStan can check that its target exists.
+
+**What it catches:**
+- `$object->$method()` and `$class::$method()`
+- `$object->$method(...)` and `$class::$method(...)` (first-class callables)
+- `$object->$property` and `$class::$$property`
+- `$$name` (variable variables)
+
+**Rationale:** PHPStan checks that `$prescription->fragment_action()` exists, but it cannot resolve `$controller->$method()`, and a search for the method name doesn't find the caller either. #16531 removed `C_Prescription::fragment_action()` as having no callers. `Controller::dispatch()` still reached it by building the name `"{$action}_action"` from `'action' => 'fragment'`, so static analysis passed, and the patient dashboard's Prescriptions card failed on master with `Action 'fragment' does not exist on controller: C_Prescription`. #16598 fixes the card.
+
+**Before (❌ Forbidden):**
+```php
+$method = "{$action}_action";
+return $controller->$method();
+```
+
+**After (✅ Recommended):**
+```php
+// Name each target, so removing one is an analysis error
+return match ($action) {
+    'list' => $controller->list_action(),
+    'edit' => $controller->edit_action(),
+};
+```
+
+**Baseline:** existing occurrences are in `.phpstan/baseline/method.dynamicName.php`, `staticMethod.dynamicName.php`, `property.dynamicName.php` and `variable.dynamicName.php`, so the rule fails new code only (a variable static property, `staticProperty.dynamicName`, has none). A count can go down, never up. `Controller::dispatch()` is among them; replacing its string routing with named actions removes those entries.
 
 ### ForbiddenCurlFunctionsRule
 
@@ -343,6 +418,20 @@ return new Response($twig->render('example/rows.html.twig', [
 ```
 
 Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile()` or `fpassthru()`. Console commands write to the Symfony Console `OutputInterface`.
+
+### RequireStrictTypesRule
+
+**Purpose:** Requires every PHP file to start with `declare(strict_types=1)`, as `AGENTS.md` asks of new files.
+
+**What it catches:** a file whose first statement is not `declare(strict_types=1)`, including `declare(strict_types=0)` and a `declare` of something else. A shebang line before `<?php` is allowed.
+
+**Baseline:** the files that predate the rule are in `.phpstan/baseline/openemr.strictTypesMissing.php`, so the rule fails new files only. Do not add the declaration to a listed file as part of an unrelated change. It changes how every call in that file coerces scalars, so a value PHP used to convert now throws a `TypeError`. So add the declaration to listed files in a change of its own, with the burn-down tooling:
+
+1. `composer strict-types-candidates -- <paths>` lists the files that can take the declaration safely. It runs `SafeDeclareStrictTypesRector` (in `tests/Rector/Rules/`) through `rector-strict-types.php`, which accepts a file only when the native type of every call and attribute argument, return value and typed-property assignment already matches its declared type. It skips files with inline HTML, counts a call it cannot resolve as unsafe, and leaves out the frozen `interface/`, `library/` and `portal/` directories.
+2. `composer strict-types-apply -- <paths>` adds the declaration below the file header of those files.
+3. `composer phpstan-baseline` removes their `openemr.strictTypesMissing` entries. It regenerates the whole baseline, so check what it wrote: `git diff --numstat .phpstan/baseline/` must list only `openemr.strictTypesMissing.php`, with no added lines. Any other change means the batch or its base added a PHPStan error. Find it and fix it, or drop the file that caused it from the batch, rather than committing the new entry. The PHPStan Baseline Diff comment on the PR compares only totals per identifier, so a removed entry and an added one under the same identifier cancel out there; it does not replace this check.
+
+PHPStan's type errors are not a substitute for step 1. While the declaration is missing, PHPStan accepts a `Stringable` object for a `string` parameter, which strict mode rejects, and many `argument.type`, `return.type` and `assign.propertyType` entries are PHPDoc-only mismatches that strict mode never sees. A file the rule skips needs its coercions fixed before it can take the declaration.
 
 ## Baseline
 

@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class PatientMergeResultTest extends TestCase
+final class PatientMergeResultTest extends TestCase
 {
     #[Test]
     public function completedCarriesStepsAndNoError(): void

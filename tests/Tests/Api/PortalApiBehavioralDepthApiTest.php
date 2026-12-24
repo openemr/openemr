@@ -54,7 +54,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalApiBehavioralDepthApiTest extends TestCase
+final class PortalApiBehavioralDepthApiTest extends TestCase
 {
     private const PORTAL_SCOPE =
         'openid api:port patient/patient.read patient/encounter.read patient/appointment.read';
@@ -368,8 +368,8 @@ class PortalApiBehavioralDepthApiTest extends TestCase
         // patient uuid (see EncounterService::getEncounter's
         // $puuidBind parameter plumbed from
         // $request->getPatientUUIDString()), so a correctly scoped
-        // lookup resolves to zero rows → 404 via the controller's
-        // handleProcessingResult(…, 404) shape.
+        // lookup resolves to zero rows → the controller's 404
+        // response.
         $encounterUuidA = $this->encounterUuidA;
         $this->assertIsString($encounterUuidA);
         $accessTokenB = (string) $this->accessTokenB;
@@ -701,7 +701,7 @@ class PortalApiBehavioralDepthApiTest extends TestCase
             $this->tearDownFailures[] = $e->getMessage();
             fwrite(
                 STDERR,
-                '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n"
+                '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n"
             );
         }
     }

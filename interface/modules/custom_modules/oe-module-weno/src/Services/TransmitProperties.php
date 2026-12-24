@@ -21,9 +21,9 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
-use OpenEMR\Services\PhoneNumberService;
 
 class TransmitProperties
 {
@@ -44,9 +44,6 @@ class TransmitProperties
     private mixed $responsibleParty;
     public mixed $wenoLocation;
 
-    /**
-     * @return TransmitProperties
-     */
     public function setWenoLocation(mixed $wenoLocation): TransmitProperties
     {
         $this->wenoLocation = $wenoLocation;
@@ -58,9 +55,6 @@ class TransmitProperties
         return $this->wenoLocation;
     }
 
-    /**
-     * AdminProperties constructor.
-     */
     public function __construct($returnFlag = false)
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -103,23 +97,17 @@ class TransmitProperties
     public function parseExternalId($external_id): mixed
     {
         $match = explode(":", (string) $external_id);
-        if (is_countable($match) && count($match) > 1) {
+        if (count($match) > 1) {
             $external_id = $match;
         }
         return $external_id;
     }
 
-    /**
-     * @return bool
-     */
     public function isJson($value): bool
     {
         return is_string($value) && json_decode($value) !== null && (json_last_error() == JSON_ERROR_NONE);
     }
 
-    /**
-     * @return false|string
-     */
     public function getPayload(): false|string
     {
         return $this->payload;
@@ -196,20 +184,17 @@ class TransmitProperties
         return $error;
     }
 
-    /**
-     * @return false|string
-     */
     public function createJsonObject(): false|string
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        //default is testing mode
+        // default is testing mode
         $testing = OEGlobalsBag::getInstance()->has('weno_rx_enable_test');
         $mode = $testing ? 'Y' : 'N';
         $gender = $this->patient['sex'];
         $heightDate = explode(" ", $this->vitals['date'] ?? '');
-        $phonePrimary = PhoneNumberService::toNationalDigits($this->patient['phone_cell'] ?? '') ?? '';
+        $phonePrimary = self::nationalDigits($this->patient['phone_cell'] ?? '');
         $age = self::getAge($this->patient['dob']);
-        //create json array
+        // create json array
         $wenObj = [];
         $wenObj['UserEmail'] = $this->provider_email['email'];
         $wenObj['MD5Password'] = md5((string) $this->provider_pass);
@@ -251,7 +236,7 @@ class TransmitProperties
             $wenObj['ResponsiblePartyState'] = $this->responsibleParty['ResponsiblePartyState'];
             $wenObj['ResponsiblePartyPostalCode'] = $this->responsibleParty['ResponsiblePartyPostalCode'];
             $wenObj['ResponsiblePartyCountryCode'] = 'US';
-            $wenObj['ResponsiblePartyPrimaryPhone'] = PhoneNumberService::toNationalDigits($this->responsibleParty['ResponsiblePartyPrimaryPhone'] ?? '') ?? '';
+            $wenObj['ResponsiblePartyPrimaryPhone'] = self::nationalDigits($this->responsibleParty['ResponsiblePartyPrimaryPhone'] ?? '');
         }
         $wenObj['PatientLocation'] = "Home";
 
@@ -310,8 +295,15 @@ class TransmitProperties
     }
 
     /**
-     * @return string
+     * The 10-digit national number Weno expects, or '' when the phone does
+     * not parse as a possible number. The query rows hold strings or null.
      */
+    private static function nationalDigits(mixed $phone): string
+    {
+        $parsed = is_string($phone) ? PhoneNumber::tryParse($phone) : null;
+        return $parsed?->isPossible() ? ($parsed->getNationalDigits() ?? '') : '';
+    }
+
     public static function getAge($dob, $as_of = ''): string
     {
         if (empty($as_of)) {
@@ -327,22 +319,16 @@ class TransmitProperties
         return $age;
     }
 
-    /**
-     * @return array|string
-     */
     public function getProviderEmail(): array|string
     {
         $provider_info = ['email' => (OEGlobalsBag::getInstance()->get('weno_provider_email') ?? '')];
         if (empty($provider_info['email'])) {
             return "REQED:{user_settings}" . (xl('Weno Prescriber Email is missing. Go to User Settings Weno Tab and enter your Weno User Email'));
-        } else {
-            return $provider_info;
         }
+
+        return $provider_info;
     }
 
-    /**
-     * @return array|false|null
-     */
     public function getFacilityInfo(): array|null|false
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -363,7 +349,7 @@ class TransmitProperties
                 $default_facility = sqlQuery("SELECT name, street, city, state, postal_code, phone, fax, weno_id from facility where weno_id > '' and `id` = ? limit 1", [$locId['id']]);
             }
             if (empty($default_facility['weno_id'] ?? '')) {
-                //if no default for user then get the first facility location id as default
+                // if no default for user then get the first facility location id as default
                 $default_facility = sqlQuery("SELECT name, street, city, state, postal_code, phone, fax, weno_id from facility where weno_id > '' order by id limit 1");
             }
             if (empty($default_facility['weno_id'])) {
@@ -423,17 +409,11 @@ class TransmitProperties
         return $patient;
     }
 
-    /**
-     * @return string
-     */
     public static function styleErrors($error): string
     {
         return "<div><p style='font-size: 1.0rem; color: red;'>" . text($error) . "</p></div>";
     }
 
-    /**
-     * @return void
-     */
     public static function echoError($errors): void
     {
         $error = is_array($errors) ? $errors['errors'] . $errors['warnings'] . $errors['info'] : $errors;
@@ -478,9 +458,6 @@ class TransmitProperties
         }
     }
 
-    /**
-     * @return array|null
-     */
     public function getVitals(): ?array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -512,9 +489,6 @@ class TransmitProperties
         return $relation['subscriber_relationship'] ?? '';
     }
 
-    /**
-     * @return string|array
-     */
     public function getPharmacy(): string|array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -537,9 +511,6 @@ class TransmitProperties
         return $response;
     }
 
-    /**
-     * @return string
-     */
     public function getProviderName(): string
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -548,9 +519,6 @@ class TransmitProperties
         return $provider_info['fname'] . " " . $provider_info['mname'] . " " . $provider_info['lname'];
     }
 
-    /**
-     * @return string
-     */
     public function getPatientName(): string
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

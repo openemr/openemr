@@ -203,7 +203,7 @@ function quest_gen_hl7_order(int $orderid): Hl7OrderResult
     $ins_type = trim((string) $porow['billing_type']);
     $payers = quest_loadPayerInfo($porow['pid'], $porow['date_ordered']);
     $setid = 0;
-    if ($ins_type == 'T') {
+    if ($ins_type === 'T') {
         // only send primary and secondary insurance
         foreach ($payers as $payer) {
             $payer_object = $payer['object'];
@@ -253,7 +253,7 @@ function quest_gen_hl7_order(int $orderid): Hl7OrderResult
         ++$setid;
         $out .= "IN1|$setid||||||||||||||||||||||||||||||||||||||||||||||$ins_type" . $d0;
     }
-    if ($ins_type != 'C') {
+    if ($ins_type !== 'C') {
         $out .= "GT1" .
             $d1 . "1" .                      // Set ID (always just 1 of these)
             $d1 .
@@ -386,7 +386,7 @@ function quest_gen_hl7_order(int $orderid): Hl7OrderResult
                 $d0;
         }
     }
-        //recreate OBX here to add to end of hl7
+        // recreate OBX here to add to end of hl7
         $out .= "OBX" .
             $d1 . "1" .
             $d1 . "ST" .

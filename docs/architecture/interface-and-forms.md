@@ -151,9 +151,10 @@ Registration and lifecycle:
 - **`registerForm()`** (`library/registry.inc.php`) inserts the form into the **`registry`**
   table (name, `directory`, `category`, `state`, etc.); `getRegistered()` lists active forms
   (filterable by encounter type) to build the "add form" menu; `state` toggles a form on/off.
-- **`addForm()`** (`library/forms.inc.php`) writes the `forms` row linking a new instance to
-  the current encounter; `getFormByEncounter()`, `authorizeForm()`, and `hasFormPermission()`
-  round out the per-encounter form API.
+- **`FormService::addForm()`** (`src/Services/FormService.php`) writes the `forms` row linking
+  a new instance to the current encounter; `FormService::getFormByEncounter()`,
+  `authorizeForm()` (`library/forms.inc.php`), and `hasFormPermission()` round out the
+  per-encounter form API.
 
 ## LBF / LBT: Layout Based Forms and Transactions
 

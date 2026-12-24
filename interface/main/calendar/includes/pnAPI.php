@@ -49,7 +49,7 @@ if (ini_get('register_globals') != 1) {
                             '_GLOBALS' ];
 
     foreach ($supers as $__s) {
-        if ((isset(${$__s}) == true) && (is_array(${$__s}) == true)) {
+        if ((isset(${$__s})) && (is_array(${$__s}))) {
             extract(${$__s}, EXTR_OVERWRITE);
         }
     }
@@ -282,7 +282,7 @@ function pnVarCleanFromInput()
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -313,7 +313,7 @@ function pnVarPrepForDisplay()
 
         $ourvar = preg_replace_callback(
             $search,
-            function ($m) {
+            function ($m): string {
 
                 $output = "";
                 for ($i = 0; $i < (strlen($m[0])); $i++) {
@@ -331,7 +331,7 @@ function pnVarPrepForDisplay()
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -400,7 +400,7 @@ function pnVarPrepHTMLDisplay()
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -428,7 +428,7 @@ function pnVarPrepForStore()
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -471,7 +471,7 @@ function pnVarPrepForOS()
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;

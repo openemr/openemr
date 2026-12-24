@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirLocationService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -62,6 +60,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
     private FhirOrganizationService $fhirOrganizationService;
     /**
      * The patient uuid bound in the current request
+     *
      * @var string
      */
     private $patientUuid;
@@ -87,9 +86,6 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         return $this->fhirOrganizationService;
     }
 
-    /**
-     * @param FhirOrganizationService $organizationService
-     */
     public function setOrganizationService(FhirOrganizationService $organizationService): void
     {
         $this->fhirOrganizationService = $organizationService;
@@ -97,6 +93,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
     /**
      * Returns an array mapping FHIR Location Resource search parameters to OpenEMR Location search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -212,9 +209,9 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
         if ($encode) {
             return json_encode($locationResource);
-        } else {
-            return $locationResource;
         }
+
+        return $locationResource;
     }
 
     public function getOne($fhirResourceId, $puuidBind = null): ProcessingResult
@@ -242,6 +239,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
      * $lastResourceIdExported is provided, The service executes the same data collection query it used previously and
      * startes processing at the resource that is immediately after (ordered by date) the resource that matches the id of
      * $lastResourceIdExported.  This allows processing of the service to be resumed or paused.
+     *
      * @param ExportStreamWriter $writer Object that writes out to a stream any object that extend the FhirResource object
      * @param ExportJob $job The export job we are processing the request for.  Holds all of the context information needed for the export service.
      * @throws ExportWillShutdownException  Thrown if the export is about to be shutdown and all processing must be halted.
@@ -289,9 +287,9 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         if ($fhirSearchField === 'patient-facility-type' && $searchValue instanceof ISearchField) {
             // we handle this one specially as it is a composite field that needs to be built based on context
             return $searchValue;
-        } else {
-            return parent::createSearchParameterForField($fhirSearchField, $searchValue);
         }
+
+        return parent::createSearchParameterForField($fhirSearchField, $searchValue);
     }
 
     /**
@@ -351,7 +349,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
     private function hasAccessToUserLocationData(): bool
     {
-        return AclMain::aclCheckCore('admin', 'users', $this->getSession()->get("authUser")) !== false;
+        return AclMain::aclCheckCore('admin', 'users', $this->getSession()->get("authUser"));
     }
 
     private function shouldIncludeContactInformationForLocationType($type, $recordUuid): bool
@@ -360,20 +358,21 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         // if its not a patient requesting their own record location information we need to check permissions on this.
         if ($type == 'patient' && !$isPatientBoundUuid) {
             // only those with access to a patient's demographic information can get their data
-            return AclMain::aclCheckCore("patients", "demo",$this->getSession()->get("authUser")) !== false;
+            return AclMain::aclCheckCore("patients", "demo",$this->getSession()->get("authUser"));
         } elseif ($type == 'user') {
             // only those with access to the user information can get address information about a user.
             return $this->hasAccessToUserLocationData();
-        } else {
-            // facilities we just let all contact information be displayed for the location.
-            return true;
         }
+
+        // facilities we just let all contact information be displayed for the location.
+        return true;
     }
 
     /**
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -404,7 +403,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         };
     }
 
-    private function populateServiceRoleType(FHIRLocation $locationResource, array $dataRecord)
+    private function populateServiceRoleType(FHIRLocation $locationResource, array $dataRecord): void
     {
         if (!empty($dataRecord['location_role_type'])) {
             // ensure two digit format as the codeset has some leading zeros but in the database its stored as a tinyint

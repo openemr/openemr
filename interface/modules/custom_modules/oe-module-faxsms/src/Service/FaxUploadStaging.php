@@ -132,7 +132,7 @@ final readonly class FaxUploadStaging
         $rawName = $upload['name'] ?? null;
         $origName = is_string($rawName) ? basename($rawName) : 'fax';
         $sanitized = convert_safe_file_dir_name(pathinfo($origName, PATHINFO_FILENAME));
-        $base = is_string($sanitized) && $sanitized !== '' ? $sanitized : 'fax';
+        $base = $sanitized !== '' ? $sanitized : 'fax';
         $filepath = $targetDir . '/' . $base . '_' . bin2hex(random_bytes(4)) . $ext;
 
         $content = file_get_contents($tmpName);
@@ -197,7 +197,7 @@ final readonly class FaxUploadStaging
         }
 
         $sanitized = convert_safe_file_dir_name(pathinfo($hint, PATHINFO_FILENAME));
-        $base = is_string($sanitized) && $sanitized !== '' ? $sanitized : 'fax';
+        $base = $sanitized !== '' ? $sanitized : 'fax';
         $filepath = $targetDir . '/' . $base . '_' . bin2hex(random_bytes(4)) . $ext;
 
         $written = file_put_contents(

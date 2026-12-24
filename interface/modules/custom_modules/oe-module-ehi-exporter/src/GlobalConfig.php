@@ -15,13 +15,12 @@ namespace OpenEMR\Modules\EhiExporter;
 
 class GlobalConfig
 {
-    public function __construct(private array $globalsArray)
+    public function __construct(private readonly array $globalsArray)
     {
     }
 
     /**
      * Returns true if all of the settings have been configured.  Otherwise it returns false.
-     * @return bool
      */
     public function isConfigured(): bool
     {
@@ -41,8 +40,7 @@ class GlobalConfig
 
     public function getGlobalSettingSectionConfiguration(): array
     {
-        $settings = [
+        return [
         ];
-        return $settings;
     }
 }

@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class SendToHieHelperTest extends TestCase
+final class SendToHieHelperTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

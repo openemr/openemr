@@ -19,7 +19,7 @@ class InterventionService extends AbstractQdmService implements QdmServiceInterf
 {
     public function getSqlStatement(): string
     {
-        $sql = "SELECT
+        return "SELECT
                     O.patient_id AS pid,
                     O.encounter_id AS encounter,
                     O.procedure_order_type,
@@ -32,8 +32,6 @@ class InterventionService extends AbstractQdmService implements QdmServiceInterf
                 WHERE O.procedure_order_type = 'intervention' AND O.activity != 0
                 AND " . self::countedFormRow('O.procedure_order_id', 'O.patient_id', QdmForm::ProcedureOrder) . "
                 ";
-
-        return $sql;
     }
 
     public function makeQdmModel(QdmRecord $recordObj): InterventionPerformed
