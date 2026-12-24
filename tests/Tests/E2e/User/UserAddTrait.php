@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UserAddTrait
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Bartosz Spyrko-Smietanko
@@ -23,6 +21,7 @@ use Facebook\WebDriver\Exception\TimeoutException;
 use Facebook\WebDriver\Exception\WebDriverException;
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverExpectedCondition;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
 use OpenEMR\Tests\E2e\Login\LoginTestData;
 use OpenEMR\Tests\E2e\Login\LoginTrait;
@@ -390,12 +389,12 @@ trait UserAddTrait
                 // Modal not found or not accessible
             }
 
-            return json_encode([
+            return Json::encode([
                 'userExistsInDb' => $userExists,
                 'modalVisible' => $modalVisible,
                 'iframeContentPreview' => $iframeContent,
                 'muzzledPrompts' => $muzzledPrompts,
-            ], JSON_THROW_ON_ERROR);
+            ]);
         } catch (\Throwable $e) {
             return json_encode(['error' => 'Failed to gather diagnostics: ' . $e->getMessage()]);
         }
@@ -429,7 +428,7 @@ trait UserAddTrait
 
         try {
             $entries = $this->client->manage()->getLog('browser');
-            $encoded = json_encode($entries, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
+            $encoded = Json::encode($entries, JSON_PRETTY_PRINT);
             if (file_put_contents($consolePath, $encoded) !== false) {
                 $writtenConsole = $consolePath;
             }

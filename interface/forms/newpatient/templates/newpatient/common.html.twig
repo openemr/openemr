@@ -25,8 +25,7 @@
         </div>
     </div>
 
-    {# Note formAction HAS to be escaped in the twig caller class #}
-    <form id="new-encounter-form" method="post" action="{{ webroot }}{{ formAction }}" name="new_encounter" class="mt-3">
+    <form id="new-encounter-form" method="post" action="{{ (webroot ~ formAction)|safe_href }}" name="new_encounter" class="mt-3">
         {% include "newpatient/partials/common/_form-start.html.twig" %}
         {% include "newpatient/partials/common/fields/_hidden-fields.html.twig" %}
         {% include "newpatient/partials/common/_form-heading.html.twig" %}

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * CsvEscapeTest
- *
  * Tests the csvEscape() function for CSV formula injection prevention.
  * Verifies that dangerous formula prefixes (=, +, -, @, \t, \r) are
  * properly neutralized in CSV cell values.

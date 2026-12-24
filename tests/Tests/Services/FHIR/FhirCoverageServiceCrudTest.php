@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\FHIR;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverage;
@@ -18,8 +19,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Coverage Service CRUD Tests
- *
  * @package   OpenEMR
  * @link      http://www.open-emr.org
  * @author    Chris Dickman <chrisd@opencoreemr.com>
@@ -568,7 +567,7 @@ final class FhirCoverageServiceCrudTest extends TestCase
      */
     private function toArray(FHIRCoverage $coverage): array
     {
-        $decoded = json_decode(json_encode($coverage, JSON_THROW_ON_ERROR), true);
+        $decoded = json_decode(Json::encode($coverage), true);
         $this->assertIsArray($decoded);
 
         return $decoded;

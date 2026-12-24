@@ -41,6 +41,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
 
 if (!AclMain::aclCheckCore('acct', 'rep') && !AclMain::aclCheckCore('acct', 'rep_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep or acct/rep_a: Cash Receipts by Provider", xl("Cash Receipts by Provider"));
@@ -147,12 +148,12 @@ $form_facility   = $_POST['form_facility'] ?? null;
 
         // This invokes the find-code (procedure/service codes) popup.
         function sel_procedure() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_proc_codefull&codetype=' + <?php echo js_url(collect_codetypes("procedure", "csv")); ?>, '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_proc_codefull&codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")); ?>, '_blank', 500, 400);
         }
 
         // This invokes the find-code (diagnosis codes) popup.
         function sel_diagnosis() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_dx_codefull&codetype=' + <?php echo js_url(collect_codetypes("diagnosis", "csv")); ?>, '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_dx_codefull&codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>, '_blank', 500, 400);
         }
 
     </script>
@@ -223,8 +224,8 @@ $form_facility   = $_POST['form_facility'] ?? null;
                             <td>
                             <select name='form_use_edate' class='form-control'>
                                 <option value='0'><?php echo xlt('Payment Date'); ?></option>
-                                <option value='1'<?php echo ($form_use_edate == 1) ? ' selected' : ''; ?>><?php echo xlt('Service Date'); ?></option>
-                                <option value='2'<?php echo ($form_use_edate == 2) ? ' selected' : ''; ?>><?php echo xlt('Entry Date'); ?></option>
+                                <option value='1'<?php echo ($form_use_edate === 1) ? ' selected' : ''; ?>><?php echo xlt('Service Date'); ?></option>
+                                <option value='2'<?php echo ($form_use_edate === 2) ? ' selected' : ''; ?>><?php echo xlt('Entry Date'); ?></option>
                             </select>
                             </td>
                         </tr>
@@ -556,9 +557,9 @@ $form_facility   = $_POST['form_facility'] ?? null;
 
                             if (empty($form_use_edate)) {
                                 $thedate = !empty($row['deposit_date']) ? $row['deposit_date'] : substr((string) $row['post_time'], 0, 10);
-                            } elseif ($form_use_edate == 1) {
+                            } elseif ($form_use_edate === 1) {
                                 $thedate = substr((string) $row['date'], 0, 10);
-                            } elseif ($form_use_edate == 2) {
+                            } elseif ($form_use_edate === 2) {
                                 $thedate = substr((string) $row['post_time'], 0, 10);
                             }
 

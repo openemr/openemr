@@ -56,7 +56,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
         $form_err .= xl('Empty value in "Password"') . '<br />';
     }
 
-    //process sql
+    // process sql
     if (!$form_err) {
         $sql_text = " ( `SettingsId` , `Send_SMS_Before_Hours` , `Send_Email_Before_Hours` , `SMS_gateway_password` , `SMS_gateway_apikey` , `SMS_gateway_username` , `type` ) ";
         $sql_value = " (?, ?, ?, ?, ?, ?, ?) ";
@@ -64,7 +64,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
                         $_POST['SMS_gateway_password'], $_POST['SMS_gateway_apikey'], $_POST['SMS_gateway_username'],
                         $type];
         $query = "REPLACE INTO `notification_settings` $sql_text VALUES $sql_value";
-        //echo $query;
+        // echo $query;
         $id = sqlInsert($query, $values);
         $sql_msg = xl("ERROR!... in Update");
         if ($id) {
@@ -85,8 +85,8 @@ if ($result) {
     $SMS_gateway_apikey = $result['SMS_gateway_apikey'];
 }
 
-//my_print_r($result);
-//START OUT OUR PAGE....
+// my_print_r($result);
+// START OUT OUR PAGE....
 ?>
 <html>
 <head>

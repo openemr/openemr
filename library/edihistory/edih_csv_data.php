@@ -1,29 +1,12 @@
 <?php
 
-/*
+/**
  * edih_csv_data.php
  *
- * Copyright 2016 Kevin McCormick Longview, Texas
- *
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; version 3 or later.  You should have
- * received a copy of the GNU General Public License along with this program;
- * if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
- *  <http://opensource.org/licenses/gpl-license.php>
- *
- *
- *
- * @link    https://www.open-emr.org
- * @package ediHistory
-  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @package   ediHistory
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Kevin McCormick Longview, Texas
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -69,7 +52,7 @@ function edih_csv_process_html($data_ar, $err_only = false): string
             $fidx = 0;
             foreach ($csvdata['file'] as $csvfile) {
                 //
-                $oe = ( $fidx % 2 == 1 ) ? 'fodd' : 'feven';
+                $oe = ( $fidx % 2 === 1 ) ? 'fodd' : 'feven';
                 $cls = (strpos('|f837|f270|f276|f278', (string) $ft)) ? 'sub' : 'rsp';
                 //
                 $dt_str = "";
@@ -215,9 +198,8 @@ function edih_list_denied_claims($filetype, $filename, $trace = ''): string
     $row_ar = [];
     //
     $ft = csv_file_type($filetype);
-    if ($ft == 'f997') {
-        $str_html = edih_997_error($filename);
-        return $str_html;
+    if ($ft === 'f997') {
+        return edih_997_error($filename);
     } elseif (strpos('|f271|f277|f835', $ft)) {
         $row_ar = csv_denied_by_file($ft, $filename, $trace);
     } else {
@@ -239,13 +221,13 @@ function edih_list_denied_claims($filetype, $filename, $trace = ''): string
         foreach ($row_ar as $row) {
             $oe = ($rwct % 2) ? 'codd' : 'ceven';
             $rwct++;
-            if ($ft == 'f835') {
+            if ($ft === 'f835') {
                 $params = ['gtbl' => 'claim', 'fname' => $row[5], 'ftype' => $ft, 'pid' => $row[2], 'fmt' => 'htm', 'csrf_token_form' => $csrf];
                 $label = $row[2];
-            } elseif ($ft == 'f277' || $ft == 'f271') {
+            } elseif ($ft === 'f277' || $ft === 'f271') {
                 $params = ['gtbl' => 'claim', 'fname' => $row[5], 'ftype' => $ft, 'bht03' => $row[4], 'fmt' => 'htm', 'csrf_token_form' => $csrf];
                 $label = $row[4];
-            } elseif ($ft == 'f997') {
+            } elseif ($ft === 'f997') {
                 $params = ['gtbl' => 'claim', 'ftype' => $ft, 'trace' => $row[2], 'rsptype' => $row[6], 'err' => $row[7], 'csrf_token_form' => $csrf];
                 $label = $row[2];
             } else {
@@ -321,7 +303,7 @@ function edih_claim_history($encounter): string
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             foreach ($btar as $ch) {
                 $dt = substr((string) $ch['SvcDate'], 0, 4) . '-' . substr((string) $ch['SvcDate'], 4, 2) . '-' . substr((string) $ch['SvcDate'], 6, 2);
-                //array('PtName', 'SvcDate', 'CLM01', 'InsLevel', 'Control', 'FileName', 'Fee', 'PtPaid', 'Provider' );
+                // array('PtName', 'SvcDate', 'CLM01', 'InsLevel', 'Control', 'FileName', 'Fee', 'PtPaid', 'Provider' );
                 $ch_html .= "<tr class='ch837'>" . PHP_EOL;
                 //
                 $ch_html .= "<td>" . text($ch['PtName']) . "</td>" . PHP_EOL;
@@ -352,7 +334,7 @@ function edih_claim_history($encounter): string
             foreach ($f997ar as $ch) {
                 //
                 $msg = strlen((string) $ch[7]) ? $ch[7] : 'ST Number';
-                //array('PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg');;
+                // array('PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg');;
                 $ch_html .= "<tr class='ch997'>";
                 $ch_html .= "<td>Rsp Ack</td>" . PHP_EOL;
                 $ch_html .= "<td><a class='rsp' target='_blank' href='edih_main.php?gtbl=claim&fname=" . attr_url($ch['FileName']) . "&ftype=" . attr_url($tp) . "&trace=" . attr_url($ch['Trace']) . "&rsptype=" . attr_url($ch['RspType']) . "&errseg=" . attr_url($ch['err_seg']) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "'>" . text($ch['Status']) . "</a></td>" . PHP_EOL;
@@ -379,7 +361,7 @@ function edih_claim_history($encounter): string
             $ch_html .= "<td>Response</td><td>Status</td><td>File</td><td>ClaimID</td>" . PHP_EOL;
             $ch_html .= "</tr>" . PHP_EOL;
             foreach ($f277ar as $ch) {
-                //'f277':array('PtName', 'SvcDate', 'CLM01', 'Status', 'BHT03', 'FileName', 'Payer', 'Trace');
+                // 'f277':array('PtName', 'SvcDate', 'CLM01', 'Status', 'BHT03', 'FileName', 'Payer', 'Trace');
                 $ch_html .= "<tr class='ch277'>";
                 //
                 $ch_html .= "<td>Claim Status</td>" . PHP_EOL;
@@ -526,7 +508,7 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
             $mon = (string)$gtdt['mon'];
             $day = (string)($gtdt['mday']); // - $gtdt['wday'] + 1); not sure why this was valuable
             $yr = (string)$gtdt['year'];
-            if (strtoupper($period) == 'ALL') {
+            if (strtoupper($period) === 'ALL') {
                 $is_period = false;
                 $modstr = '';
             } elseif (strpos($period, 'w')) {
@@ -586,19 +568,19 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
     $ln_ct = count($csv_d);
     //
     if ($is_date) {
-        //$csv_html .= "<div id='dttl'>".PHP_EOL;
+        // $csv_html .= "<div id='dttl'>".PHP_EOL;
         $csv_html .= "<h4>Table: " . text($tp_lbl) . " &nbsp;" . text($tp) . " &nbsp; Start: " . text($datestart) . " &nbsp; End: " . text($dateend) . " &nbsp;Rows: " . text($rwct) . " &nbsp;Shown: " . text($ln_ct) . "</h4>" . PHP_EOL;
-        //$csv_html .= "</div>".PHP_EOL;
+        // $csv_html .= "</div>".PHP_EOL;
     } elseif ($is_period) {
-        //div id='dttl'></div>
+        // div id='dttl'></div>
         $csv_html .= "<h4>Table: " . text($tp_lbl) . " &nbsp;" . text($tp) . " &nbsp;From Date: " . text($dtpdlbl) . " &nbsp;Rows: " . text($rwct) . " &nbsp;Shown: " . text($ln_ct) . "</h4>" . PHP_EOL;
     } else {
-        //<div id='dttl'></div>
+        // <div id='dttl'></div>
         $csv_html .= "<h4>Table: " . text($tp_lbl) . " &nbsp;" . text($tp) . " &nbsp;All Dates Rows: " . text($rwct) . " &nbsp; Shown: " . text($ln_ct) . "</h4>" . PHP_EOL;
     }
 
     //
-    //$csv_html .= "<table id='csvTable' class='csvDisplay'>".PHP_EOL;  class='display'max-width: fit-content
+    // $csv_html .= "<table id='csvTable' class='csvDisplay'>".PHP_EOL;  class='display'max-width: fit-content
     $csv_html .= "<table id='csvTable' style='width: fit-content; float: left'>" . PHP_EOL;
     $csv_html .= csv_thead_html($tp, $csv_type);
     $csv_html .= "<tbody>" . PHP_EOL;
@@ -610,11 +592,11 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
     $idx = 0;
     if ($csv_type == 'file') {
         //
-        if ($tp == 'f835') {
+        if ($tp === 'f835') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            //array('Date', 'FileName', 'Control', 'Trace', 'Claim_ct', 'Denied', 'Payer')
+            // array('Date', 'FileName', 'Control', 'Trace', 'Claim_ct', 'Denied', 'Payer')
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 $fn = '';
                 $trc = '';
@@ -645,11 +627,11 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
                 $csv_html .= "</tr>" . PHP_EOL;
                 $idx++;
             }
-        } elseif ($tp == 'f997') {
+        } elseif ($tp === 'f997') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            //array('Date', 'FileName', 'Control', 'Trace', 'RspType', 'RejCt')
+            // array('Date', 'FileName', 'Control', 'Trace', 'RspType', 'RejCt')
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 //
                 $rsp = $val['RspType'];
@@ -682,7 +664,7 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // the generic case -- for 'file' type tables
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 foreach ($val as $k => $v) {
                     if ($k == 'Date') {
@@ -708,11 +690,11 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
         }
     } elseif ($csv_type == 'claim') {
         //
-        if ($tp == 'f837') {
+        if ($tp === 'f837') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // array('PtName', 'SvcDate', 'CLM01', 'InsLevel', 'Control', 'FileName', 'Fee', 'PtPaid', 'Provider' );
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 // needed values for links
                 $fn = $val['FileName'];
@@ -731,11 +713,11 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
                 $csv_html .= "</tr>" . PHP_EOL;
                 $idx++;
             }
-        } elseif ($tp == 'f835') {
+        } elseif ($tp === 'f835') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // array('PtName', 'SvcDate', 'CLM01', 'Status', 'Trace', 'FileName', 'ClaimID', 'Pmt', 'PtResp', 'Payer')
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 // needed values for links
                 $fn = $val['FileName'];
@@ -759,11 +741,11 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
                 $csv_html .= "</tr>" . PHP_EOL;
                 $idx++;
             }
-        } elseif ($tp == 'f277') {
+        } elseif ($tp === 'f277') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // array('PtName', 'SvcDate', 'CLM01', 'Status', 'BHT03', 'FileName', 'Payer', 'Ins_ID', 'Trace');
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 // needed values for links
                 $fn = $val['FileName'];
@@ -788,11 +770,11 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
                 $csv_html .= "</tr>" . PHP_EOL;
                 $idx++;
             }
-        } elseif ($tp == 'f276') {
+        } elseif ($tp === 'f276') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // array('PtName', 'ReqDate', 'CLM01', 'InsBnft', 'BHT03', 'FileName', 'Payer', 'Trace');
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 // needed values for links
                 $fn = $val['FileName'];
@@ -816,11 +798,11 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
                 $csv_html .= "</tr>" . PHP_EOL;
                 $idx++;
             }
-        } elseif ($tp == 'f270') {
+        } elseif ($tp === 'f270') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // array('PtName', 'ReqDate', 'Trace', 'InsBnft', 'BHT03', 'FileName', 'Payer');
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 // needed values for links
                 $fn = $val['FileName'];
@@ -840,11 +822,11 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
                 $csv_html .= "</tr>" . PHP_EOL;
                 $idx++;
             }
-        } elseif ($tp == 'f271') {
+        } elseif ($tp === 'f271') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // array('PtName', 'RspDate', 'Trace', 'Status', 'BHT03', 'FileName', 'Payer');
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 // needed values for links
                 $fn = $val['FileName'];
@@ -866,11 +848,11 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
                 $csv_html .= "</tr>" . PHP_EOL;
                 $idx++;
             }
-        } elseif ($tp == 'f278') {
+        } elseif ($tp === 'f278') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // array('PtName', 'FileDate', 'Trace', 'Status', 'BHT03', 'FileName', 'Auth', 'Payer')
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 // needed values for links
                 $fn = $val['FileName'];
@@ -892,11 +874,11 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
                 $csv_html .= "</tr>" . PHP_EOL;
                 $idx++;
             }
-        } elseif ($tp == 'f997') {
+        } elseif ($tp === 'f997') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // array('PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg');
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='$bgc'>" . PHP_EOL;
                 // needed values for links
                 $fn = $val['FileName'];
@@ -923,7 +905,7 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // all types in the tables are covered in an elseif, so this is unexpected
             foreach ($csv_d as $val) {
-                $bgc = ($idx % 2 == 1 ) ? 'odd' : 'even';
+                $bgc = ($idx % 2 === 1 ) ? 'odd' : 'even';
                 $csv_html .= "<tr class='" . attr($bgc) . "'>" . PHP_EOL;
                 foreach ($val as $k => $v) {
                     if ($k == 'FileName') {
@@ -938,7 +920,7 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
             }
         }
     } // end body of the table
-    //$csv_html .= "</tbody>".PHP_EOL."</table>".PHP_EOL."</div>".PHP_EOL;
+    // $csv_html .= "</tbody>".PHP_EOL."</table>".PHP_EOL."</div>".PHP_EOL;
     $csv_html .= "</tbody>" . PHP_EOL . "</table>" . PHP_EOL;
     //
     return $csv_html;

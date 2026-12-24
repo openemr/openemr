@@ -80,7 +80,7 @@ if (isset($_GET['mID']) and is_numeric($_GET['mID'])) {
 
 // --- add reminders
 $ReminderSent = false;
-if ($_POST) {
+if ($_POST !== []) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $output = '<div><fieldset id="error_info" class="bg-danger text-white font-weight-bod" style="border: 1px solid var(--danger) !important; font-family: sans-serif; border-radius: 5px; padding: 20px 5px !important;">';// needs in-line styling because stylesheets not yet initialized
  // ------ fills an array with all recipients

@@ -31,6 +31,7 @@ use OpenEMR\Appointment\Reschedule\RescheduleAppointment;
 use OpenEMR\Appointment\Reschedule\StatusTracker;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class LegacyRescheduleStoreBlockTest extends TestCase
@@ -82,6 +83,8 @@ final class LegacyRescheduleStoreBlockTest extends TestCase
 
     protected function tearDown(): void
     {
+        QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE reason = ?', [self::MARKER]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_tracker_element WHERE user = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_tracker WHERE original_user = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM openemr_postcalendar_events WHERE pc_title = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE username LIKE ?', [self::MARKER . '%']);
@@ -202,16 +205,94 @@ final class LegacyRescheduleStoreBlockTest extends TestCase
         $this->assertAllAt($this->providerId, self::NEXT_DATE, '09:00:00');
     }
 
-    public function testABlockWithAPatientOnTheFlowBoardStaysOnItsDate(): void
+    /**
+     * @return array<string, array{list<string>, int, bool}> the statuses the Flow Board row had, its encounter, and whether the patient was seen
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function flowBoardHistoryProvider(): array
+    {
+        return [
+            'a row the dialog added, with no history' => [[], 0, false],
+            'no status' => [['-'], 0, false],
+            'reminded and confirmed' => [['-', '*', 'SMS'], 0, false],
+            'canceled' => [['-', 'x'], 0, false],
+            'arrived' => [['-', '@'], 0, true],
+            'arrived, then set back to none' => [['-', '@', '-'], 0, false],
+            'arrived, then set back to none, with an encounter' => [['-', '@', '-'], 12, true],
+            'arrived, then a status that checks nobody in' => [['@', '$'], 0, true],
+            'in the exam room' => [['<'], 0, true],
+            'checked out' => [['>'], 0, true],
+            'an encounter' => [['-'], 12, true],
+            'arrived, then canceled' => [['-', '@', 'x'], 0, false],
+            'arrived, then a no show' => [['@', '?'], 0, false],
+            'arrived, then set back to none, then reminded' => [['-', '@', '-', '*'], 0, false],
+            'canceled, then arrived' => [['x', '@'], 0, true],
+            // Coding done last, so only the history, read in number order, holds it.
+            'checked in again at the tenth status' => [['-', '@', '-', '-', '-', '-', '-', '-', '-', '@', '$'], 0, true],
+            'arrived, then canceled, with an encounter' => [['-', '@', 'x'], 12, true],
+        ];
+    }
+
+    /**
+     * @param list<string> $statuses
+     */
+    #[DataProvider('flowBoardHistoryProvider')]
+    public function testOnlyABlockWithAPatientWhoWasSeenStaysOnItsDate(array $statuses, int $encounter, bool $seen): void
     {
         $block = $this->found('block');
-        // Checked in since the block was found.
-        $this->track('a', '09:00:00');
+        // On the Flow Board since the block was found.
+        $tracked = $this->track('a', '09:00:00');
+        foreach ($statuses as $index => $status) {
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO patient_tracker_element (pt_tracker_id, start_datetime, room, status, seq, user) VALUES (?, NOW(), \'\', ?, ?, ?)',
+                [$tracked, $status, (string) ($index + 1), self::MARKER]
+            );
+        }
+        QueryUtils::sqlStatementThrowException('UPDATE patient_tracker SET encounter = ? WHERE id = ?', [$encounter, $tracked]);
+        // The board gives the appointment the last status of its history.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid = ?',
+            [array_last($statuses) ?? '-', $this->eids['a']]
+        );
 
-        $this->assertFalse($this->store->moveBlock($block, new DateTimeImmutable(self::NEXT_DATE)));
-        $this->assertFalse($this->store->moveBlockTo($block, new CalendarSlot(new DateTimeImmutable(self::NEXT_DATE), '09:00', $this->providerId)));
+        $this->assertSame($seen, $this->found('block')->seen);
+        $this->assertSame(!$seen, $this->store->moveBlockTo($block, new CalendarSlot(new DateTimeImmutable(self::NEXT_DATE), '09:00', $this->providerId)));
 
-        $this->assertAllAt($this->providerId, self::DATE, '09:00:00');
+        $this->assertAllAt($this->providerId, $seen ? self::DATE : self::NEXT_DATE, '09:00:00');
+        if ($seen) {
+            $this->assertFalse($this->store->moveBlock($block, new DateTimeImmutable(self::NEXT_DATE)));
+            $this->assertAllAt($this->providerId, self::DATE, '09:00:00');
+        }
+    }
+
+    /**
+     * @return array<string, array{string, bool}> when a patient's encounter is, and whether it holds the block on DATE
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function encounterDateProvider(): array
+    {
+        return [
+            'that morning' => [self::DATE . ' 08:00:00', true],
+            'the day after' => [self::NEXT_DATE . ' 00:00:00', false],
+        ];
+    }
+
+    /**
+     * A patient's encounter made with New Encounter, which writes none to the Flow Board row,
+     * holds the block on its date, checked again inside the move.
+     */
+    #[DataProvider('encounterDateProvider')]
+    public function testAPatientsEncounterMadeOutsideTheFlowBoardKeepsTheBlockOnItsDate(string $encounterDate, bool $seen): void
+    {
+        $block = $this->found('block');
+        // Made since the block was found.
+        QueryUtils::sqlInsert('INSERT INTO form_encounter (date, pid, reason, encounter) VALUES (?, 1, ?, 0)', [$encounterDate, self::MARKER]);
+
+        $this->assertSame($seen, $this->found('block')->seen);
+        $this->assertSame(!$seen, $this->store->moveBlockTo($block, new CalendarSlot(new DateTimeImmutable(self::NEXT_DATE), '09:00', $this->providerId)));
+        $this->assertAllAt($this->providerId, $seen ? self::DATE : self::NEXT_DATE, '09:00:00');
     }
 
     public function testADraggedBlockTakesItsPatientsToTheSlot(): void

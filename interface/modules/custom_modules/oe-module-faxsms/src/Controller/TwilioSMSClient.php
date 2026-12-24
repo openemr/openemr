@@ -27,8 +27,6 @@ use Throwable;
 class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
 {
     public $baseDir;
-    public $uriDir;
-    public $serverUrl;
     public $credentials;
     protected CryptoInterface $crypto;
     private $sid;
@@ -46,7 +44,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         }
         $this->crypto = ServiceContainer::getCrypto();
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
-        $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->credentials = $this->getCredentials();
         parent::__construct($request);
     }
@@ -70,8 +67,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         $this->sid = $credentials['username'] ?? '';
         $this->appKey = $credentials['appKey'] ?? '';
         $this->appSecret = $credentials['appSecret'] ?? '';
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
 
         return $credentials;
     }
@@ -181,7 +176,7 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
                     ? strtotime($messageStore->dateUpdated->format('Ymd His') . ' UTC')
                     : time();
                 $updateDate = date('M j Y g:i:sa T', $utc_time);
-                if (strtolower((string)$messageStore->direction) != "outbound-api") {
+                if (strtolower((string)$messageStore->direction) !== "outbound-api") {
                     $responseMsgs[0] .= "<tr><td>" . text($updateDate) . "</td><td>" . text($messageStore->direction) . "</td><td>" . text($messageStore->body) . "</td><td>" . text($from) . "</td><td>" . text($to) . "</td><td>" . text($status) . "</td><td>" . $vreply . "</td></tr>";
                 } else {
                     $responseMsgs[1] .= "<tr><td>" . text($updateDate) . "</td><td>" . text($messageStore->direction) . "</td><td>" . text($messageStore->body) . "</td><td>" . text($from) . "</td><td>" . text($to) . "</td><td>" . text($status) . "</td><td>" . $vreply . "</td></tr>";

@@ -208,10 +208,10 @@ class OneTimeAuth
         return $rtn;
     }
 
-    private function encodeLink($site_addr, $token_encrypt): string
+    private function encodeLink(string $site_addr, string $token_encrypt): string
     {
         $site_id = $this->session->get('site_id', 'default');
-        if (stripos((string)$site_addr, "portal") !== false) {
+        if (stripos($site_addr, "portal") !== false) {
             $site_addr = strtok($site_addr, '?');
             if (stripos($site_addr, "index.php") !== false) {
                 $site_addr = dirname($site_addr);
@@ -257,7 +257,7 @@ class OneTimeAuth
         return sqlInsert($sql, $bind);
     }
 
-    public function updateOnetime($pid, $token, $ip = null): bool|array|null
+    public function updateOnetime($pid, #[\SensitiveParameter] $token, $ip = null): bool|array|null
     {
         $access_ip = $ip ?: $_SERVER['REMOTE_ADDR'] ?? null;
         $sql = "UPDATE `onetime_auth` SET `remote_ip` = ?, `last_accessed` = current_timestamp(), `access_count` = `access_count`+1 WHERE `pid` = ? AND `onetime_token` = ?";
@@ -265,7 +265,7 @@ class OneTimeAuth
         return sqlQuery($sql, [$access_ip, $pid, $token]);
     }
 
-    public function getOnetime($token, $pid = null): bool|array|null
+    public function getOnetime(#[\SensitiveParameter] $token, $pid = null): bool|array|null
     {
         $sql = "SELECT * FROM `onetime_auth` WHERE `onetime_token` Like BINARY ? LIMIT 1";
         $bind = [$token];
@@ -304,14 +304,9 @@ class OneTimeAuth
         if ($maxAccess > 0 && $accessCount >= $maxAccess) {
             return true;
         }
-
         // Hard safety cap on PIN-protected tokens, independent of the flags above,
         // so PIN guessing is always bounded.
-        if (!empty($actions['enforce_auth_pin']) && $accessCount >= $maxPinAttempts) {
-            return true;
-        }
-
-        return false;
+        return !empty($actions['enforce_auth_pin']) && $accessCount >= $maxPinAttempts;
     }
 
     /**
@@ -343,7 +338,7 @@ class OneTimeAuth
         return hash_equals((string)$expected, $submitted);
     }
 
-    public function processOnetime($token): array
+    public function processOnetime(#[\SensitiveParameter] $token): array
     {
         try {
             $auth = $this->decodePortalOneTime($token);

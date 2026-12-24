@@ -57,7 +57,7 @@ class EhiExportJobTask
         $this->ehi_task_id = $id;
     }
 
-    public function getId()
+    public function getId(): ?int
     {
         return $this->ehi_task_id;
     }

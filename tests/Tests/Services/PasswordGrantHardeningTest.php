@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PasswordGrantHardeningTest
- *
  * Regression coverage for the four related tightening changes across the
  * OAuth2 + web-login auth boundary:
  *

@@ -45,7 +45,7 @@ class FormQuestionnaireAssessment extends BaseForm
 
     public function getFormTableDataForSave(): array
     {
-        $data = [
+        return [
             'date' => $this->getDate()->format("Y-m-d H:i:s")
             ,'response_id' => $this->getResponseId()
             ,'pid' => $this->getPid()
@@ -62,7 +62,6 @@ class FormQuestionnaireAssessment extends BaseForm
             ,'lform' => $this->getLform()
             ,'lform_response' => $this->getLformResponse()
         ];
-        return $data;
     }
 
     public function getFormTableName(): string
@@ -70,10 +69,7 @@ class FormQuestionnaireAssessment extends BaseForm
         return "form_questionnaire_assessments";
     }
 
-    /**
-     * @return mixed
-     */
-    public function getResponseId()
+    public function getResponseId(): ?string
     {
         return $this->response_id;
     }
@@ -103,10 +99,7 @@ class FormQuestionnaireAssessment extends BaseForm
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getCopyright()
+    public function getCopyright(): ?string
     {
         return $this->copyright;
     }
@@ -121,10 +114,7 @@ class FormQuestionnaireAssessment extends BaseForm
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getResponseMeta()
+    public function getResponseMeta(): ?string
     {
         return $this->response_meta;
     }
@@ -139,10 +129,7 @@ class FormQuestionnaireAssessment extends BaseForm
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getQuestionnaireId()
+    public function getQuestionnaireId(): ?string
     {
         return $this->questionnaire_id;
     }
@@ -157,10 +144,7 @@ class FormQuestionnaireAssessment extends BaseForm
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getQuestionnaireResponse()
+    public function getQuestionnaireResponse(): ?string
     {
         return $this->questionnaire_response;
     }
@@ -175,10 +159,7 @@ class FormQuestionnaireAssessment extends BaseForm
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getLform()
+    public function getLform(): ?string
     {
         return $this->lform;
     }
@@ -193,10 +174,7 @@ class FormQuestionnaireAssessment extends BaseForm
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getLformResponse()
+    public function getLformResponse(): ?string
     {
         return $this->lform_response;
     }
@@ -211,10 +189,7 @@ class FormQuestionnaireAssessment extends BaseForm
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getQuestionnaire()
+    public function getQuestionnaire(): ?string
     {
         return $this->questionnaire;
     }

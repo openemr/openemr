@@ -17,8 +17,6 @@ use OpenEMR\Common\Acl\AclMain;
 use Symfony\Contracts\EventDispatcher\Event;
 
 /**
- * Class SendSmsEvent
- *
  * @package OpenEMR\Events\Messaging
  *
  * Enables adding a general send SMS messages dialog. It includes a patient select dialog.

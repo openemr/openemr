@@ -19,7 +19,7 @@ class ClinicalNoteParser
     {
     }
 
-    private function fetchPlanTypeByCode($code)
+    private function fetchPlanTypeByCode($code): ?string
     {
         // TODO fix imaging_narrative duplicate with procedure_note code in list then use the list to look up.
         $options = [
@@ -93,7 +93,7 @@ class ClinicalNoteParser
             $textXML = $textNode->C14N();
             // todo: explore why can't recover namespace with this method!
             // todo: this method ensures all nested content is included. Generally, this is not needed.
-            //$textXML = $this->innerXML($textNode);
+            // $textXML = $this->innerXML($textNode);
         } else {
             $narrativeNotes = [];
         }

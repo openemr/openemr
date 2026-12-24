@@ -6,8 +6,8 @@
  * @package     OpenEMR
  * @subpackage  CareCoordination
  * @author      Robert Down <robertdown@live.com>
- * @copyright   2023 Robert Down <robertdown@live.com>
- * @copyright   2023 Providence Healthtech
+ * @copyright Copyright (c) 2023 Robert Down <robertdown@live.com>
+ * @copyright Copyright (c) 2023 Providence Healthtech
  * @license     https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -18,7 +18,6 @@ namespace OpenEMR\Events\CDA;
 use Symfony\Contracts\EventDispatcher\Event;
 
 /**
- *
  * This event is dispatched when the CDA document is parsed. It is dispatched
  * prior to any processing of the data. It accepts the component data and returns
  * data in the same shape as the component data

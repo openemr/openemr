@@ -1,3 +1,12 @@
+/**
+ * Text Templates (Nation Notes) dialog helpers: load, edit and insert templates.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 3
@@ -126,6 +135,11 @@ function SelectToSave(textara, ccFlag = '', contentToSave = "") {
             }
         }
         textEl.value = jsText(br2nl(textAreaContent));
+        // Setting .value from script fires no input or change event, so a form that
+        // tracks its fields through those events would never see the inserted text.
+        const textView = textEl.ownerDocument.defaultView;
+        textEl.dispatchEvent(new textView.Event('input', {bubbles: true}));
+        textEl.dispatchEvent(new textView.Event('change', {bubbles: true}));
     } else {
         // must be html for nation note.
         textAreaContent = contentToSave;

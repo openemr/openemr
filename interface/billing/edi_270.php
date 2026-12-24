@@ -70,7 +70,7 @@ $ids = [];
 foreach ($appts as $eid) {
     $ids[] = $eid['pc_eid'];
 }
-//Set up the sql variable binding array (this prevents sql-injection attacks)
+// Set up the sql variable binding array (this prevents sql-injection attacks)
 $sqlBindArray = [];
 
 $ids = count($ids) > 0 ? implode(',', $ids) : "'0'";
@@ -162,7 +162,7 @@ if ($exclude_policy != "") {
     // Get the Providers information
     $providers      = EDI270::getUsernames();
 
-    //Get the x12 partners information
+    // Get the x12 partners information
     $clearinghouses = EDI270::getX12Partner();
 
     if (isset($_POST['form_xmit']) && !empty($_POST['form_xmit']) && $res) {
@@ -463,7 +463,7 @@ if ($exclude_policy != "") {
         </form>
 
         <?php
-        if ($res) {
+        if ($res !== []) {
             EDI270::showElig($res, $X12info, $segTer, $compEleSep);
         }
         ?>

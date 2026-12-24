@@ -181,7 +181,7 @@ class DocumentsController extends AbstractActionController
             $document = $proc->transformToXML($xml);
         }
 
-        if ($type == "inline" && !$doEncryption) {
+        if ($type === "inline" && !$doEncryption) {
             if (in_array($result['mimetype'], $previewAvailableFiles)) {
                 if (in_array($result['category_id'], $categoryIds) && $contentType == 'text/xml') {
                     $contentType = 'text/html';

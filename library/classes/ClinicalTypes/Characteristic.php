@@ -1,12 +1,15 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * Patient characteristic checks, such as tobacco use, for clinical rules.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once('ClinicalType.php');
 
 class Characteristic extends ClinicalType
@@ -20,7 +23,7 @@ class Characteristic extends ClinicalType
         return 'Clinical_Rules_Char_Types';
     }
 
-    public function doPatientCheck(RsPatient $patient, $beginDate = null, $endDate = null, $options = null)
+    public function doPatientCheck(RsPatient $patient, $beginDate = null, $endDate = null, $options = null): bool
     {
         $return = false;
 
@@ -32,9 +35,9 @@ class Characteristic extends ClinicalType
             if (isset($tobaccoHistory['tobacco'])) {
                 $tmp = explode('|', $tobaccoHistory['tobacco']);
                 $tobaccoStatus = $tmp[1];
-                if ($tobaccoStatus == 'currenttobacco') {
+                if ($tobaccoStatus === 'currenttobacco') {
                     $return = true;
-                } elseif ($tobaccoStatus == 'quittobacco') {
+                } elseif ($tobaccoStatus === 'quittobacco') {
                     $quitDate = $tmp[2];
                     if (strtotime($quitDate) > strtotime((string) $beginDate)) {
                         $return = true;
@@ -46,12 +49,12 @@ class Characteristic extends ClinicalType
             if (isset($tobaccoHistory['tobacco'])) {
                 $tmp = explode('|', $tobaccoHistory['tobacco']);
                 $tobaccoStatus = $tmp[1];
-                if ($tobaccoStatus == 'quittobacco') {
+                if ($tobaccoStatus === 'quittobacco') {
                     $quitDate = $tmp[2];
                     if (strtotime($quitDate) < strtotime((string) $beginDate)) {
                         $return = true;
                     }
-                } elseif ($tobaccoStatus == 'nevertobacco') {
+                } elseif ($tobaccoStatus === 'nevertobacco') {
                     $return = true;
                 }
             }

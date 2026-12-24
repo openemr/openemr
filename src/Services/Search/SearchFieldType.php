@@ -3,6 +3,7 @@
 /**
  * SearchFieldType represents the different parameter types that search parameters can be.  Each parameter
  * type has a different way they should be handled per the FHIR search specification.
+ *
  * @see https://www.hl7.org/fhir/search.html for more information
  * @package openemr
  * @link      https://www.open-emr.org

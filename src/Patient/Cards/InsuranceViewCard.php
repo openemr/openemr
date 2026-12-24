@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\InsuranceService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -159,7 +160,7 @@ class InsuranceViewCard extends CardModel
                 ],
             ];
             $row['policy_type'] = false;
-            $mname = ''; //($row['subscriber_mname'] != "") ? $row['subscriber_mname'] : "";
+            $mname = ''; // ($row['subscriber_mname'] != "") ? $row['subscriber_mname'] : "";
             $row['subscriber_full_name'] = ' '; // str_replace("%mname%", $mname, "{$row['subscriber_fname']} %mname% {$row['subscriber_lname']}");
         }
         return $row;
@@ -196,8 +197,8 @@ class InsuranceViewCard extends CardModel
         return $output;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 }

@@ -196,16 +196,16 @@ class AclMain
             if ($cacheKey !== null) {
                 self::$superuserCache[$cacheKey] = false;
             }
-            return false; //deny access
+            return false; // deny access
         }
-        $access = false; //flag
-        $deny = false; //flag
+        $access = false; // flag
+        $deny = false; // flag
         foreach ($acl_results as $acl_result) {
             if (empty($acl_result['acl_id'])) {
                 if ($cacheKey !== null) {
                     self::$superuserCache[$cacheKey] = false;
                 }
-                return false; //deny access, since this happens if no pertinent ACL's are returned
+                return false; // deny access, since this happens if no pertinent ACL's are returned
             }
             if (is_array($return_value)) {
                 foreach ($return_value as $single_return_value) {
@@ -216,7 +216,7 @@ class AclMain
                         } else {
                             $deny = true;
                         }
-                    } else { //!empty($single_return_value)
+                    } else { // !empty($single_return_value)
                         // deal with case if looking for specific return value
                         if ($acl_result['return_value'] == $single_return_value) {
                             if ($acl_result['allow']) {
@@ -235,7 +235,7 @@ class AclMain
                     } else {
                         $deny = true;
                     }
-                } else { //!empty($return_value)
+                } else { // !empty($return_value)
                     // deal with case if looking for specific return value
                     if ($acl_result['return_value'] == $return_value) {
                         if ($acl_result['allow']) {
@@ -394,7 +394,7 @@ class AclMain
         return self::aclCheckAcoSpec($issueTypes[$type][5], $user, $return_value);
     }
 
-    //Fetches aco for given postcalendar category
+    // Fetches aco for given postcalendar category
     public static function fetchPostCalendarCategoryACO($pc_catid)
     {
         $aco = sqlQuery(

@@ -157,7 +157,7 @@ final class FeeSheetCsrfTest extends TestCase
     /**
      * Posts one new CPT4 line to the fee sheet, with the given action fields.
      *
-     * @param array<string, string> $fields
+     * @param array<string, mixed> $fields
      */
     private function postFeeSheet(array $fields): ResponseInterface
     {
@@ -182,6 +182,21 @@ final class FeeSheetCsrfTest extends TestCase
                     and substring(@name, string-length(@name) - 6) = "][code]"]
                 XPATH)
             ->count();
+    }
+
+    #[Test]
+    public function refreshingAnUnsavedDiagnosisRetainsTheCodeWithoutCreatingACharge(): void
+    {
+        $response = $this->client()->post($this->baseUrl . self::FEE_SHEET, ['form_params' => [
+            'bn_refresh' => 'Refresh',
+            'csrf_token_form' => $this->token,
+            'bill' => [['code_type' => 'ICD10', 'code' => 'Z00.00', 'provid' => '0']],
+        ]]);
+        self::assertSame(200, $response->getStatusCode());
+        $page = new Crawler((string) $response->getBody());
+        self::assertSame('Z00.00', $page->filterXPath('//input[starts-with(@name, "bill[") and substring(@name, string-length(@name) - 6) = "][code]"]')->attr('value'));
+        self::assertCount(0, $page->filterXPath('//input[starts-with(@name, "bill[") and substring(@name, string-length(@name) - 7) = "][price]"]'));
+        self::assertSame(0, $this->billingLines());
     }
 
     /**
@@ -222,9 +237,50 @@ final class FeeSheetCsrfTest extends TestCase
         ]]);
         self::assertSame(200, $response->getStatusCode());
         $page = new Crawler((string) $response->getBody());
-        self::assertSame('12345-6789-01', $page->filter('input[name$="[ndcnum]"]')->attr('value'));
-        self::assertSame('ML', $page->filter('select[name$="[ndcuom]"] option[selected]')->attr('value'));
-        self::assertSame('2', $page->filter('input[name$="[ndcqty]"]')->attr('value'));
+        self::assertSame('12345-6789-01', $page->filterXPath('//input[substring(@name, string-length(@name) - 7) = "[ndcnum]"]')->attr('value'));
+        self::assertSame('ML', $page->filterXPath('//select[substring(@name, string-length(@name) - 7) = "[ndcuom]"]/option[@selected]')->attr('value'));
+        self::assertSame('2', $page->filterXPath('//input[substring(@name, string-length(@name) - 7) = "[ndcqty]"]')->attr('value'));
+        self::assertSame(0, $this->billingLines());
+    }
+
+    #[Test]
+    public function invalidPricePreventsSavingAnyLine(): void
+    {
+        $line = ['code_type' => 'CPT4', 'code' => self::CODE, 'units' => '1'];
+        $response = $this->postFeeSheet([
+            'bn_save_stay' => '1', 'csrf_token_form' => $this->token,
+            'bill' => [$line + ['price' => '12'], $line + ['price' => 'abc']],
+        ]);
+        self::assertSame(200, $response->getStatusCode());
+        $page = new Crawler((string) $response->getBody());
+        self::assertSame('Enter a numeric price.', $page->filterXPath('//input[@name="form_alertmsg"]')->attr('value'));
+        self::assertSame(0, $this->billingLines());
+    }
+
+    #[Test]
+    public function deletedUnsavedServiceIgnoresAnInvalidPrice(): void
+    {
+        $response = $this->postFeeSheet([
+            'bn_save_stay' => '1', 'csrf_token_form' => $this->token,
+            'bill' => [['code_type' => 'CPT4', 'code' => self::CODE, 'price' => 'abc', 'del' => '1']],
+        ]);
+        self::assertSame(200, $response->getStatusCode());
+        $page = new Crawler((string) $response->getBody());
+        self::assertSame('', $page->filterXPath('//input[@name="form_alertmsg"]')->attr('value'));
+        self::assertSame(0, $this->billingLines());
+    }
+
+    #[Test]
+    public function staleJustificationDoesNotSavePendingServices(): void
+    {
+        $response = $this->postFeeSheet([
+            'running_as_ajax' => '1',
+            'dx_update' => '1',
+            'csrf_token_form' => $this->token,
+            'form_checksum' => 'stale',
+        ]);
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('Someone else has just changed this visit', (string) $response->getBody());
         self::assertSame(0, $this->billingLines());
     }
 

@@ -6,18 +6,6 @@
  * Base class for implementations of the Fee Sheet.
  * This should not include UI but may be extended by a class that does.
  *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see
- * http://www.gnu.org/licenses/licenses.html#GPL .
- *
  * @package OpenEMR
  * @license https://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
  * @author  Rod Roark <rod@sunsetsystems.com>
@@ -34,6 +22,7 @@ require_once(__DIR__ . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetBillingLine;
+use OpenEMR\Billing\FeeSheetPayer;
 use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Billing\NoChargeLine;
 use OpenEMR\Billing\ServiceCategory;
@@ -42,6 +31,8 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Services\DrugSalesService;
+use OpenEMR\Services\FormService;
 
 // For logging checksums set this to true.
 define('CHECKSUM_LOGGING', true);
@@ -106,9 +97,6 @@ class FeeSheet
 
         $this->pid = $pid;
         $this->encounter = $encounter;
-        // get provider field for pid's primary insurance from insurance_data to be added to billing row table as payer_id
-        $primary_insurance = getInsuranceData($this->pid);
-        $this->payer_id = $primary_insurance['provider'] ?? null;
 
         // IPPF doesn't want any payments to be made or displayed in the Fee Sheet.
         $this->ALLOW_COPAYS = empty(OEGlobalsBag::getInstance()->get('ippf_specific'));
@@ -130,6 +118,9 @@ class FeeSheet
           "LEFT JOIN facility AS fac ON fac.id = fe.facility_id " .
           "WHERE fe.pid = ? AND fe.encounter = ? LIMIT 1", [$this->pid, $this->encounter]);
         $this->visit_date    = substr((string) $visit_row['date'], 0, 10);
+        // The payer written to the billing rows (billing.payer_id) is the primary policy in force on the date of the
+        // visit, null when there is none or the date can't be read. This is the rule the Billing Manager and the ledger use.
+        $this->payer_id = FeeSheetPayer::forVisit($this->pid, $this->visit_date);
         $this->provider_id   = $visit_row['provider_id'];
         if (empty($this->provider_id)) {
             $this->provider_id = $this->findProvider();
@@ -144,7 +135,7 @@ class FeeSheet
         // Get some information about the patient.
         $patientrow = getPatientData($this->pid, "DOB, sex, pricelevel");
         $this->patient_age = static::getAge($patientrow['DOB'], $this->visit_date);
-        $this->patient_male = strtoupper(substr((string) $patientrow['sex'], 0, 1)) == 'M' ? 1 : 0;
+        $this->patient_male = strtoupper(substr((string) $patientrow['sex'], 0, 1)) === 'M' ? 1 : 0;
         $this->patient_pricelevel = $patientrow['pricelevel'];
     }
 
@@ -337,11 +328,9 @@ class FeeSheet
             [$this->pid, $this->encounter]
         );
         $ret = intval($rowb['checksum']) ^ intval($rowp['checksum']) ^ intval($rowv['checksum']);
-        if (CHECKSUM_LOGGING) {
-            $comment = "Checksum = '$ret'";
-            $comment .= ", Saved = " . ($saved ? "true" : "false");
-            EventAuditLogger::getInstance()->newEvent("checksum", $session->get('authUser'), $session->get('authProvider'), 1, $comment, $this->pid);
-        }
+        $comment = "Checksum = '$ret'";
+        $comment .= ", Saved = " . ($saved ? "true" : "false");
+        EventAuditLogger::getInstance()->newEvent("checksum", $session->get('authUser'), $session->get('authProvider'), 1, $comment, $this->pid);
         return $ret;
     }
 
@@ -397,7 +386,7 @@ class FeeSheet
 
         return $form_id;
     }
-    ******************************************************************/
+     ******************************************************************/
 
     // Insert a row into the shared_attributes table.
     // This is only needed for auto-creating Contraception forms.
@@ -633,6 +622,10 @@ class FeeSheet
             $this->hasCharges = true;
         }
 
+        if (is_array($args) && isset($args['invalid_price'])) {
+            $li['invalid_price'] = true;
+            $li['price'] = is_scalar($args['invalid_price']) ? (string) $args['invalid_price'] : '';
+        }
         $this->serviceitems[] = $li;
     }
 
@@ -867,7 +860,7 @@ class FeeSheet
                             // Changing warehouse so check inventory in the new warehouse.
                             // Nothing is updated by this call.
                             if (
-                                !sellDrug(
+                                !(new DrugSalesService())->sellDrug(
                                     $drug_id,
                                     $inv_units,
                                     0,
@@ -892,7 +885,7 @@ class FeeSheet
                 } else { // Otherwise it's a new item...
                     // This only checks for sufficient inventory, nothing is updated.
                     if (
-                        !sellDrug(
+                        !(new DrugSalesService())->sellDrug(
                             $drug_id,
                             $inv_units,
                             0,
@@ -967,7 +960,7 @@ class FeeSheet
                 $provid    = empty($iter['provid'   ]) ? 0 : intval($iter['provid']);
 
                 $price = 0;
-                if (!empty($iter['price'])) {
+                if ((!$del || $code_type === 'COPAY') && ($iter['price'] ?? false)) {
                     if ($code_type == 'COPAY' || $this->pricesAuthorized()) {
                         $price = 0 + trim($iter['price'] ?? 0);
                     } else {
@@ -1126,15 +1119,15 @@ class FeeSheet
 
                             foreach ($tmparr as $key => $value) {
                                 if ($tmp[$key] != $value) {
-                                    if ('fee'         == $key) {
+                                    if ('fee' === $key) {
                                         $this->logFSMessage(xl('Price changed'), $value, $logarr);
                                     }
 
-                                    if ('units'       == $key) {
+                                    if ('units' === $key) {
                                         $this->logFSMessage(xl('Quantity changed'), $value, $logarr);
                                     }
 
-                                    if ('provider_id' == $key) {
+                                    if ('provider_id' === $key) {
                                         $this->logFSMessage(xl('Service provider changed'), $value, $logarr);
                                     }
 
@@ -1172,7 +1165,7 @@ class FeeSheet
 
         // if modifier is not inserted during loop update the record using the first
         // non-empty modifier and code
-        if ($copay_update == true && $update_session_id != '' && $mod0 != '') {
+        if ($copay_update && $update_session_id != '' && $mod0 != '') {
             sqlStatement(
                 "UPDATE ar_activity SET code_type = ?, code = ?, modifier = ?" .
                 " WHERE deleted IS NULL AND pid = ? AND encounter = ? AND account_code = 'PCP' AND session_id = ?",
@@ -1278,19 +1271,19 @@ class FeeSheet
                             ) {
                                 if ($tmprow[$key] != $value) {
                                                   $somechange = true;
-                                    if ('fee'        == $key) {
+                                    if ('fee' === $key) {
                                         $this->logFSMessage(xl('Price changed'), $value, $logarr);
                                     }
 
-                                    if ('pricelevel' == $key) {
+                                    if ('pricelevel' === $key) {
                                         $this->logFSMessage(xl('Price level changed'), $value, $logarr);
                                     }
 
-                                    if ('selector'   == $key) {
+                                    if ('selector' === $key) {
                                         $this->logFSMessage(xl('Template selector changed'), $value, $logarr);
                                     }
 
-                                    if ('quantity'   == $key) {
+                                    if ('quantity' === $key) {
                                         $this->logFSMessage(xl('Quantity changed'), $value, $logarr);
                                     }
 
@@ -1298,7 +1291,7 @@ class FeeSheet
                                                       "UPDATE drug_sales SET `$key` = ? WHERE sale_id = ? AND pid = ? AND encounter = ?",
                                                       [$value, $sale_id, $this->pid, $this->encounter]
                                                   );
-                                    if ($key == 'quantity' && $tmprow['inventory_id']) {
+                                    if ($key === 'quantity' && $tmprow['inventory_id']) {
                                         sqlStatement(
                                             "UPDATE drug_inventory SET on_hand = on_hand - ? WHERE inventory_id = ?",
                                             [$inv_units - $tmprow['quantity'], $tmprow['inventory_id']]
@@ -1320,7 +1313,7 @@ class FeeSheet
                                     [$inv_units, $tmprow['inventory_id']]
                                 );
                                 $tmpnull = null;
-                                $sale_id = sellDrug(
+                                $sale_id = (new DrugSalesService())->sellDrug(
                                     $drug_id,
                                     $inv_units,
                                     $fee,
@@ -1352,7 +1345,7 @@ class FeeSheet
                     $logarr = ['PROD', $drug_id, $selector, $pricelevel, $fee, $units, '', $warehouse_id];
                     $this->logFSMessage(xl('Item added'), '', $logarr);
                     $tmpnull = null;
-                    $sale_id = sellDrug(
+                    $sale_id = (new DrugSalesService())->sellDrug(
                         $drug_id,
                         $inv_units,
                         $fee,
@@ -1515,7 +1508,7 @@ class FeeSheet
                         "DELETE FROM lbf_data WHERE form_id = ? AND field_id = ''",
                         [$newid]
                     );
-                    addForm($this->encounter, 'Contraception Summary', $newid, 'LBFcontra', $this->pid, OEGlobalsBag::getInstance()->get('userauthorized'));
+                    (new FormService())->addForm($this->encounter, 'Contraception Summary', $newid, 'LBFcontra', $this->pid, OEGlobalsBag::getInstance()->get('userauthorized'));
                     // Now add the needed visit fields.
                     $this->insert_lbf_item('cgen_newmauser', $newmauser);
                     $this->insert_lbf_item('cgen_MethAdopt', "IPPFCM:$ippfconmeth");
@@ -1563,7 +1556,7 @@ class FeeSheet
     {
         global $code_types;
         [$codetype, $code, $selector] = explode(':', (string) $codes);
-        if ($codetype == 'PROD') {
+        if ($codetype === 'PROD') {
             $crow = sqlQuery(
                 "SELECT sale_id " .
                 "FROM drug_sales WHERE pid = ? AND encounter = ? AND drug_id = ? " .
@@ -1583,9 +1576,7 @@ class FeeSheet
             $this->code_is_in_fee_sheet = !empty($crow['id']);
             $cbarray = [$codetype, $code];
         }
-
-        $cbval = json_encode($cbarray);
-        return $cbval;
+        return json_encode($cbarray);
     }
 
     // Get price for a charge item and its price level.

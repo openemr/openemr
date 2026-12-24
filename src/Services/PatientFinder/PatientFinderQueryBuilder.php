@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderQueryBuilder
- *
  * Pure SQL builder for the Patient Finder's server-side endpoint. Given the
  * active columns (in the client's order), a parsed {@see PatientFinderRequest},
  * and the custom {@see BoundFilter} contributed by
@@ -492,12 +490,12 @@ final class PatientFinderQueryBuilder
                     : [$parts[2], $parts[1], $parts[0]];
             }
             $parts[0] = substr($parts[0] . '____', 0, 4);
-            if (strlen($parts[1]) === 0) {
+            if ($parts[1] === '') {
                 $parts[1] = '__';
             } elseif (strlen($parts[1]) === 1) {
                 $parts[1] = '0' . $parts[1];
             }
-            if (strlen($parts[2]) === 0) {
+            if ($parts[2] === '') {
                 $parts[2] = '__';
             } elseif (strlen($parts[2]) === 1) {
                 $parts[2] = '0' . $parts[2];

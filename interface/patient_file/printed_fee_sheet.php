@@ -27,6 +27,8 @@ require_once($srcdir . "/appointments.inc.php");
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 
 $facilityService = new FacilityService();
@@ -39,20 +41,20 @@ function genColumn($ix)
     for ($imax = count($SBCODES); $ix < $imax; ++$ix) {
         $a = explode('|', (string) $SBCODES[$ix], 2);
         $cmd = trim($a[0]);
-        if ($cmd == '*C') { // column break
+        if ($cmd === '*C') { // column break
             return++$ix;
         }
 
-        if ($cmd == '*B') { // Borderless and empty
+        if ($cmd === '*B') { // Borderless and empty
             $html .= " <tr><td colspan='5' class='fscode' style='border-width:0 1px 0 0;padding-top:1px;' nowrap>&nbsp;</td></tr>\n";
-        } elseif ($cmd == '*G') {
+        } elseif ($cmd === '*G') {
             $title = text($a[1]);
             if (!$title) {
                 $title = '&nbsp;';
             }
 
             $html .= " <tr><td colspan='5' align='center' class='fsgroup' style='vertical-align:middle' nowrap>$title</td></tr>\n";
-        } elseif ($cmd == '*H') {
+        } elseif ($cmd === '*H') {
             $title = text($a[1]);
             if (!$title) {
                 $title = '&nbsp;';
@@ -113,7 +115,7 @@ if (!empty($session->get('pidList')) and $form_fill == 2) {
     // If PID list is in Session, then Appt. Date list is expected to be a parallel array
     $apptdate_list = $session->get('apptdateList');
 } elseif ($form_fill == 1) {
-    $pid_list[] = $pid; //get from active PID
+    $pid_list[] = $pid; // get from active PID
 } else {
     $pid_list[] = ''; // empty element for blank form
 }
@@ -216,12 +218,12 @@ if (empty($SBCODES)) {
         $lines -= $lines_this_page;
         array_splice($SBCODES, $lines_this_page * 3 + $page_start_index, 0, '*C|');
         array_splice($SBCODES, $lines_this_page * 2 + $page_start_index, 0, '*C|');
-        array_splice($SBCODES, $lines_this_page * 1 + $page_start_index, 0, '*C|');
+        array_splice($SBCODES, $lines_this_page + $page_start_index, 0, '*C|');
         $page_start_index += $lines_this_page * 3 + 3;
     }
 
     array_splice($SBCODES, $lines * 2 + $page_start_index, 0, '*C|');
-    array_splice($SBCODES, $lines * 1 + $page_start_index, 0, '*C|');
+    array_splice($SBCODES, $lines + $page_start_index, 0, '*C|');
 }
 
 $lheight = sprintf('%d', ($page_height - $header_height) / $lines_per_page);
@@ -361,7 +363,7 @@ $ma_logo_path = "sites/" . $session->get('site_id') . "/images/ma_logo.png";
 $logo = is_file(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/$ma_logo_path") ? "$web_root/$ma_logo_path" : "";
 
 // Loop on array of PIDS
-$saved_pages = $pages; //Save calculated page count of a single fee sheet
+$saved_pages = $pages; // Save calculated page count of a single fee sheet
 $loop_idx = 0; // counter for appt list
 
 foreach ($pid_list as $pid) {
@@ -379,7 +381,7 @@ foreach ($pid_list as $pid) {
         // Get the patient's name and chart number.
         $patdata = getPatientData($pid);
         // Get the referring providers info
-        $referDoc = getUserIDInfo($patdata['ref_providerID']);
+        $referDoc = UserSettingsService::getUserIDInfo($patdata['ref_providerID']);
     }
 
 // This tracks our position in the $SBCODES array.
@@ -390,7 +392,7 @@ foreach ($pid_list as $pid) {
         $html .= '<table style="width: 100%"><tr>' .
             '<td>' . xlt('Patient') . ': <span style="font-weight: bold;">' . text($patdata['fname'] ?? '') . ' ' . text($patdata['mname'] ?? '') . ' ' . text($patdata['lname'] ?? '') . '</span></td>' .
             '<td>' . xlt('DOB') . ': <span style="font-weight: bold;">' . text(oeFormatShortDate($patdata['DOB'] ?? '')) . '</span></td>' .
-            '<td>' . xlt('Date of Service') . ': <span style="font-weight: bold;">' . text(oeFormatShortDate($appointment[0]['pc_eventDate'] ?? '')) . ' ' . text(oeFormatTime($appointment[0]['pc_startTime'] ?? '')) . '</span></td>' .
+            '<td>' . xlt('Date of Service') . ': <span style="font-weight: bold;">' . text(oeFormatShortDate($appointment[0]['pc_eventDate'] ?? '')) . ' ' . text(DateFormatterUtils::oeFormatTime($appointment[0]['pc_startTime'] ?? '')) . '</span></td>' .
             '<td>' . xlt('Ref Prov') . ': <span style="font-weight: bold;">' . text($referDoc['fname'] ?? '') . ' ' . text($referDoc['lname'] ?? '') . '</span></td>' .
             '</tr></table>';
         $html .= "
@@ -491,7 +493,7 @@ foreach ($pid_list as $pid) {
                             $icobj = new InsuranceCompany($row['provider']);
                             $adobj = $icobj->get_address();
                             $insco_name = trim((string) $icobj->get_name());
-                            if ($instype != 'primary') {
+                            if ($instype !== 'primary') {
                                 $html .= ",";
                             }
 
@@ -605,7 +607,7 @@ foreach ($pid_list as $pid) {
 } // end foreach
 
 // Common End Code
-if ($form_fill != 2) {   //use native browser 'print' for multipage
+if ($form_fill != 2) {   // use native browser 'print' for multipage
     $html .= "<div id='hideonprint'>
 <p>
 <input type='button' class='btn btn-secondary btn-print mt-3' value='";

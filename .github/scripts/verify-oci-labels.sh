@@ -40,6 +40,7 @@
 #   1   one or more label checks failed, OR REF_TAG couldn't be pulled
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 : "${REF_TAG:?REF_TAG env var is required}"
 : "${EXPECTED_REVISION:?EXPECTED_REVISION env var is required}"
@@ -56,7 +57,8 @@ inspect_label() {
     # mean "label absent."
     local key="$1"
     local value
-    value=$(docker inspect --format "{{ index .Config.Labels \"org.opencontainers.image.${key}\" }}" "${REF_TAG}")
+    # A failed inspect reads as an absent label, which the checks below report.
+    value=$(docker inspect --format "{{ index .Config.Labels \"org.opencontainers.image.${key}\" }}" "${REF_TAG}") || true
     if [[ "${value}" == "<no value>" ]]; then
         echo ""
     else

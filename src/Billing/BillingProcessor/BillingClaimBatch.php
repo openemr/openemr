@@ -48,7 +48,7 @@ class BillingClaimBatch
 
     public function __construct(
         protected string $ext = '.txt',
-        private array $context = []
+        private readonly array $context = []
     ) {
         $this->bat_type = ''; // will be edi or hcfa
         $this->bat_sendid = '';
@@ -124,7 +124,6 @@ class BillingClaimBatch
      * This will usually only ever have one element, but just in case
      * There are more than one x-12 partner configured and input through
      * billing manager, we handle the array case.
-     *
      */
     public function write_batch_file()
     {
@@ -191,7 +190,7 @@ class BillingClaimBatch
                         "*" . $elems[12] . "*" . $this->bat_icn . "*" . $elems[14] . "*" . $elems[15] . "*:~";
                     // remove the tilde from the isa count check
                     $isa_length = strlen($this->bat_content) - 1;
-                    if ($isa_length != 105) {
+                    if ($isa_length !== 105) {
                         die("Error:<br />\n ISA must be 105 characters in length; " . "found $isa_length instead");
                     }
                 }

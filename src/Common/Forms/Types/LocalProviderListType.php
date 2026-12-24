@@ -34,12 +34,18 @@ class LocalProviderListType implements IOptionFormType
     }
 
 
-    public function getProviderListQuery()
+    /**
+     * @return array<mixed>|null
+     */
+    public function getProviderListQuery(): ?array
     {
         return $this->providerList;
     }
 
-    public function getProviderList()
+    /**
+     * @return array<mixed>|null
+     */
+    public function getProviderList(): ?array
     {
         return $this->providerList;
     }
@@ -85,14 +91,12 @@ class LocalProviderListType implements IOptionFormType
     public function buildPlaintextView($frow, $currvalue): string
     {
         $urow = $this->getProviderFromId($currvalue);
-        $s = ucwords($urow['fname'] . " " . $urow['lname']);
-        return $s;
+        return ucwords($urow['fname'] . " " . $urow['lname']);
     }
     public function buildDisplayView($frow, $currvalue): string
     {
         $urow = $this->getProviderFromId($currvalue);
-        $s = text(ucwords(($urow['fname'] ?? '') . " " . ($urow['lname'] ?? '')));
-        return $s;
+        return text(ucwords(($urow['fname'] ?? '') . " " . ($urow['lname'] ?? '')));
     }
 
     public function buildFormView($frow, $currvalue): string

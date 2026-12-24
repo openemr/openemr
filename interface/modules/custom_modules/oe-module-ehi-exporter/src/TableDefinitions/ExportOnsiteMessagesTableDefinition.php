@@ -65,11 +65,10 @@ class ExportOnsiteMessagesTableDefinition extends ExportTableDefinition
         // note if its a provider sending the message, the sender_id is the username
         $senderSql = "SELECT $selectQuery FROM onsite_messages WHERE sender_id IN (" . str_repeat('?,', count($patientPids) - 1) . "?)";
         $senderRecords = QueryUtils::fetchRecords($senderSql, $patientPids);
-        $resultRecords = array_merge($resultRecords, $senderRecords);
 
         // TODO: @adunsulag if for some reason the user ends up not being collected in the export somewhere else, we will need to
         // make sure they get added in a special way to the keys.
 
-        return $resultRecords;
+        return array_merge($resultRecords, $senderRecords);
     }
 }

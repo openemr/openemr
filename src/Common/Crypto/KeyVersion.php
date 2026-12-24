@@ -126,4 +126,18 @@ enum KeyVersion: int
 
         return self::from((int)$prefix);
     }
+
+    /**
+     * The KeyVersion named by the first 3 bytes of a string, or null when they
+     * name none.
+     */
+    public static function tryFromPrefix(string $value): ?self
+    {
+        $prefix = substr($value, 0, self::PREFIX_LENGTH);
+        if (strlen($prefix) !== self::PREFIX_LENGTH || !ctype_digit($prefix)) {
+            return null;
+        }
+
+        return self::tryFrom((int) $prefix);
+    }
 }

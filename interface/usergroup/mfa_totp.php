@@ -27,20 +27,22 @@ use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $userid = $session->get('authUserID');
 $action = $_REQUEST['action'];
-$user_name = getUserIDInfo($userid);
+$user_name = UserSettingsService::getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 // A held user has the page on its own, with no tab shell to return to (so no
 // top.restoreSession() either): Cancel and a finished registration sign them out.
-$heldAfter = MfaEnrollmentGate::heldAfter($session, OEGlobalsBag::getInstance()->getBoolean('force_mfa'));
+$heldAfter = MfaEnrollmentGate::heldAfter($session);
 $heldForEnrollment = $heldAfter instanceof FirstFactor;
 // A user held after a Google sign-in may have no local password, so enrollment
 // does not ask for one; the session itself is minutes old.
@@ -48,11 +50,14 @@ $confirmsPassword = $heldAfter !== FirstFactor::GoogleSignIn;
 $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php';
 // A held user who has a factor by now (registered from another session) is
 // done: sign them out to sign in with it, and never show a held session,
-// which may have skipped the password step, a key that already exists.
-if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
+// which may have skipped the password step, a key that already exists. A held
+// session the site no longer holds signs in again too, before it registers
+// anything, so a new factor is always answered before the user goes on.
+if (MfaEnrollmentGate::mustSignInAgain($session, OEGlobalsBag::getInstance(), (new MfaUtils($userid))->isMfaRequired(...))) {
     MfaEnrollmentGate::release($session);
+    $signInAgainUrl = MfaEnrollmentGate::signInAgainUrl(OEGlobalsBag::getInstance(), $session);
     authCloseSession();
-    header('Location: ' . $logoutUrl);
+    header('Location: ' . $signInAgainUrl);
     exit();
 }
 
@@ -96,10 +101,10 @@ if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
         'heading_title' => xl('Register Time Based One Time Password Key') . " - " . xl('TOTP'),
         'include_patient_name' => false,
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -170,10 +175,11 @@ if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
                             // session never loads an existing key, even one registered from
                             // another session since the check at the top of this page: it gets
                             // a new one, and reg3 refuses to save it over the existing factor.
-                            $existingSecret = $heldForEnrollment ? [] : privQuery(
+                            $existingSecret = $heldForEnrollment ? [] : QueryUtils::querySingleRow(
                                 "SELECT var1 FROM login_mfa_registrations WHERE " .
                                 "`user_id` = ? AND `method` = 'TOTP'",
-                                [$userid]
+                                [$userid],
+                                log: false
                             );
                             if (empty($existingSecret['var1'])) {
                                 $secret = false;
@@ -246,10 +252,11 @@ if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
                             CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
                             // Verify that no TOTP method exists already
-                            $row = privQuery(
+                            $row = QueryUtils::querySingleRow(
                                 "SELECT COUNT(*) AS count FROM login_mfa_registrations WHERE " .
                                 "`user_id` = ? AND `method` = 'TOTP'",
-                                [$userid]
+                                [$userid],
+                                log: false
                             );
 
                             $alertMessage = null;
@@ -265,11 +272,12 @@ if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
                                 $nextLocation = "window.location.href = 'mfa_totp.php?action=reg1';";
                             } elseif ($canSave) {
                                 $cryptoGen = ServiceContainer::getCrypto();
-                                privStatement(
+                                QueryUtils::sqlStatementThrowException(
                                     "INSERT INTO login_mfa_registrations " .
                                     "(`user_id`, `method`, `name`, `var1`, `var2`) VALUES " .
                                     "(?, 'TOTP', 'App Based 2FA', ?, '')",
-                                    [$userid, $cryptoGen->encryptForDatabase(is_string($totpSecret) ? $totpSecret : null)]
+                                    [$userid, $cryptoGen->encryptForDatabase(is_string($totpSecret) ? $totpSecret : null)],
+                                    noLog: true
                                 );
                                 $session->remove('totpSecret');
                                 if ($heldForEnrollment) {

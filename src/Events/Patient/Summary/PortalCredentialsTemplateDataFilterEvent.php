@@ -4,6 +4,7 @@
  * PortalCredentialsTemplateDataFilterEvent is intended to be used and dispatched when a template is about to be rendered
  * for the create_portallogin.php process.  It allows template authors to add to / modify the data that is passed to the
  * template.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>

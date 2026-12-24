@@ -99,7 +99,7 @@ class FixtureManager
      * @param $tableName The target OpenEMR DB table name.
      * @return string uuid
      */
-    private function getUuid($tableName)
+    private function getUuid(string $tableName)
     {
         return (new UuidRegistry(['table_name' => $tableName]))->createUuid();
     }
@@ -111,8 +111,7 @@ class FixtureManager
     {
         $pidQuery = "SELECT IFNULL(MAX(pid), 0) + 1 FROM patient_data";
         $pidResult = sqlQueryNoLog($pidQuery);
-        $pidValue = intval(array_values($pidResult)[0]);
-        return $pidValue;
+        return intval(array_values($pidResult)[0]);
     }
 
     /**
@@ -122,7 +121,7 @@ class FixtureManager
      * @param $fixtures Array of fixture objects to install.
      * @return int the number of fixtures installed.
      */
-    private function installFixtures($tableName, $fixtures): int
+    private function installFixtures(string $tableName, $fixtures): int
     {
         $insertCount = 0;
         $sqlInsert = "INSERT INTO " . escape_table_name($tableName) . " SET ";
@@ -133,7 +132,7 @@ class FixtureManager
 
             foreach ($fixture as $field => $fieldValue) {
                 // not sure I like table specific comparisons here...
-                if ($tableName == 'lists' && $field == 'pid') {
+                if ($tableName === 'lists' && $field == 'pid') {
                     $sqlColumnValues .= "pid = (SELECT pid FROM patient_data WHERE pubpid=? LIMIT 1) ,";
                 } else {
                     $sqlColumnValues .= $field . " = ?, ";
@@ -144,7 +143,7 @@ class FixtureManager
                 $sqlBinds[] = $fieldValue;
             }
 
-            if ($tableName == "patient_data") {
+            if ($tableName === "patient_data") {
                 // add pid
                 $sqlColumnValues .= 'pid = ? ,';
                 $nextPidValue = $this->getNextPid();
@@ -967,6 +966,7 @@ class FixtureManager
 
     /**
      * Installs a single Patient Fixtures into the OpenEMR DB.
+     *
      * @param $patientFixture - The fixture to install.
      * @return int the number of records inserted.
      */
@@ -1053,6 +1053,7 @@ class FixtureManager
 
     /**
      * Returns an unregistered/unlogged UUID for use in testing fixtures
+     *
      * @return string a uuid4 string value
      */
     public function getUnregisteredUuid(): string

@@ -319,7 +319,7 @@ class CoverageValidator extends BaseValidator
                                 }
                             }
                         } else {
-                            if (!(empty($targetDate) || $targetDate == $srcDate)) {
+                            if (!empty($targetDate) && $targetDate != $srcDate) {
                                 $targetTypeCanReceiveSrc = QueryUtils::fetchSingleValue(
                                     "SELECT COUNT(*) AS cnt FROM insurance_data WHERE pid = ? AND type = ? AND date IS NOT NULL AND date = ?",
                                     'cnt',

@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <ruleset name="OpenEMR Standard">
-  <description>PSR-12 (permissive)</description>
+  <description>PSR-12, less the checks excluded below, plus extra rules</description>
 
   <!-- Runtime settings -->
   <ini name="memory_limit" value="4G" />
@@ -18,30 +18,132 @@
   <!-- Register Slevomat Coding Standard -->
   <config name="installed_paths" value="vendor/slevomat/coding-standard" />
 
+  <!--
+      Full PSR-12. Each exclude below is a PSR-12 check the code does not
+      pass yet. Remove one at a time and fix what it flags; the list and
+      the order are tracked in https://github.com/openemr/openemr/issues/16816.
+  -->
+  <rule ref="PSR12">
+    <exclude name="Generic.ControlStructures.InlineControlStructure.NotAllowed"/>
+    <exclude name="Generic.Formatting.DisallowMultipleStatements.SameLine"/>
+    <exclude name="Generic.Functions.FunctionCallArgumentSpacing.NoSpaceAfterComma"/>
+    <exclude name="Generic.Functions.FunctionCallArgumentSpacing.SpaceBeforeComma"/>
+    <exclude name="Generic.Functions.FunctionCallArgumentSpacing.TooMuchSpaceAfterComma"/>
+    <exclude name="Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase"/>
+    <exclude name="Generic.PHP.LowerCaseConstant.Found"/>
+    <exclude name="Generic.PHP.LowerCaseKeyword.Found"/>
+    <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
+    <exclude name="PSR1.Classes.ClassDeclaration.MultipleClasses"/>
+    <exclude name="PSR1.Methods.CamelCapsMethodName.NotCamelCaps"/>
+    <exclude name="PSR12.Classes.ClassInstantiation.MissingParentheses"/>
+    <exclude name="PSR12.Classes.ClosingBrace.StatementAfter"/>
+    <exclude name="PSR12.Classes.OpeningBraceSpace.Found"/>
+    <exclude name="PSR12.ControlStructures.ControlStructureSpacing.CloseParenthesisLine"/>
+    <exclude name="PSR12.ControlStructures.ControlStructureSpacing.FirstExpressionLine"/>
+    <exclude name="PSR12.ControlStructures.ControlStructureSpacing.LineIndent"/>
+    <exclude name="PSR12.ControlStructures.ControlStructureSpacing.SpaceBeforeCloseBrace"/>
+    <exclude name="PSR12.ControlStructures.ControlStructureSpacing.SpacingAfterOpenBrace"/>
+    <exclude name="PSR12.Functions.ReturnTypeDeclaration.SpaceBeforeColon"/>
+    <exclude name="PSR12.Operators.OperatorSpacing.NoSpaceAfter"/>
+    <exclude name="PSR12.Operators.OperatorSpacing.NoSpaceBefore"/>
+    <exclude name="PSR12.Traits.UseDeclaration.NoBlankLineAfterUse"/>
+    <exclude name="PSR12.Traits.UseDeclaration.UseAfterBrace"/>
+    <exclude name="PSR2.Classes.ClassDeclaration.CloseBraceAfterBody"/>
+    <exclude name="PSR2.Classes.ClassDeclaration.OpenBraceNewLine"/>
+    <exclude name="PSR2.Classes.PropertyDeclaration.Multiple"/>
+    <exclude name="PSR2.Classes.PropertyDeclaration.ScopeMissing"/>
+    <exclude name="PSR2.Classes.PropertyDeclaration.StaticBeforeVisibility"/>
+    <exclude name="PSR2.ControlStructures.SwitchDeclaration.BodyOnNextLineCASE"/>
+    <exclude name="PSR2.ControlStructures.SwitchDeclaration.BreakIndent"/>
+    <exclude name="PSR2.ControlStructures.SwitchDeclaration.BreakNotNewLine"/>
+    <exclude name="PSR2.ControlStructures.SwitchDeclaration.TerminatingComment"/>
+    <exclude name="PSR2.Files.ClosingTag.NotAllowed"/>
+    <exclude name="PSR2.Methods.FunctionCallSignature.CloseBracketLine"/>
+    <exclude name="PSR2.Methods.FunctionCallSignature.ContentAfterOpenBracket"/>
+    <exclude name="PSR2.Methods.FunctionCallSignature.Indent"/>
+    <exclude name="PSR2.Methods.FunctionCallSignature.MultipleArguments"/>
+    <exclude name="PSR2.Methods.FunctionCallSignature.SpaceAfterOpenBracket"/>
+    <exclude name="PSR2.Methods.FunctionCallSignature.SpaceBeforeCloseBracket"/>
+    <exclude name="PSR2.Methods.FunctionCallSignature.SpaceBeforeOpenBracket"/>
+    <exclude name="PSR2.Methods.FunctionClosingBrace.SpacingBeforeClose"/>
+    <exclude name="PSR2.Methods.MethodDeclaration.Underscore"/>
+    <exclude name="Squiz.Classes.ValidClassName.NotPascalCase"/>
+    <exclude name="Squiz.ControlStructures.ForEachLoopDeclaration.NoSpaceAfterArrow"/>
+    <exclude name="Squiz.ControlStructures.ForEachLoopDeclaration.NoSpaceBeforeArrow"/>
+    <exclude name="Squiz.ControlStructures.ForLoopDeclaration.NoSpaceAfterFirst"/>
+    <exclude name="Squiz.ControlStructures.ForLoopDeclaration.NoSpaceAfterSecond"/>
+    <exclude name="Squiz.Functions.FunctionDeclarationArgumentSpacing.NoSpaceBeforeArg"/>
+    <exclude name="Squiz.Functions.FunctionDeclarationArgumentSpacing.SpaceAfterEquals"/>
+    <exclude name="Squiz.Functions.FunctionDeclarationArgumentSpacing.SpaceBeforeEquals"/>
+    <exclude name="Squiz.Functions.FunctionDeclarationArgumentSpacing.SpacingAfterHint"/>
+    <exclude name="Squiz.Functions.LowercaseFunctionKeywords.FoundUppercase"/>
+    <exclude name="Squiz.Functions.MultiLineFunctionDeclaration.BraceOnSameLine"/>
+    <exclude name="Squiz.Functions.MultiLineFunctionDeclaration.NewlineBeforeOpenBrace"/>
+    <exclude name="Squiz.WhiteSpace.ControlStructureSpacing.SpacingAfterOpen"/>
+    <exclude name="Squiz.WhiteSpace.ControlStructureSpacing.SpacingBeforeClose"/>
+    <exclude name="Squiz.WhiteSpace.ScopeClosingBrace.ContentBefore"/>
+    <exclude name="Squiz.WhiteSpace.ScopeClosingBrace.Indent"/>
+  </rule>
+
   <!-- Checks that the opening PHP tag is the first content in a file. -->
   <rule ref="Generic.PHP.CharacterBeforePHPOpeningTag"/>
 
-  <!-- Indenting -->
-  <!-- Code MUST use an indent of 4 spaces, and MUST NOT use tabs for indenting. -->
-  <rule ref="Generic.WhiteSpace.DisallowTabIndent"/>
-  <rule ref="Squiz.WhiteSpace.SuperfluousWhitespace">
-    <exclude name="Squiz.WhiteSpace.SuperfluousWhitespace.EndFile"/>
-    <exclude name="Squiz.WhiteSpace.SuperfluousWhitespace.EmptyLines"/>
-  </rule>
-  <rule ref="Generic.WhiteSpace.ScopeIndent">
-    <properties>
-      <property name="ignoreIndentationTokens" type="array">
-        <element value="T_COMMENT"/>
-        <element value="T_DOC_COMMENT_OPEN_TAG"/>
-      </property>
-    </properties>
+  <!--
+      PSR-12 turns off SuperfluousWhitespace's StartFile, EndFile and
+      EmptyLines codes. Turn StartFile back on so phpcbf removes whitespace
+      before the opening tag.
+  -->
+  <rule ref="Squiz.WhiteSpace.SuperfluousWhitespace.StartFile">
+    <severity>5</severity>
   </rule>
 
-  <!-- Stricter rules can be scoped to specific directories, e.g.:
-  <rule ref="PSR12">
-    <include-pattern>src/*</include-pattern>
-  </rule>
+  <!--
+      Docblock layout: stars aligned under the opening slash, a blank line
+      between the short description and the tags, and none doubled up or
+      left over. The codes left out are style choices, not layout.
+      Bundled third-party code (see `exempt` in .license-headers.yaml) is
+      skipped so its upstream text stays, and so are the generated FHIR
+      classes and TableTypes.php, whose generators own their layout.
   -->
+  <rule ref="Squiz.Commenting.DocCommentAlignment">
+    <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
+    <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
+    <exclude-pattern>*/gacl/*</exclude-pattern>
+    <exclude-pattern>*/library/smarty/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/fpdf/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
+    <exclude-pattern>*/library/classes/PDF_Label.php</exclude-pattern>
+    <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
+  </rule>
+  <rule ref="Generic.Commenting.DocComment">
+    <exclude name="Generic.Commenting.DocComment.ContentAfterOpen"/>
+    <exclude name="Generic.Commenting.DocComment.ContentBeforeClose"/>
+    <exclude name="Generic.Commenting.DocComment.Empty"/>
+    <exclude name="Generic.Commenting.DocComment.LongNotCapital"/>
+    <exclude name="Generic.Commenting.DocComment.MissingShort"/>
+    <exclude name="Generic.Commenting.DocComment.NonParamGroup"/>
+    <exclude name="Generic.Commenting.DocComment.ParamNotFirst"/>
+    <exclude name="Generic.Commenting.DocComment.ShortNotCapital"/>
+    <exclude name="Generic.Commenting.DocComment.SpacingBeforeShort"/>
+    <exclude name="Generic.Commenting.DocComment.TagsNotGrouped"/>
+    <exclude name="Generic.Commenting.DocComment.TagValueIndent"/>
+    <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
+    <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
+    <exclude-pattern>*/gacl/*</exclude-pattern>
+    <exclude-pattern>*/library/smarty/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/fpdf/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
+    <exclude-pattern>*/library/classes/PDF_Label.php</exclude-pattern>
+    <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
+  </rule>
 
   <!-- The keyword elseif SHOULD be used instead of else if.
       PSR2's sniff reports this as a warning, and warning-severity is 0
@@ -52,10 +154,8 @@
     <severity>5</severity>
     <type>error</type>
   </rule>
-  <rule ref="Squiz.ControlStructures.ControlSignature"/>
 
   <!-- Use statement rules -->
-  <rule ref="PSR12.Files.FileHeader" />
   <rule ref="SlevomatCodingStandard.Namespaces.AlphabeticallySortedUses" />
   <rule ref="SlevomatCodingStandard.Namespaces.UselessAlias" />
   <rule ref="SlevomatCodingStandard.Namespaces.UnusedUses">

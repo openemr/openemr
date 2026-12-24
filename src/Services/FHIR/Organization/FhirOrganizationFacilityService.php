@@ -2,6 +2,7 @@
 
 /**
  * FhirOrganizationFacilityService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -39,7 +40,7 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
 {
     use FhirServiceBaseEmptyTrait;
 
-    private FacilityService $facilityService;
+    private readonly FacilityService $facilityService;
 
     public function __construct($fhirApiURL = null)
     {
@@ -47,7 +48,7 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
         $this->facilityService = new FacilityService();
     }
 
-    public function getPrimaryBusinessEntityReference()
+    public function getPrimaryBusinessEntityReference(): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {
 
         $organization = $this->facilityService->getPrimaryBusinessEntity();
@@ -64,10 +65,11 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
 
     /**
      * Given the uuid of a user assigned to an organization, return a FHIR Reference to the organization record.
+     *
      * @param $userUuid The unique user id of the user we are retrieving the reference for.
      * @return FHIRReference|null The reference to the organization the user belongs to
      */
-    public function getOrganizationReferenceForUser($userUuid)
+    public function getOrganizationReferenceForUser($userUuid): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {
         $userService = new UserService();
         $user = $userService->getUserByUUID($userUuid);
@@ -112,6 +114,7 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -142,14 +145,12 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
      */
     public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
-        $processingResult = $this->facilityService->update($fhirResourceId, $updatedOpenEMRRecord);
-        return $processingResult;
+        return $this->facilityService->update($fhirResourceId, $updatedOpenEMRRecord);
     }
 
     protected function insertOpenEMRRecord($openEmrRecord)
     {
-        $processingResult = $this->facilityService->insert($openEmrRecord);
-        return $processingResult;
+        return $this->facilityService->insert($openEmrRecord);
     }
 
 
@@ -230,9 +231,9 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 
     /**

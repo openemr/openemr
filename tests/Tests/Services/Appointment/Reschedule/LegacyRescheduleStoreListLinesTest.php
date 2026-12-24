@@ -1,7 +1,7 @@
 <?php
 
 /**
- * LegacyRescheduleStore Order # and Stop # Database Test
+ * LegacyRescheduleStore Order #, Stop # and Follow-up Interval Database Test
  *
  * The hover box's Order # and Stop # lines against a real database: a first Order # given to a
  * patient with none numbers the whole list, a value the box showed that is no longer stored
@@ -119,6 +119,35 @@ final class LegacyRescheduleStoreListLinesTest extends TestCase
         $number = filter_var($value, FILTER_VALIDATE_INT);
         self::assertIsInt($number, 'a stored number');
         return $number;
+    }
+
+    public function testAFollowupIntervalIsSavedAndClearedOnlyFromWhatIsStored(): void
+    {
+        $this->assertTrue($this->store->change($this->found('a'), ChangeField::FollowupInterval, '', '4 Wks'));
+        $this->assertSame('4 Wks', $this->found('a')->followupInterval);
+
+        $this->assertFalse($this->store->change($this->found('a'), ChangeField::FollowupInterval, '4 wks', '6 wks'), 'case differs');
+        $this->assertSame('4 Wks', $this->found('a')->followupInterval);
+
+        $this->assertTrue($this->store->change($this->found('a'), ChangeField::FollowupInterval, '4 Wks', ''));
+        $this->assertNull(QueryUtils::fetchSingleValue(
+            'SELECT pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
+            'pc_followup_interval',
+            [$this->eids['a']]
+        ));
+    }
+
+    public function testALineIsNotChangedOnceTheAppointmentIsAnotherPatients(): void
+    {
+        $found = $this->found('a');
+        // Given to another patient after the box read it.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE openemr_postcalendar_events SET pc_pid = ? WHERE pc_eid = ?',
+            [(string) ($found->patientId + 1), $this->eids['a']]
+        );
+
+        $this->assertFalse($this->store->change($found, ChangeField::FollowupInterval, '', '4 wks'));
+        $this->assertSame('', $this->found('a')->followupInterval);
     }
 
     public function testAFirstOrderNumberNumbersTheWholeList(): void

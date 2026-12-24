@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Release\Contracts;
 
 use JsonSchema\Validator;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -96,11 +97,11 @@ final class DispatchSchemaTest extends TestCase
         if ($contents === false) {
             throw new \RuntimeException('Cannot read ' . $path);
         }
-        return json_decode($contents, false, 512, JSON_THROW_ON_ERROR);
+        return Json::decodeObjects($contents);
     }
 
     private function errorString(Validator $validator): string
     {
-        return 'Errors: ' . json_encode($validator->getErrors(), JSON_THROW_ON_ERROR);
+        return 'Errors: ' . Json::encode($validator->getErrors());
     }
 }

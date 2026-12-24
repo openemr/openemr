@@ -2,6 +2,7 @@
 
 /**
  * FhirAppointmentService handles the mapping of data from the OpenEMR appointment service into FHIR resources.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -83,7 +84,7 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
      */
     private const DEFAULT_DURATION_SECONDS = 900;
 
-    private AppointmentService $appointmentService;
+    private readonly AppointmentService $appointmentService;
 
     public function __construct($fhirApiURL = null)
     {
@@ -581,8 +582,9 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-    * @return ProcessingResult OpenEMR records
+     * @return ProcessingResult OpenEMR records
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -606,8 +608,8 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 }

@@ -37,7 +37,7 @@ use OpenEMR\OeUI\OemrUI;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php';
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob or acct/bill: Billing Manager", xl("Billing Manager"));
 }
@@ -611,10 +611,10 @@ $partners = $x->_utility_array($x->x12_partner_factory());
         'heading_title' => xl('Billing Manager'),
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => ['billing_report_xpd'],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ['billing_report_xpd'],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -1168,7 +1168,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                         $lhtml .= "<option value=\"" . attr(substr((string) $row['type'], 0, 1) . $row['provider']) . "\"";
                                         if (
                                             $key == $last_level_closed
-                                            || $insuranceCount == 1
+                                            || $insuranceCount === 1
                                         ) {
                                             $lhtml .= " selected";
                                             $default_x12_partner = $x12Partner;
@@ -1418,7 +1418,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                         } else {
                                             $rhtml2 .= "<td></td>\n";
                                         }
-                                        if (!$iter['id'] && $rowcnt == 1) {
+                                        if (!$iter['id'] && $rowcnt === 1) {
                                             $rhtml2 .= "<td class='text-center'><input type='checkbox' value='0' name='claims[" . attr($this_encounter_id) . "][bill]' onclick='set_button_states()' id='CheckBoxBilling" . $CheckBoxBilling . "' aria-label='" . attr(xl("Select claim for billing")) . "'></td>\n";
                                             $CheckBoxBilling++;
                                         } else {

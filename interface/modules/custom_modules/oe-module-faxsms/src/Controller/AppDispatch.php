@@ -28,6 +28,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
@@ -44,16 +45,14 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Throwable;
 
 /**
- * Class AppDispatch
- *
  * @package OpenEMR\Modules\FaxSMS\Controller
  */
 abstract class AppDispatch
 {
     const ACTION_DEFAULT = 'index';
 
-    static $_apiService;
-    static mixed $_apiModule;
+    public static $_apiService;
+    public static mixed $_apiModule;
     public string $authErrorDefault;
     public static $timeZone;
     protected CryptoInterface $crypto;
@@ -208,7 +207,7 @@ abstract class AppDispatch
             $this->assertCsrf();
         }
         $this->setResponse(
-            $this->$action()
+            $this->{$action}()
         );
     }
 
@@ -564,7 +563,7 @@ abstract class AppDispatch
             : null;
 
         try {
-            return json_encode($result ?: new \stdClass(), JSON_THROW_ON_ERROR);
+            return Json::encode($result ?: new \stdClass());
         } catch (\Throwable $e) {
             ServiceContainer::getLogger()->error(
                 'apiFetchPatientDetails: failed to encode response',
@@ -634,9 +633,8 @@ abstract class AppDispatch
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $id = $session->get('authUserID') ?? 1;
         $query = "SELECT fname, lname, fax, facility, username FROM users WHERE id = ?";
-        $result = sqlQuery($query, [$id]);
 
-        return $result;
+        return sqlQuery($query, [$id]);
     }
 
     public function validEmail($email): bool
@@ -689,8 +687,7 @@ abstract class AppDispatch
 
     public function verifyAcl($sect = 'patients', $v = 'demo', $u = ''): bool
     {
-        $ret = AclMain::aclCheckCore($sect, $v, $u);
-        return $ret;
+        return AclMain::aclCheckCore($sect, $v, $u);
     }
 
     /**

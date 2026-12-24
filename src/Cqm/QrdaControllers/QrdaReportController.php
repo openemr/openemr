@@ -237,30 +237,30 @@ class QrdaReportController
         $ret = $zip->open($save_path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
         if ($ret !== true) {
             throw new \RuntimeException(sprintf('Zip file "%s" was not created due to "%s"', $save_path, $ret));
-        } else {
-            $dir = opendir($zip_directory);
-            $filename = '';
-            while ($filename = readdir($dir)) {
-                $filename_path = $zip_directory . "/" . $filename;
-                if (is_file($filename_path)) {
-                    $zip->addFile($filename_path, $filename);
-                }
-                if (
-                    is_dir($filename_path) &&
-                    (
-                    !($filename == "." || $filename == "..")
-                    )
-                ) {
-                    $dir_in_dir = opendir($filename_path);
-                    while ($filename_in_dir = readdir($dir_in_dir)) {
-                        if (!($filename_in_dir == "." || $filename_in_dir == "..")) {
-                            $zip->addFile($filename_path . "/" . $filename_in_dir, $filename_in_dir);
-                        }
+        }
+
+        $dir = opendir($zip_directory);
+        $filename = '';
+        while ($filename = readdir($dir)) {
+            $filename_path = $zip_directory . "/" . $filename;
+            if (is_file($filename_path)) {
+                $zip->addFile($filename_path, $filename);
+            }
+            if (
+                is_dir($filename_path) &&
+                (
+                $filename !== "." && $filename !== ".."
+                )
+            ) {
+                $dir_in_dir = opendir($filename_path);
+                while ($filename_in_dir = readdir($dir_in_dir)) {
+                    if ($filename_in_dir !== "." && $filename_in_dir !== "..") {
+                        $zip->addFile($filename_path . "/" . $filename_in_dir, $filename_in_dir);
                     }
                 }
             }
-            $zip->close();
         }
+        $zip->close();
 
         ob_clean();
         header("Pragma: public");
@@ -421,10 +421,8 @@ class QrdaReportController
 
     /**
      * Helper method to clean up temporary directories
-     *
-     * @param string $directory
      */
-    private function cleanupDirectory($directory): void
+    private function cleanupDirectory(string $directory): void
     {
         if (!is_dir($directory)) {
             return;
@@ -444,11 +442,8 @@ class QrdaReportController
 
     /**
      * Helper method to stream zip download and cleanup
-     *
-     * @param string $filename
-     * @param string $file_path
      */
-    private function streamZipDownload($filename, $file_path): void
+    private function streamZipDownload(string $filename, string $file_path): void
     {
         // Clean any output
         ob_clean();

@@ -24,6 +24,7 @@ class CodeTypesService
 {
     /**
      * translates to code_types.ct_key WHERE code_types.external_id is 11 @see code_types.inc.php
+     *
      * @const string
      */
     const CODE_TYPE_SNOMED_CT = "SNOMED-CT";
@@ -185,7 +186,7 @@ class CodeTypesService
      * @param bool $useOid
      * @return string|null
      */
-    public function getSystemForCode($code, $useOid = false)
+    public function getSystemForCode($code, $useOid = false): ?string
     {
         $codeType = $this->getCodeTypeForCode($code);
         if (!empty($codeType)) {
@@ -219,7 +220,7 @@ class CodeTypesService
             return "";
         }
         $tmp = explode(':', (string) $code);
-        if (is_array($tmp) && count($tmp ?? []) === 2) {
+        if (count($tmp ?? []) === 2) {
             if (!$oe_format) {
                 return $code;
             }
@@ -260,7 +261,7 @@ class CodeTypesService
     }
 
     public function getCodeTypeListForSystem(?string $system): array {
-        $codeType = match ($system) {
+        return match ($system) {
             FhirCodeSystemConstants::SNOMED_CT => [self::CODE_TYPE_SNOMED_CT, self::CODE_TYPE_SNOMED, self::CODE_TYPE_SNOMED_PROCEDURE],
             FhirCodeSystemConstants::NUCC_PROVIDER => [self::CODE_TYPE_NUCC],
             FhirCodeSystemConstants::LOINC => [self::CODE_TYPE_LOINC],
@@ -276,7 +277,6 @@ class CodeTypesService
             FHIRCodeSystemConstants::HSOC => [self::CODE_TYPE_HSOC],
             default => [],
         };
-        return $codeType;
     }
 
     /**
@@ -284,7 +284,7 @@ class CodeTypesService
      * @param bool  $useOid
      * @return string|null
      */
-    public function getSystemForCodeType($codeType, $useOid = false)
+    public function getSystemForCodeType($codeType, $useOid = false): ?string
     {
         $system = null;
 
