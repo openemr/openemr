@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Qdm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\Qdm\Measure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -27,7 +28,7 @@ final class MeasureCalculationMethodTest extends TestCase
     {
         $json = file_get_contents($path);
         $this->assertIsString($json);
-        $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $data = Json::decode($json);
         $this->assertIsArray($data);
         $this->assertArrayHasKey('calculation_method', $data);
 

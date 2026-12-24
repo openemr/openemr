@@ -173,7 +173,7 @@ class EncountermanagerTable
                     $cryptoGen = ServiceContainer::getCrypto();
                     $content = $cryptoGen->decryptFromFilesystem(is_string($respData) ? $respData : '');
                 } else {
-                    $content = base64_decode(is_string($respData) ? $respData : '');
+                    $content = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($respData) ? $respData : '');
                 }
             } elseif (!$row['couch_docid']) {
                 if (!filesize($row['ccda_data'])) {

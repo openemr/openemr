@@ -53,7 +53,7 @@ class eRxSOAP
         $xmltoarray->xmlparser_setoption(XML_OPTION_SKIP_WHITE, 1);     // set options same as xml_parser_set_option
         $xmltoarray->xmlparser_setoption(XML_OPTION_CASE_FOLDING, 0);
 
-        $xmltoarray->xmlparser_fix_into_struct(base64_decode($xml));    // fixes html values for XML
+        $xmltoarray->xmlparser_fix_into_struct(\OpenEMR\Common\Utils\LenientBase64::decode($xml));    // fixes html values for XML
 
         $array = $xmltoarray->createArray();                            // creates an array with fixed html values
 

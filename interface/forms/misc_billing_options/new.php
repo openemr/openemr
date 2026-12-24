@@ -11,11 +11,11 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (C) 2007 Bo Huynh
- * @copyright Copyright (C) 2016 Terry Hill <terry@lillysystems.com>
- * @copyright Copyright (C) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2017-2021 Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (C) 2018 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2007 Bo Huynh
+ * @copyright Copyright (c) 2016 Terry Hill <terry@lillysystems.com>
+ * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2017-2021 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -29,12 +29,14 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\MiscBillingOptions;
 use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
@@ -85,10 +87,11 @@ if (!$encounter) { // comes from globals.php
 // only one misc billing form per encounter so grab if exists
 $formid = $request->query->getInt('id');
 if (empty($formid)) {
-    $mboquery = sqlquery("SELECT `id` FROM `form_misc_billing_options` WHERE
-                          `encounter` = ?", [$encounter]);
-    if (!empty($mboquery['id'])) {
-        $formid = (int) $mboquery['id'];
+    $mboId = ValidationUtils::parsePositiveInt(
+        QueryUtils::fetchSingleValue('SELECT `id` FROM `form_misc_billing_options` WHERE `encounter` = ?', 'id', [$encounter])
+    );
+    if ($mboId !== null) {
+        $formid = $mboId;
     }
 }
 $fetched = $formid ? formFetch("form_misc_billing_options", $formid) : [];

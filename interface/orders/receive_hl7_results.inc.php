@@ -18,6 +18,8 @@
 use League\Flysystem\FilesystemException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Hl7\Hl7Charset;
+use OpenEMR\Common\Hl7\UnsupportedCharsetException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
@@ -25,6 +27,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Procedure\ResultsFileArchive;
+use OpenEMR\Services\Procedure\ResultsPollLog;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
 use OpenEMR\Services\ProcedureOrder\LabOrderMessageIdentifiers;
@@ -327,7 +330,7 @@ function rhl7MimeType($fileext): string
 function rhl7DecodeData($enctype, &$src)
 {
     if ($enctype == 'Base64') {
-        return base64_decode($src);
+        return \OpenEMR\Common\Utils\LenientBase64::decode($src);
     }
 
     if ($enctype == 'A') {
@@ -400,7 +403,7 @@ function rhl7UpdateReportWithSpecimen(&$amain, $specimen, $d2): void
  * @param string $obx23 Encoding type from OBX25.
  * @param string $obx23 New line character.
  */
-function getPerformingOrganizationDetails($obx23, $obx24, $obx25, $componentdelimiter, $commentdelim)
+function getPerformingOrganizationDetails($obx23, $obx24, $obx25, $componentdelimiter, $commentdelim): ?string
 {
     $s = null;
 
@@ -452,7 +455,7 @@ function match_patient($ptarr): int
     $in_fname = $ptarr['fname'];
     $in_lname = $ptarr['lname'];
     $in_dob = $ptarr['DOB'];
-    $in_sex = strtoupper((string) $ptarr['sex']) == 'M' ? 'Male' : 'Female'; // AND sex IS NOT NULL AND sex = ?
+    $in_sex = strtoupper((string) $ptarr['sex']) === 'M' ? 'Male' : 'Female'; // AND sex IS NOT NULL AND sex = ?
 
     $patient_id = 0;
     $res = sqlStatement(
@@ -519,7 +522,7 @@ function match_lab(&$hl7, $send_acct, $lab_acct = '', $lab_app = '', $lab_npi = 
 
     unset($segs);
     // CMS has deactivated NPI 1891752424, not sure who AMMON is
-    if ($lab_npi == '1891752424' || strtoupper((string) $lab_npi) == 'AMMON') {
+    if ($lab_npi == '1891752424' || strtoupper((string) $lab_npi) === 'AMMON') {
         if (strtoupper(trim($a[5])) == strtoupper(trim((string) $send_acct))) {
             $srch = '|' . strtoupper(trim((string) $send_acct)) . '-';
             $hl7 = str_replace($srch, "|", $hl7);
@@ -808,8 +811,10 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     }
 
     $segs = explode($d0, $hl7);
+    // The mbstring encoding to read the current message in. Batch headers before the first MSH declare none.
+    $in_charset = Hl7Charset::forMessage($segs, 0, null);
 
-    foreach ($segs as $seg) {
+    foreach ($segs as $segIndex => $seg) {
         if (empty($seg)) {
             continue;
         }
@@ -820,6 +825,19 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
         ++$rhl7_segnum;
         $a = explode($d1, $seg);
+        if ($a[0] == 'MSH') {
+            try {
+                $declared = Hl7Charset::fromMsh18($a[17] ?? '', $d3);
+            } catch (UnsupportedCharsetException) {
+                // Leave the file for someone to look at: its fields may already be mis-split.
+                rhl7LogMsg(xl('Character set in MSH-18 is not supported') .
+                    ': ' . Hl7Charset::toUtf8($a[17] ?? '', 'UTF-8'), true);
+                return $rhl7_return;
+            }
+            $in_charset = Hl7Charset::forMessage($segs, $segIndex, $declared);
+        }
+        // The database and json_encode() take only UTF-8, so read each field in the message's charset.
+        $a = Hl7Charset::fieldsToUtf8($a, $in_charset);
 
         if ($a[0] == 'MSH') {
             // A batch can hold several messages and patients. Start each one
@@ -832,7 +850,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
             $amain = [];
 
-            if ('MDM' == $msgtype && !$dryrun) {
+            if ('MDM' === $msgtype && !$dryrun) {
                 $rc = rhl7FlushMDM(
                     $patient_id,
                     $mdm_docname,
@@ -868,7 +886,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
         } elseif ($a[0] == 'PID') {
             $context = $a[0];
 
-            if ('MDM' == $msgtype && !$dryrun) {
+            if ('MDM' === $msgtype && !$dryrun) {
                 $rc = rhl7FlushMDM(
                     $patient_id,
                     $mdm_docname,
@@ -914,7 +932,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $patient_id = 0;
 
             // Patient matching is needed for a results-only interface or MDM message type.
-            if ('R' == $direction || 'MDM' == $msgtype) {
+            if ('R' == $direction || 'MDM' === $msgtype) {
                 $ptarr = [
                     'ss' => strtoupper((string) $in_ssn),
                     'fname' => ucname($in_fname),
@@ -930,7 +948,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     'pubpid' => $in_pubpid
                 ];
                 $patient_id = match_patient($ptarr);
-                if ($patient_id == -1) {
+                if ($patient_id === -1) {
                     // Result is indeterminate.
                     // Make a stringified form of $ptarr to use as a key.
                     try {
@@ -962,21 +980,21 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     $patient_id = create_skeleton_patient($ptarr);
                 }
 
-                if ($patient_id == -1) {
+                if ($patient_id === -1) {
                     $patient_id = 0;
                 }
             } // end results-only/MDM logic
         } elseif ('PD1' == $a[0]) {
             // TBD: Save primary care provider name ($a[4]) somewhere?
         } elseif ('PV1' == $a[0]) {
-            if ('ORU' == $msgtype) {
+            if ('ORU' === $msgtype) {
                 $messageIdentifiers = $messageIdentifiers->withPv119($a[19] ?? '', $d2);
                 // Results-only feeds sometimes carry the hospital visit number
                 // in PV1-19. For bidirectional feeds this field is our own
                 // encounter number, not an account, and the value object keeps
                 // it out of the account. The OBR reads the current group's
                 // value when it validates the encounter.
-            } elseif ('MDM' == $msgtype) {
+            } elseif ('MDM' === $msgtype) {
                 // For documents we want the ordering provider.
                 // Try Referring Provider first.
                 $oprow = match_provider(explode($d2, $a[8]));
@@ -985,7 +1003,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     $oprow = match_provider(explode($d2, $a[52]));
                 }
             }
-        } elseif ('ORC' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('ORC' == $a[0] && 'ORU' === $msgtype) {
             $context = $a[0];
             $arep = [];
             $porow = false;
@@ -993,13 +1011,13 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             if ($direction != 'R' && $a[2]) {
                 $in_orderid = intval($a[2]);
             }
-        } elseif ('TXA' == $a[0] && 'MDM' == $msgtype) {
+        } elseif ('TXA' == $a[0] && 'MDM' === $msgtype) {
             $context = $a[0];
             $mdm_datetime = rhl7DateTime($a[4]);
             $mdm_docname = rhl7Text($a[12]);
-        } elseif ($a[0] == 'NTE' && ($context == 'ORC' || $context == 'TXA')) {
+        } elseif ($a[0] == 'NTE' && ($context === 'ORC' || $context === 'TXA')) {
             // Is this ever used?
-        } elseif ('OBR' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('OBR' == $a[0] && 'ORU' === $msgtype) {
             $context = $a[0];
             $arep = [];
             if ($direction != 'R' && $a[2]) {
@@ -1421,10 +1439,10 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $amain[$i]['rep'] = $arep;
             $amain[$i]['fid'] = $in_filler_id;
             $amain[$i]['res'] = [];
-        } elseif ($a[0] == 'NTE' && $context == 'OBR') {
+        } elseif ($a[0] == 'NTE' && $context === 'OBR') {
             // Append this note to those for the most recent report.
             $amain[count($amain) - 1]['rep']['report_notes'] .= rhl7Text($a[3], true) . "\n";
-        } elseif ('OBX' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('OBX' == $a[0] && 'ORU' === $msgtype) {
             $tmp = explode($d2, $a[3]);
             $result_code = rhl7Text($tmp[0]);
             $result_text = rhl7Text($tmp[1]);
@@ -1439,7 +1457,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $i = count($amain) - 1;
             $j = count($amain[$i]['res']) - 1;
             if (
-                $j >= 0 && $context == 'OBX' && $a[2] == 'TX'
+                $j >= 0 && $context === 'OBX' && $a[2] == 'TX'
                 && $amain[$i]['res'][$j]['result_data_type'] == 'L'
                 && $amain[$i]['res'][$j]['result_code'] == $result_code
                 && $amain[$i]['res'][$j]['date'] == rhl7DateTime($a[14] ?? '')
@@ -1547,7 +1565,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // Append this result to those for the most recent report.
             // Note the 'procedure_report_id' item is not yet present.
             $amain[count($amain) - 1]['res'][] = $ares;
-        } elseif ('OBX' == $a[0] && 'MDM' == $msgtype) {
+        } elseif ('OBX' == $a[0] && 'MDM' === $msgtype) {
             $context = $a[0];
             if ($a[2] == 'TX') {
                 if ($mdm_text !== '') {
@@ -1558,7 +1576,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             } else {
                 return rhl7LogMsg(xl('Unsupported MDM OBX result type') . ': ' . $a[2]);
             }
-        } elseif ('ZEF' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('ZEF' == $a[0] && 'ORU' === $msgtype) {
             // ZEF segment is treated like an OBX with an embedded Base64-encoded PDF.
             $context = 'OBX';
             $ares = [];
@@ -1592,25 +1610,25 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // Append this result to those for the most recent report.
             // Note the 'procedure_report_id' item is not yet present.
             $amain[count($amain) - 1]['res'][] = $ares;
-        } elseif ('NTE' == $a[0] && 'OBX' == $context && 'ORU' == $msgtype) {
+        } elseif ('NTE' == $a[0] && 'OBX' === $context && 'ORU' === $msgtype) {
             // Append this note to the most recent result item's comments.
             $alast = count($amain) - 1;
             $rlast = count($amain[$alast]['res']) - 1;
             $amain[$alast]['res'][$rlast]['comments'] .= rhl7Text($a[3] ?? '', true) . $commentdelim;
             // Ensoftek: Get data from SPM segment for specimen.
             // SPM segment always occurs after the OBX segment.
-        } elseif ('SPM' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('SPM' == $a[0] && 'ORU' === $msgtype) {
             rhl7UpdateReportWithSpecimen($amain, $a, $d2);
             // Add code here for any other segment types that may be present.
             // Ensoftek: Get data from SPM segment for specimen. Comes in with MU2 samples, but can be ignored.
-        } elseif ('TQ1' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('TQ1' == $a[0] && 'ORU' === $msgtype) {
             // Ignore and do nothing.
-        } elseif ($a[0] == 'NTE' && 'PID' == $context) {
+        } elseif ($a[0] == 'NTE' && 'PID' === $context) {
             // will get orderid on save.
             if (!empty($amain[0])) {
                 $amain[0]['rep']['report_notes'] .= rhl7Text($a[3], true) . "\n";
             }
-        } elseif ('ZPS' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('ZPS' == $a[0] && 'ORU' === $msgtype) {
             // global $ares;
             $performingOrganization = parseZPS($a);
             if (!empty($performingOrganization)) {
@@ -1624,11 +1642,11 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
     // Write all reports and their results to the database.
     // This will do nothing if a dry run or MDM message type.
-    if ('ORU' == $msgtype && !$dryrun) {
+    if ('ORU' === $msgtype && !$dryrun) {
         rhl7FlushMain($amain, $commentdelim);
     }
 
-    if ('MDM' == $msgtype && !$dryrun) {
+    if ('MDM' === $msgtype && !$dryrun) {
         // Write documents.
         $rc = rhl7FlushMDM(
             $patient_id,
@@ -1776,7 +1794,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                         continue;
                     }
 
-                    if (strtoupper($lab_npi) != 'LABCORP') { // this is nuts
+                    if (strtoupper($lab_npi) !== 'LABCORP') { // this is nuts
                         if (!$sftp->delete("$pathname/$file")) {
                             return xl('Cannot delete (from SFTP server) file') . ' "' . "$pathname/$file" . '"';
                         }
@@ -1820,7 +1838,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 if (empty($tmp['fatal']) && empty($tmp['needmatch'])) {
                     // It worked and it's archived, delete the file.
                     $log .= "Success Saved Results #$filecount to: $file\n";
-                    if (strtoupper($lab_npi) != 'LABCORP') { // this is nuts
+                    if (strtoupper($lab_npi) !== 'LABCORP') { // this is nuts
                         if (!$sftp->delete("$pathname/$file")) {
                             return xl('Cannot delete (from SFTP server) file') . ' "' . "$pathname/$file" . '"';
                         }
@@ -1835,7 +1853,7 @@ function poll_hl7_results(&$info, $labs = 0): string
             $logfile = "batchrun_" . date("m-d-y_His") . ".log";
             $fh = fopen("$logpath/$logfile", 'w');
             if ($fh) {
-                $logadd = print_r($info, true);
+                $logadd = ResultsPollLog::summarize($info);
                 $log .= "Done Batch Run. Debug shows:\n" . $logadd . "\n";
                 fwrite($fh, $log);
                 fclose($fh);
@@ -1950,12 +1968,12 @@ function poll_hl7_results(&$info, $labs = 0): string
             $logfile = "batchrun_" . date("m-d-y_His") . ".log";
             $fh = fopen("$logpath/$logfile", 'w');
             if ($fh) {
-                $logadd = print_r($info, true);
+                $logadd = ResultsPollLog::summarize($info);
                 $log .= "End of Run Debug Log is:\n" . $logadd . "\n";
                 fwrite($fh, $log);
                 fclose($fh);
             }
-        } elseif ($protocol == 'WS' && strtoupper($lab_npi) == 'QUEST') {
+        } elseif ($protocol == 'WS' && strtoupper($lab_npi) === 'QUEST') {
             if ($debug) {
                 continue;
             }

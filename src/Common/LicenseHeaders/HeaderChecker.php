@@ -4,8 +4,9 @@
  * Applies the header rules to one file
  *
  * Only `@license` is required. `@author`, `@copyright`, and `@link` may name
- * anyone and repeat freely; the checker flags them only when empty, or when a
- * copyright year is in the future or a range runs backward.
+ * anyone and repeat freely; the checker flags them only when empty, when a
+ * copyright year is in the future or a range runs backward, or when a
+ * copyright line is not written as `@copyright Copyright (c) ...`.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -26,6 +27,7 @@ final readonly class HeaderChecker
     public function __construct(
         private Policy $policy,
         private HeaderExtractor $extractor,
+        private CopyrightFormatter $copyrights,
         private int $currentYear,
     ) {
     }
@@ -56,6 +58,9 @@ final readonly class HeaderChecker
                     $findings[] = new Finding($path, $tag->line, Rule::CopyrightYear, $problem);
                 }
             }
+        }
+        foreach ($this->copyrights->find($type, $source) as $line) {
+            $findings[] = new Finding($path, $line->line, Rule::CopyrightFormat, sprintf('Write "%s" as "%s".', $line->current, $line->standard));
         }
         if (!$hasLicense) {
             array_unshift($findings, new Finding($path, 1, Rule::MissingLicense, 'The file header has no @license tag.'));

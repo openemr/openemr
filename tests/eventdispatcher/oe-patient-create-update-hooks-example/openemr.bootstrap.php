@@ -34,9 +34,9 @@ function send_patient_data_to_remote_system($patientData): void
  * any additional processing that a 3rd party may require. For example,
  * sending data to another system like Quickbooks
  *
- * @return mixed
+ * @return PatientCreatedEvent
  */
-function oe_module_custom_patient_created_action(PatientCreatedEvent $patientCreatedEvent)
+function oe_module_custom_patient_created_action(PatientCreatedEvent $patientCreatedEvent): PatientCreatedEvent
 {
     $patientData = $patientCreatedEvent->getPatientData();
     send_patient_data_to_remote_system($patientData);
@@ -50,7 +50,7 @@ function oe_module_custom_patient_created_action(PatientCreatedEvent $patientCre
  *
  * @return PatientUpdatedEvent
  */
-function oe_module_custom_patient_update_action(PatientUpdatedEvent $patientUpdatedEvent)
+function oe_module_custom_patient_update_action(PatientUpdatedEvent $patientUpdatedEvent): PatientUpdatedEvent
 {
     $patientData = $patientUpdatedEvent->getNewPatientData();
     send_patient_data_to_remote_system($patientData);

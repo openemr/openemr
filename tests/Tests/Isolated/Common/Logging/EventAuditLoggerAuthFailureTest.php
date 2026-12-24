@@ -107,7 +107,7 @@ final class EventAuditLoggerAuthFailureTest extends TestCase
             ->method('record')
             ->with(self::callback(function (Event $event): bool {
                 // Comments are base64-encoded by recordLogItem when encryption is off.
-                $decoded = base64_decode($event->comments);
+                $decoded = \OpenEMR\Common\Utils\LenientBase64::decode($event->comments);
                 self::assertStringContainsString('127.0.0.1', $decoded);
                 self::assertStringContainsString('TOTP code incorrect', $decoded);
                 self::assertStringStartsWith('failure:', $decoded);
@@ -204,7 +204,7 @@ final class EventAuditLoggerAuthFailureTest extends TestCase
         $sink->expects($this->once())
             ->method('record')
             ->with(self::callback(function (Event $event): bool {
-                $decoded = base64_decode($event->comments);
+                $decoded = \OpenEMR\Common\Utils\LenientBase64::decode($event->comments);
                 self::assertStringContainsString('10.0.0.1', $decoded);
                 return true;
             }));

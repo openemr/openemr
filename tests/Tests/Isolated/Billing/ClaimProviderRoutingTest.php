@@ -59,8 +59,8 @@ final class ClaimProviderRoutingTest extends TestCase
         $stub->patient_data = ['ref_providerID' => self::DEMOGRAPHICS_REFERRER_ID];
         $stub->encounter = ['provider_id' => 0];
 
-        $encounterService = new class (self::ENCOUNTER_REFERRER_ID, self::ENCOUNTER_ORDERER_ID) {
-            public function __construct(private readonly int $referrerId, private readonly int $ordererId)
+        $encounterService = new readonly class (self::ENCOUNTER_REFERRER_ID, self::ENCOUNTER_ORDERER_ID) {
+            public function __construct(private int $referrerId, private int $ordererId)
             {
             }
 

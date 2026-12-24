@@ -55,8 +55,9 @@ class eFPDF extends FPDF{
         $font_dy=sin($font_angle);
 
         $s=sprintf('BT %.2F %.2F %.2F %.2F %.2F %.2F Tm (%s) Tj ET',$txt_dx,$txt_dy,$font_dx,$font_dy,$x*$this->k,($this->h-$y)*$this->k,$this->_escape($txt));
-        if ($this->ColorFlag)
+        if ($this->ColorFlag) {
             $s='q '.$this->TextColor.' '.$s.' Q';
+        }
         $this->_out($s);
     }
 }
@@ -98,8 +99,9 @@ class PDF_Label extends FPDF {
             $Tformat = $format;
         } else {
             // Built-in format
-            if (!isset($this->_Avery_Labels[$format]))
+            if (!isset($this->_Avery_Labels[$format])) {
                 $this->Error('Unknown label format: '.$format);
+            }
             $Tformat = $this->_Avery_Labels[$format];
         }
 
@@ -142,8 +144,9 @@ class PDF_Label extends FPDF {
     // Give the line height for a given font size
     public function _Get_Height_Chars($pt) {
         $a = [6=>2, 7=>2.5, 8=>3, 9=>4, 10=>5, 11=>6, 12=>7, 13=>8, 14=>9, 15=>10];
-        if (!isset($a[$pt]))
+        if (!isset($a[$pt])) {
             $this->Error('Invalid font size: '.$pt);
+        }
         return $this->_Convert_Metric($a[$pt], 'mm');
     }
 

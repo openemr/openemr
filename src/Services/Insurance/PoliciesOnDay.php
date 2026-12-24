@@ -91,7 +91,7 @@ final readonly class PoliciesOnDay
 
     /**
      * The policy's insurance_data row with its company's name as provider_name,
-     * as getInsuranceData() returns it, or [] when no policy is in force at $level.
+     * or [] when no policy is in force at $level.
      *
      * @return array<mixed>
      */

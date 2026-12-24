@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect;
 
 use League\OAuth2\Server\Exception\OAuthServerException;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientRegistrationJwks;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -30,7 +31,7 @@ final class ClientRegistrationJwksIsolatedTest extends TestCase
 
     public function testAcceptsAKeySetSentAsAJsonString(): void
     {
-        self::assertSame(self::KEY_SET, ClientRegistrationJwks::parse(json_encode(self::KEY_SET, JSON_THROW_ON_ERROR)));
+        self::assertSame(self::KEY_SET, ClientRegistrationJwks::parse(Json::encode(self::KEY_SET)));
     }
 
     /**

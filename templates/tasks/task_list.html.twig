@@ -13,6 +13,20 @@
  # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  #}
 {% extends "core/base.html.twig" %}
+
+{# OpenEMR's page heading, with the icon that widens the page or centers it, remembered across the task pages (user setting tasks_xpd). #}
+{% set oemrUiSettings = {
+    'page_id': 'core.tasks',
+    'heading_title': 'Tasks'|xl,
+    'include_patient_name': false,
+    'expandable': true,
+    'expandable_files': ['tasks_xpd'],
+    'action': '',
+    'action_title': '',
+    'action_href': '',
+    'show_help_icon': false,
+    'help_file_name': '',
+} %}
 {% import "tasks/task_macros.html.twig" as task %}
 
 {% block pagetitle %}{{ 'Tasks'|xlt }}{% endblock %}
@@ -22,10 +36,11 @@
 {% endblock %}
 
 {% block content %}
+{# The heading above is styled text; this is the page title for screen readers' heading navigation. #}
+<h1 class="sr-only">{{ oemrUiSettings.heading_title|text }}</h1>
 <div id="task-list" data-webroot="{{ webroot|attr }}" data-csrf="{{ csrfToken|attr }}" data-today="{{ today|attr }}">
 
-<div class="d-flex align-items-center flex-wrap mt-3 mb-2">
-    <h2 class="mb-0 mr-3">{{ 'Tasks'|xlt }}</h2>
+<div class="d-flex align-items-center flex-wrap mt-2 mb-2">
     <span class="mr-2">{{ 'In your inbox'|xlt }}: <span class="badge badge-primary">{{ counts.open|text }}</span></span>
     {% if counts.overdue > 0 %}
         <span class="mr-2">{{ 'Overdue'|xlt }}: <span class="badge badge-danger">{{ counts.overdue|text }}</span></span>
@@ -48,8 +63,12 @@
 
 {% if notice == 'created' %}
     <div class="alert alert-success" role="status">{{ 'Task created.'|xlt }}</div>
+{% elseif notice == 'created-warned' %}
+    <div class="alert alert-warning" role="alert">{{ 'Task created. Something that is told about new tasks, such as an add-on module, failed; it is in the error log. Do not create the task again.'|xlt }}</div>
 {% elseif notice == 'saved' %}
     <div class="alert alert-success" role="status">{{ 'Saved.'|xlt }}</div>
+{% elseif notice == 'saved-warned' %}
+    <div class="alert alert-warning" role="alert">{{ 'Saved. Something that is told about task changes, such as an add-on module, failed; it is in the error log. The change does not need to be made again.'|xlt }}</div>
 {% elseif notice == 'conflict' %}
     <div class="alert alert-warning" role="alert">{{ 'Someone changed that task while you had it open. It is shown below as it is now; make your change again if it is still needed.'|xlt }}</div>
 {% elseif notice == 'not-allowed' %}
@@ -59,9 +78,10 @@
 {% elseif notice == 'invalid' %}
     <div class="alert alert-danger" role="alert">{{ 'The task could not be saved: check the description, patient, due date and who it is for.'|xlt }}</div>
 {% elseif notice == 'bulk' %}
-    <div class="alert alert-{{ bulkSkipped > 0 ? 'warning' : 'success' }}" role="status">
+    <div class="alert alert-{{ bulkSkipped > 0 or bulkWarned > 0 ? 'warning' : 'success' }}" role="{{ bulkWarned > 0 ? 'alert' : 'status' }}">
         {{ 'Changed: %s.'|xlt|format(bulkDone) }}
         {% if bulkSkipped > 0 %}{{ 'Left as they were: %s, because someone changed them meanwhile or the change does not fit them.'|xlt|format(bulkSkipped) }}{% endif %}
+        {% if bulkWarned > 0 %}{{ 'Of those changed, %s were saved but something that is told about task changes, such as an add-on module, failed; it is in the error log. The change does not need to be made again.'|xlt|format(bulkWarned) }}{% endif %}
     </div>
 {% endif %}
 
@@ -162,6 +182,7 @@
         </div>
         <div>
             <button type="submit" class="btn btn-primary">{{ 'Create task'|xlt }}</button>
+            <button type="button" class="btn btn-secondary" data-toggle="collapse" data-target="#task-new" aria-controls="task-new">{{ 'Cancel'|xlt }}</button>
             <small class="form-text text-muted d-inline ml-2">{{ 'Given to no one and no queue, a task is yours.'|xlt }}</small>
         </div>
     </form>

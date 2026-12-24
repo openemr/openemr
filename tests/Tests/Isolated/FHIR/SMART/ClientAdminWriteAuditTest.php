@@ -21,6 +21,8 @@ use OpenEMR\Common\Logging\Audit\SinkInterface;
 use OpenEMR\Common\Logging\AuditConfig;
 use OpenEMR\Common\Logging\BreakglassCheckerInterface;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Utils\Json;
+use OpenEMR\Common\Utils\LenientBase64;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\SMART\ActionUrlBuilder;
 use OpenEMR\FHIR\SMART\ClientAdminController;
@@ -78,7 +80,7 @@ final class ClientAdminWriteAuditTest extends TestCase
                         'previously_enabled' => $previous,
                         'enabled' => $enabled,
                         'fhir_write_scopes' => $client->getFhirWriteScopes(),
-                    ], json_decode(base64_decode($event->comments), true, 512, JSON_THROW_ON_ERROR));
+                    ], Json::decode(LenientBase64::decode($event->comments)));
                     return true;
                 }
             ));

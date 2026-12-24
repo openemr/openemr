@@ -9,14 +9,13 @@
  *
  * @package openemr
  * @link      https://www.open-emr.org
- * @author    Unknown -- No ownership was listed on this document prior to February 5th 2021
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright OpenEMR contributors (c) 2021
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
@@ -26,6 +25,7 @@ use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\DocumentStoragePath;
+use OpenEMR\Events\PatientDocuments\HeldDocumentNotice;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -38,6 +38,8 @@ class Document extends ORDataObject
     private $eventDispatcher;
 
     private readonly PatientDocumentCreatedEventNotifier $documentCreatedNotifier;
+
+    private readonly HeldDocumentNotice $createdNotice;
 
     public const TABLE_NAME = "documents";
 
@@ -288,6 +290,7 @@ class Document extends ORDataObject
             $this->eventDispatcher,
             ServiceContainer::getLogger(),
         );
+        $this->createdNotice = new HeldDocumentNotice();
     }
 
     /**
@@ -691,16 +694,16 @@ class Document extends ORDataObject
     /**
      * get the url without the protocol handler
      */
-    public function get_url_filepath()
+    public function get_url_filepath(): string
     {
-        return preg_replace("|^(.*)://|", "", (string) $this->url);
+        return Preg::replace("|^(.*)://|", "", (string) $this->url);
     }
 
     /**
      * OpenEMR installation media can be moved to other instances, to get the real filesystem path we use this method.
      * If the document is a couch db document this will return null;
      */
-    protected function get_filesystem_filepath()
+    protected function get_filesystem_filepath(): ?string
     {
         if ($this->get_storagemethod() === self::STORAGE_METHOD_COUCHDB) {
             return null;
@@ -715,7 +718,7 @@ class Document extends ORDataObject
         // etc.
         // NOTE that $from_filename and basename($url) are the same thing
         $filepath = $this->get_url_filepath();
-        $from_all = explode("/", (string) $filepath);
+        $from_all = explode("/", $filepath);
         $from_filename = array_pop($from_all);
         $from_pathname_array = [];
         for ($i = 0; $i < $this->get_path_depth(); $i++) {
@@ -1173,16 +1176,33 @@ class Document extends ORDataObject
 
         $mimetype = $this->mimetype;
         $hash = $this->hash;
-        $this->documentCreatedNotifier->notify(
+        $notifier = $this->documentCreatedNotifier;
+        $this->createdNotice->send(static fn() => $notifier->notify(
             $documentId,
             $uuidString,
             $pid,
             is_string($mimetype) ? $mimetype : '',
             is_string($hash) ? $hash : '',
             static fn(): string => $data,
-        );
+        ));
 
         return '';
+    }
+
+    /**
+     * Holds the notice createDocument() sends listeners until sendHeldCreatedNotice(), for a caller
+     * that stores the document inside its own transaction: listeners are told once it commits, and
+     * never about a document that rolled back.
+     */
+    public function holdCreatedNotice(): void
+    {
+        $this->createdNotice->hold();
+    }
+
+    /** Sends the notice createDocument() held, once; does nothing when none was held. */
+    public function sendHeldCreatedNotice(): void
+    {
+        $this->createdNotice->release();
     }
 
     /**
@@ -1227,7 +1247,7 @@ class Document extends ORDataObject
                 $data = $this->decrypt_content($data);
             }
             if ($base64Decode) {
-                $data = base64_decode((string) $data);
+                $data = \OpenEMR\Common\Utils\LenientBase64::decode((string) $data);
             }
         }
         return $data;

@@ -26,6 +26,7 @@ use Monolog\Logger;
 use OpenEMR\Services\Email\Smtp\MicrosoftOAuthSettings;
 use OpenEMR\Services\Email\Smtp\MicrosoftOAuthTokenProvider;
 use OpenEMR\Services\Email\Smtp\SmtpOAuthException;
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientExceptionInterface;
@@ -79,7 +80,7 @@ final class MicrosoftOAuthTokenProviderTest extends TestCase
 
         self::assertSame(
             "user=staff@example.org\x01auth=Bearer token-one\x01\x01",
-            base64_decode($provider->getOauth64(), true),
+            Base64::decode($provider->getOauth64(), true),
         );
     }
 
@@ -226,9 +227,7 @@ final class MicrosoftOAuthTokenProviderTest extends TestCase
 
     private static function decode(string $oauth64): string
     {
-        $decoded = base64_decode($oauth64, true);
-        self::assertIsString($decoded);
-        return $decoded;
+        return Base64::decode($oauth64, true);
     }
 
     private function provider(Response|ClientExceptionInterface ...$answers): MicrosoftOAuthTokenProvider

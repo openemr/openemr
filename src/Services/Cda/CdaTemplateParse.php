@@ -100,7 +100,7 @@ class CdaTemplateParse
                 if (!empty($components_oids[$component['section']['templateId']['root']])) {
                     $this->currentOid = $component['section']['templateId']['root'];
                     $func_name = $components_oids[$component['section']['templateId']['root']];
-                    $this->$func_name($component);
+                    $this->{$func_name}($component);
                     $postParseEvent = new CDAPostParseEvent($func_name, $this->currentOid, $component, $this->templateData);
                     $this->ed->dispatch($postParseEvent, CDAPostParseEvent::EVENT_HANDLE);
                 }
@@ -113,7 +113,7 @@ class CdaTemplateParse
                     if (!empty($components_oids[$component['section']['templateId'][$key_1]['root']])) {
                         $this->currentOid = $component['section']['templateId'][$key_1]['root'];
                         $func_name = $components_oids[$component['section']['templateId'][$key_1]['root']];
-                        $this->$func_name($component);
+                        $this->{$func_name}($component);
                         $postParseEvent = new CDAPostParseEvent($func_name, $this->currentOid, $component, $this->templateData);
                         $this->ed->dispatch($postParseEvent, CDAPostParseEvent::EVENT_HANDLE);
                         break;
@@ -173,10 +173,8 @@ class CdaTemplateParse
             if (!empty($entry[$key]['templateId']['root'])) {
                 if (!empty($qrda_oids[$entry[$key]['templateId']['root']])) {
                     $this->currentOid = $entry[$key]['templateId']['root'];
-                    $func_name = $qrda_oids[$entry[$key]['templateId']['root']] ?? null;
-                    if (!empty($func_name)) {
-                        $this->$func_name($entry);
-                    }
+                    $func_name = $qrda_oids[$entry[$key]['templateId']['root']];
+                    $this->{$func_name}($entry);
                 } else {
                     $text = $entry[$key]['templateId']['root'] . ' ' . ($entry[$key]['text'] ?: $entry[$key]['code']['displayName']);
                     error_log('Root Missing QDM: ' . $text);
@@ -187,7 +185,7 @@ class CdaTemplateParse
                     $this->currentOid = $entry[$key]['templateId'][$key_1]['root'];
                     $func_name = $qrda_oids[$entry[$key]['templateId'][$key_1]['root']] ?? null;
                     if (!empty($func_name)) {
-                        $this->$func_name($entry);
+                        $this->{$func_name}($entry);
                     } else {
                         $text = $entry[$key]['templateId'][$key_1]['root'] . " Key: $key_1 " . ($entry[$key]['text'] ?: $entry[$key]['code']['displayName']);
                         error_log('Missing Function for: ' . $text);
@@ -198,7 +196,7 @@ class CdaTemplateParse
                         $this->currentOid = $entry[$key]['templateId'][$key_1]['root'];
                         $func_name = $qrda_oids[$entry[$key]['templateId'][$key_1]['root']] ?? null;
                         if (!empty($func_name)) {
-                            $this->$func_name($entry);
+                            $this->{$func_name}($entry);
                         } else {
                             $text = $entry[$key]['templateId'][$key_1]['root'] . " Key: $key_1 " . ($entry[$key]['text'] ?: $entry[$key]['code']['displayName']);
                             error_log('Missing  Function for: ' . $text);
@@ -214,10 +212,8 @@ class CdaTemplateParse
             } elseif (!empty($entry[$key]['root'])) {
                 if (!empty($qrda_oids[$entry[$key]['root']])) {
                     $this->currentOid = $entry[$key]['root'];
-                    $func_name = $qrda_oids[$entry[$key]['root']] ?? null;
-                    if (!empty($func_name)) {
-                        $this->$func_name($entry);
-                    }
+                    $func_name = $qrda_oids[$entry[$key]['root']];
+                    $this->{$func_name}($entry);
                 } else {
                     $text = $entry[$key]['root'] . ' ' . ($entry[$key]['text'] ?: $entry[$key]['code']['displayName']);
                     error_log('Root Missing QDM: ' . $text);
@@ -1875,8 +1871,8 @@ class CdaTemplateParse
         $i = 1;
 
         if (
-            (!empty($entry['act']['code']['code']) && $plan_type == 'device_order')
-            || (($entry['act']['negationInd'] ?? 'false') == 'true' && $plan_type == 'device_order')
+            (!empty($entry['act']['code']['code']) && $plan_type === 'device_order')
+            || (($entry['act']['negationInd'] ?? 'false') == 'true' && $plan_type === 'device_order')
         ) {
             if (!empty($this->templateData['field_name_value_array']['care_plan'])) {
                 $i += count($this->templateData['field_name_value_array']['care_plan']);

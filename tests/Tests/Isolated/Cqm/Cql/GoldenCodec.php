@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Cqm\Cql;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\Cql\Types\CqlDate;
 use OpenEMR\Cqm\Cql\Types\CqlDateTime;
 use OpenEMR\Cqm\Cql\Types\Interval;
@@ -41,7 +42,7 @@ trait GoldenCodec
         $cases = [];
         foreach ($files as $file) {
             $json = file_get_contents($file);
-            $data = $json === false ? null : json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            $data = $json === false ? null : Json::decode($json);
             if (!is_array($data) || !is_array($data['cases'] ?? null)) {
                 throw new \UnexpectedValueException("Malformed golden file $file");
             }

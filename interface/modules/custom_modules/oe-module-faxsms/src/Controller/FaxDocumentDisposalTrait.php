@@ -29,6 +29,7 @@ namespace OpenEMR\Modules\FaxSMS\Controller;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Utils\Json;
 
 /**
  * @internal Used by AppDispatch subclasses that expose $baseDir, $crypto and
@@ -165,7 +166,7 @@ trait FaxDocumentDisposalTrait
      */
     private function disposalResponse(array $payload): string
     {
-        return json_encode($payload, JSON_THROW_ON_ERROR);
+        return Json::encode($payload);
     }
 
     /**

@@ -28,15 +28,19 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\User\UserCreatedEvent;
 use OpenEMR\Events\User\UserUpdatedEvent;
+use OpenEMR\Services\User\EditUserPasswordSave;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\UserTaxonomyService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
@@ -274,13 +278,10 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
             sqlStatement("DELETE FROM login_mfa_registrations WHERE user_id = ?", [$_POST['id']]);
         }
 
-        if ($_POST["adminPass"] && $_POST["clearPass"]) {
-            $authUtilsUpdatePassword = new AuthUtils();
-            $success = $authUtilsUpdatePassword->updatePassword($session->get('authUserID'), $_POST['id'], $_POST['adminPass'], $_POST['clearPass']);
-            if (!$success) {
-                error_log(errorLogEscape($authUtilsUpdatePassword->getErrorMessage()));
-                $alertmsg .= $authUtilsUpdatePassword->getErrorMessage();
-            }
+        $passwordError = EditUserPasswordSave::save(CurrentRequest::get()->request, SignedInUser::id($session), new AuthUtils());
+        if ($passwordError !== null) {
+            error_log(errorLogEscape($passwordError));
+            $alertmsg .= $passwordError;
         }
 
         $tqvar  = (!empty($_POST["authorized"])) ? 1 : 0;
@@ -318,7 +319,7 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         if (is_countable($_POST['access_group'])) {
             $bg_count = count($_POST['access_group']);
             for ($i = 0; $i < $bg_count; $i++) {
-                if (($_POST['access_group'][$i] == "Emergency Login") && ($_POST['pre_active'] == 0) && ($actvar == 1)) {
+                if (($_POST['access_group'][$i] == "Emergency Login") && ($_POST['pre_active'] == 0) && ($actvar === 1)) {
                     $show_message = 1;
                 }
             }
@@ -344,12 +345,12 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         }
 
         if (isset($_POST["main_menu_role"])) {
-              $mainMenuRole = filter_input(INPUT_POST, 'main_menu_role');
+              $mainMenuRole = InputString::of(CurrentRequest::get()->request, 'main_menu_role') ?? '';
               sqlStatement("update `users` set `main_menu_role` = ? where `id` = ? ", [$mainMenuRole, $_POST["id"]]);
         }
 
         if (isset($_POST["patient_menu_role"])) {
-            $patientMenuRole = filter_input(INPUT_POST, 'patient_menu_role');
+            $patientMenuRole = InputString::of(CurrentRequest::get()->request, 'patient_menu_role') ?? '';
             sqlStatement("update `users` set `patient_menu_role` = ? where `id` = ? ", [$patientMenuRole, $_POST["id"]]);
         }
 
@@ -382,7 +383,8 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
 
         // TODO: why are we sending $user_data here when its overwritten with just the 'username' of the user updated
         // instead of the entire user data?  This makes the pre event data not very useful w/o doing a database hit...
-        $userUpdatedEvent = new UserUpdatedEvent($user_data, $_POST);
+        // Keep both passwords out of the event.
+        $userUpdatedEvent = new UserUpdatedEvent($user_data, array_diff_key($_POST, ['adminPass' => true, 'clearPass' => true]));
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($userUpdatedEvent, UserUpdatedEvent::EVENT_HANDLE);
     }
 }
@@ -439,21 +441,19 @@ if (isset($_POST["mode"])) {
                 'supervisor_id'        => ['supervisor_id', 0],
             ];
 
-            $filters = array_fill_keys(array_keys($stringFields), FILTER_UNSAFE_RAW)
-                + array_fill_keys(array_keys($intFields), FILTER_VALIDATE_INT)
-                + ['google_signin_email' => FILTER_UNSAFE_RAW];
-            $input = filter_input_array(INPUT_POST, $filters);
+            $post = CurrentRequest::get()->request;
 
             $userData = ['password' => 'NoLongerUsed'];
             foreach ($stringFields as $postKey => $column) {
-                $userData[$column] = trim((string) ($input[$postKey] ?? ''));
+                $userData[$column] = trim(InputString::of($post, $postKey) ?? '');
             }
             foreach ($intFields as $postKey => [$column, $default]) {
-                $userData[$column] = (int) ($input[$postKey] ?? $default);
+                // A present but non-integer value saves as 0, as filter_input_array() did.
+                $userData[$column] = $post->has($postKey) ? (InputInt::of($post, $postKey) ?? 0) : $default;
             }
 
             // google_signin_email has a unique key constraint — store NULL for empty
-            $googleSigninEmail = trim((string) ($input['google_signin_email'] ?? ''));
+            $googleSigninEmail = trim(InputString::of($post, 'google_signin_email') ?? '');
             $userData['google_signin_email'] = $googleSigninEmail !== '' ? $googleSigninEmail : null;
 
             // Precomputed integer fields
@@ -548,12 +548,12 @@ if (isset($_POST["mode"])) {
 
         $doit = 1;
         foreach ($result as $iter) {
-            if ($doit == 1 && $iter["name"] == (trim(($_POST['groupname'] ?? ''))) && $iter["user"] == (trim(($_POST['rumple'] ?? '')))) {
+            if ($doit === 1 && $iter["name"] == (trim(($_POST['groupname'] ?? ''))) && $iter["user"] == (trim(($_POST['rumple'] ?? '')))) {
                 $doit--;
             }
         }
 
-        if ($doit == 1) {
+        if ($doit === 1) {
             sqlStatement(
                 "insert into `groups` set name = ?, user = ?",
                 [
@@ -719,11 +719,11 @@ function resetMfaCounter(username) {
     <div class="row">
         <div class="col-12">
             <?php
-            if ($set_active_msg == 1) {
+            if ($set_active_msg === 1) {
                 echo "<div class='alert alert-danger'>" . xlt('Emergency Login ACL is chosen. The user is still in active state, please de-activate the user and activate the same when required during emergency situations. Visit Administration->Users for activation or de-activation.') . "</div><br />";
             }
 
-            if ($show_message == 1) {
+            if ($show_message === 1) {
                 echo "<div class='alert alert-danger'>" . xlt('The following Emergency Login User is activated:') . " " . "<b>" . text($_GET['fname']) . "</b>" . "</div><br />";
                 echo "<div class='alert alert-danger'>" . xlt('Emergency Login activation email will be circulated only if following settings in the interface/globals.php file are configured:') . " \$GLOBALS['Emergency_Login_email'], \$GLOBALS['Emergency_Login_email_id']</div>";
             }

@@ -930,7 +930,7 @@ class TeleconferenceRoomController
             }
             $jsonSettings = json_encode([
                 'username' => $settings->getUsername()
-                , 'isPatient' => $this->isPatient == true
+                , 'isPatient' => $this->isPatient
                 , 'dbRecordId' => $settings->getId()
             ]);
             $this->logger->debug("check registration finished ", ['settings' => $jsonSettings]);
@@ -1244,7 +1244,7 @@ class TeleconferenceRoomController
     /**
      * @return array|null
      */
-    private function initalizeTelehealthSession($pc_eid, $user_id, $encounter, $pid)
+    private function initalizeTelehealthSession($pc_eid, $user_id, $encounter, $pid): ?array
     {
         $telehealthSession = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
         if (empty($telehealthSession)) {
@@ -1466,7 +1466,7 @@ class TeleconferenceRoomController
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getOrCreateTelehealthProvider($user)
+    private function getOrCreateTelehealthProvider($user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         return $this->provisioningService->getOrCreateTelehealthProvider($user);
     }
@@ -1475,7 +1475,7 @@ class TeleconferenceRoomController
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getOrCreateTelehealthPatient($patient)
+    private function getOrCreateTelehealthPatient($patient): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         return $this->provisioningService->getOrCreateTelehealthPatient($patient);
     }

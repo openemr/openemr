@@ -191,7 +191,7 @@ function transaction_end_row(): void
 function transaction_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         transaction_end_row();
         echo " </table>\n";
         echo "</div>\n";
@@ -481,7 +481,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         </div>
                         <div class="forms col-sm-5">
                             <?php
-                            if (OEGlobalsBag::getInstance()->getBoolean('enable_amc_prompting') && 'LBTref' == $form_id) { ?>
+                            if (OEGlobalsBag::getInstance()->getBoolean('enable_amc_prompting') && 'LBTref' === $form_id) { ?>
                                 <div class='oe-pull-away' style='margin-right:25px;border-style:solid;border-width:1px;'>
                                     <div style='margin:5px 5px 5px 5px;'>
 
@@ -581,7 +581,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             }
 
                             // Handle special-case default values.
-                            if (!$currvalue && !$transid && $form_id == 'LBTref') {
+                            if (!$currvalue && !$transid && $form_id === 'LBTref') {
                                 if ($field_id == 'refer_date') {
                                     $currvalue = date('Y-m-d');
                                 }

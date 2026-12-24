@@ -175,8 +175,26 @@ final class RecorderTest extends TestCase
     }
 
     /**
-     * Base payload for recordActivity(). Every value is a string, matching the
-     * array shape documented on the method.
+     * A product (PROD) line has no code type, so the collections report's
+     * "clear insurance debt" passes a null codeType. ar_activity.code_type is
+     * NOT NULL, and a single-row INSERT of NULL into it fails even with an empty
+     * sql_mode, so recordActivity() has to store an empty string.
+     */
+    #[Test]
+    public function testNullCodeTypeIsStoredAsEmptyString(): void
+    {
+        $this->recorder->recordActivity($this->activity(['codeType' => null, 'code' => 'PROD:99990301']));
+
+        $this->assertSame('', QueryUtils::fetchSingleValue(
+            'SELECT code_type FROM ar_activity WHERE pid = ? AND encounter = ?',
+            'code_type',
+            [self::PID, self::ENC],
+        ));
+    }
+
+    /**
+     * Base payload for recordActivity(). Every value is a string, which the array
+     * shape documented on the method accepts.
      *
      * The code values are deliberately synthetic. No real CPT appears here since
      * that set is AMA-licensed and is not distributed with OpenEMR, and no real

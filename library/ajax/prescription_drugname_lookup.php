@@ -23,6 +23,8 @@
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -33,7 +35,7 @@ $is_rxcui = $_GET['use_rxcui'] == "true";
 
 if (isset($_GET['term'])) {
     $return_arr = [];
-    $term = filter_input(INPUT_GET, "term");
+    $term = InputString::of(CurrentRequest::get()->query, 'term');
     if ($is_rxnorm) {
         $sql = "SELECT `str` as name, `RXCUI` as `rxnorm` FROM "
             . escape_table_name('RXNCONSO')

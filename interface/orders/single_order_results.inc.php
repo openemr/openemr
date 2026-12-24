@@ -209,7 +209,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
         echo "</td>\n";
         echo "  <td>";
         $tmp = myCellText(getListItem('proc_res_abnormal', $result_abnormal));
-        if ($result_abnormal && strtolower((string) $result_abnormal) != 'no') {
+        if ($result_abnormal && strtolower((string) $result_abnormal) !== 'no') {
             echo "<p class='font-weight-bold text-danger'>$tmp</p>";
         } else {
             echo $tmp;
@@ -668,7 +668,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
                     <?php } ?>
                     <?php if ($input_form) { ?>
                         &nbsp;
-                        <input type='button' class='btn btn-danger' value='<?php echo xla('Close'); ?>' onclick='window.close()'/>
+                        <input type='button' class='btn btn-danger' value='<?php echo xla('Close'); ?>' onclick='(window.top !== window && typeof window.top.tabCloseByName === "function" && window.name) ? window.top.tabCloseByName(window.name) : window.close()'/>
                     <?php } ?>
                 </td>
             </tr>

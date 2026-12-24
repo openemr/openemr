@@ -192,7 +192,7 @@ final class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         // stale token pulled from an earlier session with a different aud).
         $tokenParts = explode('.', $tokens['id_token']);
         $this->assertCount(3, $tokenParts, 'id_token should be a JWT with three segments');
-        $payload = json_decode((string) base64_decode(strtr($tokenParts[1], '-_', '+/'), true), true);
+        $payload = json_decode(\ParagonIE\ConstantTime\Base64::decode(strtr($tokenParts[1], '-_', '+/'), true), true);
         $this->assertIsArray($payload);
         $this->assertSame($this->clientId, $payload['aud'] ?? '', 'id_token aud should match client_id');
         $this->assertSame(self::NONCE, $payload['nonce'] ?? '', 'id_token nonce should match the value sent to /authorize');

@@ -16,11 +16,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// Buffer all output so we can archive it to a file.
-ob_start();
-
-require_once("../globals.php");
-
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\EraAutoPost\RemittanceReader;
 use OpenEMR\Billing\EraCheckPosting;
@@ -44,6 +39,11 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Billing\BillingJavascriptEventNames;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+
+// Buffer all output so we can archive it to a file.
+ob_start();
+
+require_once("../globals.php");
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill or acct/eob: ERA Posting", xl("ERA Posting"));
@@ -400,7 +400,7 @@ $info_msg = "";
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-$eraname = filter_input(INPUT_GET, 'eraname') ?? '';
+$eraname = InputString::of(CurrentRequest::get()->query, 'eraname') ?? '';
 if (
     !$eraname
     || !preg_match('/^[A-Za-z0-9._-]+$/', $eraname)

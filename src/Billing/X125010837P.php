@@ -235,7 +235,7 @@ class X125010837P
                     "*" . $claim->billingIdCode();
                 // else use provider's group name
                 } else {
-                    $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
+                    $billingFacilityName = substr($claim->billingFacilityName(), 0, 60);
                     if ($billingFacilityName == '') {
                         $log .= "*** billing facility name in 1000A loop is empty\n";
                     }
@@ -313,7 +313,7 @@ class X125010837P
                 "*" . // Name Prefix not used
                 "*";
             } else {
-                $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
+                $billingFacilityName = substr($claim->billingFacilityName(), 0, 60);
                 if ($billingFacilityName == '') {
                     $log .= "*** billing facility name in 2010A loop is empty.\n";
                 }
@@ -359,7 +359,7 @@ class X125010837P
             }
             $out .= "*";
             // X12 requires a 9 digit zip in loop 2010AA but we output it anyways
-            if (self::nineDigitZipApplies($claim->billingFacilityCountry(), (string) $claim->billingFacilityZip())) {
+            if (self::nineDigitZipApplies($claim->billingFacilityCountry(), $claim->billingFacilityZip())) {
                 $log .= self::BILLING_ZIP_LOG . "\n";
             }
             if (self::foreignPostalLosesLetters($claim->billingFacilityCountry(), $claim->billingFacilityPostalCode())) {
@@ -540,7 +540,7 @@ class X125010837P
             }
             $out .= "*";
             if (
-                strlen((string) $claim->x12Zip($claim->insuredZip())) != 5 && strlen((string) $claim->x12Zip($claim->insuredZip())) != 9
+                strlen($claim->x12Zip($claim->insuredZip())) !== 5 && strlen($claim->x12Zip($claim->insuredZip())) !== 9
             ) {
                 $log .= "*** Insured zip is not 5 or 9 digits.\n";
             }
@@ -571,7 +571,7 @@ class X125010837P
         // Segment PER*IC (Property and Casualty Subscriber Contact Information) omitted.
 
         ++$edicount;
-        $payerName = substr((string) $claim->payerName(), 0, 60);
+        $payerName = substr($claim->payerName(), 0, 60);
         $out .= "NM1" .       // Loop 2010BB Payer
             "*" . "PR" .
             "*" . "2" .
@@ -614,7 +614,7 @@ class X125010837P
             if (!$claim->payerState()) {
                 $log .= "*** Missing payer state.\n";
             }
-            if (!in_array(strlen((string) $claim->payerZip()), [5, 9], true)) {
+            if (!in_array(strlen($claim->payerZip()), [5, 9], true)) {
                 $log .= "*** Payer zip is not 5 or 9 digits.\n";
             }
             $log .= "*** Payer address is incomplete (street, city, state and a 5 or 9 digit zip are needed): N3/N4 omitted.\n";
@@ -685,8 +685,8 @@ class X125010837P
             }
             $out .= "*";
             if (
-                (strlen((string) $claim->patientZip()) == 5)
-                || (strlen((string) $claim->patientZip()) == 9)
+                (strlen($claim->patientZip()) === 5)
+                || (strlen($claim->patientZip()) === 9)
             ) {
                 $out .= $claim->patientZip();
             } else {
@@ -1060,7 +1060,7 @@ class X125010837P
             $out .= "NM1" .       // Loop 2310C Service Location
                 "*" . "77" .
                 "*" . "2";
-            $facilityName = substr((string) $claim->facilityName(), 0, 60);
+            $facilityName = substr($claim->facilityName(), 0, 60);
             if ($claim->facilityName() || $claim->facilityNPI() || $claim->facilityETIN()) {
                 $out .=
                     "*" . $facilityName;
@@ -1110,7 +1110,7 @@ class X125010837P
                 $log .= "*** Missing service facility state.\n";
             }
             $out .= "*";
-            if (self::nineDigitZipApplies($claim->facilityCountry(), (string) $claim->facilityZip())) {
+            if (self::nineDigitZipApplies($claim->facilityCountry(), $claim->facilityZip())) {
                 $log .= self::SERVICE_ZIP_LOG . "\n";
             }
             if (self::foreignPostalLosesLetters($claim->facilityCountry(), $claim->facilityPostalCode())) {
@@ -1191,7 +1191,7 @@ class X125010837P
                 "*" . $claim->payerSequence($ins) .
                 "*" . $claim->insuredRelationship($ins) .
                 "*" . $claim->groupNumber($ins) .
-                "*" . ($claim->groupNumber() ? '' : $claim->groupName()) .
+                "*" . ($claim->groupNumber($ins) ? '' : $claim->groupName($ins)) .
                 "*" . $claim->insuredTypeCode($ins) .
                 "*" .
                 "*" .
@@ -1295,7 +1295,7 @@ class X125010837P
             }
             $out .= "*";
             if (
-                strlen((string) $claim->insuredZip($ins)) != 5 && strlen((string) $claim->insuredZip($ins)) != 9
+                strlen($claim->insuredZip($ins)) !== 5 && strlen($claim->insuredZip($ins)) !== 9
             ) {
                 $log .= "*** Other insco insured zip is not 5 or 9 digits.\n";
             }
@@ -1305,7 +1305,7 @@ class X125010837P
 
             // Segment REF (Other Subscriber Secondary Identification) omitted.
             ++$edicount;
-            $payerName = substr((string) $claim->payerName($ins), 0, 60);
+            $payerName = substr($claim->payerName($ins), 0, 60);
             $out .= "NM1" . // Loop 2330B Payer info for other insco. Page 322/359.
                 "*" . "PR" .
                 "*" . "2" .
@@ -1350,7 +1350,7 @@ class X125010837P
                 if (!$claim->payerState($ins)) {
                     $log .= "*** Missing other payer state.\n";
                 }
-                if (!in_array(strlen((string) $claim->payerZip($ins)), [5, 9], true)) {
+                if (!in_array(strlen($claim->payerZip($ins)), [5, 9], true)) {
                     $log .= "*** Other payer zip is not 5 or 9 digits.\n";
                 }
                 $log .= "*** Other payer address is incomplete (street, city, state and a 5 or 9 digit zip are needed): N3/N4 omitted.\n";
@@ -1485,7 +1485,7 @@ class X125010837P
                     "~\n";
             }
 
-            $testnote = rtrim((string) $claim->cptNotecodes($prockey));
+            $testnote = rtrim($claim->cptNotecodes($prockey));
             if (!empty($testnote)) {
                 ++$edicount;
                 $out .= "NTE" .     // Explain Unusual Circumstances.
@@ -1536,7 +1536,7 @@ class X125010837P
                     "*" . $ndc .
                     "~\n";
 
-                if (!preg_match('/^\d\d\d\d\d-\d\d\d\d-\d\d$/', (string) $ndc, $tmp) && !preg_match('/^\d{11}$/', (string) $ndc)) {
+                if (!preg_match('/^\d\d\d\d\d-\d\d\d\d-\d\d$/', $ndc, $tmp) && !preg_match('/^\d{11}$/', $ndc)) {
                     $log .= "*** NDC code '$ndc' has invalid format!\n";
                 }
 

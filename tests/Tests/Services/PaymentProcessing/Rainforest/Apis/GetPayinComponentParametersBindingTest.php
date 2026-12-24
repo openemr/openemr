@@ -27,6 +27,7 @@ namespace OpenEMR\Tests\Services\PaymentProcessing\Rainforest\Apis;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Rainforest\Apis\GetPayinComponentParameters;
 use PHPUnit\Framework\TestCase;
@@ -174,11 +175,11 @@ final class GetPayinComponentParametersBindingTest extends TestCase
         // patientId is present in the body but the parseRawRequest calls
         // below all pass a trustedPatientId, which takes precedence — the
         // body value here just satisfies the array-shape docblock.
-        $body = json_encode([
+        $body = Json::encode([
             'dollars' => $dollars,
             'patientId' => (string) self::TEST_PID,
             'encounters' => $encounters,
-        ], JSON_THROW_ON_ERROR);
+        ]);
 
         $request = $this->factory->createServerRequest('POST', '/payment');
         $request = $request->withHeader('Content-Type', 'application/json');

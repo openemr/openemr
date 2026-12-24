@@ -7,17 +7,21 @@
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
  * @author    Yash Bothra <yashrajbothra786gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018 Matthew Vita <matthewvita48@gmail.com>
  * @copyright Copyright (c) 2023 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\RestControllers;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\UserService;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Http\Message\ResponseInterface;
 
 class UserRestController
 {
@@ -66,8 +70,6 @@ class UserRestController
 
     /**
      * Fetches a single user resource by id.
-     *
-     * @param $uuid- The user uuid identifier in string format.
      */
     #[OA\Get(
         path: '/api/user/{uuid}',
@@ -89,7 +91,7 @@ class UserRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getOne($uuid)
+    public function getOne(string $uuid, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = new ProcessingResult();
         $user = $this->userService->getUserByUUID($uuid);
@@ -98,14 +100,16 @@ class UserRestController
         }
 
         if (!$processingResult->hasErrors() && count($processingResult->getData()) == 0) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 404);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 404);
         }
 
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 
     /**
      * Returns user resources which match an optional search criteria.
+     *
+     * @param array<string, mixed> $search
      */
     #[OA\Get(
         path: '/api/user',
@@ -330,11 +334,11 @@ class UserRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getAll($search = [])
+    public function getAll(HttpRestRequest $request, array $search = []): ResponseInterface
     {
         $validKeys = array_combine(self::WHITELISTED_FIELDS, self::WHITELISTED_FIELDS);
         $validSearchFields = array_intersect_key($search, $validKeys);
         $result = $this->userService->search($validSearchFields, true);
-        return RestControllerHelper::handleProcessingResult($result, 200, true);
+        return RestControllerHelper::createProcessingResultResponse($request, $result, 200, true);
     }
 }

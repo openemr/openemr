@@ -250,7 +250,7 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
         $print .= "</tr>\n";
         echo $print;
         if (!empty($pmt['follow_up_note'])) {
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             $print = "<tr style='background-color:" . attr($bgcolor) . ";'>";
             $print .= "<td class='detail' colspan='2'>&nbsp;</td>";
             $print .= "<td colspan='7'>" . xlt('Follow Up Note') . ": ";
@@ -604,13 +604,11 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
 
     if ($_REQUEST['form_csvexport']) {
       // CSV headers:
-        if (true) {
-            echo csvEscape("Code/Enc Dt") . ',';
-            echo csvEscape("Description") . ',';
-            echo csvEscape("Billed/Who") . ',';
-            echo csvEscape("Type/Units") . ',';
-            echo csvEscape("Chg/Pmt Amount") . "\n";
-        }
+        echo csvEscape("Code/Enc Dt") . ',';
+        echo csvEscape("Description") . ',';
+        echo csvEscape("Billed/Who") . ',';
+        echo csvEscape("Type/Units") . ',';
+        echo csvEscape("Chg/Pmt Amount") . "\n";
     } else {
         $facility = !$form_facility ? $facilityService->getPrimaryBusinessEntity() : $facilityService->getById($form_facility);
 
@@ -764,7 +762,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
                 $code_desc = substr((string) $code_desc, 0, 50) . '...';
             }
 
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             $print = "<tr style='background-color:" . attr($bgcolor) . ";'>";
             $print .= "<td class='detail'>" . text($erow['code']);
             if ($erow['modifier']) {
@@ -826,7 +824,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
     $uac = GetAllUnapplied($form_pid, $from_date, $to_date);
     if (count($uac) > 0) {
         if ($orow) {
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             echo "<tr style='background-color: var(--white);'><td colspan='9'>&nbsp;</td></tr>\n";
         }
 

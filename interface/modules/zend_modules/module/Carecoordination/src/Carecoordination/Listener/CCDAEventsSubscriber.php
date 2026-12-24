@@ -125,14 +125,14 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
             $type = $event->getCcdaType();
 
             $format = $event->getFormat();
-            if ($format == 'html') {
+            if ($format === 'html') {
                 // time to use our stylesheets
                 $stylesheet = __DIR__ . "/../../../../../public/xsl/";
 
                 // from original ccr/display.php code
-                if ($type == 'CCR') {
+                if ($type === 'CCR') {
                     $stylesheet .= "ccr.xsl";
-                } elseif ($type == "CCD") {
+                } elseif ($type === "CCD") {
                     $stylesheet .= "cda.xsl";
                 }
                 if (!file_exists($stylesheet)) {

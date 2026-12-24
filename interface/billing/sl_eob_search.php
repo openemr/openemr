@@ -33,7 +33,6 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\EraAutoPost\EngineCheckPoster;
 use OpenEMR\Billing\EraAutoPost\RemittancePayer;
 use OpenEMR\Billing\EraAutoPost\RemittanceReader;
-use OpenEMR\Billing\EraFilenameValidator;
 use OpenEMR\Billing\EraWorklist\WorklistRepository;
 use OpenEMR\Billing\Invoice\InvoiceCategory;
 use OpenEMR\Billing\Invoice\InvoiceList;
@@ -42,6 +41,7 @@ use OpenEMR\Billing\InvoiceServiceDates;
 use OpenEMR\Billing\ManualEraUpload;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
+use OpenEMR\Billing\UploadedEraStore;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -55,6 +55,7 @@ use OpenEMR\Events\Billing\ManualEraArchivedEvent;
 use OpenEMR\Events\FailOpenEventDispatch;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Storage\Location;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 require_once("../globals.php");
@@ -480,38 +481,28 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                     $parseResult = ParseERA::parseERA($tmp_name, $eraCallback);
                                     if ($parseResult !== '') {
                                         $alertmsg .= $parseResult;
+                                        $shouldParseEra = false;
+                                        $eracount = 0;
+                                        $eraname = '';
+                                        $eraEncounters = [];
                                     }
                                 }
                                 echo "-->\n";
-                                $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-                                $eraDir = $siteDir . '/documents/era';
-                                $historyDir = $siteDir . '/documents/edi/history/f835';
-                                $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
-                                $edihname = is_dir($historyDir)
-                                    ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
-                                    : null;
-                                $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
-                                if ($erafullname === null || $htmlfullname === null) {
-                                    $alertmsg .= xl("Invalid ERA file name.") . " ";
-                                    $eraname = '';
-                                } else {
-                                    if (is_file($erafullname)) {
-                                        $alertmsg .= "Warning: Set $eraname was already uploaded ";
-                                        if (is_file($htmlfullname)) {
-                                            $alertmsg .= "and processed. ";
-                                        } else {
-                                            $alertmsg .= "but not yet processed. ";
-                                        }
-                                    }
-                                    $digest = hash_file('sha256', $tmp_name);
-                                    if (is_string($digest) && rename($tmp_name, $erafullname)) {
-                                        $reviewed = ManualEraUpload::openReviewedCopy($erafullname, $digest);
-                                    }
-                                    if ($reviewed !== null && is_string($digest)) {
-                                        if ($edihname !== null) {
-                                            copy($reviewed['path'], $edihname);
-                                        }
-                                        if ($parseResult === '' && $eracount > 0) {
+                                // Save only an ERA that was extracted and parsed without error.
+                                if ($shouldParseEra) {
+                                    $eraStore = new UploadedEraStore(
+                                        ServiceContainer::getStorageManager()->getStorage(Location::Documents),
+                                        ServiceContainer::getLogger()
+                                    );
+                                    $contents = $eraFile->getContent();
+                                    $eraOutcome = $eraStore->store($eraname, $contents);
+                                    $alertmsg .= $eraOutcome->message;
+                                    if (!$eraOutcome->stored) {
+                                        $eraname = '';
+                                    } elseif ($eracount > 0) {
+                                        $digest = hash('sha256', $contents);
+                                        $reviewed = ManualEraUpload::openReviewedCopy($tmp_name, $digest);
+                                        if ($reviewed !== null) {
                                             $event = new ManualEraArchivedEvent($eraname, $digest, $eracount, $eraEncounters);
                                             if (FailOpenEventDispatch::dispatch(
                                                 OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
@@ -522,10 +513,6 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                                 $eraEncounters = $event->getInvoiceMatches();
                                             }
                                         }
-                                    } else {
-                                        $alertmsg .= xl("Unable to verify the uploaded remittance.") . " ";
-                                        $eraname = '';
-                                        $eraEncounters = [];
                                     }
                                 }
                             } // End 835 upload

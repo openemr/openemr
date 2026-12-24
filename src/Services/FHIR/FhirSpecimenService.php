@@ -37,8 +37,10 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
-class FhirSpecimenService extends FhirServiceBase implements IPatientCompartmentResourceService, IResourceUSCIGProfileService
-    , IFhirExportableResourceService
+class FhirSpecimenService extends FhirServiceBase implements
+    IPatientCompartmentResourceService,
+    IResourceUSCIGProfileService,
+    IFhirExportableResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use BulkExportSupportAllOperationsTrait;

@@ -125,15 +125,12 @@ class BillingClaim implements \JsonSerializable
 
         // The payor type comes in on the payor ID part as a single character prefix
         $payor_type_char = substr(strtoupper((string) $partner_and_payor['payer']), 0, 1);
-        if ($payor_type_char == 'P') {
-            $this->payor_type = self::PRIMARY;
-        } elseif ($payor_type_char == 'S') {
-            $this->payor_type = self::SECONDARY;
-        } elseif ($payor_type_char == 'T') {
-            $this->payor_type = self::TERTIARY;
-        } else {
-            $this->payor_type = self::UNKNOWN;
-        }
+        $this->payor_type = match ($payor_type_char) {
+            'P' => self::PRIMARY,
+            'S' => self::SECONDARY,
+            'T' => self::TERTIARY,
+            default => self::UNKNOWN,
+        };
 
         // Fetch the "target" which is essentially just an indicator for which x-12 partner was used
         $sql = "SELECT x.processing_format from x12_partners as x where x.id =?";

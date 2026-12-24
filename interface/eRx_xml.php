@@ -13,6 +13,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -49,19 +50,19 @@ function validation($val_check, $val, $msg)
     return $msg;
 }
 
-function stripSpecialCharacterFacility($str)
+function stripSpecialCharacterFacility($str): string
 {
-    return preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
+    return Preg::replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
 }
 
-function stripSpecialCharacter($str)
+function stripSpecialCharacter($str): string
 {
-    return preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
+    return Preg::replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
 }
 
-function stripPhoneSlashes($str)
+function stripPhoneSlashes($str): string
 {
-    return preg_replace('/-/', '', (string) $str);
+    return Preg::replace('/-/', '', (string) $str);
 }
 
 function trimData($str, $length): string
@@ -69,7 +70,10 @@ function trimData($str, $length): string
     return substr((string) $str, 0, ($length - 1));
 }
 
-function stringToNumeric($str)
+/**
+ * @return array{mixed, mixed}
+ */
+function stringToNumeric($str): array
 {
     if (is_numeric($str)) {
         return [$str,""];
@@ -85,9 +89,6 @@ function stringToNumeric($str)
     }
 
     return [$num,$txt];
-
-    $str = substr((string) $str, 0, ($length - 1));
-    return $str;
 }
 function credentials($doc, $r): void
 {
@@ -247,7 +248,7 @@ function account($doc, $r): void
             $doc->createTextNode($jasonzip)
         );
         $AccountAddress->appendChild($zip);
-    if (strlen($zip4) == 4) {
+    if (strlen($zip4) === 4) {
         $zipFour = $doc->createElement("zip4");
         $zipFour->appendChild(
             $doc->createTextNode($zip4)
@@ -335,7 +336,7 @@ function location($doc, $r): void
             $doc->createTextNode($jasonzip)
         );
         $LocationAddress->appendChild($zip);
-    if (strlen($zip4) == 4) {
+    if (strlen($zip4) === 4) {
         $zipFour = $doc->createElement("zip4");
         $zipFour->appendChild(
             $doc->createTextNode($zip4)
@@ -972,7 +973,7 @@ function checkError($xml): string
     $arr = explode('Error', $error_message[1]);
     // echo "Te: ".count($arr);
     // print_r($arr);
-    if (count($arr) == 1) {
+    if (count($arr) === 1) {
         echo nl2br($error_message[1]);
     } else {
         for ($i = 1; $i < count($arr); $i++) {

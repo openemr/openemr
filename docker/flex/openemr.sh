@@ -42,6 +42,7 @@
 # ============================================================================
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 # ============================================================================
 # OPTIONAL STARTUP PHASE TIMING
@@ -920,7 +921,7 @@ if [[ "${NEED_COMPOSER_BUILD}" = "true" ]] || [[ "${NEED_NPM_BUILD}" = "true" ]]
         if [[ -d public ]]; then
             chown -R apache:1000 public
         fi
-        flex_timing 'npm install (root) start (includes napa postinstall)'
+        flex_timing 'npm install (root) start (includes asset postinstall)'
         [[ "${AUTHORITY}" = "yes" ]] && update_leader_heartbeat
         npm install
         [[ "${AUTHORITY}" = "yes" ]] && update_leader_heartbeat
@@ -964,7 +965,7 @@ if [[ "${NEED_COMPOSER_BUILD}" = "true" ]] || [[ "${NEED_NPM_BUILD}" = "true" ]]
 fi
 
 # Two-pass kcov-wrapper.sh sets FLEX_BUILD_ONLY=yes on its first pass so the
-# heavy build (composer + npm + napa + webpack + phing) runs OUTSIDE kcov.
+# heavy build (composer + npm + webpack + phing) runs OUTSIDE kcov.
 # It then re-invokes openemr.sh under kcov with FORCE_NO_BUILD_MODE=yes so
 # the build block above short-circuits. Avoids kcov's ptrace following
 # webpack's worker tree (openemr-devops#797).

@@ -27,6 +27,7 @@ TODO: Code cleanup */
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\SmokingStatusCodes;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -517,7 +518,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
             if (rbutton != "") {
                 if (code_options_js[rbutton] != "")
-                    $("#smoke_code").html(" ( " + code_options_js[rbutton] + " )");
+                    $("#smoke_code").text(" ( " + code_options_js[rbutton] + " )");
                 else
                     $("#smoke_code").html("");
             } else
@@ -551,14 +552,8 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             }
         }
         //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
-        var code_options_js = Array();
-
         <?php
-        $smoke_codes = getSmokeCodes();
-
-        foreach ($smoke_codes as $val => $code) {
-            echo "code_options_js" . "['" . attr($val) . "']='" . attr($code) . "';\n";
-        }
+        echo 'var code_options_js = ' . SmokingStatusCodes::scriptLiteral(SmokingStatusCodes::fetch()) . ';' . PHP_EOL;
         ?>
 
     </script>

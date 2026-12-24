@@ -22,7 +22,7 @@ class RuleCriteriaDiagnosis extends RuleCriteria
     {
     }
 
-    public function getRequirements()
+    public function getRequirements(): string
     {
         $codeManager = new CodeManager();
         $code = $codeManager->get($this->id);
