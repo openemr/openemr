@@ -774,6 +774,9 @@ switch ($userPhpDebug) {
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
         );
+        // PHP prints the fatal errors that ErrorHandler hands back to it when
+        // display_errors is on in php.ini. This setting is for the log only.
+        ini_set('display_errors', '0');
         break;
     case 3:
         // Log PHP application errors and warnings only.
@@ -786,6 +789,8 @@ switch ($userPhpDebug) {
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
         );
+        // As above, keep fatal errors off the page.
+        ini_set('display_errors', '0');
         break;
     case 0:
     default:
