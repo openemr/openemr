@@ -299,6 +299,16 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('222-22-2222', $comment);
     }
 
+    public function testAFromInsideOnePairOfParenthesesStillRedactsTheNextBranch(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) (SELECT fname, ? FROM a UNION ALL SELECT fname, ? FROM b)',
+            ['111-11-1111', '222-22-2222']
+        );
+        $this->assertStringNotContainsString('111-11-1111', $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
     public function testAUnionInsideOnePairOfParenthesesRedactsEachSs(): void
     {
         $comment = AuditBindRedactor::comment(

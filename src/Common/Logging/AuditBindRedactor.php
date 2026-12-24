@@ -91,12 +91,14 @@ final class AuditBindRedactor
         while ($index < $count) {
             $token = $tokens[$index];
             if ($afterList) {
-                if ($token['k'] === 'word' && strtolower($token['t']) === 'union' && $depth === 0) {
+                if ($token['k'] === 'word' && strtolower($token['t']) === 'union' && ($depth === 0 || $depth === $base)) {
                     $afterList = false;
                     $inSelect = false;
                     $position = 0;
-                    $base = 0;
-                    $acceptWrappedSelect = false;
+                    if ($depth === 0) {
+                        $base = 0;
+                        $acceptWrappedSelect = false;
+                    }
                 } elseif (
                     $token['k'] === 'word'
                     && strcasecmp($token['t'], 'on') === 0
