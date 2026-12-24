@@ -106,6 +106,20 @@ final class PatientLookupDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function theStartOfALaterWordOfANameFindsItsPatient(): void
+    {
+        $this->addPatient(4, "O'Zqbrien", null, '', 'ZQL-E5', '');
+        $this->addPatient(5, 'Mary Zqann', null, '', 'ZQL-F6', '');
+        $this->addPatient(6, 'Jo-Zqbeth', null, '', 'ZQL-G7', '');
+
+        $this->assertSame(["O'Zqbrien"], self::firstNames($this->find('zqbrien')));
+        $this->assertSame(['Mary Zqann'], self::firstNames($this->find(self::LNAME . ', zqann')));
+        $this->assertSame(['Jo-Zqbeth'], self::firstNames($this->find('jo zqbeth')));
+        // The middle of a word is not its start.
+        $this->assertSame([], $this->ours($this->find('qbrien')));
+    }
+
+    #[Test]
     public function aDobFindsItsPatient(): void
     {
         $patients = $this->find('1981-04-15');
