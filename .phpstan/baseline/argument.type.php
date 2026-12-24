@@ -4042,16 +4042,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/functional_cognitive_status/save.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$num1 of function intdiv expects int, float\\|int given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/report.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$text of function text expects string, float\\|int given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/gad7/report.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$text of function attr_url expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/gad7/view.php',

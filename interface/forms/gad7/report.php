@@ -62,7 +62,7 @@ function gad7_report($pid, $encounter, $cols, $id): void
             default => $str_score_analysis[15],
         };
 
-          print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text($gad7_total) . " - " . text($exp) . "</span></td>";
+          print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text((string) $gad7_total) . " - " . text($exp) . "</span></td>";
     }
 
 
