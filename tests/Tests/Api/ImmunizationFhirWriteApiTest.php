@@ -26,7 +26,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class ImmunizationFhirWriteApiTest extends TestCase
+final class ImmunizationFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Immunization';
     private const RESOURCE_TYPE = 'Immunization';

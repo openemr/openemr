@@ -2,6 +2,7 @@
 
 /**
  * TokenSearchField represents a token data type that contains both a system and a code.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -31,6 +32,7 @@ class TokenSearchField extends BasicSearchField
     /**
      * Builds the field from a comma separated list of system|code values as a FHIR request sends it, escapes
      * included, so a caller reads the same values as FHIRSearchFieldFactory does.
+     *
      * @throws SearchFieldException if the value is not a string, for example a repeated parameter
      */
     public static function fromEscapedFHIRString(string $field, mixed $value): self
@@ -96,7 +98,7 @@ class TokenSearchField extends BasicSearchField
         return parent::setValues($convertedFields);
     }
 
-    private function createTokenSearchValue($value)
+    private function createTokenSearchValue($value): \OpenEMR\Services\Search\TokenSearchValue
     {
         if (!is_string($value)) {
             throw new \InvalidArgumentException("Token value must be a valid string");
@@ -109,7 +111,6 @@ class TokenSearchField extends BasicSearchField
      * Checks if this TokenSearchField contains all of the values of the given TokenSearchField
      * a token value is considered contained if both system and code match OR if only code matches and the system
      * of the containedSearchToken is null
-     * @param TokenSearchField $containedSearchToken
      */
     public function containsSearchToken(TokenSearchField $containedSearchToken): bool
     {

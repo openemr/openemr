@@ -31,17 +31,25 @@ if ($isCli) {
     // need this for output to be readable when running as command line
     $GLOBALS['force_simple_sql_upgrade'] = true;
 
-    // Set HTTP_HOST for CLI mode so globals.php can determine the site
-    // @phpstan-ignore openemr.forbiddenRequestGlobals (Required for write)
-    $_SERVER['HTTP_HOST'] = 'default';
-
-    // Parse --from=VERSION argument for CLI upgrades
+    // Parse --from=VERSION and --site=NAME arguments for CLI upgrades
+    $cliSite = 'default';
     foreach ($argv ?? [] as $arg) {
         if (str_starts_with($arg, '--from=')) {
-            $cliFromVersion = substr($arg, 7);
-            break;
+            $cliFromVersion ??= substr($arg, 7);
+        } elseif (str_starts_with($arg, '--site=')) {
+            $cliSite = substr($arg, 7);
         }
     }
+    // globals.php falls back to the default site for a name it can't find,
+    // so stop here rather than upgrade another site's database.
+    if ($cliSite !== basename($cliSite) || str_starts_with($cliSite, '.') || !is_file(__DIR__ . '/sites/' . $cliSite . '/sqlconf.php')) {
+        fwrite(STDERR, 'No site named ' . $cliSite . PHP_EOL);
+        exit(1);
+    }
+
+    // Set HTTP_HOST for CLI mode so globals.php can determine the site
+    // @phpstan-ignore openemr.forbiddenRequestGlobals (Required for write)
+    $_SERVER['HTTP_HOST'] = $cliSite;
 }
 
 // Checks if the server's PHP version is compatible with OpenEMR:
@@ -79,6 +87,7 @@ require_once('interface/globals.php');
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\DuplicateAclMerger;
+use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -91,7 +100,9 @@ use OpenEMR\Gacl\GaclApi;
 use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
 use OpenEMR\Services\Utils\SqlUpgradeStartVersion;
+use OpenEMR\Services\Utils\UpgradeLock;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -150,12 +161,12 @@ for ($iter = 0; $row = sqlFetchArray($res2); $iter++) {
     $result2[$iter] = $row;
 }
 
-if (count($result2 ?? []) == 1) {
+if (count($result2 ?? []) === 1) {
     $defaultLangID = $result2[0]["lang_id"];
     $defaultLangName = $result2[0]["lang_description"];
     $direction = (int)$result2[0]["lang_is_rtl"] === 1 ? 'rtl' : 'ltr';
 } else {
-    //default to english if any problems
+    // default to english if any problems
     $defaultLangID = 1;
     $defaultLangName = "English";
 }
@@ -191,6 +202,12 @@ if (!$isCli && !$pendingUpgrades->any() && !$aclRepairPending) {
 // the versions chosen from the database's record, so a form post can't replay
 // or skip files.
 $webStartVersions = SqlUpgradeStartVersion::choices(array_keys($versions), $initialDbHumanVersion);
+$upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion());
+$signInResponse = $upgradePage->respond(CurrentRequest::get(), $session, 'sql_upgrade.php', $webStartVersions[0] ?? $initialDbHumanVersion);
+if ($signInResponse instanceof Response) {
+    $signInResponse->send();
+    return;
+}
 $postedForm = CurrentRequest::get()->request;
 $postedStartVersion = $postedForm->getString('form_old_version');
 $offeredPostedVersion = in_array($postedStartVersion, $webStartVersions, true) ? $postedStartVersion : null;
@@ -207,6 +224,25 @@ $selectedStartVersion = $offeredPostedVersion ?? $webStartVersions[0] ?? null;
 
 CsrfUtils::setupCsrfKey($session);
 $csrfToken = CsrfUtils::collectCsrfToken($session, 'sqlupgrade');
+
+$form_old_version = $cliFromVersion ?? $requestedStartVersion;
+// Run one upgrade at a time for the site, so a second tab, a retry, or the
+// command line can't replay files the first run is still applying. While
+// another run holds the lock, the signed-in administrator sees that instead
+// of the form.
+$upgradeLock = UpgradeLock::forSiteDatabase();
+$upgradeBusy = $form_old_version !== null
+    ? !$upgradeLock->acquire($isCli ? 'sql_upgrade.php command line' : 'sql_upgrade.php')
+    : !$isCli && $upgradeLock->heldByAnotherRun();
+if ($upgradeBusy) {
+    if ($isCli) {
+        (new ConsoleOutput())->getErrorOutput()->writeln(UpgradeSignInPage::BUSY_ON_COMMAND_LINE);
+        exit(1);
+    }
+    $upgradePage->busy()->send();
+    return;
+}
+register_shutdown_function($upgradeLock->release(...));
 
 $sqlUpgradeService = new SQLUpgradeService();
 
@@ -531,7 +567,6 @@ header('Content-type: text/html; charset=utf-8');
         <div id='processDetails' class='card card-body pb-2 h-50 overflow-auto collapse show'>
             <div class='col-md bg-light text-dark'>
                 <?php
-                $form_old_version = $cliFromVersion ?? $requestedStartVersion;
                 if ($form_old_version !== null) {
                     foreach ($versions as $version => $filename) {
                         if (strcmp($version, $form_old_version) < 0) {
@@ -569,7 +604,7 @@ header('Content-type: text/html; charset=utf-8');
                     $sqlUpgradeService->flush_echo("<script>processProgress = 100;doPoll = 0;</script>");
 
                     echo "<p class='text-success'>" . xlt("Updating global configuration defaults") . "..." . "</p><br />\n";
-                    $skipGlobalEvent = true; //use in globals.inc.php script to skip event stuff
+                    $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
                     require_once("library/globals.inc.php");
                     foreach ($GLOBALS_METADATA as $grpname => $grparr) {
                         foreach ($grparr as $fldid => $fldarr) {
@@ -617,6 +652,7 @@ header('Content-type: text/html; charset=utf-8');
                     }
 
                     echo $outcome . PHP_EOL . '</div></body></html>' . PHP_EOL;
+                    $upgradeLock->release();
                     exit($isCli && ($failureCount > 0 || $aclStillBehind) ? 1 : 0);
                 }
                 if ($formSubmitted && !$formAccepted) {

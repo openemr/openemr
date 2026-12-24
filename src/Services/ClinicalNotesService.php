@@ -2,6 +2,7 @@
 
 /**
  * ClinicalNotesService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -53,7 +54,7 @@ class ClinicalNotesService extends BaseService
         // result for now if the table does not conform to our CORE clinical_notes
         $fields = $this->getFields();
         $processingResult = new ProcessingResult();
-        if (array_search('code', $fields) === false) {
+        if (!in_array('code', $fields)) {
             // there is no data right now for the other form so we leave it be.
             return $processingResult;
         }
@@ -193,6 +194,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * Sets the activity status flag for the given form_clinical_notes record to either be active(1) or inactive(0).
+     *
      * @param $clinicalNoteId The unique record id for the form_clinical_notes table
      * @param $pid The unique patient pid from the patient_data table
      * @param $encounter The unique encounter id from the form_encounters table
@@ -207,6 +209,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * Given a form id remove all of the clinical note records connected to that form.
+     *
      * @param $formId The unique id from the forms table
      * @param $pid The unique patient pid from the patient_data table
      * @param $encounter The unique encounter id from the form_encounters table
@@ -220,7 +223,7 @@ class ClinicalNotesService extends BaseService
     }
 
     /** @return array<mixed>|null */
-    public function getClinicalRecordNoteById($id)
+    public function getClinicalRecordNoteById($id): ?array
     {
         $sql = "select * from `form_clinical_notes` WHERE id = ? ";
         $records = QueryUtils::fetchRecords($sql, [$id]);
@@ -236,7 +239,7 @@ class ClinicalNotesService extends BaseService
 
         $form_id = $largestId > 0 ? $largestId + 1 : 1;
 
-        addForm($encounter, "Clinical Notes Form", $form_id, "clinical_notes", $pid, $userauthorized);
+        (new FormService())->addForm($encounter, "Clinical Notes Form", $form_id, "clinical_notes", $pid, $userauthorized);
         return $form_id;
     }
 
@@ -244,7 +247,7 @@ class ClinicalNotesService extends BaseService
      * @param array<string, mixed> $record
      * @return array<mixed>
      */
-    public function saveArray(array $record)
+    public function saveArray(array $record): array
     {
         $form_id = $record['form_id'] ?? null;
         $id = $record['id'] ?? null;
@@ -265,7 +268,7 @@ class ClinicalNotesService extends BaseService
         unset($record['id']);
         // Existing notes retain their original author and creation metadata. A form
         // save by another user must not modify an otherwise unchanged note.
-        if ($id !== null && $id !== '' && $id !== 0 && $id !== '0') {
+        if (!in_array($id, [null, '', 0, '0'], true)) {
             $existingRecord = $this->getClinicalRecordNoteById($id);
             if (
                 $existingRecord === null
@@ -294,7 +297,7 @@ class ClinicalNotesService extends BaseService
 
             $record['form_id'] = $largestId > 0 ? $largestId + 1 : 1;
 
-            addForm($encounter, "Clinical Notes Form", $record['form_id'], "clinical_notes", $pid, $userauthorized);
+            (new FormService())->addForm($encounter, "Clinical Notes Form", $record['form_id'], "clinical_notes", $pid, $userauthorized);
         }
         if (empty($existingRecord['uuid'])) {
             $record['uuid'] = (new UuidRegistry(['table_name' => 'form_clinical_notes']))->createUuid();
@@ -362,7 +365,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * Retrieve all of the clinical notes for a given patient
-     * @param $pid
      */
     public function getClinicalNotesForPatient($pid): ProcessingResult
     {
@@ -394,6 +396,7 @@ class ClinicalNotesService extends BaseService
     /**
      * Given a code (with or without LOINC prefix) determine if its a valid clinical note code that this service can
      * respond to.
+     *
      * @param $code string
      * @return bool true if the code is valid, false otherwise
      */
@@ -424,7 +427,10 @@ class ClinicalNotesService extends BaseService
         return $this->getListAsSelectList($options);
     }
 
-    private function getListAsSelectList($optionsList): array
+    /**
+     * @param array<mixed> $optionsList
+     */
+    private function getListAsSelectList(array $optionsList): array
     {
         if (empty($optionsList)) {
             return [];
@@ -444,7 +450,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * @param array $clinicalNoteIds
      */
     protected function getLinkedDocumentsBatch(array $clinicalNoteIds): array
     {
@@ -488,7 +493,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * @param array $clinicalNoteIds
      */
     protected function getLinkedProcedureResultsBatch(array $clinicalNoteIds): array
     {
@@ -537,6 +541,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Save linked documents for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      * @param array $documentsData Array of document data with uuid values
      * @param string $createdBy Username of the user creating the links
@@ -545,10 +550,6 @@ class ClinicalNotesService extends BaseService
     {
         // First clear existing links
         $this->clearLinkedDocuments($clinicalNoteId);
-
-        if (empty($documentsData)) {
-            return;
-        }
 
         // Insert new links
         foreach ($documentsData as $documentData) {
@@ -566,6 +567,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Clear all linked documents for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      */
     public function clearLinkedDocuments(int $clinicalNoteId)
@@ -577,6 +579,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Save linked procedure results for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      * @param array $resultsData Array of result data with uuid values
      * @param string $createdBy Username of the user creating the links
@@ -585,10 +588,6 @@ class ClinicalNotesService extends BaseService
     {
         // First clear existing links
         $this->clearLinkedResults($clinicalNoteId);
-
-        if (empty($resultsData)) {
-            return;
-        }
 
         // Insert new links
         foreach ($resultsData as $resultData) {
@@ -606,6 +605,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Clear all linked procedure results for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      */
     public function clearLinkedResults(int $clinicalNoteId)
@@ -616,6 +616,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
+     *
      * @param string $uuid The document UUID
      * @return int|null The document ID or null if not found
      */
@@ -628,6 +629,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
+     *
      * @param string $uuid The procedure result UUID
      * @return int|null The procedure result ID or null if not found
      */

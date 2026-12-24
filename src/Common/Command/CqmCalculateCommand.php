@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Command;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Qdm\CqmCalculator;
 use OpenEMR\Services\Qdm\IndividualResult;
@@ -87,7 +88,7 @@ final class CqmCalculateCommand extends Command
         $byPatient = $input->getOption('by-patient') === true;
         $totals = self::totals($rows);
         match ($format) {
-            'json' => $output->writeln(json_encode(['totals' => $totals, 'patients' => $byPatient ? $rows : []], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)),
+            'json' => $output->writeln(Json::encode(['totals' => $totals, 'patients' => $byPatient ? $rows : []], JSON_PRETTY_PRINT)),
             'csv' => self::writeCsv($output, $byPatient ? $rows : $totals),
             default => self::writeTables($io, $totals, $byPatient ? $rows : []),
         };

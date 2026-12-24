@@ -23,8 +23,21 @@ on:
   schedule:
   - cron: '0 2 * * *'   # run at 2 AM UTC
 
+# Run one at a time, so an overlapping scheduled and manual run can't leave
+# GHCR on an older image than Docker Hub: each run pushes and then mirrors
+# the same tags. queue: max keeps every waiting run instead of replacing it.
+concurrency:
+  group: ${{ github.workflow }}
+  queue: max
+
 jobs:
   build:
+    # packages: write and id-token: write let docker-build-flex-core.yml
+    # mirror the images to GHCR, ECR Public, and Quay.io.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     uses: ./.github/workflows/docker-build-flex-core.yml
     with:
       is_default_flex: false

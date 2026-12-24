@@ -3,12 +3,9 @@
 /**
  * This file contains functions for handling notes attached to patient files.
  *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
  * 2013-02-08 EMR Direct: changes to allow notes added by background-services with pid=0
+ *
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
@@ -441,6 +438,7 @@ function updatePnoteMessageStatus($id, $message_status, ?int $pid = null): void
 
 /**
  * Set the patient id in an existing message where pid=0
+ *
  * @param $id the id of the existing note
  * @param $patient_id the patient id to associate with the note
  * @author EMR Direct <http://www.emrdirect.com/>

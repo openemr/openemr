@@ -57,7 +57,6 @@
  *      b. Incorporated debug/error logging.
  *      c. Added support for predis redis sentinel mode for session storage.
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
@@ -95,7 +94,7 @@ class SessionUtil
 
     public const DEFAULT_GC_MAXLIFETIME = 14400; // 4 hours
 
-    private static ?SessionHandlerInterface $sessionHandler;
+    private static ?SessionHandlerInterface $sessionHandler = null;
 
     /**
      * @param string|array<string, mixed> $session_key_or_array

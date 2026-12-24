@@ -92,7 +92,7 @@ final class ClaimPosting
         $ambiguousClaimId = $identity->ambiguous;
         if ($identity->notFound) {
             $this->issue(ClaimIssue::ClaimNotFound);
-            if ($ambiguousClaimId === true) {
+            if ($ambiguousClaimId) {
                 $this->issue(ClaimIssue::ClaimIdAmbiguous);
             }
         }
@@ -127,7 +127,7 @@ final class ClaimPosting
 
         if ($lineControlMismatch) {
             $this->message(ReportStyle::Error, "The following claim's line control numbers belong to another patient or visit; it was not posted");
-        } elseif ($inverror && $ambiguousClaimId === true) {
+        } elseif ($inverror && $ambiguousClaimId) {
             $this->message(ReportStyle::Error, "The following claim's ID has no separator and fits more than one patient; it was not posted");
         } elseif ($inverror) {
             $this->message(ReportStyle::Error, "The following claim is not in our database");
@@ -151,7 +151,7 @@ final class ClaimPosting
                 }
                 $codeValue = implode(',', $reasons);
                 // A re-posted ERA must not add the same denial again.
-                if ($this->checkPosting->denialRecorded($pid, $encounter, $level, $codeValue)) {
+                if ($this->checkPosting->denialRecorded($pid, $encounter, $level, $codeValue, $this->payerId)) {
                     $this->message(ReportStyle::Error, "Denial already recorded for this claim; not recorded again");
                 } else {
                     // process_file holds the reasons: a denial has no file name.
@@ -603,8 +603,8 @@ final class ClaimPosting
     }
 
     /**
-     * Record a payment or adjustment line, as SLEOB::arPostPayment() and
-     * arPostAdjustment() did: the code key's modifiers split off the code.
+     * Record a payment or adjustment line, with the code key's modifiers
+     * split off the code.
      *
      * @param array{postDate?: string, memo: string, payAmount: float|string, adjustmentAmount: float|int|string, payerClaimNumber: ?string} $amounts
      */

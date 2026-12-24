@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListMovePlan
- *
  * What moving a saved block's patients comes to: the patients to move, each to its block
  * occurrence, the patients whose occurrence has no counterpart after the save, who stay
  * where they are, no longer on a list, and the patients on dates before today, who are not

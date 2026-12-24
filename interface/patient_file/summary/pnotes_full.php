@@ -30,7 +30,7 @@ use OpenEMR\Services\UserService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$pid = $session->get('pid', 0);
+$pid = PatientSessionUtil::getPid();
 $userauthorized = OEGlobalsBag::getInstance()->get('userauthorized', 0);
 $result_count = 0;
 $result_sent_count = 0;
@@ -67,7 +67,7 @@ if (!AclMain::aclCheckCore('patients', 'notes', '', ['write','addonly'])) {
     AccessDeniedHelper::deny('Unauthorized access to patient notes');
 }
 
-//the number of records to display per screen
+// the number of records to display per screen
 $N = 15;
 $M = 15;
 
@@ -187,7 +187,7 @@ $ures = sqlStatement("SELECT username, fname, lname FROM users " .
 $pres = getPatientData($patient_id, "lname, fname");
 $patientname = $pres['lname'] . ", " . $pres['fname'];
 
-//retrieve all notes
+// retrieve all notes
 $result = getPnotesByDate(
     "",
     $active,
@@ -343,7 +343,7 @@ function restoreSession() {
                     $colorend = "</span>";
                 }
 
-                //Display what the patient owes
+                // Display what the patient owes
                 $balance = get_patient_balance($patient_id);
                 ?>
 
@@ -385,7 +385,7 @@ function restoreSession() {
     </form>
 
     <div class='tabContainer jumbotron p-4'>
-        <?php if ($active == "all") { ?>
+        <?php if ($active === "all") { ?>
             <span><?php echo xlt('Show All'); ?></span>
         <?php } else { ?>
             <a href="pnotes_full.php?<?php echo $urlparms; ?>" class="link btn btn-secondary" onclick="return top.restoreSession()"><span><?php echo xlt('Show All'); ?></span></a>
@@ -531,7 +531,7 @@ function restoreSession() {
                                 echo " </tr>\n";
                             }
                         } else {
-                            //no results
+                            // no results
                             print "<tr><td colspan='3' class='text'>" . xlt('None{{Note}}') . ".</td></tr>\n";
                         }
                         ?>
@@ -683,7 +683,7 @@ function restoreSession() {
                         $notes_sent_count++;
                     }
                 } else {
-                    //no results
+                    // no results
                     print "<tr><td colspan='3' class='text'>" . xlt('None{{Result}}') . ".</td></tr>\n";
                 }
                 ?>
@@ -733,7 +733,7 @@ if ($setPid > 0) {
     $ndata = getPatientData($patient_id, "fname, lname, pubpid");
     ?>
  parent.left_nav.setPatient(<?php echo js_escape($ndata['fname'] . " " . $ndata['lname']) . "," .
-     js_escape($patient_id) . "," . js_escape($ndata['pubpid']) . ",window.name, null, " .
+     $patient_id . "," . js_escape($ndata['pubpid']) . ",window.name, null, " .
      ((new PatientService())->hasPictureForPid($patient_id) ? 'true' : 'false'); ?>);
     <?php
 }
@@ -745,9 +745,8 @@ if ($noteid /* && $title == 'New Document' */) {
     $prow = getPnoteById($noteid, 'body');
     if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];
-        $docname = $matches[2];
         ?>
-     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url($patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&<?php echo attr_url($docname);?>&as_file=true',
+     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url((string) $patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&as_file=false',
   '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
         <?php
     }

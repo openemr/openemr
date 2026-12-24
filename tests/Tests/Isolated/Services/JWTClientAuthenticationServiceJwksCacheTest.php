@@ -20,12 +20,14 @@ use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha384;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use PHPUnit\Framework\TestCase;
@@ -94,8 +96,27 @@ final class JWTClientAuthenticationServiceJwksCacheTest extends TestCase
         self::assertSame(1, $this->requestCount);
     }
 
-    private function service(CacheInterface $cache, ?SsrfSafeUrlValidator $validator = null): JWTClientAuthenticationService
+    public function testAnUnknownKidRefetchesOnlyWithTheInjectedClaim(): void
     {
+        $claims = $this->createMock(ClaimStoreInterface::class);
+        $claims->expects($this->once())->method('claim')->willReturn(false);
+        $cache = new Psr16Cache(new ArrayAdapter());
+        $this->service($cache)->validateJWTClientAssertion($this->request(self::KID), $this->client());
+        $service = $this->service($cache, claims: $claims);
+
+        $this->expectException(OAuthServerException::class);
+        try {
+            $service->validateJWTClientAssertion($this->request('unknown-kid'), $this->client());
+        } finally {
+            self::assertSame(1, $this->requestCount, 'The refused claim allows no refetch');
+        }
+    }
+
+    private function service(
+        CacheInterface $cache,
+        ?SsrfSafeUrlValidator $validator = null,
+        ?ClaimStoreInterface $claims = null,
+    ): JWTClientAuthenticationService {
         $jwtRepository = $this->createStub(JWTRepository::class);
         // Every assertion carries a fresh jti, so recording it always succeeds.
         $jwtRepository->method('saveJwtHistory')->willReturn(true);
@@ -107,6 +128,7 @@ final class JWTClientAuthenticationServiceJwksCacheTest extends TestCase
             new FrozenClock(new DateTimeImmutable(self::NOW)),
             new NullLogger(),
             jwksCache: $cache,
+            jwksRefreshClaims: $claims,
         );
 
         // No resolved addresses, so the service fetches through the client set below.

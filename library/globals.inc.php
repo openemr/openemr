@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * This program sets the global variables.
  *
  * @package   OpenEMR
@@ -345,13 +345,6 @@ $GLOBALS_METADATA = [
             ],
             '10',
             xl('Number of patients to display per page in the patient list.')
-        ],
-
-        'gbl_pt_open_new_window' => [
-            xl('Allow Opening Patients in a New Window'),
-            'bool',                           // data type
-            '1',                              // default = true
-            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
         ],
 
         'gbl_pt_list_new_window' => [
@@ -1121,6 +1114,49 @@ $GLOBALS_METADATA = [
         ],
 
     ],
+
+    // UI/UX Enhancements Tab
+    //
+    // Switches for screen features a practice may turn off, such as changes that have not had
+    // clinical safety review yet. Each says whether it is on or off by default.
+    'UI/UX Enhancements' => [
+
+        'gbl_pt_open_new_window' => [
+            xl('Allow Opening Patients in a New Window'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
+        ],
+
+        'gbl_appt_followup_interval' => [
+            xl('Show Appointment Follow-up'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Show the Follow-up field in the appointment dialog and on the calendar\'s appointment hover box. Off by default. Follow-ups already saved are kept while it is off and show again when it is turned on.')
+        ],
+
+        'gbl_calendar_hover_box' => [
+            xl('Show the Calendar Hover Box'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Show a box with an appointment\'s details when the pointer rests on it in the calendar, and allow rescheduling and changing the appointment from that box. Off by default. While it is off, the calendar shows plain tooltips and appointments are changed from the appointment dialog.')
+        ],
+
+        'gbl_calendar_drag_drop' => [
+            xl('Allow Calendar Drag and Drop'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Allow moving appointments, Visit List patients and Visit List blocks by dragging them in the calendar. Off by default. While it is off, appointments are moved from the appointment dialog, and the Calendar setting that asks before saving a drag and drop move has no effect.')
+        ],
+
+        'gbl_dashboard_scroll_long_lists' => [
+            xl('Scroll Long Dashboard Lists'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('On the patient dashboard, let a long Medical Problems or Medications list scroll inside its card instead of stretching the top row and pushing the rest of the dashboard down. Allergies always show in full. A printed dashboard shows every row. Off by default.')
+        ],
+
+    ],
     // Report Tab
     //
     'Report' => [
@@ -1650,7 +1686,7 @@ $GLOBALS_METADATA = [
             xl('This will hide any e-sign logs on the patient report')
         ],
     ],
-    //Documents Tab
+    // Documents Tab
     'Documents' => [
 
         'document_storage_method' => [
@@ -2270,6 +2306,27 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '1',                              // default ON — preserves pre-8.5.0 behaviour
             xl('When enabled (default), a successful login (staff, portal, or MFA) zeros the per-IP failed-login counter for that IP. This matches the pre-8.5.0 behaviour and is convenient in shared-NAT environments where legitimate users would otherwise accumulate strikes across a day. When disabled, the per-IP counter decays only via its own time-based reset window, so a valid login on one account cannot clear an in-progress lockout being accumulated against another account from the same IP — recommended for higher-security deployments. If disabled AND the reset window is also 0 (never auto-reset), an administrator can clear both per-IP counters via the IP Tracker report (Reports → Administrative → IP Tracker).')
+        ],
+
+        'force_mfa' => [
+            xl('Require Multi-Factor Authentication for All Users'),
+            'bool',                           // data type
+            '0',                              // default OFF
+            xl('When enabled, any user who signs in to the main application without a registered second factor (MFA) can only reach the TOTP enrollment page until they register an authenticator app, and is then signed out to sign in again with it. Users who already have MFA are challenged as usual. This does not add MFA to the patient portal. Leave off unless every user is able to enroll an authenticator app.')
+        ],
+
+        'force_mfa_google_signin' => [
+            xl('Also require it for Google sign-ins'),
+            'bool',                           // data type
+            '1',                              // default ON: Google sign-ins are held like password sign-ins
+            xl('When Require Multi-Factor Authentication for All Users is enabled, this decides whether a user who signs in with Google is also held at TOTP enrollment. Turning it off exempts only Google accounts in the Workspace domain set below; with no domain set, Google sign-ins are still held. Turn it off only when that Google Workspace requires 2-Step Verification, which OpenEMR does not check. Users who have already registered a second factor are still challenged for it however they sign in. Has no effect while Require Multi-Factor Authentication for All Users is off.')
+        ],
+
+        'force_mfa_google_signin_domain' => [
+            xl('Google Workspace Domain Exempt from Enrollment'),
+            'text',                           // data type
+            '',                               // default empty: no Google sign-in is exempt
+            xl('The Google Workspace domain, such as example.org, whose Google sign-ins are not held at TOTP enrollment while Also require it for Google sign-ins is off. Google reports the domain in each sign-in, and accounts outside it, including personal Gmail accounts, are still held. Leave it empty to hold every Google sign-in.')
         ],
 
         'portal_onetime_max_pin_attempts' => [
@@ -4030,7 +4087,7 @@ $GLOBALS_METADATA = [
                 'P' => xl('Portrait'),
                 'L' => xl('Landscape')
             ],
-            'P', //default
+            'P', // default
             xl("Choose Layout Direction"),
         ],
         'pdf_language' => [
@@ -4317,7 +4374,7 @@ $GLOBALS_METADATA = [
                 'D' => xl('Download'),
                 'I' => xl('Inline')
             ],
-            'D', //default
+            'D', // default
             xl("Choose Download or Display Inline"),
         ],
 
@@ -4348,9 +4405,9 @@ $GLOBALS_METADATA = [
                 '9' => 'code128',
                 '10' => 'codabar',
                 '11' => 'msi',
-                '12' => 'datamatrix'
+                '12' => xl('datamatrix (deprecated)')
             ],
-            '9',                              // default = None
+            '9',                              // default = code128
             xl('Barcode type for printing barcode labels from popups in left nav screen.')
         ],
 

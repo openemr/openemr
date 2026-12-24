@@ -16,7 +16,7 @@ class C_Pharmacy extends Controller
 {
     public $pharmacies;
     public $totalpages;
-    private $Pharmacy;
+    private readonly \Pharmacy $Pharmacy;
 
     public function __construct()
     {
@@ -62,15 +62,15 @@ class C_Pharmacy extends Controller
             return;
         }
 
-        //print_r($_POST);
+        // print_r($_POST);
         $this->pharmacies[0] = is_numeric($_POST['id']) ? new Pharmacy($_POST['id']) : new Pharmacy();
 
         parent::populate_object($this->pharmacies[0]);
-        //print_r($this->pharmacies[0]);
-        //echo $this->pharmacies[0]->toString(true);
+        // print_r($this->pharmacies[0]);
+        // echo $this->pharmacies[0]->toString(true);
         $this->pharmacies[0]->persist();
-        //echo "action processed";
+        // echo "action processed";
         $_POST['process'] = "";
-        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&pharmacy&action=list");//Z&H
+        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&pharmacy&action=list");// Z&H
     }
 }

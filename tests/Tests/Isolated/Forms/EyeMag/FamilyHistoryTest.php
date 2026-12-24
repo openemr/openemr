@@ -23,7 +23,7 @@ namespace OpenEMR\Tests\Isolated\Forms\EyeMag;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
 use PHPUnit\Framework\TestCase;
 
-class FamilyHistoryTest extends TestCase
+final class FamilyHistoryTest extends TestCase
 {
     public function testRecordedMedicalEntriesComeFromTheHistoryRowAlone(): void
     {

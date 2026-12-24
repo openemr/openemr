@@ -93,7 +93,7 @@ $patient_id = $_GET['patient_id'] ?: "";
         </tr>
         <?php foreach ($plans_default as $plan) { ?>
             <?php
-          //only show the plan if there are any rules in it that the user has access to
+          // only show the plan if there are any rules in it that the user has access to
             $plan_check = resolve_rules_sql('', '0', true, $plan['id'], $session->get('authUser'));
             if (empty($plan_check)) {
                 continue;
@@ -120,9 +120,9 @@ $patient_id = $_GET['patient_id'] ?: "";
                 } ?>
             <div class="form-group">
               <select class="plan_show form-control col-4" name="<?php echo attr($plan['id']); ?>">
-                <option value="default" <?php echo ($select == "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
-                <option value="on" <?php echo ($select == "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
-                <option value="off" <?php echo ($select == "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
+                <option value="default" <?php echo ($select === "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
+                <option value="on" <?php echo ($select === "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
+                <option value="off" <?php echo ($select === "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
               </select>
             </div>
             </td>
@@ -174,9 +174,9 @@ $patient_id = $_GET['patient_id'] ?: "";
                 } ?>
                 <div class="form-group">
               <select class="passive_alert form-control" name="<?php echo attr($rule['id']); ?>">
-                <option value="default" <?php echo ($select == "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
-                <option value="on" <?php echo ($select == "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
-                <option value="off" <?php echo ($select == "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
+                <option value="default" <?php echo ($select === "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
+                <option value="on" <?php echo ($select === "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
+                <option value="off" <?php echo ($select === "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
               </select>
                 </div>
             </td>
@@ -205,9 +205,9 @@ $patient_id = $_GET['patient_id'] ?: "";
                 } ?>
                  <div class="form-group">
               <select class="active_alert form-control" name="<?php echo attr($rule['id']); ?>">
-                <option value="default" <?php echo ($select == "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
-                <option value="on" <?php echo ($select == "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
-                <option value="off" <?php echo ($select == "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
+                <option value="default" <?php echo ($select === "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
+                <option value="on" <?php echo ($select === "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
+                <option value="off" <?php echo ($select === "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
               </select>
               </div>
             </td>

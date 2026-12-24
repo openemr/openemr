@@ -18,7 +18,7 @@ use OpenEMR\Services\Search\SearchFieldOrder;
 use OpenEMR\Services\Search\SearchQueryConfig;
 use PHPUnit\Framework\TestCase;
 
-class SearchQueryConfigTest extends TestCase
+final class SearchQueryConfigTest extends TestCase
 {
     /**
      * Assert and return typed search field orders from a config.

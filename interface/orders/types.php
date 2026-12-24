@@ -343,7 +343,7 @@ if ($popup && $_POST['form_save'] ?? '') {
                         </table>
                     </div>
                     <div id="con0"></div>
-                    <?php //can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
+                    <?php // can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
                     <div class="form-group">
                         <div class="col-sm-12 text-left position-override">
                             <div class="btn-group" role="group">
@@ -363,11 +363,11 @@ if ($popup && $_POST['form_save'] ?? '') {
         </div>
     </div><!--End of Container div-->
     <?php
-    //home of the help modal ;)
-    //$GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
+    // home of the help modal ;)
+    // $GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         echo "<script>var helpFile = 'configure_orders_help.php'</script>";
-        //help_modal.php lives in interface, set path accordingly
+        // help_modal.php lives in interface, set path accordingly
         require "../help_modal.php";
     }
     ?>

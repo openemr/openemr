@@ -35,17 +35,17 @@ final class ListItemAddPolicyTest extends TestCase
         array $userAcos = [],
         bool $superuser = false,
     ): ListItemAddLookup {
-        return new class ($layoutFields, $listAcos, $userAcos, $superuser) implements ListItemAddLookup {
+        return new readonly class ($layoutFields, $listAcos, $userAcos, $superuser) implements ListItemAddLookup {
             /**
              * @param array<int, list<string>> $layoutFields
              * @param list<string> $listAcos
              * @param list<string> $userAcos
              */
             public function __construct(
-                private readonly array $layoutFields,
-                private readonly array $listAcos,
-                private readonly array $userAcos,
-                private readonly bool $superuser,
+                private array $layoutFields,
+                private array $listAcos,
+                private array $userAcos,
+                private bool $superuser,
             ) {
             }
 

@@ -31,7 +31,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class NewFormRedirectUrlTest extends TestCase
+final class NewFormRedirectUrlTest extends TestCase
 {
     private string $newPhpSource;
 

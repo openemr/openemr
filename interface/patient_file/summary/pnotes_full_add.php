@@ -59,7 +59,7 @@ if (!AclMain::aclCheckCore('patients', 'notes', '', ['write','addonly'])) {
     AccessDeniedHelper::deny('Unauthorized access to patient notes');
 }
 
-//the number of records to display per screen
+// the number of records to display per screen
 $N = 25;
 
 $mode   = $_REQUEST['mode'] ?? null;
@@ -164,7 +164,7 @@ $ures = sqlStatement("SELECT username, fname, lname FROM users " .
 $pres = getPatientData($patient_id, "lname, fname");
 $patientname = $pres['lname'] . ", " . $pres['fname'];
 
-//retrieve all notes
+// retrieve all notes
 $result = getPnotesByDate(
     "",
     $active,
@@ -372,9 +372,8 @@ if ($noteid /* && $title == 'New Document' */) {
     $prow = getPnoteById($noteid, 'body');
     if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];
-        $docname = $matches[2];
         ?>
-     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url((string) $patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&<?php echo attr_url($docname)?>&as_file=true',
+     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url((string) $patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&as_file=false',
   '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
         <?php
     }

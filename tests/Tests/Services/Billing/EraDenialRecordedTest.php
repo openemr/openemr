@@ -26,7 +26,7 @@ use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class EraDenialRecordedTest extends TestCase
+final class EraDenialRecordedTest extends TestCase
 {
     /**
      * Synthetic ids, clear of the demo data. claims has no foreign keys, so no

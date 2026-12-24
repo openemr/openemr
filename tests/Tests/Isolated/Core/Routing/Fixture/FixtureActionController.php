@@ -33,7 +33,7 @@ final class FixtureActionController extends AbstractActionController
 {
     public function responseAction(): Response
     {
-        return new Response('from-controller', 200);
+        return new Response('from-controller', Response::HTTP_OK);
     }
 
     public function htmlAction(): string

@@ -16,6 +16,7 @@ namespace OpenEMR\Services\FHIR\Questionnaire;
 use BadMethodCallException;
 use JsonException;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaire;
@@ -72,9 +73,6 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
         $this->service = $service;
     }
 
-    /**
-     * @param $code
-     */
     public function supportsCode($code): bool
     {
         return true;
@@ -135,7 +133,7 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRQuestionnaire
     {
         try {
-            $innerData = json_decode((string) $dataRecord['questionnaire'], true, 512, JSON_THROW_ON_ERROR);
+            $innerData = Json::decode((string) $dataRecord['questionnaire']);
             if (!is_array($innerData)) {
                 throw new \InvalidArgumentException("Stored questionnaire json is not an object");
             }
@@ -180,7 +178,6 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
      * `questionnaire_repository`.`questionnaire`, so the parsed record carries the whole
      * resource rather than a column-per-element breakdown.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -195,7 +192,7 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
         // R4 model keeps its top-level members as the raw decoded values, so the payload is read
         // back out of the resource rather than off the element getters.
         try {
-            $json = json_decode(json_encode($fhirResource, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+            $json = Json::decode(Json::encode($fhirResource));
         } catch (JsonException $exception) {
             throw new \InvalidArgumentException('Questionnaire could not be serialized', 0, $exception);
         }

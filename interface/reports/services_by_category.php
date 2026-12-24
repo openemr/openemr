@@ -191,7 +191,7 @@ if (!empty($_POST['form_refresh'])) {
     $where = "c.active = 1";
     if ($filter) {
         $where .= " AND c.code_type = ?";
-        array_push($sqlBindArray, $filter);
+        $sqlBindArray[] = $filter;
     }
     if (empty($_REQUEST['include_uncat'])) {
         $where .= " AND c.superbill != '' AND c.superbill != '0'";

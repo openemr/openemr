@@ -6,15 +6,13 @@ use OpenEMR\Common\Forms\FormLocator;
 use PHPUnit\Framework\TestCase;
 
 /**
- * FormLocator Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    GitHub Copilot <copilot@github.com>
  * @copyright Copyright (c) 2025 OpenEMR <info@open-emr.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FormLocatorTest extends TestCase
+final class FormLocatorTest extends TestCase
 {
     private FormLocator $formLocator;
     private string $fileRoot;

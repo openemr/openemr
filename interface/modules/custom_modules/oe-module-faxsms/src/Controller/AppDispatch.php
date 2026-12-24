@@ -28,6 +28,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
@@ -44,16 +45,14 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Throwable;
 
 /**
- * Class AppDispatch
- *
  * @package OpenEMR\Modules\FaxSMS\Controller
  */
 abstract class AppDispatch
 {
     const ACTION_DEFAULT = 'index';
 
-    static $_apiService;
-    static mixed $_apiModule;
+    public static $_apiService;
+    public static mixed $_apiModule;
     public string $authErrorDefault;
     public static $timeZone;
     protected CryptoInterface $crypto;
@@ -150,8 +149,6 @@ abstract class AppDispatch
      * Called by index.php after the service has been constructed. Construction
      * itself no longer routes, so instantiating a client in a non-request
      * context cannot execute a request-specified action.
-     *
-     * @return void
      */
     public function dispatch(): void
     {
@@ -195,8 +192,6 @@ abstract class AppDispatch
      * ROUTABLE_ACTIONS AND implemented on the resolved client; anything else
      * is a 404, so internal helpers are never HTTP-reachable. State-changing
      * actions additionally require a valid CSRF token.
-     *
-     * @return void
      */
     private function routeAction(string $action): void
     {
@@ -212,7 +207,7 @@ abstract class AppDispatch
             $this->assertCsrf();
         }
         $this->setResponse(
-            $this->$action()
+            $this->{$action}()
         );
     }
 
@@ -220,8 +215,6 @@ abstract class AppDispatch
      * Enforce the module CSRF token for state-changing actions. The contact
      * dialog posts this token as 'csrf_token_form' bound to the 'contact-form'
      * id; csrfNotVerified() emits the standard error and exits on mismatch.
-     *
-     * @return void
      */
     private function assertCsrf(): void
     {
@@ -237,8 +230,6 @@ abstract class AppDispatch
      * service based on specific criteria required for its type, vendor and API.
      * At minimum, a specific ACL should be checked with
      * verifyAcl($sect = 'patients', $v = 'docs', $u = ''): bool.
-     *
-     * @return string|int|bool
      */
     abstract public function authenticate(): string|int|bool;
 
@@ -251,8 +242,6 @@ abstract class AppDispatch
      *
      * fetchReminderCount() defaults to a no-op so it is likewise optional;
      * channel clients that surface a pending-reminder count override it.
-     *
-     * @return string|bool
      */
     public function fetchReminderCount(): string|bool
     {
@@ -261,7 +250,6 @@ abstract class AppDispatch
 
     /**
      * @param mixed|null  $default
-     * @return mixed|null
      */
     public function getSession(?string $param = null, mixed $default = null): mixed
     {
@@ -338,7 +326,6 @@ abstract class AppDispatch
      * This is where we decide which Api to use.
      *
      * @param ?Request $request Defaults to the process request, for procedural callers.
-     * @return void
      */
     public static function setApiService(string $type, ?Request $request = null): void
     {
@@ -351,9 +338,6 @@ abstract class AppDispatch
         self::$_apiService = self::getServiceInstance($type, $request);
     }
 
-    /**
-     * @return void
-     */
     public static function setModuleType($type): void
     {
         SessionUtil::setSession('oefax_current_module_type', $type);
@@ -475,8 +459,6 @@ abstract class AppDispatch
      *  - The full resolution then promotes to the configured primary user and
      *    lets an explicit editingUser override. The email vendor used the
      *    simpler id-or-shared resolution only; pass false for that path.
-     *
-     * @return int
      */
     private function resolveCredentialOwner(bool $resolvePrimaryAndEditing = true): int
     {
@@ -495,9 +477,6 @@ abstract class AppDispatch
         return $authUser;
     }
 
-    /**
-     * @return string
-     */
     protected function saveSetup(array $setup = []): string
     {
         if (empty($setup)) {
@@ -584,7 +563,7 @@ abstract class AppDispatch
             : null;
 
         try {
-            return json_encode($result ?: new \stdClass(), JSON_THROW_ON_ERROR);
+            return Json::encode($result ?: new \stdClass());
         } catch (\Throwable $e) {
             ServiceContainer::getLogger()->error(
                 'apiFetchPatientDetails: failed to encode response',
@@ -607,9 +586,6 @@ abstract class AppDispatch
         return self::readInput($this->request, $param, $default);
     }
 
-    /**
-     * @return string|null
-     */
     public static function getModuleVendor(): ?string
     {
         $service = ServiceType::fromValue(self::getServiceType());
@@ -646,31 +622,21 @@ abstract class AppDispatch
     /**
      * Lazily resolve the credentials repository. One instance per client is
      * sufficient; it resolves its own crypto from the service container.
-     *
-     * @return CredentialsRepository
      */
     private function credentialsRepository(): CredentialsRepository
     {
         return $this->_credentialsRepository ??= new CredentialsRepository();
     }
 
-    /**
-     * @return array
-     */
     public static function getLoggedInUser(): array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $id = $session->get('authUserID') ?? 1;
         $query = "SELECT fname, lname, fax, facility, username FROM users WHERE id = ?";
-        $result = sqlQuery($query, [$id]);
 
-        return $result;
+        return sqlQuery($query, [$id]);
     }
 
-    /**
-     *
-     * @return bool
-     */
     public function validEmail($email): bool
     {
         return ValidationUtils::isValidEmail($email);
@@ -682,7 +648,6 @@ abstract class AppDispatch
      *
      * @param string $subject
      * @param string $htmlContent
-     * @return string
      */
     public function mailEmail($email, $from_name, $body, $subject = '', $htmlContent = ''): string
     {
@@ -720,13 +685,9 @@ abstract class AppDispatch
         return $status;
     }
 
-    /**
-     * @return bool
-     */
     public function verifyAcl($sect = 'patients', $v = 'demo', $u = ''): bool
     {
-        $ret = AclMain::aclCheckCore($sect, $v, $u);
-        return $ret;
+        return AclMain::aclCheckCore($sect, $v, $u);
     }
 
     /**
@@ -811,8 +772,6 @@ abstract class AppDispatch
     /**
      * Open the patient named by ?patient_id= when no patient is open yet.
      * Opening a patient from a link needs a CSRF token in the link.
-     *
-     * @return void
      */
     protected function openRequestedPatient(): void
     {
@@ -827,9 +786,6 @@ abstract class AppDispatch
         $this->setSession('pid', $requestPid);
     }
 
-    /**
-     * @return string
-     */
     public function getNotificationLog(): string
     {
         $type = $this->getRequest('type');

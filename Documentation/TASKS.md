@@ -118,13 +118,29 @@ OpenEMR can open tasks on its own. Each kind is off by default and is turned on 
 particular gets.
 
 Once a kind is on, only what arrives afterwards gets a task. Nothing already in the system does.
+The exception is renew tasks for patient flags: they are for every answer about to lapse,
+including answers given before the kind was turned on, and those that lapsed in the last 30 days.
 
 | Kind | Opens | Goes to | Closes itself when |
 |---|---|---|---|
 | Results waiting for review | One task per result, urgent when any value is abnormal, linking to the result | The ordering provider, or the chosen queue when that provider isn't a user here | The result is marked reviewed |
 | What patients send for review | One task per request from the portal or a patient app, linking to where it's reviewed | The chosen queue | The request is approved or denied (or cancelled, if it's withdrawn) |
+| Portal messages from patients | One task per secure message a patient sends to a staff member. It says only to read the message: the subject and text stay in the mailbox | The staff member it was sent to, or the chosen queue when that person has left. A message to anyone who was never a user opens no task | The message is read, answered or marked done (or cancelled, if it's deleted) |
+| Patient flags | One task when a patient is given a flag answer ticked on the card. Opening the task shows the flag, the answer and what to do (the answer's action text) | The chosen queue | The flag is given another answer or cleared (cancelled) |
+| Patient flags, about to lapse | One **Renew** task per answer that lapses within the card's days ahead, or lapsed in the last 30 days | The chosen queue | The flag is answered again with a new lapse date (or cancelled, if it's cleared or answered with no lapse date) |
 
 A result that arrives routine and later gets an abnormal value has its task raised to urgent.
+
+For patient flags, the card lists every answer of the active flags and you tick the ones that call
+for a task. Only someone who may set up Patient Flags (Administration > Practice) sees and changes
+those answers; others who manage queues can still turn the source on or off and set its queue.
+Giving a patient the same answer again while its task is open doesn't open a second.
+A flag limited to some users (one with an ACO) is never listed and never opens a task. A flag
+task's text doesn't name the flag: its panel reads the flag when it is opened, and shows it only to
+those who may see the flag. So limiting a flag later hides it in its tasks too, and stops new
+ones. If the flag is answered away and back again before its task closes, the task stays open. A
+flag task opens as soon as the flag is
+saved; renew tasks open with the sweep. Leave **Days ahead** empty or 0 for no renew tasks.
 
 ### Task templates
 
@@ -143,6 +159,13 @@ five minutes. It:
 
 Every change it makes is made at the version of the task it read. A change a person makes in the
 meantime wins.
+
+A run reads the task settings once and keeps them still until it ends: saving a queue's setup or an
+automatic-task source on the *Task queues* page, or the *Task Queues* list in **Administration >
+Lists**, waits for a run in progress (up to 15 seconds). If the run is still going, nothing is saved
+and the page says to try again in a minute. While a save is in progress, the run is deferred: the
+background services report it as `deferred`, not `executed`, and the next run, five minutes on, does
+the work.
 
 ## Daily use
 
@@ -202,10 +225,22 @@ show in the list and take notes. Their status changes where it belongs, not here
 
 A task can repeat every day, week, two weeks, month, three months or year. Closing it, as done or
 cancelled, makes the next copy for the same patient, owner and queue, due one interval on. The new
-copy is never already overdue, so there is only ever one open copy of a series.
+copy is never already overdue, so there is only ever one open copy of a series. A task marked
+`entered-in-error` (through the API) was never real work, so it makes no copy: marked so after it
+was closed but before its copy was made, it ends the series.
 
-Months are calendar months. The 31st becomes the last day of a shorter month, and a task due on a
-month's last day stays on the last day.
+Months are calendar months. A monthly, three-monthly or yearly series keeps the day of the month it
+was set on: in a shorter month it falls on that month's last day, then goes back to its own day
+(the 30th, February 28, March 30). A series on the 31st falls on each month's last day. Moving
+the due date to another day, on the task list or through the API, puts the series on that day; a
+series with no due date is on the day it was closed. A series made before this was kept has no day
+stored: its next copy takes the day from its current due date (January 30 gives the 30th, so March
+30 after February 28). One already due on a month's last day when it is copied keeps the last-day
+rule, so a series that had reached February 28 goes on to March 31, until its due date is moved. A copy made later by the sweep still goes back
+to whoever closed the task, when the series has no requester of its own. The next
+copy is made from the closed task as it was saved, together with taking the repeat off it, so a
+change saved through the API at the same moment is either in the copy or makes the sweep copy the
+task again a few minutes later.
 
 ### Snooze, return and put back
 
@@ -219,17 +254,25 @@ month's last day stays on the last day.
 
 - A task someone else made or changed since you last saw it is **New** to you. It shows in bold
   with a *New* badge, is counted at the top, and is listed by the *New to me* filter. Opening it, or
-  changing it yourself, marks it seen. **Mark as new** undoes that.
+  changing it yourself, marks it seen. **Mark as new** undoes that; a task you had open as you
+  marked it stays new. Each note and change recorded with its revision counts on its own: a note
+  you add doesn't hide a change someone else made before it. Two exceptions: an API change the
+  history doesn't record, such as an output, and history from before revisions were kept. Neither
+  has a revision of its own, so a note you add after it does hide it.
 - **Updates** are tasks you asked for that someone else completed, cancelled, refused or marked
-  failed in the last 14 days, which you haven't seen since. They are counted at the top, linked to a list of their own,
-  and added to the tab bar's count.
+  failed in the last 14 days, whose closing you haven't seen. They are counted at the top, linked to a list of their own,
+  and added to the tab bar's count. A note added after you saw the closing makes the task New but
+  doesn't make it an update again. Two exceptions: a closing from before revisions were kept falls
+  back to the New rule, so a later note by someone else you haven't seen brings it back; and
+  **Mark as new** on a recent closing brings it back to Updates.
 
 ### Bulk changes
 
 Check several tasks to take them, mark them done, put them back, snooze them, reassign them, or
 mark them read or new, all with one note. Each change is made at the version the list showed, so a
 task someone changed in the meantime is left alone. The page says how many changed and how many
-were left alone.
+were left alone, and warns when some were saved but something told about the change, such as an
+add-on module, failed.
 
 ### Out of office
 
@@ -247,8 +290,13 @@ It counts only the tasks you may see.
 
 ### The patient dashboard
 
-The **Tasks** card on a patient's dashboard lists that patient's open tasks. It links to the
-patient's tasks in the list, and to a new task for the patient.
+The **Tasks** card on a patient's dashboard, above **Messages**, lists up to five of that
+patient's open tasks, most pressing first. Its title counts all of them, and a red badge counts
+the overdue ones. With no open tasks it is one line. It links to the patient's tasks in the list,
+and to a new task for the patient.
+
+To leave the card off the dashboard, select **Tasks** in **Hide selected cards on patient
+dashboard** (Administration > Config > Appearance).
 
 ## For modules
 
@@ -264,7 +312,9 @@ $taskUuid = $event->taskUuid; // null, with $event->refusal set, if it couldn't 
 - **The key** is the module's name, a colon, and its own id for the work. Core opens one task per
   key. Dispatching again with the same key finds that task instead of opening a second, so a retry
   is safe.
-- **Core's own keys** (`result:`, `app-request:`, `portal-request:`) aren't available to modules.
+- **Core's own keys** (`result:`, `app-request:`, `portal-request:`, and the `core/` keys for
+  portal messages and patient flags) aren't available to modules. A module's own key can't start
+  with `core/`, so the newer sources never take over a module's existing tasks.
 
 When the work is dealt with in the module, dispatch `TaskResolvedEvent` to close the task:
 
@@ -273,8 +323,17 @@ $event = new TaskResolvedEvent('weno:refill:8812', TaskStatus::Completed);
 $dispatcher->dispatch($event, TaskResolvedEvent::EVENT_NAME);
 ```
 
-Core also dispatches `TaskCreatedEvent` and `TaskChangedEvent` after a task is saved. A listener
-that fails with a `RuntimeException` is logged, and the save still reports success.
+Dispatch both after the module's own transaction commits. Core tells task listeners only after a
+commit, so a dispatch inside a transaction throws a `LogicException` before the task is written, and
+the module's whole save rolls back, even with no listeners.
+
+Core also dispatches `TaskCreatedEvent` and `TaskChangedEvent` after a task is saved, through
+`FailOpenEventDispatch`, which calls each listener on its own. A listener that fails with a
+`RuntimeException` can't undo the save and doesn't stop the other listeners: it is logged with the
+listener's name, and the task list says the change was saved but something told about it failed, so
+no one makes it again. That includes the next copy of a repeating task closed from the list. A task a
+module opens or closes, and a copy the sweep makes, have no list to warn: their failures are only
+logged. A `LogicException` or `\Error` is a defect in the listener and propagates.
 
 ## The FHIR Task API
 
@@ -323,14 +382,6 @@ The rest don't lose data:
   itself is stored as usual and shows where it always does; only its task is missing. It needs a
   save held open that long, for example by a long lock wait
   ([#16259](https://github.com/openemr/openemr/issues/16259)).
-- A module listener with a bug, failing after a save, shows an error although the change was saved.
-  It needs a listener that throws a logic error ([#16258](https://github.com/openemr/openemr/issues/16258)).
-- Settings changed while a sweep is running can apply to that sweep one step late. It needs an
-  administrator to change them while a sweep is running ([#16259](https://github.com/openemr/openemr/issues/16259)).
-- A repeating task's next copy is made from the closed task as read, so an API correction landing
-  at the same moment isn't in the copy. Separately, and with no timing involved, a monthly series
-  due on the 29th or 30th lands on February's last day, and from then on is treated as a month-end
-  series, so it falls on the 31st of long months instead of its own day. A copy stores only its due
-  date, not the day the series started on ([#16260](https://github.com/openemr/openemr/issues/16260)).
-- A note added after a closure or change can move that closure or change in or out of Updates and
-  New. This happens whenever such a note is added, with no timing involved ([#16261](https://github.com/openemr/openemr/issues/16261)).
+- A module listener with a bug, failing with a logic error after a save, shows an error although
+  the change was saved. A listener's ordinary failure is reported as saved with a warning instead
+  ([#16258](https://github.com/openemr/openemr/issues/16258)).

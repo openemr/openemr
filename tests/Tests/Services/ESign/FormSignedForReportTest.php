@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../library/ESign/Api.php';
 
-class FormSignedForReportTest extends TestCase
+final class FormSignedForReportTest extends TestCase
 {
     /** Marks the fixture rows (signature hash, form name), so cleanup removes only those. */
     private const MARKER = 'esign-report-encounter-signed-test';

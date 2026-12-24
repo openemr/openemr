@@ -6,19 +6,16 @@
  * This may be run after an upgraded OpenEMR has been installed. Its purpose
  * is to upgrade the MySQL OpenEMR database as needed for the new release.
  *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (C) 2008-2010 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2008-2010 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 // Checks if the server's PHP version is compatible with OpenEMR:
 require_once(__DIR__ . "/src/Common/Compatibility/Checker.php");
@@ -35,12 +32,16 @@ $ignoreAuth = true; // no login required
 require_once('interface/globals.php');
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
+use OpenEMR\Services\Utils\UpgradeLock;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -48,7 +49,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 OEGlobalsBag::getInstance()->set("enable_auditlog", 0);
 
 $versionService = new VersionService();
-$pendingUpgrades = PendingUpgrades::compare($versionService->getSoftwareVersion(), $versionService->fetch());
+$installedVersion = $versionService->fetch();
+$pendingUpgrades = PendingUpgrades::compare($versionService->getSoftwareVersion(), $installedVersion);
 // The patch records the release's schema version, so it must not run on a
 // database that still needs sql_upgrade.php, which applies the patch itself.
 if (!$pendingUpgrades->patch || $pendingUpgrades->database) {
@@ -58,6 +60,31 @@ if (!$pendingUpgrades->patch || $pendingUpgrades->database) {
     )))->send();
     return;
 }
+
+$upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion());
+$request = CurrentRequest::get();
+// Run one upgrade at a time for the site. While another run holds the lock,
+// the signed-in administrator sees that instead of the Run button.
+$upgradeLock = UpgradeLock::forSiteDatabase();
+$signInResponse = $upgradePage->respond(
+    $request,
+    $session,
+    'sql_patch.php',
+    $installedVersion['v_major'] . '.' . $installedVersion['v_minor'] . '.' . $installedVersion['v_patch'],
+) ?? ($upgradeLock->heldByAnotherRun() ? $upgradePage->busy() : null)
+    ?? $upgradePage->confirmRun($request, $session, 'sql_patch.php', xl('Database Patch'))
+    ?? ($upgradeLock->acquire('sql_patch.php') ? null : $upgradePage->busy());
+if ($signInResponse instanceof Response) {
+    // The sign-in and the Run button are for browsers, so on the command line
+    // only the lock answers.
+    if (PHP_SAPI === 'cli') {
+        (new ConsoleOutput())->getErrorOutput()->writeln(UpgradeSignInPage::BUSY_ON_COMMAND_LINE);
+        exit(1);
+    }
+    $signInResponse->send();
+    return;
+}
+register_shutdown_function($upgradeLock->release(...));
 
 $EMRversion = $versionService->getSoftwareVersion()->base;
 
@@ -93,7 +120,7 @@ $sqlUpgradeService = new SQLUpgradeService();
     $sqlUpgradeService->flush_echo();
 
     echo '<p style="font-weight:bold; text-align:left; color:green">',xlt('Updating global configuration defaults'),'...</p>';
-    $skipGlobalEvent = true; //use in globals.inc.php script to skip event stuff
+    $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
     require_once("library/globals.inc.php");
     foreach ($GLOBALS_METADATA as $grparr) {
         foreach ($grparr as $fldid => $fldarr) {
@@ -126,6 +153,7 @@ $sqlUpgradeService = new SQLUpgradeService();
     }
 
     echo $outcome;
+    $upgradeLock->release();
 
     echo '<p><a style="border-radius: 10px; padding:5px; width:200px; margin:0 auto; background-color:green; color:white; font-weight:bold; display:block; text-align:center;" href="index.php?site=',attr($session->get('site_id')) . '">',xlt('Log in'),'</a></p>';
 

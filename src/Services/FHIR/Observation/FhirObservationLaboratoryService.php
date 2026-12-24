@@ -172,7 +172,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         return $processingResult;
     }
 
-    private function parseDataRecordsIntoObservationRecords(ProcessingResult $processingResult, $record)
+    private function parseDataRecordsIntoObservationRecords(ProcessingResult $processingResult, $record): void
     {
         $patient = $record['patient'] ?? null;
 
@@ -355,7 +355,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
     private function getValidStatus($status)
     {
         $statii = ['registered', 'preliminary', 'final', 'amended', 'corrected', 'cancelled', 'entered-in-error', 'unknown'];
-        if (array_search($status, $statii) !== false) {
+        if (in_array($status, $statii)) {
             return $status;
         }
         return "unknown";
@@ -391,9 +391,9 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $performer);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition

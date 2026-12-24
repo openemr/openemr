@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientUpdatedEvent
- *
  * This event is fired when a patient is updated so modules can
  * listen for changes in patient data and perform additional
  * processing.
@@ -13,6 +11,8 @@
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Events\Patient;
 
@@ -26,9 +26,6 @@ class PatientUpdatedEvent extends Event
      */
     const EVENT_HANDLE = 'patient.updated';
 
-    /**
-     * PatientUpdatedEvent constructor.
-     */
     public function __construct(private $dataBeforeUpdate, private $newPatientData)
     {
     }

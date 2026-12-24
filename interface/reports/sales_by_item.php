@@ -50,8 +50,6 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
 
 /**
  * Render a line item for the sales by item html table.
- *
- * @return void
  */
 function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat, string $description, string $transdate, int $qty, float $amount, string $irnumber = ''): void
 {
@@ -552,12 +550,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     // If a facility was specified.
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= " AND fe.provider_id = ?";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= " ORDER BY lo.title, b.code, fe.date, fe.id";
@@ -590,12 +588,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     // If a facility was specified.
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= " AND fe.provider_id = ?";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= " ORDER BY d.name, fe.date, fe.id";

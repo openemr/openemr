@@ -20,7 +20,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FeeSheetAppointmentStatusPromptTest extends TestCase
+final class FeeSheetAppointmentStatusPromptTest extends TestCase
 {
     private const DATE = '2026-10-22';
 

@@ -153,8 +153,6 @@ function proc_stats_genNumCell($num, $cnum): void
 
 /**
  * Helper function called after the reporting key is determined for a row.
- *
- * @return void
  */
 function loadColumnData(string $key, array $row): void
 {
@@ -248,7 +246,7 @@ function process_result_code($row): void
             }
         }
     }
-} // end function process_result_code()
+}
 
   // If we are doing the CSV export then generate the needed HTTP headers.
   // Otherwise generate HTML.
@@ -465,7 +463,7 @@ if (!empty($_POST['form_submit'])) {
 
     if ($form_facility) {
         $query .= "AND fe.facility_id = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= "ORDER BY fe.pid, fe.encounter, ps.result_code"; // needed?

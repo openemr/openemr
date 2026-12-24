@@ -41,7 +41,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 use Symfony\Component\HttpKernel\Controller\ControllerResolverInterface;
 
-class AuthorizationClientRegistrationNegativeTest extends TestCase
+final class AuthorizationClientRegistrationNegativeTest extends TestCase
 {
     private function getMockSession(): Session
     {
@@ -72,11 +72,8 @@ class AuthorizationClientRegistrationNegativeTest extends TestCase
     /**
      * Build a JSON registration request and run it through clientRegistration().
      *
-     * @param array  $jsonRequest the client metadata payload
+     * @param array<string, mixed> $jsonRequest the client metadata payload
      * @param string $contentType override the content type (defaults to application/json)
-     */
-    /**
-     * @param array<string, mixed> $jsonRequest
      * @return array{0: int, 1: array<array-key, mixed>}
      */
     private function registerWith(array $jsonRequest, string $contentType = 'application/json'): array

@@ -34,7 +34,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class LegacyRescheduleStoreTest extends TestCase
+final class LegacyRescheduleStoreTest extends TestCase
 {
     private const MARKER = 'test-fixture-reschedule-store';
     private const DATE = '2031-03-10';
@@ -80,6 +80,9 @@ class LegacyRescheduleStoreTest extends TestCase
 
     protected function tearDown(): void
     {
+        QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE reason = ?', [self::MARKER]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_tracker_element WHERE user = ?', [self::MARKER]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_tracker WHERE original_user = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM openemr_postcalendar_events WHERE pc_title = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE username LIKE ?', [self::MARKER . '%']);
     }
@@ -167,6 +170,211 @@ class LegacyRescheduleStoreTest extends TestCase
         );
         $this->assertCount(1, $rows);
         return $rows[0];
+    }
+
+    /**
+     * Put an appointment on the Flow Board at a start time on DATE.
+     */
+    private function track(string $name, string $time): int
+    {
+        return QueryUtils::sqlInsert(
+            'INSERT INTO patient_tracker (date, apptdate, appttime, eid, pid, original_user) VALUES (NOW(), ?, ?, ?, 1, ?)',
+            [self::DATE, $time, $this->eids[$name], self::MARKER]
+        );
+    }
+
+    /**
+     * The start times of an appointment's Flow Board rows, oldest row first.
+     *
+     * @return list<mixed>
+     */
+    private function trackedAt(string $name): array
+    {
+        return array_column(
+            QueryUtils::fetchRecords('SELECT appttime FROM patient_tracker WHERE eid = ? ORDER BY id', [$this->eids[$name]]),
+            'appttime'
+        );
+    }
+
+    public function testAnAppointmentOnTheFlowBoardKeepsItsTrackingWhenItsTimeIsChanged(): void
+    {
+        $this->track('timed', '18:00:00');
+
+        $this->assertTrue($this->store->change($this->found('timed'), ChangeField::Time, '18:00', '19:15'));
+
+        $this->assertSame('19:15:00', $this->row('timed')['pc_startTime']);
+        $this->assertSame(['19:15:00'], $this->trackedAt('timed'));
+    }
+
+    public function testATimeChangeThatIsRefusedLeavesTheTracking(): void
+    {
+        $this->track('timed', '18:00:00');
+
+        // The box showed another time than the one stored.
+        $this->assertFalse($this->store->change($this->found('timed'), ChangeField::Time, '17:00', '19:15'));
+
+        $this->assertSame(['18:00:00'], $this->trackedAt('timed'));
+    }
+
+    public function testAnAppointmentOnTheFlowBoardKeepsItsTrackingWhenDraggedToAnotherTimeThatDay(): void
+    {
+        $this->track('timed', '18:00:00');
+
+        $this->assertTrue($this->store->moveTimed($this->found('timed'), $this->slot('19:15', $this->otherProviderId)));
+        $this->assertSame(['19:15:00'], $this->trackedAt('timed'));
+
+        $this->assertTrue($this->store->placeOnList($this->found('timed'), $this->slot('09:00'), 1));
+        $this->assertSame(['09:00:00'], $this->trackedAt('timed'), 'onto a list');
+
+        $this->assertTrue($this->store->takeOffList($this->found('timed'), $this->slot('16:30'), 1800));
+        $this->assertSame(['16:30:00'], $this->trackedAt('timed'), 'off it');
+    }
+
+    public function testAVisitListPatientGivenAnotherProviderKeepsItsTrackingAtThatProvidersListStart(): void
+    {
+        $this->assertTrue($this->store->placeOnList($this->found('b'), $this->slot('13:00'), 1));
+        $this->track('b', '13:00:00');
+        // The other provider's list, shortened so it no longer covers 13:00.
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE openemr_postcalendar_events SET pc_duration = 7200, pc_endTime = '11:00:00' WHERE pc_title = ? AND pc_aid = ? AND pc_pid = ''",
+            [self::MARKER, (string) $this->otherProviderId]
+        );
+
+        $this->assertTrue($this->store->change($this->found('b'), ChangeField::Provider, (string) $this->providerId, (string) $this->otherProviderId));
+
+        $this->assertSame('09:00:00', $this->row('b')['pc_startTime']);
+        $this->assertSame(['09:00:00'], $this->trackedAt('b'));
+    }
+
+    public function testAnAppointmentWithNoStartTimeLeavesItsTrackingWhenDraggedToATime(): void
+    {
+        // A legacy appointment that is not all-day but has no start time, so no tracking matches
+        // its start. Its row is at midnight, which a start of ':00' would be taken for.
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_startTime = NULL WHERE pc_eid = ?', [$this->eids['timed']]);
+        $this->track('timed', '00:00:00');
+        $found = $this->found('timed');
+        $this->assertSame('', $found->startTime);
+
+        $this->assertTrue($this->store->moveTimed($found, $this->slot('19:15')));
+
+        $this->assertSame('19:15:00', $this->row('timed')['pc_startTime']);
+        $this->assertSame(['00:00:00'], $this->trackedAt('timed'));
+    }
+
+    public function testOnlyTheTrackingAtTheOldStartMoves(): void
+    {
+        // Left behind at a time the appointment no longer has.
+        $this->track('timed', '17:00:00');
+        $this->track('timed', '18:00:00');
+
+        $this->assertTrue($this->store->change($this->found('timed'), ChangeField::Time, '18:00', '19:15'));
+        $this->assertSame(['17:00:00', '19:15:00'], $this->trackedAt('timed'));
+
+        $this->assertTrue($this->store->change($this->found('timed'), ChangeField::Time, '19:15', '17:00'));
+        $this->assertSame(['17:00:00', '19:15:00'], $this->trackedAt('timed'), 'never two at one start: the appointment would show twice');
+    }
+
+    /**
+     * @return array<string, array{list<string>, int, bool}> the statuses the Flow Board row had, its encounter, and whether the patient was seen
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function flowBoardHistoryProvider(): array
+    {
+        return [
+            'a row the dialog added, with no history' => [[], 0, false],
+            'no status' => [['-'], 0, false],
+            'reminded and confirmed' => [['-', '*', 'SMS'], 0, false],
+            'canceled' => [['-', 'x'], 0, false],
+            'arrived' => [['-', '@'], 0, true],
+            'arrived, then set back to none' => [['-', '@', '-'], 0, false],
+            'arrived, then set back to none, with an encounter' => [['-', '@', '-'], 12, true],
+            'arrived, then a status that checks nobody in' => [['@', '$'], 0, true],
+            'in the exam room' => [['<'], 0, true],
+            'checked out' => [['>'], 0, true],
+            'an encounter' => [['-'], 12, true],
+            'arrived, then canceled' => [['-', '@', 'x'], 0, false],
+            'arrived, then a no show' => [['@', '?'], 0, false],
+            'arrived, then set back to none, then reminded' => [['-', '@', '-', '*'], 0, false],
+            'canceled, then arrived' => [['x', '@'], 0, true],
+            // Coding done last, so only the history, read in number order, holds it.
+            'checked in again at the tenth status' => [['-', '@', '-', '-', '-', '-', '-', '-', '-', '@', '$'], 0, true],
+            'arrived, then canceled, with an encounter' => [['-', '@', 'x'], 12, true],
+        ];
+    }
+
+    /**
+     * @param list<string> $statuses
+     */
+    #[DataProvider('flowBoardHistoryProvider')]
+    public function testOnlyAnAppointmentThatWasSeenStaysOnItsDate(array $statuses, int $encounter, bool $seen): void
+    {
+        $before = $this->found('timed');
+        $tracked = $this->track('timed', '18:00:00');
+        foreach ($statuses as $index => $status) {
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO patient_tracker_element (pt_tracker_id, start_datetime, room, status, seq, user) VALUES (?, NOW(), \'\', ?, ?, ?)',
+                [$tracked, $status, (string) ($index + 1), self::MARKER]
+            );
+        }
+        QueryUtils::sqlStatementThrowException('UPDATE patient_tracker SET encounter = ? WHERE id = ?', [$encounter, $tracked]);
+        // The board gives the appointment the last status of its history.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid = ?',
+            [array_last($statuses) ?? '-', $this->eids['timed']]
+        );
+
+        $this->assertSame($seen, $this->found('timed')->seen);
+        // As it was found before the row was added: the write checks again.
+        $nextDay = new DateTimeImmutable('+1 day ' . self::DATE);
+        $this->assertSame(!$seen, $this->store->moveTimed($before, new CalendarSlot($nextDay, '18:00', $this->providerId)));
+        $moved = $this->store->find($this->eids['timed']);
+        $this->assertSame($seen ? self::DATE : $nextDay->format('Y-m-d'), $moved?->date->format('Y-m-d'));
+    }
+
+    /**
+     * @return array<string, array{string, bool}> when the patient's encounter is, and whether it holds an appointment on DATE
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function encounterDateProvider(): array
+    {
+        return [
+            'that morning' => [self::DATE . ' 08:00:00', true],
+            'the last second of that day' => [self::DATE . ' 23:59:59', true],
+            'the day before' => ['2031-03-09 23:59:59', false],
+            'the day after' => ['2031-03-11 00:00:00', false],
+        ];
+    }
+
+    /**
+     * An encounter made with New Encounter, which writes none to the Flow Board row, holds the
+     * appointment on its date only when it is on that date.
+     */
+    #[DataProvider('encounterDateProvider')]
+    public function testAnEncounterMadeOutsideTheFlowBoardKeepsTheAppointmentOnItsDate(string $encounterDate, bool $seen): void
+    {
+        $before = $this->found('timed');
+        // The row the appointment dialog adds, with no status.
+        $tracked = $this->track('timed', '18:00:00');
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO patient_tracker_element (pt_tracker_id, start_datetime, room, status, seq, user) VALUES (?, NOW(), \'\', \'-\', \'1\', ?)',
+            [$tracked, self::MARKER]
+        );
+        QueryUtils::sqlInsert('INSERT INTO form_encounter (date, pid, reason, encounter) VALUES (?, 1, ?, 0)', [$encounterDate, self::MARKER]);
+
+        $this->assertSame($seen, $this->found('timed')->seen);
+        $this->assertFalse($this->found('timed')->checkedIn, 'held by its encounter, not a check-in');
+        $nextDay = new DateTimeImmutable('+1 day ' . self::DATE);
+        $this->assertSame(!$seen, $this->store->moveTimed($before, new CalendarSlot($nextDay, '18:00', $this->providerId)));
+    }
+
+    public function testTheStatusAloneKeepsAPatientInTheExamRoomOnItsDate(): void
+    {
+        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_apptstatus = '<' WHERE pc_eid = ?", [$this->eids['timed']]);
+
+        $this->assertTrue($this->found('timed')->seen);
+        $this->assertTrue($this->found('timed')->checkedIn);
     }
 
     public function testAnAppointmentPutOnAListMovesTheOthersDown(): void

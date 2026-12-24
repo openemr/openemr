@@ -147,7 +147,7 @@ class DocumentsTable
     }
 
     /**
-     *Update document category using category name
+     * Update document category using category name
      *
      * @param $category_name - Name of the category to which the document has to be moved
      * @param $document_id   - Documents whose category has to be updated with $category_name

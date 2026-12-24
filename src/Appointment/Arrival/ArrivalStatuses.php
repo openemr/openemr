@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ArrivalStatuses
- *
  * Which appointment statuses (list_options, list apptstat) mean the patient has arrived
  * (toggle_setting_1), has left (toggle_setting_2), or won't be seen (canceled, canceled
  * under 24 hours, no show). ArrivalAppointmentPicker uses them to choose which of a patient's

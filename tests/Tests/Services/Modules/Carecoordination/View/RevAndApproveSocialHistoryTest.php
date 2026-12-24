@@ -27,7 +27,7 @@ use OpenEMR\Services\SocialHistoryService;
 use OpenEMR\Tests\Services\Cda\CdaSocialHistoryWriterTest;
 use PHPUnit\Framework\TestCase;
 
-class RevAndApproveSocialHistoryTest extends TestCase
+final class RevAndApproveSocialHistoryTest extends TestCase
 {
     private int $pid;
     private string $template;
@@ -117,11 +117,11 @@ class RevAndApproveSocialHistoryTest extends TestCase
 
         // The template's view, as Laminas' PhpRenderer gives it: the controller's variables and the two helpers it
         // calls. The renderer's own setup (resolver, helper plugins) is deprecated in laminas-view 2.40.
-        $view = new class ($this->template, $this->viewVariables($table, $history)) {
+        $view = new readonly class ($this->template, $this->viewVariables($table, $history)) {
             /**
              * @param array<string, mixed> $variables
              */
-            public function __construct(private readonly string $templateFile, private readonly array $variables)
+            public function __construct(private string $templateFile, private array $variables)
             {
             }
 

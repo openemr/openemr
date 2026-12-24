@@ -7,8 +7,8 @@
  * @link       https://www.open-emr.org
  * @author     Stephen Nielson <stephen@nielson.org>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
- * @copyright  Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -48,10 +48,7 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var CarePlanService
-     */
-    private $service;
+    private readonly CarePlanService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan';
 
@@ -66,7 +63,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      *
      * @return array The search parameters
      */
-    // In FhirCarePlanService.php - Update loadSearchParameters()
     protected function loadSearchParameters(): array
     {
         return [
@@ -149,9 +145,9 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
         if ($encode) {
             return json_encode($carePlanResource);
-        } else {
-            return $carePlanResource;
         }
+
+        return $carePlanResource;
     }
 
     /**
@@ -717,7 +713,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * as opaque uuid strings here; they are resolved to numeric ids inside
      * insertOpenEMRRecord/updateOpenEMRRecord.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed> {
      *   uuid?: surrogate-key (encounter-uuid + "-SK-" + form_id) for updates,
      *   puuid?: patient uuid,

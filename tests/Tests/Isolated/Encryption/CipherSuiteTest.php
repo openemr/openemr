@@ -23,7 +23,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 #[Small]
-class CipherSuiteTest extends TestCase
+final class CipherSuiteTest extends TestCase
 {
     private CipherInterface&MockObject $cipher;
 

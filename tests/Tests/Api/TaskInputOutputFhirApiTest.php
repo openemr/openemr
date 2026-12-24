@@ -32,7 +32,7 @@ use OpenEMR\Tests\Fixtures\ProcedureOrderFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class TaskInputOutputFhirApiTest extends TestCase
+final class TaskInputOutputFhirApiTest extends TestCase
 {
     private const SDC_TEMP = 'http://hl7.org/fhir/uv/sdc/CodeSystem/temp';
     private const SDOHCC_TEMP = 'http://hl7.org/fhir/us/sdoh-clinicalcare/CodeSystem/SDOHCC-CodeSystemTemporaryCodes';
@@ -577,10 +577,7 @@ class TaskInputOutputFhirApiTest extends TestCase
         $id = $document->get_id();
         $this->assertIsNumeric($id);
         $this->documents[] = (int)$id;
-        $file = $document->get_url_filepath();
-        if (is_string($file)) {
-            $this->documentFiles[] = $file;
-        }
+        $this->documentFiles[] = $document->get_url_filepath();
         $uuid = QueryUtils::fetchSingleValue('SELECT uuid FROM documents WHERE id = ?', 'uuid', [$id]);
         $this->assertIsString($uuid);
         return UuidRegistry::uuidToString($uuid);

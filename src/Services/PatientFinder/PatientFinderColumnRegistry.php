@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderColumnRegistry
- *
  * Ordered collection of the columns the Patient Finder displays. Core seeds it
  * from the active `ptlistcols` list and then dispatches
  * {@see \OpenEMR\Events\PatientFinder\PatientFinderColumnRegistrationEvent} so

@@ -18,7 +18,7 @@ use OpenEMR\Billing\Invoice\InvoiceLevelClosed;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class InvoiceLevelClosedTest extends TestCase
+final class InvoiceLevelClosedTest extends TestCase
 {
     /** Synthetic ids, clear of the demo data. */
     private const PID = 99990021;

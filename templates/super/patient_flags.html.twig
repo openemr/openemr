@@ -110,7 +110,7 @@
                                 </td>
                                 <td class="text-nowrap text-right">
                                     {% if canWrite %}
-                                        <form method="post" action="{{ page|attr }}" class="d-inline" onsubmit="return top.restoreSession()">
+                                        <form method="post" action="{{ page|safe_href }}" class="d-inline" onsubmit="return top.restoreSession()">
                                             {{ m.hidden(csrfToken, 'set_definition_active', flag.id) }}
                                             <input type="hidden" name="active" value="{{ flag.active ? '0' : '1' }}" />
                                             <button type="submit" class="btn btn-sm btn-outline-secondary">
@@ -118,7 +118,7 @@
                                             </button>
                                         </form>
                                         {% if not flag.inUse %}
-                                            <form method="post" action="{{ page|attr }}" class="d-inline"
+                                            <form method="post" action="{{ page|safe_href }}" class="d-inline"
                                                   data-confirm="{{ 'Delete this flag and its answers?'|xla }}"
                                                   onsubmit="return top.restoreSession()">
                                                 {{ m.hidden(csrfToken, 'delete_definition', flag.id) }}

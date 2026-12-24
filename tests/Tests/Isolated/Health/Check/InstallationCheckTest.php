@@ -16,7 +16,7 @@ use OpenEMR\BC\SiteInstallState;
 use OpenEMR\Health\Check\InstallationCheck;
 use PHPUnit\Framework\TestCase;
 
-class InstallationCheckTest extends TestCase
+final class InstallationCheckTest extends TestCase
 {
     public function testInstalledSiteIsHealthy(): void
     {

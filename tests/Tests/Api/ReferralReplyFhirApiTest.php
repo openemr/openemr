@@ -43,7 +43,7 @@ use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class ReferralReplyFhirApiTest extends TestCase
+final class ReferralReplyFhirApiTest extends TestCase
 {
     private const FHIR_URL = '/apis/default/fhir/';
 
@@ -170,7 +170,7 @@ class ReferralReplyFhirApiTest extends TestCase
                 QueryUtils::sqlStatementThrowException('DELETE FROM uuid_registry WHERE document_drive = 1 AND uuid IN (SELECT drive_uuid FROM documents WHERE id = ?)', [$row['id']]);
                 QueryUtils::sqlStatementThrowException('DELETE FROM categories_to_documents WHERE document_id = ?', [$row['id']]);
                 QueryUtils::sqlStatementThrowException('DELETE FROM documents WHERE id = ?', [$row['id']]);
-                if (is_string($file) && is_file($file)) {
+                if (is_file($file)) {
                     unlink($file);
                     $directory = dirname($file);
                     if (scandir($directory) === ['.', '..']) {
@@ -1222,9 +1222,6 @@ class ReferralReplyFhirApiTest extends TestCase
         $this->assertSame($new, UuidRegistry::uuidToString($told[1]['task_uuid']));
     }
 
-    /**
-     * With notices off the recipient is not told.
-     */
     public function testWithNoticesOffTheRecipientIsNotTold(): void
     {
         $this->setGlobal(GlobalConnectorsEnum::FHIR_REFERRAL_NOTIFY_RECIPIENT->value, '0');
