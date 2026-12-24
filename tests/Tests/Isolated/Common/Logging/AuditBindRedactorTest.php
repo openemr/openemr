@@ -299,6 +299,36 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('222-22-2222', $comment);
     }
 
+    public function testInsertIgnoreOnATableNamedValueStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT IGNORE value (fname, ss) VALUES (?, ?)',
+            ['Ada', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testAnIntersectBranchStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) SELECT fname, ? FROM a INTERSECT SELECT fname, ? FROM b',
+            ['111-11-1111', '222-22-2222']
+        );
+        $this->assertStringNotContainsString('111-11-1111', $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testAnOrderBySubqueryIsNotAnotherSsBind(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            "INSERT INTO patient_data (ss, fname) (SELECT ?, 'Ada' FROM a) ORDER BY (SELECT 1 UNION SELECT ?)",
+            ['111-11-1111', 4]
+        );
+        $this->assertStringNotContainsString('111-11-1111', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
     public function testAQualifiedTableNamedValueStillRedactsSs(): void
     {
         $comment = AuditBindRedactor::comment(

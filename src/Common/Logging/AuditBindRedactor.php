@@ -87,7 +87,8 @@ final class AuditBindRedactor
         $previousWord = '';
         $placeholders = 0;
         $afterList = false;
-        $stops = ['from', 'where', 'group', 'having', 'order', 'limit', 'union', 'on'];
+        $selectFinished = false;
+        $stops = ['from', 'where', 'group', 'having', 'order', 'limit', 'union', 'intersect', 'except', 'on'];
         while ($index < $count) {
             $token = $tokens[$index];
             if ($afterList) {
@@ -97,7 +98,15 @@ final class AuditBindRedactor
                         $base = $closed;
                     }
                 }
-                if ($token['k'] === 'word' && strtolower($token['t']) === 'union' && ($depth === 0 || $depth === $base)) {
+                $listed = $token['k'] === 'word' ? strtolower($token['t']) : '';
+                if ($listed === 'order' || $listed === 'limit') {
+                    $selectFinished = true;
+                }
+                if (
+                    !$selectFinished
+                    && in_array($listed, ['union', 'intersect', 'except'], true)
+                    && ($depth === 0 || $depth === $base)
+                ) {
                     $afterList = false;
                     $inSelect = false;
                     $position = 0;
@@ -149,7 +158,7 @@ final class AuditBindRedactor
             ) {
                 self::emitColumn($names, $columns, $position, $placeholders);
                 $placeholders = 0;
-                if (strtolower($token['t']) === 'union') {
+                if (in_array(strtolower($token['t']), ['union', 'intersect', 'except'], true)) {
                     $inSelect = false;
                     $position = 0;
                     if ($base === 0) {
@@ -315,10 +324,7 @@ final class AuditBindRedactor
                     $depth === 0
                     && $token['k'] === 'word'
                     && (strcasecmp($token['t'], 'values') === 0 || strcasecmp($token['t'], 'value') === 0)
-                    && strcasecmp($previousWord, 'into') !== 0
-                    && strcasecmp($previousWord, 'insert') !== 0
-                    && strcasecmp($previousWord, 'replace') !== 0
-                    && $previousWord !== '.'
+                    && !self::namesATable($previousWord)
                 ) {
                     $inValues = true;
                 }
@@ -417,7 +423,7 @@ final class AuditBindRedactor
                 && $token['k'] === 'word'
                 && (
                     strcasecmp($token['t'], 'select') === 0
-                    || ($isValuesWord && !in_array(strtolower($previous), ['into', 'insert', 'replace', '.'], true))
+                    || ($isValuesWord && !self::namesATable($previous))
                 )
             ) {
                 break;
@@ -455,6 +461,23 @@ final class AuditBindRedactor
     /**
      * @param list<array{k: string, t: string}> $tokens
      */
+    /**
+     * INSERT IGNORE and REPLACE LOW_PRIORITY can omit INTO. The next word is still the table.
+     */
+    private static function namesATable(string $previous): bool
+    {
+        return in_array(strtolower($previous), [
+            'into',
+            'insert',
+            'replace',
+            'ignore',
+            'low_priority',
+            'delayed',
+            'high_priority',
+            '.',
+        ], true);
+    }
+
     private static function duplicateUpdateAt(array $tokens, int $index): bool
     {
         $words = [];
@@ -480,10 +503,7 @@ final class AuditBindRedactor
             $word = $token['k'] === 'word' ? strtolower($token['t']) : '';
             $seesSelect = $want === 'select' && $word === 'select' && $depth >= 1;
             if (($depth === 0 || $seesSelect) && $word !== '') {
-                $tableName = $previous === 'into'
-                    || $previous === 'insert'
-                    || $previous === 'replace'
-                    || $previous === '.';
+                $tableName = self::namesATable($previous);
                 if (in_array($word, $earlier, true) && !$tableName) {
                     return false;
                 }
