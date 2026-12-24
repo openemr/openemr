@@ -15,6 +15,8 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\ForbiddenDirectOutputRule;
+use OpenEMR\Tests\Isolated\PHPStan\Lookalikes;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -43,7 +45,11 @@ final class ForbiddenDirectOutputRuleTest extends RuleTestCase
      */
     protected function getRule(): ForbiddenDirectOutputRule
     {
-        return new ForbiddenDirectOutputRule($this->exemptPathPrefixes, $this->projectRoot);
+        return new ForbiddenDirectOutputRule(
+            self::getContainer()->getByType(ReflectionProvider::class),
+            $this->exemptPathPrefixes,
+            $this->projectRoot,
+        );
     }
 
     public function testFlagsEveryDirectOutputConstruct(): void
@@ -57,12 +63,26 @@ final class ForbiddenDirectOutputRuleTest extends RuleTestCase
             ['vprintf() writes output directly and is forbidden. Build the string with vsprintf() and return it in a Response or pass it to a template.', 27, self::TIP],
             ['readfile() writes output directly and is forbidden. Send files with a Symfony BinaryFileResponse.', 28, self::TIP],
             ['fpassthru() writes output directly and is forbidden. Stream file contents with a Symfony StreamedResponse or BinaryFileResponse.', 29, self::TIP],
-            [self::ECHO, 31, self::TIP],
-            [self::HTML, 46, self::TIP],
-            [self::ECHO, 47, self::TIP],
-            [self::HTML, 49, self::TIP],
-            [self::HTML, 55, self::TIP],
-            [self::ECHO, 56, self::TIP],
+            ['header() sends response headers directly and is forbidden. Set headers on a Symfony Response ($response->headers->set(), HeaderUtils::makeDisposition() for Content-Disposition).', 30, self::TIP],
+            ['http_response_code() sends response headers directly and is forbidden. Set the status on a Symfony Response (new Response($body, $status) or $response->setStatusCode()).', 31, self::TIP],
+            [self::ECHO, 33, self::TIP],
+            [self::HTML, 48, self::TIP],
+            [self::ECHO, 49, self::TIP],
+            [self::HTML, 51, self::TIP],
+            [self::HTML, 57, self::TIP],
+            [self::ECHO, 58, self::TIP],
+        ]);
+    }
+
+    public function testSkipsNamespaceLocalFunctionsAndFirstClassCallables(): void
+    {
+        // Load the namespace-local functions so reflection knows them.
+        require_once __DIR__ . '/Lookalikes/functions.php';
+        self::assertSame('title', Lookalikes\header('title'));
+        self::assertSame(200, Lookalikes\http_response_code(200));
+
+        $this->analyse([__DIR__ . '/data/direct_output_lookalikes.php.txt'], [
+            ['header() sends response headers directly and is forbidden. Set headers on a Symfony Response ($response->headers->set(), HeaderUtils::makeDisposition() for Content-Disposition).', 30, self::TIP],
         ]);
     }
 
