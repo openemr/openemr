@@ -103,6 +103,39 @@ final class XmlExtendedTest extends TestCase
     }
 
     /**
+     * A malformed or truncated document is an error even when libxml internal errors are on, and the
+     * caller's setting is back in place afterwards.
+     */
+    #[Test]
+    #[DataProvider('malformedWithInternalErrorsProvider')]
+    public function rejectsMalformedDocumentWithInternalErrorsOn(string $xml): void
+    {
+        $previous = libxml_use_internal_errors(true);
+        try {
+            (new XmlExtended())->fromString($xml);
+            self::fail('Expected a RuntimeException');
+        } catch (\RuntimeException) {
+            self::assertTrue(libxml_use_internal_errors());
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function malformedWithInternalErrorsProvider(): array
+    {
+        return [
+            'mismatched end tag' => ['<a><b>x</b><c></a>'],
+            'large and truncated' => ['<a>' . str_repeat('<b>x</b>', 20000) . '<c>y'],
+        ];
+    }
+
+    /**
      * A file that doesn't exist is an error.
      */
     #[Test]

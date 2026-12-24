@@ -207,9 +207,16 @@
             <!---->
 
             <div class="clear"></div>
-            <?php if (($this->unreadable ?? 0) > 0) { ?>
+            <?php if (!empty($this->not_imported)) { ?>
                 <div class="alert alert-warning" role="alert">
-                    <?php echo $this->listenerObject->z_xlt('CCD documents that were not imported'); ?>: <?php echo $this->escapeHtml((string) $this->unreadable); ?>
+                    <?php echo $this->listenerObject->z_xlt('These CCD documents were not imported. Check that each is a well-formed CCD that does not use XInclude, and replace it with one that is'); ?>:
+                    <ul class="mb-0">
+                        <?php foreach ($this->not_imported as $document) { ?>
+                            <li>
+                                <a target="_blank" rel="noopener" href="<?php echo $this->basePath(); ?>/documents/documents/retrieve/<?php echo $this->escapeHtml($document['id']); ?>"><?php echo $this->escapeHtml($document['name'] !== '' ? $document['name'] : $document['id']); ?></a>
+                            </li>
+                        <?php } ?>
+                    </ul>
                 </div>
             <?php } ?>
             <div class="se_in_8">

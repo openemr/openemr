@@ -99,6 +99,9 @@ class XmlExtended
     private function parse(callable $load, string $errorPrefix): array
     {
         $reader = new XMLReader();
+        // libxml reports parse errors as warnings only while internal errors are off. Another caller
+        // may have turned them on, so turn them off for this parse and put the setting back after.
+        $usedInternalErrors = libxml_use_internal_errors(false);
         set_error_handler(
             static function (int $severity, string $message) use ($errorPrefix): never {
                 throw new RuntimeException(sprintf('%s: %s', $errorPrefix, $message), $severity);
@@ -111,12 +114,16 @@ class XmlExtended
             do {
                 $found = $reader->read();
             } while ($found && $reader->nodeType !== XMLReader::ELEMENT);
+            if (!$found) {
+                throw new RuntimeException(sprintf('%s: the document has no root element', $errorPrefix));
+            }
             if ($reader->namespaceURI === self::XINCLUDE_NAMESPACE) {
                 throw new RuntimeException(sprintf('%s: XInclude is not supported', $errorPrefix));
             }
             $document = $reader->isEmptyElement ? '' : $this->readContent($reader, $errorPrefix);
         } finally {
             restore_error_handler();
+            libxml_use_internal_errors($usedInternalErrors);
             $reader->close();
         }
 
@@ -131,14 +138,21 @@ class XmlExtended
      * Read what is inside the current element, up to its end tag.
      *
      * @return array<string, mixed>|string the child elements, or the text if there are none
-     * @throws RuntimeException on an XInclude element
+     * @throws RuntimeException on an XInclude element, or if the document ends before the end tag
      */
     private function readContent(XMLReader $reader, string $errorPrefix): array|string
     {
         $elements = [];
         $text = '';
 
-        while ($reader->read() && $reader->nodeType !== XMLReader::END_ELEMENT) {
+        while (true) {
+            // A document that stops before this end tag is truncated, not finished.
+            if (!$reader->read()) {
+                throw new RuntimeException(sprintf('%s: the document ended before an end tag', $errorPrefix));
+            }
+            if ($reader->nodeType === XMLReader::END_ELEMENT) {
+                break;
+            }
             if ($reader->nodeType === XMLReader::ELEMENT) {
                 if ($reader->namespaceURI === self::XINCLUDE_NAMESPACE) {
                     throw new RuntimeException(sprintf('%s: XInclude is not supported', $errorPrefix));
