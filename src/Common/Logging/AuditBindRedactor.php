@@ -88,6 +88,8 @@ final class AuditBindRedactor
         $placeholders = 0;
         $afterList = false;
         $selectFinished = false;
+        $skipCte = false;
+        $cteDepth = 0;
         $stops = ['from', 'where', 'group', 'having', 'order', 'limit', 'union', 'intersect', 'except', 'on'];
         while ($index < $count) {
             $token = $tokens[$index];
@@ -128,16 +130,24 @@ final class AuditBindRedactor
                 continue;
             }
             if (!$inSelect) {
+                if ($skipCte && $depth <= $cteDepth) {
+                    $skipCte = false;
+                }
                 $wrapped = $depth >= 1 && $acceptWrappedSelect;
                 if (
                     $token['k'] === 'word'
                     && strcasecmp($token['t'], 'select') === 0
+                    && !$skipCte
                     && ($depth === 0 || $wrapped)
                 ) {
                     $inSelect = true;
                     $base = $depth;
                 } elseif ($token['k'] === 'ph') {
                     $names[] = '';
+                }
+                if ($token['k'] === 'punct' && $token['t'] === '(' && strcasecmp($previousWord, 'as') === 0) {
+                    $skipCte = true;
+                    $cteDepth = $depth;
                 }
                 if ($depth === 0 && $token['k'] === 'punct' && $token['t'] === '(') {
                     $acceptWrappedSelect = strcasecmp($previousWord, 'as') !== 0;
@@ -470,6 +480,8 @@ final class AuditBindRedactor
             'into',
             'insert',
             'replace',
+            'with',
+            'as',
             'ignore',
             'low_priority',
             'delayed',
@@ -661,10 +673,16 @@ final class AuditBindRedactor
                 $index++;
                 continue;
             }
-            if (ctype_alpha($character) || $character === '_' || $character === '$') {
+            $ident = ctype_alpha($character) || $character === '_' || $character === '$' || ord($character) >= 0x80;
+            if ($ident) {
                 $end = $index + 1;
-                while ($end < $length && (ctype_alnum($sql[$end]) || $sql[$end] === '_' || $sql[$end] === '$')) {
-                    $end++;
+                while ($end < $length) {
+                    $ahead = $sql[$end];
+                    if (ctype_alnum($ahead) || $ahead === '_' || $ahead === '$' || ord($ahead) >= 0x80) {
+                        $end++;
+                        continue;
+                    }
+                    break;
                 }
                 $tokens[] = ['k' => 'word', 't' => substr($sql, $index, $end - $index)];
                 $index = $end;

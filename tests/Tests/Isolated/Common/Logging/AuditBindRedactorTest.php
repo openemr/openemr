@@ -319,6 +319,36 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('222-22-2222', $comment);
     }
 
+    public function testACommonTableInsideTheInsertStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) (WITH cte AS (SELECT ? AS fname) SELECT fname, ? FROM cte)',
+            ['Ada', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testACommonTableNamedValueStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) WITH value AS (SELECT ? AS fname) SELECT fname, ? FROM value',
+            ['Ada', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testAnAccentedColumnNameStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (prénom, ss) VALUES (?, ?)',
+            ['Ada', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
     public function testOrderByInsideABranchDoesNotSkipTheNextSs(): void
     {
         $comment = AuditBindRedactor::comment(
