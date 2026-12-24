@@ -425,22 +425,27 @@ final class AuditBindRedactor
         $depth = 0;
         $collecting = false;
         $previous = '';
+        $sawVerb = false;
         foreach ($tokens as $token) {
-            $isValuesWord = strcasecmp($token['t'], 'values') === 0 || strcasecmp($token['t'], 'value') === 0;
-            if (
-                !$collecting
-                && $depth === 0
-                && $token['k'] === 'word'
-                && (
-                    strcasecmp($token['t'], 'select') === 0
+            $word = $token['k'] === 'word' ? strtolower($token['t']) : '';
+            $isValuesWord = $word === 'values' || $word === 'value';
+            if (!$collecting && $depth === 0 && $word !== '') {
+                if ($word === 'insert' || $word === 'replace') {
+                    $sawVerb = true;
+                } elseif ($sawVerb && $word === 'with') {
+                    // The column list comes before WITH.
+                    // A list after WITH belongs to the common table.
+                    break;
+                } elseif (
+                    $word === 'select'
                     || ($isValuesWord && !self::namesATable($previous))
-                )
-            ) {
-                break;
+                ) {
+                    break;
+                }
             }
             if ($token['k'] === 'punct' && $token['t'] === '(') {
                 $depth++;
-                if ($depth === 1 && strcasecmp($previous, 'partition') !== 0) {
+                if ($depth === 1 && $sawVerb && strcasecmp($previous, 'partition') !== 0) {
                     $collecting = true;
                 }
                 $previous = '';
@@ -461,7 +466,11 @@ final class AuditBindRedactor
                 $previous = '';
             }
             if ($collecting && $depth === 1 && ($token['k'] === 'word' || $token['k'] === 'ident')) {
-                if ($columns === [] && in_array(strtolower($token['t']), ['select', 'with'], true)) {
+                if (
+                    $columns === []
+                    && $token['k'] === 'word'
+                    && in_array(strtolower($token['t']), ['select', 'with'], true)
+                ) {
                     $collecting = false;
                     break;
                 }

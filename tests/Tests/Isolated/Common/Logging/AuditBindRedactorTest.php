@@ -348,6 +348,37 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringContainsString("'Ada'", $comment);
     }
 
+    public function testAQuotedColumnNamedSelectStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (`select`, ss) VALUES (?, ?)',
+            ['Ada', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testAQuotedColumnNamedWithStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (`with`, ss) VALUES (?, ?)',
+            ['Ada', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testACommonTableColumnListIsNotTheInsertList(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data WITH cte (ss, fname) AS (SELECT ?, ? FROM staging) SELECT ?, fname FROM cte',
+            ['x', 'y', 'Ada']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringContainsString("'x'", $comment);
+        $this->assertStringNotContainsString('[redacted]', $comment);
+    }
+
     public function testACommonTableNamedValueStillRedactsSs(): void
     {
         $comment = AuditBindRedactor::comment(
