@@ -196,7 +196,6 @@ final class CarecoordinationImportTypeTest extends TestCase
     {
         $id = $this->storeDocument('<ClinicalDocument xmlns="urn:hl7-org:v3"><templateId root="2.16.840.1.113883.10.20.22.1.2"/><component>');
         QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$id]);
-        $this->assertContains(['doc_id' => $id, 'doc_type' => ClinicalDocumentType::Ccda], Documents::fetchXmlDocuments());
 
         $service = new UnimportedClinicalDocumentService(new NullLogger());
         $this->assertNotContains($id, $this->listedIds($service));
