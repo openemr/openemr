@@ -178,8 +178,9 @@ class DocumentsController extends AbstractActionController
         $document = $this->Documents()->getDocument($documentId, $doEncryption, $encryptionKey);
         $categoryIds = $this->getDocumentsTable()->getCategoryIDs(['CCD', 'CCR', 'CCDA']);
         $isClinicalDocument = is_array($result) && is_array($categoryIds) && in_array($result['category_id'], $categoryIds);
-        if ($isClinicalDocument && $contentType === 'application/xml') {
+        if ($isClinicalDocument && $type === 'inline' && $contentType === 'application/xml') {
             // The upload accepts either MIME type for these documents, and both open with a stylesheet.
+            // A download keeps the stored type and content.
             $contentType = $result['mimetype'] = 'text/xml';
         }
         if ($isClinicalDocument && $contentType == 'text/xml' && !$doEncryption) {

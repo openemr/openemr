@@ -76,9 +76,9 @@ class UnimportedClinicalDocumentService
     }
 
     /**
-     * Lists a document in the root category that claims to be importable but isn't valid XML.
+     * Lists a document in the root category that isn't valid XML.
      */
-    public function reportUnreadable(int $documentId, XmlParseException $exception): void
+    public function reportUnreadable(int $documentId, ?XmlParseException $exception = null): void
     {
         $this->unreadable[$documentId] = true;
         $this->logger->error('Clinical document not imported: it is not valid XML', [

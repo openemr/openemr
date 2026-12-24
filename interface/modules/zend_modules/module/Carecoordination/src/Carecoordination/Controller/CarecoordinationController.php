@@ -172,6 +172,9 @@ class CarecoordinationController extends AbstractActionController
         } else {
             foreach ($this->Documents()->fetchXmlDocuments() as $row) {
                 if ($row['doc_type'] === null) {
+                    if (!$row['is_readable']) {
+                        $this->unimportedDocuments->reportUnreadable($row['doc_id']);
+                    }
                     continue;
                 }
                 try {

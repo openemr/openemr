@@ -15,6 +15,7 @@ namespace Documents\Plugin;
 use Documents\Model\DocumentsTable;
 use Laminas\Mvc\Controller\Plugin\AbstractPlugin;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
 
@@ -57,7 +58,7 @@ class Documents extends AbstractPlugin
     /**
      * Unassigned XML documents that wait in the root category, and what kind of document each is.
      *
-     * @return list<array{doc_id: int, doc_type: ?ClinicalDocumentType}>
+     * @return list<array{doc_id: int, doc_type: ?ClinicalDocumentType, is_readable: bool}>
      */
     public static function fetchXmlDocuments(): array
     {
@@ -67,7 +68,7 @@ class Documents extends AbstractPlugin
         // unassigned-document precondition at the source so an
         // already-assigned XML can never be re-imported and reclassified by
         // a later batch pass.
-        $query = "SELECT doc.id
+        $query = "SELECT doc.id, doc.mimetype
 	    FROM categories_to_documents AS cat_doc
 	    JOIN documents AS doc
 	        ON doc.imported = 0
@@ -84,9 +85,16 @@ class Documents extends AbstractPlugin
             if (!(new \Document($documentId))->can_access()) {
                 continue;
             }
+            $content = (string) self::getDocument($documentId);
+            $type = ClinicalDocumentType::tryFromContent($content);
+            if ($row['mimetype'] === 'application/xml' && $type?->isImportable() !== false) {
+                // Scanned only to file an older CCD or CCR that waits here for its category.
+                continue;
+            }
             $module[] = [
                 'doc_id' => $documentId,
-                'doc_type' => ClinicalDocumentType::tryFromContent((string) self::getDocument($documentId)),
+                'doc_type' => $type,
+                'is_readable' => $type !== null || XmlUtils::tryLoadString($content, LIBXML_PARSEHUGE) !== null,
             ];
         }
 

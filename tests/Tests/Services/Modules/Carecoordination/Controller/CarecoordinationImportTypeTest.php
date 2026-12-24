@@ -169,7 +169,7 @@ final class CarecoordinationImportTypeTest extends TestCase
             QueryUtils::sqlStatementThrowException("UPDATE categories SET name = 'CCR' WHERE name = 'CCR renamed by test'", []);
         }
         $this->assertContains($id, $listed);
-        $this->assertContains(['doc_id' => $id, 'doc_type' => ClinicalDocumentType::Ccr], $found);
+        $this->assertContains(['doc_id' => $id, 'doc_type' => ClinicalDocumentType::Ccr, 'is_readable' => true], $found);
         $this->assertContains($id, $listedLater);
 
         $service->file($id, ClinicalDocumentType::Ccr);
@@ -184,7 +184,7 @@ final class CarecoordinationImportTypeTest extends TestCase
         $id = $this->storeDocument('<ContinuityOfCareRecord/>', 'application/xml');
         QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$id]);
 
-        $this->assertContains(['doc_id' => $id, 'doc_type' => ClinicalDocumentType::Ccr], Documents::fetchXmlDocuments());
+        $this->assertContains(['doc_id' => $id, 'doc_type' => ClinicalDocumentType::Ccr, 'is_readable' => true], Documents::fetchXmlDocuments());
 
         $service->file($id, ClinicalDocumentType::Ccr);
         $this->assertContains($id, $this->listedIds());
@@ -208,6 +208,46 @@ final class CarecoordinationImportTypeTest extends TestCase
 
         $this->assertContains($id, $this->listedIds($service));
         $this->assertSame(0, $this->documentState($id)['imported']);
+    }
+
+    /** The import takes over text/xml documents in the root category only, as it always has. */
+    #[Test]
+    public function scanLeavesOtherApplicationXmlDocumentsAlone(): void
+    {
+        $content = '<ClinicalDocument xmlns="urn:hl7-org:v3"><templateId root="2.16.840.1.113883.10.20.22.1.2"/></ClinicalDocument>';
+        $ids = [];
+        foreach (['text/xml', 'application/xml'] as $mimeType) {
+            $ids[$mimeType] = $this->storeDocument($content, $mimeType);
+            QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$ids[$mimeType]]);
+        }
+
+        $scanned = array_column(Documents::fetchXmlDocuments(), 'doc_id');
+
+        $this->assertContains($ids['text/xml'], $scanned);
+        $this->assertNotContains($ids['application/xml'], $scanned);
+    }
+
+    #[Test]
+    #[DataProvider('unidentifiedProvider')]
+    public function scanTellsBrokenXmlFromOtherXml(string $content, bool $isReadable): void
+    {
+        $id = $this->storeDocument($content);
+        QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$id]);
+
+        $this->assertContains(['doc_id' => $id, 'doc_type' => null, 'is_readable' => $isReadable], Documents::fetchXmlDocuments());
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unidentifiedProvider(): array
+    {
+        return [
+            'not clinical' => ['<note/>', true],
+            'broken before the first element' => ['<ClinicalDocument', false],
+        ];
     }
 
     /** Reading a document the user may not open ends the request, so the scan has to pass over it. */
