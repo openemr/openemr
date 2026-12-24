@@ -532,8 +532,11 @@ export function attachPatientLookup(input, options) {
         } catch (error) {
             if (mine === sequence) {
                 pendingKey = null;
-                fail();
-                options.onResults?.(null);
+                // The box changed while this was on its way; the search for the new text is coming.
+                if (key === currentKey()) {
+                    fail();
+                    options.onResults?.(null);
+                }
             }
             console.error(error);
             return;

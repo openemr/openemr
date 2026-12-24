@@ -471,6 +471,34 @@ describe('attachPatientLookup', () => {
         spy.mockRestore();
     });
 
+    test('a failed search for earlier text says nothing, and that text can be searched again', async () => {
+        const input = box();
+        const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const onResults = jest.fn();
+        let failBrown;
+        const fetchFn = jest.fn()
+            .mockImplementationOnce(() => new Promise((resolve, reject) => {
+                failBrown = reject;
+            }))
+            .mockImplementation(async () => ({ ok: true, json: async () => ({ patients: [patient()], more: false }) }));
+        const lookup = attachPatientLookup(input, options({ fetchFn, onResults }));
+        input.value = 'brown';
+        const brown = lookup.search();
+
+        input.value = 'smith';
+        failBrown(new Error());
+        await brown;
+
+        expect(document.querySelector('.patient-lookup-failed')).toBeNull();
+        expect(onResults).not.toHaveBeenCalled();
+
+        input.value = 'brown';
+        await lookup.search();
+        expect(fetchFn).toHaveBeenCalledTimes(2);
+        expect(rows()).toHaveLength(1);
+        spy.mockRestore();
+    });
+
     test('a row shows initials, the matched part of the name, and its details', async () => {
         const input = box();
         const lookup = attachPatientLookup(input, options({
