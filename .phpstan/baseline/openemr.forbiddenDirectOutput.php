@@ -738,7 +738,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
-    'count' => 492,
+    'count' => 486,
     'path' => __DIR__ . '/../../interface/billing/sl_eob_invoice.php',
 ];
 $ignoreErrors[] = [
@@ -2298,12 +2298,12 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
-    'count' => 509,
+    'count' => 501,
     'path' => __DIR__ . '/../../interface/main/calendar/add_edit_event.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 147,
+    'count' => 143,
     'path' => __DIR__ . '/../../interface/main/calendar/add_edit_event.php',
 ];
 $ignoreErrors[] = [

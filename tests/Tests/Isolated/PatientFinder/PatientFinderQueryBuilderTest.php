@@ -30,6 +30,9 @@ use PHPUnit\Framework\TestCase;
 
 final class PatientFinderQueryBuilderTest extends TestCase
 {
+    /** The names as one text whose later words each follow a space. */
+    private const NAME_WORDS = "REPLACE(REPLACE(CONCAT_WS(' ', lname, fname, mname), '-', ' '), '''', ' ')";
+
     private function builder(): PatientFinderQueryBuilder
     {
         return new PatientFinderQueryBuilder(
@@ -85,21 +88,21 @@ final class PatientFinderQueryBuilderTest extends TestCase
 
         $this->assertSame(
             'SELECT patient_data.pid, lname, fname, mname, `DOB`, `sex` FROM patient_data WHERE patient_data.active = 1 AND ( 1 ) AND '
-            . '( ( ( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' ) ) OR `DOB` LIKE ? ESCAPE \'|\' OR `sex` LIKE ? ESCAPE \'|\' ) )'
+            . '( ( ( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' OR ' . self::NAME_WORDS . ' LIKE ? ESCAPE \'|\' ) ) OR `DOB` LIKE ? ESCAPE \'|\' OR `sex` LIKE ? ESCAPE \'|\' ) )'
             . ' LIMIT ? OFFSET ?',
             $plan->dataSql
         );
-        $this->assertSame(['smith%', 'smith%', 'smith%', 'smith%', 'smith%', 10, 0], $plan->dataBinds);
+        $this->assertSame(['smith%', 'smith%', 'smith%', '% smith%', 'smith%', 'smith%', 10, 0], $plan->dataBinds);
 
         $this->assertSame('SELECT COUNT(id) AS count FROM patient_data WHERE patient_data.active = 1 AND ( 1 )', $plan->totalCountSql);
         $this->assertSame([], $plan->totalCountBinds);
 
         $this->assertSame(
             'SELECT COUNT(id) AS count FROM patient_data WHERE patient_data.active = 1 AND ( 1 ) AND '
-            . '( ( ( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' ) ) OR `DOB` LIKE ? ESCAPE \'|\' OR `sex` LIKE ? ESCAPE \'|\' ) )',
+            . '( ( ( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' OR ' . self::NAME_WORDS . ' LIKE ? ESCAPE \'|\' ) ) OR `DOB` LIKE ? ESCAPE \'|\' OR `sex` LIKE ? ESCAPE \'|\' ) )',
             $plan->filteredCountSql
         );
-        $this->assertSame(['smith%', 'smith%', 'smith%', 'smith%', 'smith%'], $plan->filteredCountBinds);
+        $this->assertSame(['smith%', 'smith%', 'smith%', '% smith%', 'smith%', 'smith%'], $plan->filteredCountBinds);
     }
 
     public function testExactSearchBindsTermVerbatim(): void
@@ -227,7 +230,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
 
         $this->assertStringNotContainsString('care_flag', $plan->dataSql);
         // Only the name OR-group should be present; the enriched column is skipped.
-        $this->assertStringContainsString('( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' ) )', $plan->dataSql);
+        $this->assertStringContainsString('( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' OR ' . self::NAME_WORDS . ' LIKE ? ESCAPE \'|\' ) )', $plan->dataSql);
     }
 
     public function testCustomBoundFilterComposesAndBindsFirst(): void
@@ -516,7 +519,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '( ( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' ) ) AND `sex` LIKE ? ESCAPE \'|\' )',
+            '( ( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' OR ' . self::NAME_WORDS . ' LIKE ? ESCAPE \'|\' ) ) AND `sex` LIKE ? ESCAPE \'|\' )',
             $plan->dataSql
         );
     }
@@ -530,16 +533,16 @@ final class PatientFinderQueryBuilderTest extends TestCase
         $plan = $this->modeSearch(PatientFinderSearchMode::Name, 'Belford, Phil');
 
         $like = "LIKE ? ESCAPE '|'";
-        $anyName = "( lname $like OR fname $like OR mname $like )";
+        $anyName = "( lname $like OR fname $like OR mname $like OR " . self::NAME_WORDS . " $like )";
         $wholeName = "CONCAT_WS(' ', NULLIF(TRIM(fname), ''), NULLIF(TRIM(mname), ''), NULLIF(TRIM(lname), '')) $like"
             . " OR CONCAT_WS(' ', NULLIF(TRIM(fname), ''), NULLIF(TRIM(lname), '')) $like"
             . " OR CONCAT_WS(', ', NULLIF(TRIM(lname), ''), NULLIF(TRIM(fname), '')) $like";
         $this->assertStringContainsString("( $anyName OR $wholeName OR ( $anyName AND $anyName ) )", $plan->dataSql);
         $this->assertSame(
             [
+                'Belford, Phil%', 'Belford, Phil%', 'Belford, Phil%', '% Belford, Phil%',
                 'Belford, Phil%', 'Belford, Phil%', 'Belford, Phil%',
-                'Belford, Phil%', 'Belford, Phil%', 'Belford, Phil%',
-                'Belford%', 'Belford%', 'Belford%', 'Phil%', 'Phil%', 'Phil%',
+                'Belford%', 'Belford%', 'Belford%', '% Belford%', 'Phil%', 'Phil%', 'Phil%', '% Phil%',
             ],
             $plan->filteredCountBinds
         );
@@ -562,7 +565,22 @@ final class PatientFinderQueryBuilderTest extends TestCase
     {
         $plan = $this->modeSearch(PatientFinderSearchMode::Name, 'Belford');
 
-        $this->assertSame(['Belford%', 'Belford%', 'Belford%'], $plan->filteredCountBinds);
+        $this->assertSame(['Belford%', 'Belford%', 'Belford%', '% Belford%'], $plan->filteredCountBinds);
+    }
+
+    /**
+     * The start of a later word finds the name too, whatever separates the words; the term is
+     * read the same way, and its own wildcards match only themselves.
+     */
+    public function testNameSearchMatchesTheStartOfALaterWord(): void
+    {
+        foreach (['lopez' => '% lopez%', "o'brien" => '% o brien%', 'smith-jones' => '% smith jones%', '50%' => '% 50|%%'] as $term => $expected) {
+            $plan = $this->modeSearch(PatientFinderSearchMode::Name, $term);
+
+            $this->assertSame($expected, $plan->filteredCountBinds[3]);
+        }
+        // Only separators: no later word to look for, rather than every one.
+        $this->assertSame(['-%', '-%', '-%'], $this->modeSearch(PatientFinderSearchMode::Name, '-')->filteredCountBinds);
     }
 
     /**
@@ -587,12 +605,14 @@ final class PatientFinderQueryBuilderTest extends TestCase
     }
 
     /**
-     * A first name of two words, as "Mary Ann Smith": "Ann" starts no name field, so only the
-     * whole-name comparison finds the patient. Prefix and exact searches alike.
+     * A first name of two words, as "Mary Ann Smith": the whole name is compared, which is the
+     * only match in an exact search, where "Ann" is no whole name field.
      */
     public function testCompoundFirstNameMatchesTheWholeName(): void
     {
-        foreach ([[false, 'Mary Ann Smith%'], [true, 'Mary Ann Smith']] as [$exact, $expected]) {
+        $prefix = 'Mary Ann Smith%';
+        $prefixes = [$prefix, $prefix, $prefix, '% ' . $prefix, $prefix, $prefix, $prefix];
+        foreach ([[false, $prefixes], [true, array_fill(0, 6, 'Mary Ann Smith')]] as [$exact, $expected]) {
             $plan = $this->builder()->build(
                 [PatientFinderColumn::fromTable(PatientFinderQueryBuilder::NAME_KEY, 'Name')],
                 $this->request(globalSearch: 'Mary Ann Smith', exact: $exact, searchMode: PatientFinderSearchMode::Name),
@@ -603,7 +623,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
                 "CONCAT_WS(' ', NULLIF(TRIM(fname), ''), NULLIF(TRIM(lname), '')) LIKE ? ESCAPE '|'",
                 $plan->dataSql
             );
-            $this->assertSame(array_fill(0, 6, $expected), array_slice($plan->filteredCountBinds, 0, 6));
+            $this->assertSame($expected, array_slice($plan->filteredCountBinds, 0, count($expected)));
         }
     }
 

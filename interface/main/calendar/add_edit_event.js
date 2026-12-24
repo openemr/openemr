@@ -19,7 +19,8 @@
 const IN_OFFICE_CAT_ID = '2';
 const OUT_OF_OFFICE_CAT_ID = '3';
 
-// This is for callback by the find-patient popup.
+// This is for callback by the Patient box (public/js/patient-lookup/appointment-patient.js),
+// or by the find-patient popup when Live Patient Search is off.
 function setpatient(pid, lname, fname, dob) {
     var f = document.forms[0];
     f.form_patient.value = lname + ', ' + fname;
@@ -37,7 +38,7 @@ function setpatient(pid, lname, fname, dob) {
     f.dispatchEvent(event);
 }
 
-// This invokes the find-patient popup.
+// This invokes the find-patient popup (when Live Patient Search is off).
 function sel_patient() {
     var title = addEditEventConfig.translations.patientSearch;
     dlgopen('find_patient_popup.php', 'findPatient', 650, 300, '', title);

@@ -27,6 +27,8 @@ use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusLine;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPartner;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPerson;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusTarget;
+use OpenEMR\Billing\Statement\InvoiceStatementHistory;
+use OpenEMR\Billing\Statement\StatementLogEntry;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
@@ -501,6 +503,38 @@ final class TwigTemplateRenderTest extends TestCase
                 $fixtureDir . "/appointment-comments-fields-$tab.html",
             ];
         }
+
+        foreach (['live' => true, 'popup' => false] as $search => $live) {
+            yield "appointment editor patient box, $search search" => [
+                'calendar/add_edit_event/patient_field.html.twig',
+                [
+                    'liveSearch' => $live,
+                    'patientName' => 'O\'Brien, "Jo" <Ann>',
+                    'patientId' => 7,
+                    'canAddPatient' => true,
+                    'webroot' => '/openemr',
+                    'csrfToken' => 'token',
+                    'minLength' => 2,
+                    'assetVersion' => (string) self::ASSET_VERSION,
+                ],
+                $fixtureDir . "/appointment-patient-field-$search.html",
+            ];
+        }
+
+        yield 'appointment editor patient box, live search with no patient and no add link' => [
+            'calendar/add_edit_event/patient_field.html.twig',
+            [
+                'liveSearch' => true,
+                'patientName' => '',
+                'patientId' => 0,
+                'canAddPatient' => false,
+                'webroot' => '/openemr',
+                'csrfToken' => 'token',
+                'minLength' => 1,
+                'assetVersion' => (string) self::ASSET_VERSION,
+            ],
+            $fixtureDir . '/appointment-patient-field-live-empty.html',
+        ];
 
         yield 'appointment editor refused save' => [
             'calendar/add_edit_event/refused.html.twig',
@@ -1358,6 +1392,35 @@ final class TwigTemplateRenderTest extends TestCase
                 ],
             ],
             $fixtureDir . '/misc-billing-options-icn.html',
+        ];
+
+        // Two statements logged, one counted twice: the warning shows.
+        $statementHistory = new InvoiceStatementHistory(3, [
+            new StatementLogEntry('2026-11-01', 'portal', '30.00', null),
+            new StatementLogEntry('2026-12-01', 'email', '30.00', 815),
+        ]);
+        yield 'billing/invoice_statement_count above the log' => [
+            'billing/invoice_statement_count.html.twig',
+            ['history' => $statementHistory],
+            $fixtureDir . '/invoice-statement-count-above-log.html',
+        ];
+
+        yield 'billing/invoice_statement_count matches the log' => [
+            'billing/invoice_statement_count.html.twig',
+            ['history' => new InvoiceStatementHistory(2, $statementHistory->entries)],
+            $fixtureDir . '/invoice-statement-count.html',
+        ];
+
+        yield 'billing/invoice_statement_history' => [
+            'billing/invoice_statement_history.html.twig',
+            ['history' => $statementHistory, 'pid' => 42, 'webroot' => ''],
+            $fixtureDir . '/invoice-statement-history.html',
+        ];
+
+        yield 'billing/invoice_statement_history none logged' => [
+            'billing/invoice_statement_history.html.twig',
+            ['history' => new InvoiceStatementHistory(0, []), 'pid' => 42, 'webroot' => ''],
+            $fixtureDir . '/invoice-statement-history-empty.html',
         ];
 
         yield 'billing/era_worklist review empty' => [
