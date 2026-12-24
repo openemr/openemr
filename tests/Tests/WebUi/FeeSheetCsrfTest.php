@@ -225,6 +225,25 @@ final class FeeSheetCsrfTest extends TestCase
     }
 
     #[Test]
+    public function refreshingAnUnsavedDrugPreservesItsNationalDrugCode(): void
+    {
+        $response = $this->client()->post($this->baseUrl . self::FEE_SHEET, ['form_params' => [
+            'bn_refresh' => 'Refresh',
+            'csrf_token_form' => $this->token,
+            'bill' => [[
+                'code_type' => 'HCPCS', 'code' => 'J3490', 'units' => '1', 'price' => '10.00',
+                'provid' => '0', 'ndcnum' => '12345-6789-01', 'ndcuom' => 'ML', 'ndcqty' => '2',
+            ]],
+        ]]);
+        self::assertSame(200, $response->getStatusCode());
+        $page = new Crawler((string) $response->getBody());
+        self::assertSame('12345-6789-01', $page->filterXPath('//input[substring(@name, string-length(@name) - 7) = "[ndcnum]"]')->attr('value'));
+        self::assertSame('ML', $page->filterXPath('//select[substring(@name, string-length(@name) - 7) = "[ndcuom]"]/option[@selected]')->attr('value'));
+        self::assertSame('2', $page->filterXPath('//input[substring(@name, string-length(@name) - 7) = "[ndcqty]"]')->attr('value'));
+        self::assertSame(0, $this->billingLines());
+    }
+
+    #[Test]
     public function invalidPricePreventsSavingAnyLine(): void
     {
         $line = ['code_type' => 'CPT4', 'code' => self::CODE, 'units' => '1'];
