@@ -67,12 +67,22 @@ final class ClinicalStylesheetTest extends TestCase
     #[DataProvider('addressProvider')]
     public function imageStaysOnThisHost(string $stylesheet, string $address, bool $isLoaded): void
     {
-        $html = $this->transform($stylesheet, '<ClinicalDocument xmlns="urn:hl7-org:v3"><component><structuredBody><component><section>'
-            . '<title>Images</title><text><renderMultiMedia referencedObject="IMG"/></text>'
-            . '<entry><observationMedia ID="IMG"><value mediaType="image/gif"><reference value="' . $address . '"/></value></observationMedia></entry>'
-            . '</section></component></structuredBody></component></ClinicalDocument>');
+        $media = '<value mediaType="image/gif"><reference value="' . $address . '"/></value>';
+        $entries = [
+            'direct' => '<observationMedia ID="IMG">' . $media . '</observationMedia>',
+            'region of interest' => '<regionOfInterest ID="IMG"><entryRelationship><observationMedia>' . $media
+                . '</observationMedia></entryRelationship></regionOfInterest>',
+        ];
+        foreach ($entries as $kind => $entry) {
+            $html = $this->transform($stylesheet, '<ClinicalDocument xmlns="urn:hl7-org:v3"><component><structuredBody><component><section>'
+                . '<title>Images</title><text><renderMultiMedia referencedObject="IMG"/></text><entry>' . $entry . '</entry>'
+                . '</section></component></structuredBody></component></ClinicalDocument>');
 
-        $this->assertSame($isLoaded, Preg::isMatch('/<img[^>]*\ssrc=/i', $html));
+            // For a region of interest, cda.xsl puts a warning in place of any address with a colon.
+            $isWarning = str_contains($html, 'WARNING: non-local image found');
+            $this->assertSame($isLoaded && !$isWarning, Preg::isMatch('/<img[^>]*\ssrc=/i', $html), $kind);
+            $this->assertTrue(!$isWarning || str_contains($address, ':') || str_starts_with($address, '\\\\'), $kind);
+        }
     }
 
     #[Test]

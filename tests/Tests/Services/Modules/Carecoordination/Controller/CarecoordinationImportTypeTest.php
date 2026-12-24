@@ -152,7 +152,7 @@ final class CarecoordinationImportTypeTest extends TestCase
     public function keepsADocumentListedWhenItsCategoryIsMissing(): void
     {
         $service = new UnimportedClinicalDocumentService(new NullLogger());
-        $id = $this->storeDocument('<ContinuityOfCareRecord/>');
+        $id = $this->storeDocument('<ContinuityOfCareRecord/>', 'application/xml');
         QueryUtils::sqlStatementThrowException("UPDATE categories SET name = 'CCR renamed by test' WHERE name = 'CCR'", []);
         try {
             $service->file($id, ClinicalDocumentType::Ccr);
