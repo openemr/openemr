@@ -67,8 +67,8 @@ readonly class ErrorHandler
     }
 
     /**
-     * Promotes errors to ErrorExceptions, respecting the current
-     * error_reporting level (including @)
+     * Logs PHP errors or promotes them to ErrorExceptions, depending on the
+     * mode, respecting the current error_reporting level (including @)
      *
      * @link https://www.php.net/manual/en/function.set-error-handler.php
      */
@@ -95,15 +95,21 @@ readonly class ErrorHandler
                 ),
                 ErrorHandlingMode::Throw => throw new ErrorException($errstr, 0, $errno, $errfile, $errline),
             };
-            // Indicates this has been handled.
-            return true;
+            // True means "handled", which makes PHP carry on. PHP stops the
+            // script for these two, so return false to let it.
+            return $errno !== E_USER_ERROR && $errno !== E_RECOVERABLE_ERROR;
+        }
+        // Legacy pages run in Log mode, where vendor libraries raise `@`
+        // suppressed deprecations on purpose. Leave whatever error_reporting
+        // masks out of the log.
+        if ($this->errorMode === ErrorHandlingMode::Log) {
+            return false;
         }
         // If the current error_reporting DOES NOT capture the error level,
         // still log deprecation warnings even if they're turned off at runtime.
-        // Under PHPUnit, throw anyway so tests do not silently swallow them,
-        // but only when the caller has opted into throw semantics.
+        // Under PHPUnit, throw anyway so tests do not silently swallow them.
         if ($errno === E_USER_DEPRECATED || $errno === E_DEPRECATED) {
-            if ($this->errorMode === ErrorHandlingMode::Throw && defined('PHPUNIT_COMPOSER_INSTALL')) {
+            if (defined('PHPUNIT_COMPOSER_INSTALL')) {
                 throw new ErrorException($errstr, 0, $errno, $errfile, $errline);
             }
             $this->logger->warning('Deprecated: {message} ({file}:{line})', [
@@ -282,7 +288,9 @@ readonly class ErrorHandler
     }
 
     /**
-     * Ported from Monolog\ErrorHandler::defaultErrorLevelMap(). The literal
+     * Based on Monolog\ErrorHandler::defaultErrorLevelMap(), except that notices
+     * and deprecations are warnings: SystemLogger drops anything lower by
+     * default, and error_reporting already filtered them. The literal
      * 2048 is E_STRICT, which is removed in PHP 8.4 but retained here so
      * lookups still resolve if a legacy caller passes the raw int.
      *
@@ -294,8 +302,8 @@ readonly class ErrorHandler
             E_ERROR, E_CORE_ERROR => LogLevel::CRITICAL,
             E_PARSE, E_COMPILE_ERROR => LogLevel::ALERT,
             E_USER_ERROR, E_RECOVERABLE_ERROR => LogLevel::ERROR,
-            E_WARNING, E_CORE_WARNING, E_COMPILE_WARNING, E_USER_WARNING => LogLevel::WARNING,
-            E_NOTICE, E_USER_NOTICE, E_DEPRECATED, E_USER_DEPRECATED, 2048 => LogLevel::NOTICE,
+            E_WARNING, E_CORE_WARNING, E_COMPILE_WARNING, E_USER_WARNING,
+            E_NOTICE, E_USER_NOTICE, E_DEPRECATED, E_USER_DEPRECATED, 2048 => LogLevel::WARNING,
             default => LogLevel::CRITICAL,
         };
     }

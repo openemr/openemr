@@ -103,10 +103,10 @@ final class ErrorHandlerTest extends TestCase
         @$handler->handleError(E_DEPRECATED, 'Deprecated function', '/path/to/file.php', 50);
     }
 
-    public function testDeprecationDoesNotThrowUnderPhpUnitWhenSuppressedInLogMode(): void
+    public function testSuppressedDeprecationIsNotLoggedInLogMode(): void
     {
-        // Log mode must never change control flow, even when the PHPUnit
-        // deprecation-visibility guard would otherwise fire. See PR #14183.
+        // Vendor libraries raise `@` suppressed deprecations on ordinary legacy
+        // pages, so Log mode leaves them out of the log.
         $logger = new class extends AbstractLogger {
             /** @var list<array{level: mixed, message: string|Stringable, context: array<mixed>}> */
             public array $records = [];
@@ -121,9 +121,7 @@ final class ErrorHandlerTest extends TestCase
         $result = @$handler->handleError(E_DEPRECATED, 'Deprecated function', '/path/to/file.php', 50);
 
         self::assertFalse($result, 'Suppressed deprecation should let the normal error handler continue');
-        self::assertCount(1, $logger->records, 'Suppressed deprecation should still be recorded once in Log mode');
-        self::assertSame(LogLevel::WARNING, $logger->records[0]['level'], 'Suppressed deprecation is logged at WARNING to stand out from routine notices');
-        self::assertSame('Deprecated function', $logger->records[0]['context']['message'], 'Original message is preserved in context');
+        self::assertSame([], $logger->records, 'Log mode should leave out what error_reporting masks');
     }
 
     public function testErrorHandlerInstallation(): void
@@ -173,6 +171,34 @@ final class ErrorHandlerTest extends TestCase
         self::assertSame(42, $logger->records[0]['context']['line'], 'line preserved in context');
     }
 
+    #[DataProvider('scriptEndingErrorProvider')]
+    public function testLogModeLetsPhpStopTheScriptAfterFatalErrors(int $errno): void
+    {
+        $handler = $this->createHandler(errorMode: ErrorHandlingMode::Log);
+
+        $originalLevel = error_reporting(E_ALL);
+        try {
+            $result = $handler->handleError($errno, 'Fatal', '/path/to/file.php', 42);
+        } finally {
+            error_reporting($originalLevel);
+        }
+
+        self::assertFalse($result, 'Returning true would make PHP continue past the error');
+    }
+
+    /**
+     * @return array<string, array{int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function scriptEndingErrorProvider(): array
+    {
+        return [
+            'E_USER_ERROR'        => [E_USER_ERROR],
+            'E_RECOVERABLE_ERROR' => [E_RECOVERABLE_ERROR],
+        ];
+    }
+
     /**
      * @param LogLevel::* $expectedLevel
      */
@@ -197,7 +223,7 @@ final class ErrorHandlerTest extends TestCase
             error_reporting($originalLevel);
         }
 
-        self::assertSame($expectedLevel, $logger->records[0]['level'], 'PHP severity should map to the ported Monolog PSR level');
+        self::assertSame($expectedLevel, $logger->records[0]['level'], 'PHP severity should map to a level the default logger keeps');
     }
 
     /**
@@ -211,17 +237,17 @@ final class ErrorHandlerTest extends TestCase
             'E_ERROR'             => [E_ERROR, LogLevel::CRITICAL],
             'E_WARNING'           => [E_WARNING, LogLevel::WARNING],
             'E_PARSE'             => [E_PARSE, LogLevel::ALERT],
-            'E_NOTICE'            => [E_NOTICE, LogLevel::NOTICE],
+            'E_NOTICE'            => [E_NOTICE, LogLevel::WARNING],
             'E_CORE_ERROR'        => [E_CORE_ERROR, LogLevel::CRITICAL],
             'E_CORE_WARNING'      => [E_CORE_WARNING, LogLevel::WARNING],
             'E_COMPILE_ERROR'     => [E_COMPILE_ERROR, LogLevel::ALERT],
             'E_COMPILE_WARNING'   => [E_COMPILE_WARNING, LogLevel::WARNING],
             'E_USER_ERROR'        => [E_USER_ERROR, LogLevel::ERROR],
             'E_USER_WARNING'      => [E_USER_WARNING, LogLevel::WARNING],
-            'E_USER_NOTICE'       => [E_USER_NOTICE, LogLevel::NOTICE],
+            'E_USER_NOTICE'       => [E_USER_NOTICE, LogLevel::WARNING],
             'E_RECOVERABLE_ERROR' => [E_RECOVERABLE_ERROR, LogLevel::ERROR],
-            'E_DEPRECATED'        => [E_DEPRECATED, LogLevel::NOTICE],
-            'E_USER_DEPRECATED'   => [E_USER_DEPRECATED, LogLevel::NOTICE],
+            'E_DEPRECATED'        => [E_DEPRECATED, LogLevel::WARNING],
+            'E_USER_DEPRECATED'   => [E_USER_DEPRECATED, LogLevel::WARNING],
         ];
     }
 

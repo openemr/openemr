@@ -18,7 +18,8 @@ namespace OpenEMR\Core;
 enum ErrorHandlingMode
 {
     /**
-     * PHP Errors are logged but do not change control flow
+     * PHP errors are logged and the script continues, except after the errors
+     * PHP itself treats as fatal (E_USER_ERROR and E_RECOVERABLE_ERROR)
      */
     case Log;
 
