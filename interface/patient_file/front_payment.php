@@ -34,6 +34,7 @@ use OpenEMR\Common\Crypto\CryptoGen;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Utils\FormatMoney;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Billing\Payments\PostFrontPayment;
@@ -113,6 +114,25 @@ if (!empty($_POST['form_save'])) {
         $alertmsg = xl('Check or Reference Number is required for this payment method.');
     }
 
+    $prepaymentAmount = null;
+    if ($alertmsg === '' && $_REQUEST['radio_type_of_payment'] == 'pre_payment') {
+        $prepaymentAmount = ValidationUtils::parsePositiveAmount($_REQUEST['form_prepayment'] ?? null);
+        if ($prepaymentAmount === null) {
+            $alertmsg = xl('Payment amount must be a positive number.');
+        }
+    }
+
+    if ($alertmsg === '' && $_REQUEST['radio_type_of_payment'] != 'pre_payment') {
+        if (!empty($_POST['form_upay']) && is_array($_POST['form_upay'])) {
+            foreach ($_POST['form_upay'] as $payment) {
+                if (ValidationUtils::parsePositiveAmount($payment) === null) {
+                    $alertmsg = xl('Payment amount must be a positive number.');
+                    break;
+                }
+            }
+        }
+    }
+
     // In House card dialog: its approval code and the card's last four digits arrive as their
     // own fields and are checked as the dialog checks them; together they are the reference.
     $inHouseCard = CurrentRequest::get()->request;
@@ -157,16 +177,17 @@ if (!empty($_POST['form_save'])) {
                 ", adjustment_code = 'pre_payment'" .
                 ", post_to_date = now() " .
                 ", payment_method = ?",
-                [0, $form_pid, $session->get('authUserID'), 0, $form_source, $_REQUEST['form_prepayment'], $NameNew, $form_method]
+                [0, $form_pid, $session->get('authUserID'), 0, $form_source, $prepaymentAmount, $NameNew, $form_method]
             );
 
-         frontPayment($form_pid, 0, $form_method, $form_source, $_REQUEST['form_prepayment'], 0, $timestamp);// insertion to 'payments' table.
+         frontPayment($form_pid, 0, $form_method, $form_source, $prepaymentAmount, 0, $timestamp);// insertion to 'payments' table.
     }
 
     if ($alertmsg === '' && $_POST['form_upay'] && $_REQUEST['radio_type_of_payment'] != 'pre_payment') {
         foreach ($_POST['form_upay'] as $enc => $payment) {
-            $payment = floatval($payment);
-            if ($amount = $payment) {
+            $payment = ValidationUtils::parsePositiveAmount($payment);
+            if ($payment !== null) {
+                $amount = $payment;
                  $zero_enc = $enc;
                 if (!$enc) {
                     $enc = calendar_arrived($form_pid);
