@@ -745,60 +745,134 @@ describe('the appointment dialog', () => {
         expect(form.elements.form_pid.value).toBe('7');
     });
 
-    // What form.submit() would send: jsdom does not fire the formdata event itself.
-    function sentFollowup(form) {
-        const formData = new FormData(form);
-        form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
-        return formData.get('form_followup_interval');
+    /** Click as a mouse does: the press moves the focus out of the box, then the click lands. */
+    function mouseClick(element) {
+        document.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        document.activeElement.blur();
+        element.click();
     }
 
-    test('saving with the box emptied sends no follow-up, and leaves the field alone', () => {
-        const { form, win, group } = dialog('7');
-        setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+    /** The dialog with patient 7 in the box, and the box clicked for a new search. */
+    function clicked(...results) {
+        const parts = dialog('7');
+        const lookup = setUpAppointmentPatient(parts.group, parts.win, { delay: 1000, fetchFn: fakeFetch(...results) });
+        const input = parts.form.elements.form_patient;
+        input.focus();
+        input.click();
+        return { ...parts, input, lookup, pid: parts.form.elements.form_pid };
+    }
 
-        type(form.elements.form_patient, '');
-        document.getElementById('form_save').click();
+    test('clicking the name empties the box for a new search, but not what is typed after', () => {
+        const { input, pid } = clicked();
+        expect(input.value).toBe('');
+        expect(pid.value).toBe('');
 
-        expect(win.alert).not.toHaveBeenCalled();
-        expect(sentFollowup(form)).toBe('');
-        expect(form.elements.form_followup_interval.value).toBe('2 weeks');
+        type(input, 'smi');
+        input.click();
+
+        expect(input.value).toBe('smi');
     });
 
-    test('the same patient chosen again after a cancelled save keeps the follow-up', async () => {
-        const { form, win, group } = dialog('7');
-        const lookup = setUpAppointmentPatient(group, win, {
-            delay: 1000,
-            fetchFn: fakeFetch({ patients: [patient()], more: false }),
-        });
-        type(form.elements.form_patient, '');
-        document.getElementById('form_save').click();
-        document.getElementById('recurr_cancel').click();
-        type(form.elements.form_patient, 'smi');
+    test('leaving the box without a choice puts the patient back, and takes the list away', async () => {
+        const { form, group, input, lookup, pid } = clicked({ patients: [], more: false });
+        type(input, 'zz');
         await lookup.search();
+        expect(group.querySelector('.patient-lookup-add').hidden).toBe(false);
 
+        input.blur();
+
+        expect(input.value).toBe('Smith, Jo');
+        expect(pid.value).toBe('7');
+        expect(form.elements.form_followup_interval.value).toBe('2 weeks');
+        expect(group.querySelector('.patient-lookup-add').hidden).toBe(true);
+        // It is chosen again: the next edit clears it.
+        type(input, 'Smith, J');
+        expect(pid.value).toBe('');
+    });
+
+    test('a patient chosen after the click is the one put back later', async () => {
+        const { form, input, lookup } = clicked({ patients: [patient({ pid: 9, name: 'Brown, Al' })], more: false });
+        type(input, 'bro');
+        await lookup.search();
         rows()[0].click();
 
-        expect(sentFollowup(form)).toBe('2 weeks');
+        input.click();
+        input.blur();
+
+        expect(input.value).toBe('Brown, Al');
+        expect(form.elements.form_pid.value).toBe('9');
     });
 
-    test.each([
-        ['a patient not changed', '7'],
-        ['no patient from the start', ''],
-    ])('saving sends the follow-up with %s', (_name, saved) => {
-        const { form, win, group } = dialog(saved);
+    test('text typed with no earlier patient stays when the box is left', () => {
+        const { form, win, group } = dialog();
         setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+        const input = form.elements.form_patient;
+        input.focus();
+        type(input, 'smi');
 
-        expect(sentFollowup(form)).toBe('2 weeks');
+        input.blur();
+
+        expect(input.value).toBe('smi');
+        expect(form.elements.form_pid.value).toBe('');
     });
 
-    test('a form without the follow-up field sends none', () => {
-        const { form, win, group } = dialog('7');
-        form.elements.form_followup_interval.remove();
-        setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+    test('moving to the add link, or to another window, keeps the search', () => {
+        const { group, input } = clicked();
+        type(input, 'zz');
 
-        type(form.elements.form_patient, '');
+        group.querySelector('.patient-lookup-add').hidden = false;
+        group.querySelector('.patient-lookup-add-link').focus();
+        expect(input.value).toBe('zz');
 
-        expect(sentFollowup(form)).toBeNull();
+        input.focus();
+        // A window that loses the focus leaves the box the active element.
+        input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+        expect(input.value).toBe('zz');
+    });
+
+    test.each(['form_save', 'form_duplicate', 'all_events', 'future_events', 'current_event'])(
+        'a click from an unfinished search to %s is stopped once, with the patient put back',
+        (id) => {
+            const { form, win, input, pid } = clicked();
+            const button = document.getElementById(id);
+            const saved = jest.fn();
+            button.addEventListener('click', saved);
+            type(input, 'Brown');
+
+            mouseClick(button);
+
+            expect(saved).not.toHaveBeenCalled();
+            expect(win.alert).toHaveBeenCalledTimes(1);
+            expect(input.value).toBe('Smith, Jo');
+            expect(pid.value).toBe('7');
+            expect(form.elements.form_followup_interval.value).toBe('2 weeks');
+
+            mouseClick(button);
+            expect(saved).toHaveBeenCalledTimes(1);
+        }
+    );
+
+    test.each(['form_save', 'all_events'])('%s is stopped while the box is emptied, even if it was not left', (id) => {
+        const { win } = clicked();
+        const saved = jest.fn();
+        document.getElementById(id).addEventListener('click', saved);
+
+        document.getElementById(id).click();
+
+        expect(saved).not.toHaveBeenCalled();
+        expect(win.alert).toHaveBeenCalledTimes(1);
+    });
+
+    test('after leaving the box for something else, Save goes ahead with the patient put back', () => {
+        const { win, input } = clicked();
+        const saved = jest.fn();
+        document.getElementById('form_save').addEventListener('click', saved);
+        input.blur();
+
+        mouseClick(document.getElementById('form_save'));
+
+        expect(saved).toHaveBeenCalledTimes(1);
+        expect(win.alert).not.toHaveBeenCalled();
     });
 
     test('choosing without an edit leaves the patient setpatient() compares with alone', async () => {
@@ -930,18 +1004,16 @@ describe('the appointment dialog', () => {
         expect(win.alert).not.toHaveBeenCalled();
     });
 
-    test('Save goes ahead with a chosen patient, or with none', () => {
-        const { form, win, group } = dialog('7');
+    // The dialog's own validation asks for a patient, where a site keeps that rule.
+    test.each([['a chosen patient', '7'], ['none from the start', '']])('Save goes ahead with %s', (_name, savedPid) => {
+        const { win, group } = dialog(savedPid);
         setUpAppointmentPatient(group, win, { fetchFn: fakeFetch() });
         const saved = jest.fn();
         document.getElementById('form_save').addEventListener('click', saved);
 
         document.getElementById('form_save').click();
-        form.elements.form_patient.value = '';
-        form.elements.form_pid.value = '';
-        document.getElementById('form_save').click();
 
-        expect(saved).toHaveBeenCalledTimes(2);
+        expect(saved).toHaveBeenCalledTimes(1);
         expect(win.alert).not.toHaveBeenCalled();
     });
 

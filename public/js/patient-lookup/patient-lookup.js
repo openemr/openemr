@@ -192,7 +192,7 @@ export async function fetchMatches({ endpoint, csrf, term, by, fetchFn }) {
  * @param {typeof fetch} [options.fetchFn]
  * @param {(message: string) => boolean} [options.confirmFn]
  * @param {number} [options.delay]
- * @returns {{search: () => Promise<void>, close: () => void, setChosen: (chosen: boolean) => void}}
+ * @returns {{search: () => Promise<void>, close: () => void, reset: () => void, setChosen: (chosen: boolean) => void}}
  */
 export function attachPatientLookup(input, options) {
     const labels = options.labels;
@@ -639,6 +639,13 @@ export function attachPatientLookup(input, options) {
     return {
         search,
         close,
+        /** Drop the list, its notes and any search under way. */
+        reset() {
+            clearTimeout(timer);
+            sequence += 1;
+            pendingKey = null;
+            clear();
+        },
         setChosen(value) {
             chosen = value;
         },
