@@ -266,6 +266,39 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('123-45-6789', $comment);
     }
 
+    public function testASelectWithoutFromStillRedactsTheDuplicateUpdate(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) SELECT ?, ? ON DUPLICATE KEY UPDATE ss = ?',
+            ['Ada', '111-11-1111', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('111-11-1111', $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testAParenthesizedUnionStillRedactsEachSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) (SELECT ?, ?) UNION ALL (SELECT ?, ?)',
+            ['Ada', '111-11-1111', 'Bob', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringContainsString("'Bob'", $comment);
+        $this->assertStringNotContainsString('111-11-1111', $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testSetOnATableNamedValueStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO value SET fname = ?, ss = ?',
+            ['Ada', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
     public function testAnExecutableCommentStillRedactsSs(): void
     {
         $comment = AuditBindRedactor::comment(

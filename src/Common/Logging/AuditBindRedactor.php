@@ -150,6 +150,9 @@ final class AuditBindRedactor
                     $index++;
                     continue;
                 }
+                if (strcasecmp($token['t'], 'on') === 0 && self::duplicateUpdateAt($tokens, $index)) {
+                    return array_merge($names, self::duplicateAssignments($tokens, $index));
+                }
                 $afterList = true;
                 $inSelect = false;
                 $depth = self::depth($token, $depth);
@@ -160,7 +163,11 @@ final class AuditBindRedactor
             if ($nextDepth < $base) {
                 self::emitColumn($names, $columns, $position, $placeholders);
                 $placeholders = 0;
-                break;
+                $afterList = true;
+                $inSelect = false;
+                $depth = $nextDepth;
+                $index++;
+                continue;
             }
             if ($depth === $base && $token['k'] === 'punct' && $token['t'] === ',') {
                 self::emitColumn($names, $columns, $position, $placeholders);
@@ -445,16 +452,26 @@ final class AuditBindRedactor
     private static function wordBefore(array $tokens, string $want, array $earlier): bool
     {
         $depth = 0;
+        $previous = '';
         foreach ($tokens as $token) {
             $word = $token['k'] === 'word' ? strtolower($token['t']) : '';
             $seesSelect = $want === 'select' && $word === 'select' && $depth >= 1;
             if (($depth === 0 || $seesSelect) && $word !== '') {
-                if (in_array($word, $earlier, true)) {
+                $tableName = $previous === 'into'
+                    || $previous === 'insert'
+                    || $previous === 'replace'
+                    || $previous === '.';
+                if (in_array($word, $earlier, true) && !$tableName) {
                     return false;
                 }
                 if ($word === $want) {
                     return true;
                 }
+            }
+            if ($token['k'] === 'word' || ($token['k'] === 'punct' && $token['t'] === '.')) {
+                $previous = $token['k'] === 'word' ? $word : '.';
+            } elseif ($token['k'] !== 'punct' || $token['t'] !== '(') {
+                $previous = '';
             }
             $depth = self::depth($token, $depth);
         }
