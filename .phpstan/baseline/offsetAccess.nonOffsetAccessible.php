@@ -5652,11 +5652,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/functional_cognitive_status/save.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access offset mixed on mixed\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/forms/gad7/report.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Cannot access offset \'control_worry_score\' on mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/gad7/view.php',

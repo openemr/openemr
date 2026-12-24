@@ -13,23 +13,20 @@
  */
 
 use OpenEMR\BC\Utilities;
+use OpenEMR\Common\Forms\Gad7Labels;
+use OpenEMR\Common\Forms\Gad7Total;
 
 require_once("gad7.inc.php");
 
-$gad7_total = 0;
-$pdf_as_string = '';
-$data = null;
-$exp = '';
-
-$str_difficulty_values = [0 => xl('Not at all') . ' (0)',1 => xl('Somewhat difficult') . ' (1)', 2 => xl('Very difficult') . ' (2)', 3 => xl('Extremely difficult') . ' (3)', 'undef' => xl('not answered')];
-
 function gad7_report($pid, $encounter, $cols, $id): void
 {
-    global $str_test, $str_nervous,$gad7_total, $pdf_as_string, $str_values,$str_difficulty_values, $data, $exp, $file_name, $str_generate_pdf;
+    $str_difficulty_values = [0 => xl('Not at all') . ' (0)',1 => xl('Somewhat difficult') . ' (1)', 2 => xl('Very difficult') . ' (2)', 3 => xl('Extremely difficult') . ' (3)', 'undef' => xl('not answered')];
+
+    $labels = new Gad7Labels();
 
     $count = 0;
     $value = 0;
-    $gad7_total = 0; /* initialise back to zero */
+    $gad7_total = new Gad7Total($labels->values);
 
     $str_issues = ["nervous_score" => xl('Feeling nervous'),"control_worry_score" => xl('Not controlling worry'),"worry_score" => xl('Worrying'),"relax_score" => xl('Trouble relaxing'),"restless_score" => xl('Being restless'),"irritable_score" => xl('Being irritable'),"fear_score" => xl('Feeling afraid'), "difficulty" => xl('Difficulty working etc.'),"total" => xl('Total GAD-7 score')];
 
@@ -45,12 +42,10 @@ function gad7_report($pid, $encounter, $cols, $id): void
                 continue;
             }
             if ($key == "difficulty") {
-                print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text($str_difficulty_values [$value]) . "</span></td>";
+                print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text((is_int($value) || is_string($value)) ? ($str_difficulty_values[$value] ?? '') : '') . "</span></td>";
             } else {
-                print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text($str_values [$value]) . "</span></td>";
-                if (is_numeric($value)) {
-                    $gad7_total += $value;
-                }
+                print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text((is_int($value) || is_string($value)) ? ($labels->values[$value] ?? '') : '') . "</span></td>";
+                $gad7_total->add($value);
             }
             $count++;
             if ($count == $cols) {
@@ -58,14 +53,14 @@ function gad7_report($pid, $encounter, $cols, $id): void
                 print "</tr><tr>\n";
             }
         }
-        // print the total
-        $exp = match (intdiv($gad7_total, 5)) {
+        // print the total; a partial total gets no severity
+        $exp = $gad7_total->hasIgnoredScore() ? xl('Incomplete assessment, severity not determined') : match (intdiv($gad7_total->value(), 5)) {
             0 => $str_score_analysis[0],
             1, 2 => $str_score_analysis[5],
             default => $str_score_analysis[15],
         };
 
-          print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text($gad7_total) . " - " . text($exp) . "</span></td>";
+          print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text((string) $gad7_total->value()) . " - " . text($exp) . "</span></td>";
     }
 
 
