@@ -53,8 +53,8 @@ function gad7_report($pid, $encounter, $cols, $id): void
                 print "</tr><tr>\n";
             }
         }
-        // print the total
-        $exp = match (intdiv($gad7_total->value(), 5)) {
+        // print the total; a partial total gets no severity
+        $exp = $gad7_total->hasIgnoredScore() ? xl('Incomplete assessment, severity not determined') : match (intdiv($gad7_total->value(), 5)) {
             0 => $str_score_analysis[0],
             1, 2 => $str_score_analysis[5],
             default => $str_score_analysis[15],

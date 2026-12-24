@@ -78,6 +78,34 @@ final class Gad7TotalTest extends TestCase
         $this->assertSame(2, $total->value());
     }
 
+    public function testSupportedScoresLeaveNothingIgnored(): void
+    {
+        $total = new Gad7Total(self::SUPPORTED_SCORES);
+        foreach ([0, '1', 2, '3'] as $score) {
+            $total->add($score);
+        }
+
+        $this->assertFalse($total->hasIgnoredScore());
+    }
+
+    #[DataProvider('unsupportedScoreProvider')]
+    public function testReportsIgnoredScore(mixed $score): void
+    {
+        $total = new Gad7Total(self::SUPPORTED_SCORES);
+        $total->add($score);
+
+        $this->assertTrue($total->hasIgnoredScore());
+    }
+
+    public function testIgnoredScoreStaysReportedAfterSupportedScores(): void
+    {
+        $total = new Gad7Total(self::SUPPORTED_SCORES);
+        $total->add('01');
+        $total->add('3');
+
+        $this->assertTrue($total->hasIgnoredScore());
+    }
+
     /**
      * @return iterable<string, array{mixed}>
      *
@@ -101,5 +129,6 @@ final class Gad7TotalTest extends TestCase
         yield 'bool' => [true];
         yield 'null' => [null];
         yield 'array' => [[1]];
+        yield 'unanswered placeholder' => ['undef'];
     }
 }
