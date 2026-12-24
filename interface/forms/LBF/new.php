@@ -705,6 +705,17 @@ if (
         function validate(f, restore = true) {
             var errMsgs = new Array();
             <?php generate_layout_validation($formname); ?>
+            <?php
+            require_once($srcdir . "/validation/LBF_Validation.php");
+            $layoutConstraintJson = LBF_Validation::generate_validate_constraints($formname);
+            $layoutConstraintRules = json_decode($layoutConstraintJson, true);
+            if (is_array($layoutConstraintRules)) {
+                echo \OpenEMR\Common\Forms\LayoutFieldConstraint::javascript(
+                    $layoutConstraintRules,
+                    xl('The value does not match the rule for this field')
+                );
+            }
+            ?>
             // Validation for Fee Sheet stuff. Skipping this because CV decided (2015-11-03)
             // that these warning messages are not appropriate for layout based visit forms.
             //
@@ -1795,7 +1806,6 @@ if (
                                 if ($codestring === '') {
                                     continue;
                                 }
-                                ++$svccount;
                                 [$codetype, $code] = explode(':', $codestring);
                                 $rrow = sqlQuery(
                                     "SELECT code_text FROM codes WHERE " .

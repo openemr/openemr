@@ -1,0 +1,79 @@
+<?php
+
+/**
+ * Layout field rules reject a value that does not match, and the names
+ * pattern no longer treats the characters between Z and a as letters.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Common\Forms;
+
+use OpenEMR\Common\Forms\LayoutFieldConstraint;
+use PHPUnit\Framework\TestCase;
+
+final class LayoutFieldConstraintTest extends TestCase
+{
+    public function testNamesPatternDropsTheExtraCharacters(): void
+    {
+        $pattern = LayoutFieldConstraint::repairPattern("[a-zA-z]+([ '-\\s][a-zA-Z]+)*");
+
+        $this->assertSame("[A-Za-z]+(?:[ '-][A-Za-z]+)*", $pattern);
+        $this->assertNull(LayoutFieldConstraint::rejects('Ada Lovelace', ['format' => ['pattern' => $pattern]]));
+        $this->assertNull(LayoutFieldConstraint::rejects("Mary-Jane O'Brien", ['format' => ['pattern' => $pattern]]));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('Ada_Lovelace', ['format' => ['pattern' => $pattern]]));
+    }
+
+    public function testACustomPatternIsNotReplaced(): void
+    {
+        $custom = "[A-Za-z0-9]+(?:[ '-][A-Za-z0-9]+)*";
+
+        $this->assertSame($custom, LayoutFieldConstraint::repairPattern($custom));
+        $this->assertSame('^(?:foo|bar)$', LayoutFieldConstraint::anchored('foo|bar'));
+    }
+
+    public function testEmailRule(): void
+    {
+        $this->assertNull(LayoutFieldConstraint::rejects('', ['email' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('ada@example.com', ['email' => true]));
+        $this->assertSame('email', LayoutFieldConstraint::rejects('not-an-email', ['email' => true]));
+    }
+
+    public function testEncounterScriptContainsTheEmailCheck(): void
+    {
+        $script = LayoutFieldConstraint::javascript(
+            ['form_note' => ['email' => true]],
+            'The value does not match the rule for this field',
+        );
+
+        $this->assertStringContainsString('form_note', $script);
+        $this->assertStringContainsString('The value does not match the rule for this field', $script);
+        $this->assertStringContainsString('return false', $script);
+    }
+
+    public function testADateRuleRejectsTextThatIsNotADay(): void
+    {
+        $this->assertSame('past', LayoutFieldConstraint::rejects('not-a-date', ['pastDate' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('01/02/2020', ['pastDate' => true]));
+        $this->assertSame('integer', LayoutFieldConstraint::rejects('abc', ['numericality' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('ada@example.com', ['email' => ['message' => 'no']]));
+    }
+
+    public function testADateMustBeTheWholeValue(): void
+    {
+        $this->assertSame('past', LayoutFieldConstraint::rejects('1990-01-01 trailing', ['pastDate' => true]));
+        $this->assertSame('past', LayoutFieldConstraint::rejects('02/31/1999', ['pastDate' => true]));
+        $this->assertSame('past', LayoutFieldConstraint::rejects('1990-01-01 99:99', ['pastDate' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('1990-01-01 10:15:00', ['pastDate' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('01/02/1990 23:59', ['pastDate' => true]));
+
+        $script = LayoutFieldConstraint::javascript(['form_when' => ['pastDate' => true]], 'Check the date');
+        $this->assertStringContainsString('setUTCFullYear', $script);
+    }
+}
