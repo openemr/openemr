@@ -1,8 +1,9 @@
 <?php
 
 /**
- * Fixture for ForbiddenDirectOutputRuleTest: calls that look like output
- * functions but send nothing.
+ * Analyser input for ForbiddenDirectOutputRuleTest: calls that look like
+ * output functions but send nothing. The namespace-local functions it calls
+ * are in direct_output_lookalike_functions.php.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -14,16 +15,6 @@
 declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\PHPStan\data\Lookalikes;
-
-function header(string $value): string
-{
-    return $value;
-}
-
-function http_response_code(int $code): int
-{
-    return $code;
-}
 
 function lookalikes(): string
 {
