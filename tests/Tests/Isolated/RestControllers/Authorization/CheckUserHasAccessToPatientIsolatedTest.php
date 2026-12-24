@@ -58,10 +58,8 @@ final class CheckUserHasAccessToPatientIsolatedTest extends TestCase
         $userService = $this->createMock(UserService::class);
         $userService->method('getUserByUUID')->willReturn($userRecord ?? false);
 
-        // NOTE: we deliberately do NOT create a PatientService mock. Its
-        // constructor loads `custom/code_types.inc.php` which requires a live
-        // database. Since the subclass below overrides `findPatientByUuid`,
-        // PatientService is never touched in this test.
+        // There is no PatientService mock: the subclass below overrides
+        // `findPatientByUuid`, so this test never touches PatientService.
 
         $auditLogger = $this->createMock(EventAuditLogger::class);
 

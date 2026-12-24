@@ -45,17 +45,6 @@ use ReflectionClass;
 #[Group('security')]
 final class PrescriptionServiceIsolatedTest extends TestCase
 {
-    public static function setUpBeforeClass(): void
-    {
-        // BaseService.php does `require_once(__DIR__ . '/../../custom/code_types.inc.php')`
-        // at class load. That file, in turn, executes a `sqlStatement()` at top-level
-        // unless `OPENEMR_STATIC_ANALYSIS` is set. Define it before touching the
-        // PrescriptionService class so the DB read is skipped.
-        if (!defined('OPENEMR_STATIC_ANALYSIS')) {
-            define('OPENEMR_STATIC_ANALYSIS', true);
-        }
-    }
-
     // -------------------------------------------------------------------------
     // getAll() must return a validation failure when no patient binding is supplied
     // -------------------------------------------------------------------------

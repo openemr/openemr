@@ -71,10 +71,8 @@ final readonly class PrepaymentBalance
     /**
      * Column totals for a result set.
      *
-     * Lives on the read model rather than the service because BaseService
-     * require_once's custom/code_types.inc.php at file scope, which runs a
-     * query on include -- so merely autoloading the service needs a database,
-     * even for a static call.
+     * Lives on the read model so a caller needs no service instance to total a
+     * result set it already has.
      *
      * @param list<self> $balances
      * @return array{received: float, applied: float, inGlobal: float, unapplied: float}

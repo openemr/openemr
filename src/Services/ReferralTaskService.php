@@ -81,10 +81,9 @@ class ReferralTaskService
     /**
      * The UserService (the system user a reply no signed-in user saved is filed under) is the
      * caller's. The other collaborators are the caller's, or made the first time they're needed
-     * rather than as defaults here: loading BaseService requires custom/code_types.inc.php, which
-     * queries the database, and ReferralTaskServiceTest's isolated cases build this class. Each reply
-     * is a new Document, the record being made rather than a service, so a test can only swap in
-     * how one is made.
+     * rather than as defaults here, so ReferralTaskServiceTest's isolated cases can build this class
+     * without a database. Each reply is a new Document, the record being made rather than a service, so
+     * a test can only swap in how one is made.
      *
      * @param (\Closure(): \Document)|null $documentFactory makes the Document a reply is filed as
      */
