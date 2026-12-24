@@ -493,9 +493,11 @@ function postcalendar_userapi_buildView($args): string
         // PHPStan level. Narrow each into the typed shape the builder
         // methods expect via LegacyInputNarrowing.
         $aEvents = LegacyInputNarrowing::dateEvents($eventsByDate ?? null);
+        $hoverBox = OEGlobalsBag::getInstance()->getBoolean('gbl_calendar_hover_box');
         $aEvents = (new CalendarHoverDetails(
             withPatientDetails: AclMain::aclCheckCore('patients', 'demo'),
             withFollowupInterval: OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+            withBoxDetails: $hoverBox,
         ))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
@@ -724,6 +726,9 @@ function postcalendar_userapi_buildView($args): string
         }
         $renderData['PRINT_VIEW'] = $print ? 1 : 0;
         $renderData['viewtype'] = $viewtype;
+        // The site's switches for the hover box and for drag and drop.
+        $renderData['hoverBox'] = $hoverBox;
+        $renderData['dragDrop'] = OEGlobalsBag::getInstance()->getBoolean('gbl_calendar_drag_drop');
         // Whether a drag asks before it saves, and whether its times are 9:15am or 09:15
         // (library/js/calendarDragDrop.js).
         $renderData['dragConfirm'] = OEGlobalsBag::getInstance()->getString('calendar_drag_confirm', 'date_or_provider');
