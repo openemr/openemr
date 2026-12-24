@@ -126,12 +126,11 @@ class EncountermanagerTable
         return QueryUtils::fetchRecords($query, [$pid]);
     }
 
-    public function convert_to_yyyymmdd($date)
+    public function convert_to_yyyymmdd($date): string
     {
         $date = str_replace('/', '-', $date);
         $arr = explode('-', $date);
-        $formatted_date = $arr[2] . "-" . $arr[0] . "-" . $arr[1];
-        return $formatted_date;
+        return $arr[2] . "-" . $arr[0] . "-" . $arr[1];
     }
 
     /*
@@ -149,7 +148,7 @@ class EncountermanagerTable
         }
 
         $format = $format ?: 'm/d/y';
-        $temp = explode(' ', (string) $date); //split using space and consider the first portion, in case of date with time
+        $temp = explode(' ', (string) $date); // split using space and consider the first portion, in case of date with time
         $date = $temp[0];
         $date = str_replace('/', '-', $date);
         $arr = explode('-', $date);
@@ -157,10 +156,8 @@ class EncountermanagerTable
         $formatted_date = $date;
         if ($format == 'm/d/y') {
             $formatted_date = $arr[1] . "/" . $arr[2] . "/" . $arr[0];
-        }
-
-        $formatted_date = $temp[1] ? $formatted_date . " " . $temp[1] : $formatted_date; //append the time, if exists, with the new formatted date
-        return $formatted_date;
+        } // append the time, if exists, with the new formatted date
+        return $temp[1] ? $formatted_date . " " . $temp[1] : $formatted_date;
     }
 
     public function getFile($id)
@@ -176,7 +173,7 @@ class EncountermanagerTable
                     $cryptoGen = ServiceContainer::getCrypto();
                     $content = $cryptoGen->decryptFromFilesystem(is_string($respData) ? $respData : '');
                 } else {
-                    $content = base64_decode(is_string($respData) ? $respData : '');
+                    $content = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($respData) ? $respData : '');
                 }
             } elseif (!$row['couch_docid']) {
                 if (!filesize($row['ccda_data'])) {
@@ -242,7 +239,7 @@ class EncountermanagerTable
      * @param string requested_by user | patient
      * @return string result of operation
      */
-    public function transmitCcdToRecipients($data = [])
+    public function transmitCcdToRecipients($data = []): string
     {
         $ccda_combination = $data['ccda_combination'];
         $recipients = $data['recipients'];
@@ -263,15 +260,17 @@ class EncountermanagerTable
                 $elec_sent = [];
                 $arr = explode('|', (string) $ccda_combination);
                 foreach ($arr as $value) {
-                    $query = "SELECT id,transaction_id FROM  ccda WHERE pid = ? ORDER BY id DESC LIMIT 1";
+                    $query = "SELECT id,transaction_id,transaction_chosen FROM  ccda WHERE pid = ? ORDER BY id DESC LIMIT 1";
                     $result = QueryUtils::fetchRecords($query, [$value]);
                     $ccda_id = null;
                     $trans_id = null;
+                    $trans_chosen = false;
                     // weird foreach loop considering the limit 1 up above?
                     foreach ($result as $val) {
                         $ccda_id = $val['id'];
                         // gets connected at the time the ccda is created
                         $trans_id = $val['transaction_id'];
+                        $trans_chosen = in_array($val['transaction_chosen'] ?? null, [1, '1'], true);
                     }
 
                     $elec_sent[] = ['pid' => $value, 'map_id' => $trans_id];
@@ -304,7 +303,10 @@ class EncountermanagerTable
 
                     // there is no way currently to specify this came from the patient so we force to clinician.
                     // Default xml type is CCD  (ie Continuity of Care Document)
-                    $result = transmitCCD($value, $ccda_file, $recipient, 'clinician', "CCD", $xml_type, '', $fileName, $verifyMessageReceivedChecked);
+                    // The referral staff chose the C-CDA for, so a reply to it can be filed with that referral. The
+                    // most recent referral, linked when they chose none, is a guess, and a reply isn't filed by it.
+                    $referralId = $trans_chosen && is_numeric($trans_id) ? (int)$trans_id : null;
+                    $result = transmitCCD($value, $ccda_file, $recipient, 'clinician', "CCD", $xml_type, '', $fileName, $verifyMessageReceivedChecked, $referralId);
                     if ($result !== "SUCCESS") {
                         $d_Address .= ' ' . $recipient . "(" . $result . ")";
                     }
@@ -329,9 +331,9 @@ class EncountermanagerTable
             }
 
             return ("Successfully Sent");
-        } else {
-            return ("Delivery failed to send or was not allowed to:" . $d_Address);
         }
+
+        return ("Delivery failed to send or was not allowed to:" . $d_Address);
     }
 
     public function getFileID($pid, $limit = 1)

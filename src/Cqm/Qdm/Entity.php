@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -22,7 +24,7 @@ class Entity extends \OpenEMR\Cqm\Qdm\BaseTypes\Any
     /**
      * @property BaseTypes\Identifier $identifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * @property string $qdmVersion

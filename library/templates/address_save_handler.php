@@ -28,7 +28,7 @@ use OpenEMR\Services\ContactService;
  * @param array $addressData Address form data
  * @return array Array of saved ContactAddress records
  */
-function saveAddressesForPatient($pid, $addressData)
+function saveAddressesForPatient($pid, $addressData): array
 {
     $logger = ServiceContainer::getLogger();
     $logger->debug("Saving addresses for patient", [
@@ -197,8 +197,10 @@ function handleUpdateAddress(array $addressData, int $index, ContactAddressServi
 
 /**
  * Handle inactivating an address
+ *
+ * @return array{contact_address_id: mixed, status: string}|null
  */
-function handleInactivateAddress(array $addressData, int $index, ContactAddressService $cotactAddressService)
+function handleInactivateAddress(array $addressData, int $index, ContactAddressService $cotactAddressService): ?array
 {
     $logger = ServiceContainer::getLogger();
     $contactAddressId = $addressData['contact_address_id'][$index] ?? null;

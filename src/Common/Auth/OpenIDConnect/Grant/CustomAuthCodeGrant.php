@@ -2,6 +2,7 @@
 
 /**
  * CustomAuthCodeGrant.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -17,17 +18,19 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
-use League\OAuth2\Server\RequestEvent;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class CustomAuthCodeGrant extends AuthCodeGrant
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
+    use ClientGrantTypeGuardTrait;
 
     private array $openEMRCodeChallengeVerifiers;
 
@@ -37,9 +40,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
     private JWTClientAuthenticationService $jwtAuthService;
 
     /**
-     * @param AuthCodeRepositoryInterface $authCodeRepository
-     * @param RefreshTokenRepositoryInterface $refreshTokenRepository
-     * @param DateInterval $authCodeTTL
      * @param string[] $expectedAudience The expected 'aud' query parameter to validate a JWT grant against
      */
     public function __construct(
@@ -54,24 +54,17 @@ class CustomAuthCodeGrant extends AuthCodeGrant
     }
 
 
-    /**
-     * Set the JWT authentication service
-     *
-     * @param JWTClientAuthenticationService $jwtAuthService
-     */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
     {
         $this->jwtAuthService = $jwtAuthService;
     }
 
     /**
-     * @param ServerRequestInterface $request
-     * @return AuthorizationRequest
      * @throws OAuthServerException
      */
     public function validateAuthorizationRequest(ServerRequestInterface $request): AuthorizationRequest
     {
-        $logger = $this->getSystemLogger();
+        $logger = $this->logger();
         $logger->debug("CustomAuthCodeGrant::validateAuthorizationRequest start");
 
         // This function will force audience check if using launch scenario (ie. SMART).
@@ -89,17 +82,17 @@ class CustomAuthCodeGrant extends AuthCodeGrant
         //  (note that this check is forced below if using launch scenario; so it is skipped here in the launch scenario)
         if (!empty($audience) && empty($launch)) {
             if (!in_array($audience, $this->expectedAudience)) {
-                $this->getSystemLogger()->error("CustomAuthCodeGrant::validateAuthorizationRequest: Aud parameter {audience} did not match authorized server in non-launch scenario", ['audience' => $audience, 'expected' => $this->expectedAudience]);
+                $this->logger()->error("CustomAuthCodeGrant::validateAuthorizationRequest: Aud parameter {audience} did not match authorized server in non-launch scenario", ['audience' => $audience, 'expected' => $this->expectedAudience]);
                 throw OAuthServerException::invalidRequest("aud", "Aud parameter did not match authorized server");
             }
         } elseif (empty($audience) && empty($launch)) {
-            $this->getSystemLogger()->debug("CustomAuthCodeGrant::validateAuthorizationRequest: Aud parameter not provided (and non-launch scenario), so not validating aud (audience)");
+            $this->logger()->debug("CustomAuthCodeGrant::validateAuthorizationRequest: Aud parameter not provided (and non-launch scenario), so not validating aud (audience)");
         }
 
         // let's validate the launch param
         if (!empty($launch)) {
             if (!in_array($audience, $this->expectedAudience)) {
-                $this->getSystemLogger()->error("CustomAuthCodeGrant::validateAuthorizationRequest: Aud parameter {audience} did not match authorized server in launch scenario", ['audience' => $audience, 'expected' => $this->expectedAudience]);
+                $this->logger()->error("CustomAuthCodeGrant::validateAuthorizationRequest: Aud parameter {audience} did not match authorized server in launch scenario", ['audience' => $audience, 'expected' => $this->expectedAudience]);
                 throw OAuthServerException::invalidRequest("aud", "Aud parameter did not match authorized server");
             }
             try {
@@ -107,7 +100,7 @@ class CustomAuthCodeGrant extends AuthCodeGrant
                 SMARTLaunchToken::deserializeToken($launch);
             } catch (\JsonException | \InvalidArgumentException $exception) {
                 // Avoid logging the raw launch token (opaque bearer-like value). Log only metadata.
-                $this->getSystemLogger()->error(
+                $this->logger()->error(
                     "CustomAuthCodeGrant::validateAuthorizationRequest:Failed to deserialize launch token",
                     [
                         'exception' => $exception,
@@ -119,8 +112,15 @@ class CustomAuthCodeGrant extends AuthCodeGrant
             }
         }
         $this->validateCodeChallengeMethod($request);
+        $authorizationRequest = parent::validateAuthorizationRequest($request);
+        // the client asking for a code must be registered for the authorization_code grant
+        $client = $authorizationRequest->getClient();
+        if (!($client instanceof ClientEntity)) {
+            throw OAuthServerException::invalidClient($request);
+        }
+        $this->assertClientMayUseGrant($client, $this->getIdentifier(), $logger, $authorizationRequest->getRedirectUri());
         $logger->debug("CustomAuthCodeGrant::validateAuthorizationRequest: validateAuthorizationRequest exit");
-        return parent::validateAuthorizationRequest($request);
+        return $authorizationRequest;
     }
 
     protected function validateRedirectUri(
@@ -132,7 +132,7 @@ class CustomAuthCodeGrant extends AuthCodeGrant
             // make sure we log the error so we have more details on what is going on here
             parent::validateRedirectUri($redirectUri, $client, $request);
         } catch (OAuthServerException $exception) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "Invalid client detected.  Failed to validate redirect uri",
                 ['exception' => $exception, 'redirectUri' => $redirectUri, 'client' => $client->getIdentifier()]
             );
@@ -142,13 +142,13 @@ class CustomAuthCodeGrant extends AuthCodeGrant
 
     /**
      * Override to support JWT client assertions, otherwise fall back to traditional client secret authentication.
-     * @param ServerRequestInterface $request
+     *
      * @return array
      * @throws OAuthServerException
      */
     protected function getClientCredentials(ServerRequestInterface $request)
     {
-        $logger = $this->getSystemLogger();
+        $logger = $this->logger();
         // Check if JWT authentication service is available and request has JWT assertion
         if (isset($this->jwtAuthService) && $this->jwtAuthService->hasJWTClientAssertion($request)) {
             $logger->debug('CustomAuthCodeGrant::getClientCredentials: Detected JWT client assertion, using asymmetric authentication');
@@ -165,16 +165,16 @@ class CustomAuthCodeGrant extends AuthCodeGrant
                 throw $e;
             }
             return [$clientId, null]; // No client secret for JWT authentication
-        } else {
-            // Fall back to traditional client secret authentication
-            $logger->debug('CustomAuthCodeGrant::getClientCredentials: Using traditional client secret authentication');
-            return parent::getClientCredentials($request);
         }
+
+        // Fall back to traditional client secret authentication
+        $logger->debug('CustomAuthCodeGrant::getClientCredentials: Using traditional client secret authentication');
+        return parent::getClientCredentials($request);
     }
 
     protected function validateClient(ServerRequestInterface $request): ClientEntityInterface
     {
-        $logger = $this->getSystemLogger();
+        $logger = $this->logger();
         $logger->debug("CustomAuthCodeGrant::validateClient start");
 
         // Check if JWT authentication service is available and request has JWT assertion
@@ -184,10 +184,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
             try {
                 // Extract client ID from JWT
                 $clientId = $this->jwtAuthService->extractClientIdFromJWT($request);
-
-                if (empty($clientId)) {
-                    throw OAuthServerException::invalidClient($request);
-                }
 
                 // Get the client entity from repository
                 $client = $this->clientRepository->getClientEntity($clientId);
@@ -200,20 +196,15 @@ class CustomAuthCodeGrant extends AuthCodeGrant
                 // Validate the JWT assertion
                 $this->jwtAuthService->validateJWTClientAssertion($request, $client);
 
-                // Validate client is authorized for this grant type
-                if (!$this->clientRepository->validateClient($clientId, null, $this->getIdentifier())) {
-                    $this->getEmitter()->emit(new RequestEvent(RequestEvent::CLIENT_AUTHENTICATION_FAILED, $request));
-                    throw OAuthServerException::invalidClient($request);
-                }
-
                 // Validate redirect URI if provided
                 $redirectUri = $this->getRequestParameter('redirect_uri', $request);
                 if ($redirectUri !== null) {
                     $this->validateRedirectUri($redirectUri, $client, $request);
                 }
 
+                // fall through to the enabled and grant-type checks below: returning here skipped
+                // them, so a disabled client could still exchange a code with private_key_jwt
                 $logger->debug('CustomAuthCodeGrant::validateClient: JWT authentication successful', ['client_id' => $clientId]);
-                return $client;
 
             } catch (OAuthServerException $e) {
                 $logger->error(
@@ -227,30 +218,37 @@ class CustomAuthCodeGrant extends AuthCodeGrant
             $logger->debug('CustomAuthCodeGrant::validateClient: Using traditional client secret authentication');
             $client = parent::validateClient($request);
             if (!($client instanceof ClientEntity)) {
-                $logger->error("CustomAuthCodeGrant::validateClient: Client {client} returned was not a valid ClientEntity", ['client' => $client->getIdentifier()]);
+                // $client may be false / null / a non-ClientEntity, so
+                // don't dereference it here. Log the client_id from the
+                // request if we can get it.
+                $logger->error(
+                    "CustomAuthCodeGrant::validateClient: Client returned was not a valid ClientEntity",
+                    ['client' => $this->getRequestParameter('client_id', $request, null)]
+                );
                 throw OAuthServerException::invalidClient($request);
             }
         }
 
         if (!$client->isEnabled()) {
-            $this->getSystemLogger()->error("CustomAuthCodeGrant::validateClient: Client {client} returned was not enabled", ['client' => $client->getIdentifier()]);
+            $this->logger()->error("CustomAuthCodeGrant::validateClient: Client {client} returned was not enabled", ['client' => $client->getIdentifier()]);
             throw OAuthServerException::invalidClient($request);
         }
-        $this->getSystemLogger()->debug("CustomAuthCodeGrant::validateClient exit");
+        $this->assertClientMayUseGrant($client, $this->getIdentifier(), $logger);
+        $this->logger()->debug("CustomAuthCodeGrant::validateClient exit");
         return $client;
     }
 
 
     /**
      * SMART ON FHIR spec FORBIDS server support of 'plain' code_challenge_method.
+     *
      * @see https://build.fhir.org/ig/HL7/smart-app-launch/app-launch.html#considerations-for-pkce-support
      * Last Accessed on August 27th 11:09 AM
      * because of that we nearly duplicate the code_challenge_method check in the parent class and only support
      * the code_method_challenges supported by SMART ON FHIR.
-     * @param $request
      * @throws OAuthServerException
      */
-    private function validateCodeChallengeMethod($request): void
+    private function validateCodeChallengeMethod(ServerRequestInterface $request): void
     {
 
         $codeChallenge = $this->getQueryStringParameter('code_challenge', $request);
@@ -267,5 +265,10 @@ class CustomAuthCodeGrant extends AuthCodeGrant
                 );
             }
         }
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

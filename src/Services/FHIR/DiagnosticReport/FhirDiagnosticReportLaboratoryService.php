@@ -53,7 +53,7 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
     /**
      * @var ProcedureService
      */
-    private ProcedureService $service;
+    private readonly ProcedureService $service;
 
     const LAB_CATEGORY = "LAB";
 
@@ -131,7 +131,10 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
             $orgReference = UtilsService::createRelativeReference("Organization", $dataRecord['lab']['uuid']);
             $report->addPerformer($orgReference);
         } else {
-            $report->addPerformer($fhirOrganizationService->getPrimaryBusinessEntityReference());
+            $orgReference = $fhirOrganizationService->getPrimaryBusinessEntityReference();
+            if ($orgReference !== null) {
+                $report->addPerformer($orgReference);
+            }
         }
         // director is stored in the users table and linked via procedure_providers.lab_director
         if (!empty($dataRecord['lab']['director_uuid'])) {
@@ -196,6 +199,7 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -272,9 +276,9 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
         $fhirMeta = new FHIRMeta();
         $fhirMeta->setVersionId('1');
         if (!empty($dataRecordReport['date'])) {
-            $fhirMeta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecordReport['date']));
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecordReport['date'])));
         } else {
-            $fhirMeta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         // Set profile (required, mustSupport)
         $this->addProfilesToMeta($fhirMeta, $dataRecordReport);
@@ -284,7 +288,6 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
     /**
      * @param FHIRMeta $meta
      * @param array $dataRecord
-     * @return void
      */
     protected function addProfilesToMeta(FHIRMeta $fhirMeta, array $dataRecordReport): void
     {

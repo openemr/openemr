@@ -6,28 +6,37 @@
  * @package OpenEMR
  * @author Rod Roark <rod@sunsetsystems.com>
  * @author Stephen Waite <stephen.waite@cmsvt.com>
+ * @author Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2009-2020 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2017-2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @link https://github.com/openemr/openemr/tree/master
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Billing;
 
+use Composer\Pcre\Preg;
 use InsuranceCompany;
 use OpenEMR\Billing\InvoiceSummary;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\ValidationUtils;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PatientService;
-use OpenEMR\Services\PhoneNumberService;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 
 class Claim
 {
     public const X12_VERSION = '005010X222A1';
     public const NOC_CODES = ['J3301']; // not otherwise classified HCPCS/CPT
+    /** Mammography and breast tomosynthesis: the exams done under an FDA (MQSA) certificate. */
+    public const MAMMOGRAPHY_CODES = ['77061', '77062', '77063', '77065', '77066', '77067', 'G0279'];
+    /** The Service Category (list "superbill") a site puts its CLIA-covered laboratory codes in. */
+    public const LABORATORY_CATEGORY = 'laboratory';
 
     public $procs;             // array of procedure rows from billing table
     public $diags;             // array of icd codes from billing table
@@ -43,12 +52,12 @@ class Claim
     public $insurance_numbers; // row from insurance_numbers table for current payer
     public $supervisor_numbers;// row from insurance_numbers table for current payer
     public $patient_data;      // row from patient_data table
-    public $billing_options;   // row from form_misc_billing_options table
+    /** @var array<mixed> row from form_misc_billing_options table */
+    public array $billing_options = [];
     public $invoice;           // result from get_invoice_summary()
     public $payers = [];       // array of arrays, for all payers
     public $copay;             // total of copays from the ar_activity table
     public $facilityService;   // via matthew.vita orm work :)
-    public $pay_to_provider;   // to be implemented in facility ui
     private $encounterService;
     public $billing_prov_id;
     public $line_item_adjs;    // adjustment array with key of [group code][reason code] needed for secondary claims
@@ -58,9 +67,11 @@ class Claim
     /**
      * @param $pid patient id
      * @param $encounter_id encounter id
-     * @param $x12_partner_id
+     * @param ?string $payerId insurance company to build the claim for, in place of
+     *   the payer on the encounter's billing rows; lets Validate Only show the claim
+     *   for the payer selected in the billing manager without saving that choice
      */
-    public function __construct(public $pid, public $encounter_id, $x12_partner_id)
+    public function __construct(public $pid, public $encounter_id, $x12_partner_id, private readonly ?string $payerId = null)
     {
         $this->encounterService = new EncounterService();
         $this->encounter = $this->encounterService->getOneByPidEid($this->pid, $this->encounter_id);
@@ -68,7 +79,6 @@ class Claim
         $this->copay = $this->getCopay($this->pid, $this->encounter_id);
         $this->facilityService = new FacilityService();
         $this->facility = $this->facilityService->getById($this->encounter['facility_id']);
-        $this->pay_to_provider = ''; // will populate from facility someday :)
         $this->x12_partner = $this->getX12Partner($x12_partner_id);
         $this->provider = (new UserService())->getUser($this->encounter['provider_id']);
         $this->billing_facility = empty($this->encounter['billing_facility']) ?
@@ -99,7 +109,7 @@ class Claim
         "b.user, b.groupname, b.authorized, b.encounter, b.code_text, b.billed, " .
         "b.activity, b.payer_id, b.bill_process, b.bill_date, b.process_date, " .
         "b.process_file, b.modifier, b.units, b.fee, b.justify, b.target, b.x12_partner_id, " .
-        "b.ndc_info, b.notecodes, b.revenue_code, ct.ct_diag " .
+        "b.ndc_info, b.notecodes, b.revenue_code, b.referring_provider_id, b.ordering_provider_id, ct.ct_diag " .
         "FROM billing as b " .
         "INNER JOIN code_types as ct ON b.code_type = ct.ct_key " .
         "WHERE ct.ct_claim = '1' AND ct.ct_active = '1' AND b.pid = ? AND b.encounter = ? AND " .
@@ -114,6 +124,10 @@ class Claim
 
             if (!$row['units']) {
                 $row['units'] = 1;
+            }
+
+            if ($this->payerId !== null) {
+                $row['payer_id'] = $this->payerId;
             }
 
             // Load prior payer data at the first opportunity in order to get
@@ -151,7 +165,7 @@ class Claim
             "deleted IS NULL AND payer_type = 0 AND account_code = 'PCP'",
             [$pid, $encounter_id]
         );
-            //new fees screen copay gives account_code='PCP'
+            // new fees screen copay gives account_code='PCP'
         while ($rowMoneyGot = sqlFetchArray($resMoneyGot)) {
                 $PatientPay = $rowMoneyGot['PatientPay'] * -1;
                 $copay -= $PatientPay;
@@ -173,14 +187,20 @@ class Claim
         return sqlQuery($sql, [$payer_id, $provider_id]);
     }
 
-    public function getMiscBillingOptions($pid, $encounter_id)
+    /**
+     * @return array<mixed> empty when the encounter has no misc
+     *                      billing options form
+     */
+    public function getMiscBillingOptions($pid, $encounter_id): array
     {
         $sql = "SELECT fpa.* FROM forms JOIN form_misc_billing_options AS fpa " .
             "ON fpa.id = forms.form_id " .
             "WHERE forms.pid = ? AND forms.encounter = ? AND " .
             "forms.deleted = 0 AND forms.formdir = 'misc_billing_options' " .
             "ORDER BY forms.date";
-        return sqlQuery($sql, [$pid, $encounter_id]);
+        $row = sqlQuery($sql, [$pid, $encounter_id]);
+
+        return is_array($row) ? $row : [];
     }
 
     public function getReferrerId()
@@ -218,19 +238,42 @@ class Claim
      * @param string $str
      * @return string
      */
-    public function x12Clean($str)
+    public function x12Clean($str): string
     {
-        return preg_replace('/[^A-Z0-9!"\\&\'()+,\\-.\\/;?=@ ]/', '', strtoupper((string) $str));
+        return Preg::replace('/[^A-Z0-9!"\\&\'()+,\\-.\\/;?=@ ]/', '', strtoupper((string) $str));
     }
 
     /**
      * @param string $zip
      * @return string
      */
-    public function x12Zip($zip)
+    public function x12Zip($zip): string
     {
         // this will take out anything non-numeric
-        return preg_replace('/[^0-9]/', '', (string) $zip);
+        return Preg::replace('/[^0-9]/', '', (string) $zip);
+    }
+
+    /**
+     * Digits for NM109. Edge whitespace is trimmed, then hyphens and spaces
+     * are removed. Any other character blanks the value.
+     */
+    public function x12NpiDigits(string $npi): string
+    {
+        return self::npiDigits($npi);
+    }
+
+    /**
+     * Digits for NM109. Edge whitespace is trimmed, then hyphens and spaces
+     * are removed. Any other character blanks the value.
+     */
+    public static function npiDigits(string $npi): string
+    {
+        $npi = trim($npi);
+        if (preg_match('/[^0-9 -]/', $npi) === 1) {
+            return '';
+        }
+
+        return str_replace(['-', ' '], '', $npi);
     }
 
     /**
@@ -244,7 +287,7 @@ class Claim
     {
         $cleandate = str_replace('-', '', substr(($date_field ?? ''), 0, 10));
 
-        if (substr_count($cleandate, '0') == 8) {
+        if (substr_count($cleandate, '0') === 8) {
             $cleandate = '';
         }
 
@@ -325,7 +368,7 @@ class Claim
         // Get payment and adjustment details if there are any previous payers.
         //
         $this->invoice = [];
-        if ($this->payerSequence() != 'P') {
+        if ($this->payerSequence() !== 'P') {
             $this->invoice = InvoiceSummary::arGetInvoiceSummary($this->pid, $this->encounter_id, true);
             // Secondary claims might not have modifiers in SQL-Ledger data.
             // In that case, note that we should not try to match on them.
@@ -340,14 +383,20 @@ class Claim
 
 
 
-  // Return an array of adjustments from the designated prior payer for the
-  // designated procedure key (might be procedure:modifier), or for the claim
-  // level.  For each adjustment give date, group code, reason code, amount.
-  // Note this will include "patient responsibility" adjustments which are
-  // not adjustments to OUR invoice, but they reduce the amount that the
-  // insurance company pays.
-  //
-    public function payerAdjustments($ins, $code = 'Claim')
+    /**
+     * Return an array of adjustments from the designated prior payer for the
+     * designated procedure key (might be procedure:modifier), or for the claim
+     * level.  For each adjustment give date, group code, reason code, amount.
+     * Note this will include "patient responsibility" adjustments which are
+     * not adjustments to OUR invoice, but they reduce the amount that the
+     * insurance company pays.
+     *
+     * @return list<
+     *   array{string, 'CO', non-empty-string, string}
+     *   |array{non-falsy-string, 'PR', '1'|'2', string, mixed}
+     * >
+     */
+    public function payerAdjustments($ins, $code = 'Claim'): array
     {
         $aadj = [];
 
@@ -377,7 +426,7 @@ class Claim
             $date = '';
             $deductible  = 0;
             $coinsurance = 0;
-            $inslabel = ($this->payerSequence($ins) == 'S') ? 'Ins2' : 'Ins1';
+            $inslabel = ($this->payerSequence($ins) === 'S') ? 'Ins2' : 'Ins1';
             $insnumber = substr($inslabel, 3);
 
             // Compute this procedure's patient responsibility amount as of this
@@ -436,8 +485,8 @@ class Claim
                     } elseif (preg_match("/dedbl: (\S+)/i", (string) $rsn, $tmp) && !$chg) {
                         $deductible = $tmp[1]; // from 835 and manual post as of 6/2007
                         continue;
-                    } elseif (preg_match("/ptresp: (\S+)/i", (string) $rsn, $tmp) && !$chg) {
-                        continue; // from 835 as of 6/2007
+                    } elseif (preg_match(EraAdjustmentMemo::PATIENT_RESPONSIBILITY_PATTERN, (string) $rsn, $tmp) && !$chg) {
+                        continue; // from 835 as of 6/2007; with the reason code since 2026
                     } elseif (preg_match("/adjust code (\S+)/i", (string) $rsn, $tmp)) {
                         $rcode = $tmp[1]; // from 835
                     } elseif (preg_match("/$inslabel/i", (string) $rsn, $tmp)) {
@@ -521,7 +570,7 @@ class Claim
   // prior payer. If $code is specified then only that procedure key is
   // selected, otherwise it's for the whole claim.
   //
-    public function payerTotals($ins, $code = '')
+    public function payerTotals($ins, $code = ''): array
     {
         // If we have no modifiers stored in SQL-Ledger for this claim,
         // then we cannot use a modifier passed in with the key.
@@ -530,7 +579,7 @@ class Claim
             $code = substr((string) $code, 0, $tmp);
         }
 
-        $inslabel = ($this->payerSequence($ins) == 'S') ? 'Ins2' : 'Ins1';
+        $inslabel = ($this->payerSequence($ins) === 'S') ? 'Ins2' : 'Ins1';
         $insnumber = substr($inslabel, 3);
         $paytotal = 0;
         $adjtotal = 0;
@@ -594,7 +643,7 @@ class Claim
 
   // Return invoice total, including adjustments but not payments.
   //
-    public function invoiceTotal()
+    public function invoiceTotal(): string
     {
         $amount = 0;
         foreach ($this->invoice as $codeval) {
@@ -605,30 +654,29 @@ class Claim
     }
 
   // Number of procedures in this claim.
-    public function procCount()
+    public function procCount(): int
     {
         return is_array($this->procs) ? count($this->procs) : 0;
     }
 
   // Number of payers for this claim. Ranges from 1 to 3.
-    public function payerCount()
+    public function payerCount(): int
     {
         return is_array($this->payers) ? count($this->payers) : 0;
     }
 
-    public function x12gsversionstring()
+    public function x12gsversionstring(): string
     {
         return Claim::X12_VERSION;
     }
 
-    public function x12_sender_id()
+    /**
+     * The partner's sender ID as entered. ISA06 is fixed width: pad it there.
+     */
+    public function x12_sender_id(): string
     {
-        $tmp = ($this->x12_partner['x12_sender_id'] ?? '');
-        while (strlen((string) $tmp) < 15) {
-            $tmp .= " ";
-        }
-
-        return $tmp;
+        $id = $this->x12_partner['x12_sender_id'] ?? '';
+        return is_string($id) ? trim($id) : '';
     }
 
     public function x12gs03()
@@ -645,30 +693,27 @@ class Claim
         */
         if (!empty($this->x12_partner['x12_gs03'])) {
             return $this->x12_partner['x12_gs03'];
-        } else {
-            return ($this->x12_partner['x12_receiver_id'] ?? '');
         }
+
+        return ($this->x12_partner['x12_receiver_id'] ?? '');
     }
 
-//***MS Add - since we are a TPA we need to include this
+// ***MS Add - since we are a TPA we need to include this
     public function x12_submitter_name()
     {
         if (!OEGlobalsBag::getInstance()->getBoolean('gen_x12_based_on_ins_co')) {
             return false;
         }
-
-        $tmp = $this->x12Clean(trim($this->x12_partner['x12_submitter_name']  ?? ''));
-        return $tmp;
+        return $this->x12Clean(trim($this->x12_partner['x12_submitter_name']  ?? ''));
     }
 
-    public function x12gsreceiverid()
+    /**
+     * The partner's receiver ID as entered. ISA08 is fixed width: pad it there.
+     */
+    public function x12gsreceiverid(): string
     {
-        $tmp = ($this->x12_partner['x12_receiver_id'] ?? '');
-        while (strlen((string) $tmp) < 15) {
-            $tmp .= " ";
-        }
-
-        return $tmp;
+        $id = $this->x12_partner['x12_receiver_id'] ?? '';
+        return is_string($id) ? trim($id) : '';
     }
 
     public function x12gsisa05()
@@ -728,15 +773,65 @@ class Claim
     /**
      * @return string
      */
-    public function cliaCode()
+    public function cliaCode(): string
     {
         return $this->x12Clean(trim((string) $this->facility['domain_identifier']));
     }
 
     /**
+     * The service facility's FDA (MQSA) mammography certification number, for 837P loop 2300
+     * REF*EW. Empty unless the facility has one and the claim bills a mammogram.
+     */
+    public function mammographyCertNumber(): string
+    {
+        $facility = $this->facility;
+        $number = is_array($facility) ? ($facility['mammography_cert_number'] ?? '') : '';
+        if (!is_string($number) || !$this->hasMammography()) {
+            return '';
+        }
+        // Trimmed after cleaning: a value of only characters X12 does not allow leaves nothing to send.
+        return trim($this->x12Clean($number));
+    }
+
+    /**
+     * Whether the claim bills a laboratory service: a line whose code is in the Laboratory service
+     * category (Admin > Codes). The 837P wants the billing facility's CLIA number (loop 2300 REF*X4)
+     * on a claim that bills a CLIA-covered laboratory service, and the site says which codes those are.
+     */
+    public function hasLabService(): bool
+    {
+        $procs = is_array($this->procs) ? $this->procs : [];
+        foreach (array_keys($procs) as $prockey) {
+            if ($this->cptIsInCategory((int) $prockey, self::LABORATORY_CATEGORY)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a service line is a screening or diagnostic mammogram or breast tomosynthesis,
+     * the exams a facility needs an FDA certificate to do.
+     */
+    public function hasMammography(): bool
+    {
+        $procs = $this->procs;
+        if (!is_array($procs)) {
+            return false;
+        }
+        foreach ($procs as $proc) {
+            $code = is_array($proc) ? ($proc['code'] ?? '') : '';
+            if (is_string($code) && in_array(strtoupper(trim($code)), self::MAMMOGRAPHY_CODES, true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * @return string
      */
-    public function billingFacilityName()
+    public function billingFacilityName(): string
     {
         return $this->x12Clean(trim((string) $this->billing_facility['name']));
     }
@@ -744,7 +839,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingFacilityStreet()
+    public function billingFacilityStreet(): string
     {
         return $this->x12Clean(trim((string) $this->billing_facility['street']));
     }
@@ -752,7 +847,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingFacilityCity()
+    public function billingFacilityCity(): string
     {
         return $this->x12Clean(trim((string) $this->billing_facility['city']));
     }
@@ -760,7 +855,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingFacilityState()
+    public function billingFacilityState(): string
     {
         return $this->x12Clean(trim((string) $this->billing_facility['state']));
     }
@@ -768,15 +863,127 @@ class Claim
     /**
      * @return string
      */
-    public function billingFacilityZip()
+    public function billingFacilityZip(): string
     {
         return $this->x12Zip($this->billing_facility['postal_code']);
     }
 
     /**
+     * Whether the 837P sends a pay-to address (loop 2010AB): the billing facility has a
+     * mailing address and it differs from the physical address sent for the billing
+     * provider (loop 2010AA). 2010AB is only for a payment address that differs from
+     * the billing provider's.
+     */
+    public function hasPayToAddress(): bool
+    {
+        return self::mailingAddressDiffers(is_array($this->billing_facility) ? $this->billing_facility : []);
+    }
+
+    /**
+     * The billing facility's mailing address, sent as the 837P pay-to address.
+     */
+    public function payToFacilityStreet(): string
+    {
+        return $this->x12Clean($this->billingFacilityMailField('mail_street'));
+    }
+
+    public function payToFacilityStreet2(): string
+    {
+        return $this->x12Clean($this->billingFacilityMailField('mail_street2'));
+    }
+
+    public function payToFacilityCity(): string
+    {
+        return $this->x12Clean($this->billingFacilityMailField('mail_city'));
+    }
+
+    public function payToFacilityState(): string
+    {
+        return $this->x12Clean($this->billingFacilityMailField('mail_state'));
+    }
+
+    public function payToFacilityZip(): string
+    {
+        return $this->x12Zip($this->billingFacilityMailField('mail_zip'));
+    }
+
+    /**
+     * One text column from a facility row. Empty when the row or the column is missing.
+     */
+    private function facilityText(mixed $facility, string $column): string
+    {
+        if (!is_array($facility)) {
+            return '';
+        }
+        $value = $facility[$column] ?? null;
+        if (!is_string($value)) {
+            return '';
+        }
+
+        return trim($value);
+    }
+
+    private function billingFacilityMailField(string $field): string
+    {
+        return $this->facilityText($this->billing_facility, $field);
+    }
+
+    /**
+     * Whether a facility row has a mailing address that differs from its physical address.
+     *
+     * Streets compare without case, punctuation or extra spaces (mailing street and
+     * street2 together against the physical street). ZIP codes compare as digits, and a
+     * 5-digit ZIP matches a ZIP+4 that starts with it.
+     *
+     * @param array<mixed> $facility row from the facility table
+     */
+    private static function mailingAddressDiffers(array $facility): bool
+    {
+        $field = static fn (string $key): string => is_string($facility[$key] ?? null) ? trim($facility[$key]) : '';
+        $words = static fn (string $value): string => trim((string) preg_replace(
+            '/\s+/',
+            ' ',
+            (string) preg_replace('/[^A-Z0-9 ]/', ' ', strtoupper($value))
+        ));
+        $digits = static fn (string $value): string => (string) preg_replace('/\D/', '', $value);
+
+        if ($field('mail_street') === '') {
+            return false;
+        }
+        $mailZip = $digits($field('mail_zip'));
+        $physicalZip = $digits($field('postal_code'));
+        $sameZip = $mailZip === $physicalZip
+            || (strlen($mailZip) === 5 && str_starts_with($physicalZip, $mailZip))
+            || (strlen($physicalZip) === 5 && str_starts_with($mailZip, $physicalZip));
+
+        return !(
+            $words($field('mail_street') . ' ' . $field('mail_street2')) === $words($field('street'))
+            && $words($field('mail_city')) === $words($field('city'))
+            && $words($field('mail_state')) === $words($field('state'))
+            && $sameZip
+        );
+    }
+
+    /**
+     * Postal code stored for the billing facility, before digit reduction.
+     */
+    public function billingFacilityPostalCode(): string
+    {
+        return $this->facilityText($this->billing_facility, 'postal_code');
+    }
+
+    /**
+     * Country stored for the billing facility. Empty when the row has none.
+     */
+    public function billingFacilityCountry(): string
+    {
+        return $this->facilityText($this->billing_facility, 'country_code');
+    }
+
+    /**
      * @return string
      */
-    public function billingFacilityETIN()
+    public function billingFacilityETIN(): string
     {
         return $this->x12Clean(trim(str_replace('-', '', $this->billing_facility['federal_ein'])));
     }
@@ -784,15 +991,15 @@ class Claim
     /**
      * @return string
      */
-    public function billingFacilityNPI()
+    public function billingFacilityNPI(): string
     {
-        return $this->x12Clean(trim((string) $this->billing_facility['facility_npi']));
+        return $this->x12Clean($this->x12NpiDigits((string) $this->billing_facility['facility_npi']));
     }
 
     /**
      * @return string
      */
-    public function billingFacilityTaxonomy()
+    public function billingFacilityTaxonomy(): string
     {
         return $this->x12Clean(trim($this->billing_facility['facility_taxonomy'] ?? ''));
     }
@@ -801,9 +1008,9 @@ class Claim
     {
         if ($this->billing_facility['tax_id_type']) {
             return $this->billing_facility['tax_id_type'];
-        } else {
-            return null;
         }
+
+        return null;
     }
 
   # The billing facility and the patient must both accept for this to return true.
@@ -817,19 +1024,18 @@ class Claim
         return !empty($this->billing_facility['accepts_assignment']);
     }
 
-    public function billingContactName()
+    public function billingContactName(): string
     {
         if (!$this->x12_submitter_name()) {
             return $this->x12Clean(trim((string) $this->billing_facility['attn']));
-        } else {
-            $query = "SELECT fname, lname FROM users WHERE id = ?";
-            $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
-            $contact_name = $this->x12Clean(trim($ores['fname'] ?? '')) . " " . $this->x12Clean(trim($ores['lname'] ?? ''));
-            return $contact_name;
         }
+
+        $query = "SELECT fname, lname FROM users WHERE id = ?";
+        $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
+        return $this->x12Clean(trim($ores['fname'] ?? '')) . " " . $this->x12Clean(trim($ores['lname'] ?? ''));
     }
 
-    public function billingContactPhone()
+    public function billingContactPhone(): string
     {
         if (!$this->x12_submitter_name()) {
             $tmp_phone = $this->x12Clean(trim((string) $this->billing_facility['phone']));
@@ -842,7 +1048,7 @@ class Claim
         if (
             preg_match(
                 "/([2-9]\d\d)\D*(\d\d\d)\D*(\d\d\d\d)/",
-                (string) $tmp_phone,
+                $tmp_phone,
                 $tmp
             )
         ) {
@@ -852,35 +1058,35 @@ class Claim
         return '';
     }
 
-    public function billingContactEmail()
+    public function billingContactEmail(): string
     {
         if (!$this->x12_submitter_name()) {
             return $this->x12Clean(trim($this->billing_facility['email'] ?? ''));
-        } else {
-            $query = "SELECT email FROM users WHERE id = ?";
-            $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
-            return $this->x12Clean(trim($ores['email'] ?? ''));
         }
+
+        $query = "SELECT email FROM users WHERE id = ?";
+        $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
+        return $this->x12Clean(trim($ores['email'] ?? ''));
     }
 
     /**
      * @return string
      */
-    public function billingIdCode()
+    public function billingIdCode(): string
     {
         if (!$this->x12_submitter_name()) {
-            return $this->x12Clean(trim($this->x12_sender_id() ?? ''));
-        } else {
-            $query = "SELECT federaltaxid FROM users WHERE id = ?";
-            $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
-            return $this->x12Clean(trim($ores['federaltaxid'] ?? ''));
+            return $this->x12Clean($this->x12_sender_id());
         }
+
+        $query = "SELECT federaltaxid FROM users WHERE id = ?";
+        $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
+        return $this->x12Clean(trim($ores['federaltaxid'] ?? ''));
     }
 
     /**
      * @return string
      */
-    public function facilityName()
+    public function facilityName(): string
     {
         return $this->x12Clean(trim((string) $this->facility['name']));
     }
@@ -888,7 +1094,7 @@ class Claim
     /**
      * @return string
      */
-    public function facilityStreet()
+    public function facilityStreet(): string
     {
         return $this->x12Clean(trim((string) $this->facility['street']));
     }
@@ -896,7 +1102,7 @@ class Claim
     /**
      * @return string
      */
-    public function facilityCity()
+    public function facilityCity(): string
     {
         return $this->x12Clean(trim((string) $this->facility['city']));
     }
@@ -904,7 +1110,7 @@ class Claim
     /**
      * @return string
      */
-    public function facilityState()
+    public function facilityState(): string
     {
         return $this->x12Clean(trim((string) $this->facility['state']));
     }
@@ -912,15 +1118,31 @@ class Claim
     /**
      * @return string
      */
-    public function facilityZip()
+    public function facilityZip(): string
     {
         return $this->x12Zip($this->facility['postal_code']);
     }
 
     /**
+     * Postal code stored for the service facility, before digit reduction.
+     */
+    public function facilityPostalCode(): string
+    {
+        return $this->facilityText($this->facility, 'postal_code');
+    }
+
+    /**
+     * Country stored for the service facility. Empty when the row has none.
+     */
+    public function facilityCountry(): string
+    {
+        return $this->facilityText($this->facility, 'country_code');
+    }
+
+    /**
      * @return string
      */
-    public function facilityETIN()
+    public function facilityETIN(): string
     {
         return $this->x12Clean(trim(str_replace('-', '', $this->facility['federal_ein'])));
     }
@@ -928,27 +1150,24 @@ class Claim
     /**
      * @return string
      */
-    public function facilityNPI()
+    public function facilityNPI(): string
     {
-        return $this->x12Clean(trim((string) $this->facility['facility_npi']));
+        return $this->x12Clean($this->x12NpiDigits((string) $this->facility['facility_npi']));
     }
 
-    /**
-     * @return string
-     */
-    public function facilityPOS()
+    public function facilityPOS(): string
     {
         if ($this->encounter['pos_code']) {
             return sprintf('%02d', trim((string) $this->encounter['pos_code']));
-        } else {
-            return sprintf('%02d', trim((string) $this->facility['pos_code']));
         }
+
+        return sprintf('%02d', trim((string) $this->facility['pos_code']));
     }
 
     /**
      * @return string
      */
-    public function facilityTaxonomy()
+    public function facilityTaxonomy(): string
     {
         return $this->x12Clean(trim($this->facility['facility_taxonomy'] ?? ''));
     }
@@ -956,7 +1175,7 @@ class Claim
     /**
      * @return string
      */
-    public function clearingHouseName()
+    public function clearingHouseName(): string
     {
         return $this->x12Clean(trim($this->x12_partner['name'] ?? ''));
     }
@@ -964,7 +1183,7 @@ class Claim
     /**
      * @return string
      */
-    public function clearingHouseETIN()
+    public function clearingHouseETIN(): string
     {
         return $this->x12Clean(trim(str_replace('-', '', ($this->x12_partner['id_number'] ?? ''))));
     }
@@ -982,7 +1201,7 @@ class Claim
     /**
      * @return string
      */
-    public function providerNumber($prockey = -1)
+    public function providerNumber($prockey = -1): string
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
         $this->insurance_numbers : $this->procs[$prockey]['insurance_numbers'];
@@ -992,7 +1211,7 @@ class Claim
     /**
      * @return string
      */
-    public function providerGroupNumber($prockey = -1)
+    public function providerGroupNumber($prockey = -1): string
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
         $this->insurance_numbers : $this->procs[$prockey]['insurance_numbers'];
@@ -1001,14 +1220,14 @@ class Claim
 
   // Returns 'P', 'S' or 'T'.
   //
-    public function payerSequence($ins = 0)
+    public function payerSequence($ins = 0): string
     {
         return strtoupper(substr(($this->payers[$ins]['data']['type'] ?? ''), 0, 1));
     }
 
   // Returns the HIPAA code of the patient-to-subscriber relationship.
   //
-    public function insuredRelationship($ins = 0)
+    public function insuredRelationship($ins = 0): string
     {
         $tmp = strtolower(($this->payers[$ins]['data']['subscriber_relationship'] ?? ''));
         if (strcmp($tmp, 'self') == 0) {
@@ -1032,16 +1251,27 @@ class Claim
 
     public function insuredTypeCode($ins = 0)
     {
-        if (strcmp((string) $this->claimType($ins), 'MB') == 0 && $this->payerSequence($ins) != 'P') {
+        if (strcmp((string) $this->claimType($ins), 'MB') == 0 && $this->payerSequence($ins) !== 'P') {
             return $this->payers[$ins]['data']['policy_type'];
-        } else {
-            return '';
         }
+
+        return '';
+    }
+
+    /**
+     * Whether SBR05 will go out empty where the 837 requires it: Medicare Part B as a payer
+     * other than primary, with no Secondary Medicare Type on the policy.
+     */
+    public function secondaryMedicareTypeMissing(int $ins = 0): bool
+    {
+        return $this->claimType($ins) === 'MB'
+            && $this->payerSequence($ins) !== 'P'
+            && in_array($this->insuredTypeCode($ins), ['', null], true);
     }
 
   // Is the patient also the subscriber?
   //
-    public function isSelfOfInsured($ins = 0)
+    public function isSelfOfInsured($ins = 0): bool
     {
         $tmp = strtolower($this->payers[$ins]['data']['subscriber_relationship'] ?? '');
         return (strcmp($tmp, 'self') == 0);
@@ -1050,7 +1280,7 @@ class Claim
     /**
      * @return string
      */
-    public function planName($ins = 0)
+    public function planName($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['data']['plan_name'] ?? ''));
     }
@@ -1058,7 +1288,7 @@ class Claim
     /**
      * @return string
      */
-    public function policyNumber($ins = 0)
+    public function policyNumber($ins = 0): string
     {
  // "ID"
         return $this->x12Clean(trim($this->payers[$ins]['data']['policy_number'] ?? ''));
@@ -1067,7 +1297,7 @@ class Claim
     /**
      * @return string
      */
-    public function groupNumber($ins = 0)
+    public function groupNumber($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['data']['group_number'] ?? ''));
     }
@@ -1075,7 +1305,7 @@ class Claim
     /**
      * @return string
      */
-    public function groupName($ins = 0)
+    public function groupName($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['data']['subscriber_employer'] ?? ''));
     }
@@ -1129,7 +1359,7 @@ class Claim
     /**
      * @return string
      */
-    public function insuredLastName($ins = 0)
+    public function insuredLastName($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['data']['subscriber_lname'] ?? ''));
     }
@@ -1137,7 +1367,7 @@ class Claim
     /**
      * @return string
      */
-    public function insuredFirstName($ins = 0)
+    public function insuredFirstName($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['data']['subscriber_fname'] ?? ''));
     }
@@ -1145,7 +1375,7 @@ class Claim
     /**
      * @return string
      */
-    public function insuredMiddleName($ins = 0)
+    public function insuredMiddleName($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['data']['subscriber_mname'] ?? ''));
     }
@@ -1153,7 +1383,7 @@ class Claim
     /**
      * @return string
      */
-    public function insuredStreet($ins = 0)
+    public function insuredStreet($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['data']['subscriber_street'] ?? ''));
     }
@@ -1161,7 +1391,7 @@ class Claim
     /**
      * @return string
      */
-    public function insuredCity($ins = 0)
+    public function insuredCity($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['data']['subscriber_city'] ?? ''));
     }
@@ -1169,7 +1399,7 @@ class Claim
     /**
      * @return string
      */
-    public function insuredState($ins = 0)
+    public function insuredState($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['data']['subscriber_state'] ?? ''));
     }
@@ -1177,12 +1407,12 @@ class Claim
     /**
      * @return string
      */
-    public function insuredZip($ins = 0)
+    public function insuredZip($ins = 0): string
     {
         return $this->x12Zip($this->payers[$ins]['data']['subscriber_postal_code'] ?? '');
     }
 
-    public function insuredPhone($ins = 0)
+    public function insuredPhone($ins = 0): string
     {
         if (
             preg_match(
@@ -1202,7 +1432,7 @@ class Claim
         return str_replace('-', '', ($this->payers[$ins]['data']['subscriber_DOB'] ?? ''));
     }
 
-    public function insuredSex($ins = 0)
+    public function insuredSex($ins = 0): string
     {
         return strtoupper(substr(($this->payers[$ins]['data']['subscriber_sex'] ?? ''), 0, 1));
     }
@@ -1210,7 +1440,7 @@ class Claim
     /**
      * @return string
      */
-    public function payerName($ins = 0)
+    public function payerName($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['company']['name'] ?? ''));
     }
@@ -1218,7 +1448,7 @@ class Claim
     /**
      * @return string
      */
-    public function payerAttn($ins = 0)
+    public function payerAttn($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['company']['attn'] ?? ''));
     }
@@ -1226,7 +1456,7 @@ class Claim
     /**
      * @return string
      */
-    public function payerStreet($ins = 0)
+    public function payerStreet($ins = 0): string
     {
         if (empty($this->payers[$ins]['object'])) {
             return '';
@@ -1240,7 +1470,7 @@ class Claim
     /**
      * @return string
      */
-    public function payerCity($ins = 0)
+    public function payerCity($ins = 0): string
     {
         if (empty($this->payers[$ins]['object'])) {
             return '';
@@ -1254,7 +1484,7 @@ class Claim
     /**
      * @return string
      */
-    public function payerState($ins = 0)
+    public function payerState($ins = 0): string
     {
         if (empty($this->payers[$ins]['object'])) {
             return '';
@@ -1268,7 +1498,7 @@ class Claim
     /**
      * @return string
      */
-    public function payerZip($ins = 0)
+    public function payerZip($ins = 0): string
     {
         if (empty($this->payers[$ins]['object'])) {
             return '';
@@ -1280,9 +1510,22 @@ class Claim
     }
 
     /**
+     * Whether the payer (the insurance company of the given level) has an address complete enough for the
+     * 837P payer N3/N4 segments (loops 2010BB and 2330B): a street, a city, a state and a 5 or 9 digit ZIP.
+     * A segment without data elements is invalid X12, so the generator leaves the pair out when this is false.
+     */
+    public function hasPayerAddress(int $ins = 0): bool
+    {
+        return $this->payerStreet($ins) !== ''
+            && $this->payerCity($ins) !== ''
+            && $this->payerState($ins) !== ''
+            && in_array(strlen($this->payerZip($ins)), [5, 9], true);
+    }
+
+    /**
      * @return string
      */
-    public function payerID($ins = 0)
+    public function payerID($ins = 0): string
     {
         return $this->x12Clean(trim($this->payers[$ins]['company']['cms_id'] ?? ''));
     }
@@ -1290,7 +1533,7 @@ class Claim
     /**
      * @return string
      */
-    public function payerAltID($ins = 0)
+    public function payerAltID($ins = 0): string
     {
         return $this->x12Clean(trim((string) $this->payers[$ins]['company']['alt_cms_id']));
     }
@@ -1298,7 +1541,7 @@ class Claim
     /**
      * @return string
      */
-    public function patientLastName()
+    public function patientLastName(): string
     {
         return $this->x12Clean(trim((string) $this->patient_data['lname']));
     }
@@ -1306,7 +1549,7 @@ class Claim
     /**
      * @return string
      */
-    public function patientFirstName()
+    public function patientFirstName(): string
     {
         return $this->x12Clean(trim((string) $this->patient_data['fname']));
     }
@@ -1314,7 +1557,7 @@ class Claim
     /**
      * @return string
      */
-    public function patientMiddleName()
+    public function patientMiddleName(): string
     {
         return $this->x12Clean(trim((string) $this->patient_data['mname']));
     }
@@ -1322,7 +1565,7 @@ class Claim
     /**
      * @return string
      */
-    public function patientStreet()
+    public function patientStreet(): string
     {
         return $this->x12Clean(trim((string) $this->patient_data['street']));
     }
@@ -1330,7 +1573,7 @@ class Claim
     /**
      * @return string
      */
-    public function patientCity()
+    public function patientCity(): string
     {
         return $this->x12Clean(trim((string) $this->patient_data['city']));
     }
@@ -1338,7 +1581,7 @@ class Claim
     /**
      * @return string
      */
-    public function patientState()
+    public function patientState(): string
     {
         return $this->x12Clean(trim((string) $this->patient_data['state']));
     }
@@ -1346,12 +1589,12 @@ class Claim
     /**
      * @return string
      */
-    public function patientZip()
+    public function patientZip(): string
     {
         return $this->x12Zip($this->patient_data['postal_code']);
     }
 
-    public function patientPhone()
+    public function patientPhone(): string
     {
         $ptphone = $this->patient_data['phone_home'];
         if (!$ptphone) {
@@ -1362,7 +1605,8 @@ class Claim
             $ptphone = $this->patient_data['phone_cell'];
         }
 
-        return PhoneNumberService::toNationalDigits((string) $ptphone) ?? '';
+        $parsed = PhoneNumber::tryParse((string) $ptphone);
+        return $parsed?->isPossible() ? ($parsed->getNationalDigits() ?? '') : '';
     }
 
     public function patientDOB()
@@ -1370,13 +1614,13 @@ class Claim
         return str_replace('-', '', $this->patient_data['DOB']);
     }
 
-    public function patientSex()
+    public function patientSex(): string
     {
         return strtoupper(substr((string) $this->patient_data['sex'], 0, 1));
     }
 
   // Patient Marital Status: M = Married, S = Single, or something else.
-    public function patientStatus()
+    public function patientStatus(): string
     {
         return strtoupper(substr((string) $this->patient_data['status'], 0, 1));
     }
@@ -1384,33 +1628,28 @@ class Claim
     /**
      * This should be UNEMPLOYED, STUDENT, PT STUDENT, or anything else to
      * indicate employed.
-     *
-     * @return string
      */
-    public function patientOccupation()
+    public function patientOccupation(): string
     {
-        return strtoupper((string) $this->x12Clean(trim((string) $this->patient_data['occupation'])));
+        return strtoupper($this->x12Clean(trim((string) $this->patient_data['occupation'])));
     }
 
     /**
      * @return string
      */
-    public function cptCode($prockey)
+    public function cptCode($prockey): string
     {
         return $this->x12Clean(trim((string) $this->procs[$prockey]['code']));
     }
 
-    /**
-     * @return string
-     */
-    public function cptModifier($prockey)
+    public function cptModifier($prockey): string
     {
         // Split on the colon or space and clean each modifier
         $mods = [];
         $cln_mods = [];
         $mods = preg_split("/[: ]/", trim((string) $this->procs[$prockey]['modifier']));
         foreach ($mods as $mod) {
-            array_push($cln_mods, $this->x12Clean($mod));
+            $cln_mods[] = $this->x12Clean($mod);
         }
 
         return (implode(':', $cln_mods));
@@ -1419,9 +1658,27 @@ class Claim
     /**
      * @return string
      */
-    public function cptNotecodes($prockey)
+    public function cptNotecodes($prockey): string
     {
         return $this->x12Clean(trim((string) $this->procs[$prockey]['notecodes']));
+    }
+
+    /**
+     * The service line's billing.id, sent as the line item control number (REF*6R, loop 2400)
+     * so that an 835 can name the line it pays.
+     *
+     * @return string empty when the line has no usable id
+     */
+    public function lineItemControlNumber(int $prockey): string
+    {
+        $procs = $this->procs;
+        $row = is_array($procs) ? ($procs[$prockey] ?? null) : null;
+        $id = is_array($row) ? ($row['id'] ?? null) : null;
+        if (is_int($id) || (is_string($id) && ctype_digit($id))) {
+            return (string) $id;
+        }
+
+        return '';
     }
 
     /**
@@ -1429,7 +1686,7 @@ class Claim
      *
      * @return string
      */
-    public function cptKey($prockey)
+    public function cptKey($prockey): string
     {
         $tmp = $this->cptModifier($prockey);
         return $this->cptCode($prockey) . ($tmp ? ":$tmp" : "");
@@ -1438,15 +1695,54 @@ class Claim
     /**
      * @return string
      */
-    public function cptCharges($prockey)
+    public function cptCharges($prockey): string
     {
         return $this->x12Clean(trim((string) $this->procs[$prockey]['fee']));
     }
 
     /**
+     * Whether the claim log should warn that the procedure line has no charge: its fee is
+     * 0.00 or empty, and its code is not in the Quality Measures service category, where a
+     * code billed for reporting only belongs.
+     */
+    public function cptLacksCharge(int $prockey): bool
+    {
+        return NoChargeLine::hasNoCharge($this->cptCharges($prockey)) && !$this->cptIsQualityMeasure($prockey);
+    }
+
+    /**
+     * Whether the procedure line's code is in the Quality Measures service category. A code
+     * can have a row per modifier: any of them in the category counts.
+     */
+    private function cptIsQualityMeasure(int $prockey): bool
+    {
+        return $this->cptIsInCategory($prockey, NoChargeLine::QUALITY_MEASURES_CATEGORY);
+    }
+
+    /**
+     * Whether the procedure line's code is in the given Service Category (the codes.superbill column).
+     * A code can have a row per modifier: any of them in the category counts.
+     */
+    private function cptIsInCategory(int $prockey, string $category): bool
+    {
+        $procs = is_array($this->procs) ? $this->procs : [];
+        $proc = $procs[$prockey] ?? null;
+        if (!is_array($proc)) {
+            return false;
+        }
+        $codeType = $proc['code_type'] ?? null;
+        $code = $proc['code'] ?? null;
+        if (!is_string($codeType) || !is_string($code)) {
+            return false;
+        }
+
+        return ServiceCategory::hasCode($category, $codeType, $code);
+    }
+
+    /**
      * @return string
      */
-    public function cptUnits($prockey)
+    public function cptUnits($prockey): string
     {
         if (empty($this->procs[$prockey]['units'])) {
             return '1';
@@ -1460,7 +1756,7 @@ class Claim
      *
      * @return string
      */
-    public function cptNDCID($prockey)
+    public function cptNDCID($prockey): string
     {
         $ndcinfo = $this->procs[$prockey]['ndc_info'];
         if (preg_match('/^N4(\S+)\s+(\S\S)(.*)/', $ndcinfo ?? '', $tmp)) {
@@ -1480,7 +1776,7 @@ class Claim
      *
      * @return string
      */
-    public function cptNDCUOM($prockey)
+    public function cptNDCUOM($prockey): string
     {
         $ndcinfo = $this->procs[$prockey]['ndc_info'];
         if (preg_match('/^N4(\S+)\s+(\S\S)(.*)/', (string) $ndcinfo, $tmp)) {
@@ -1495,7 +1791,7 @@ class Claim
      *
      * @return string
      */
-    public function cptNDCQuantity($prockey)
+    public function cptNDCQuantity($prockey): string
     {
         $ndcinfo = $this->procs[$prockey]['ndc_info'];
         if (preg_match('/^N4(\S+)\s+(\S\S)(.*)/', (string) $ndcinfo, $tmp)) {
@@ -1506,7 +1802,7 @@ class Claim
     }
 
     // Not Otherwise Classified codes require a description on the SV1 line after the modifiers
-    public function cptNOC($prockey)
+    public function cptNOC($prockey): bool
     {
         return in_array($this->cptCode($prockey), Claim::NOC_CODES);
     }
@@ -1514,7 +1810,7 @@ class Claim
     /**
      * @return string
      */
-    public function cptDescription($prockey)
+    public function cptDescription($prockey): string
     {
         return $this->x12Clean($this->procs[$prockey]['code_text']);
     }
@@ -1527,15 +1823,12 @@ class Claim
         return $this->cleanDate($this->encounter['onset_date']);
     }
 
-    public function onsetDateValid()
+    public function onsetDateValid(): bool
     {
         return $this->onsetDate() !== '';
     }
 
-    /**
-     * @return string
-     */
-    public function serviceDate()
+    public function serviceDate(): string
     {
         return str_replace('-', '', substr((string) $this->encounter['date'], 0, 10));
     }
@@ -1543,22 +1836,22 @@ class Claim
     /**
      * @return string
      */
-    public function priorAuth()
+    public function priorAuth(): string
     {
         return $this->x12Clean(trim($this->billing_options['prior_auth_number'] ?? ''));
     }
 
-    public function isRelatedEmployment()
+    public function isRelatedEmployment(): bool
     {
         return !empty($this->billing_options['employment_related']);
     }
 
-    public function isRelatedAuto()
+    public function isRelatedAuto(): bool
     {
         return !empty($this->billing_options['auto_accident']);
     }
 
-    public function isRelatedOther()
+    public function isRelatedOther(): bool
     {
         return !empty($this->billing_options['other_accident']);
     }
@@ -1566,12 +1859,41 @@ class Claim
     /**
      * @return string
      */
-    public function autoAccidentState()
+    public function autoAccidentState(): string
     {
         return $this->x12Clean(trim((string) $this->billing_options['accident_state']));
     }
 
-    public function isUnableToWork()
+    /**
+     * CLM10 (patient signature source code) and CLM11 (related causes) for the
+     * end of the 837P CLM segment, each with its separator. CLM10 is "P"
+     * (signature generated by the provider) for workers' comp claims only; on
+     * other claims it would state that the patient wasn't present. CLM11-1 and
+     * CLM11-2 carry up to two causes (EM, AA, OA in that order), and CLM11-4
+     * carries the auto accident state, which the TR3 requires when either
+     * cause is AA. Empty trailing elements are left out, so a claim with no
+     * related cause ends at CLM09.
+     */
+    public function x12SignatureAndRelatedCauses(): string
+    {
+        $employment = $this->isRelatedEmployment();
+        $auto = $this->isRelatedAuto();
+        $causes = array_keys(array_filter(['EM' => $employment, 'AA' => $auto, 'OA' => $this->isRelatedOther()]));
+        if ($causes === []) {
+            return '';
+        }
+        // AA always lands in CLM11-1 or CLM11-2: only EM can come before it.
+        $components = [$causes[0], $causes[1] ?? ''];
+        $state = $auto ? $this->autoAccidentState() : '';
+        if ($state !== '') {
+            // CLM11-3 isn't used in the 837P.
+            $components[] = '';
+            $components[] = $state;
+        }
+        return '*' . ($employment ? 'P' : '') . '*' . rtrim(implode(':', $components), ':');
+    }
+
+    public function isUnableToWork(): bool
     {
         return !empty($this->billing_options['is_unable_to_work']);
     }
@@ -1592,7 +1914,7 @@ class Claim
         return $this->cleanDate($this->billing_options['off_work_to']);
     }
 
-    public function isHospitalized()
+    public function isHospitalized(): bool
     {
         return !empty($this->billing_options['is_hospitalized']);
     }
@@ -1605,7 +1927,7 @@ class Claim
         return $this->cleanDate($this->billing_options['hospitalization_date_from']);
     }
 
-    public function hospitalizedFromDateValid()
+    public function hospitalizedFromDateValid(): bool
     {
         return $this->hospitalizedFrom() !== '';
     }
@@ -1617,17 +1939,17 @@ class Claim
     {
         return $this->cleanDate($this->billing_options['hospitalization_date_to']);
     }
-    public function hospitalizedToDateValid()
+    public function hospitalizedToDateValid(): bool
     {
         return $this->hospitalizedTo() !== '';
     }
 
-    public function isOutsideLab()
+    public function isOutsideLab(): bool
     {
         return !empty($this->billing_options['outside_lab']);
     }
 
-    public function outsideLabAmount()
+    public function outsideLabAmount(): string
     {
         return sprintf('%.2f', 0 + $this->billing_options['lab_amount']);
     }
@@ -1635,7 +1957,7 @@ class Claim
     /**
      * @return string
      */
-    public function medicaidReferralCode()
+    public function medicaidReferralCode(): string
     {
         return $this->x12Clean(trim((string) $this->billing_options['medicaid_referral_code']));
     }
@@ -1643,29 +1965,201 @@ class Claim
     /**
      * @return string
      */
-    public function epsdtFlag()
+    public function epsdtFlag(): string
     {
         return $this->x12Clean(trim($this->billing_options['epsdt_flag'] ?? ''));
     }
 
     /**
+     * HCFA box 22, the resubmission code of a claim this one replaces.  The
+     * 08/05 revision of the form labelled this box "Medicaid Resubmission";
+     * the 02/12 revision dropped the Medicaid prefix.
+     *
      * @return string
      */
-    public function medicaidResubmissionCode()
+    public function resubmissionCode(): string
     {
-        return $this->x12Clean(trim($this->billing_options['medicaid_resubmission_code'] ?? ''));
+        return $this->x12Clean(trim($this->billing_options['resubmission_code'] ?? ''));
     }
 
     /**
+     * HCFA box 22a, the original reference number of a claim this one replaces.
+     * Not Medicaid-specific despite the old name.
+     *
      * @return string
      */
-    public function medicaidOriginalReference()
+    public function originalReferenceNumber(): string
     {
-        return $this->x12Clean(trim($this->billing_options['medicaid_original_reference'] ?? ''));
+        return $this->x12Clean(trim($this->billing_options['original_reference_number'] ?? ''));
     }
 
-    public function frequencyTypeCode()
+    /**
+     * Map an index into $this->payers onto the payer level used by
+     * ar_activity.payer_type, where 1 = primary, 2 = secondary, 3 = tertiary.
+     *
+     * @param int $ins
+     * @return int 0 if the payer's sequence is unknown
+     */
+    public function payerLevel($ins = 0): int
     {
+        return match ($this->payerSequence($ins)) {
+            'P' => 1,
+            'S' => 2,
+            'T' => 3,
+            default => 0,
+        };
+    }
+
+    /**
+     * The claim control number (ICN/DCN) that a prior payer assigned to this
+     * claim, captured from CLP07 of their 835 and stored in ar_activity.
+     * Used for Loop 2330B REF*F8 on secondary and tertiary claims.
+     *
+     * Note this is the PRIOR payer's number, and is distinct from HCFA box 22a
+     * (originalReferenceNumber) and from icnResubmissionNumber(), both of which
+     * carry the DESTINATION payer's number on a replacement claim.
+     *
+     * @param int $ins index into $this->payers, where 0 is the destination payer
+     * @return string
+     */
+    public function otherPayerClaimControlNumber($ins = 1): string
+    {
+        $level = $this->payerLevel($ins);
+        if ($level < 1) {
+            return '';
+        }
+
+        $row = QueryUtils::querySingleRow(
+            "SELECT payer_claim_number FROM ar_activity WHERE " .
+            "pid = ? AND encounter = ? AND payer_type = ? AND " .
+            "payer_claim_number IS NOT NULL AND payer_claim_number != '' AND " .
+            "deleted IS NULL " .
+            "ORDER BY post_time DESC, sequence_no DESC LIMIT 1",
+            [$this->pid, $this->encounter_id, $level]
+        );
+
+        $icn = (is_array($row) && is_string($row['payer_claim_number'] ?? null))
+            ? $row['payer_claim_number']
+            : '';
+
+        return $this->x12Clean(trim($icn));
+    }
+
+    /**
+     * The claim control number the destination payer gave this claim on its
+     * most recent 835, for a replacement or void sent back to that payer.
+     * Payments posted under a session for a different payer are skipped, so
+     * a number from an insurance the patient has since dropped is not sent.
+     *
+     * @return string empty if no remit from this payer carried one
+     */
+    public function destinationPayerClaimControlNumber(): string
+    {
+        $level = $this->payerLevel(0);
+        $payerId = $this->payerCompanyId(0);
+        if ($level < 1 || $payerId < 1) {
+            return '';
+        }
+
+        if (!is_numeric($this->pid) || !is_numeric($this->encounter_id)) {
+            return '';
+        }
+
+        return $this->x12Clean(
+            PayerClaimNumber::latestFrom((int) $this->pid, (int) $this->encounter_id, $level, $payerId)
+        );
+    }
+
+    /**
+     * The destination payer's earlier payment on this encounter, when the
+     * claim is going to it as an original (frequency 1) all the same: the
+     * payer will process it as a new claim and leave the paid one standing.
+     *
+     * @return ?PaidOriginalClaim null for a replacement or void, or when the payer has paid nothing
+     */
+    public function paidOriginal(): ?PaidOriginalClaim
+    {
+        if (
+            $this->frequencyTypeCode() !== '1'
+            || !is_numeric($this->pid)
+            || !is_numeric($this->encounter_id)
+        ) {
+            return null;
+        }
+
+        return PaidOriginalClaim::find(
+            (int) $this->pid,
+            (int) $this->encounter_id,
+            $this->payerLevel(0),
+            $this->payerCompanyId(0)
+        );
+    }
+
+    /**
+     * The insurance_companies.id of the payer at this index into $this->payers.
+     *
+     * @return int 0 if there is no such payer
+     */
+    private function payerCompanyId(int $ins): int
+    {
+        $payer = is_array($this->payers) ? ($this->payers[$ins] ?? null) : null;
+        $company = is_array($payer) ? ($payer['company'] ?? null) : null;
+        $id = is_array($company) ? ($company['id'] ?? null) : null;
+        return is_numeric($id) ? (int) $id : 0;
+    }
+
+    /**
+     * Whether loop 2430 reports this prior payer's adjudication of at least one
+     * service line, which is when the 837P generator sends an SVD for it: the
+     * payer paid something on the line or has adjustments on it.
+     */
+    public function hasLineAdjudication(int $ins): bool
+    {
+        for ($prockey = 0; $prockey < $this->procCount(); ++$prockey) {
+            $code = $this->cptKey($prockey);
+            $payerpaid = $this->payerTotals($ins, $code);
+            if ($payerpaid[1] != 0 || $this->payerAdjustments($ins, $code) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The date a prior payer adjudicated this claim, taken from the check date
+     * of the ERA session the payment was posted under.  Loop 2330B DTP*573.
+     *
+     * @param int $ins index into $this->payers, where 0 is the destination payer
+     * @return string CCYYMMDD, or an empty string if unknown
+     */
+    public function otherPayerAdjudicationDate($ins = 1)
+    {
+        $level = $this->payerLevel($ins);
+        if ($level < 1) {
+            return '';
+        }
+
+        $row = QueryUtils::querySingleRow(
+            "SELECT IFNULL(s.check_date, a.post_date) AS adjudication_date " .
+            "FROM ar_activity AS a " .
+            "LEFT JOIN ar_session AS s ON s.session_id = a.session_id WHERE " .
+            "a.pid = ? AND a.encounter = ? AND a.payer_type = ? AND " .
+            "a.pay_amount != 0 AND a.deleted IS NULL " .
+            "ORDER BY a.post_time DESC, a.sequence_no DESC LIMIT 1",
+            [$this->pid, $this->encounter_id, $level]
+        );
+
+        $adjudicationDate = (is_array($row) && is_string($row['adjudication_date'] ?? null))
+            ? $row['adjudication_date']
+            : '';
+
+        return $this->cleanDate($adjudicationDate);
+    }
+
+    public function frequencyTypeCode(): string
+    {
+        $tmp = '';
         if (!empty($this->billing_options['replacement_claim'])) {
             if ($this->billing_options['replacement_claim'] == 1) {
                 $tmp = '7';
@@ -1680,17 +2174,30 @@ class Claim
     }
 
     /**
-     * @return string
+     * The payer's claim control number for a replacement (7) or void (8)
+     * claim, for loop 2300 REF*F8.  A number entered on the Misc Billing
+     * Options form wins; without one, the number from the payer's last 835
+     * is used.  An original claim (1) gets one only if it was entered.
      */
-    public function icnResubmissionNumber()
+    public function icnResubmissionNumber(): string
     {
-        return $this->x12Clean($this->billing_options['icn_resubmission_number']);
+        $entered = $this->billing_options['icn_resubmission_number'] ?? '';
+        $entered = is_string($entered) ? trim($entered) : '';
+        if ($entered !== '') {
+            return $this->x12Clean($entered);
+        }
+
+        if (!in_array($this->frequencyTypeCode(), ['7', '8'], true)) {
+            return '';
+        }
+
+        return $this->destinationPayerClaimControlNumber();
     }
 
     /**
      * @return string
      */
-    public function additionalNotes()
+    public function additionalNotes(): string
     {
         return $this->x12Clean(trim($this->billing_options['comments'] ?? ''));
     }
@@ -1703,7 +2210,7 @@ class Claim
         return $this->cleanDate($this->billing_options['onset_date'] ?? '');
     }
 
-    public function miscOnsetDateValid()
+    public function miscOnsetDateValid(): bool
     {
         return $this->miscOnsetDate() !== '';
     }
@@ -1716,7 +2223,7 @@ class Claim
         return $this->cleanDate($this->billing_options['date_initial_treatment'] ?? '');
     }
 
-    public function dateInitialTreatmentValid()
+    public function dateInitialTreatmentValid(): bool
     {
         return $this->dateInitialTreatment() !== '';
     }
@@ -1761,9 +2268,13 @@ class Claim
         return is_string($qual) ? $qual : '';
     }
 
-  // Returns an array of unique diagnoses.  Periods are stripped by default
-  // Option to keep periods is to support HCFA 1500 02/12 version
-    public function diagArray($strip_periods = true)
+    /**
+     * Returns an array of unique diagnoses.  Periods are stripped by default
+     * Option to keep periods is to support HCFA 1500 02/12 version
+     *
+     * @return string[]
+     */
+    public function diagArray($strip_periods = true): array
     {
         $da = [];
         foreach ($this->procs as $row) {
@@ -1780,10 +2291,10 @@ class Claim
                         // for all diagnoses on HCFA-1500 form and there would be ambiguity with E and V codes
                         $this->diagtype = $code_data[0];
 
-                        //code is in the second part of the $code_data array.
+                        // code is in the second part of the $code_data array.
                         $diag = $strip_periods == true ? str_replace('.', '', $code_data[1]) : $code_data[1];
                     } else {
-                        //No prepended code type label
+                        // No prepended code type label
                         $diag = $strip_periods ? str_replace('.', '', $code_data[0]) : $code_data[0];
                     }
 
@@ -1818,8 +2329,12 @@ class Claim
         return '';
     }
 
-  // Compute array of 1-relative diagArray indices for the given procedure.
-    public function diagIndexArray($prockey)
+    /**
+     * Compute array of 1-relative diagArray indices for the given procedure.
+     *
+     * @return int[]
+     */
+    public function diagIndexArray($prockey): array
     {
         $dia = [];
         $da = $this->diagArray();
@@ -1829,10 +2344,10 @@ class Claim
             if (!empty($tmp)) {
                 $code_data = explode('|', $tmp);
                 if (!empty($code_data[1])) {
-                    //Strip the prepended code type label
+                    // Strip the prepended code type label
                     $diag = str_replace('.', '', $code_data[1]);
                 } else {
-                    //No prepended code type label
+                    // No prepended code type label
                     $diag = str_replace('.', '', $code_data[0]);
                 }
 
@@ -1852,7 +2367,7 @@ class Claim
     /**
      * @return string
      */
-    public function providerLastName($prockey = -1)
+    public function providerLastName($prockey = -1): string
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
         $this->provider : $this->procs[$prockey]['provider'];
@@ -1862,7 +2377,7 @@ class Claim
     /**
      * @return string
      */
-    public function providerFirstName($prockey = -1)
+    public function providerFirstName($prockey = -1): string
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
         $this->provider : $this->procs[$prockey]['provider'];
@@ -1872,7 +2387,7 @@ class Claim
     /**
      * @return string
      */
-    public function providerMiddleName($prockey = -1)
+    public function providerMiddleName($prockey = -1): string
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
         $this->provider : $this->procs[$prockey]['provider'];
@@ -1882,7 +2397,7 @@ class Claim
     /**
      * @return string
      */
-    public function providerSuffixName($prockey = -1)
+    public function providerSuffixName($prockey = -1): string
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
             $this->provider : $this->procs[$prockey]['provider'];
@@ -1892,11 +2407,11 @@ class Claim
     /**
      * @return string
      */
-    public function providerNPI($prockey = -1)
+    public function providerNPI($prockey = -1): string
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
         $this->provider : $this->procs[$prockey]['provider'];
-        return $this->x12Clean(trim($tmp['npi'] ?? ''));
+        return $this->x12Clean($this->x12NpiDigits(trim($tmp['npi'] ?? '')));
     }
 
     public function NPIValid($npi)
@@ -1911,7 +2426,7 @@ class Claim
     /**
      * @return string
      */
-    public function providerUPIN($prockey = -1)
+    public function providerUPIN($prockey = -1): string
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
         $this->provider : $this->procs[$prockey]['provider'];
@@ -1921,7 +2436,7 @@ class Claim
     /**
      * @return string
      */
-    public function providerSSN($prockey = -1)
+    public function providerSSN($prockey = -1): string
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
         $this->provider : $this->procs[$prockey]['provider'];
@@ -1931,10 +2446,16 @@ class Claim
     /**
      * @return string
      */
-    public function providerTaxonomy($prockey = -1)
+    public function providerTaxonomy($prockey = -1): string
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
         $this->provider : $this->procs[$prockey]['provider'];
+        // The taxonomy the encounter was done under, when the provider has more than one.
+        $chosen = $this->encounterTaxonomy($tmp);
+        if ($chosen !== null) {
+            return $this->x12Clean($chosen);
+        }
+
         if (empty($tmp['taxonomy'])) {
             return '207Q00000X';
         }
@@ -1943,9 +2464,33 @@ class Claim
     }
 
     /**
+     * The taxonomy code the encounter was done under (form_encounter.provider_taxonomy), or null when none was
+     * chosen, the chosen code is not one of the provider's codes, or the user is not the encounter's provider.
+     *
+     * @param mixed $user users row of the rendering provider
+     */
+    private function encounterTaxonomy($user): ?string
+    {
+        $userId = is_array($user) ? filter_var($user['id'] ?? null, FILTER_VALIDATE_INT) : false;
+        $encounterProvider = is_array($this->encounter) ? filter_var($this->encounter['provider_id'] ?? null, FILTER_VALIDATE_INT) : false;
+        if ($userId === false || $userId !== $encounterProvider) {
+            return null;
+        }
+        $chosen = QueryUtils::fetchSingleValue(
+            'SELECT `provider_taxonomy` FROM `form_encounter` WHERE `pid` = ? AND `encounter` = ?',
+            'provider_taxonomy',
+            [$this->pid, $this->encounter_id]
+        );
+        if (!is_string($chosen) || trim($chosen) === '') {
+            return null;
+        }
+        return (new UserTaxonomyService())->resolveChoice($userId, $chosen);
+    }
+
+    /**
      * @return string
      */
-    public function referrerLastName()
+    public function referrerLastName(): string
     {
         return $this->x12Clean(trim($this->referrer['lname'] ?? ''));
     }
@@ -1953,7 +2498,7 @@ class Claim
     /**
      * @return string
      */
-    public function referrerFirstName()
+    public function referrerFirstName(): string
     {
         return $this->x12Clean(trim((string) $this->referrer['fname']));
     }
@@ -1961,7 +2506,7 @@ class Claim
     /**
      * @return string
      */
-    public function referrerMiddleName()
+    public function referrerMiddleName(): string
     {
         return $this->x12Clean(trim($this->referrer['mname'] ?? ''));
     }
@@ -1969,15 +2514,15 @@ class Claim
     /**
      * @return string
      */
-    public function referrerNPI()
+    public function referrerNPI(): string
     {
-        return $this->x12Clean(trim((string) $this->referrer['npi']));
+        return $this->x12Clean($this->x12NpiDigits((string) $this->referrer['npi']));
     }
 
     /**
      * @return string
      */
-    public function referrerUPIN()
+    public function referrerUPIN(): string
     {
         return $this->x12Clean(trim((string) $this->referrer['upin']));
     }
@@ -1985,7 +2530,7 @@ class Claim
     /**
      * @return string
      */
-    public function referrerSSN()
+    public function referrerSSN(): string
     {
         return $this->x12Clean(trim(str_replace('-', '', $this->referrer['federaltaxid'])));
     }
@@ -1993,7 +2538,7 @@ class Claim
     /**
      * @return string
      */
-    public function referrerTaxonomy()
+    public function referrerTaxonomy(): string
     {
         if (empty($this->referrer['taxonomy'])) {
             return '207Q00000X';
@@ -2005,7 +2550,7 @@ class Claim
     /**
      * @return string
      */
-    public function supervisorLastName()
+    public function supervisorLastName(): string
     {
         return $this->x12Clean(trim($this->supervisor['lname'] ?? ''));
     }
@@ -2013,7 +2558,7 @@ class Claim
     /**
      * @return string
      */
-    public function supervisorFirstName()
+    public function supervisorFirstName(): string
     {
         return $this->x12Clean(trim((string) $this->supervisor['fname']));
     }
@@ -2021,7 +2566,7 @@ class Claim
     /**
      * @return string
      */
-    public function supervisorMiddleName()
+    public function supervisorMiddleName(): string
     {
         return $this->x12Clean(trim((string) $this->supervisor['mname']));
     }
@@ -2029,15 +2574,15 @@ class Claim
     /**
      * @return string
      */
-    public function supervisorNPI()
+    public function supervisorNPI(): string
     {
-        return $this->x12Clean(trim((string) $this->supervisor['npi']));
+        return $this->x12Clean($this->x12NpiDigits((string) $this->supervisor['npi']));
     }
 
     /**
      * @return string
      */
-    public function supervisorUPIN()
+    public function supervisorUPIN(): string
     {
         return $this->x12Clean(trim((string) $this->supervisor['upin']));
     }
@@ -2045,7 +2590,7 @@ class Claim
     /**
      * @return string
      */
-    public function supervisorSSN()
+    public function supervisorSSN(): string
     {
         return $this->x12Clean(trim(str_replace('-', '', $this->supervisor['federaltaxid'])));
     }
@@ -2053,7 +2598,7 @@ class Claim
     /**
      * @return string
      */
-    public function supervisorTaxonomy()
+    public function supervisorTaxonomy(): string
     {
         if (empty($this->supervisor['taxonomy'])) {
             return '207Q00000X';
@@ -2070,7 +2615,7 @@ class Claim
     /**
      * @return string
      */
-    public function supervisorNumber()
+    public function supervisorNumber(): string
     {
         return $this->x12Clean(trim(str_replace('-', '', ($this->supervisor_numbers['provider_number'] ?? ''))));
     }
@@ -2078,7 +2623,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderLastName()
+    public function billingProviderLastName(): string
     {
         return $this->x12Clean(trim($this->billing_prov_id['lname'] ?? ''));
     }
@@ -2086,7 +2631,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderFirstName()
+    public function billingProviderFirstName(): string
     {
         return $this->x12Clean(trim((string) $this->billing_prov_id['fname']));
     }
@@ -2094,7 +2639,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderMiddleName()
+    public function billingProviderMiddleName(): string
     {
         return $this->x12Clean(trim((string) $this->billing_prov_id['mname']));
     }
@@ -2102,15 +2647,15 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderNPI()
+    public function billingProviderNPI(): string
     {
-        return $this->x12Clean(trim((string) $this->billing_prov_id['npi']));
+        return $this->x12Clean($this->x12NpiDigits((string) $this->billing_prov_id['npi']));
     }
 
     /**
      * @return string
      */
-    public function billingProviderUPIN()
+    public function billingProviderUPIN(): string
     {
         return $this->x12Clean(trim((string) $this->billing_prov_id['upin']));
     }
@@ -2118,7 +2663,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderSSN()
+    public function billingProviderSSN(): string
     {
         return $this->x12Clean(trim(str_replace('-', '', $this->billing_prov_id['federaltaxid'])));
     }
@@ -2126,7 +2671,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderTaxonomy()
+    public function billingProviderTaxonomy(): string
     {
         if (empty($this->billing_prov_id['taxonomy'])) {
             return '207Q00000X';
@@ -2137,7 +2682,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderStreet()
+    public function billingProviderStreet(): string
     {
         return $this->x12Clean(trim((string) $this->billing_prov_id['street']));
     }
@@ -2145,7 +2690,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderStreetB()
+    public function billingProviderStreetB(): string
     {
         return $this->x12Clean(trim((string) $this->billing_prov_id['streetb']));
     }
@@ -2153,7 +2698,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderCity()
+    public function billingProviderCity(): string
     {
         return $this->x12Clean(trim((string) $this->billing_prov_id['city']));
     }
@@ -2161,7 +2706,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderState()
+    public function billingProviderState(): string
     {
         return $this->x12Clean(trim((string) $this->billing_prov_id['state']));
     }
@@ -2169,7 +2714,7 @@ class Claim
     /**
      * @return string
      */
-    public function billingProviderZip()
+    public function billingProviderZip(): string
     {
         return $this->x12Zip($this->billing_prov_id['zip']);
     }
@@ -2206,7 +2751,7 @@ class Claim
     /**
      * @return string
      */
-    public function ordererLastName()
+    public function ordererLastName(): string
     {
         return $this->x12Clean(trim($this->orderer['lname'] ?? ''));
     }
@@ -2214,7 +2759,7 @@ class Claim
     /**
      * @return string
      */
-    public function ordererFirstName()
+    public function ordererFirstName(): string
     {
         return $this->x12Clean(trim((string) $this->orderer['fname']));
     }
@@ -2222,7 +2767,7 @@ class Claim
     /**
      * @return string
      */
-    public function ordererMiddleName()
+    public function ordererMiddleName(): string
     {
         return $this->x12Clean(trim((string) $this->orderer['mname']));
     }
@@ -2230,15 +2775,15 @@ class Claim
     /**
      * @return string
      */
-    public function ordererNPI()
+    public function ordererNPI(): string
     {
-        return $this->x12Clean(trim((string) $this->orderer['npi']));
+        return $this->x12Clean($this->x12NpiDigits((string) $this->orderer['npi']));
     }
 
     /**
      * @return string
      */
-    public function ordererUPIN()
+    public function ordererUPIN(): string
     {
         return $this->x12Clean(trim((string) $this->orderer['upin']));
     }
@@ -2246,7 +2791,7 @@ class Claim
     /**
      * @return string
      */
-    public function ordererSSN()
+    public function ordererSSN(): string
     {
         return $this->x12Clean(trim(str_replace('-', '', $this->orderer['federaltaxid'])));
     }
@@ -2254,7 +2799,7 @@ class Claim
     /**
      * @return string
      */
-    public function ordererTaxonomy()
+    public function ordererTaxonomy(): string
     {
         if (empty($this->orderer['taxonomy'])) {
             return '207Q00000X';
@@ -2266,7 +2811,7 @@ class Claim
     /**
      * @return string
      */
-    public function ordererStreet()
+    public function ordererStreet(): string
     {
         return $this->x12Clean(trim((string) $this->orderer['street']));
     }
@@ -2274,7 +2819,7 @@ class Claim
     /**
      * @return string
      */
-    public function ordererStreetB()
+    public function ordererStreetB(): string
     {
         return $this->x12Clean(trim((string) $this->orderer['streetb']));
     }
@@ -2282,7 +2827,7 @@ class Claim
     /**
      * @return string
      */
-    public function ordererCity()
+    public function ordererCity(): string
     {
         return $this->x12Clean(trim((string) $this->orderer['city']));
     }
@@ -2290,7 +2835,7 @@ class Claim
     /**
      * @return string
      */
-    public function ordererState()
+    public function ordererState(): string
     {
         return $this->x12Clean(trim((string) $this->orderer['state']));
     }
@@ -2298,8 +2843,118 @@ class Claim
     /**
      * @return string
      */
-    public function ordererZip()
+    public function ordererZip(): string
     {
         return $this->x12Clean(trim((string) $this->orderer['zip']));
+    }
+
+    /**
+     * Whether the ordering provider has an address complete enough for the 837P's N3/N4 segments in
+     * loop 2420E: a street, a city, a state and a 5 or 9 digit ZIP. The pair is optional there, and a
+     * segment without data elements is invalid X12, so the generator leaves it out when this is false.
+     */
+    public function hasOrdererAddress(): bool
+    {
+        return $this->ordererStreet() !== ''
+            && $this->ordererCity() !== ''
+            && $this->ordererState() !== ''
+            && in_array(strlen($this->x12Zip($this->ordererZip())), [5, 9], true);
+    }
+
+    /**
+     * The ordering provider a service line names in place of the encounter's
+     * (billing.ordering_provider_id), for loop 2420E. Null when the charge has none of its
+     * own, or names the encounter's.
+     */
+    public function lineOrderingProvider(int $prockey): ?ClaimLineProvider
+    {
+        return $this->lineProvider($prockey, 'ordering_provider_id', $this->orderer);
+    }
+
+    /**
+     * The referring provider a service line names (billing.referring_provider_id), for loop
+     * 2420F: one who is not the claim's referring provider (loop 2310A). Null when the charge
+     * has none of its own, or names the claim's.
+     */
+    public function lineReferringProvider(int $prockey): ?ClaimLineProvider
+    {
+        return $this->lineProvider($prockey, 'referring_provider_id', $this->referrer);
+    }
+
+    /**
+     * Whether the service line names an ordering provider of its own that no longer exists
+     * (an address book entry deleted after the charge was entered). lineOrderingProvider()
+     * is null for it, so the claim names the encounter's instead.
+     */
+    public function lineOrderingProviderIsMissing(int $prockey): bool
+    {
+        return $this->lineProviderIsMissing($prockey, 'ordering_provider_id', $this->orderer);
+    }
+
+    /**
+     * Whether the service line names a referring provider of its own that no longer exists.
+     * lineReferringProvider() is null for it, so the claim leaves loop 2420F out.
+     */
+    public function lineReferringProviderIsMissing(int $prockey): bool
+    {
+        return $this->lineProviderIsMissing($prockey, 'referring_provider_id', $this->referrer);
+    }
+
+    /**
+     * The users.id a service line names in a role, when it is not the one the claim already
+     * names in that role. Null when the charge has none of its own.
+     *
+     * @param mixed $claimProvider the users row the claim already names in that role, if any
+     */
+    private function lineProviderId(int $prockey, string $column, mixed $claimProvider): ?int
+    {
+        $procs = is_array($this->procs) ? $this->procs : [];
+        $proc = $procs[$prockey] ?? null;
+        $id = is_array($proc) ? ($proc[$column] ?? null) : null;
+        if (!is_numeric($id) || (int) $id <= 0) {
+            return null;
+        }
+        $claimProviderId = is_array($claimProvider) ? ($claimProvider['id'] ?? null) : null;
+        if (is_numeric($claimProviderId) && (int) $claimProviderId === (int) $id) {
+            return null;
+        }
+
+        return (int) $id;
+    }
+
+    /**
+     * @param mixed $claimProvider the users row the claim already names in that role, if any
+     */
+    private function lineProviderIsMissing(int $prockey, string $column, mixed $claimProvider): bool
+    {
+        $id = $this->lineProviderId($prockey, $column, $claimProvider);
+
+        return $id !== null && (new UserService())->getUser($id) === false;
+    }
+
+    /**
+     * @param mixed $claimProvider the users row the claim already names in that role, if any
+     */
+    private function lineProvider(int $prockey, string $column, mixed $claimProvider): ?ClaimLineProvider
+    {
+        $id = $this->lineProviderId($prockey, $column, $claimProvider);
+        if ($id === null) {
+            return null;
+        }
+        $user = (new UserService())->getUser($id);
+        if ($user === false) {
+            return null;
+        }
+
+        return new ClaimLineProvider(
+            $this->x12Clean(trim($user['lname'] ?? '')),
+            $this->x12Clean(trim($user['fname'] ?? '')),
+            $this->x12Clean(trim($user['mname'] ?? '')),
+            self::npiDigits($user['npi'] ?? ''),
+            $this->x12Clean(trim($user['street'] ?? '')),
+            $this->x12Clean(trim($user['city'] ?? '')),
+            $this->x12Clean(trim($user['state'] ?? '')),
+            $this->x12Zip($user['zip'] ?? ''),
+        );
     }
 }

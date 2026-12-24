@@ -21,6 +21,8 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
@@ -34,6 +36,8 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Services\DornLabEvent;
 use OpenEMR\Events\Services\QuestLabTransmitEvent;
+use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\FormService;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
@@ -49,6 +53,12 @@ require_once(__DIR__ . "/../../orders/qoe.inc.php");
 if (!$encounter) { // comes from globals.php
     die("Internal error: we do not seem to be in an encounter!");
 }
+
+// The form registry declares patients|lab for procedure_order but the handler
+// never consulted it. Enforce the declared ACL at entry.
+if (!AclMain::aclCheckForm('procedure_order')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for procedure_order form (patients/lab): common.php", xl("Procedure Order"));
+}
 /**
  * @var EventDispatcher
  */
@@ -61,7 +71,7 @@ $row = [
     'date_ordered' => date('Y-m-d'),
 ];
 
-if ($_POST['bn_save_ereq'] ?? null) { //labcorp
+if ($_POST['bn_save_ereq'] ?? null) { // labcorp
     $_POST['bn_xmit'] = "transmit";
 }
 
@@ -71,7 +81,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 global $gbl_lab, $gbl_lab_title, $gbl_client_acct;
 $eReqForm = '';
-function saveEreq($pid, $form_id, $mpdfData)
+function saveEreq($pid, $form_id, $mpdfData): string
 {
     $category = sqlQuery("SELECT id FROM categories WHERE name LIKE ?", ["LabCorp"]);
     if (!$category['id']) {
@@ -104,10 +114,7 @@ function isDornLab($ppid): bool
 
     $sql = "SELECT 1 FROM mod_dorn_routes WHERE ppid = ?";
     $dornRecord = sqlQuery($sql, [$ppid]);
-    if ($dornRecord !== false) {
-        return true;
-    }
-    return false;
+    return $dornRecord !== false;
 }
 
 function get_lab_name($id): string
@@ -149,9 +156,8 @@ function normalizeDirectoryName(string $input): string
     $normalized = preg_replace('/[^A-Za-z0-9_-]/', '', $normalized);
     $normalized = preg_replace('/_+/', '_', (string) $normalized);
     $normalized = trim((string) $normalized, '_-');
-    $normalized = strtolower($normalized);
 
-    return $normalized;
+    return strtolower($normalized);
 }
 
 // do not change from $_REQUEST.
@@ -163,9 +169,12 @@ $reqStr = "";
 
 // If Save or Transmit was clicked, save the info.
 if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['bn_save_exit'])) {
+    if (!AclMain::aclCheckForm('procedure_order', '', 'write')) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for procedure_order write (patients/lab): common.php", xl("Procedure Order"));
+    }
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     if ($formid) {
-        EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'procedure_order');
+        EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'procedure_order', null, $encounter);
     }
     $ppid = (int)($_POST['form_lab_id'] ?? null);
     if (get_lab_name($ppid) === 'labcorp') {
@@ -258,7 +267,7 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
         $order_date = oeFormatShortDate($_POST['form_date_ordered'] ?? '');
         $tmp = $_POST['procedure_type_names'] ?: $formid;
         $lab_title = $gbl_lab_title . "-$tmp-$formid-$order_date";
-        addForm($encounter, $lab_title, $formid, "procedure_order", $pid, $userauthorized);
+        (new FormService())->addForm($encounter, $lab_title, $formid, "procedure_order", $pid, $userauthorized);
         $mode = 'update';
         $viewmode = true;
     }
@@ -383,7 +392,7 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
                             // todo: check if more than one requisition document can be returned
                             $eReqForm = $orderResponse->orders[0]->requisitionDocumentBase64 ?? '';
                             if (!empty($eReqForm)) {
-                                $eReqForm = base64_decode((string) $eReqForm);
+                                $eReqForm = \OpenEMR\Common\Utils\LenientBase64::decode((string) $eReqForm);
                                 if (empty($eReqForm)) {
                                     $alertmsg .= "\n" . xlt("Error decoding eReq PDF document.");
                                 } else {
@@ -468,7 +477,16 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
 }
 
 if (!empty($formid)) {
-    $row = sqlQuery("SELECT * FROM procedure_order WHERE procedure_order_id = ?", [$formid]);
+    // Bind the read to the session patient so an attacker cannot load another
+    // patient's order by guessing the global procedure_order_id. Pairs with
+    // the save branch's EncounterFormAccess::assertFormBelongsToSessionPatient.
+    $row = sqlQuery(
+        "SELECT * FROM procedure_order WHERE procedure_order_id = ? AND patient_id = ?",
+        [$formid, $pid]
+    );
+    if (!is_array($row) || $row === []) {
+        die(xlt("Procedure order not available for this patient."));
+    }
 }
 
 $enrow = sqlQuery(
@@ -528,7 +546,7 @@ if (!empty($row['lab_id'])) {
         // we want to setup our reason code widgets
         window.addEventListener('DOMContentLoaded', function () {
             if (oeUI.reasonCodeWidget) {
-                oeUI.reasonCodeWidget.init(<?php echo js_url(OEGlobalsBag::getInstance()->getWebRoot()); ?>, <?php echo js_url(collect_codetypes("medical_problem", "csv")) ?>);
+                oeUI.reasonCodeWidget.init(<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot()); ?>, <?php echo js_url((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")) ?>);
             } else {
                 console.error("Missing required dependency reasonCodeWidget");
                 return;
@@ -1008,8 +1026,7 @@ if (!empty($row['lab_id'])) {
             // Might be nice to have a lab parameter for acceptable code types.
             // Also note the controlling script here runs from interface/patient_file/encounter/.
             let title = '<?php echo xla("Select Diagnosis Codes"); ?>';
-            <?php /*echo attr(collect_codetypes("diagnosis", "csv")); */?>
-            let url = top.webroot_url + '/interface/patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url(collect_codetypes("diagnosis", "csv")); ?>;
+            let url = top.webroot_url + '/interface/patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>;
             dlgopen(url, '_blank', 985, 750, '', title);
         }
 

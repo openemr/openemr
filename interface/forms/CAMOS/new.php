@@ -14,32 +14,39 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/../../globals.php");
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Forms\CamosLibraryService;
+
+require_once(__DIR__ . "/../../globals.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $out_of_encounter = false;
-if ((($session->get('encounter') == '') || ($session->get('pid') == '')) || (filter_input(INPUT_GET, 'mode') == 'external')) {
+if ((($session->get('encounter') == '') || ($session->get('pid') == '')) || (InputString::of(CurrentRequest::get()->query, 'mode') === 'external')) {
     $out_of_encounter = true;
 }
 
 //  formHeader("Form: CAMOS");
 function myAuth(): int
 {
-    return 1;
+    return AclMain::aclCheckCore('camos', 'administer', '', 'write') ? 1 : 0;
 }
 ?>
 
 
 <?php
 
-$break = "/* ---------------------------------- */"; //break between clone items
+$break = "/* ---------------------------------- */"; // break between clone items
 $limit = 100;
 $select_size = 20;
 $textarea_rows = 20;
@@ -54,13 +61,13 @@ $quote_search = ["\r","\n"];
 $quote_replace = ["\\r","\\n"];
 $quote_search_content = ["\r","\n"];
 $quote_replace_content = ["\\r","\\n"];
-$category = str_replace($quote_search, $quote_replace, filter_input(INPUT_POST, 'change_category') ?: '');
-$subcategory = str_replace($quote_search, $quote_replace, filter_input(INPUT_POST, 'change_subcategory') ?: '');
-$item = str_replace($quote_search, $quote_replace, filter_input(INPUT_POST, 'change_item') ?: '');
-$content = str_replace($quote_search_content, $quote_replace_content, filter_input(INPUT_POST, 'textarea_content') ?: '');
-$preselect_category = filter_input(INPUT_POST, 'hidden_category') ?: '';
-$preselect_subcategory = filter_input(INPUT_POST, 'hidden_subcategory') ?: '';
-$preselect_item = filter_input(INPUT_POST, 'hidden_item') ?: '';
+$category = str_replace($quote_search, $quote_replace, InputString::of(CurrentRequest::get()->request, 'change_category') ?: '');
+$subcategory = str_replace($quote_search, $quote_replace, InputString::of(CurrentRequest::get()->request, 'change_subcategory') ?: '');
+$item = str_replace($quote_search, $quote_replace, InputString::of(CurrentRequest::get()->request, 'change_item') ?: '');
+$content = str_replace($quote_search_content, $quote_replace_content, InputString::of(CurrentRequest::get()->request, 'textarea_content') ?: '');
+$preselect_category = InputString::of(CurrentRequest::get()->request, 'hidden_category') ?: '';
+$preselect_subcategory = InputString::of(CurrentRequest::get()->request, 'hidden_subcategory') ?: '';
+$preselect_item = InputString::of(CurrentRequest::get()->request, 'hidden_item') ?: '';
 
 // Cache escaped table names to avoid repeated SHOW TABLES lookups.
 // escape_table_name() on literals is needed for case-insensitive matching
@@ -70,108 +77,66 @@ $tbl_camos_category = escape_table_name("form_CAMOS_category");
 $tbl_camos_subcategory = escape_table_name("form_CAMOS_subcategory");
 $tbl_camos_item = escape_table_name("form_CAMOS_item");
 
-//handle changes to database
-$hidden_mode = filter_input(INPUT_POST, 'hidden_mode') ?: '';
-$hidden_selection = filter_input(INPUT_POST, 'hidden_selection') ?: '';
+// handle changes to database
+$hidden_mode = InputString::of(CurrentRequest::get()->request, 'hidden_mode') ?: '';
+$hidden_selection = InputString::of(CurrentRequest::get()->request, 'hidden_selection') ?: '';
+if ($hidden_mode !== '') {
+    if (!AclMain::aclCheckCore('camos', 'administer', '', 'write')) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for camos/administer: CAMOS template administration", xl("CAMOS"));
+    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+}
+$camosLibrary = new CamosLibraryService();
+$post = CurrentRequest::get()->request;
+$authUser = $session->get('authUser');
+$authUser = is_string($authUser) ? $authUser : null;
 if (str_starts_with($hidden_mode, 'add')) {
-    if ($hidden_selection == 'change_category') {
-        $preselect_category_override = filter_input(INPUT_POST, 'change_category') ?: '';
-        QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_category} (user, category) VALUES (?, ?)", [$session->get('authUser'), $category]);
-    } elseif ($hidden_selection == 'change_subcategory') {
-        $preselect_subcategory_override = filter_input(INPUT_POST, 'change_subcategory') ?: '';
-        $category_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
-        if ($category_id !== null && $category_id !== false && $category_id >= 0) {
-            QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_subcategory} (user, subcategory, category_id) VALUES (?, ?, ?)", [$session->get('authUser'), $subcategory, $category_id]);
-        }
-    } elseif ($hidden_selection == 'change_item') {
-        $preselect_item_override = filter_input(INPUT_POST, 'change_item') ?: '';
-        $category_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
-        $subcategory_id = filter_input(INPUT_POST, 'hidden_subcategory', FILTER_VALIDATE_INT);
-        if ($category_id !== null && $category_id !== false && $category_id >= 0
-            && $subcategory_id !== null && $subcategory_id !== false && $subcategory_id >= 0) {
-            QueryUtils::sqlStatementThrowException("INSERT INTO {$tbl_camos_item} (user, item, content, subcategory_id) VALUES (?, ?, ?, ?)", [$session->get('authUser'), $item, $content, $subcategory_id]);
-        }
-    } elseif ($hidden_selection == 'change_content') {
-        $item_id = filter_input(INPUT_POST, 'hidden_item', FILTER_VALIDATE_INT);
-        if ($item_id !== null && $item_id !== false && $item_id >= 0) {
-            if ($hidden_mode == 'add to') {
-                /** @var array{content: ?string}|false $tmp */
-                $tmp = QueryUtils::querySingleRow("SELECT content FROM {$tbl_camos_item} WHERE id = ?", [$item_id]);
-                if ($tmp !== false) {
-                    $content .= "\n" . $tmp['content'];
-                }
-            }
-
-            QueryUtils::sqlStatementThrowException("UPDATE {$tbl_camos_item} SET content = ? WHERE id = ?", [$content, $item_id]);
-        }
-    }
-} elseif ($hidden_mode == 'delete') {
-    if ($hidden_selection == 'change_category') {
-        $to_delete_id = filter_input(INPUT_POST, 'hidden_category', FILTER_VALIDATE_INT);
-        if ($to_delete_id !== null && $to_delete_id !== false) {
-            $statement1 = QueryUtils::sqlStatementThrowException("SELECT id FROM {$tbl_camos_subcategory} WHERE category_id = ?", [$to_delete_id]);
-            /** @var array{id: int} $result1 */
-            while ($result1 = QueryUtils::fetchArrayFromResultSet($statement1)) {
-                QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE subcategory_id = ?", [$result1['id']]);
-            }
-
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_subcategory} WHERE category_id = ?", [$to_delete_id]);
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_category} WHERE id = ?", [$to_delete_id]);
-        }
-    } elseif ($hidden_selection == 'change_subcategory') {
-        $to_delete_id = filter_input(INPUT_POST, 'hidden_subcategory', FILTER_VALIDATE_INT);
-        if ($to_delete_id !== null && $to_delete_id !== false) {
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE subcategory_id = ?", [$to_delete_id]);
-            QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_subcategory} WHERE id = ?", [$to_delete_id]);
-        }
-    } elseif ($hidden_selection == 'change_item') {
-        $select_item = filter_input(INPUT_POST, 'select_item', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY);
-        if (is_array($select_item) && count($select_item) > 1) {
-            foreach ($select_item as $v) {
-                $itemId = filter_var($v, FILTER_VALIDATE_INT);
-                if ($itemId !== false) {
-                    QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE id = ?", [$itemId]);
-                }
-            }
-        } else {
-            $to_delete_id = filter_input(INPUT_POST, 'hidden_item', FILTER_VALIDATE_INT);
-            if ($to_delete_id !== null && $to_delete_id !== false) {
-                QueryUtils::sqlStatementThrowException("DELETE FROM {$tbl_camos_item} WHERE id = ?", [$to_delete_id]);
-            }
-        }
-    }
-} elseif ($hidden_mode == 'alter') {
-    $newval = filter_input(INPUT_POST, $hidden_selection) ?: '';
-    $to_alter_id = '';
-    $to_alter_table = '';
-    $to_alter_column = '';
-    if ($hidden_selection == 'change_category') {
-        $to_alter_id = filter_input(INPUT_POST, 'hidden_category') ?: '';
-        $to_alter_table = 'form_CAMOS_category';
-        $to_alter_column = 'category';
-    } elseif ($hidden_selection == 'change_subcategory') {
-        $to_alter_id = filter_input(INPUT_POST, 'hidden_subcategory') ?: '';
-        $to_alter_table = 'form_CAMOS_subcategory';
-        $to_alter_column = 'subcategory';
-    } elseif ($hidden_selection == 'change_item') {
-        $to_alter_id = filter_input(INPUT_POST, 'hidden_item') ?: '';
-        $to_alter_table = 'form_CAMOS_item';
-        $to_alter_column = 'item';
-    }
-
-    if ($to_alter_table !== '' && $to_alter_column !== '' && $to_alter_id !== '') {
-        QueryUtils::sqlStatementThrowException("UPDATE " . escape_table_name($to_alter_table) . " SET " . escape_sql_column_name($to_alter_column, [$to_alter_table]) . " = ? WHERE id = ?", [$newval, $to_alter_id]);
-    }
+    match ($hidden_selection) {
+        'change_category' => $camosLibrary->addCategory($authUser, $category),
+        'change_subcategory' => $camosLibrary->addSubcategory($authUser, $subcategory, InputInt::of($post, 'hidden_category')),
+        'change_item' => $camosLibrary->addItem($authUser, $item, $content, categoryId: InputInt::of($post, 'hidden_category'), subcategoryId: InputInt::of($post, 'hidden_subcategory')),
+        'change_content' => $camosLibrary->setItemContent(InputInt::of($post, 'hidden_item'), $content, keepExisting: $hidden_mode === 'add to'),
+        default => null,
+    };
+    // Keep the new entry selected when the page redraws.
+    match ($hidden_selection) {
+        'change_category' => $preselect_category_override = InputString::of($post, 'change_category') ?: '',
+        'change_subcategory' => $preselect_subcategory_override = InputString::of($post, 'change_subcategory') ?: '',
+        'change_item' => $preselect_item_override = InputString::of($post, 'change_item') ?: '',
+        default => null,
+    };
+} elseif ($hidden_mode === 'delete') {
+    $selectedItems = InputInt::listOf($post, 'select_item');
+    $highlightedItem = InputInt::of($post, 'hidden_item');
+    match ($hidden_selection) {
+        'change_category' => $camosLibrary->deleteCategory(InputInt::of($post, 'hidden_category')),
+        'change_subcategory' => $camosLibrary->deleteSubcategory(InputInt::of($post, 'hidden_subcategory')),
+        // A multi-select of two or more items wins over the highlighted item.
+        'change_item' => $camosLibrary->deleteItems(match (true) {
+            count($selectedItems) > 1 => $selectedItems,
+            $highlightedItem !== null => [$highlightedItem],
+            default => [],
+        }),
+        default => null,
+    };
+} elseif ($hidden_mode === 'alter') {
+    // The new name arrives in the field named after the selection.
+    $newName = InputString::of($post, $hidden_selection) ?: '';
+    match ($hidden_selection) {
+        'change_category' => $camosLibrary->renameCategory(InputInt::of($post, 'hidden_category'), $newName),
+        'change_subcategory' => $camosLibrary->renameSubcategory(InputInt::of($post, 'hidden_subcategory'), $newName),
+        'change_item' => $camosLibrary->renameItem(InputInt::of($post, 'hidden_item'), $newName),
+        default => null,
+    };
 }
 
-  //preselect column items
-  //either a database change has been made, so the user should be made to feel that they never left the same CAMOS screen
-  //or, CAMOS has been started freshly, therefore the last entry of the current patient should be selected.
-  $preselect_mode = '';
+  // preselect column items
+  // either a database change has been made, so the user should be made to feel that they never left the same CAMOS screen
+  // or, CAMOS has been started freshly, therefore the last entry of the current patient should be selected.
 if ($preselect_category == '' && !$out_of_encounter) {
     $preselect_mode = 'by name';
-    //at this point, if this variable has not been set, CAMOS must have been start over
-    //so let's get the most recent values from form_CAMOS for this patient's pid
+    // at this point, if this variable has not been set, CAMOS must have been start over
+    // so let's get the most recent values from form_CAMOS for this patient's pid
     /** @var array{max: ?int}|false $tmp */
     $tmp = QueryUtils::querySingleRow("SELECT max(id) AS max FROM {$tbl_camos} WHERE pid = ?", [$session->get('pid')]);
     $maxid = ($tmp !== false ? $tmp['max'] : null) ?: 0;
@@ -367,8 +332,8 @@ function content_blur() {
 }
 <?php
 
-if (!$out_of_encounter) { //do not do stuff that is encounter specific if not in an encounter
-  //ICD10
+if (!$out_of_encounter) { // do not do stuff that is encounter specific if not in an encounter
+  // ICD10
     $code_list = '';
     $statement = QueryUtils::sqlStatementThrowException("SELECT code_text, code FROM billing WHERE encounter = ? AND pid = ? AND code_type LIKE 'ICD10' AND activity = 1", [$session->get('encounter'), $session->get('pid')]);
     /** @var array{code: ?string, code_text: ?string}|false $icd10Row */
@@ -437,8 +402,8 @@ function select_word(mode, mystring, myselect) { //take a string and select it i
 }
 <?php
 
-//cloning - similar process to preselect set to first time starting CAMOS
-//as above
+// cloning - similar process to preselect set to first time starting CAMOS
+// as above
     $clone_category = '';
     $clone_subcategory = '';
     $clone_item = '';
@@ -447,7 +412,7 @@ function select_word(mode, mystring, myselect) { //take a string and select it i
     $clone_data2 = '';
     $clone_data_array = [];
 if (str_starts_with($hidden_mode, 'clone')) {
-    $clone_category = filter_input(INPUT_POST, 'category') ?: '';
+    $clone_category = InputString::of(CurrentRequest::get()->request, 'category') ?: '';
     $clone_conditions = [];
     $clone_params = [];
     if ($clone_category !== '') {
@@ -455,23 +420,23 @@ if (str_starts_with($hidden_mode, 'clone')) {
         $clone_params[] = $clone_category;
     }
 
-    $clone_subcategory = filter_input(INPUT_POST, 'subcategory') ?: '';
+    $clone_subcategory = InputString::of(CurrentRequest::get()->request, 'subcategory') ?: '';
     if ($clone_subcategory !== '') {
         $clone_conditions[] = "subcategory LIKE ?";
         $clone_params[] = $clone_subcategory;
     }
 
-    $clone_item = filter_input(INPUT_POST, 'item') ?: '';
+    $clone_item = InputString::of(CurrentRequest::get()->request, 'item') ?: '';
     if ($clone_item !== '') {
         $clone_conditions[] = "item LIKE ?";
         $clone_params[] = $clone_item;
     }
 
-    $clone_search = trim(filter_input(INPUT_POST, 'clone_others_search') ?: '');
+    $clone_search = trim(InputString::of(CurrentRequest::get()->request, 'clone_others_search') ?: '');
 
-    $name_data_flag = false; //flag to see if we are going to use patient names in search result of clone others.
-    $show_phone_flag = false; //if we do show patient names, flag to see if we show phone numbers too
-    $pid_list = []; //if name search, will return a limited list of pids to search for.
+    $name_data_flag = false; // flag to see if we are going to use patient names in search result of clone others.
+    $show_phone_flag = false; // if we do show patient names, flag to see if we show phone numbers too
+    $pid_list = []; // if name search, will return a limited list of pids to search for.
     if (str_contains($clone_search, "::")) {
         $name_data_flag = true;
         $show_phone_flag = true;
@@ -562,7 +527,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_data_array[$tmp] = $tmp;
             }
         } else {
-            if ($hidden_mode == 'clone others selected') { //clone from search box
+            if ($hidden_mode === 'clone others selected') { // clone from search box
                 $conditions = $clone_conditions;
                 $params = $clone_params;
             } else {
@@ -590,7 +555,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
             while ($camosRow = QueryUtils::fetchArrayFromResultSet($statement)) {
                 $tmp = '/*camos::' . ($camosRow['category'] ?? '') . '::' . ($camosRow['subcategory'] ?? '') .
                 '::' . ($camosRow['item'] ?? '') . '::' . ($camosRow['content'] ?? '') . '*/';
-                if ($name_data_flag === true) {
+                if ($name_data_flag) {
                         $tmp = getMyPatientData($camosRow['id'], $show_phone_flag) . "\n$break\n" . $tmp;
                 }
 
@@ -598,17 +563,17 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_data_array[$key_tmp] = $tmp;
             }
         }
-    } else {//end of clone others
+    } else {// end of clone others
         $pid = $session->get('pid');
         $last_encounter_id = 0;
-        if ($hidden_mode == 'clone last visit') {
-            //go back $stepback # of encounters...
-            //This has been changed to clone last visit based on actual last encounter rather than as it was
-            //only looking at most recent BILLED encounters.  To go back to billed encounters, change the following
-            //two queries to the 'billing' table rather than form_encounter and make sure to add in 'and activity=1'
-            //OK, now I have tried tracking last encounter from billing, then form_encounter.  Now, we are going to
-            //try from forms where form_name like 'CAMOS%' so we will not bother with encounters that have no CAMOS entries...
-            $stepback = filter_input(INPUT_POST, 'stepback', FILTER_VALIDATE_INT) ?: 1;
+        if ($hidden_mode === 'clone last visit') {
+            // go back $stepback # of encounters...
+            // This has been changed to clone last visit based on actual last encounter rather than as it was
+            // only looking at most recent BILLED encounters.  To go back to billed encounters, change the following
+            // two queries to the 'billing' table rather than form_encounter and make sure to add in 'and activity=1'
+            // OK, now I have tried tracking last encounter from billing, then form_encounter.  Now, we are going to
+            // try from forms where form_name like 'CAMOS%' so we will not bother with encounters that have no CAMOS entries...
+            $stepback = InputInt::of(CurrentRequest::get()->request, 'stepback') ?: 1;
             /** @var array{max: ?int}|false $tmp */
             $tmp = QueryUtils::querySingleRow("SELECT max(encounter) AS max FROM forms WHERE encounter < ? AND form_name LIKE 'CAMOS%' AND pid = ?", [$session->get('encounter'), $pid]);
             $last_encounter_id = ($tmp !== false ? $tmp['max'] : null) ?: 0;
@@ -629,7 +594,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
         /** @var array{category: ?string, subcategory: ?string, item: ?string, content: ?string, date: ?string} $cloneRow */
         while ($cloneRow = QueryUtils::fetchArrayFromResultSet($statement)) {
             if (preg_match('/^[\s\r\n]*$/', $cloneRow['content'] ?? '') == 0) {
-                if ($hidden_mode == 'clone last visit') {
+                if ($hidden_mode === 'clone last visit') {
                     $clone_category = $cloneRow['category'] ?? '';
                 }
 
@@ -639,14 +604,14 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_data1 = "/* camos :: $clone_category :: $clone_subcategory :: $clone_item :: ";
                 $clone_data2 = "$clone_content */";
                 $clone_data3 = $clone_data1 . $clone_data2;
-                if ($hidden_mode == 'clone last visit') {
-                    $clone_data1 = $clone_data3; //make key include whole entry so all 'last visit' data gets recorded and shown
+                if ($hidden_mode === 'clone last visit') {
+                    $clone_data1 = $clone_data3; // make key include whole entry so all 'last visit' data gets recorded and shown
                 }
 
-                if (!isset($clone_data_array[$clone_data1])) { //if does not exist, don't overwrite.
+                if (!isset($clone_data_array[$clone_data1])) { // if does not exist, don't overwrite.
                       $clone_data_array[$clone_data1] = "";
-                    if ($hidden_mode == 'clone') {
-                        $clone_data_array[$clone_data1] = "/* ------  " . ($cloneRow['date'] ?? '') . "  --------- */\n"; //break between clone items
+                    if ($hidden_mode === 'clone') {
+                        $clone_data_array[$clone_data1] = "/* ------  " . ($cloneRow['date'] ?? '') . "  --------- */\n"; // break between clone items
                     }
 
                       $clone_data_array[$clone_data1] .= $clone_data3;
@@ -654,7 +619,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
             }
         }
 
-        if ($hidden_mode == 'clone last visit') {
+        if ($hidden_mode === 'clone last visit') {
             $pid = $session->get('pid');
             $statement = QueryUtils::sqlStatementThrowException("SELECT t1.* FROM form_vitals AS t1 JOIN forms AS t2 ON (t1.id = t2.form_id) WHERE t2.encounter = ? AND t1.pid = ? AND t2.form_name LIKE 'Vitals'", [$last_encounter_id, $pid]);
             /** @var array{weight: ?string, height: ?string, bps: ?string, bpd: ?string, pulse: ?string, temperature: ?string} $vitalsRow */
@@ -681,7 +646,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_units = $cloneBillingRow['units'] ?? '';
                 $clone_fee = $cloneBillingRow['fee'] ?? '';
 
-                //added ability to grab justifications also - bm
+                // added ability to grab justifications also - bm
                 $clone_justify = "";
                 $clone_justify_raw = $cloneBillingRow['justify'] ?? '';
                 $clone_justify_array = explode(":", $clone_justify_raw);
@@ -696,9 +661,9 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $clone_data_array[$clone_billing_data] = $clone_billing_data;
             }
         }
-    } //end else (not clone others)
-}//end of clone stuff
-  //end preselect column items
+    } // end else (not clone others)
+}// end of clone stuff
+  // end preselect column items
 ?>
 function init() {
   var f2 = document.CAMOS;
@@ -1108,7 +1073,7 @@ if (!$out_of_encounter) {
 <input type='button' name='hide columns' value='<?php echo xla('Hide/Show Columns'); ?>' onClick="hide_columns()">
 <input type='button' name='submit form' value='<?php echo xla('Submit Selected Content'); ?>' onClick="js_button('submit','submit_selection')">
     <?php
-} //end of if !$out_of_encounter
+} // end of if !$out_of_encounter
 ?>
 <div id=id_info style="display:inline">
 <!-- supposedly where ajax induced php pages can print their output to... -->
@@ -1142,7 +1107,7 @@ if (!$out_of_encounter) {
     <select name='select_category' size='<?php echo attr((string) $select_size); ?>' onchange="click_category()"></select><br />
 <?php
 
-if (myAuth() == 1) {//root user only can see administration option
+if (myAuth() === 1) {// root user only can see administration option
     ?>
     <input type='text' name='change_category'><br />
     <input type='button' name='add1' value='<?php echo xla('add'); ?>' onClick="js_button('add','change_category')">
@@ -1158,7 +1123,7 @@ if (myAuth() == 1) {//root user only can see administration option
     <select name='select_subcategory' size='<?php echo attr((string) $select_size); ?>' onchange="click_subcategory()"></select><br />
 <?php
 
-if (myAuth() == 1) {//root user only can see administration option
+if (myAuth() === 1) {// root user only can see administration option
     ?>
     <input type='text' name='change_subcategory'><br />
     <input type='button' name='add2' value='<?php echo xla('add'); ?>' onClick="js_button('add','change_subcategory')">
@@ -1174,7 +1139,7 @@ if (myAuth() == 1) {//root user only can see administration option
     <select name='select_item[]' size='<?php echo attr((string) $select_size); ?>' onchange="click_item()" multiple="multiple"></select><br />
 <?php
 
-if (myAuth() == 1) {//root user only can see administration option
+if (myAuth() === 1) {// root user only can see administration option
     ?>
     <input type='text' name='change_item'><br />
     <input type='button' name='add3' value='<?php echo xla('add'); ?>' onClick="js_button('add','change_item')">
@@ -1189,12 +1154,12 @@ if (myAuth() == 1) {//root user only can see administration option
 <div id='id_textarea_content' style="display:inline">
     <textarea name='textarea_content' cols='<?php echo attr((string) $textarea_cols); ?>' rows='<?php echo attr((string) $textarea_rows); ?>' onFocus="content_focus()" onBlur="content_blur()" onDblClick="specialSelect(this,'/*','*/')" tabindex='2'></textarea>
     <br/>
-<input type='text' size='35' name='clone_others_search' value='<?php echo attr(filter_input(INPUT_POST, 'clone_others_search') ?: ''); ?>' tabindex='1' onKeyPress="processEnter(event,'clone_others_search')"/>
+<input type='text' size='35' name='clone_others_search' value='<?php echo attr(InputString::of(CurrentRequest::get()->request, 'clone_others_search') ?: ''); ?>' tabindex='1' onKeyPress="processEnter(event,'clone_others_search')"/>
 <input type='button' name='clone_others_search_button' value='<?php echo xla('Search'); ?>' onClick="js_button('clone others', 'clone others')"/>
 <input type='button' name='clone_others_selected_search_button' value='<?php echo xla('Search Selected'); ?>' onClick="js_button('clone others selected', 'clone others selected')"/>
 <?php
 
-if (myAuth() == 1) {//root user only can see administration option
+if (myAuth() === 1) {// root user only can see administration option
     ?>
 <div id='id_main_content_buttons' style="display:block">
     <input type='button' name='add4' value='<?php echo xla('Add'); ?>' onClick="js_button('add','change_content')">
@@ -1202,7 +1167,7 @@ if (myAuth() == 1) {//root user only can see administration option
     <input type='button' name='lock' value='<?php echo xla('Lock'); ?>' onClick="lock_content()">
     <?php
 
-    if (!$out_of_encounter) { //do not do stuff that is encounter specific if not in an encounter
+    if (!$out_of_encounter) { // do not do stuff that is encounter specific if not in an encounter
         ?>
     <input type='button' name='icd10' value='<?php echo xla('ICD10'); ?>' onClick="append_icd10()">
 </div> <!-- end of id_main_content_buttons-->
@@ -1229,16 +1194,11 @@ if (myAuth() == 1) {//root user only can see administration option
 <input type='hidden' name='content' />
 <?php
 
-if (!$out_of_encounter) { //do not do stuff that is encounter specific if not in an encounter
+if (!$out_of_encounter) { // do not do stuff that is encounter specific if not in an encounter
     ?>
 <input type='button' name='submit form' value='<?php echo xla('Submit All Content'); ?>' onClick="js_button('submit','submit')">
 <input type='button' name='submit form' value='<?php echo xla('Submit Selected Content'); ?>' onClick="js_button('submit','submit_selection')">
     <?php
-}
-?>
-<?php
-
-if (!$out_of_encounter) { //do not do stuff that is encounter specific if not in an encounter
     echo "<a href='" . FormActionBarSettings::EXIT_URL . "' onclick='top.restoreSession()'>[" . xlt('Leave The Form') . "]</a>";
     echo "<a href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/CAMOS/help.html' target='new'> | [" . xlt('Help') . "]</a>";
 //  echo $previous_encounter_data; //probably don't need anymore now that we have clone last visit
@@ -1250,7 +1210,7 @@ if (!$out_of_encounter) { //do not do stuff that is encounter specific if not in
 <?php
 formFooter();
 
-//PHP FUNCTIONS
+// PHP FUNCTIONS
 
 /**
  * Search patient_data by name and return matching PIDs.
@@ -1299,7 +1259,7 @@ function searchNamePids(string $string, int $limit = 100): array
 }
 function getMyPatientData(int $form_id, bool $show_phone_flag): string
 {
-//return a string of patient data and encounter data based on the form_CAMOS id
+// return a string of patient data and encounter data based on the form_CAMOS id
     $ret = '';
     $name = '';
     $dob = '';
@@ -1331,7 +1291,7 @@ function getMyPatientData(int $form_id, bool $show_phone_flag): string
     }
 
     $ret = "/*$pid, $name, DOB: $dob, Enc: $enc_date, $days_ago days ago. */";
-    if ($show_phone_flag === true) {
+    if ($show_phone_flag) {
         $ret .= "\n" . $phone_list;
     }
 

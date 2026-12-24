@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Configuration form for the care coordination module.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Vinish K <vinish@zhservices.com>
+ * @copyright Copyright (c) 2015 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace Carecoordination\Model;
 
 use Laminas\Form\Form;
@@ -239,7 +249,7 @@ class Configuration extends Form implements InputFilterAwareInterface
         return $this->inputFilter;
     }
 
-    public function getHookConfig()
+    public function getHookConfig(): array
     {
     //SOECIFY HOOKS DETAILS OF A MODULE IN AN ARRAY, WITH MODULE NAME AS KEY
     //SHOULD SPECIFY THE CONTROLLER AND ITS ACTION IN THE PATH, INCLUDING INDEX ACTION
@@ -254,7 +264,7 @@ class Configuration extends Form implements InputFilterAwareInterface
         return $hooks;
     }
 
-    public function getUsers()
+    public function getUsers(): array
     {
         $users = ['0' => ''];
         $res = sqlStatement("SELECT id, fname, lname, street, city, state, zip  FROM users WHERE abook_type='ccda'");
@@ -269,15 +279,14 @@ class Configuration extends Form implements InputFilterAwareInterface
     {
     }
 
-    public function getAclConfig()
+    public function getAclConfig(): array
     {
-        $acl = [
+        return [
         [
         'section_id' => 'send_to_hie',
         'section_name' => 'Send To HIE',
         'parent_section' => 'carecoordination',
         ],
         ];
-        return $acl;
     }
 }

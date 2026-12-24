@@ -1,6 +1,14 @@
 <?php
 
-// TODO: need copyright header here
+/**
+ * Finds the FHIR API routes, including routes that modules add.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 namespace OpenEMR\RestControllers\FHIR\Finder;
 
@@ -29,7 +37,6 @@ class FhirRouteFinder implements IRouteFinder
         // For example, you might want to add custom routes or modify existing ones.
         $restApiCreateEvent = new RestApiCreateEvent([], $routes, [], $request);
         $restApiCreateEvent = $this->kernel->getEventDispatcher()->dispatch($restApiCreateEvent, RestApiCreateEvent::EVENT_HANDLE);
-        $routes = $restApiCreateEvent->getFHIRRouteMap();
-        return $routes;
+        return $restApiCreateEvent->getFHIRRouteMap();
     }
 }

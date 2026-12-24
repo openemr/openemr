@@ -15,6 +15,7 @@ namespace OpenEMR\Tests\Isolated\Services\Background;
 
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Database\TableTypes;
+use OpenEMR\Services\Background\BackgroundServiceDeferredException;
 use OpenEMR\Services\Background\BackgroundServiceProcessSpawner;
 use OpenEMR\Services\Background\BackgroundServiceRunner;
 use OpenEMR\Services\Background\SymfonyBackgroundServiceSpawner;
@@ -30,7 +31,7 @@ use Psr\Log\NullLogger;
  */
 #[Group('isolated')]
 #[Group('background-services')]
-class BackgroundServiceRunnerTest extends TestCase
+final class BackgroundServiceRunnerTest extends TestCase
 {
     public function testRunReturnsNotFoundForUnknownService(): void
     {
@@ -94,13 +95,28 @@ class BackgroundServiceRunnerTest extends TestCase
     {
         $runner = new BackgroundServiceRunnerStub(
             services: [self::makeService('svc1')],
-            executeCallback: function (array $service): void {
+            executeCallback: function (array $service): never {
                 throw new \RuntimeException('Service failure');
             },
         );
         $results = $runner->run('svc1');
 
         $this->assertSame('error', $results[0]['status']);
+        $this->assertContains('svc1', $runner->releasedLocks);
+    }
+
+    /** A service that defers its work is reported as deferred, not executed or an error, and lets its lock go. */
+    public function testRunReportsADeferredService(): void
+    {
+        $runner = new BackgroundServiceRunnerStub(
+            services: [self::makeService('svc1')],
+            executeCallback: function (array $service): never {
+                throw new BackgroundServiceDeferredException('Its settings are being changed');
+            },
+        );
+        $results = $runner->run('svc1');
+
+        $this->assertSame('deferred', $results[0]['status']);
         $this->assertContains('svc1', $runner->releasedLocks);
     }
 
@@ -118,7 +134,7 @@ class BackgroundServiceRunnerTest extends TestCase
         $thrown = new \RuntimeException('Service failure');
         $runner = new BackgroundServiceRunnerStub(
             services: [self::makeService('svc1')],
-            executeCallback: function (array $service) use ($thrown): void {
+            executeCallback: function (array $service) use ($thrown): never {
                 throw $thrown;
             },
             logger: $logger,
@@ -385,6 +401,42 @@ class BackgroundServiceRunnerTest extends TestCase
                 $GLOBALS['fileroot'] = $priorFileroot;
             }
         }
+    }
+
+    public function testResolveSpawnerPassesTheSiteFromOeSiteDir(): void
+    {
+        // Children are separate processes that bootstrap their own site; the
+        // default spawner must be told this process's site, taken from
+        // OE_SITE_DIR (sites/<site_id>), or they run against `default`.
+        $priorFileroot = $GLOBALS['fileroot'] ?? null;
+        $priorSiteDir = $GLOBALS['OE_SITE_DIR'] ?? null;
+        $GLOBALS['fileroot'] = sys_get_temp_dir();
+        try {
+            $GLOBALS['OE_SITE_DIR'] = '/var/www/openemr/sites/clinic2';
+            $this->assertSame('clinic2', $this->defaultSpawnerSite());
+
+            unset($GLOBALS['OE_SITE_DIR']);
+            $this->assertNull($this->defaultSpawnerSite());
+        } finally {
+            if ($priorFileroot === null) {
+                unset($GLOBALS['fileroot']);
+            } else {
+                $GLOBALS['fileroot'] = $priorFileroot;
+            }
+            if ($priorSiteDir === null) {
+                unset($GLOBALS['OE_SITE_DIR']);
+            } else {
+                $GLOBALS['OE_SITE_DIR'] = $priorSiteDir;
+            }
+        }
+    }
+
+    private function defaultSpawnerSite(): mixed
+    {
+        $runner = new BackgroundServiceRunner(new NullLogger());
+        $spawner = (new \ReflectionMethod($runner, 'resolveSpawner'))->invoke($runner);
+        $this->assertInstanceOf(SymfonyBackgroundServiceSpawner::class, $spawner);
+        return (new \ReflectionProperty($spawner, 'site'))->getValue($spawner);
     }
 
     public function testResolveSpawnerReturnsInjectedSpawnerWithoutConstructingDefault(): void

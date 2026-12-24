@@ -16,7 +16,7 @@ use OpenEMR\Validators\Rules\ListOptionRule;
 use Particle\Validator\MessageStack;
 use PHPUnit\Framework\TestCase;
 
-class ListOptionRuleTest extends TestCase
+final class ListOptionRuleTest extends TestCase
 {
     public function testValidateWithValidOptionId(): void
     {

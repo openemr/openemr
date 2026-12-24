@@ -184,7 +184,7 @@ if (!empty($codetype)) {
             <?php
             echo "<div class='form-group row mb-3'>\n";
             if (isset($allowed_codes)) {
-                if (count($allowed_codes) == 1) {
+                if (count($allowed_codes) === 1) {
                     echo "<div class='col'><input type='text' name='form_code_type' value='" . attr($codetype) . "' size='5' readonly /></div>\n";
                 } else {
                     echo "<div class='col'><select name='form_code_type' onchange='oTable.fnDraw()'>\n";

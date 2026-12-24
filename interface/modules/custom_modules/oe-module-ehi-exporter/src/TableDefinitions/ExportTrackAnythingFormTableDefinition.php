@@ -23,7 +23,7 @@ class ExportTrackAnythingFormTableDefinition extends ExportTableDefinition
     const TABLE_NAME = 'form_track_anything';
     const FORM_DIR = "track_anything";
 
-    public function getRecords()
+    public function getRecords(): array
     {
         $selectQuery = $this->getSelectClause(); // make sure we only grab the clauses we allow
 
@@ -32,7 +32,6 @@ class ExportTrackAnythingFormTableDefinition extends ExportTableDefinition
         $sql = "SELECT $selectQuery FROM `" . self::TABLE_NAME . "` WHERE `" . self::TABLE_NAME
             . "`.`id` IN ( SELECT `forms`.`form_id` FROM `forms` WHERE `formdir`='" . self::FORM_DIR . "' AND `forms`.`pid` IN ("
             . str_repeat("?, ", $patientIdsCount - 1) . "? ) )";
-        $records = QueryUtils::fetchRecords($sql, $patientPids);
-        return $records;
+        return QueryUtils::fetchRecords($sql, $patientPids);
     }
 }

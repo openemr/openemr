@@ -5,7 +5,7 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright Copyright Medical Information Integration,LLC <info@mi-squared.com>
+ * @copyright Copyright (c) Medical Information Integration,LLC <info@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -31,13 +31,13 @@ class C_FormPainMap extends C_AbstractClickmap
      *
      * @var string
      */
-    static $FORM_TITLE = "Graphical Pain Map";
+    public static $FORM_TITLE = "Graphical Pain Map";
     /**
      * The 'code' of the form, also used when calling addform().
      *
      * @var string
      */
-    static $FORM_CODE = "painmap";
+    public static $FORM_CODE = "painmap";
 
     /* initializer, just calls parent's initializer. */
     public function __construct()
@@ -48,6 +48,7 @@ class C_FormPainMap extends C_AbstractClickmap
     /**
      * @brief Overrides parent to gate the form load on session-patient ownership
      *  before delegating to parent::view_action().
+     * @param int|string|null $form_id The form's id; anything not numeric opens a new form.
      */
     public function view_action($form_id): string
     {
@@ -63,19 +64,19 @@ class C_FormPainMap extends C_AbstractClickmap
      * @param mixed $form_id
      *  optional id of a form in the EMR, to populate data from.
      */
-    public function createModel($form_id = "")
+    public function createModel($form_id = ""): FormPainMap
     {
         if ($form_id != "") {
             return new FormPainMap($form_id);
-        } else {
-            return new FormPainMap();
         }
+
+        return new FormPainMap();
     }
 
     /**
      * @brief return the path to the backing image relative to the webroot.
      */
-    public function getImage()
+    public function getImage(): string
     {
         return OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/" . C_FormPainMap::$FORM_CODE . "/templates/painmap.png";
     }
@@ -83,7 +84,7 @@ class C_FormPainMap extends C_AbstractClickmap
     /**
      * @brief return a n arra containing the options for the dropdown box.
      */
-    public function getOptionList()
+    public function getOptionList(): array
     {
         return [  "0" => "None",
                        "1" => "Level 1",
@@ -101,7 +102,7 @@ class C_FormPainMap extends C_AbstractClickmap
     /**
      * @brief return a label for the dropdown boxes on the form, as a string.
      */
-    public function getOptionsLabel()
+    public function getOptionsLabel(): string
     {
         return "Pain Scale";
     }

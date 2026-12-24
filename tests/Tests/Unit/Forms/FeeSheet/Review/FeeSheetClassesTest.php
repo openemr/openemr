@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 #[Group('isolated')]
-class FeeSheetClassesTest extends TestCase
+final class FeeSheetClassesTest extends TestCase
 {
     // CodeInfo's constructor calls check_code_set_filters(), which reads
     // through CodeTypeRegistry::codeTypes() — that hits the database in

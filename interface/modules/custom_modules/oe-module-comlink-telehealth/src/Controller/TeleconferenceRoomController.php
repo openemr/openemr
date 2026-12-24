@@ -50,6 +50,9 @@ use OpenEMR\Services\UserService;
 use OpenEMR\Validators\ProcessingResult;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Twig\Environment;
 
 class TeleconferenceRoomController
@@ -65,6 +68,12 @@ class TeleconferenceRoomController
     const REGISTRATION_CHECK_REQUIRES_ENROLLMENT_CODE = 402;
 
     const LAUNCH_PATIENT_SESSION = 'launch_patient_session';
+
+    /**
+     * The settings script is loaded by a script tag, which cannot send headers, and it is
+     * what hands the token to the page, so it is the one provider action that runs without it.
+     */
+    private const PROVIDER_ACTIONS_WITHOUT_TOKEN = ['get_telehealth_settings'];
 
     /**
      * @var EncounterService
@@ -87,21 +96,12 @@ class TeleconferenceRoomController
     private readonly TeleHealthUserRepository $telehealthUserRepo;
 
     /**
-     * @param Environment $twig
-     * @param LoggerInterface $logger
-     * @param TeleHealthVideoRegistrationController $telehealthRegistrationController
-     * @param TeleHealthParticipantInvitationMailerService $mailerService
-     * @param TeleHealthFrontendSettingsController $settingsController
-     * @param TelehealthGlobalConfig $config
-     * @param TeleHealthProvisioningService $provisioningService
-     * @param ParticipantListService $participantListService
      * @param string $assetPath The location where the module assets are stored
      * @param bool $isPatient Whether we are running as a patient in the portal context
      */
     public function __construct(
         private readonly Environment $twig,
         private readonly LoggerInterface $logger,
-        private readonly TeleHealthVideoRegistrationController $telehealthRegistrationController,
         private readonly TeleHealthParticipantInvitationMailerService $mailerService,
         private readonly TeleHealthFrontendSettingsController $settingsController,
         private readonly TelehealthGlobalConfig $config,
@@ -117,13 +117,26 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $action
-     * @param $queryVars
      * @return void|null
      */
     public function dispatch($action, $queryVars)
     {
         $this->logger->debug("TeleconferenceRoomController->dispatch()", ['action' => $action, 'queryVars' => $queryVars, 'isPatient' => $this->isPatient]);
+
+        if (
+            !$this->isPatient
+            && !self::providerRequestTokenAllows(
+                SessionWrapperFactory::getInstance()->getActiveSession(),
+                $action,
+                is_array($queryVars) ? ($queryVars['csrf_token'] ?? null) : null
+            )
+        ) {
+            $this->logger->error(self::class . '->dispatch() request token missing or invalid', ['action' => $action]);
+            http_response_code(401);
+            header("Content-type: application/json");
+            echo json_encode(['success' => false, 'error' => xlt("Access Denied")]);
+            return;
+        }
 
         // TODO: @adunsulag need to look at each individual action and make sure we are following access permissions here...
         match ($action) {
@@ -144,7 +157,6 @@ class TeleconferenceRoomController
         };
     }
     /**
-     * @param $queryVars
      * @return void
      */
     public function getParticipantListAction($queryVars)
@@ -158,10 +170,8 @@ class TeleconferenceRoomController
             if (empty($session)) {
                 throw new InvalidArgumentException("session was not found for pc_eid of " + $pc_eid);
             }
-
-            $verifiedUser = null;
             // need to check for access denied exception on user and patient
-            if (!empty($queryVars['authUser'])) {
+            if (!$this->isPatient && !empty($queryVars['authUser'])) {
                 // throws exception if the user is not found
                 $verifiedUser = $this->verifyUsernameCanAccessSession($queryVars['authUser'], $session);
             } else {
@@ -187,11 +197,10 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $userName
-     * @param $session
+     * @param array<mixed> $session
      * @throws AccessDeniedException
      */
-    private function verifyUsernameCanAccessSession($userName, $session)
+    private function verifyUsernameCanAccessSession($userName, array $session)
     {
         // grab user id and make sure we can access this
         $userService = new UserService();
@@ -203,12 +212,11 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $pid
-     * @param $session
+     * @param array<mixed> $session
      * @return void
      * @throws AccessDeniedException
      */
-    private function verifyPidCanAccessSession($pid, $session)
+    private function verifyPidCanAccessSession($pid, array $session): void
     {
         $primaryPid = intval($session['pid'] ?? 0);
         $pidRelated = intval($session['pid_related'] ?? 0);
@@ -220,7 +228,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function launchPatientSessionAction($queryVars)
@@ -247,9 +254,9 @@ class TeleconferenceRoomController
             $appt = $apptService->getAppointment($session['pc_eid']);
             if (empty($appt)) {
                 throw new InvalidArgumentException("appointment was not found for pc_eid of " + $pc_eid);
-            } else {
-                $appt = reset($appt); // annoying that its inside an array
             }
+
+            $appt = reset($appt); // annoying that its inside an array
             $dateTime = \DateTime::createFromFormat("Y-m-d H:i:s", $appt['pc_eventDate']
                 . " " . $appt['pc_startTime']);
             if (
@@ -295,7 +302,61 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
+     * The values a portal request is run with: what it asked for, as the signed-in patient. A
+     * staff user name is never taken from a portal request, and the pid is always the session's.
+     *
+     * @param array<array-key, mixed> $query
+     * @return array<array-key, mixed>
+     */
+    public static function portalQueryVars(array $query, int|string|null $sessionPid, ?string $requestToken): array
+    {
+        unset($query['authUser']);
+        $query['pid'] = $sessionPid;
+        $query['csrf_token'] = $requestToken ?? '';
+        return $query;
+    }
+
+    /**
+     * A portal patient's role in a telehealth session, or null when they aren't in it.
+     *
+     * @param array<array-key, mixed> $session
+     */
+    public static function patientRoleInSession(array $session, int $pid): ?string
+    {
+        if ($pid <= 0) {
+            return null;
+        }
+        if (is_numeric($session['pid'] ?? null) && (int)$session['pid'] === $pid) {
+            return 'patient';
+        }
+        if (is_numeric($session['pid_related'] ?? null) && (int)$session['pid_related'] === $pid) {
+            return 'patient_related';
+        }
+        return null;
+    }
+
+    /**
+     * Whether a portal patient may open an appointment's waiting room: the appointment is theirs, or
+     * they are the related patient in a session that belongs to the appointment's current patient.
+     *
+     * @param array<array-key, mixed>|null $appointment
+     * @param array<array-key, mixed>|null $session
+     */
+    public static function patientMayLaunchAppointment(?array $appointment, ?array $session, int $pid): bool
+    {
+        if ($pid <= 0 || $appointment === null || !is_numeric($appointment['pid'] ?? null)) {
+            return false;
+        }
+        $appointmentPid = (int)$appointment['pid'];
+        if ($appointmentPid === $pid) {
+            return true;
+        }
+        return $session !== null
+            && self::patientRoleInSession($session, $appointmentPid) === 'patient'
+            && self::patientRoleInSession($session, $pid) === 'patient_related';
+    }
+
+    /**
      * @return void
      */
     public function validatePatientIsTelehealthReadyAction($queryVars)
@@ -314,9 +375,9 @@ class TeleconferenceRoomController
             $validatePid = $queryVars['validatePid'] ?? null;
             if (empty($validatePid)) {
                 throw new InvalidArgumentException("validatePid was missing from request");
-            } else {
-                $validatePid = intval($validatePid);
             }
+
+            $validatePid = intval($validatePid);
             // note we are NOT intentionally using $queryVars['pid'] here as we want to validate the pid that is being passed in
             // the appointment creator can choose a different patient than the one that is currently selected in the pid
             // we still need to make sure they have an ACL check.
@@ -352,6 +413,17 @@ class TeleconferenceRoomController
         }
     }
 
+    public static function providerRequestTokenAllows(SessionInterface $session, mixed $action, mixed $token): bool
+    {
+        if (in_array($action, self::PROVIDER_ACTIONS_WITHOUT_TOKEN, true)) {
+            return true;
+        }
+        if (!is_string($token) || $token === '') {
+            return false;
+        }
+        return CsrfUtils::verifyCsrfToken($token, $session, 'api');
+    }
+
     public function handleInvalidAction($action)
     {
         $this->logger->error(self::class . '->dispatch() invalid action found', ['action' => $action]);
@@ -360,7 +432,6 @@ class TeleconferenceRoomController
 
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function generateParticipantLinkAction($queryVars)
@@ -371,9 +442,9 @@ class TeleconferenceRoomController
             $pc_eid = $data['pc_eid'] ?? null;
             if (empty($pc_eid)) {
                 throw new InvalidArgumentException("pc_eid was missing from request");
-            } else {
-                $pc_eid = intval($pc_eid);
             }
+
+            $pc_eid = intval($pc_eid);
             $session = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
             if (empty($session)) {
                 throw new InvalidArgumentException("session was not found for pc_eid of {$pc_eid}");
@@ -392,9 +463,9 @@ class TeleconferenceRoomController
             $pid = $data['pid'];
             if (empty($pid)) {
                 throw new InvalidArgumentException("pid was missing from request");
-            } else {
-                $pid = intval($pid);
             }
+
+            $pid = intval($pid);
             if ($pid !== intval($session['pid']) && $pid !== intval($session['pid_related'])) {
                 throw new InvalidArgumentException("pid does not match the session pid");
             }
@@ -433,7 +504,6 @@ class TeleconferenceRoomController
     // TODO: @adunsulag we need to break this up into another class, however there's a lot of tight coupling here
     // that will require some refactoring.
     /**
-     * @param $queryVars
      * @return void
      */
     public function saveSessionParticipantAction($queryVars)
@@ -494,7 +564,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $data
      * @return mixed
      */
     private function createPatientFromSessionInvitationData($data)
@@ -546,7 +615,10 @@ class TeleconferenceRoomController
         $uname = $patientData['fname'] . $patientData['id'];
         $login_uname = $patientAccessService->getUniqueTrustedUsernameForPid($pid);
         $login_uname ??= $uname;
-        $result = $patientAccessService->saveCredentials($pid, $pwd, $uname, $login_uname);
+        $forcedResetDisable = PatientAccessOnsiteService::forcedResetDisableForPolicy(
+            OEGlobalsBag::getInstance()->getString('portal_force_credential_reset', '0')
+        );
+        $result = $patientAccessService->saveCredentials($pid, $pwd, $uname, $login_uname, $forcedResetDisable);
 
         // TODO: @adunsulag we need to handle if the email credentials don't send, or if we want to bundle all of this
         // into a single email
@@ -556,12 +628,10 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $session
-     * @param $pid
-     * @param $isNewPatient
+     * @param array<mixed> $session
      * @return void
      */
-    private function sendSessionInvitationToRelatedParty($session, $pid, $isNewPatient = false)
+    private function sendSessionInvitationToRelatedParty(array $session, $pid, bool $isNewPatient = false): void
     {
         // need to send out the invitation to the patient
         // for new patients we need to send out a different invitation versus an existing patient
@@ -576,11 +646,15 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function verifyInstallationSettings($queryVars)
     {
+        // Run from the module's global settings page, which takes admin/super.
+        if ($this->isPatient || !AclMain::aclCheckCore('admin', 'super')) {
+            (new JsonResponse(['status' => 'error', 'message' => xlt("Access Denied")], Response::HTTP_FORBIDDEN))->send();
+            return;
+        }
         $configVerifier = new TelehealthConfigurationVerifier(
             $this->logger,
             $this->provisioningService,
@@ -598,7 +672,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function setAppointmentStatusAction($queryVars)
@@ -664,7 +737,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function getTeleHealthLaunchDataAction($queryVars)
@@ -687,6 +759,9 @@ class TeleconferenceRoomController
                 , 'conferenceRoom' => $conferenceRoom
             ];
             echo json_encode($result);
+        } catch (AccessDeniedException $exception) {
+            $this->logger->error($exception->getMessage(), ['exception' => $exception]);
+            (new JsonResponse(['error' => xlt('Access Denied')], Response::HTTP_FORBIDDEN))->send();
         } catch (TelehealthProvisioningServiceRequestException $exception) {
             http_response_code(500);
             header('Content-Type: application/json');
@@ -701,7 +776,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function getTeleHealthFrontendSettingsAction($queryVars)
@@ -710,7 +784,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function conferenceSessionUpdateAction($queryVars)
@@ -729,10 +802,10 @@ class TeleconferenceRoomController
             $role = 'provider';
 
             if ($this->isPatient) {
-                if (!empty($session['pid'] && intval($session['pid']) == $pid)) {
-                    $role = 'patient';
-                } elseif (!empty($session['pid_related']) && intval($session['pid_related']) == $pid) {
-                    $role = 'patient_related';
+                $role = self::patientRoleInSession($session, $pid);
+                if ($role === null) {
+                    (new JsonResponse(['error' => xlt("Access Denied")], Response::HTTP_FORBIDDEN))->send();
+                    return;
                 }
             }
             if (empty($session[$role . '_start_time'])) {
@@ -759,7 +832,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function patientAppointmentReadyAction($queryVars)
@@ -843,7 +915,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function checkRegistrationAction($queryVars)
@@ -859,7 +930,7 @@ class TeleconferenceRoomController
             }
             $jsonSettings = json_encode([
                 'username' => $settings->getUsername()
-                , 'isPatient' => $this->isPatient == true
+                , 'isPatient' => $this->isPatient
                 , 'dbRecordId' => $settings->getId()
             ]);
             $this->logger->debug("check registration finished ", ['settings' => $jsonSettings]);
@@ -877,22 +948,12 @@ class TeleconferenceRoomController
         }
     }
 
-    /**
-     * @param $appt
-     * @param $userId
-     * @return bool
-     */
     public function shouldChangeProvider($appt, $userId): bool
     {
-        if ($appt['pc_aid'] != $userId) {
-            return true;
-        }
-        return false;
+        return $appt['pc_aid'] != $userId;
     }
 
     /**
-     * @param $appt
-     * @param $user
      * @return mixed
      * @throws AccessDeniedException
      */
@@ -940,7 +1001,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function setCurrentAppointmentEncounter($queryVars)
@@ -959,10 +1019,10 @@ class TeleconferenceRoomController
             $apptResult = $appointmentService->search(['pc_eid' => $pc_eid]);
             if (!$apptResult->hasData()) {
                 throw new InvalidArgumentException("Could not find appointment for pc_eid " . $pc_eid);
-            } else {
-                // TODO: this is very strange that getAppointment returns an array of arrays.
-                $appt = $apptResult->getData()[0];
             }
+
+            // TODO: this is very strange that getAppointment returns an array of arrays.
+            $appt = $apptResult->getData()[0];
             $userService = new UserService();
             $user = $userService->getUserByUsername($queryVars['authUser']);
             $userId = $user['id'];
@@ -1058,7 +1118,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param EncounterService $service
      * @return void
      */
     public function setEncounterService(EncounterService $service)
@@ -1067,7 +1126,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param AppointmentService $service
      * @return void
      */
     public function setAppointmentService(AppointmentService $service)
@@ -1076,7 +1134,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $pid
      * @return mixed
      */
     private function getPatientForPid($pid)
@@ -1087,14 +1144,21 @@ class TeleconferenceRoomController
 
 
     /**
-     * @param $queryVars
-     * @return mixed
      * @throws AccessDeniedException
      * @throws TelehealthProvisioningServiceRequestException
      */
-    public function renderWaitingRoom($queryVars)
+    public function renderWaitingRoom($queryVars): string
     {
         if ($this->isPatient) {
+            // Check the appointment is the patient's before it is set up for the call.
+            $vars = is_array($queryVars) ? $queryVars : [];
+            $appointmentRows = $this->appointmentService->getAppointment($vars['eid'] ?? null);
+            $appointment = is_array($appointmentRows[0] ?? null) ? $appointmentRows[0] : null;
+            $session = $this->sessionRepository->getSessionByAppointmentId($vars['eid'] ?? null);
+            $pid = is_numeric($vars['pid'] ?? null) ? (int)$vars['pid'] : 0;
+            if (!self::patientMayLaunchAppointment($appointment, $session, $pid)) {
+                throw new AccessDeniedException('patients', 'demo', 'Patient is not part of this telehealth appointment');
+            }
             $this->initalizeAppointmentForTelehealth($queryVars['eid']);
             $data = $this->getPatientSettings($queryVars);
         } else {
@@ -1105,7 +1169,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $appointment
      * @return bool
      */
     public function isPendingAppointment($appointment)
@@ -1114,8 +1177,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $appointment
-     * @param $userId
      * @return mixed
      */
     public function removeAppointmentPendingStatus($appointment, $userId)
@@ -1125,12 +1186,10 @@ class TeleconferenceRoomController
         $noStatus = '-';
         $statusSetting = ""; // if we can't fid the no status option because an installation removed it, we set status to nothing
 
-        if (!empty($options)) {
-            foreach ($options as $option) {
-                if ($option['option_id'] == $noStatus) {
-                    $statusSetting = $noStatus;
-                    break;
-                }
+        foreach ($options as $option) {
+            if ($option['option_id'] == $noStatus) {
+                $statusSetting = $noStatus;
+                break;
             }
         }
 
@@ -1140,7 +1199,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $pc_eid
      * @return mixed
      */
     public function initalizeAppointmentForTelehealth($pc_eid)
@@ -1149,10 +1207,10 @@ class TeleconferenceRoomController
         $appointment = $appointmentService->getAppointment($pc_eid);
         if (empty($appointment)) {
             throw new InvalidArgumentException("appointment eid could not be found for " . $pc_eid);
-        } else {
-            // TODO: so weird... why is appointment returning an array list?
-            $appointment = $appointment[0];
         }
+
+        // TODO: so weird... why is appointment returning an array list?
+        $appointment = $appointment[0];
         if ($this->isPendingAppointment($appointment)) { // pending status
             ServiceContainer::getLogger()->error("TeleconferenceRoomController: Telehealth appointment was launched for pending appointment pc_eid={pc_eid}. This should not happen.", ['pc_eid' => $pc_eid, 'appointment' => $appointment]);
             throw new InvalidArgumentException("appointment status cannot be initialized as the appointment was not confirmed by the provider" . $pc_eid);
@@ -1184,13 +1242,9 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $pc_eid
-     * @param $user_id
-     * @param $encounter
-     * @param $pid
      * @return array|null
      */
-    private function initalizeTelehealthSession($pc_eid, $user_id, $encounter, $pid)
+    private function initalizeTelehealthSession($pc_eid, $user_id, $encounter, $pid): ?array
     {
         $telehealthSession = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
         if (empty($telehealthSession)) {
@@ -1201,12 +1255,10 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
-     * @return mixed
      * @throws AccessDeniedException
      * @throws TelehealthProvisioningServiceRequestException
      */
-    public function renderConferenceRoom($queryVars)
+    public function renderConferenceRoom($queryVars): string
     {
         $data = $this->isPatient ? $this->getPatientSettings($queryVars) : $this->getProviderSettings($queryVars);
 //        $apptRepo = new AppointmentService();
@@ -1240,12 +1292,10 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
-     * @return array
      * @throws AccessDeniedException
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getProviderSettings($queryVars)
+    private function getProviderSettings($queryVars): array
     {
         $pid = $queryVars['pid'];
         if (empty($pid)) {
@@ -1266,9 +1316,9 @@ class TeleconferenceRoomController
         $encounter = ProcessingResult::extractDataArray($this->encounterService->getEncounterById($session['encounter']));
         if (empty($encounter)) {
             throw new InvalidArgumentException("encounter could not be found for eid " . $eid);
-        } else {
-            $encounter = $encounter[0]; // get the first one.
         }
+
+        $encounter = $encounter[0]; // get the first one.
         if (empty($appt)) {
             throw new InvalidArgumentException("appointment could not be found for pc_eid" . $session['pc_eid']);
         }
@@ -1298,8 +1348,7 @@ class TeleconferenceRoomController
         if (!empty($session['pid_related'])) {
             $thirdPartyPatient = $this->getPatientForPid($session['pid_related']);
         }
-
-        $data = [
+        return [
             'calleeName' => $patientResult['fname'] . ' ' . $patientResult['lname']
             , 'calleeUuid' => $patientTelehealthSettings->getUsername()
             , 'apiKey' => $this->getApiKeyForPassword($providerTelehealthSettings->getAuthToken())
@@ -1320,16 +1369,13 @@ class TeleconferenceRoomController
             , 'sessionId' => $session['id']
             , 'thirdPartyPatient' => $thirdPartyPatient
         ];
-        return $data;
     }
 
 
     /**
-     * @param $queryVars
-     * @return array
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getPatientSettings($queryVars)
+    private function getPatientSettings($queryVars): array
     {
         $pid = $queryVars['pid'];
         if (empty($pid)) {
@@ -1375,8 +1421,7 @@ class TeleconferenceRoomController
 
         $patientTelehealthSettings = $this->getOrCreateTelehealthPatient($patientResult);
         $providerTelehealthSettings = $this->getOrCreateTelehealthProvider($user);
-
-        $data = [
+        return [
             'calleeName' => $user['fname'] . ' ' . $user['lname']
             , 'calleeUuid' => $providerTelehealthSettings->getUsername()
             , 'apiKey' => $this->getApiKeyForPassword($patientTelehealthSettings->getAuthToken())
@@ -1393,32 +1438,25 @@ class TeleconferenceRoomController
             , 'participantList' => $this->getParticipantListForAppointment($user, $session)
             , 'serviceUrl' => OEGlobalsBag::getInstance()->get(Bootstrap::COMLINK_VIDEO_TELEHEALTH_API)
         ];
-        return $data;
     }
 
     /**
-     * @param $pid
-     * @param $session
-     * @return bool
+     * @param array<mixed> $session
      */
-    private function isPatientPidAuthorizedForSession($pid, $session): bool
+    private function isPatientPidAuthorizedForSession($pid, array $session): bool
     {
         $convertedPid = intval($pid);
         $related_session_pid = intval($session['pid_related'] ?? 0);
-        //$related_session_pid = $session['pid_related'] ?? null;
+        // $related_session_pid = $session['pid_related'] ?? null;
         $sessionPid = intval($session['pid'] ?? 0);
-        if (0 !== $convertedPid && ($convertedPid === $sessionPid || $convertedPid === $related_session_pid)) {
-            return true;
-        }
-        return false;
+        return 0 !== $convertedPid && ($convertedPid === $sessionPid || $convertedPid === $related_session_pid);
     }
 
     /**
-     * @param $user
-     * @param $session
+     * @param array<mixed> $session
      * @return array[]
      */
-    private function getParticipantListForAppointment($user, $session)
+    private function getParticipantListForAppointment($user, array $session)
     {
         return $this->participantListService->getParticipantListForAppointment($user, $session);
     }
@@ -1428,26 +1466,21 @@ class TeleconferenceRoomController
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getOrCreateTelehealthProvider($user)
+    private function getOrCreateTelehealthProvider($user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         return $this->provisioningService->getOrCreateTelehealthProvider($user);
     }
 
     /**
-     * @param $patient
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getOrCreateTelehealthPatient($patient)
+    private function getOrCreateTelehealthPatient($patient): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         return $this->provisioningService->getOrCreateTelehealthPatient($patient);
     }
 
-    /**
-     * @param $password
-     * @return string
-     */
-    private function getApiKeyForPassword($password)
+    private function getApiKeyForPassword($password): string
     {
         $decrypted = $this->telehealthUserRepo->decryptPassword($password);
         return TelehealthAuthUtils::getFormattedPassword($decrypted);

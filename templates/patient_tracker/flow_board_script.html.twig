@@ -1,0 +1,49 @@
+{# The Flow Board's status and room menus, appointment clicks and date range checks
+   (library/js/flowBoard.js), with what they need from the server.
+
+   Input: statuses, rooms and categories (visit types) (list of {id, title}, titles
+   untranslated), providers (list of {id, title}, "Last, First"), dateFormat (the
+   date_display_format setting: 0 Y-m-d, 1 m/d/Y, 2 d/m/Y), today (Y-m-d), firstDayOfWeek
+   (the first_day_week setting: 0 Sunday, 1 Monday, 6 Saturday), openPatientSettings
+   ({newTab, newWindow}: the user setting names for where a patient opens)
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+{# Where the board announces to screen readers that no row is shown. In the page from the start,
+   since some screen readers miss a live region's first message when the region is added with it. #}
+<div id="flb_status" class="sr-only" role="status" aria-live="polite"></div>
+<script>
+    window.flowBoardConfig = {
+        url: {{ (webroot ~ '/interface/patient_tracker/patient_tracker.php')|js_escape }},
+        csrfToken: {{ csrfTokenRaw()|js_escape }},
+        dateFormat: {{ dateFormat|js_escape }},
+        today: {{ today|js_escape }},
+        firstDayOfWeek: {{ firstDayOfWeek|js_escape }},
+        settingsUrl: {{ (webroot ~ '/library/ajax/user_settings.php')|js_escape }},
+        openPatientSettings: {{ openPatientSettings|js_escape }},
+        menus: {
+            status: [{% for option in statuses %}{id: {{ option.id|js_escape }}, title: {{ option.title|xlListLabel|js_escape }}}{{ loop.last ? '' : ',' }}{% endfor %}],
+            room: [{id: '', title: {{ 'No room'|xlj }}}{% for option in rooms %}, {id: {{ option.id|js_escape }}, title: {{ option.title|xlListLabel|js_escape }}}{% endfor %}],
+            category: [{% for option in categories %}{id: {{ option.id|js_escape }}, title: {{ option.title|xl|js_escape }}}{{ loop.last ? '' : ',' }}{% endfor %}],
+            provider: {{ providers|js_escape }}
+        },
+        text: {
+            menuLabel: {status: {{ 'Change status'|xlj }}, room: {{ 'Change room'|xlj }}, category: {{ 'Change visit type'|xlj }}, provider: {{ 'Change provider'|xlj }}},
+            search: {{ 'Search'|xlj }},
+            noMatch: {{ 'No matches'|xlj }},
+            failed: {{ 'The change could not be saved.'|xlj }},
+            redrawFailed: {{ 'The change was saved, but the board could not be refreshed.'|xlj }},
+            loadFailed: {{ 'The board could not be loaded.'|xlj }},
+            retry: {{ 'Retry'|xlj }},
+            close: {{ 'Close'|xlj }},
+            exitKiosk: {{ 'Exit kiosk'|xlj }},
+            noneMatch: {{ 'No appointments match these filters.'|xlj }},
+            noneForDates: {{ 'No appointments for these dates.'|xlj }},
+            clearFilters: {{ 'Clear filters'|xlj }}
+        }
+    };
+</script>
+<script src="{{ webroot|attr }}/library/js/flowBoard.js?v={{ assetVersion|attr_url }}"></script>

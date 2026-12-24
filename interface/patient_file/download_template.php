@@ -11,8 +11,10 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Ruth Moulton
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013-2014 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -27,6 +29,9 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholder;
+use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholderLoader;
+use OpenEMR\Services\DocumentTemplates\ClinicalPlaceholders;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
@@ -46,7 +51,7 @@ $groupCount   = 0;      // 0 if no items in the group yet
 $itemSeparator = '; ';  // separator between group items
 
 // Check if the current location has the specified {string}.
-function keySearch(&$s, $key)
+function keySearch(&$s, $key): bool
 {
     global $keyLocation, $keyLength;
     $keyLength = strlen((string) $key);
@@ -59,7 +64,7 @@ function keySearch(&$s, $key)
 
 // Replace the {string} at the current location with the specified data.
 // Also update the location to resume scanning accordingly.
-function keyReplace(&$s, $data)
+function keyReplace(&$s, $data): string
 {
     global $keyLocation, $keyLength, $nextLocation;
     $nextLocation = $keyLocation + strlen((string) $data);
@@ -96,7 +101,7 @@ function dataFixup($data, $title = '')
 }
 
 // Return a string naming all issues for the specified patient and issue type.
-function getIssues($type)
+function getIssues($type): string
 {
     $tmp = '';
     $lres = sqlStatement("SELECT title, comments FROM lists WHERE " .
@@ -123,6 +128,8 @@ function doSubs($s)
     global $groupLevel, $groupCount, $itemSeparator, $pid, $encounter, $ext;
 
     $nextLocation = 0;
+    $patientRow   = is_array($ptrow) ? $ptrow : [];
+    $clinical     = null;
     $groupLevel   = 0;
     $groupCount   = 0;
 
@@ -130,23 +137,7 @@ function doSubs($s)
         $nextLocation = $keyLocation + 1;
 
         if (keySearch($s, '{PatientName}')) {
-            $tmp = $ptrow['fname'];
-            if ($ptrow['mname']) {
-                if ($tmp) {
-                    $tmp .= ' ';
-                }
-
-                $tmp .= $ptrow['mname'];
-            }
-
-            if ($ptrow['lname']) {
-                if ($tmp) {
-                    $tmp .= ' ';
-                }
-
-                $tmp .= $ptrow['lname'];
-            }
-
+            $tmp = ClinicalPlaceholders::joinNonEmpty($patientRow, 'fname', 'mname', 'lname');
             $s = keyReplace($s, dataFixup($tmp, xl('Name')));
         } elseif (keySearch($s, '{PatientID}')) {
             $s = keyReplace($s, dataFixup($ptrow['pubpid'], xl('Chart ID')));
@@ -188,7 +179,7 @@ function doSubs($s)
             $patientid = $ptrow['pid'];
             $DOS = substr((string) $enrow['date'], 0, 10);
             // Prefer appointment comment if one is present.
-            $evlist = fetchEvents($DOS, $DOS, " AND pc_pid = ? ", null, false, 0, [$patientid]);
+            $evlist = fetchEvents($DOS, $DOS, " AND pc_pid = ? ", null, false, 0, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($patientid)]);
             foreach ($evlist as $tmp) {
                 if ($tmp['pc_pid'] == $pid && !empty($tmp['pc_hometext'])) {
                     $cc = $tmp['pc_hometext'];
@@ -197,23 +188,7 @@ function doSubs($s)
 
             $s = keyReplace($s, dataFixup($cc, xl('Chief Complaint')));
         } elseif (keySearch($s, '{ReferringDOC}')) {
-            $tmp = empty($ptrow['ur_fname']) ? '' : $ptrow['ur_fname'];
-            if (!empty($ptrow['ur_mname'])) {
-                if ($tmp) {
-                    $tmp .= ' ';
-                }
-
-                $tmp .= $ptrow['ur_mname'];
-            }
-
-            if (!empty($ptrow['ur_lname'])) {
-                if ($tmp) {
-                    $tmp .= ' ';
-                }
-
-                $tmp .= $ptrow['ur_lname'];
-            }
-
+            $tmp = ClinicalPlaceholders::joinNonEmpty($patientRow, 'ur_fname', 'ur_mname', 'ur_lname');
             $s = keyReplace($s, dataFixup($tmp, xl('Referer')));
         } elseif (keySearch($s, '{Allergies}')) {
             $tmp = generate_plaintext_field(['data_type' => '24','list_id' => ''], '');
@@ -222,6 +197,14 @@ function doSubs($s)
             $s = keyReplace($s, dataFixup(getIssues('medication'), xl('Medications')));
         } elseif (keySearch($s, '{ProblemList}')) {
             $s = keyReplace($s, dataFixup(getIssues('medical_problem'), xl('Problem List')));
+        } elseif (is_string($s) && ($placeholder = ClinicalPlaceholder::at($s, $keyLocation)) !== null) {
+            $keyLength = strlen($placeholder->value);
+            $clinical ??= (new ClinicalPlaceholderLoader())->load(
+                is_numeric($pid) ? (int) $pid : 0,
+                is_numeric($encounter) ? (int) $encounter : 0,
+            );
+            $value = dataFixup($clinical->value($placeholder), $placeholder->label());
+            $s = keyReplace($s, is_string($value) && in_array($ext, ['htm', 'html'], true) ? ClinicalPlaceholders::encodeForHtmlAttribute($value) : $value);
         } elseif (preg_match('/^{CurrentDate:?.*}/', substr((string) $s, $keyLocation), $matches)) {
            /* defaults to ISO standard date format yyyy-mm-dd
             * modified by string following ':' as follows
@@ -323,7 +306,7 @@ function doSubs($s)
                 [$formname, $fieldid]
             );
             if (!empty($frow)) {
-                $tmprow = $formname == 'DEM' ? $ptrow : $hisrow;
+                $tmprow = $formname === 'DEM' ? $ptrow : $hisrow;
                 if (isset($tmprow[$fieldid])) {
                     $currvalue = $tmprow[$fieldid];
                     $title = $frow['title'];
@@ -389,11 +372,10 @@ $mimetype = $doc_to_mimetype[$ext] ?? $default_mimetype;
 
 // PHP does not seem to recognize 'dotx'
 // so we don't let it override that type.
-if ($ext != 'dotx') {
+if ($ext !== 'dotx') {
     if (function_exists('finfo_open')) {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mimetype = finfo_file($finfo, $templatepath);
-        finfo_close($finfo);
     } elseif (function_exists('mime_content_type')) {
         $mimetype = mime_content_type($templatepath);
     }

@@ -20,7 +20,7 @@
 Header("X-Frame-Options: DENY");
 Header("Content-Security-Policy: frame-ancestors 'none'");
 
-//setting the session & other config options
+// setting the session & other config options
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\Exception\OneTimeAuthException;
@@ -48,21 +48,21 @@ $sessionAllowWrite = true;
 SessionWrapperFactory::getInstance()->setSessionReadOnly(false);
 $session = SessionWrapperFactory::getInstance()->getPortalSession();
 
-//don't require standard openemr authorization in globals.php
+// don't require standard openemr authorization in globals.php
 $ignoreAuth_onsite_portal = true;
 
-//includes
+// includes
 require_once '../interface/globals.php';
 require_once __DIR__ . "/lib/appsql.class.php";
 $logit = new ApplicationTable();
 
-//For redirect if the site on session does not match
+// For redirect if the site on session does not match
 $landingpage = $globalsBag->getString('web_root') . "/portal/index.php?site=" . urlencode((string) $session->get('site_id', ''));
 $logoService = new LogoService();
 $logoSrc = $logoService->getLogo("portal/login/primary");
-$logo2ndSrc = $logoService->getLogo("portal/login/secondary"); /*rm - add secondary logo */
+$logo2ndSrc = $logoService->getLogo("portal/login/secondary"); /* rm - add secondary logo */
 
-//exit if portal is turned off
+// exit if portal is turned off
 if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
     echo xlt('Patient Portal is turned off');
     exit;
@@ -106,7 +106,38 @@ if (!empty($_REQUEST['service_auth'] ?? null)) {
         // an external site domain.  We used to auto process via GET but now we submit via the POST in order to make it
         // a same site cookie origin request. This is a workaround for the Same-Site cookie blocking.
         $token = $_GET['service_auth'];
-        $ot = $oneTime->decodePortalOneTime($token, logUpdate: false);
+        try {
+            // Decoding now enforces the token's consumption policy (expiry,
+            // one-time use, max access count), so an already-consumed or expired
+            // token is refused here instead of rendering the autologin form.
+            $ot = $oneTime->decodePortalOneTime($token, logUpdate: false);
+        } catch (OneTimeAuthExpiredException $exception) {
+            // '&oe' is read below (see the $_GET['oe'] handler) to alert the
+            // patient that the one-time link has expired.
+            $logit->portalLog(
+                'onetime login attempt',
+                $exception->getPid() ?? '',
+                ':invalid one time',
+                '',
+                '0'
+            );
+            SessionUtil::portalSessionCookieDestroy();
+            header('Location: ' . $landingpage . '&oe');
+            exit();
+        } catch (OneTimeAuthException $exception) {
+            // '&oi' is read below (see the $_GET['oi'] handler) to alert the
+            // patient that the one-time link is invalid or already consumed.
+            $logit->portalLog(
+                'onetime login attempt',
+                $exception->getPid() ?? '',
+                ':invalid one time',
+                '',
+                '0'
+            );
+            SessionUtil::portalSessionCookieDestroy();
+            header('Location: ' . $landingpage . '&oi');
+            exit();
+        }
         $pin_required = $ot['actions']['enforce_auth_pin'] ? 1 : 0;
         CsrfUtils::setupCsrfKey($session);
         echo ServiceContainer::getTwig()->render('portal/login/autologin.html.twig', [
@@ -230,13 +261,13 @@ if (!empty($_GET['forward_email_verify'])) {
         EventAuditLogger::getInstance()->newEvent('patient-reg-email-verify', '', '', 1, "token was successful for forward_email_verify token");
         require_once(__DIR__ . "/account/register.php");
         exit();
-    } else {
-        ServiceContainer::getLogger()->debug("active token did not have all required data, so stopped attempt to use forward_email_verify token");
-        EventAuditLogger::getInstance()->newEvent('patient-reg-email-verify', '', '', 0, "active token did not have all required data, so stopped attempt to use forward_email_verify token");
-        SessionUtil::portalSessionCookieDestroy();
-        header('Location: ' . $landingpage . '&w&u');
-        exit();
     }
+
+    ServiceContainer::getLogger()->debug("active token did not have all required data, so stopped attempt to use forward_email_verify token");
+    EventAuditLogger::getInstance()->newEvent('patient-reg-email-verify', '', '', 0, "active token did not have all required data, so stopped attempt to use forward_email_verify token");
+    SessionUtil::portalSessionCookieDestroy();
+    header('Location: ' . $landingpage . '&w&u');
+    exit();
 } elseif (isset($_GET['forward'])) {
     if ((!$globalsBag->getBoolean('portal_two_pass_reset') && !$globalsBag->getBoolean('portal_onsite_two_register')) || empty($globalsBag->getString('google_recaptcha_site_key')) || empty($globalsBag->getString('google_recaptcha_secret_key'))) {
         ServiceContainer::getLogger()->debug("reset password and registration not supported, so stopped attempt to use forward token");
@@ -301,17 +332,17 @@ SessionUtil::setSession('itsme', 1);
 // Deal with language selection
 //
 // collect default language id (skip this if this is a password update or reset)
-if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_pass_reset') && !empty($globalsBag->getString('google_recaptcha_site_key')) && !empty($globalsBag->getString('google_recaptcha_secret_key')) && isset($_GET['requestNew'])))) {
+if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_pass_reset') && !empty($globalsBag->getString('google_recaptcha_site_key')) && !empty($globalsBag->getString('google_recaptcha_secret_key')) && isset($_GET['requestNew']))) {
     $res2 = sqlStatement("select * from lang_languages where lang_description = ?", [$globalsBag->getString('language_default')]);
     for ($iter = 0; $row = sqlFetchArray($res2); $iter++) {
         $result2[$iter] = $row;
     }
 
-    if (count($result2) == 1) {
+    if (count($result2) === 1) {
         $defaultLangID = $result2[0]["lang_id"];
         $defaultLangName = $result2[0]["lang_description"];
     } else {
-        //default to english if any problems
+        // default to english if any problems
         $defaultLangID = 1;
         $defaultLangName = "English";
     }
@@ -336,8 +367,8 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
         for ($iter = 0; $row = sqlFetchArray($res3); $iter++) {
             $result3[$iter] = $row;
         }
-        if (count($result3) == 1) {
-            //default to english if only return one language
+        if (count($result3) === 1) {
+            // default to english if only return one language
             $hiddenLanguageField = "<input type='hidden' name='languageChoice' value='1' />\n";
         }
     } else {
@@ -437,13 +468,25 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
         }
 
         document.addEventListener('DOMContentLoaded', function () {
-            const passInput = document.getElementById('pass');
-            const toggle = document.getElementById('password-icon');
-            toggle.addEventListener('click', function () {
-                const isPassword = passInput.getAttribute('type') === 'password';
-                passInput.setAttribute('type', isPassword ? 'text' : 'password');
-                this.classList.toggle('fa-eye');
-                this.classList.toggle('fa-eye-slash');
+            // Show/hide toggle for every password field that has a .password-toggle icon.
+            document.querySelectorAll('.password-toggle').forEach(function (toggle) {
+                const input = document.getElementById(toggle.dataset.target);
+                if (!input) {
+                    return;
+                }
+                const flip = function () {
+                    const isPassword = input.getAttribute('type') === 'password';
+                    input.setAttribute('type', isPassword ? 'text' : 'password');
+                    toggle.classList.toggle('fa-eye');
+                    toggle.classList.toggle('fa-eye-slash');
+                };
+                toggle.addEventListener('click', flip);
+                toggle.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        flip();
+                    }
+                });
             });
         });
     </script>
@@ -500,13 +543,13 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
                     <input id="redirect" type="hidden" name="redirect" value="<?php echo attr($redirectUrl); ?>" />
                 <?php } ?>
                 <div class="form-row my-3">
-                    <label class="col-md-2 col-form-label" for="uname"><?php echo xlt('Account Name'); ?></label>
+                    <label class="col-md-2 col-form-label" for="uname"><?php echo xlt('Account ID (cannot be changed)'); ?></label>
                     <div class="col-md">
                         <input class="form-control" name="uname" id="uname" type="text" readonly autocomplete="none" value="<?php echo attr($session->get('portal_username')); ?>" />
                     </div>
                 </div>
                 <div class="form-row my-3">
-                    <label class="col-md-2 col-form-label" for="login_uname"><?php echo xlt('Use Username'); ?></label>
+                    <label class="col-md-2 col-form-label" for="login_uname"><?php echo xlt('Choose your login username (minimum 8 characters)'); ?></label>
                     <div class="col-md">
                         <input class="form-control" name="login_uname" id="login_uname" type="text" autofocus autocomplete="none" title="<?php echo xla('Please enter a username of a minimum of 8 characters. Recommended to include symbols and numbers but not required.'); ?>" placeholder="<?php echo xla('Must be a minimum of 8 characters'); ?>" pattern=".{8,80}" value="<?php echo attr($session->get('portal_login_username')); ?>" onblur="checkUserName()" />
                     </div>
@@ -514,9 +557,19 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
                 <div class="form-row my-3">
                     <label class="col-md-2 col-form-label" for="pass"><?php echo empty($session->get('onetime')) ? xlt('Current Password') : ''; ?></label>
                     <div class="col-md">
-                        <input class="form-control" name="pass" id="pass" <?php echo ($session->get('onetime')) ? 'type="hidden" ' : 'type="password" '; ?> autocomplete="none" value="<?php echo attr($session->get('onetime') ?? '');
-                        SessionUtil::setSession('password_update', ($session->get('onetime') ? 2 : 1));
-                        SessionUtil::unsetSession('onetime'); ?>" required />
+                        <?php $showCurrentPasswordToggle = !(bool) $session->get('onetime'); ?>
+                        <div class="input-group">
+                            <input class="form-control" name="pass" id="pass" <?php echo ($session->get('onetime')) ? 'type="hidden" ' : 'type="password" '; ?> autocomplete="none" value="<?php echo attr($session->get('onetime') ?? '');
+                            SessionUtil::setSession('password_update', ($session->get('onetime') ? 2 : 1));
+                            SessionUtil::unsetSession('onetime'); ?>" required />
+                            <?php if ($showCurrentPasswordToggle) { ?>
+                                <div class="input-group-append">
+                                    <span class="input-group-text">
+                                        <i class="fa fa-eye password-toggle" data-target="pass" role="button" tabindex="0" title="<?php echo xla('Show or hide password'); ?>" aria-label="<?php echo xla('Show or hide password'); ?>" style="cursor: pointer;"></i>
+                                    </span>
+                                </div>
+                            <?php } ?>
+                        </div>
                     </div>
                 </div>
                 <?php if ($session->get('pin', null)) { ?>
@@ -530,13 +583,27 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
                 <div class="form-row my-3">
                     <label class="col-md-2 col-form-label" for="pass_new"><?php echo xlt('New Password'); ?></label>
                     <div class="col-md">
-                        <input class="form-control" name="pass_new" id="pass_new" type="password" required placeholder="<?php echo xla('Min length is 8 with upper,lowercase,numbers mix'); ?>" pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" />
+                        <div class="input-group">
+                            <input class="form-control" name="pass_new" id="pass_new" type="password" required placeholder="<?php echo xla('Min length is 8 with upper,lowercase,numbers mix'); ?>" pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" />
+                            <div class="input-group-append">
+                                <span class="input-group-text">
+                                    <i class="fa fa-eye password-toggle" data-target="pass_new" role="button" tabindex="0" title="<?php echo xla('Show or hide password'); ?>" aria-label="<?php echo xla('Show or hide password'); ?>" style="cursor: pointer;"></i>
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="form-row my-3">
                     <label class="col-md-2 col-form-label" for="pass_new_confirm"><?php echo xlt('Confirm New Password'); ?></label>
                     <div class="col-md">
-                        <input class="form-control" name="pass_new_confirm" id="pass_new_confirm" type="password" required pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" />
+                        <div class="input-group">
+                            <input class="form-control" name="pass_new_confirm" id="pass_new_confirm" type="password" required pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" />
+                            <div class="input-group-append">
+                                <span class="input-group-text">
+                                    <i class="fa fa-eye password-toggle" data-target="pass_new_confirm" role="button" tabindex="0" title="<?php echo xla('Show or hide password'); ?>" aria-label="<?php echo xla('Show or hide password'); ?>" style="cursor: pointer;"></i>
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <?php if ($globalsBag->getBoolean('enforce_signin_email')) { ?>
@@ -625,7 +692,8 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
                 <?php } ?>
                 <div class="form-group">
                     <label for="uname"><?php echo xlt('Username') ?></label>
-                    <input type="text" class="form-control" name="uname" id="uname" autocomplete="none" required />
+                    <input type="text" class="form-control" name="uname" id="uname" autocomplete="none" required aria-describedby="unameHelp" />
+                    <small id="unameHelp" class="form-text text-muted"><?php echo xlt('The username you chose (not the Account ID)'); ?></small>
                 </div>
                     <div id="standard-auth-password" class="form-group">
                         <label for="pass"><?php echo xlt('Password') ?></label>
@@ -633,7 +701,7 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
                             <input class="form-control" name="pass" id="pass" type="password" required autocomplete="none" />
                             <div class="input-group-append">
                                 <span class="input-group-text">
-                                    <i class="fa fa-eye" id="password-icon" style="cursor: pointer;"></i>
+                                    <i class="fa fa-eye password-toggle" data-target="pass" role="button" tabindex="0" title="<?php echo xla('Show or hide password'); ?>" aria-label="<?php echo xla('Show or hide password'); ?>" style="cursor: pointer;"></i>
                                 </span>
                             </div>
                         </div>
@@ -641,11 +709,12 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
                 <?php if ($globalsBag->getBoolean('enforce_signin_email')) { ?>
                     <div class="form-group">
                         <label for="passaddon"><?php echo xlt('E-Mail Address') ?></label>
-                        <input class="form-control" name="passaddon" id="passaddon" type="email" autocomplete="none" />
+                        <input class="form-control" name="passaddon" id="passaddon" type="email" autocomplete="none" aria-describedby="passaddonHelp" />
+                        <small id="passaddonHelp" class="form-text text-muted"><?php echo xlt('The e-mail address the practice has on file for you'); ?></small>
                     </div>
                 <?php } ?>
                 <?php if ($globalsBag->get('language_menu_login')) { ?>
-                    <?php if (count($result3) != 1) { ?>
+                    <?php if (count($result3) !== 1) { ?>
                 <div class="form-group">
                     <label for="selLanguage"><?php echo xlt('Language'); ?></label>
                     <select class="form-control" id="selLanguage" name="languageChoice">
@@ -740,7 +809,10 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
             <?php } ?>
             <?php if (isset($_GET['w'])) { ?>
             // mdsupport - Would be good to include some clue about what went wrong!
-            bsAlert(<?php echo xlj('Something went wrong. Please try again.'); ?>);
+                <?php // One generic message for every failure so the page never reveals which credential was wrong. ?>
+            bsAlert(<?php echo $globalsBag->getBoolean('enforce_signin_email')
+                ? xlj('Something went wrong. Please check Username, Password and E-Mail Address and try again.')
+                : xlj('Something went wrong. Please check Username and Password and try again.'); ?>);
             <?php } ?>
             <?php if (isset($_GET['oe'])) { ?>
             // mdsupport - Would be good to include some clue about what went wrong!

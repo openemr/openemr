@@ -90,7 +90,7 @@
 
     function htmlToText(html) {
         const hold = document.createElement('DIV');
-        // nosemgrep: openemr-js-innerhtml-dynamic -- DOMPurify-sanitized; we then read textContent only.
+        // nosemgrep: openemr-js-html-sink-dynamic -- DOMPurify-sanitized; we then read textContent only.
         hold.innerHTML = DOMPurify.sanitize(html, {
             USE_PROFILES: { html: true },
             FORBID_TAGS: ['a', 'img']
@@ -101,6 +101,30 @@
     function limitTo(str, limit) {
         if (!str) return '';
         return str.length > limit ? str.substring(0, limit) : str;
+    }
+
+    function secureMessageEditorOptions(height) {
+        return {
+            focus: true,
+            height: height,
+            width: '100%',
+            tabsize: 4,
+            disableDragAndDrop: true,
+            dialogsInBody: true,
+            dialogsFade: true,
+            // Secure messages deliberately do not support links or uploaded
+            // media. Keep the editor UI aligned with what rendering permits.
+            toolbar: [
+                ['style', ['bold', 'italic', 'underline', 'clear']],
+                ['para', ['ul', 'ol', 'paragraph']],
+                ['view', ['help']]
+            ],
+            popover: {
+                image: [],
+                link: [],
+                air: []
+            }
+        };
     }
 
     async function postForm(url, params) {
@@ -438,7 +462,7 @@
                 </td>
             </tr>`;
         });
-        // nosemgrep: openemr-js-innerhtml-dynamic -- every ${} interpolation above goes through escapeHtml() or is a static class/style literal.
+        // nosemgrep: openemr-js-html-sink-dynamic -- every ${} interpolation above goes through escapeHtml() or is a static class/style literal.
         tbody.innerHTML = html;
 
         // Bind click handlers
@@ -469,7 +493,7 @@
         const sel = state.selected;
         const headerEl = document.getElementById('detailHeader');
         if (headerEl) {
-            // nosemgrep: openemr-js-innerhtml-dynamic -- every ${} interpolation goes through escapeHtml().
+            // nosemgrep: openemr-js-html-sink-dynamic -- every ${} interpolation goes through escapeHtml().
             headerEl.innerHTML = `<h5 class="pt-2">
                 <a href="javascript:;" id="btnCloseDetail">${escapeHtml(config.strings.conversationFrom)}</a>
                 <strong>${escapeHtml(sel.sender_name)}</strong> ${escapeHtml(config.strings.regarding)} <strong>${escapeHtml(sel.title)}</strong> ${escapeHtml(config.strings.onPrep)} &lt;${escapeHtml(sel.date)}&gt;
@@ -497,7 +521,7 @@
                     <span class="col-sm-1"><span>${escapeHtml(item.title)}</span></span>`;
 
             if (!isSelected) {
-                html += `<span class="col-sm px-1"><span>${limitTo(htmlToText(item.body), 35)}</span></span>`;
+                html += `<span class="col-sm px-1"><span>${escapeHtml(limitTo(htmlToText(item.body), 35))}</span></span>`;
             }
 
             html += `<span class='btn-group float-right m-0'>`;
@@ -517,7 +541,7 @@
             }
             html += `</td></tr>`;
         });
-        // nosemgrep: openemr-js-innerhtml-dynamic -- ${} interpolations use escapeHtml(); the only HTML body comes from renderMessageBody() which is DOMPurify-sanitized.
+        // nosemgrep: openemr-js-html-sink-dynamic -- ${} interpolations use escapeHtml(); the only HTML body comes from renderMessageBody() which is DOMPurify-sanitized.
         chainTbody.innerHTML = html;
 
         // Bind reply/forward buttons to open modal
@@ -544,7 +568,7 @@
 
         const infoEl = document.getElementById('pagingInfo');
         if (infoEl) {
-            // nosemgrep: openemr-js-innerhtml-dynamic -- startNum/endNum are integers from itemsPerPage * currentPage; state.items.length is a Number.
+            // nosemgrep: openemr-js-html-sink-dynamic -- startNum/endNum are integers from itemsPerPage * currentPage; state.items.length is a Number.
             infoEl.innerHTML = `<strong>${startNum}</strong>~<strong>${endNum}</strong> of <strong>${state.items.length}</strong>`;
         }
 
@@ -574,7 +598,7 @@
         const showRefer = (mode === 'forward' || mode === 'reply') && state.selected && state.selected.mail_chain;
         if (referMsgEl) {
             if (showRefer) {
-                // nosemgrep: openemr-js-innerhtml-dynamic -- renderMessageBody() runs DOMPurify.sanitize() with the html profile and FORBID_TAGS=['a','img'].
+                // nosemgrep: openemr-js-html-sink-dynamic -- renderMessageBody() runs DOMPurify.sanitize() with the html profile and FORBID_TAGS=['a','img'].
                 referMsgEl.innerHTML = renderMessageBody(state.selected.body);
                 referMsgEl.style.display = '';
             } else {
@@ -590,7 +614,7 @@
         }
 
         if (mode === 'forward') {
-            $('#modalCompose .modal-header .modal-title').html("Forward Message");
+            $('#modalCompose .modal-header .modal-title').text(config.strings.composeForwardTitle);
             const recipId = $(relatedTarget).attr('data-whoto');
             const title = $(relatedTarget).attr('data-mtitle');
             const uname = $(relatedTarget).attr('data-username');
@@ -614,15 +638,7 @@
             state.compose.noteid = $(relatedTarget).attr('data-noteid');
             updateComposeForm();
         } else if (mode === 'reply') {
-            $('#inputBody').show().summernote({
-                focus: true,
-                height: '225px',
-                width: '100%',
-                tabsize: 4,
-                disableDragAndDrop: true,
-                dialogsInBody: true,
-                dialogsFade: true
-            });
+            $('#inputBody').show().summernote(secureMessageEditorOptions('225px'));
             $('#finputBody').hide();
             $('#selForwardto').hide();
             $('#selSendto').show();
@@ -634,7 +650,7 @@
             const recipId = $(relatedTarget).attr('data-whoto');
             const title = $(relatedTarget).attr('data-mtitle');
             const uname = $(relatedTarget).attr('data-username');
-            $('#selSendto').val(recipId);
+            lockReplyRecipient(document.getElementById('selSendto'), recipId, uname);
             $('#title').val(title);
             state.compose.title = title;
             state.compose.selrecip = recipId;
@@ -643,20 +659,7 @@
             state.compose.noteid = chain;
             updateComposeForm();
         } else {
-            $('#inputBody').show().summernote({
-                width: '100%',
-                focus: true,
-                height: '375px',
-                tabsize: 4,
-                disableDragAndDrop: true,
-                dialogsInBody: true,
-                dialogsFade: true,
-                popover: {
-                    image: [],
-                    link: [],
-                    air: []
-                }
-            });
+            $('#inputBody').show().summernote(secureMessageEditorOptions('375px'));
             $('#finputBody').hide();
             $('#selForwardto').hide();
             $('#selSendto').show().prop('disabled', false);
@@ -666,6 +669,44 @@
             $('#title').prop('disabled', false);
             updateComposeForm();
         }
+    }
+
+    /**
+     * A reply goes to the sender of the message being replied to. Select
+     * that sender in the "To" dropdown and disable it, so a different
+     * recipient (for staff the list holds every portal patient) can't be
+     * picked by mistake. A sender missing from the list is added so the
+     * dropdown still shows who the reply goes to. submitForm() re-enables
+     * the dropdown before the form posts.
+     *
+     * A message with no sender id has nobody to reply to: the dropdown is
+     * cleared and disabled rather than left on its first entry, and
+     * submitForm() refuses to send.
+     *
+     * @param {HTMLSelectElement|null} select
+     * @param {string} recipId
+     * @param {string} recipName
+     * @returns {boolean} true when the reply has a recipient
+     */
+    function lockReplyRecipient(select, recipId, recipName) {
+        if (!select) {
+            return false;
+        }
+        if (!recipId) {
+            select.selectedIndex = -1;
+            select.disabled = true;
+            return false;
+        }
+        const listed = Array.from(select.options).some(opt => opt.value === recipId);
+        if (!listed) {
+            const opt = document.createElement('option');
+            opt.value = recipId;
+            opt.textContent = recipName || recipId;
+            select.appendChild(opt);
+        }
+        select.value = recipId;
+        select.disabled = true;
+        return true;
     }
 
     function updateComposeForm() {
@@ -688,6 +729,14 @@
 
         const task = state.compose.task || 'add';
         const selrecip = $('#selSendto').val() || state.compose.selrecip;
+
+        // A reply to a message with no sender has no recipient: don't send.
+        if (task === 'reply' && !selrecip) {
+            $('#selSendto').prop('disabled', true);
+            alert(config.strings.replyNoRecipient);
+            e.preventDefault();
+            return false;
+        }
 
         // Confirm when sending to yourself
         if (selrecip === state.cUserId) {
@@ -810,9 +859,11 @@
             escapeHtml,
             htmlToText,
             limitTo,
+            secureMessageEditorOptions,
             renderMessageBody,
             paginate,
-            groupChain
+            groupChain,
+            lockReplyRecipient
         };
     }
 })();

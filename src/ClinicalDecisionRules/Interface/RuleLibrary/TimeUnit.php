@@ -1,11 +1,17 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * Clinical decision rule time unit
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Aron Racho <aron@mi-squared.com>
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
@@ -13,6 +19,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 /**
  * todo docs
  * enums
+ *
  * @author aron
  */
 class TimeUnit
@@ -26,7 +33,6 @@ class TimeUnit
     }
 
     /**
-     *
      * @param string $value
      * @return ReminderIntervalType
      */
@@ -42,9 +48,9 @@ class TimeUnit
         return array_values($map);
     }
 
-    private static function map()
+    private static function map(): array
     {
-        $map = [
+        return [
             'minute' => new TimeUnit('minute', xl('Minutes')),
             'hour' => new TimeUnit('hour', xl('Hours')),
             'day' => new TimeUnit('day', xl('Days')),
@@ -53,6 +59,5 @@ class TimeUnit
             'year' => new TimeUnit('year', xl('Years')),
             'flu_season' => new TimeUnit('flu_season', xl('Flu season'))
         ];
-        return $map;
     }
 }

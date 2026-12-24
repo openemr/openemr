@@ -73,25 +73,25 @@ class FHIRStructureMapStructure extends FHIRBackboneElement implements \JsonSeri
      * The canonical reference to the structure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $url = null;
+    public $url;
 
     /**
      * How the referenced structure is used in this mapping.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapModelMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * The name used for this type in the map.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $alias = null;
+    public $alias;
 
     /**
      * Documentation that describes how the structure is used in the mapping.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string

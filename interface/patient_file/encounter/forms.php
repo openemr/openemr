@@ -1,18 +1,18 @@
 <?php
 
 /**
-* forms.php
-*
-* @package   OpenEMR
-* @link      https://www.open-emr.org
-* @author    Brady Miller <brady.g.miller@gmail.com>
-* @author    Jerry Padgett <sjpadgett@gmail.com>
-* @author    Michael A. Smith <michael@opencoreemr.com>
-* @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
-* @copyright Copyright (c) 2018-2021 Jerry Padgett <sjpadgett@gmail.com>
-* @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
-* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ * forms.php
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2018-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once(__DIR__ . "/../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
@@ -35,14 +35,22 @@ use ESign\Api;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
+use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Encounter\EncounterFormsListRenderEvent;
 use OpenEMR\Events\Encounter\EncounterMenuEvent;
+use OpenEMR\Forms\LockedEncounterBillingForms;
 use OpenEMR\Services\EncounterService;
+use OpenEMR\Services\FormService;
+use OpenEMR\Services\Questionnaire\AvailabilityContext;
+use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
+use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use OpenEMR\Services\UserService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -66,6 +74,9 @@ if ($is_group && !AclMain::aclCheckCore("groups", "glog", false, ['view', 'write
 $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 // instantiate the locator at the beginning so our file caching can be reused.
 $formLocator = new FormLocator();
+// The AMC checkboxes save through library/ajax/amc_misc_data.php, which takes the same permission.
+$canRecordAmc = AclMain::aclCheckCore('patients', 'med', '', ['write', 'addonly'])
+    || AclMain::aclCheckCore('encounters', 'notes', '', ['write', 'addonly']);
 ?>
 <!DOCTYPE html>
 <html>
@@ -109,7 +120,7 @@ if (!empty($_GET['attachid'])) {
                 "procedure_order_id = ? AND patient_id = ? AND encounter_id = 0 AND activity = 1",
                 [$encounter, $aid, $pid]
             );
-            addForm($encounter, "Procedure Order", $aid, "procedure_order", $pid, $userauthorized);
+            (new FormService())->addForm($encounter, "Procedure Order", $aid, "procedure_order", $pid, $userauthorized);
         }
     }
 }
@@ -164,13 +175,13 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             }
         );
 
-        $("#prov_edu_res").click(function () {
+        if ($('#amc-read-only').length) { $('#prov_edu_res, #provide_sum_pat_flag, #trans_trand_care, #med_reconc_perf, #soc_provided').prop('disabled', true); } $("#prov_edu_res").click(function () {
             if ($('#prov_edu_res').prop('checked')) {
                 var mode = "add";
             } else {
                 var mode = "remove";
             }
-            top.restoreSession();
+            var box = $('#prov_edu_res').prop('disabled', true); top.restoreSession();
             $.post("../../../library/ajax/amc_misc_data.php",
                 {
                     amc_id: "patient_edu_amc",
@@ -181,7 +192,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            );
+            ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
         });
 
         $("#provide_sum_pat_flag").click(function () {
@@ -190,7 +201,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             } else {
                 var mode = "remove";
             }
-            top.restoreSession();
+            var box = $('#provide_sum_pat_flag').prop('disabled', true); top.restoreSession();
             $.post("../../../library/ajax/amc_misc_data.php",
                 {
                     amc_id: "provide_sum_pat_amc",
@@ -201,10 +212,10 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            );
+            ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
         });
 
-        $("#trans_trand_care").click(function () {
+        function lockAmcTrio() { $('#trans_trand_care, #med_reconc_perf, #soc_provided').prop('disabled', true); } function unlockAmcTrio() { $('#trans_trand_care').prop('disabled', false); $('#med_reconc_perf, #soc_provided').prop('disabled', !$('#trans_trand_care').prop('checked')); } $("#trans_trand_care").click(function () { var dependents = [$('#med_reconc_perf').prop('checked'), $('#soc_provided').prop('checked')];
             if ($('#trans_trand_care').prop('checked')) {
                 var mode = "add";
                 // Enable the reconciliation checkbox
@@ -218,7 +229,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 $("#soc_provided").attr("disabled", true);
                 $("#soc_provided").prop("checked", false);
             }
-            top.restoreSession();
+            var box = $('#trans_trand_care'); lockAmcTrio(); top.restoreSession();
             $.post("../../../library/ajax/amc_misc_data.php",
                 {
                     amc_id: "med_reconc_amc",
@@ -229,7 +240,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            );
+            ).fail(function () { box.prop('checked', mode !== 'add'); $('#med_reconc_perf').prop('checked', dependents[0]); $('#soc_provided').prop('checked', dependents[1]); alert(xl('Unable to save the change.')); }).always(unlockAmcTrio);
         });
 
         $("#med_reconc_perf").click(function () {
@@ -238,7 +249,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             } else {
                 var mode = "incomplete";
             }
-            top.restoreSession();
+            var box = $('#med_reconc_perf'); lockAmcTrio(); top.restoreSession();
             $.post("../../../library/ajax/amc_misc_data.php",
                 {
                     amc_id: "med_reconc_amc",
@@ -249,7 +260,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            );
+            ).fail(function () { box.prop('checked', mode !== 'complete'); alert(xl('Unable to save the change.')); }).always(unlockAmcTrio);
         });
         $("#soc_provided").click(function () {
             if ($('#soc_provided').prop('checked')) {
@@ -257,7 +268,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             } else {
                 var mode = "no_soc_provided";
             }
-            top.restoreSession();
+            var box = $('#soc_provided'); lockAmcTrio(); top.restoreSession();
             $.post("../../../library/ajax/amc_misc_data.php",
                 {
                     amc_id: "med_reconc_amc",
@@ -268,7 +279,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            );
+            ).fail(function () { box.prop('checked', mode !== 'soc_provided'); alert(xl('Unable to save the change.')); }).always(unlockAmcTrio);
         });
 
         $(".deleteme").click(function (evt) {
@@ -341,7 +352,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
     function imdeleted(EncounterId) {
         top.window.parent.left_nav.removeOptionSelected(EncounterId);
         top.window.parent.left_nav.clearEncounter();
-        top.encounterList();
+        top.encounterListInEncounterTab();
     }
 
     // Called to open the data entry form a specified encounter form instance.
@@ -524,13 +535,57 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
 </head>
 <body>
 <nav>
-    <?php //DYNAMIC FORM RETRIEVAL
-    $reg = getFormsByCategory();
+    <?php // DYNAMIC FORM RETRIEVAL
+    // Which questionnaires this encounter may use is an assignment question, answered in
+    // one place for every surface. Non-questionnaire forms are returned untouched.
+    //
+    // A null scope means "cannot answer for this axis", which matches every assignment
+    // rather than only the unscoped ones — a group encounter has no form_encounter row,
+    // and must not silently lose its questionnaires because of it.
+    //
+    // $encounter rather than the session value: review mode reassigns it from review_id
+    // above, and the scope has to describe the encounter actually on screen.
+    $encounterAvailabilityPid = is_numeric($pid) ? (int)$pid : null;
+    $encounterAvailabilityEncounter = is_numeric($encounter) ? (int)$encounter : null;
+    $encounterAvailabilityVisitCategoryId = null;
+    $encounterAvailabilityFacility = null;
+    $encounterAvailabilityProvider = null;
+    if ($encounterAvailabilityEncounter !== null && $attendant_type === 'pid') {
+        // facility and provider describe the visit, not the person looking at it, so both
+        // come off the encounter row alongside the visit category — one query, three scopes
+        $encounterScopeRow = QueryUtils::querySingleRow(
+            "SELECT `pc_catid`, `facility_id`, `provider_id`
+               FROM `form_encounter` WHERE `encounter` = ?",
+            [$encounterAvailabilityEncounter]
+        );
+        if (is_array($encounterScopeRow)) {
+            $encounterAvailabilityVisitCategoryId = is_numeric($encounterScopeRow['pc_catid'] ?? null)
+                ? (int)$encounterScopeRow['pc_catid']
+                : null;
+            $encounterAvailabilityFacility = is_numeric($encounterScopeRow['facility_id'] ?? null)
+                ? (int)$encounterScopeRow['facility_id']
+                : null;
+            $encounterAvailabilityProvider = is_numeric($encounterScopeRow['provider_id'] ?? null)
+                ? (int)$encounterScopeRow['provider_id']
+                : null;
+        }
+    }
+    $questionnaireAvailability = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger());
+    $questionnaireContext = new AvailabilityContext(
+        QuestionnaireSurface::Encounter,
+        pid: $encounterAvailabilityPid,
+        encounter: $encounterAvailabilityEncounter,
+        visitCategoryId: $encounterAvailabilityVisitCategoryId,
+        facility: $encounterAvailabilityFacility,
+        provider: $encounterAvailabilityProvider,
+    );
     $old_category = '';
     $DivId = 1;
 
-    // To see if the encounter is locked. If it is, no new forms can be created
+    // To see if the encounter is locked. If it is, no new forms can be created,
+    // except its billing forms (LockedEncounterBillingForms).
     $encounterLocked = false;
+    $billingForms = new LockedEncounterBillingForms(OEGlobalsBag::getInstance()->getBoolean('lock_esign_individual'));
     if (
         $esignApi->lockEncounters() &&
         OEGlobalsBag::getInstance()->has('encounter') &&
@@ -542,49 +597,64 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
         }
     }
 
+    $hideMiscBilling = $billingForms->hidesMiscBillingFromMenu(
+        is_numeric($encounter) ? (int) $encounter : null,
+        EncounterSessionUtil::getEncounter(),
+        $reviewMode
+    );
+
+    // Convert the flat list of menu items into a multi-dimensional array based on the category
+    // decide what will be displayed (name or nickname)
+    $eventDispatcher->addListener(EncounterMenuEvent::MENU_RENDER, function (EncounterMenuEvent $menuEvent) use ($encounterLocked, $billingForms, $hideMiscBilling, $questionnaireAvailability, $questionnaireContext): EncounterMenuEvent {
+        $menuArray = $menuEvent->getMenuData();
+        $reg = $questionnaireAvailability->filterEncounterFormRows(
+            getFormsByCategory(),
+            $questionnaireContext
+        );
+        // Check sensitivity from the appropriate table based on encounter type
+        $sensitivityQuery = ($attendant_type ?? 'pid') === 'pid'
+            ? "SELECT sensitivity FROM form_encounter WHERE encounter = ?"
+            : "SELECT sensitivity FROM form_groups_encounter WHERE encounter = ?";
+        $sensitivity = sqlQuery($sensitivityQuery, [OEGlobalsBag::getInstance()->get("encounter") ?? null])['sensitivity'] ?? null;
+        $pass_sens = true;
+        if (($sensitivity && !AclMain::aclCheckCore('sensitivities', $sensitivity))) {
+            $pass_sens = false;
+        }
+        foreach ($reg as $item) {
+            // filterEncounterFormRows() returns array rows, so no is_array() guard here.
+            $directory = is_string($item['directory'] ?? null) ? $item['directory'] : '';
+            if ($encounterLocked && !$billingForms->isBillingForm($directory)) {
+                continue;
+            }
+            if ($hideMiscBilling && $directory === 'misc_billing_options') {
+                continue;
+            }
+            $tmp = explode('|', (string) $item['aco_spec']);
+            if ($pass_sens) {
+                if (!empty($tmp[1])) {
+                    if (!AclMain::aclCheckCore($tmp[0], $tmp[1], '', 'write') && !AclMain::aclCheckCore($tmp[0], $tmp[1], '', 'addonly')) {
+                        continue;
+                    }
+                }
+            } else {
+                continue;
+            }
+
+            $_cat = trim($item['category'] ?? '');
+            $_cat = ($_cat == '') ? xl("Miscellaneous") : xl($_cat);
+            $item['displayText'] = (trim($item['nickname'] ?? '') != '') ? trim($item['nickname'] ?? '') : trim($item['name'] ?? '');
+            unset($item['category']);
+            unset($item['name']);
+            unset($item['nickname']);
+            $menuArray[$_cat]['children'][] = $item;
+        }
+        $menuEvent->setMenuData($menuArray);
+        return $menuEvent;
+    });
 
     if (!$encounterLocked) {
-        // Convert the flat list of menu items into a multi-dimensional array based on the category
-        // decide what will be displayed (name or nickname)
-        $eventDispatcher->addListener(EncounterMenuEvent::MENU_RENDER, function (EncounterMenuEvent $menuEvent) {
-            $menuArray = $menuEvent->getMenuData();
-            $reg = getFormsByCategory();
-            // Check sensitivity from the appropriate table based on encounter type
-            $sensitivityQuery = ($attendant_type ?? 'pid') === 'pid'
-                ? "SELECT sensitivity FROM form_encounter WHERE encounter = ?"
-                : "SELECT sensitivity FROM form_groups_encounter WHERE encounter = ?";
-            $sensitivity = sqlQuery($sensitivityQuery, [OEGlobalsBag::getInstance()->get("encounter") ?? null])['sensitivity'] ?? null;
-            $pass_sens = true;
-            if (($sensitivity && !AclMain::aclCheckCore('sensitivities', $sensitivity))) {
-                $pass_sens = false;
-            }
-            foreach ($reg as $item) {
-                $tmp = explode('|', (string) $item['aco_spec']);
-                if ($pass_sens) {
-                    if (!empty($tmp[1])) {
-                        if (!AclMain::aclCheckCore($tmp[0], $tmp[1], '', 'write') && !AclMain::aclCheckCore($tmp[0], $tmp[1], '', 'addonly')) {
-                            continue;
-                        }
-                    }
-                } else {
-                    continue;
-                }
-
-                $_cat = trim($item['category'] ?? '');
-                $_cat = ($_cat == '') ? xl("Miscellaneous") : xl($_cat);
-                $item['displayText'] = (trim($item['nickname'] ?? '') != '') ? trim($item['nickname'] ?? '') : trim($item['name'] ?? '');
-                unset($item['category']);
-                unset($item['name']);
-                unset($item['nickname']);
-                $menuArray[$_cat]['children'][] = $item;
-            }
-            $menuEvent->setMenuData($menuArray);
-            return $menuEvent;
-        });
-
-
         // Zend Module hooks
-        $eventDispatcher->addListener(EncounterMenuEvent::MENU_RENDER, function (EncounterMenuEvent $menuEvent) {
+        $eventDispatcher->addListener(EncounterMenuEvent::MENU_RENDER, function (EncounterMenuEvent $menuEvent): EncounterMenuEvent {
             $module_query = sqlStatement("SELECT msh.*, ms.menu_name, ms.path, m.mod_ui_name, m.type
         FROM modules_hooks_settings AS msh
         LEFT OUTER JOIN modules_settings AS ms ON obj_name=enabled_hooks AND ms.mod_id=msh.mod_id
@@ -626,17 +696,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
     // Check for group encounter
     if ($attendant_type == 'pid' && is_numeric($pid)) {
         $groupEncounter = false;
-        $result = getPatientData($pid, "fname,lname,squad");
+        $result = getPatientData($pid, "fname,lname");
         $patientName = getPatientFullNameAsString($pid);
     } else {
         $groupEncounter = true;
         $result = getGroup($groupId);
         $patientName = $result['group_name'];
-    }
-
-    // Check for no access to the patient's squad.
-    if ($result['squad'] && !AclMain::aclCheckCore('squads', $result['squad'])) {
-        $pass_sens_squad = false;
     }
 
     $encounterMenuEvent = new EncounterMenuEvent();
@@ -670,7 +735,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 <div>
                     <?php
                     $pass_sens_squad = true;
-                    //fetch acl for category of given encounter
+                    // fetch acl for category of given encounter
                     $pc_catid = fetchCategoryIdByEncounter($encounter);
                     $postCalendarCategoryACO = AclMain::fetchPostCalendarCategoryACO($pc_catid);
                     if ($postCalendarCategoryACO) {
@@ -715,7 +780,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             <div class='encounter-summary-column'>
                 <?php if (OEGlobalsBag::getInstance()->getBoolean('enable_amc_prompting')) { ?>
                     <div class="float-right border border-dark mb-2">
-                        <a class="btn btn-link p-0 m-1 float-right" data-toggle="collapse" data-target="#amc-requires"><?php echo xlt('AMC Requires'); ?></a>
+                        <a class="btn btn-link p-0 m-1 float-right" data-toggle="collapse" data-target="#amc-requires"><?php echo xlt('AMC Requires') . ($canRecordAmc ? '' : '<span id="amc-read-only" hidden></span>'); ?></a>
                         <div id="amc-requires" class="float-left m-2 collapse">
                             <table>
                                 <tr>
@@ -831,7 +896,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             // already doesn't exist document for therapy groups
             $docs_list = [];
         }
-        if (!empty($docs_list) && count($docs_list) > 0) {
+        if ($docs_list !== null && $docs_list !== []) {
             ?>
             <div class='enc_docs'>
                 <span class="font-weight-bold"><?php echo xlt("Document(s)"); ?>:</span>
@@ -845,7 +910,6 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     $noteData = sqlQuery($queryString, [$doc_iter['id']]);
                     $note = '';
                     if ($noteData) {
-                        $notes = [];
                         $notes = explode("|", (string) $noteData['docNotes']);
                         $dates = explode("|", (string) $noteData['docDates']);
                         for ($i = 0, $iMax = count($notes); $i < $iMax; $i++) {
@@ -864,7 +928,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
         <?php
         if (
             $pass_sens_squad &&
-            ($result = getFormByEncounter(
+            ($result = (new FormService())->getFormByEncounter(
                 $attendant_id,
                 $encounter,
                 "id, date, form_id, form_name, formdir, user, deleted",
@@ -912,7 +976,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 }
 
                 // $form_info = getFormInfoById($iter['id']);
-                $form_class_list = (strtolower(substr((string) $iter['form_name'], 0, 5)) == 'camos') ? "" : "text onerow";
+                $form_class_list = (strtolower(substr((string) $iter['form_name'], 0, 5)) === 'camos') ? "" : "text onerow";
                 echo '<div id="' . attr($formdir) . '~' . attr($iter['form_id']) . '" title="' . xla("Edit Form") . '" class="form-holder ' . $form_class_list . '">';
 
                 $acl_groups = AclMain::aclCheckCore("groups", "glog", false, 'write');
@@ -952,8 +1016,15 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             <div class='form_header_controls btn-group' role='group'>
     HTML;
 
-                // If the form is locked, it is no longer editable
-                if ($esign->isLocked()) {
+                // If the form is locked, it is no longer editable. A billing form
+                // locked only by the encounter's signature stays editable; one
+                // signed and locked on its own does not.
+                $formLocked = $esign->isLocked();
+                $formsId = is_array($iter) ? ($iter['id'] ?? null) : null;
+                if ($formLocked && $encounterLocked && is_string($formdir) && $billingForms->isBillingForm($formdir) && is_numeric($formsId)) {
+                    $formLocked = $billingForms->isLockedOnItsOwn((int) $formsId);
+                }
+                if ($formLocked) {
                     echo "<a href='#' class='btn btn-text btn-sm form-edit-button-locked' id='form-edit-button-" . attr($formdir) . "-" . attr($iter['id']) . "'><i class='fa fa-lock fa-fw'></i>&nbsp;" . xlt('Locked') . "</a>";
                 } else {
                     if (

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * TranslationDisabledPathTest
- *
  * Tests xl() when disable_translation is enabled.
  *
  * The disable_translation path should still run xlCleanup() so that
@@ -27,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Small]
 #[BackupGlobals(true)]
-class TranslationDisabledPathTest extends TestCase
+final class TranslationDisabledPathTest extends TestCase
 {
     /**
      * @return array<string, array{string, string}>

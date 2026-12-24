@@ -177,16 +177,16 @@ class ExportKeyDefinitionFilterer
 
     public function hasMultipleKeysForColumn(ExportKeyDefinition $key): bool
     {
-        if ($key->localTable == 'lists' && $key->localColumn == 'list_option_id') {
-            return true;
-        }
-        return false;
+        return $key->localTable === 'lists' && $key->localColumn === 'list_option_id';
     }
 
-    public function filterMultipleKeys(ExportKeyDefinition $key)
+    /**
+     * @return ExportKeyDefinition[]
+     */
+    public function filterMultipleKeys(ExportKeyDefinition $key): array
     {
         $keys = [];
-        if ($key->localTable == 'lists') {
+        if ($key->localTable === 'lists') {
             $this->issueTypes ??= QueryUtils::fetchTableColumn("select type from issue_types", 'type');
 
             if (!empty($this->issueTypes)) {

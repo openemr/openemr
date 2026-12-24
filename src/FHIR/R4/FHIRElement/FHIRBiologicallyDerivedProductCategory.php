@@ -73,7 +73,7 @@ class FHIRBiologicallyDerivedProductCategory extends FHIRElement implements \Jso
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

@@ -25,7 +25,7 @@ use ReflectionProperty;
  * ordering loop, and DQ to neither. When the qualifier does not match, each
  * getter falls through to its own source.
  */
-class ClaimProviderRoutingTest extends TestCase
+final class ClaimProviderRoutingTest extends TestCase
 {
     private const MBO_PROVIDER_ID = 530;
     private const ENCOUNTER_REFERRER_ID = 741;
@@ -59,8 +59,8 @@ class ClaimProviderRoutingTest extends TestCase
         $stub->patient_data = ['ref_providerID' => self::DEMOGRAPHICS_REFERRER_ID];
         $stub->encounter = ['provider_id' => 0];
 
-        $encounterService = new class (self::ENCOUNTER_REFERRER_ID, self::ENCOUNTER_ORDERER_ID) {
-            public function __construct(private readonly int $referrerId, private readonly int $ordererId)
+        $encounterService = new readonly class (self::ENCOUNTER_REFERRER_ID, self::ENCOUNTER_ORDERER_ID) {
+            public function __construct(private int $referrerId, private int $ordererId)
             {
             }
 

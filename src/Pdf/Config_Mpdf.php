@@ -10,6 +10,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Pdf;
 
 use OpenEMR\Core\OEGlobalsBag;
@@ -20,7 +22,7 @@ class Config_Mpdf
     /**
      * @return array<string, mixed>
      */
-    public static function getConfigMpdf()
+    public static function getConfigMpdf(): array
     {
         return [
             'tempDir' => (new CacheDirectory())->for('openemr-mpdf'),

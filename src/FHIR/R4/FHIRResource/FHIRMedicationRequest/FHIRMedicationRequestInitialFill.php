@@ -73,13 +73,13 @@ class FHIRMedicationRequestInitialFill extends FHIRBackboneElement implements \J
      * The amount or quantity to provide as part of the first dispense.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * The length of time that the first dispense is expected to last.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $duration = null;
+    public $duration;
 
     /**
      * @var string

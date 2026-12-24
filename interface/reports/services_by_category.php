@@ -16,10 +16,17 @@ require_once("../globals.php");
 
 /** @var array<string, array<string, mixed>> $code_types */
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
+
+// Align the permission check with the sibling billing reports (`acct/rep_a`).
+if (!AclMain::aclCheckCore('acct', 'rep_a')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep_a: Services By Category", xl("Services By Category"));
+}
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
@@ -183,7 +190,7 @@ if (!empty($_POST['form_refresh'])) {
     $where = "c.active = 1";
     if ($filter) {
         $where .= " AND c.code_type = ?";
-        array_push($sqlBindArray, $filter);
+        $sqlBindArray[] = $filter;
     }
     if (empty($_REQUEST['include_uncat'])) {
         $where .= " AND c.superbill != '' AND c.superbill != '0'";

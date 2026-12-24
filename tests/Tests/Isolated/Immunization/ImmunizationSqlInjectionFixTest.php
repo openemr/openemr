@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ImmunizationSqlInjectionFixTest
- *
  * Simple isolated test to verify SQL injection fix without requiring database.
  * Tests the code logic: input validation and parameterized query construction.
  *
@@ -11,6 +9,8 @@
  * @copyright Copyright (c) 2025 OpenEMR <info@open-emr.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Immunization;
 
@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  *
  * No database required - just tests the code logic!
  */
-class ImmunizationSqlInjectionFixTest extends TestCase
+final class ImmunizationSqlInjectionFixTest extends TestCase
 {
     /**
      * Test that input validation rejects SQL injection payloads
@@ -101,7 +101,7 @@ class ImmunizationSqlInjectionFixTest extends TestCase
         $this->assertStringContainsString('?', $query_pids, 'Query should use ? placeholders');
         $this->assertStringNotContainsString("'123'", $query_pids, 'Query should NOT contain concatenated values');
         $this->assertNotEmpty($pid_bind_values, 'Bind values should be created');
-        $this->assertCount(4, $pid_bind_values, 'Should have 4 bind values for one patient ID');
+        $this->assertSame(['123', '%123%', '%123%', '%123%'], $pid_bind_values, 'Should bind the patient ID once exactly and three times as a LIKE pattern');
     }
 
     /**
@@ -178,7 +178,6 @@ class ImmunizationSqlInjectionFixTest extends TestCase
 
     /**
      * Test empty patient_id handling
-     *
      */
     public function testEmptyPatientId(): void
     {

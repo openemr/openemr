@@ -1,24 +1,27 @@
 <?php
 
 /**
- * DrugRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\RestControllers;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\DrugService;
+use OpenEMR\Services\Search\ISearchField;
+use Psr\Http\Message\ResponseInterface;
 
 class DrugRestController
 {
-    private $drugService;
+    private readonly DrugService $drugService;
 
     public function __construct()
     {
@@ -27,7 +30,6 @@ class DrugRestController
 
     /**
      * Fetches a single drug resource by id.
-     * @param $uuid- The drug uuid identifier in string format.
      */
     #[OA\Get(
         path: '/api/drug/{uuid}',
@@ -46,22 +48,25 @@ class DrugRestController
             new OA\Response(response: '200', ref: '#/components/responses/standard'),
             new OA\Response(response: '400', ref: '#/components/responses/badrequest'),
             new OA\Response(response: '401', ref: '#/components/responses/unauthorized'),
+            new OA\Response(response: '404', ref: '#/components/responses/standard'),
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getOne($uuid)
+    public function getOne(string $uuid, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = $this->drugService->getOne($uuid);
 
         if (!$processingResult->hasErrors() && count($processingResult->getData()) == 0) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 404);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 404);
         }
 
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 
     /**
      * Returns drug resources which match an optional search criteria.
+     *
+     * @param array<string, ISearchField|string> $search
      */
     #[OA\Get(
         path: '/api/drug',
@@ -74,9 +79,9 @@ class DrugRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getAll($search = [])
+    public function getAll(HttpRestRequest $request, array $search = []): ResponseInterface
     {
         $processingResult = $this->drugService->getAll($search);
-        return RestControllerHelper::handleProcessingResult($processingResult, 200, true);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, true);
     }
 }

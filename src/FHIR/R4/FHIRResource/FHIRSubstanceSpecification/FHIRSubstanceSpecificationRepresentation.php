@@ -73,19 +73,19 @@ class FHIRSubstanceSpecificationRepresentation extends FHIRBackboneElement imple
      * The type of structure (e.g. Full, Partial, Representative).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The structural representation as text string in a format e.g. InChI, SMILES, MOLFILE, CDX.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $representation = null;
+    public $representation;
 
     /**
      * An attached file with the structural representation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $attachment = null;
+    public $attachment;
 
     /**
      * @var string

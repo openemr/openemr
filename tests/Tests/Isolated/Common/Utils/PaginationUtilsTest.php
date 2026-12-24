@@ -21,14 +21,14 @@ use PHPUnit\Framework\TestCase;
 
 // Define stub helper functions if they don't exist
 if (!function_exists('text')) {
-    function text($text)
+    function text($text): string
     {
         return htmlspecialchars(($text ?? ''), ENT_NOQUOTES);
     }
 }
 
 if (!function_exists('attr')) {
-    function attr($text)
+    function attr($text): string
     {
         return htmlspecialchars(($text ?? ''), ENT_QUOTES);
     }
@@ -37,7 +37,7 @@ if (!function_exists('attr')) {
 // Note: We don't define xl() here because it may conflict with autoloaded version
 // Instead, our stub class will handle translation inline
 
-class PaginationUtilsTest extends TestCase
+final class PaginationUtilsTest extends TestCase
 {
     private PaginationUtils $paginator;
 

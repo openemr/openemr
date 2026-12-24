@@ -1,14 +1,14 @@
 <?php
 
 /**
- * ProductRegistrationRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
  * @copyright Copyright (c) 2018 Matthew Vita <matthewvita48@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\RestControllers;
 
@@ -17,7 +17,7 @@ use OpenEMR\Services\ProductRegistrationService;
 
 class ProductRegistrationRestController
 {
-    private $productRegistrationService;
+    private readonly ProductRegistrationService $productRegistrationService;
 
     public function __construct()
     {

@@ -17,9 +17,9 @@ use OpenEMR\Services\CodeTypesService;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-class CodeTypesServiceTest extends TestCase
+final class CodeTypesServiceTest extends TestCase
 {
-    private $codeTypesService;
+    private CodeTypesService $codeTypesService;
 
     protected function setUp(): void
     {
@@ -257,6 +257,7 @@ class CodeTypesServiceTest extends TestCase
         $result = $this->codeTypesService->collectCodeTypes('diagnosis', 'array');
 
         // Should not include 'INACTIVE_CODE' even though it has diag=true
+        $this->assertIsArray($result);
         $this->assertNotContains('INACTIVE_CODE', $result);
         $this->assertEquals(['ICD10', 'SNOMED-CT'], $result);
     }

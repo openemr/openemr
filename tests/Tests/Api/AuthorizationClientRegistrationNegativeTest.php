@@ -6,6 +6,7 @@
  * Covers the validation branches added by the JWKS-optional change:
  *   1. system-scoped confidential client with neither jwks nor jwks_uri  -> rejected
  *   2. jwks present but not a JSON object with a keys array              -> rejected
+ *      (or with an empty keys array)
  *   3. system/user scopes requested by a public client                  -> rejected
  *   4. non-JSON content type on the registration request                -> rejected
  *
@@ -15,9 +16,16 @@
  *
  * Modeled on AuthorizationGrantFlowTest (same namespace, kernel/session setup).
  *
- * @package OpenEMR
- * @author  Jerry Padgett <sjpadgett@gmail.com>
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Tests\Api;
 
@@ -33,7 +41,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 use Symfony\Component\HttpKernel\Controller\ControllerResolverInterface;
 
-class AuthorizationClientRegistrationNegativeTest extends TestCase
+final class AuthorizationClientRegistrationNegativeTest extends TestCase
 {
     private function getMockSession(): Session
     {
@@ -64,11 +72,8 @@ class AuthorizationClientRegistrationNegativeTest extends TestCase
     /**
      * Build a JSON registration request and run it through clientRegistration().
      *
-     * @param array  $jsonRequest the client metadata payload
+     * @param array<string, mixed> $jsonRequest the client metadata payload
      * @param string $contentType override the content type (defaults to application/json)
-     */
-    /**
-     * @param array<string, mixed> $jsonRequest
      * @return array{0: int, 1: array<array-key, mixed>}
      */
     private function registerWith(array $jsonRequest, string $contentType = 'application/json'): array
@@ -146,6 +151,24 @@ class AuthorizationClientRegistrationNegativeTest extends TestCase
     }
 
     /**
+     * 2b. Registration rejects a jwks key set with no keys: such a set can
+     *     never verify a client assertion, so it must not pass the system-scope gate.
+     */
+    public function testEmptyJwksKeySetIsRejected(): void
+    {
+        [$status, $body] = $this->registerWith([
+            'application_type' => 'private',
+            'redirect_uris' => ['http://localhost:8080/oauth2/callback'],
+            'client_name' => 'Empty JWKS Client',
+            'token_endpoint_auth_method' => 'client_secret_post',
+            'contacts' => ['test@open-emr.org'],
+            'scope' => 'system/Patient.read',
+            'jwks' => ['keys' => []],
+        ]);
+        $this->assertRejected($status, $body, 'empty jwks key set');
+    }
+
+    /**
      * 3. A public client requesting system/ or user/ scopes must be rejected —
      *    those scopes are confidential-only.
      */
@@ -216,5 +239,64 @@ class AuthorizationClientRegistrationNegativeTest extends TestCase
             "jwks_uri" => $jwksUri,
         ]);
         $this->assertRejected($status, $body, "unsafe jwks_uri: $jwksUri");
+    }
+
+    /**
+     * 6. A confidential (private) client requesting a privileged-context scope
+     *    in colon form (e.g. system:Patient.read, user:Patient.read,
+     *    patient:Patient.read) must be rejected. The colon delimiter is
+     *    reserved for SMART launch contexts (api:oemr, site:default, etc.);
+     *    every permission-bearing context must use the slash delimiter.
+     *
+     *    ScopeEntity::createFromString throws InvalidArgumentException at
+     *    parse time; validateScopesAgainstServerApprovedScopes catches the
+     *    invalid scope and raises OAuthServerException::invalidScope, which
+     *    clientRegistration() converts to a 4xx HTTP response.
+     */
+    public function testColonFormPrivilegedScopeIsRejected(): void
+    {
+        [$status, $body] = $this->registerWith([
+            "application_type" => "private",
+            "redirect_uris" => ["http://localhost:8080/oauth2/callback"],
+            "client_name" => "Colon System Client",
+            "token_endpoint_auth_method" => "private_key_jwt",
+            "contacts" => ["test@open-emr.org"],
+            "jwks" => ["keys" => [[
+                "kty" => "RSA",
+                "n" => "sXchDaQebHnPiGvyDOAT4saGEUetSyo9MKLOoWFsueri23bOdgWp4Dy1WlUzewbgBHod5pcM9H95GQRV3JDXboIRROSBigeC5yjU1hGzHHyXss8UDprecbAYxknTcQkhslANGRUZmdTOQ5ZTsSt1RwbGSKcNIGVpxKn5Fz-3wZ_wMg-BiTL7uKb1YnLBLK6zTOevD5rG-oJ2Xh0Rj_5Fk-oxaGdD1CInGGm4L5rNe6ULiNyk3z8hE0PBBJnpP4-VfXlOFA3zJPBSjA3W9CXCTn5H6DVoI9FUeS29H0Kzu9jGXm2y7pMBpUvL15pw",
+                "e" => "AQAB",
+                "kid" => "colon-poc",
+                "alg" => "RS256",
+                "use" => "sig",
+            ]]],
+            "scope" => "openid api:fhir system:Patient.read",
+        ]);
+        $this->assertRejected($status, $body, "colon-form system: scope");
+    }
+
+    public function testColonFormUserScopeIsRejected(): void
+    {
+        [$status, $body] = $this->registerWith([
+            "application_type" => "private",
+            "redirect_uris" => ["http://localhost:8080/oauth2/callback"],
+            "client_name" => "Colon User Client",
+            "token_endpoint_auth_method" => "client_secret_basic",
+            "contacts" => ["test@open-emr.org"],
+            "scope" => "openid user:Patient.read",
+        ]);
+        $this->assertRejected($status, $body, "colon-form user: scope");
+    }
+
+    public function testColonFormPatientScopeIsRejected(): void
+    {
+        [$status, $body] = $this->registerWith([
+            "application_type" => "private",
+            "redirect_uris" => ["http://localhost:8080/oauth2/callback"],
+            "client_name" => "Colon Patient Client",
+            "token_endpoint_auth_method" => "client_secret_basic",
+            "contacts" => ["test@open-emr.org"],
+            "scope" => "openid patient:Patient.read",
+        ]);
+        $this->assertRejected($status, $body, "colon-form patient: scope");
     }
 }

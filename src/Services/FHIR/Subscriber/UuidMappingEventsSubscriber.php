@@ -52,7 +52,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
      */
     private array $fhirPatientDataObservationResourcePaths = [];
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             ServiceSaveEvent::EVENT_POST_SAVE => 'onServicePostSaveEvent',
@@ -71,7 +71,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
             'Observation' => true
         ];
         foreach ($mappedRecords as $record) {
-            if (in_array($record['resource'], $resourceRecordsToCreate)) {
+            if (is_string($record['resource']) && array_key_exists($record['resource'], $resourceRecordsToCreate)) {
                 $resourceRecordsToCreate[$record['resource']] = false;
             }
         }
@@ -85,7 +85,6 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
     /**
      * Receives all of the save events from the OpenEMR services (that support the event) and populates any mapping uuids
      * that are needed.
-     * @param ServiceSaveEvent $event
      */
     public function onServicePostSaveEvent(ServiceSaveEvent $event, $eventName)
     {
@@ -102,8 +101,13 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         };
     }
 
-    private function createMappingRecordsForService($targetUuid, $resource, $table, $keysToCreate)
+    private function createMappingRecordsForService($targetUuid, string $resource, string $table, $keysToCreate): void
     {
+        // uuid_mapping.target_uuid is NOT NULL, so a save event carrying no uuid used to
+        // abort the save with a SQL error rather than simply having nothing to map.
+        if ($targetUuid === null || $targetUuid === '') {
+            return;
+        }
         $records = UuidMapping::getMappedRecordsForTableUUID($targetUuid);
         foreach ($records as $mappedRecord) {
             $key = $mappedRecord['resource_path'];
@@ -165,7 +169,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         return $this->fhirVitalObservationResourcePaths;
     }
 
-    private function getFhirPatientObservationResourcePaths()
+    private function getFhirPatientObservationResourcePaths(): array
     {
         if (empty($this->fhirPatientDataObservationResourcePaths)) {
             $resourcePaths = [];
@@ -179,17 +183,17 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         return $this->fhirPatientDataObservationResourcePaths;
     }
 
-    private function getSocialResourcePathForCode($code)
+    private function getSocialResourcePathForCode(string $code): string
     {
         return "category=" . FhirObservationSocialHistoryService::CATEGORY . "&code=" . $code;
     }
 
-    private function getVitalsResourcePathForCode($code)
+    private function getVitalsResourcePathForCode(string $code): string
     {
         return "category=" . FhirObservationVitalsService::CATEGORY . "&code=" . $code;
     }
 
-    private function getPatientResourcePathForCode($code)
+    private function getPatientResourcePathForCode($code): string
     {
         return "category=" . FhirObservationPatientService::CATEGORY_SOCIAL_HISTORY . "&code=" . $code;
     }

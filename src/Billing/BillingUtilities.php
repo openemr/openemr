@@ -1419,7 +1419,7 @@ class BillingUtilities
         'N885' => 'Alert: This claim was not processed in accordance with the No Surprises Act cost-sharing or out-of-network payment requirements. The payer disagrees with your determination that those requirements apply. You may contact the payer to find out why it disagrees. You may appeal this adverse determination on behalf of the patient through the payer’s internal appeals and external review processes.',
     ];
 
-    public static function getBillingByEncounter($pid, $encounter, $cols = "code_type, code, code_text")
+    public static function getBillingByEncounter($pid, $encounter, $cols = "code_type, code, code_text"): array
     {
         $res = sqlStatement("select " . escape_sql_column_name(process_cols_escape($cols), ['billing']) . " from billing where encounter = ? and pid=? and activity=1 order by code_type, date ASC", [$encounter, $pid]);
 
@@ -1532,7 +1532,7 @@ class BillingUtilities
         $partner_id = -1,
         $crossover = 0,
         $submitted_claim = ''
-    ) {
+    ): int {
 
         $sqlBindArray = [];
         if (!$newversion) {
@@ -1583,7 +1583,7 @@ class BillingUtilities
             $payer_id = 0;
         }
 
-        if ($status == 7) {//$status==7 is the claim denial case.
+        if ($status == 7) {// $status==7 is the claim denial case.
             $claimset .= ", status = ?";
             $sqlBindClaimset[] = $status;
         } elseif ($status >= 0) {
@@ -1599,7 +1599,7 @@ class BillingUtilities
             }
         }
 
-        if ($status == 7) {//$status==7 is the claim denial case.
+        if ($status == 7) {// $status==7 is the claim denial case.
             $billset .= ", bill_process = ?";
             $sqlBindBillset[] = $status;
         } elseif ($bill_process >= 0) {
@@ -1609,8 +1609,8 @@ class BillingUtilities
             $sqlBindBillset[] = $bill_process;
         }
 
-        if ($status == 7) {//$status==7 is the claim denial case.
-            $claimset .= ", process_file = ?";//Denial reason code is stored here
+        if ($status == 7) {// $status==7 is the claim denial case.
+            $claimset .= ", process_file = ?";// Denial reason code is stored here
             $sqlBindClaimset[] = $process_file;
         } elseif ($process_file) {
             $claimset .= ", process_file = ?, process_time = NOW()";
@@ -1692,13 +1692,13 @@ class BillingUtilities
                         version = ?
                     SQL;
                     $sqlBindArray = array_merge($sqlBindArray, $sqlBindClaimset);
-                    array_push($sqlBindArray, $version['increment']);
-                } else {//Claim automatic forward case.startTra
+                    $sqlBindArray[] = $version['increment'];
+                } else {// Claim automatic forward case.startTra
                     $sql = <<<'SQL'
                     INSERT INTO claims SET
                         patient_id = ?,
                         encounter_id = ?,
-                        bill_time = NOW(), status = ? ,
+                        bill_time = NOW(), status = ?,
                         version = ?
                     SQL;
                     array_push($sqlBindArray, $status, $version['increment']);
@@ -1731,7 +1731,7 @@ class BillingUtilities
     // Determine if the encounter is billed.  It is considered billed if it
     // has at least one chargeable item, and all of them are billed.
     //
-    public static function isEncounterBilled($pid, $encounter)
+    public static function isEncounterBilled($pid, $encounter): bool
     {
         $billed = -1; // no chargeable services yet
 
@@ -1786,7 +1786,7 @@ class BillingUtilities
             "deleted IS NULL AND pid = ? AND encounter = ? AND payer_type = 0 AND account_code = 'PCP'",
             [$patient_id, $encounter]
         );
-        //new fees screen copay gives account_code='PCP'
+        // new fees screen copay gives account_code='PCP'
         $rowMoneyGot = sqlFetchArray($resMoneyGot);
         $Copay = $rowMoneyGot['PatientPay'];
         return $Copay * -1;
@@ -1964,7 +1964,9 @@ class BillingUtilities
                 );
             }
 
-            self::reOpenEncounterForBilling($patient_id, $encounter_id);
+            // The product lines of the voided checkout are cleared above; the others keep
+            // their bill dates for a later void.
+            self::reOpenEncounterForBilling($patient_id, $encounter_id, false);
         } elseif ($usingirnpools) {
             // Non-purge means just assign a new invoice reference number.
             $new_invoice_refno = self::updateInvoiceRefNumber();
@@ -1977,20 +1979,36 @@ class BillingUtilities
         }
     }
 
-    // Common function for re-opening an encounter
-    public static function reOpenEncounterForBilling($patient_id, $encounter_id)
+    /**
+     * Re-opens an encounter for billing without voiding anything: its charges go back to
+     * unbilled and its billing levels and statement count restart. Payments and adjustments
+     * stay posted. The statements are written in one transaction, so a failure leaves the
+     * encounter as it was.
+     *
+     * @param bool $productLines also put the encounter's product lines (drug_sales) back to
+     *   unbilled: one left billed stays read-only on the fee sheet, and a visit with only
+     *   products would still read as billed. A void passes false: it has cleared the product
+     *   lines of the checkout it voids, and the bill dates of the encounter's other checkouts
+     *   are what a later void finds them by.
+     */
+    public static function reOpenEncounterForBilling($patient_id, $encounter_id, bool $productLines = true)
     {
-        sqlStatement(
-            "UPDATE billing SET billed = 0, bill_date = NULL WHERE " .
-            "pid = ? AND encounter = ? AND activity = 1",
-            [$patient_id, $encounter_id]
-        );
-
-        sqlStatement(
-            "UPDATE form_encounter SET last_level_billed = 0, " .
-            "last_level_closed = 0, stmt_count = 0, last_stmt_date = NULL " .
-            "WHERE pid = ? AND encounter = ?",
-            [$patient_id, $encounter_id]
-        );
+        QueryUtils::inTransaction(static function () use ($patient_id, $encounter_id, $productLines): void {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `billing` SET `billed` = 0, `bill_date` = NULL WHERE `pid` = ? AND `encounter` = ? AND `activity` = 1',
+                [$patient_id, $encounter_id]
+            );
+            if ($productLines) {
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE `drug_sales` SET `billed` = 0, `bill_date` = NULL WHERE `pid` = ? AND `encounter` = ?',
+                    [$patient_id, $encounter_id]
+                );
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `form_encounter` SET `last_level_billed` = 0, `last_level_closed` = 0, `stmt_count` = 0,'
+                . ' `last_stmt_date` = NULL WHERE `pid` = ? AND `encounter` = ?',
+                [$patient_id, $encounter_id]
+            );
+        });
     }
 }

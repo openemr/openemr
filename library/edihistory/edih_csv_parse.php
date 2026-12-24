@@ -1,28 +1,12 @@
 <?php
 
-/*
+/**
  * edih_csv_parse.php
  *
- * Copyright 2016 Kevin McCormick Carrollton, Texas
- *
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; version 3 or later.  You should have
- * received a copy of the GNU General Public License along with this program;
- * if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
- *  <http://opensource.org/licenses/gpl-license.php>
- *
- *
- *
- * @link    https://www.open-emr.org
- * @package ediHistory
+ * @package   ediHistory
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Kevin McCormick Carrollton, Texas
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /* ========= notes
@@ -42,13 +26,13 @@
  */
 function edih_parse_date($strdate)
 {
-    if (strlen((string) $strdate) == 6) {
+    if (strlen((string) $strdate) === 6) {
         $gtdt = getdate();
         $cy = (string)$gtdt['year'];
         $dt1 = substr($cy, 0, 2) . $strdate;
     } elseif (strpos((string) $strdate, '-') >= 6) {
         $dt1 = substr((string) $strdate, 0, strpos((string) $strdate, '-') - 1);
-    } elseif (strlen((string) $strdate) == 8) {
+    } elseif (strlen((string) $strdate) === 8) {
         $dt1 = $strdate;
     } else {
         // bad argument
@@ -78,9 +62,8 @@ function edih_parse_date($strdate)
  * @uses edih_x12_transaction()
  * @uses edih_get_segment()
  * @param mixed $obj835 edih_x12_obj
- * @return array
  */
-function edih_835_csv_data($obj835)
+function edih_835_csv_data($obj835): array
 {
     //
     $ret_ar = [];
@@ -233,16 +216,16 @@ function edih_835_csv_data($obj835)
 }
 
 
-/*
+/**
  * Parse csv data from 837 files
  * Note that this can return false provider values for extensive claims
  * since loops are not tracked and 837 claims can have numerous
  * providers, but probably not an issue for OpenEMR
  *
- * @param object  edih_x12_ file object
+ * @param \OpenEMR\Billing\EdiHistory\X12File $obj837 edih_x12_ file object
  * @return array  data to write csv file and csv clain table rows
  */
-function edih_837_csv_data($obj837)
+function edih_837_csv_data($obj837): array
 {
     //
     $ret_ar = [];
@@ -328,7 +311,7 @@ function edih_837_csv_data($obj837)
                             $ret_ar[$icn]['claim'][$cdx]['CLM01'] = '';
                             $ret_ar[$icn]['claim'][$cdx]['InsLevel'] = '';
                             //
-                            $ret_ar[$icn]['claim'][$cdx]['BHT03'] = (strlen($bht03) == 13) ? $bht03 : sprintf("%s%04d", $st['icn'], $st['stn']);
+                            $ret_ar[$icn]['claim'][$cdx]['BHT03'] = (strlen($bht03) === 13) ? $bht03 : sprintf("%s%04d", $st['icn'], $st['stn']);
                             $ret_ar[$icn]['claim'][$cdx]['FileName'] = $fn;
                             //
                             $ret_ar[$icn]['claim'][$cdx]['Fee'] = '0';
@@ -342,7 +325,7 @@ function edih_837_csv_data($obj837)
                             continue;
                         }
 
-                        if (intval($hl) == 20) {
+                        if (intval($hl) === 20) {
                             if (strncmp((string) $seg, 'NM1' . $de, 4) === 0) {
                                 $sar = explode($de, (string) $seg);
                                 if ($sar[2] == '82' || $sar[2] == '85') {
@@ -403,13 +386,13 @@ function edih_837_csv_data($obj837)
     return $ret_ar;
 }
 
-/*
+/**
  * extract csv table row data for x12 277 files
  *
- * @param object  edih_x12_file object of type 276/277
- * @return array
+ * @param \OpenEMR\Billing\EdiHistory\X12File $obj277 edih_x12_file object of type 276/277
+ * @return array<array-key, array<'claim'|'file'|'type', mixed>>
  */
-function edih_277_csv_data($obj277)
+function edih_277_csv_data($obj277): array
 {
     //
     $ret_ar = [];
@@ -511,9 +494,9 @@ function edih_277_csv_data($obj277)
                             }
 
                             $trns_tp = (isset($sar[6]) && $sar[6]) ? $sar[6] : '';
-                            if ($trns_tp == 'TH') {
+                            if ($trns_tp === 'TH') {
                                 $bht_id = 'ack'; // 277CA
-                            } elseif ($trns_tp == 'DG') {
+                            } elseif ($trns_tp === 'DG') {
                                 $bht_id = 'rsp'; // 277
                             } else {
                                 $bht_id = 'sub'; // 276
@@ -669,7 +652,7 @@ function edih_277_csv_data($obj277)
                             continue;
                         }
 
-                        if ($hl == 'PT') {
+                        if ($hl === 'PT') {
                             //  277CA
                             if (strncmp((string) $seg, 'NM1' . $de, 4) === 0) {
                                 $sar = explode($de, (string) $seg);
@@ -878,7 +861,7 @@ function edih_278_csv_data($obj278)
                         $loopid = '2000E';
                         $loopid = (strpos('|71|72|73|77|AAJ|DD|DK|DN|FA|G3|P3|QB|QV|SJ', $nm101) ) ? '2010EA' : $loopid;
                         $loopid = (strpos('|45|FS|ND|PW|R3', $nm101) ) ? '2010EB' : $loopid;
-                        $loopid = ($nm101 == 'L5') ? '2010EC' : $loopid;
+                        $loopid = ($nm101 === 'L5') ? '2010EC' : $loopid;
                     } elseif ($loopid == '2000F') {
                         $loopid = '2000F';
                         $loopid = (strpos('|71|72|73|77|AAJ|DD|DK|DN|FA|G3|P3|QB|QV|SJ', $nm101) ) ? '2010FA' : $loopid;
@@ -925,7 +908,7 @@ function edih_278_csv_data($obj278)
                 // this assumes OpenEMR will include a TRN segment in requests
                 if (strncmp((string) $seg, 'TRN' . $de, 4) === 0) {
                     $sar = explode($de, (string) $seg);
-                    if ($rqst == 'Req') {
+                    if ($rqst === 'Req') {
                         if (isset($sar[1]) && $sar[1] == '1') {
                             $ret_ar[$icn]['claim'][$cdx]['Trace'] = $sar[2] ?? '';
                         }
@@ -968,14 +951,13 @@ function edih_278_csv_data($obj278)
  *
  * @param string $rsp_trace concatenate ISA13 and ST02 for source file
  * @param string $file_type type of source file
- * @return array
  */
-function edih_rsp_st_match($rsp_trace, $file_type)
+function edih_rsp_st_match($rsp_trace, $file_type): array
 {
     //
     $info_ar = [];
     //
-    if (strlen((string) $rsp_trace) == 13) {
+    if (strlen((string) $rsp_trace) === 13) {
         $bticn = substr((string) $rsp_trace, 0, 9);
         $stn = substr((string) $rsp_trace, -4);
         $btsrch = $rsp_trace;
@@ -998,7 +980,7 @@ function edih_rsp_st_match($rsp_trace, $file_type)
     $batch_srch = csv_search_record($ft, 'claim', ['s_val' => $rsp_trace, 's_col' => 4, 'r_cols' => 'All'], '1');
     if (is_array($batch_srch) && count($batch_srch[0])) {
         $info_ar['pt_name'] = $batch_srch[0][0]; // $batch_srch['PtName'];
-        $info_ar['clm01'] = ($ft == 'f837') ? $batch_srch[0][2] : $batch_srch[0][4]; // $batch_srch['CLM01'] : $batch_srch['BHT03'];
+        $info_ar['clm01'] = ($ft === 'f837') ? $batch_srch[0][2] : $batch_srch[0][4]; // $batch_srch['CLM01'] : $batch_srch['BHT03'];
         $info_ar['svcdate'] = $batch_srch[0][1]; // ($rtp == 'f270') ? $batch_srch['ReqDate'] : $batch_srch['SvcDate'];
         $info_ar['batch_name'] = $batch_srch[0][5]; // $batch_srch['FileName'];
     }
@@ -1018,9 +1000,8 @@ function edih_rsp_st_match($rsp_trace, $file_type)
  * @uses edih_x12_file()  edi HC file class
  * @uses edih_997_837_st_match()
  * @param mixed $obj997 edih_x12_file object of type 999/997
- * @return array
  */
-function edih_997_csv_data($obj997)
+function edih_997_csv_data($obj997): array
 {
     //
     $ret_ar = [];
@@ -1144,7 +1125,7 @@ function edih_997_csv_data($obj997)
                         //
                         $pt_info = edih_rsp_st_match($bht03syn, $rspsttype);
                         //return array ['pt_name']['svcdate']['clm01']['batch_name'];
-                        if ($pt_info) {
+                        if ($pt_info !== []) {
                             $ptname = (isset($pt_info['pt_name']) && strlen($pt_info['pt_name'])) ? $pt_info['pt_name'] : 'Unknown';
                             $have_pt = true;
                         } else {
@@ -1246,9 +1227,8 @@ function edih_997_csv_data($obj997)
  * parse an x12 270/271 file into data rows for csv tables
  *
  * @param mixed $obj270 x12_file_object
- * @return array
  */
-function edih_271_csv_data($obj270)
+function edih_271_csv_data($obj270): array
 {
     //'f270 claim = array('PtName', 'ReqDate', 'PtAcct', 'InsLevel', 'BHT03', 'FileName', 'Payer');
     //'f270 file = array('Date', 'FileName', 'Control', 'Claim_ct', 'x12_partner');
@@ -1333,12 +1313,12 @@ function edih_271_csv_data($obj270)
                     $bnfteq = '';
                     $rej_ct = 0;
                     //
-                    $dtkey =  ($ft == 'f271') ? 'RspDate' : 'ReqDate';
+                    $dtkey =  ($ft === 'f271') ? 'RspDate' : 'ReqDate';
                     //
                     $ret_ar[$icn]['claim'][$cdx]['PtName'] = '';
                     $ret_ar[$icn]['claim'][$cdx][$dtkey] = $gsdate;
                     $ret_ar[$icn]['claim'][$cdx]['Trace'] = '';
-                    if ($isrsp || $ft == 'f271') {
+                    if ($isrsp || $ft === 'f271') {
                         $ret_ar[$icn]['claim'][$cdx]['Status'] = 'A';    // 271
                         $ret_ar[$icn]['claim'][$cdx]['BHT03'] = $sar[3] ?? '';  //bht03 = $sar[3];
                     } else {
@@ -1530,7 +1510,7 @@ function edih_271_csv_data($obj270)
         // for 270 type, could use GSO6 if it were unique
         $ret_ar[$icn]['file'][$fdx]['Control'] = $icn;
         $ret_ar[$icn]['file'][$fdx]['Claim_ct'] = $cdx;
-        if ($isrsp || $ft == 'f271') {
+        if ($isrsp || $ft === 'f271') {
             $ret_ar[$icn]['file'][$fdx]['Reject'] = $rej_ct;
             $ret_ar[$icn]['file'][$fdx]['Payer'] = $payer_name;
         } else {

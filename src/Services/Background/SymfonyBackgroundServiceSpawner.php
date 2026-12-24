@@ -3,8 +3,8 @@
 /**
  * Default BackgroundServiceProcessSpawner implementation. Launches each
  * service via `php bin/console background:services run --name=<name>
- * --json` using symfony/process and parses a single JSON result line
- * from the child's stdout.
+ * --json [--site=<site>]` using symfony/process and parses a single JSON
+ * result line from the child's stdout.
  *
  * @package   OpenEMR
  *
@@ -20,6 +20,7 @@ namespace OpenEMR\Services\Background;
 
 use OpenEMR\BC\ServiceContainer;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\PhpExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -33,6 +34,7 @@ final readonly class SymfonyBackgroundServiceSpawner implements BackgroundServic
      */
     private const ALLOWED_STATUSES = [
         'executed',
+        'deferred',
         'skipped',
         'already_running',
         'not_due',
@@ -95,11 +97,19 @@ final readonly class SymfonyBackgroundServiceSpawner implements BackgroundServic
      *                                where the constant is "", not the
      *                                CLI path). Test fixtures inject an
      *                                explicit binary (e.g. /bin/sh).
+     * @param string|null $site       Site the child runs against (the
+     *                                multisite directory name under
+     *                                sites/). Without it, bin/console
+     *                                bootstraps `default`, so a parent
+     *                                running for another site would run
+     *                                that site's services against the
+     *                                default site's database.
      */
     public function __construct(
         private string $projectDir,
         ?LoggerInterface $logger = null,
         ?string $phpBinary = null,
+        private ?string $site = null,
     ) {
         $this->logger = $logger ?? ServiceContainer::getLogger();
         $this->phpBinary = $phpBinary !== null && $phpBinary !== ''
@@ -139,6 +149,9 @@ final readonly class SymfonyBackgroundServiceSpawner implements BackgroundServic
             '--name=' . $name,
             '--json',
         ];
+        if ($this->site !== null && $this->site !== '') {
+            $args[] = '--site=' . $this->site;
+        }
         if ($force) {
             $args[] = '--force';
         }
@@ -207,6 +220,29 @@ final readonly class SymfonyBackgroundServiceSpawner implements BackgroundServic
                 ],
             );
             return ['name' => $name, 'status' => 'error'];
+        } catch (ProcessSignaledException $e) {
+            // wait() throws when the signal that actually terminated the
+            // child differs from the last signal Symfony recorded sending.
+            // stop(0) sends SIGTERM, waits ~1ms, then sends SIGKILL if the
+            // child still looks running; a child that dies from SIGTERM
+            // just after that re-check leaves termsig=15 vs latestSignal=9
+            // and wait() throws (GH #15402). When the overflow callback
+            // triggered the kill, fall through to the overflow handler
+            // below so the buffer-cap warning is logged as usual.
+            if (!$overflowed) {
+                // A signal we did not send (OOM killer, operator kill)
+                // terminated the child. Coerce to error instead of letting
+                // the exception escape and abort the orchestrator run.
+                $this->logger->warning(
+                    'Background service subprocess terminated by signal.',
+                    [
+                        'service' => $this->safeServiceName($name),
+                        'signal' => $e->getSignal(),
+                        'stderr' => $this->safeLogSnippet($stderr),
+                    ],
+                );
+                return ['name' => $name, 'status' => 'error'];
+            }
         }
 
         if ($overflowed) {

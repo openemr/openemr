@@ -17,12 +17,22 @@ $pid = $session->get('pid', 0);
 $userauthorized = $session->get('userauthorized', 0);
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
+// Coding for any encounter, or for the user's own encounter with the narrower permission
+if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
+    $encounterOwner = QueryUtils::querySingleRow("SELECT user FROM forms WHERE encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
+    $ownEncounter = is_array($encounterOwner) && ($encounterOwner['user'] ?? null) === $session->get('authUser');
+    if (!$ownEncounter || !AclMain::aclCheckCore('encounters', 'coding')) {
+        AccessDeniedHelper::deny('Coding not authorized');
+    }
+}
 
 $mode              = $_REQUEST['mode'];
 $type              = $_REQUEST['type'];
@@ -63,7 +73,7 @@ if (isset($mode)) {
             "users.authorized = 1", [$pid, $encounter]);
         $provid = $tmp['id'] ?: $session->get("authUserID");
 
-        if (strtolower((string) $type) == "copay") {
+        if (strtolower((string) $type) === "copay") {
             BillingUtilities::addBilling(
                 $encounter,
                 $type,
@@ -76,7 +86,7 @@ if (isset($mode)) {
                 $units,
                 sprintf("%01.2f", 0 - $code)
             );
-        } elseif (strtolower((string) $type) == "other") {
+        } elseif (strtolower((string) $type) === "other") {
             BillingUtilities::addBilling(
                 $encounter,
                 $type,
@@ -92,7 +102,7 @@ if (isset($mode)) {
         } else {
             $ndc_info = '';
       // If HCPCS, get and save default NDC data.
-            if (strtolower((string) $type) == "hcpcs") {
+            if (strtolower((string) $type) === "hcpcs") {
                     $tmp = sqlQuery("SELECT ndc_info FROM billing WHERE " .
                 "code_type = 'HCPCS' AND code = ? AND ndc_info LIKE 'N4%' " .
                 "ORDER BY date DESC LIMIT 1", [$code]);
@@ -116,25 +126,32 @@ if (isset($mode)) {
             );
         }
     } elseif ($mode == "justify") {
+        // A form left open in another tab must not save to the encounter open now
+        $formRequest = CurrentRequest::get()->request;
+        $openEncounter = is_numeric($encounter) ? (string) $encounter : '';
+        $openPatient = is_numeric($pid) ? (string) $pid : '';
+        if ($formRequest->getString('encounter_id') !== $openEncounter || $formRequest->getString('patient_id') !== $openPatient) {
+            AccessDeniedHelper::deny('Coding: the form is for another encounter');
+        }
         $diags = $_POST['code']['diag'];
         $procs = $_POST['code']['proc'];
-        $sql = [];
+        $justifyUpdates = [];
         if (!empty($procs) && !empty($diags)) {
-            $sql = [];
             foreach ($procs as $proc) {
                 $justify_string = "";
                 foreach ($diags as $diag) {
                     $justify_string .= $diag . ":";
                 }
 
-                $sql[] = "UPDATE billing set justify = concat(justify,'" . add_escape_custom($justify_string)  . "') where encounter = '" . add_escape_custom($_POST['encounter_id']) . "' and pid = '" . add_escape_custom($_POST['patient_id']) . "' and code = '" . add_escape_custom($proc) . "'";
+                $justifyUpdates[] = [$justify_string, $proc];
             }
         }
 
-        if (!empty($sql)) {
-            foreach ($sql as $q) {
-                QueryUtils::sqlStatementThrowException($q);
-            }
+        foreach ($justifyUpdates as [$justifyCodes, $procCode]) {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE billing SET justify = CONCAT(justify, ?) WHERE encounter = ? AND pid = ? AND code = ?',
+                [$justifyCodes, $encounter, $pid, $procCode]
+            );
         }
 
     // Save NDC fields, if present.
@@ -150,7 +167,7 @@ if (isset($mode)) {
               sqlStatement("UPDATE billing SET ndc_info = ? WHERE " .
                 "encounter = ? AND " .
                 "pid = ? AND " .
-                "code = ?", [$ndc_info, $_POST['encounter_id'], $_POST['patient_id'], $ndc['code']]);
+                "code = ?", [$ndc_info, $encounter, $pid, $ndc['code']]);
         }
     }
 }
@@ -210,30 +227,6 @@ function validate(f) {
 </head>
 
 <body class="body_bottom">
-
-<?php
- $thisauth = AclMain::aclCheckCore('encounters', 'coding_a');
-if (!$thisauth) {
-    $erow = sqlQuery("SELECT user FROM forms WHERE " .
-    "encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
-    if ($erow['user'] == $session->get('authUser')) {
-        $thisauth = AclMain::aclCheckCore('encounters', 'coding');
-    }
-}
-
-if ($thisauth) {
-    $tmp = getPatientData($pid, "squad");
-    if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-        $thisauth = 0;
-    }
-}
-
-if (!$thisauth) {
-    echo "<p>(" . xlt('Coding not authorized') . ")</p>\n";
-    echo "</body>\n</html>\n";
-    exit();
-}
-?>
 
 <form name="diagnosis" method="post" action="diagnosis.php?mode=justify&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"
  onsubmit="return validate(this)">

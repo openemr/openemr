@@ -14,6 +14,7 @@
 
 namespace OpenEMR\Patient\Cards;
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
@@ -24,6 +25,7 @@ use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
 use OpenEMR\Services\CareTeamService;
 use OpenEMR\Services\ContactRelationService;
 use OpenEMR\Services\ContactService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\ListService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -83,7 +85,7 @@ class CareTeamViewCard extends CardModel
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
 
-        $newOpts = [
+        return [
             'acl' => ['patients', 'demo'],
             'initiallyCollapsed' => $initiallyCollapsed,
             'add' => false,
@@ -108,8 +110,6 @@ class CareTeamViewCard extends CardModel
                 'auth' => $authCheck
             ]
         ];
-
-        return $newOpts;
     }
 
     public function getTemplateVariables(): array
@@ -120,17 +120,20 @@ class CareTeamViewCard extends CardModel
         $templateVars['prependedInjection'] = $dispatchResult->getPrependedInjection();
         $templateVars['appendedInjection'] = $dispatchResult->getAppendedInjection();
         $templateVars['hasActiveTeam'] = $this->getCareTeamService()->hasActiveCareTeam($this->pid);
-        $templateVars = array_merge($templateVars, $this->getFormManagementData($this->pid));
-        return $templateVars;
+        return array_merge($templateVars, $this->getFormManagementData($this->pid));
     }
 
-    private function handleFormSubmission()
+    private function handleFormSubmission(): void
     {
         $request = $this->request->request;
         if ($request->getString('save_care_team') !== 'true') {
             return;
         }
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+        // Saving takes the same permission the card's edit control is shown for
+        if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
+            AccessDeniedHelper::deny('Care team save: patients/demo write required');
+        }
 
         $teamId = ValidationUtils::validateInt($request->getString('team_id'));
         $teamId = $teamId === false ? null : $teamId;
@@ -149,16 +152,16 @@ class CareTeamViewCard extends CardModel
         $this->getCareTeamService()->saveCareTeam($this->pid, $teamId, $teamName, $team, $teamStatus);
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 
     /**
      * Static method to get form management data for the care team edit page
      * Enhanced for USCDI v5 compliance
      */
-    public function getFormManagementData($pid)
+    public function getFormManagementData($pid): array
     {
 
         // Get existing care teams (support multiple teams)
@@ -361,7 +364,7 @@ class CareTeamViewCard extends CardModel
         ];
     }
 
-    private static function getTranslations()
+    private static function getTranslations(): array
     {
         return [
             'manage_care_team' => xl("Manage Care Team"),

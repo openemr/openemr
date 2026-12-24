@@ -25,6 +25,7 @@ class OpenEMRFhirQuestionnaireResponse extends FHIRQuestionnaireResponse
      * Note that _questionnaire is a primitive type override that allows for questionnaire to be overridden, newer versions of FHIR R4
      * php-carbon support this but until we can update all of the FHIR DomainElements we are going to support Us Core 8.0
      * this way.  Note FHIRCanonical has an extension property that allows it to be extended.
+     *
      * @var FHIRCanonical|null
      */
 
@@ -89,7 +90,10 @@ class OpenEMRFhirQuestionnaireResponse extends FHIRQuestionnaireResponse
         return $sxe->saveXML();
     }
 
-    protected function parseQuestionnaireResponseItems(array $dataItem)
+    /**
+     * @return FHIRQuestionnaireResponseItem[]
+     */
+    protected function parseQuestionnaireResponseItems(array $dataItem): array
     {
         $objItems = [];
         if (!empty($dataItem['item'])) {

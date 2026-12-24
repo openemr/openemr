@@ -11,26 +11,10 @@
  */
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
-/**
- * @param $owner
- * @param $newtext
- * @param $authorized
- * @param $activity
- * @param $title
- * @param $assigned_to
- * @param $datetime
- * @param $message_status
- * @param $master_note
- * @param $sid
- * @param $sn
- * @param $rid
- * @param $rn
- * @param $replyid
- * @return int
- */
 function addPortalMailboxMail(
     $owner,
     $newtext,
@@ -85,13 +69,6 @@ function addPortalMailboxMail(
     );
 }
 
-/**
- * @param $owner
- * @param $limit
- * @param $offset
- * @param $search
- * @return array
- */
 function getPortalPatientDeleted($owner = '', $limit = '', $offset = 0, $search = ''): array
 {
     $limitSql = "";
@@ -139,13 +116,6 @@ function getPortalPatientDeleted($owner = '', $limit = '', $offset = 0, $search 
     return $all;
 }
 
-/**
- * @param $owner
- * @param $limit
- * @param $offset
- * @param $search
- * @return array
- */
 function getPortalPatientNotes($owner = '', $limit = '', $offset = 0, $search = ''): array
 {
     $limitSql = "";
@@ -193,13 +163,6 @@ function getPortalPatientNotes($owner = '', $limit = '', $offset = 0, $search = 
     return $all;
 }
 
-/**
- * @param $owner
- * @param $limit
- * @param $offset
- * @param $search
- * @return array
- */
 function getPortalPatientNotifications($owner = '', $limit = '', $offset = 0, $search = ''): array
 {
     $limitSql = "";
@@ -239,13 +202,6 @@ function getPortalPatientNotifications($owner = '', $limit = '', $offset = 0, $s
     return QueryUtils::fetchRecords($sql, $data);
 }
 
-/**
- * @param $owner
- * @param $limit
- * @param $offset
- * @param $search
- * @return array
- */
 function getPortalPatientSentNotes($owner = '', $limit = '', $offset = 0, $search = ''): array
 {
     $limitSql = "";
@@ -288,12 +244,6 @@ function getPortalPatientSentNotes($owner = '', $limit = '', $offset = 0, $searc
     return QueryUtils::fetchRecords($sql, $data);
 }
 
-/**
- * @param $id
- * @param $message_status
- * @param $owner
- * @return void
- */
 function updatePortalMailMessageStatus($id, $message_status, $owner): void
 {
     if ($message_status == "Done") {
@@ -305,26 +255,39 @@ function updatePortalMailMessageStatus($id, $message_status, $owner): void
     }
 
     if ($message_status == "Delete") {
-        $stats = sqlQuery("Select * From onsite_mail Where id = ? AND `owner` = ?", [$id, $owner]);
+        // The UI archives a conversation by passing its mail_chain. Match the
+        // update scope so audit logging does not dereference an empty result
+        // after the archive itself has already succeeded.
+        $senderName = '';
+        $recipientName = '';
+        try {
+            $stats = QueryUtils::querySingleRow(
+                "SELECT sender_name, recipient_name FROM onsite_mail " .
+                "WHERE (mail_chain = ? OR id = ?) AND `owner` = ? " .
+                "ORDER BY id DESC LIMIT 1",
+                [$id, $id, $owner]
+            );
+            $senderName = $stats['sender_name'] ?? '';
+            $recipientName = $stats['recipient_name'] ?? '';
+        } catch (SqlQueryException) {
+            // Archiving has already succeeded; optional audit context must not turn it into a 500 response.
+        }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $by = $session->get('authUser') ?: $session->get('ptName');
         $loguser = $session->get('authUser') ?: $session->get('portal_username');
-        $evt = "secure message soft delete by " . $by . " msg id: $id from " . $stats['sender_name'] . " to recipient: " . $stats['recipient_name'];
+        $evt = "secure message soft delete by " . $by . " msg id: $id from " . $senderName . " to recipient: " . $recipientName;
         $log_from = '';
-        $puser = '';
+        $puser = null;
         if ($session->get('patient_portal_onsite_two')) {
             $log_from = 'patient-portal';
-            $puser = $session->get('pid');
+            $sessionPid = $session->get('pid');
+            $puser = is_numeric($sessionPid) ? (int) $sessionPid : null;
         }
         EventAuditLogger::getInstance()->newEvent("delete", $loguser, 'Portal', 1, $evt, $puser, $log_from, '');
     }
 }
 
 /**
- * @param $owner
- * @param $dotype
- * @param $nsrch
- * @param $nfsrch
  * @return array|string|void
  */
 function getMails($owner, $dotype, $nsrch, $nfsrch)
@@ -339,44 +302,25 @@ function getMails($owner, $dotype, $nsrch, $nfsrch)
                 $result_notes = getPortalPatientNotes($owner);
                 $result_notifications = getPortalPatientNotifications($owner);
                 $result = array_merge($result_notes, $result_notifications);
-                //$result = $result_notes;
+                // $result = $result_notes;
             }
 
             return $result;
         } elseif ($dotype == "sent") {
-            $result_sent_notes = $nsrch ? getPortalPatientSentNotes($owner, '', '0', $nsrch) : getPortalPatientSentNotes($owner);
-
-            return $result_sent_notes;
+            return $nsrch ? getPortalPatientSentNotes($owner, '', '0', $nsrch) : getPortalPatientSentNotes($owner);
         } elseif ($dotype == "all") {
             $result = [];
             $result_notes = getPortalPatientNotes($owner, '', '0', "OR (p.deleted != 1 AND (p.owner = ?)) ");
             $result_notifications = getPortalPatientNotifications($owner);
-            $result = array_merge($result_notes, $result_notifications);
-            return $result;
+            return array_merge($result_notes, $result_notifications);
         } elseif ($dotype == "deleted") {
-            $result = [];
-            $result = getPortalPatientDeleted($owner, '', '0', "OR (p.deleted = 1 AND (p.owner = ?)) ");
-            return $result;
+            return getPortalPatientDeleted($owner, '', '0', "OR (p.deleted = 1 AND (p.owner = ?)) ");
         }
     } else {
         return 'failed';
     }
 }
 
-/**
- * @param $owner
- * @param $note
- * @param $title
- * @param $to
- * @param $noteid
- * @param $sid
- * @param $sn
- * @param $rid
- * @param $rn
- * @param $status
- * @param $replyid
- * @return int|string
- */
 function sendMail($owner, $note, $title, $to, $noteid, $sid, $sn, $rid, $rn, $status = 'New', $replyid = ''): int|string
 {
     if (!$title) {
@@ -385,7 +329,7 @@ function sendMail($owner, $note, $title, $to, $noteid, $sid, $sn, $rid, $rn, $st
     if ($owner) {
         addPortalMailboxMail($owner, $note, '1', '1', $title, $to, '', $status, $noteid, $sid, $sn, $rid, $rn, $replyid);
         return 1;
-    } else {
-        return 'failed';
     }
+
+    return 'failed';
 }

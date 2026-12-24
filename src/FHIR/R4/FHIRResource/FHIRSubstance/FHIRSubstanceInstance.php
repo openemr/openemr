@@ -73,19 +73,19 @@ class FHIRSubstanceInstance extends FHIRBackboneElement implements \JsonSerializ
      * Identifier associated with the package/container (usually a label affixed directly).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * When the substance is no longer valid to use. For some substances, a single arbitrary date is used for expiry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $expiry = null;
+    public $expiry;
 
     /**
      * The amount of the substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * @var string

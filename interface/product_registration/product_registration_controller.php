@@ -103,7 +103,7 @@ if ($method === 'POST') {
         $selected_options = [];
         // Check for each checkbox input; expected values are 1 if checked.
         // Leaving open the opportunity to add new checkboxes/options.
-        if ($_POST['allow_telemetry'] ?? null == 1) {
+        if (($_POST['allow_telemetry'] ?? null) == 1) {
             $telemetry_disabled = 0;
             $selected_options[] = 'allow_telemetry';
         }

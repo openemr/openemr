@@ -31,6 +31,9 @@ define("N2T_AND", "and");
 * @package NumberToText */
 define("N2T_NEGATIVE", "negative");
 
+/**
+ * @deprecated Use NumberFormatter with the NumberFormatter::SPELLOUT style from ext-intl instead.
+ */
 class NumberToText
 {
     public function __construct(public $number, public $currency = false, public $capitalize = false, public $and = false)
@@ -52,7 +55,7 @@ class NumberToText
     * @return string The textual description of the number.
     * @package NumberToText
     */
-    public function convert()
+    public function convert(): string
     {
         $number = $this->number;
         $currency = $this->currency;
@@ -174,7 +177,7 @@ class NumberToText
         // capitalize words
         if ($capitalize) {
             // easier to capitalize all words then un-capitalize "and"
-            $text = str_replace(ucwords(N2T_AND), N2T_AND, ucwords((string) $text));
+            $text = str_replace(ucwords(N2T_AND), N2T_AND, ucwords($text));
         }
 
         return trim((string) $text);
@@ -190,7 +193,7 @@ class NumberToText
     * @return string The textual description of the number.
     * @package NumberToText
     */
-    public function n2t_convertthree($number, $and, $preceding)
+    public function n2t_convertthree($number, $and, $preceding): string
     {
         $small = unserialize(N2T_SMALL, ['allowed_classes' => false]);
         $medium = unserialize(N2T_MEDIUM, ['allowed_classes' => false]);
@@ -222,7 +225,7 @@ class NumberToText
         return $text;
     }
 
-    public function getmicrotime()
+    public function getmicrotime(): float
     {
         [$usec, $sec] = explode(" ", microtime());
         return ((float)$usec + (float)$sec);

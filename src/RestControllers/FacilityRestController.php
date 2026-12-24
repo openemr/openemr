@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FacilityRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -54,6 +52,7 @@ class FacilityRestController
 
     /**
      * Fetches a single facility resource by id.
+     *
      * @param $uuid - The facility uuid identifier in string format.
      * @param HttpRestRequest $request - The HTTP request object.
      */
@@ -90,6 +89,7 @@ class FacilityRestController
 
     /**
      * Returns facility resources which match an optional search criteria.
+     *
      * @param HttpRestRequest $request - The HTTP request object.
      * @param array $search - An array of search fields to filter the results.
      */

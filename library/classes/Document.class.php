@@ -9,14 +9,13 @@
  *
  * @package openemr
  * @link      https://www.open-emr.org
- * @author    Unknown -- No ownership was listed on this document prior to February 5th 2021
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright OpenEMR contributors (c) 2021
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
@@ -25,6 +24,9 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DocumentStoragePath;
+use OpenEMR\Events\PatientDocuments\HeldDocumentNotice;
+use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
@@ -34,6 +36,10 @@ class Document extends ORDataObject
      * @var EventDispatcherInterface $eventDispatcher
      */
     private $eventDispatcher;
+
+    private readonly PatientDocumentCreatedEventNotifier $documentCreatedNotifier;
+
+    private readonly HeldDocumentNotice $createdNotice;
 
     public const TABLE_NAME = "documents";
 
@@ -86,28 +92,7 @@ class Document extends ORDataObject
         int $pathDepth,
         int $randomSubdir,
     ): array {
-        $higherLevelPath = preg_replace("/[^A-Za-z0-9\/]/", "_", $higherLevelPath);
-        $validPatientId = ValidationUtils::validateInt($patientId, min: 1);
-
-        if ($higherLevelPath !== '' && $validPatientId !== false) {
-            $relativePath = $higherLevelPath . '/';
-        } elseif ($higherLevelPath !== '') {
-            $relativePath = $higherLevelPath . '/' . $randomSubdir . '/';
-            ++$pathDepth;
-        } elseif ($validPatientId === false) {
-            $relativePath = $patientId . '/' . $randomSubdir . '/';
-            $pathDepth = 2;
-            $patientId = 0;
-        } else {
-            $relativePath = $patientId . '/';
-            $pathDepth = 1;
-        }
-
-        return [
-            'relativePath' => $relativePath,
-            'depth' => $pathDepth,
-            'patientId' => $patientId,
-        ];
+        return DocumentStoragePath::calculate($higherLevelPath, $patientId, $pathDepth, $randomSubdir);
     }
 
     /**
@@ -126,6 +111,7 @@ class Document extends ORDataObject
     /**
      * DB Unique identifier reference to another table record in the database.  This is not unique in the document. The
      * table that this record points to is in the $foreign_reference_table
+     *
      * @public int
      */
     public $foreign_reference_id;
@@ -133,6 +119,7 @@ class Document extends ORDataObject
     /**
      * Database table name for the foreign_reference_id.  This value must be populated if $foreign_reference_id is
      * populated.
+     *
      * @public string
      */
     public $foreign_reference_table;
@@ -225,10 +212,10 @@ class Document extends ORDataObject
     public $list_id;
 
     // For name (used in OpenEMR 6.0.0+)
-    public $name = null;
+    public $name;
 
     // For label on drive (used in OpenEMR 6.0.0+)
-    public $drive_uuid = null;
+    public $drive_uuid;
 
     // For tagging with the encounter
     public $encounter_id;
@@ -260,22 +247,24 @@ class Document extends ORDataObject
 
     /**
      * Flag that marks the document as deleted or not
+     *
      * @public int 1 if deleted, 0 if not
      */
     public $deleted;
 
     /**
      * Constructor sets all Document attributes to their default value
+     *
      * @param int $id optional existing id of a specific document, if omitted a "blank" document is created
      */
     public function __construct(public $id = "")
     {
-        //call the parent constructor so we have a _db to work with
+        // call the parent constructor so we have a _db to work with
         parent::__construct();
         $this->_table = self::TABLE_NAME;
 
-        //load the enum type from the db using the parent helper function,
-        //this uses psuedo-class variables so it is really cheap
+        // load the enum type from the db using the parent helper function,
+        // this uses psuedo-class variables so it is really cheap
         $this->type_array = $this->_load_enum("type");
 
         $this->type = array_key_first($this->type_array) ?? '';
@@ -297,6 +286,11 @@ class Document extends ORDataObject
         }
 
         $this->eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
+        $this->documentCreatedNotifier = new PatientDocumentCreatedEventNotifier(
+            $this->eventDispatcher,
+            ServiceContainer::getLogger(),
+        );
+        $this->createdNotice = new HeldDocumentNotice();
     }
 
     /**
@@ -320,14 +314,29 @@ class Document extends ORDataObject
     }
 
     /**
-     *
      * @return bool true if the document expiration date has expired
      */
     public function has_expired(): bool
     {
         if (!empty($this->date_expires)) {
             $dateTime = DateTime::createFromFormat("Y-m-d H:i:s", $this->date_expires);
-            return $dateTime->getTimestamp() >= time();
+            if ($dateTime === false) {
+                // An unparsable expiration timestamp cannot establish that
+                // the document is still within its retention window; treat
+                // the document as expired so callers deny + clean up rather
+                // than serving stale content indefinitely.
+                return true;
+            }
+            // createFromFormat can return a valid DateTime for inputs that
+            // technically parse but overflow (e.g. "2024-02-30 12:00:00"
+            // rolls into March) or carry trailing data. Any warning or
+            // error means the retention window claim is not trustworthy;
+            // fail closed and treat the document as expired.
+            $parseErrors = DateTime::getLastErrors();
+            if ($parseErrors !== false && ($parseErrors['warning_count'] > 0 || $parseErrors['error_count'] > 0)) {
+                return true;
+            }
+            return $dateTime->getTimestamp() <= time();
         }
         return false;
     }
@@ -336,10 +345,10 @@ class Document extends ORDataObject
     {
         $foreignId = $this->get_foreign_id();
         // TODO: if any information blocking rule checks were to be applied, they can be done here
-        if (!empty($foreignId) && $foreignId == $pid) {
-            return true;
+        if (!is_numeric($foreignId) || !is_numeric($pid)) {
+            return false;
         }
-        return false;
+        return (int) $foreignId > 0 && (int) $foreignId === (int) $pid;
     }
 
     /**
@@ -347,6 +356,7 @@ class Document extends ORDataObject
      * permissions for the categories the document is in.  If there are any categories that the document is tied to
      * that the owner does NOT have access rights to, the request is denied.  If there are no categories tied to the
      * document, default access is granted.
+     *
      * @param string|null $username The user (username) we are checking.
      *                              If no user is provided it checks against the currently logged in user
      * @return bool True if the passed in user or current user can access this document, false otherwise.
@@ -371,6 +381,7 @@ class Document extends ORDataObject
 
     /**
      * Checks if a document has been deleted or not
+     *
      * @return bool true if the document is deleted, false otherwise
      */
     public function is_deleted(): bool
@@ -390,6 +401,7 @@ class Document extends ORDataObject
     /**
      * Returns the Document deleted value.  Needed for the ORM to process this value.  Recommended you use
      * is_deleted() instead of this function
+     *
      * @return int
      */
     public function get_deleted()
@@ -399,6 +411,7 @@ class Document extends ORDataObject
 
     /**
      * Sets the Document deleted value.  Used by the ORM to set this flag.
+     *
      * @param $deleted 1 if deleted, 0 if not
      */
     public function set_deleted($deleted): void
@@ -410,11 +423,12 @@ class Document extends ORDataObject
      * Convenience function to get an array of many document objects that are linked to a patient
      * For really large numbers of documents there is a way more efficient way to do this
      * by overwriting the populate method
+     *
      * @param int $foreign_id optional id use to limit array on to a specific relation,
      *                        otherwise every document object is returned
      * @return Document[]
      */
-    public function documents_factory($foreign_id = "")
+    public function documents_factory($foreign_id = ""): array
     {
         $documents = [];
 
@@ -442,11 +456,12 @@ class Document extends ORDataObject
     /**
      * Returns an array of many documents that are linked to a foreign table.  If $foreign_reference_id is populated
      * it will return documents that are specific that that foreign record.
+     *
      * @param string $foreign_reference_table The table name that we are retrieving documents for
      * @param string $foreign_reference_id The table record that this document references
      * @return Document[]
      */
-    public function documents_factory_for_foreign_reference(string $foreign_reference_table, $foreign_reference_id = "")
+    public function documents_factory_for_foreign_reference(string $foreign_reference_table, $foreign_reference_id = ""): array
     {
         $documents = [];
 
@@ -484,14 +499,14 @@ class Document extends ORDataObject
         $id = \OpenEMR\Common\Database\QueryUtils::fetchSingleValue($sql, 'id', [UuidRegistry::uuidToBytes($uuid)]);
         if (!empty($id)) {
             return new Document($id);
-        } else {
-            return null;
         }
+
+        return null;
     }
 
     /**
      * Returns all of the documents for a specific patient
-     * @param int $patient_id
+     *
      * @return array
      */
     public static function getDocumentsForPatient(int $patient_id)
@@ -502,7 +517,7 @@ class Document extends ORDataObject
 
     /**
      * Return an array of documents that are connected to another table record in the system.
-     * @param int $foreign_id
+     *
      * @return Document[]
      */
     public static function getDocumentsForForeignReferenceId(string $foreign_table, int $foreign_id)
@@ -537,9 +552,10 @@ class Document extends ORDataObject
     }
 
     /**#@+
-    *   Getter/Setter methods used by reflection to affect object in persist/poulate operations
-    *   @param mixed new value for given attribute
-    */
+     *   Getter/Setter methods used by reflection to affect object in persist/poulate operations
+     *
+     * @param mixed new value for given attribute
+     */
     public function set_id($id): void
     {
         $this->id = $id;
@@ -551,6 +567,7 @@ class Document extends ORDataObject
 
     /**
      * This is a Patient record id
+     *
      * @param $fid Unique database identifier for a patient record
      */
     public function set_foreign_id($fid): void
@@ -569,6 +586,7 @@ class Document extends ORDataObject
 
     /**
      * Sets the table name that this Document references in the foreign_reference_id
+     *
      * @param $table_name The database table name
      */
     public function set_foreign_reference_table($table_name): void
@@ -578,7 +596,6 @@ class Document extends ORDataObject
 
     /**
      * The unique database reference to another table record (Foreign Key)
-     * @return int|null
      */
     public function get_foreign_reference_id(): ?int
     {
@@ -587,7 +604,6 @@ class Document extends ORDataObject
 
     /**
      * Returns the database table name for the foreign reference id
-     * @return string|null
      */
     public function get_foreign_reference_table(): ?string
     {
@@ -630,6 +646,19 @@ class Document extends ORDataObject
     {
         return $this->date_expires;
     }
+
+    /**
+     * ORDataObject::populate_array() only assigns fields whose set_<field>
+     * method is callable; without this setter, date_expires was silently
+     * dropped on every `new Document($id)` load, leaving has_expired()
+     * always returning false regardless of the stored value.
+     *
+     * @param string|null $date_expires The datetime that the document expires at
+     */
+    public function set_date_expires(?string $date_expires): void
+    {
+        $this->date_expires = $date_expires;
+    }
     public function set_hash($hash): void
     {
         $this->hash = $hash;
@@ -642,17 +671,17 @@ class Document extends ORDataObject
     {
         if (!empty($this->hash) && strlen((string) $this->hash) < 50) {
             return "SHA1";
-        } else {
-            return "SHA3-512";
         }
+
+        return "SHA3-512";
     }
     public function set_url($url): void
     {
         $this->url = $url;
     }
-    public function get_url()
+    public function get_url(): ?string
     {
-        return $this->url;
+        return is_string($this->url) ? $this->url : null;
     }
     public function set_thumb_url($url): void
     {
@@ -663,33 +692,33 @@ class Document extends ORDataObject
         return $this->thumb_url;
     }
     /**
-    * get the url without the protocol handler
-    */
-    public function get_url_filepath()
+     * get the url without the protocol handler
+     */
+    public function get_url_filepath(): string
     {
-        return preg_replace("|^(.*)://|", "", (string) $this->url);
+        return Preg::replace("|^(.*)://|", "", (string) $this->url);
     }
 
     /**
      * OpenEMR installation media can be moved to other instances, to get the real filesystem path we use this method.
      * If the document is a couch db document this will return null;
      */
-    protected function get_filesystem_filepath()
+    protected function get_filesystem_filepath(): ?string
     {
         if ($this->get_storagemethod() === self::STORAGE_METHOD_COUCHDB) {
             return null;
         }
-        //change full path to current webroot.  this is for documents that may have
-        //been moved from a different filesystem and the full path in the database
-        //is not current.  this is also for documents that may of been moved to
-        //different patients. Note that the path_depth is used to see how far down
-        //the path to go. For example, originally the path_depth was always 1, which
-        //only allowed things like documents/1/<file>, but now can have more structured
-        //directories. For example a path_depth of 2 can give documents/encounters/1/<file>
+        // change full path to current webroot.  this is for documents that may have
+        // been moved from a different filesystem and the full path in the database
+        // is not current.  this is also for documents that may of been moved to
+        // different patients. Note that the path_depth is used to see how far down
+        // the path to go. For example, originally the path_depth was always 1, which
+        // only allowed things like documents/1/<file>, but now can have more structured
+        // directories. For example a path_depth of 2 can give documents/encounters/1/<file>
         // etc.
         // NOTE that $from_filename and basename($url) are the same thing
         $filepath = $this->get_url_filepath();
-        $from_all = explode("/", (string) $filepath);
+        $from_all = explode("/", $filepath);
         $from_filename = array_pop($from_all);
         $from_pathname_array = [];
         for ($i = 0; $i < $this->get_path_depth(); $i++) {
@@ -697,20 +726,19 @@ class Document extends ORDataObject
         }
         $from_pathname_array = array_reverse($from_pathname_array);
         $from_pathname = implode("/", $from_pathname_array);
-        $filepath = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $from_filename;
-        return $filepath;
+        return OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $from_filename;
     }
     /**
-    * get the url filename only
-    */
-    public function get_url_file()
+     * get the url filename only
+     */
+    public function get_url_file(): string
     {
         return basename_international(preg_replace("|^(.*)://|", "", (string) $this->url));
     }
     /**
-    * get the url path only
-    */
-    public function get_url_path()
+     * get the url path only
+     */
+    public function get_url_path(): string
     {
         return dirname((string) preg_replace("|^(.*)://|", "", (string) $this->url)) . "/";
     }
@@ -776,6 +804,7 @@ class Document extends ORDataObject
 
     /**
      * Returns the database human readable filename of the document
+     *
      * @return string|null
      */
     public function get_name()
@@ -875,9 +904,9 @@ class Document extends ORDataObject
         $this->couch_docid = $str;
     }
 
-    public function get_couch_docid()
+    public function get_couch_docid(): ?string
     {
-        return $this->couch_docid;
+        return is_string($this->couch_docid) ? $this->couch_docid : null;
     }
 
     public function set_couch_revid($str): void
@@ -885,9 +914,9 @@ class Document extends ORDataObject
         $this->couch_revid = $str;
     }
 
-    public function get_couch_revid()
+    public function get_couch_revid(): ?string
     {
-        return $this->couch_revid;
+        return is_string($this->couch_revid) ? $this->couch_revid : null;
     }
 
     public function set_uuid(?string $uuid): void
@@ -917,24 +946,24 @@ class Document extends ORDataObject
         return true;
     }
 
-  /**
-   * Create a new document and store its data.
-   * This is a mix of new code and code moved from C_Document.class.php.
-   *
-   * @param  string  $patient_id   Patient pid; if not known then this may be a simple directory name
-   * @param int $category_id The desired document category ID
-   * @param  string  $filename     The desired filename
-   * @param  string  $mimetype     MIME type
-   * @param  string  &$data        The actual data to store (not encoded)
-   * @param  string  $higher_level_path Optional subdirectory within the local document repository
-   * @param  int     $path_depth   Number of directory levels in $higher_level_path, if specified
-   * @param int $owner Owner/user/service that is requesting this action
-   * @param  string  $tmpfile      The tmp location of file (require for thumbnail generator)
-   * @param  string  $date_expires The datetime that the document should no longer be accessible in the system
-   * @param  string  $foreign_reference_id The table id to another table record in OpenEMR
-   * @param  string  $foreign_reference_table The table name of the foreign_reference_id this document refers to.
-   * @return string                Empty string if success, otherwise error message text
-   */
+    /**
+     * Create a new document and store its data.
+     * This is a mix of new code and code moved from C_Document.class.php.
+     *
+     * @param  string  $patient_id   Patient pid; if not known then this may be a simple directory name
+     * @param int $category_id The desired document category ID
+     * @param  string  $filename     The desired filename
+     * @param  string  $mimetype     MIME type
+     * @param  string  &$data        The actual data to store (not encoded)
+     * @param  string  $higher_level_path Optional subdirectory within the local document repository
+     * @param  int     $path_depth   Number of directory levels in $higher_level_path, if specified
+     * @param int $owner Owner/user/service that is requesting this action
+     * @param  string  $tmpfile      The tmp location of file (require for thumbnail generator)
+     * @param  string  $date_expires The datetime that the document should no longer be accessible in the system
+     * @param  string  $foreign_reference_id The table id to another table record in OpenEMR
+     * @param  string  $foreign_reference_table The table name of the foreign_reference_id this document refers to.
+     * @return string                Empty string if success, otherwise error message text
+     */
     public function createDocument(
         $patient_id,
         $category_id,
@@ -949,7 +978,7 @@ class Document extends ORDataObject
         $foreign_reference_id = null,
         $foreign_reference_table = null,
         $eid = "",
-    ) {
+    ): string {
         if (
             !empty($foreign_reference_id) && empty($foreign_reference_table)
             || empty($foreign_reference_id) && !empty($foreign_reference_table)
@@ -970,7 +999,7 @@ class Document extends ORDataObject
             $thumb_size = (OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') > 0) ? OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') : null;
             $thumbnail_class = new Thumbnail($thumb_size);
 
-            $has_thumbnail = !is_null($tmpfile) ? $thumbnail_class->file_support_thumbnail($tmpfile) : false;
+            $has_thumbnail = !is_null($tmpfile) && $thumbnail_class->file_support_thumbnail($tmpfile);
 
             if ($has_thumbnail) {
                 $thumbnail_resource = $thumbnail_class->create_thumbnail(null, $data);
@@ -1019,10 +1048,10 @@ class Document extends ORDataObject
             $resp = $couch->save_doc($couchdata);
             if (!$resp->id || !$resp->rev) {
                 return xl('CouchDB save failed');
-            } else {
-                $docid = $resp->id;
-                $revid = $resp->rev;
             }
+
+            $docid = $resp->id;
+            $revid = $resp->rev;
 
             $this->url = $filename;
             $this->couch_docid = $docid;
@@ -1121,12 +1150,65 @@ class Document extends ORDataObject
             $this->_db->Execute($sql, [$category_id, $this->get_id()]);
         }
 
+        // Notify listeners after the document row exists. Fail-open: a throwing
+        // listener must not undo storage (see PatientDocumentCreatedEventNotifier).
+        // Offsite-only storage returned earlier and never reaches here.
+        $documentId = ValidationUtils::validateInt($this->get_id(), min: 1);
+        if ($documentId === false) {
+            return '';
+        }
+
+        $rawPid = $this->get_foreign_id();
+        if (in_array($rawPid, ['', null, 0, '0'], true)) {
+            $rawPid = $patient_id;
+        }
+        // Patient-document event only: positive numeric pid (rejects folder names
+        // such as system-fhir-export left in memory after CouchDB foreign_id=0).
+        $pid = ValidationUtils::validateInt($rawPid, min: 1);
+        if ($pid === false) {
+            return '';
+        }
+
+        $uuidBytes = $this->get_uuid();
+        $uuidString = strlen($uuidBytes) === 16
+            ? UuidRegistry::uuidToString($uuidBytes)
+            : $uuidBytes;
+
+        $mimetype = $this->mimetype;
+        $hash = $this->hash;
+        $notifier = $this->documentCreatedNotifier;
+        $this->createdNotice->send(static fn() => $notifier->notify(
+            $documentId,
+            $uuidString,
+            $pid,
+            is_string($mimetype) ? $mimetype : '',
+            is_string($hash) ? $hash : '',
+            static fn(): string => $data,
+        ));
+
         return '';
+    }
+
+    /**
+     * Holds the notice createDocument() sends listeners until sendHeldCreatedNotice(), for a caller
+     * that stores the document inside its own transaction: listeners are told once it commits, and
+     * never about a document that rolled back.
+     */
+    public function holdCreatedNotice(): void
+    {
+        $this->createdNotice->hold();
+    }
+
+    /** Sends the notice createDocument() held, once; does nothing when none was held. */
+    public function sendHeldCreatedNotice(): void
+    {
+        $this->createdNotice->release();
     }
 
     /**
      * Retrieves the document data that has been saved to the filesystem or couch db.  If the $force_no_decrypt flag is
      * set to true, it will return the encrypted version of the data for the document.
+     *
      * @throws BadMethodCallException Thrown if the method is called when the document has been marked as deleted
      *                                or expired
      * @return false|string Returns false if the data failed to decrypt, or a string if the data decrypts
@@ -1165,7 +1247,7 @@ class Document extends ORDataObject
                 $data = $this->decrypt_content($data);
             }
             if ($base64Decode) {
-                $data = base64_decode((string) $data);
+                $data = \OpenEMR\Common\Utils\LenientBase64::decode((string) $data);
             }
         }
         return $data;
@@ -1173,11 +1255,12 @@ class Document extends ORDataObject
 
     /**
      * Given a document data contents it decrypts the document data
+     *
      * @param $data The data that needs to be decrypted
      * @return string  Returns false if the encryption failed, otherwise it returns a string
      * @throws RuntimeException If the data cannot be decrypted
      */
-    public function decrypt_content($data)
+    public function decrypt_content($data): string
     {
         $cryptoGen = ServiceContainer::getCrypto();
         try {
@@ -1190,11 +1273,11 @@ class Document extends ORDataObject
 
     /**
      * Returns the content from the filesystem for this document
-     * @return string
+     *
      * @throws BadMethodCallException If you attempt to retrieve a document that is not stored on the file system
      * @throws RuntimeException if the filesystem file does not exist or content cannot be accessed.
      */
-    protected function get_content_from_filesystem()
+    protected function get_content_from_filesystem(): string
     {
         $path = $this->get_filesystem_filepath();
         if (empty($path)) {
@@ -1217,22 +1300,22 @@ class Document extends ORDataObject
         return $data;
     }
 
-  /**
-   * @param string $file_name
-   * Return file name for thumbnail (adding 'th_')
-   */
+    /**
+     * @param string $file_name
+     * Return file name for thumbnail (adding 'th_')
+     */
     public function get_thumb_name($file_name): string
     {
         return 'th_' . $file_name;
     }
 
-  /**
-   * Post a patient note that is linked to this document.
-   *
-   * @param  string  $provider     Login name of the provider to receive this note.
-   * @param int $category_id The desired document category ID
-   * @param  string  $message      Any desired message text for the note.
-   */
+    /**
+     * Post a patient note that is linked to this document.
+     *
+     * @param  string  $provider     Login name of the provider to receive this note.
+     * @param int $category_id The desired document category ID
+     * @param  string  $message      Any desired message text for the note.
+     */
     public function postPatientNote($provider, $category_id, $message = '')
     {
         // Build note text in a way that identifies the new document.
@@ -1254,11 +1337,11 @@ class Document extends ORDataObject
         setGpRelation(1, $this->get_id(), 6, $noteid);
     }
 
-  /**
-   * Return note objects associated with this document using Note::notes_factory
-   *
-   * @return array<int, Note>
-   */
+    /**
+     * Return note objects associated with this document using Note::notes_factory
+     *
+     * @return array<int, Note>
+     */
     public function get_notes(): array
     {
         return (Note::notes_factory($this->get_id()));

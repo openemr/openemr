@@ -2,6 +2,7 @@
 
 /**
  * FhirProcedureSurgeryService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -14,11 +15,13 @@ namespace OpenEMR\Services\FHIR\Procedure;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProcedure;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
 use OpenEMR\Services\CodeTypesService;
-use OpenEMR\Services\FHIR\FhirProcedureService;
+use OpenEMR\Services\FHIR\Enum\EventStatusEnum;
 use OpenEMR\Services\FHIR\FhirProvenanceService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
 use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
@@ -41,10 +44,7 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure';
 
-    /**
-     * @var SurgeryService
-     */
-    private $service;
+    private readonly SurgeryService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -57,7 +57,7 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
      *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),
@@ -74,6 +74,7 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -97,9 +98,9 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['date_modified'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['date_modified']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['date_modified'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         foreach ($this->getProfileForVersions(self::USCGI_PROFILE_URI, $this->getSupportedVersions()) as $profile) {
             $meta->addProfile($this->createProfile($profile));
@@ -122,11 +123,11 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
         }
 
         if ($dataRecord['status'] == "active") {
-            $procedureResource->setStatus(FhirProcedureService::FHIR_PROCEDURE_STATUS_COMPLETED);
+            $procedureResource->setStatus(EventStatusEnum::COMPLETED->value);
         } elseif ($dataRecord['status'] == "inactive") {
-            $procedureResource->setStatus(FhirProcedureService::FHIR_PROCEDURE_STATUS_IN_PROGRESS);
+            $procedureResource->setStatus(EventStatusEnum::IN_PROGRESS->value);
         } else {
-            $procedureResource->setStatus(FhirProcedureService::FHIR_PROCEDURE_STATUS_UNKNOWN);
+            $procedureResource->setStatus(EventStatusEnum::UNKNOWN->value);
         }
 
         if (!empty($dataRecord['diagnosis'])) {
@@ -143,7 +144,7 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
         }
 
         if (!empty($dataRecord['begdate'])) {
-            $procedureResource->setPerformedDateTime(UtilsService::getLocalDateAsUTC($dataRecord['begdate']));
+            $procedureResource->setPerformedDateTime(new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['begdate'])));
         }
 
         if (!empty($dataRecord['comments'])) {
@@ -156,9 +157,9 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
 
         if ($encode) {
             return json_encode($procedureResource);
-        } else {
-            return $procedureResource;
         }
+
+        return $procedureResource;
     }
 
     /**
@@ -179,9 +180,9 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
 
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     private function createProfile(string $profileUri): FHIRCanonical

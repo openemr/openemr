@@ -1,23 +1,24 @@
 <?php
 
-//these are the functions used to access the forms registry database
-//
+/**
+ * Functions that read and write the forms registry.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\InfoTxt;
 use OpenEMR\Core\OEGlobalsBag;
 
 function registerForm($directory, $sql_run = 0, $unpackaged = 1, $state = 0)
 {
     $check = sqlQuery("select state from registry where directory=?", [$directory]);
     if ($check == false) {
-        $lines = @file(OEGlobalsBag::getInstance()->getSrcDir() . "/../interface/forms/$directory/info.txt");
-        if ($lines) {
-            $name = $lines[0];
-            $category ??= $lines[1] ?? 'Miscellaneous';
-        } else {
-            $name = $directory;
-            $category = "Miscellaneous";
-        }
+        $info = InfoTxt::read(OEGlobalsBag::getInstance()->getSrcDir() . "/../interface/forms/$directory/info.txt");
+        $name = $info->name ?? $directory;
+        $category = $info->category ?? 'Miscellaneous';
 
         return sqlInsert("insert into registry set
 			name=?,
@@ -114,14 +115,10 @@ function isRegistered($directory, $state = 1): bool
 {
     $sql = "select id from registry where directory=? and state=?";
     $result = sqlQuery($sql, [$directory, $state]);
-    if (!empty($result['id'])) {
-        return true;
-    }
-
-    return false;
+    return is_array($result);
 }
 
-function getTherapyGroupCategories()
+function getTherapyGroupCategories(): array
 {
     return [''];
 }
@@ -129,14 +126,17 @@ function getTherapyGroupCategories()
 // This gets an array including both standard and LBF visit form types,
 // one row per form type, sorted by category, priority, is lbf, name.
 //
-function getFormsByCategory($state = '1', $lbfonly = false)
+function getFormsByCategory($state = '1', $lbfonly = false): array
 {
     global $attendant_type;
     $all = [];
     if (!$lbfonly) {
         // First get the traditional form types from the registry table.
+        // form_foreign_id identifies which questionnaire a questionnaire_assessments row
+        // stands for; every such row shares one directory, so callers that need to tell
+        // them apart have nothing else to key on.
         $sql = "SELECT category, nickname, name, state, directory, id, sql_run, " .
-            "unpackaged, date, priority, aco_spec FROM registry WHERE ";
+            "unpackaged, date, priority, aco_spec, form_foreign_id FROM registry WHERE ";
         if (($attendant_type ?? 'pid') == 'pid') {
             $sql .= "patient_encounter = 1 AND ";
         } else {
@@ -180,10 +180,7 @@ function getFormsByCategory($state = '1', $lbfonly = false)
                 if ($a['LBF'] == $b['LBF']) {
                     $name1 = $a['nickname'] ?: $a['name'];
                     $name2 = $b['nickname'] ?: $b['name'];
-                    if ($name1 == $name2) {
-                        return 0;
-                    }
-                    return $name1 < $name2 ? -1 : 1;
+                    return $name1 <=> $name2;
                 } else {
                     // Sort LBF with the same priority after standard forms
                     return $b['LBF'] ? -1 : 1;

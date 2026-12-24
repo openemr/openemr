@@ -23,12 +23,19 @@ export class InsurancePolicyService
 
     __insurancePatientData = null;
 
-    constructor(csrfToken, apiURL, insuranceProviderList, types, puuid) {
+    /**
+     * Whether the user may reopen charges for billing (the acct/bill/write ACL).
+     * @type {boolean}
+     */
+    __canReopenCharges = false;
+
+    constructor(csrfToken, apiURL, insuranceProviderList, types, puuid, canReopenCharges = false) {
         this.__apiCSRFToken = csrfToken;
         this.__apiURL = apiURL;
         this.__insuranceProviderList = insuranceProviderList;
         this.__types = types;
         this.__puuid = puuid;
+        this.__canReopenCharges = canReopenCharges === true;
     }
 
     apiRequest(url) {
@@ -158,6 +165,32 @@ export class InsurancePolicyService
             });
     }
 
+    /**
+     * Compares two dates (or nulls) for a descending sort with nulls last, which
+     * is what MySQL's and MariaDB's `ORDER BY date DESC` do on the server side.
+     * @param {Date|null} a
+     * @param {Date|null} b
+     * @returns {number} negative when a sorts before b, positive when after, 0 when equal
+     */
+    static compareDatesDesc(a, b) {
+        if (a === null && b === null) {
+            return 0;
+        }
+        if (a === null) {
+            return 1;
+        }
+        if (b === null) {
+            return -1;
+        }
+        if (a > b) {
+            return -1;
+        }
+        if (a < b) {
+            return 1;
+        }
+        return 0;
+    }
+
     sortInsurancesByDate(insurances) {
         let futureDate = new Date();
         insurances.sort((a, b) => {
@@ -187,25 +220,15 @@ export class InsurancePolicyService
             if (sortIndex !== 0) {
                 return sortIndex;
             }
-            // `date` DESC, nulls come first, then sort by date with most recent first
-            if (a.date !== null && b.date !== null) {
-                sortIndex += a.date > b.date ? -1 : 1;
-            } else if (b.date === null && a.date !== null) {
-                sortIndex -= -1;
-            } else {
-                sortIndex += 1;
-            }
+            // `date` DESC as the server orders it: most recent start first, and a
+            // policy with no start date last (MySQL and MariaDB put NULLs last in a DESC sort),
+            // so an old policy that never got a start date can't shadow the current one.
+            sortIndex = InsurancePolicyService.compareDatesDesc(a.date, b.date);
             if (sortIndex !== 0) {
                 return sortIndex;
             }
-            // `date_end` DESC, nulls come first, then sort by date with most recent first
-            if (!dateEndNullA && !dateEndNullB) {
-                sortIndex += a.date_end > b.date_end ? -1 : 1;
-            } else if (dateEndNullB && !dateEndNullA) {
-                sortIndex -= -1;
-            } else {
-                sortIndex += 1;
-            }
+            // `date_end` DESC, same rule
+            sortIndex = InsurancePolicyService.compareDatesDesc(a.date_end, b.date_end);
             if (sortIndex !== 0) {
                 return sortIndex;
             }
@@ -214,12 +237,13 @@ export class InsurancePolicyService
             // pass the base sensitivity to ignore case
             if (a.policy_number !== null && b.policy_number !== null) {
                 // TODO: @adunsulag if we have the locale specified here... we could pass it in instead of undefined
-                return b.localeCompare(a, undefined, {sensitivity: 'base'});
+                return a.policy_number.localeCompare(b.policy_number, undefined, {sensitivity: 'base'});
             } else if (b.policy_number === null && a.policy_number !== null) {
                 return -1;
-            } else {
+            } else if (a.policy_number === null && b.policy_number !== null) {
                 return 1;
             }
+            return 0;
         });
     }
 
@@ -386,6 +410,53 @@ export class InsurancePolicyService
                     throw new Error("Failed to save insurance policy as no data came back");
                 }
             });
+    }
+
+    #reopenChargesUrl(policyUuid) {
+        return this.__apiURL + 'patient/' + this.__puuid + '/insurance/' + policyUuid + '/$reopen-charges';
+    }
+
+    /**
+     * The visits billed before the policy was on file, which its payer was never billed for.
+     *
+     * @param {InsurancePolicyModel} insurancePolicy a saved policy
+     * @returns {Promise<{encounter: number, date: string, last_billed_to: ?string, balance: string}[]>}
+     *          empty when the user may not reopen charges
+     */
+    getReopenCandidates(insurancePolicy) {
+        if (!this.__canReopenCharges || !insurancePolicy || !insurancePolicy.uuid) {
+            return Promise.resolve([]);
+        }
+        return this.apiRequest(this.#reopenChargesUrl(insurancePolicy.uuid))
+            .then(resultData => (resultData.data && resultData.data.encounters) || []);
+    }
+
+    /**
+     * Reopens the visits for billing to the policy's payer.
+     *
+     * @param {string} policyUuid
+     * @param {number[]} encounters
+     * @returns {Promise<number[]>} the encounters the server reopened
+     */
+    reopenCharges(policyUuid, encounters) {
+        window.top.restoreSession();
+        return window.fetch(this.#reopenChargesUrl(policyUuid),
+            {
+                method: 'POST'
+                ,redirect: 'manual'
+                ,headers: {
+                    'apicsrftoken': this.__apiCSRFToken
+                    ,'Content-Type': 'application/json'
+                }
+                ,body: JSON.stringify({encounters: encounters})
+            })
+            .then(result => {
+                if (!result.ok) {
+                    throw new Error("Failed to reopen charges, status " + result.status);
+                }
+                return result.json();
+            })
+            .then(resultData => (resultData.data && resultData.data.reopened) || []);
     }
 
     #removePolicyInMemory(policy) {

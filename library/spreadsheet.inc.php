@@ -17,6 +17,7 @@ require_once(__DIR__ . '/../interface/forms/fee_sheet/codes.php');
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 $celltypes = [
  '0' => 'Unused',
@@ -28,21 +29,19 @@ $celltypes = [
 ];
 
 // encode a string from a form field for database writing.
-function form2db($fldval)
+function form2db($fldval): string
 {
-    $fldval = trim((string) $fldval);
-    return $fldval;
+    return trim((string) $fldval);
 }
 
 // Get the actual string from a form field.
-function form2real($fldval)
+function form2real($fldval): string
 {
-    $fldval = trim((string) $fldval);
-    return $fldval;
+    return trim((string) $fldval);
 }
 
 // encode a plain string for html display.
-function real2form($fldval)
+function real2form($fldval): string
 {
     return attr($fldval);
 }
@@ -161,7 +160,7 @@ if ($_POST['bn_save_form'] || $_POST['bn_save_template']) {
                 ]
             );
             sqlStatement("UNLOCK TABLES");
-            addForm(
+            (new FormService())->addForm(
                 $thisenc,
                 $spreadsheet_title,
                 $formid,

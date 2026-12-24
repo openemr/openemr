@@ -9,21 +9,28 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Robert Down <robertdown@live.com>
- * @copyright Copyright (C) 2011 Tony McCormick <tony@mi-squared.com>
- * @copyright Copyright (C) 2011-2018 Brady Miller   <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2017 Roberto Vasquez <robertogagliotta@gmail.com>
+ * @copyright Copyright (c) 2011 Tony McCormick <tony@mi-squared.com>
+ * @copyright Copyright (c) 2011-2018 Brady Miller   <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2017 Roberto Vasquez <robertogagliotta@gmail.com>
  * @copyright Copyright (c) 2022-2023 Robert Down <robertdown@live.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE CNU General Public License 3
- *
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//Include required scripts/libraries
+// Include required scripts/libraries
 require_once("../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\ListService;
+
+// Patient-education lookup is driven from the open-chart menu; align the
+// permission check with the surrounding `patients/med` chart views.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Patient Education Web Lookup", xl("Patient Education Web Lookup"));
+}
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {

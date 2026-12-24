@@ -1,12 +1,12 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once('ClinicalType.php');
 
 class Encounter extends ClinicalType
@@ -32,7 +32,7 @@ class Encounter extends ClinicalType
     const ENC_INFLUENZA = 'enc_influenza';
     const ENC_OPHTHAL = 'enc_ophthal_serv';
 
-    public static function getEncounterTypes()
+    public static function getEncounterTypes(): array
     {
         $oClass = new ReflectionClass('Encounter');
         $constants = $oClass->getConstants();
@@ -46,7 +46,7 @@ class Encounter extends ClinicalType
         return $encounters;
     }
 
-    public function getListId()
+    public function getListId(): string
     {
         return "rule_enc_types";
     }
@@ -58,7 +58,7 @@ class Encounter extends ClinicalType
      *  @param $beginDate beginning of date range to search in, if specified
      *  @param $endDate end of date range to search in, if specified
      */
-    public function fetchDates(RsPatient $patient, $beginDate = null, $endDate = null)
+    public function fetchDates(RsPatient $patient, $beginDate = null, $endDate = null): array
     {
         $encounters = getEncounters($patient->id, $beginDate, $endDate, $this->getOptionId());
         $dates = [];
@@ -73,7 +73,7 @@ class Encounter extends ClinicalType
     public function doPatientCheck(RsPatient $patient, $beginMeasurement = null, $endMeasurement = null, $options = null): bool
     {
         $encounters = getEncounters($patient->id, $beginMeasurement, $endMeasurement, $this->getOptionId());
-        ( empty($encounters) ) ? $totalNumberAppt = 0 : $totalNumberAppt = count($encounters);
+        $totalNumberAppt = ( empty($encounters) ) ? 0 : count($encounters);
         $requiredCount = 1;
         if (isset($options[self::OPTION_ENCOUNTER_COUNT])) {
             $requiredCount = $options[self::OPTION_ENCOUNTER_COUNT];

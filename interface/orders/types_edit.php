@@ -24,6 +24,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
 
 if (!AclMain::aclCheckCore('admin', 'super')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super: Configure Orders and Results", xl("Configure Orders and Results"));
@@ -154,7 +155,7 @@ function recursiveDelete($typeid): void
             rcvarname = varname;
             let url = '../patient_file/encounter/find_code_dynamic.php';
             if (varname == 'form_diagnosis_code') {
-                url = '../patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url(collect_codetypes("diagnosis", "csv")); ?>;
+                url = '../patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>;
             }
             dlgopen(url, '_codeslkup', 985, 800, '', <?php echo xlj("Select Default Codes"); ?>);
         }
@@ -284,7 +285,7 @@ function recursiveDelete($typeid): void
                     "procedure_type_id = ?", [$typeid]);
                 $parent = $row['parent'];
             } else {
-                $bindValues[] = $parent;
+                array_unshift($bindValues, $parent);
                 $newid = sqlInsert("INSERT INTO procedure_type SET parent = ?, $sets", $bindValues);
                 // $newid is not really used in this script
             }
@@ -463,10 +464,10 @@ function recursiveDelete($typeid): void
                                         <?php
                                         $title = '';
                                         if ($ordtype == 'for') {
-                                            //$title = xl('This Custom Favorite item can only be sent to the displayed lab, the one that was chosen in the Custom Favorite Group');
+                                            // $title = xl('This Custom Favorite item can only be sent to the displayed lab, the one that was chosen in the Custom Favorite Group');
                                             $ord_disabled = 'disabled';
                                         } elseif ($ordtype == 'fgp') {
-                                            //$title = xl('You cannot edit the already chosen lab, if sending to different lab delete entry and create a new one');
+                                            // $title = xl('You cannot edit the already chosen lab, if sending to different lab delete entry and create a new one');
                                             $ord_disabled = 'disabled';
                                         } else {
                                             $title = xl('The entity performing this procedure');
@@ -554,7 +555,7 @@ function recursiveDelete($typeid): void
                                     </div>
                                     <div class="col-sm-12">
                                         <input type='text' name='form_diagnosis_code' id='form_diagnosis_code'
-                                            value='<?php echo attr($row['related_code'] ?? '') //data stored in related_code field?>'
+                                            value='<?php echo attr($row['related_code'] ?? '') // data stored in related_code field?>'
                                             onclick='sel_related("form_diagnosis_code")'
                                             title='<?php echo xla('Click to select diagnosis or procedure code to default to order'); ?>'
                                             class='form-control' readonly />
@@ -728,7 +729,7 @@ function recursiveDelete($typeid): void
                             </div>
                         </div>
                     </fieldset>
-                    <?php //can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets ?>
+                    <?php // can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets ?>
                     <div class="form-group" id="button-container">
                         <div class="col-sm-12 text-left position-override">
                             <div class="btn-group" role="group">

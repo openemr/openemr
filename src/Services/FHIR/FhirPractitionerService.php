@@ -6,6 +6,7 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\FHIR\FhirServiceBase;
@@ -21,8 +22,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Practitioner Service
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -38,10 +37,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
     use VersionedProfileTrait;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitioner';
-    /**
-     * @var PractitionerService
-     */
-    private $practitionerService;
+    private readonly PractitionerService $practitionerService;
 
     /**
      * When true, getAll() drops any FHIR search parameter not on
@@ -77,9 +73,10 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
 
     /**
      * Returns an array mapping FHIR Practitioner Resource search parameters to OpenEMR Practitioner search parameters
+     *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
@@ -93,7 +90,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
             'address-state' => new FhirSearchParameterDefinition('address-state', SearchFieldType::STRING, ['state']),
             'family' => new FhirSearchParameterDefinition('family', SearchFieldType::STRING, ["lname"]),
             'given' => new FhirSearchParameterDefinition('given', SearchFieldType::STRING, ["fname", "mname"]),
-            'name' => new FhirSearchParameterDefinition('name', SearchFieldType::STRING, ["title", "fname", "mname", "lname"]),
+            'name' => new FhirSearchParameterDefinition('name', SearchFieldType::STRING, ['users.title', 'users.fname', 'users.mname', 'users.lname']),
             '_lastUpdated' => $this->getLastModifiedSearchField()
         ];
     }
@@ -120,9 +117,9 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['last_updated'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['last_updated']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['last_updated'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $practitionerResource->setMeta($meta);
 
@@ -207,9 +204,9 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
 
         if ($encode) {
             return json_encode($practitionerResource);
-        } else {
-            return $practitionerResource;
         }
+
+        return $practitionerResource;
     }
 
     /**
@@ -218,7 +215,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * @param array $fhirResource The source FHIR resource
      * @return array a mapped OpenEMR data record (array)
      */
-    public function parseFhirResource(FHIRDomainResource $fhirResource)
+    public function parseFhirResource(FHIRDomainResource $fhirResource): array
     {
         if (!$fhirResource instanceof FHIRPractitioner) {
             throw new \BadMethodCallException("fhir resource must be of type " . FHIRPractitioner::class);
@@ -280,7 +277,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
                 $contactValue = (string)$contactPoint->getValue();
                 if ($systemValue === 'email') {
                     $data[$systemValue] = $contactValue;
-                } elseif ($systemValue == "phone") {
+                } elseif ($systemValue === "phone") {
                     $use = (string)$contactPoint->getUse();
                     $useMapping = ['mobile' => 'phonecell', 'home' => 'phone', 'work' => 'phonew1'];
                     if (isset($useMapping[$use])) {
@@ -326,8 +323,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      */
     public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
-        $processingResult = $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
-        return $processingResult;
+        return $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
     }
 
     /**
@@ -341,7 +337,6 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * logic needed.
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -370,7 +365,6 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * oracle over the columns the row filter hides (a caller could probe
      * `email=<value>` and read presence/absence from a redacted result).
      *
-     * @param array $fhirSearchParameters
      * @return ISearchField[]
      */
     protected function createOpenEMRSearchParameters(array $fhirSearchParameters, ?string $puuidBind = null): array
@@ -385,6 +379,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

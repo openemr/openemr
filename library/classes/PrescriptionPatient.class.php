@@ -1,17 +1,11 @@
 <?php
 
-/************************************************************************
-            aptient.php - Copyright duhlman
-
-/usr/share/apps/umbrello/headings/heading.php
-
-This file was generated on %date% at %time%
-The original location of this file is /home/duhlman/uml-generated-code/prescription.php
-**************************************************************************/
-
 /**
- * class PrescriptionPatient
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    duhlman
+ * @copyright Copyright (c) duhlman
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\ORDataObject\ORDataObject;
@@ -70,7 +64,7 @@ class PrescriptionPatient extends ORDataObject
     {
         return $this->lname;
     }
-    public function get_name_display()
+    public function get_name_display(): string
     {
         return $this->fname . " " . $this->lname;
     }

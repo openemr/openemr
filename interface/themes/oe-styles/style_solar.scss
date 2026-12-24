@@ -1,10 +1,16 @@
-/*
-*
-*   Solar Theme for OpenEMR
-*   @author Tyler Wrenn
-*   Powered and Colored by Bootswatch
-*
-*/
+/**
+ * Solar Theme for OpenEMR
+ *
+ * Powered and colored by Bootswatch.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Tyler Wrenn
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2020 Tyler Wrenn
+ * @copyright Copyright (c) 2023-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 /* Bootstrap Code */
 $gray-100: #002b36;
@@ -121,3 +127,15 @@ $fa-font-path: "../assets/@fortawesome/fontawesome-free/webfonts";
 }
 /* search any */
 @import "../oe-bootstrap";
+
+/* Badge text. Bootstrap picks each badge's text from $white and $black, which this theme
+ * swaps, so the light and secondary badges got black text on the page's own dark blue, and
+ * the dark badge got near-white text on light gray. The colors are literal for that reason. */
+.badge-light,
+.badge-secondary {
+  color: $body-color;
+}
+
+.badge-dark {
+  color: #212529;
+}

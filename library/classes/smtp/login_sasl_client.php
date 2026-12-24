@@ -17,7 +17,7 @@ class login_sasl_client_class
     public $credentials=[];
     public $state=SASL_LOGIN_STATE_START;
 
-    public Function Initialize(&$client)
+    public Function Initialize(&$client): int
     {
         return(1);
     }
@@ -37,13 +37,14 @@ class login_sasl_client_class
             "realm"=>""
         ];
         $status=$client->GetCredentials($this->credentials,$defaults,$interactions);
-        if ($status==SASL_CONTINUE)
+        if ($status==SASL_CONTINUE) {
             $this->state=SASL_LOGIN_STATE_IDENTIFY_USER;
+        }
         Unset($message);
         return($status);
     }
 
-    public Function Step(&$client, $response, &$message, &$interactions)
+    public Function Step(&$client, $response, &$message, &$interactions): int
     {
         switch ($this->state) {
             case SASL_LOGIN_STATE_IDENTIFY_USER:

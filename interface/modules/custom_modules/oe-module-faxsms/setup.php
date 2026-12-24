@@ -75,7 +75,7 @@ $mode = $_REQUEST['mode'] ?? null;
                                 if (!err) {
                                     setTimeout(function () {
                                         $('#setup-form').find('.messages').remove();
-                                        <?php if (!$mode == 'flat') { ?>
+                                        <?php if ($mode !== 'flat') { ?>
                                         dlgclose();
                                         <?php } else { ?>
                                         location.reload();
@@ -292,7 +292,8 @@ $mode = $_REQUEST['mode'] ?? null;
                                 <small class="form-text text-muted"><?php echo xlt("Your SignalWire fax number in E.164 format") ?></small>
                             </div>
                             <?php break;
-                        default: break;
+                        default:
+                            break;
                     } ?>
                     <div>
                         <span class="text-muted"><strong>*</strong> <?php echo xlt("These fields are required.") ?> </span>

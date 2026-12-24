@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Modified from main codebase for the patient portal.
  *
  * @package   OpenEMR
@@ -10,10 +9,10 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Ian Jardine ( github.com/epsdky )
- * @copyright Copyright (C) 2005-2013 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (C) 2016-2017 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2005-2013 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2016-2017 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2019 Ian Jardine ( github.com/epsdky )
+ * @copyright Copyright (c) 2019 Ian Jardine ( github.com/epsdky )
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -25,12 +24,13 @@
 // Rod mentioned in the previous comment that the code "does not support exception dates for repeating events".
 // This issue no longer exists - epsdky 2019
 
+use OpenEMR\Common\Calendar\ConfiguredScheduleHours;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
-//continue session
+// continue session
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once(__DIR__ . "/../vendor/autoload.php");
@@ -43,7 +43,7 @@ if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_
 } else {
     $site_id = $session->get('site_id');
     SessionWrapperFactory::getInstance()->destroyPortalSession();
-    //landing page definition -- where to go if something goes wrong
+    // landing page definition -- where to go if something goes wrong
     $landingpage = "index.php?site=" . urlencode((string) $site_id);
     header('Location: ' . $landingpage . '&w');
     exit();
@@ -58,6 +58,8 @@ require_once(__DIR__ . "/../library/appointments.inc.php");
 
 
 $input_catid = $_REQUEST['catid'];
+$providerid = '';
+$slots = [];
 
 /**
  * Record an event into the slots array for a specified day.
@@ -109,20 +111,29 @@ function portal_doOneDay($catid, $udate, $starttime, $duration, $prefcatid): voi
         } elseif ($catid == 3) { // out of office
             $slots[$i] |= 2;
             break; // ignore any positive duration for OUT
-        } else { // all other events reserve time
-            $slots[$i] |= 4;
         }
+
+        // all other events reserve time
+        $slots[$i] |= 4;
     }
 }
 
 // seconds per time slot
-$slotsecs = $globalsBag->get('calendar_interval') * 60;
+$slotsecs = $globalsBag->getInt('calendar_interval') * 60;
+
+// Clinic day window from Admin -> Config -> Calendar (same as day/week grid).
+// schedule_end is exclusive for slot start/end fitting (Ending Hour 5 PM =>
+// last 30-min start is 4:30).
+[$scheduleStartHour, $scheduleEndHour] = ConfiguredScheduleHours::normalizeWindow(
+    $globalsBag->getInt('schedule_start'),
+    $globalsBag->getInt('schedule_end')
+);
 
 $catslots = 1;
 if ($input_catid) {
     $srow = sqlQuery("SELECT pc_duration FROM openemr_postcalendar_categories WHERE pc_catid = ?", [$input_catid]);
-    if ($srow['pc_duration']) {
-        $catslots = ceil($srow['pc_duration'] / $slotsecs);
+    if (isset($srow['pc_duration']) && is_numeric($srow['pc_duration']) && (float) $srow['pc_duration'] > 0) {
+        $catslots = (int) ceil((float) $srow['pc_duration'] / $slotsecs);
     }
 }
 
@@ -161,8 +172,8 @@ $slotsperday = (int)(60 * 60 * 24 / $slotsecs);
 
 // If we have a provider, search.
 //
-if ($_REQUEST['providerid']) {
-    $providerid = $_REQUEST['providerid'];
+$providerid = $_REQUEST['providerid'] ?? '';
+if ($providerid) {
 
     // Create and initialize the slot array. Values are bit-mapped:
     //   bit 0 = in-office occurs here
@@ -327,7 +338,7 @@ if ($_REQUEST['providerid']) {
                     for ($i = 0; $i < $slotcount; ++$i) {
                         $available = true;
                         for ($j = $i; $j < $i + $catslots; ++$j) {
-                            if ($slots[$j] >= 4) {
+                            if (($slots[$j] ?? 0) >= 4) {
                                 $available = false;
                             }
                         }
@@ -337,6 +348,16 @@ if ($_REQUEST['providerid']) {
                         }
 
                         $utime = ($slotbase + $i) * $slotsecs;
+                        // Honor Admin -> Config -> Calendar start/end hours.
+                        if (!ConfiguredScheduleHours::containsSlot(
+                            $utime,
+                            $catslots,
+                            $slotsecs,
+                            $scheduleStartHour,
+                            $scheduleEndHour
+                        )) {
+                            continue;
+                        }
                         $thisdate = date("Y-m-d", $utime);
                         if ($thisdate != $lastdate) {
                             // if a new day, start a new row

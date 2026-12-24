@@ -13,6 +13,7 @@
 require_once("../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -30,7 +31,13 @@ $result3 = [];
 $result4 = [];
 $emptyRow = ['billing' => '', 'transaction' => '', 'pnotes' => '', 'forms' => ''];
 
-if (isset($_GET["mode"]) && $_GET["mode"] == "authorize") {
+// Match the sibling authorizations.php gate — session must be flagged
+// userauthorized or have users.see_auth > 2 to run the mode=authorize action.
+$atemp = QueryUtils::querySingleRow("SELECT see_auth FROM users WHERE username = ?", [$session->get('authUser')]);
+$see_auth = is_array($atemp) ? ($atemp['see_auth'] ?? 0) : 0;
+$imauthorized = $session->get('userauthorized') || $see_auth > 2;
+
+if (isset($_GET["mode"]) && $_GET["mode"] == "authorize" && $imauthorized) {
     CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     EventAuditLogger::getInstance()->newEvent("authorize", $session->get('authUser'), $session->get('authProvider'), 1, '', $_GET["pid"]);
@@ -56,7 +63,7 @@ if (isset($_GET["mode"]) && $_GET["mode"] == "authorize") {
 //  pnotes
 //  transactions
 
-//fetch billing information:
+// fetch billing information:
 if ($res = sqlStatement("select *, concat(u.fname,' ', u.lname) as user from billing LEFT JOIN users as u on billing.user = u.id where billing.authorized=0 and groupname=?", [$groupname])) {
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
         $result[$iter] = $row;
@@ -72,7 +79,7 @@ if ($res = sqlStatement("select *, concat(u.fname,' ', u.lname) as user from bil
     }
 }
 
-//fetch transaction information:
+// fetch transaction information:
 if ($res = sqlStatement("select * from transactions where authorized=0 and groupname=?", [$groupname])) {
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
         $result2[$iter] = $row;
@@ -89,7 +96,7 @@ if ($res = sqlStatement("select * from transactions where authorized=0 and group
 }
 
 if (!OEGlobalsBag::getInstance()->getBoolean('ignore_pnotes_authorization')) {
-  //fetch pnotes information, exclude ALL deleted notes
+  // fetch pnotes information, exclude ALL deleted notes
     if ($res = sqlStatement("select * from pnotes where authorized=0 and deleted!=1 and groupname=?", [$groupname])) {
         for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
             $result3[$iter] = $row;
@@ -106,7 +113,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('ignore_pnotes_authorization')) {
     }
 }
 
-//fetch forms information:
+// fetch forms information:
 if ($res = sqlStatement("select * from forms where authorized=0 and groupname=?", [$groupname])) {
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
         $result4[$iter] = $row;

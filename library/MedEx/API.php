@@ -20,6 +20,9 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\VersionService;
 
+// Events::calculateEvents() needs checkEvent() and Date_Calc, which the background service does not load.
+require_once __DIR__ . '/../appointments.inc.php';
+
 error_reporting(0);
 
 class CurlRequest
@@ -35,7 +38,7 @@ class CurlRequest
         $this->restoreSession();
     }
 
-    private function restoreSession()
+    private function restoreSession(): void
     {
         if (file_exists($this->sessionFile)) {
             $this->cookies = json_decode(file_get_contents($this->sessionFile), true);
@@ -73,7 +76,7 @@ class CurlRequest
         $this->saveSession();
     }
 
-    private function getCookies()
+    private function getCookies(): string
     {
         $cookies = [];
         foreach ($this->cookies as $name => $value) {
@@ -82,7 +85,7 @@ class CurlRequest
         return implode('; ', $cookies);
     }
 
-    private function saveSession()
+    private function saveSession(): void
     {
         if (empty($this->sessionFile)) {
             return;
@@ -115,9 +118,55 @@ class Base
 {
     protected $curl;
 
+    /** @var list<string>|null */
+    private ?array $cancelledApptStatuses = null;
+
     public function __construct(protected $MedEx)
     {
         $this->curl = $this->MedEx->curl;
+    }
+
+    /**
+     * Appointment statuses meaning the appointment is cancelled or rescheduled,
+     * from the medex_cancelled_apptstatus global, limited to ids in the apptstat list.
+     *
+     * @return list<string>
+     */
+    protected function cancelledApptStatuses(): array
+    {
+        if ($this->cancelledApptStatuses !== null) {
+            return $this->cancelledApptStatuses;
+        }
+        $globals = OEGlobalsBag::getInstance();
+        // not yet written to the globals table on sites that haven't run sql_upgrade.php
+        $configured = $globals->has('medex_cancelled_apptstatus')
+            ? $globals->getString('medex_cancelled_apptstatus')
+            : '%;x';
+        // Inactive statuses are included: appointments can still carry a status that
+        // has since been retired from the picker.
+        $known = array_filter(
+            QueryUtils::fetchTableColumn("SELECT option_id FROM list_options WHERE list_id = 'apptstat'", 'option_id'),
+            is_string(...)
+        );
+        $this->cancelledApptStatuses = array_values(array_intersect(explode(';', $configured), $known));
+        return $this->cancelledApptStatuses;
+    }
+
+    /**
+     * SQL fragment excluding cancelled appointments. The statuses are escaped literals
+     * rather than placeholders because these queries assemble their bound parameters
+     * positionally and can't take new ones safely.
+     */
+    protected function cancelledApptStatusClause(string $column = 'pc_apptstatus'): string
+    {
+        $quoted = [];
+        foreach ($this->cancelledApptStatuses() as $status) {
+            $quoted[] = "'" . \add_escape_custom($status) . "'";
+        }
+        if ($quoted === []) {
+            return '';
+        }
+        return " AND " . $column . " NOT IN (" . implode(',', $quoted) . ") ";
     }
 }
 
@@ -200,10 +249,10 @@ class Practice extends Base
             $query  = "SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?";
             $test2 = sqlStatement($query, [$result1['msg_pc_eid']]);
             $result2 = sqlFetchArray($test2);
-            //for custom installs, insert custom apptstatus here that mean appt is not happening/changed
+            // withdraw queued messages for cancelled appointments, and for '*' (reminder done by staff)
             if (
-                in_array($result2['pc_apptstatus'], ['*', '%', 'x'])
-            ) { //cancelled
+                in_array($result2['pc_apptstatus'], ['*', ...$this->cancelledApptStatuses()], true)
+            ) {
                 $sqlUPDATE = "UPDATE medex_outgoing SET msg_reply = 'DONE',msg_extra_text=? WHERE msg_uid = ?";
                 sqlQuery($sqlUPDATE, [$result2['pc_apptstatus'],$result2['msg_uid']]);
                 $tell_MedEx['DELETE_MSG'][] = $result1['msg_pc_eid'];
@@ -215,7 +264,7 @@ class Practice extends Base
         while ($row = sqlFetchArray($result)) {
             $pid = trim((string) $row['msg_pc_eid'], "recall_");
             $query  = "SELECT pc_eid FROM openemr_postcalendar_events WHERE (pc_eventDate > CURDATE()) AND pc_pid=?";
-            $test3 = sqlStatement($query, [$pid]);
+            $test3 = sqlStatement($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid)]);
             $result3 = sqlFetchArray($test3);
             if ($result3) {
                 $sqlUPDATE = "UPDATE medex_outgoing SET msg_reply = 'SCHEDULED', msg_extra_text=? WHERE msg_uid = ?";
@@ -291,7 +340,7 @@ class Events extends Base
     {
         global $info;
         if (empty($events)) {
-            return false; //throw new InvalidDataException("You have no Campaign Events on MedEx at this time.");
+            return false; // throw new InvalidDataException("You have no Campaign Events on MedEx at this time.");
         }
         $appt3 = [];
         $count_appts = 0;
@@ -316,6 +365,9 @@ class Events extends Base
         $prefs = sqlQuery($sql2);
 
         foreach ($events as $event) {
+            if (!is_array($event)) {
+                continue;
+            }
             $escClause = [];
             $escapedArr = [];
             $build_langs = '';
@@ -324,7 +376,7 @@ class Events extends Base
             if (($event['E_language'] > '') && ($event['E_language'] != "all")) {
                 $langs = explode("|", (string) $event['E_language']);
                 foreach ($langs as $lang) {
-                    if ($lang == 'No preference') {
+                    if ($lang === 'No preference') {
                         $build_langs .= "pat.language = '' OR ";
                     } else {
                         $build_langs .= "pat.language=? OR ";
@@ -338,25 +390,22 @@ class Events extends Base
             if ($event['M_group'] == 'REMINDER') {
                 if ($event['time_order'] > '0') {
                     $interval = "+";
-                    //NOTE IF you have customized the pc_appstatus flags, you need to adjust them here too.
                     if ($event['E_instructions'] == "stop") {   // ie. don't send this if it has been confirmed.
-                        $appt_status = " and pc_apptstatus='-'";//we only look at future appts w/ apptstatus == NONE ='-'
+                        $appt_status = " and pc_apptstatus='-'";// we only look at future appts w/ apptstatus == NONE ='-'
                         // OR send anyway - unless appstatus is not cancelled, then it is no longer an appointment to confirm...
-                    } elseif ($event['E_instructions'] == "always") {  //send anyway
-                        $appt_status = " and pc_apptstatus != '%'
-                                         and pc_apptstatus != 'x' ";
-                    } else { //reminders are always or stop, that's it
+                    } elseif ($event['E_instructions'] == "always") {  // send anyway
+                        $appt_status = $this->cancelledApptStatusClause();
+                    } else { // reminders are always or stop, that's it
                         $event['E_instructions'] = 'stop';
-                        $appt_status = " and pc_apptstatus='-'";//we only look at future appts w/ apptstatus == NONE ='-'
+                        $appt_status = " and pc_apptstatus='-'";// we only look at future appts w/ apptstatus == NONE ='-'
                     }
                 } else {
                      $interval = '-';
-                     $appt_status = " and pc_apptstatus in (SELECT option_id from list_options where toggle_setting_2='1' and list_id='apptstat')
-                                     and pc_apptstatus != '%'
-                                     and pc_apptstatus != 'x' ";
+                     $appt_status = " and pc_apptstatus in (SELECT option_id from list_options where toggle_setting_2='1' and list_id='apptstat') "
+                                    . $this->cancelledApptStatusClause();
                 }
-                //T_appt_stats = list of appstat(s) to restrict event to in a '|' separated list
-                //Currently GoGreen only but added this for future flexibility in refining Appt Reminders too
+                // T_appt_stats = list of appstat(s) to restrict event to in a '|' separated list
+                // Currently GoGreen only but added this for future flexibility in refining Appt Reminders too
                 if ($event['T_appt_stats'] > '') {
                     $statPlaceholders = implode(',', array_fill(0, count($event['T_appt_stats']), '?'));
                     $appt_status = " and pc_appstatus in (" . $statPlaceholders . ")";
@@ -367,10 +416,10 @@ class Events extends Base
 
                 $timing = (int)$event['E_fire_time'] - 1;
                 $today = date("l");
-                if (($today == "Sunday") || ($today == "Saturday")) {
+                if (($today === "Sunday") || ($today === "Saturday")) {
                     continue;
                 }
-                $timing2 = $today == "Friday" ? ($timing + 3) . ":0:1" : ($timing + 1) . ":1:1";
+                $timing2 = $today === "Friday" ? ($timing + 3) . ":0:1" : ($timing + 1) . ":1:1";
 
                 if (!empty($prefs['ME_facilities'])) {
                     $facilityIds = array_filter(
@@ -415,7 +464,7 @@ class Events extends Base
                         if ($results == false) {
                             continue;
                         }
-                        if (($appt['pc_recurrtype'] != '0') && ($interval == "+")) {
+                        if (($appt['pc_recurrtype'] != '0') && ($interval === "+")) {
                             $recurrents = $this->addRecurrent($appt, $interval, $timing, $timing2, "REMINDER");
                             $count_recurrents += $recurrents;
                             continue;
@@ -428,7 +477,9 @@ class Events extends Base
                         $appt2['pc_startTime']  = $appt['pc_startTime'];
                         $appt2['pc_eid']        = $appt['pc_eid'];
                         $appt2['pc_aid']        = $appt['pc_aid'];
-                        $appt2['e_reason']      = (!empty($appt['e_reason'])) ?: '';
+                        $appt2['pc_catid']      = $appt['pc_catid'] ?? '';
+                        $appt2['pc_duration']   = $appt['pc_duration'] ?? 0;
+                        $appt2['reason']        = $appt['pc_hometext'] ?? '';
                         $appt2['e_is_subEvent_of'] = (!empty($appt['e_is_subEvent_of'])) ?: "0";
                         $appt2['language']      = $appt['language'];
                         $appt2['pc_facility']   = $appt['pc_facility'];
@@ -461,9 +512,12 @@ class Events extends Base
                     continue;
                 }
 
+                // pat.pid > '' drops recalls whose patient no longer exists; the LEFT JOIN would
+                // otherwise return them with every patient column NULL, and they can never complete.
                 $query  = "SELECT * FROM medex_recalls AS recall
                             LEFT JOIN patient_data AS pat ON recall.r_pid=pat.pid
                             WHERE (recall.r_eventDate < CURDATE() " . $interval . " INTERVAL " . $timing . " DAY)
+                              AND pat.pid > ''
                             ORDER BY recall.r_eventDate";
                 $result = sqlStatement($query);
 
@@ -472,7 +526,7 @@ class Events extends Base
                     if ($results == false) {
                         continue;
                     }
-                    $show = $this->MedEx->display->show_progress_recall($recall, $event);
+                    $show = $this->MedEx->display->show_progress_recall($recall, $events);
                     if ($show['DONE'] == '1') {
                         $RECALLS_completed[] = $recall;
                         continue;
@@ -509,6 +563,8 @@ class Events extends Base
                     $recall2['phone_cell']    = $recall['phone_cell'];
                     $recall2['email']         = $recall['email'];
                     $recall2['C_UID']         = $event['C_UID'];
+                    // process() matches medex_outgoing on msg_type; without it the row stays 'To Send'
+                    $recall2['M_type']        = $event['M_type'];
                     $recall2['reply']         = "To Send";
                     $recall2['extra']         = "QUEUED";
                     $recall2['status']        = "SENT";
@@ -520,10 +576,13 @@ class Events extends Base
                 if (empty($event['start_date'])) {
                     continue;
                 }
-                $today = strtotime(date('Y-m-d'));
-                $start = strtotime((string) $event['appts_start']);
+                $today     = strtotime(date('Y-m-d'));
+                $send_date = strtotime(is_string($event['start_date']) ? $event['start_date'] : '');
+                $start     = strtotime((string) $event['appts_start']);
 
-                if ($today < $start) {
+                // wait for the campaign's send date, not the first appointment date it targets;
+                // an unparsable date would otherwise compare as 0 and send immediately
+                if ($send_date === false || $today < $send_date) {
                     continue;
                 }
                 if ($start >= $today) {
@@ -635,7 +694,9 @@ class Events extends Base
                     $appt2['pc_startTime']  = $appt['pc_startTime'];
                     $appt2['pc_eid']        = $event['C_UID'] . '_' . $appt['pc_eid'];
                     $appt2['pc_aid']        = $appt['pc_aid'];
-                    $appt2['e_reason']      = (!empty($appt['e_reason'])) ?: '';
+                    $appt2['pc_catid']      = $appt['pc_catid'] ?? '';
+                    $appt2['pc_duration']   = $appt['pc_duration'] ?? 0;
+                    $appt2['reason']        = $appt['pc_hometext'] ?? '';
                     $appt2['e_is_subEvent_of'] = (!empty($appt['e_is_subEvent_of'])) ?: "0";
                     $appt2['language']      = $appt['language'];
                     $appt2['pc_facility']   = $appt['pc_facility'];
@@ -697,9 +758,8 @@ class Events extends Base
                                     WHERE (
                                         cal.pc_eventDate > CURDATE() - INTERVAL " . filter_var($event['timing'], FILTER_VALIDATE_INT, ['options' => ['default' => 180]]) . " DAY AND
                                         cal.pc_eventDate < CURDATE() - INTERVAL 3 DAY) AND
-                                        pat.pid=cal.pc_pid AND
-                                        pc_apptstatus !='%' AND
-                                        pc_apptstatus != 'x' " .
+                                        pat.pid=cal.pc_pid " .
+                                        $this->cancelledApptStatusClause() .
                                         $appt_status .
                                         $facility_clause . "
                                         AND cal.pc_aid IN (?)
@@ -710,7 +770,7 @@ class Events extends Base
                     while ($appt = sqlFetchArray($result)) {
                         [$response, $results] = $this->MedEx->checkModality($event, $appt, $icon);
                         if ($results == false) {
-                            continue; //not happening - either not allowed or not possible
+                            continue; // not happening - either not allowed or not possible
                         }
                         $appt2 = [];
                         $appt2['pc_pid']        = $appt['pc_pid'];
@@ -718,7 +778,9 @@ class Events extends Base
                         $appt2['pc_startTime']  = $appt['pc_startTime'];
                         $appt2['pc_eid']        = $appt['pc_eid'];
                         $appt2['pc_aid']        = $appt['pc_aid'];
-                        $appt2['e_reason']      = (!empty($appt['e_reason'])) ?: '';
+                        $appt2['pc_catid']      = $appt['pc_catid'] ?? '';
+                        $appt2['pc_duration']   = $appt['pc_duration'] ?? 0;
+                        $appt2['reason']        = $appt['pc_hometext'] ?? '';
                         $appt2['e_is_subEvent_of'] = (!empty($appt['e_is_subEvent_of'])) ?: "0";
                         $appt2['language']      = $appt['language'];
                         $appt2['pc_facility']   = $appt['pc_facility'];
@@ -760,7 +822,7 @@ class Events extends Base
                 while ($urow = sqlFetchArray($ures)) {
                     [$response, $results] = $this->MedEx->checkModality($event, $urow, $icon);
                     if ($results == false) {
-                        continue; //not happening - either not allowed or not possible
+                        continue; // not happening - either not allowed or not possible
                     }
                     $fields2['clinical_reminders'][] = $urow;
                     $count_clinical_reminders++;
@@ -868,7 +930,7 @@ class Events extends Base
                 if ($event['E_timing'] == '5') {
                     $target_dates = " cal.pc_eventDate >= curdate()  ";
                 } else {
-                    if (!is_numeric($event['E_fire_time'])) { //this would be an error in building the event
+                    if (!is_numeric($event['E_fire_time'])) { // this would be an error in building the event
                         $event['E_fire_time'] = '0';
                     }
                     $timing = (int)$event['E_fire_time'];
@@ -933,13 +995,13 @@ class Events extends Base
                 while ($appt = sqlFetchArray($result)) {
                     [$response, $results] = $this->MedEx->checkModality($event, $appt, $icon);
                     if ($results == false) {
-                        continue; //not happening - either not allowed or not possible
+                        continue; // not happening - either not allowed or not possible
                     }
                     if ($no_fu) {
                         $sql_NoFollowUp = "SELECT COUNT(*) AS num FROM openemr_postcalendar_events WHERE
                             pc_pid = ? AND
                             pc_eventDate > ( ? + INTERVAL " . (int) $no_interval . " DAY)";
-                        $result = sqlQuery($sql_NoFollowUp, [$appt['pc_pid'], $appt['pc_eventDate']]);
+                        $result = sqlQuery($sql_NoFollowUp, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($appt['pc_pid']), $appt['pc_eventDate']]);
                         if ($result['num'] > 0) {
                             continue;
                         }
@@ -956,7 +1018,9 @@ class Events extends Base
                     $appt2['pc_startTime']  = $appt['pc_startTime'];
                     $appt2['pc_eid']        = $appt['pc_eid'];
                     $appt2['pc_aid']        = $appt['pc_aid'];
-                    $appt2['e_reason']      = (!empty($appt['e_reason'])) ?: '';
+                    $appt2['pc_catid']      = $appt['pc_catid'] ?? '';
+                    $appt2['pc_duration']   = $appt['pc_duration'] ?? 0;
+                    $appt2['reason']        = $appt['pc_hometext'] ?? '';
                     $appt2['e_is_subEvent_of'] = (!empty($appt['e_is_subEvent_of'])) ?: "0";
                     $appt2['language']      = $appt['language'];
                     $appt2['pc_facility']   = $appt['pc_facility'];
@@ -1002,16 +1066,15 @@ class Events extends Base
         return $responses;
     }
 
-/**
- * This function will check recurring appt entries in calendar.
- * @param $appt
- * @param $result
- * @return array|bool
- */
-    private function addRecurrent($appt, $interval, $timing, $timing2, $M_group = "REMINDER")
+    /**
+     * This function will check recurring appt entries in calendar.
+     *
+     * @return int Number of occurrences split out into standalone appointments
+     */
+    private function addRecurrent($appt, string $interval, $timing, $timing2, string $M_group = "REMINDER"): int
     {
-        //get dates in this request
-        if ($M_group == "REMINDER") {
+        // get dates in this request
+        if ($M_group === "REMINDER") {
             $start = explode(':', (string) $timing);
             $end = explode(':', (string) $timing2);
             $start_date = date('Y-m-d', strtotime($interval . $start[0] . ' day'));
@@ -1021,10 +1084,10 @@ class Events extends Base
             $stop_date = $timing2;
         }
 
-        //foreach date between curdate + timing and curdate + timing2 excluding dates excluded in recurring
+        // foreach date between curdate + timing and curdate + timing2 excluding dates excluded in recurring
         $hits = $this->MedEx->events->calculateEvents($appt, $start_date, $stop_date);
 
-        //any dates that match need to be spawned from recurrent and made to live on their own.
+        // any dates that match need to be spawned from recurrent and made to live on their own.
         $oldRecurrspec = unserialize($appt['pc_recurrspec'], ['allowed_classes' => false]);
 
         foreach ($hits as $selected_date) {
@@ -1061,7 +1124,7 @@ class Events extends Base
             $args['form_repeat'] = "0";
             $args['recurrspec'] = $noRecurrspec;
             $args['form_enddate'] = null;
-            //$args['prefcatid'] = (int)$appt['prefcatid'];
+            // $args['prefcatid'] = (int)$appt['prefcatid'];
 
             $sql = "INSERT INTO openemr_postcalendar_events ( " .
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_gid, pc_title, " .
@@ -1072,13 +1135,13 @@ class Events extends Base
             "pc_billing_location,pc_room " .
             ") VALUES (?,?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?,?)";
 
-            $pc_eid = sqlInsert($sql, [$appt['pc_catid'], $appt['pc_multiple'], $appt['pc_aid'], $appt['pc_pid'], $appt['pc_gid'], $appt['pc_title'],
+            $pc_eid = sqlInsert($sql, [$appt['pc_catid'], $appt['pc_multiple'], $appt['pc_aid'], \OpenEMR\Services\AppointmentService::calendarPidOrNull($appt['pc_pid']), $appt['pc_gid'], $appt['pc_title'],
             $appt['pc_hometext'], $appt['pc_informant'], $selected_date, $args['form_enddate'], $appt['pc_duration'], '0',
             serialize($noRecurrspec), $appt['pc_startTime'], $appt['pc_endTime'], $appt['pc_alldayevent'],
             $appt['pc_apptstatus'], $appt['pc_prefcatid'], $locationspec, (int)$appt['pc_facility'],
             (int)$appt['pc_billing_facility'], $appt['pc_room']]);
 
-            #Add a new tracker item for this appt.
+            # Add a new tracker item for this appt.
             $datetime = date("Y-m-d H:i:s");
             sqlInsert(
                 "INSERT INTO `patient_tracker` " .
@@ -1090,25 +1153,28 @@ class Events extends Base
         return count($hits);
     }
 
-    private function recursive_array_search($needle, $haystack): bool
+    /**
+     * @param array<mixed> $haystack
+     */
+    private function recursive_array_search($needle, array $haystack): bool
     {
         foreach ($haystack as $key => $value) {
             $current_key = $key;
             if ($needle === $value or (is_array($value) && $this->recursive_array_search($needle, $value))) {
-                return true; //$current_key;
+                return true; // $current_key;
             }
         }
         return false;
     }
 
-/**
- *  This function deletes Recalls from MedEx when they are completed and no further processing is
- *   needed. They are in an array = $data.
- * @param $token
- * @param $data
- * @return bool
- */
-    private function process_deletes($token, $data)
+    /**
+     * This function deletes Recalls from MedEx when they are completed and no further processing is
+     *  needed. They are in an array = $data.
+     *
+     * @param array<mixed> $data
+     * @return bool
+     */
+    private function process_deletes($token, array $data)
     {
         $this->curl->setUrl($this->MedEx->getUrl('custom/remRecalls&token=' . $token));
         $this->curl->setData($data);
@@ -1123,18 +1189,19 @@ class Events extends Base
         return false;
     }
 
-/**
- *  This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
- * @param $token
- * @param $appts
- * @return bool
- */
-    private function process($token, $appts)
+    /**
+     * This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
+     *
+     * @param list<array<string, mixed>> $appts
+     * @return bool
+     */
+    private function process($token, array $appts)
     {
         if (empty($appts)) {
             throw new InvalidDataException("You have no appointments that need processing at this time.");
         }
-        $data = [];
+        $data = ['appts' => []];
+        $response = null;
         foreach ($appts as $appt) {
             $data['appts'][] = $appt;
             $sqlUPDATE = "UPDATE medex_outgoing SET msg_reply=?, msg_extra_text=?, msg_date=NOW()
@@ -1144,15 +1211,19 @@ class Events extends Base
                 $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts&token=' . $token));
                 $this->curl->setData($data);
                 $this->curl->makeRequest();
-                $this->curl->getResponse();
-                $data       = [];
+                $response = $this->curl->getResponse();
+                $data = ['appts' => []];
                 sleep(1);
             }
         }
-        $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts&token=' . $token));
-        $this->curl->setData($data);
-        $this->curl->makeRequest();
-        $response = $this->curl->getResponse();
+        // when the count lands exactly on a batch boundary, the last batch has already
+        // gone out and $response holds its reply
+        if ($data['appts'] !== []) {
+            $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts&token=' . $token));
+            $this->curl->setData($data);
+            $this->curl->makeRequest();
+            $response = $this->curl->getResponse();
+        }
 
         if (isset($response['success'])) {
             return $response;
@@ -1162,7 +1233,10 @@ class Events extends Base
         return false;
     }
 
-    public function calculateEvents($event, $start_date, $stop_date)
+    /**
+     * Occurrences of one repeat between the two dates.
+     */
+    public function calculateEvents($event, $start_date, $stop_date): array
     {
 
           ///////////////////////////////////////////////////////////////////////
@@ -1172,7 +1246,7 @@ class Events extends Base
           ///////////////////////////////////////////////////////////////////////
         $data = [];
         switch ($event['pc_recurrtype']) {
-            //not recurrent
+            // not recurrent
             case '0':
                 $data[] = $event;
                 break;
@@ -1188,14 +1262,19 @@ class Events extends Base
 
                 // prep work to start cooking...
                 // ignore dates less than start_date
-                while (strtotime((string) $occurrence) < strtotime((string) $start_date)) {
+                while ($occurrence !== null && strtotime((string) $occurrence) < strtotime((string) $start_date)) {
                     // if the start date is later than the recur date start
                     // just go up a unit at a time until we hit start_date
-                    $occurrence =& $this->MedEx->events->__increment($nd, $nm, $ny, $rfreq, $rtype);
-                    [$ny, $nm, $nd] = explode('-', (string) $occurrence);
+                    $nextOccurrence = $this->MedEx->events->__increment($nd, $nm, $ny, $rfreq, $rtype);
+                    if (!is_string($nextOccurrence) || $nextOccurrence <= (string) $occurrence) {
+                        $occurrence = null;
+                        break;
+                    }
+                    $occurrence = $nextOccurrence;
+                    [$ny, $nm, $nd] = explode('-', $occurrence);
                 }
-                //now we are cooking...
-                while ($occurrence <= $stop_date) {
+                // now we are cooking...
+                while ($occurrence !== null && $occurrence <= $stop_date) {
                     $excluded = false;
                     if (isset($exdate)) {
                         foreach (explode(",", (string) $exdate) as $exception) {
@@ -1210,8 +1289,12 @@ class Events extends Base
                     if ($excluded == false) {
                         $data[] = $occurrence;
                     }
-                    $occurrence =& $this->MedEx->events->__increment($nd, $nm, $ny, $rfreq, $rtype);
-                    [$ny, $nm, $nd] = explode('-', (string) $occurrence);
+                    $nextOccurrence = $this->MedEx->events->__increment($nd, $nm, $ny, $rfreq, $rtype);
+                    if (!is_string($nextOccurrence) || $nextOccurrence <= (string) $occurrence) {
+                        break;
+                    }
+                    $occurrence = $nextOccurrence;
+                    [$ny, $nm, $nd] = explode('-', $occurrence);
                 }
                 break;
 
@@ -1222,8 +1305,12 @@ class Events extends Base
                     break; }
 
                 $rfreq = $event_recurrspec['event_repeat_on_freq'];
-                $rnum  = $event_recurrspec['event_repeat_on_num'];
-                $rday  = $event_recurrspec['event_repeat_on_day'];
+                // Week 1..5 (5 = last) and day 0..6 (Sunday..Saturday), as RecurrenceSpec defines them.
+                $rnum  = filter_var($event_recurrspec['event_repeat_on_num'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]);
+                $rday  = filter_var($event_recurrspec['event_repeat_on_day'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 6]]);
+                if ($rnum === false || $rday === false) {
+                    break;
+                }
                 $exdate = $event_recurrspec['exdate'];
 
                 [$ny, $nm, $nd] = explode('-', (string) $event['pc_eventDate']);
@@ -1241,25 +1328,26 @@ class Events extends Base
                 // appointments set prior to fix $nd remains unchanged). This can be done since
                 // $nd has no influence past the mktime functions.
                 while ($occurenceYm < $from_dateYm) {
-                    $occurenceYmX = date('Y-m-d', mktime(0, 0, 0, $nm + $rfreq, $nd, $ny));
-                    [$ny, $nm, $nd] = explode('-', $occurenceYmX);
+                    $nextMonth = \OpenEMR\Common\Calendar\RepeatAdvance::nextMonth($ny, $nm, $nd, $rfreq, $occurenceYm);
+                    if ($nextMonth === null) {
+                        $occurenceYm = null;
+                        break;
+                    }
+                    [$ny, $nm, $nd] = explode('-', $nextMonth);
                     $occurenceYm = "$ny-$nm";
                 }
 
-                while ($occurenceYm <= $stop_dateYm) {
+                while ($occurenceYm !== null && $occurenceYm <= $stop_dateYm) {
                     // (YYYY-mm)-dd
-                    $dnum = $rnum;
-                    do {
-                        $occurrence = Date_Calc::NWeekdayOfMonth($dnum--, $rday, $nm, $ny, $format = "%Y-%m-%d");
-                    } while ($occurrence === -1);
+                    $occurrence = \OpenEMR\Common\Calendar\RepeatAdvance::onDate($rnum, $rday, $nm, $ny);
 
-                    if ($occurrence >= $start_date && $occurrence <= $stop_date) {
+                    if (is_string($occurrence) && $occurrence >= $start_date && $occurrence <= $stop_date) {
                         $excluded = false;
                         if (isset($exdate)) {
                             foreach (explode(",", (string) $exdate) as $exception) {
                                 // occurrence format == yyyy-mm-dd
                                 // exception format == yyyymmdd
-                                if (preg_replace("/-/", "", (string) $occurrence) == $exception) {
+                                if (preg_replace("/-/", "", $occurrence) == $exception) {
                                     $excluded = true;
                                 }
                             }
@@ -1273,8 +1361,11 @@ class Events extends Base
                         }
                     }
 
-                    $occurenceYmX = date('Y-m-d', mktime(0, 0, 0, $nm + $rfreq, $nd, $ny));
-                    [$ny, $nm, $nd] = explode('-', $occurenceYmX);
+                    $nextMonth = \OpenEMR\Common\Calendar\RepeatAdvance::nextMonth($ny, $nm, $nd, $rfreq, $occurenceYm);
+                    if ($nextMonth === null) {
+                        break;
+                    }
+                    [$ny, $nm, $nd] = explode('-', $nextMonth);
                     $occurenceYm = "$ny-$nm";
                 }
                 break;
@@ -1408,7 +1499,10 @@ class Events extends Base
         return $age;
     }
 
-    private function getDatesInRecurring($appt, $interval, $start_days = '', $end_days = '')
+    /**
+     * @return string[]
+     */
+    private function getDatesInRecurring($appt, $interval, $start_days = '', $end_days = ''): array
     {
         $start = date('Y-m-d', strtotime($interval . $start_days . ' day'));
         $end = date('Y-m-d', strtotime($interval . $end_days . ' day'));
@@ -1418,10 +1512,10 @@ class Events extends Base
         $iDateTo = mktime(1, 0, 0, substr($end, 5, 2), substr($end, 8, 2), substr($end, 0, 4));
 
         if ($iDateTo >= $iDateFrom) {
-            array_push($aryRange, date('Y-m-d', $iDateFrom)); // first entry
+            $aryRange[] = date('Y-m-d', $iDateFrom); // first entry
             while ($iDateFrom < $iDateTo) {
                 $iDateFrom += 86400; // add 24 hours
-                array_push($aryRange, date('Y-m-d', $iDateFrom));
+                $aryRange[] = date('Y-m-d', $iDateFrom);
             }
         }
         return $aryRange;
@@ -1429,15 +1523,21 @@ class Events extends Base
 }
 
 /**
- *  Process updates and message replies received from MedEx.
- *  Lets MedEx know if we did anything manually to a queued event.
+ * Process updates and message replies received from MedEx.
+ * Lets MedEx know if we did anything manually to a queued event.
  */
 class Callback extends Base
 {
+    /** None, Reminder done, and the statuses MedEx itself sets. */
+    private const REPLACEABLE_APPT_STATUSES = ['-', '*', 'SMS', 'AVM', 'EMAIL', 'CALL'];
+
     public function receive($data = '')
     {
         if ($data == '') {
             $data = $_POST;
+        }
+        if (!is_array($data)) {
+            return ['success' => 'completed'];
         }
         if (empty($data['campaign_uid'])) {
           //  throw new InvalidDataException("There must be a Campaign to update...");
@@ -1461,10 +1561,10 @@ class Callback extends Base
             sqlQuery($sqlINSERT, [$data['pc_eid'],$data['patient_id'], $data['campaign_uid'], $data['M_type'],$data['msg_reply'],$data['msg_extra'],$data['msg_uid']]);
 
             if ($data['msg_reply'] == "CONFIRMED") {
-                $sqlUPDATE = "UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid=?";
-                sqlStatement($sqlUPDATE, [$data['msg_type'],$data['pc_eid']]);
+                $statusChanged = $this->replyMaySetStatus($data['pc_eid'], $data['msg_type']);
                 $query = "SELECT * FROM patient_tracker WHERE eid=?";
-                $tracker = sqlFetchArray(sqlStatement($query, [$data['pc_eid']]));
+                // no Flow Board entry when the office's status was kept
+                $tracker = $statusChanged ? QueryUtils::querySingleRow($query, [$data['pc_eid']]) : false;
                 if (!empty($tracker['id'])) {
                     sqlStatement(
                         "UPDATE `patient_tracker` SET  `lastseq` = ? WHERE eid=?",
@@ -1479,10 +1579,9 @@ class Callback extends Base
                     );
                 }
             } elseif ($data['msg_reply'] == "CALL") {
-                $sqlUPDATE = "UPDATE openemr_postcalendar_events SET pc_apptstatus = 'CALL' WHERE pc_eid=?";
-                sqlQuery($sqlUPDATE, [$data['pc_eid']]);
-                //this requires attention.  Send up the FLAG!
-                //$this->MedEx->logging->new_message($data);
+                $this->replyMaySetStatus($data['pc_eid'], 'CALL');
+                // this requires attention.  Send up the FLAG!
+                // $this->MedEx->logging->new_message($data);
             } elseif (($data['msg_type'] == "AVM") && ($data['msg_reply'] == "STOP")) {
                 $sqlUPDATE = "UPDATE patient_data SET hipaa_voice = 'NO' WHERE pid=?";
                 sqlQuery($sqlUPDATE, [$data['patient_id']]);
@@ -1505,13 +1604,43 @@ class Callback extends Base
         }
         return $response;
     }
+
+    /**
+     * Sets the appointment status from a patient's reply, unless the office has already
+     * moved the appointment on. Replies can arrive late, in a batch, after the patient has
+     * arrived or canceled; only None, Reminder done and MedEx's own statuses are replaced.
+     *
+     * @return bool whether the status changed
+     */
+    private function replyMaySetStatus(mixed $eid, mixed $status): bool
+    {
+        if (!is_numeric($eid) || !is_string($status) || $status === '') {
+            return false;
+        }
+        // the row stays locked from the read to the update, so staff can't change it in between
+        return QueryUtils::inTransaction(function () use ($eid, $status): bool {
+            $current = QueryUtils::fetchSingleValue(
+                'SELECT pc_apptstatus FROM openemr_postcalendar_events WHERE pc_eid = ? FOR UPDATE',
+                'pc_apptstatus',
+                [$eid]
+            );
+            if (!is_string($current) || $current === $status || !in_array($current, self::REPLACEABLE_APPT_STATUSES, true)) {
+                return false;
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid = ?',
+                [$status, $eid]
+            );
+            return true;
+        });
+    }
 }
 
 class Logging extends Base
 {
     public function log_this($data)
     {
-        //truly a debug function, that we will probably find handy to keep on end users' servers;)
+        // truly a debug function, that we will probably find handy to keep on end users' servers;)
         return;
         $log = "/tmp/medex.log" ;
         $std_log = fopen($log, 'a');
@@ -1723,7 +1852,7 @@ class Display extends Base
                                                            data-toggle='tooltip'
                                                            data-placement='auto right'
                                                            title='<?php echo xla('Default'); ?>: "<?php echo xla('checked'); ?>".
-                                                            <?php echo xla('When checked, messages are processed for patients with Patient Demographic Choice: "Hipaa Notice Received" set to "Unassigned" or "Yes". When unchecked, this choice must = "YES" to process the patient reminder. For patients with Choice ="No", Reminders will need to be processed manually.'); //or no translation... ?>'>
+                                                            <?php echo xla('When checked, messages are processed for patients with Patient Demographic Choice: "Hipaa Notice Received" set to "Unassigned" or "Yes". When unchecked, this choice must = "YES" to process the patient reminder. For patients with Choice ="No", Reminders will need to be processed manually.'); // or no translation... ?>'>
                                                             <?php echo xlt('Assume patients receive HIPAA policy'); ?>
                                                      </label>
                                                     </div>
@@ -1901,9 +2030,9 @@ class Display extends Base
         global $rcb_provider;
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        //let's get all the recalls the user requests, or if no dates set use defaults
+        // let's get all the recalls the user requests, or if no dates set use defaults
         $from_date = (!empty($_REQUEST['form_from_date'])) ? DateToYYYYMMDD(strip_tags((string) $_REQUEST['form_from_date'])) : date('Y-m-d', strtotime('-6 months'));
-        //limit date range for initial Board to keep us sane and not tax the server too much
+        // limit date range for initial Board to keep us sane and not tax the server too much
 
         if (str_starts_with((string) OEGlobalsBag::getInstance()->get('ptkr_end_date'), 'Y')) {
             $ptkr_time = substr((string) OEGlobalsBag::getInstance()->get('ptkr_end_date'), 1, 1);
@@ -1916,7 +2045,7 @@ class Display extends Base
              $ptkr_future_time = mktime(0, 0, 0, date('m'), date('d') + $ptkr_time, date('Y'));
         }
         $to_date = date('Y-m-d', $ptkr_future_time);
-        //prevSetting to_date?
+        // prevSetting to_date?
 
         $to_date = (!empty($_REQUEST['form_to_date'])) ? DateToYYYYMMDD(strip_tags((string) $_REQUEST['form_to_date'])) : $to_date;
         $patient_id = strip_tags((string) ($_REQUEST['form_patient_id'] ?? ''));
@@ -1985,9 +2114,9 @@ class Display extends Base
                                     <?php
                                     # Build a drop-down list of providers.
                                     $query = "SELECT id, lname, fname FROM users WHERE " .
-                                    "authorized = 1  AND active = 1 ORDER BY lname, fname"; #(CHEMED) facility filter
+                                    "authorized = 1  AND active = 1 ORDER BY lname, fname"; # (CHEMED) facility filter
                                     $ures = sqlStatement($query);
-                                    //a year ago @matrix-amiel Adding filters to flow board and counting of statuses
+                                    // a year ago @matrix-amiel Adding filters to flow board and counting of statuses
                                     $c = sqlFetchArray($ures);
                                     $count_provs = count($c ?: []);
                                     ?>
@@ -1997,11 +2126,11 @@ class Display extends Base
                                         <?php
                                         // Build a drop-down list of ACTIVE providers.
                                         $query = "SELECT id, lname, fname FROM users WHERE " .
-                                        "authorized = 1  AND active = 1 ORDER BY lname, fname"; #(CHEMED) facility filter
+                                        "authorized = 1  AND active = 1 ORDER BY lname, fname"; # (CHEMED) facility filter
                                         $ures = sqlStatement($query);
                                         $userauthorized = $session->get('userauthorized');
                                         $authUserID = $session->get('authUserID');
-                                        //a year ago @matrix-amiel Adding filters to flow board and counting of statuses
+                                        // a year ago @matrix-amiel Adding filters to flow board and counting of statuses
                                         while ($urow = sqlFetchArray($ures)) {
                                             $provid = $urow['id'];
                                             echo "<option value='" . attr($provid) . "'";
@@ -2086,7 +2215,7 @@ class Display extends Base
         </div>
     </div>
         <?php
-        //we need to respect facility and provider requests if submitted.
+        // we need to respect facility and provider requests if submitted.
         // 1.Retrieve everything for a given date range.
         // 2.Refine results by facility and provider using jquery on cached results
         //   ie. further requests to view facility/provider within page can be done fast through javascript, no page reload needed.
@@ -2135,7 +2264,7 @@ class Display extends Base
         $content = ob_get_clean();
         echo $content;
     }
-    public function get_recalls(string $from_date = '', string $to_date = '', string $rcb_facility = '', string $rcb_provider = '', string $patient_id = '', string $patient_name = '')
+    public function get_recalls(string $from_date = '', string $to_date = '', string $rcb_facility = '', string $rcb_provider = '', string $patient_id = '', string $patient_name = ''): array
     {
         $recalls = [];
 
@@ -2176,7 +2305,10 @@ class Display extends Base
         return $recalls;
     }
 
-    private function recall_board_process($logged_in, $recalls, $events = '')
+    /**
+     * @param array<mixed> $recalls
+     */
+    private function recall_board_process($logged_in, array $recalls, string $events = '')
     {
         global $MedEx;
         $count_facilities = 0;
@@ -2218,7 +2350,7 @@ class Display extends Base
                  id="recall_' . attr($recall['pid']) . '" style="display:none;">';
 
             $query = "SELECT cal.pc_eventDate,pat.DOB FROM openemr_postcalendar_events AS cal JOIN patient_data AS pat ON cal.pc_pid=pat.pid WHERE cal.pc_pid =? ORDER BY cal.pc_eventDate DESC LIMIT 1";
-            $result2 = sqlQuery($query, [$recall['pid']]);
+            $result2 = sqlQuery($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($recall['pid'])]);
             $last_visit = $result2['pc_eventDate'];
             if (empty($result2['DOB'] ?? '')) {
                 $result2['DOB'] = sqlQuery("Select DOB From patient_data Where `pid` = ?", [$recall['pid']])['DOB'];
@@ -2259,7 +2391,7 @@ class Display extends Base
             }
             if ($recall['phone_home'] > '') {
                 echo 'H: ' . text($recall['phone_home']) . "<br />";
-                //echo 'H:'.substr($recall['phone_home'], 0, 2).'-XXX-XXXX<br />';
+                // echo 'H:'.substr($recall['phone_home'], 0, 2).'-XXX-XXXX<br />';
             }
             if ($recall['email'] > '') {
                 $mailto = $recall['email'];
@@ -2270,7 +2402,7 @@ class Display extends Base
             }
             if ($logged_in) {
                 $pat = $this->possibleModalities($recall);
-                echo $pat['SMS'] . $pat['AVM'] . $pat['EMAIL'];//escape/translation done in possibleModalities.
+                echo $pat['SMS'] . $pat['AVM'] . $pat['EMAIL'];// escape/translation done in possibleModalities.
             }
             echo '</td>';
 
@@ -2311,26 +2443,29 @@ class Display extends Base
         return $process;
     }
 
-/**
- *  This function looks at a single recall and assesses its status.
- * @param $recall
- * @param string $events
- * @return mixed
- * @internal param string $possibleModalities
- */
+    /**
+     * This function looks at a single recall and assesses its status.
+     *
+     * @param string $events
+     * @return mixed
+     * @internal param string $possibleModalities
+     */
     public function show_progress_recall($recall, $events = '')
     {
         global $logged_in;
-        //Two scenarios: First, appt is made as recall asks. Second, appt is made not for recall reason - recall still needed.
-        //We can either require all recalls to be manually deleted or do some automatically...  If manual only,
-        //the secretary looking at the board will need to know when they were last seen at least and when next appt is
-        //to know if they can/should delete the recall.  If semi-automatic, we'll use an artificial time horizon of 3 months.
-        //If an appt is made through any means, and it is within 3 months of the recall date, assume it wipes out the recall.
-        //If the appt was just made today, let the board show it as "green", ie. completed.  Gives us a sense of accomplishment,
-        //that we got some work done today...
-        //So, if appt was made more than 16 hours ago, and it is within 3 months of the recall date, auto-delete the recall from the board.
-        //ie.  appts added in for problem visits won't auto-delete an official recall unless they are close in time to the recall...
-        //Adjust according to your needs and work flows.  This function is run by the Recall Board and with cron MedEx calls.
+        if (!is_array($recall)) {
+            throw new \InvalidArgumentException('Recall must be an array');
+        }
+        // Two scenarios: First, appt is made as recall asks. Second, appt is made not for recall reason - recall still needed.
+        // We can either require all recalls to be manually deleted or do some automatically...  If manual only,
+        // the secretary looking at the board will need to know when they were last seen at least and when next appt is
+        // to know if they can/should delete the recall.  If semi-automatic, we'll use an artificial time horizon of 3 months.
+        // If an appt is made through any means, and it is within 3 months of the recall date, assume it wipes out the recall.
+        // If the appt was just made today, let the board show it as "green", ie. completed.  Gives us a sense of accomplishment,
+        // that we got some work done today...
+        // So, if appt was made more than 16 hours ago, and it is within 3 months of the recall date, auto-delete the recall from the board.
+        // ie.  appts added in for problem visits won't auto-delete an official recall unless they are close in time to the recall...
+        // Adjust according to your needs and work flows.  This function is run by the Recall Board and with cron MedEx calls.
         $show['EMAIL']['text'] = '';
         $show['SMS']['text'] = '';
         $show['AVM']['text'] = '';
@@ -2338,27 +2473,27 @@ class Display extends Base
         $show['DONE'] = '';
         $query = "SELECT * FROM openemr_postcalendar_events WHERE
                   pc_eventDate >= CURDATE() AND pc_pid =? AND pc_eventDate > (? - INTERVAL 90 DAY)  AND pc_time >  (CURDATE()- INTERVAL 16 HOUR)";
-        $count = sqlFetchArray(sqlStatement($query, [$recall['r_pid'],$recall['r_eventDate']]));
+        $count = sqlFetchArray(sqlStatement($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($recall['r_pid']), $recall['r_eventDate']]));
 
         if ($count) {
             $sqlDELETE = "DELETE FROM medex_outgoing WHERE msg_pc_eid = ?";
-            sqlStatement($sqlDELETE, ['recall_' . $recall['pid']]);
+            sqlStatement($sqlDELETE, ['recall_' . $recall['r_pid']]);
             $sqlDELETE = "DELETE FROM medex_recalls WHERE r_pid = ?";
-            sqlStatement($sqlDELETE, [$recall['pid']]);
-            //log this action "Recall for $pid deleted now()"?
-            $show['DONE'] = '1';//tells recall board to move on.
-            $show['status'] = 'greenish'; //tells MedEx to move on, don't process this recall - delete it from their servers.
+            sqlStatement($sqlDELETE, [$recall['r_pid']]);
+            // log this action "Recall for $pid deleted now()"?
+            $show['DONE'] = '1';// tells recall board to move on.
+            $show['status'] = 'greenish'; // tells MedEx to move on, don't process this recall - delete it from their servers.
             return $show;
             // Just cleaning up the Recall Board for you. Move along, nothing to see.
             // If you need to look at the track of action, look in the log?
         }
 
         $sql = "SELECT * FROM medex_outgoing WHERE msg_pc_eid = ?  ORDER BY msg_date ASC";
-        $result = sqlStatement($sql, ['recall_' . $recall['pid']]);
+        $result = sqlStatement($sql, ['recall_' . $recall['r_pid']]);
         $something_happened = '';
 
         while ($progress = sqlFetchArray($result)) {
-            $i = $progress['campaign_uid'];//if this is a manual entry, this ==0.
+            $i = $progress['campaign_uid'];// if this is a manual entry, this ==0.
 
             $phpdate = strtotime((string) $progress['msg_date']);
             $when = oeFormatShortDate(date('Y-m-d', $phpdate)) . " @ " . date('g:iA', $phpdate);
@@ -2368,15 +2503,15 @@ class Display extends Base
 
                 $who  = sqlQuery($sql2, [$progress['msg_reply']]);
                 $who_name = $who['fname'] . " " . $who['lname'];
-                //Manually generated actions
-                if ($progress['msg_type'] == 'phone') { //ie. a manual phone call, not an AVM
-                    $show['progression'] .= "<span class='left' data-toggle='tooltip' data-placement='auto'  title='" . xla('Phone call made by') . " " . text($who_name) . "'><b>" . xlt('Phone') . "</b> " . text($when) . "</span></br />\n";
+                // Manually generated actions
+                if ($progress['msg_type'] == 'phone') { // ie. a manual phone call, not an AVM
+                    $show['progression'] .= "<span class='left' data-toggle='tooltip' data-placement='auto'  title='" . xla('Phone call made by') . " " . attr($who_name) . "'><b>" . xlt('Phone') . "</b> " . text($when) . "</span></br />\n";
                 } elseif ($progress['msg_type'] == 'notes') {
-                    $show['progression'] .= "<span class='left' data-toggle='tooltip' data-placement='auto'  title='" . xla('Notes by') . " " . text($who_name) . " on " . text($when) . "'><b>" . xlt('Note') . ":</b> " . text($progress['msg_extra_text']) . "</span></br />\n";
+                    $show['progression'] .= "<span class='left' data-toggle='tooltip' data-placement='auto'  title='" . xla('Notes by') . " " . attr($who_name) . " on " . attr($when) . "'><b>" . xlt('Note') . ":</b> " . text($progress['msg_extra_text']) . "</span></br />\n";
                 } elseif ($progress['msg_type'] == 'postcards') {
-                    $show['progression'] .= "<span class='left' data-toggle='tooltip' data-placement='auto'  title='" . xla('Postcard printed by') . " " . text($who_name) . "'><b>" . xlt('Postcard') . ":</b> " . text($when) . "</span></br />\n";
+                    $show['progression'] .= "<span class='left' data-toggle='tooltip' data-placement='auto'  title='" . xla('Postcard printed by') . " " . attr($who_name) . "'><b>" . xlt('Postcard') . ":</b> " . text($when) . "</span></br />\n";
                 } elseif ($progress['msg_type'] == 'labels') {
-                    $show['progression'] .= "<span class='left' data-toggle='tooltip' data-placement='auto'  title='" . xla('Label printed by') . " " . text($who) . "'><b>" . xlt('Label') . ":</b> " . text($when) . "</span></br />";
+                    $show['progression'] .= "<span class='left' data-toggle='tooltip' data-placement='auto'  title='" . xla('Label printed by') . " " . attr($who_name) . "'><b>" . xlt('Label') . ":</b> " . text($when) . "</span></br />";
                 }
             } else {
                 $who_name = "MedEx";
@@ -2428,32 +2563,32 @@ class Display extends Base
                 }
                 $pat = $this->possibleModalities($recall);
                 if ($pat['ALLOWED'][$event['M_type']] == 'NO') {
-                    continue;    //it can't happen
+                    continue;    // it can't happen
                 }
                 if ($pat['facility']['status'] != 'ok') {
-                    continue;    //it can't happen
+                    continue;    // it can't happen
                 }
                 if ($pat['provider']['status'] != 'ok') {
-                    continue;    //it can't happen
+                    continue;    // it can't happen
                 }
 
                 if ($show['campaign'][$event['C_UID']]['status']) {
-                    continue; //it is done
+                    continue; // it is done
                 }
-                $camps++;                                                   //there is still work to be done
+                $camps++;                                                   // there is still work to be done
                 if ($show['campaign'][$event['C_UID']]['icon']) {
-                    continue;   //but something has happened since it was scheduled.
+                    continue;   // but something has happened since it was scheduled.
                 }
 
-                ($event['E_timing'] < '3') ? ($interval = '-') : ($interval = '+');//this is only scheduled, 3 and 4 are for past appointments...
+                $interval = ($event['E_timing'] < '3') ? ('-') : ('+');// this is only scheduled, 3 and 4 are for past appointments...
                 $show['campaign'][$event['C_UID']] = $event;
                 $show['campaign'][$event['C_UID']]['icon'] = $this->get_icon($event['M_type'], "SCHEDULED");
 
-                $rEventDate = is_array($recall) ? (is_string($recall['r_eventDate'] ?? null) ? $recall['r_eventDate'] : '') : '';
+                $rEventDate = is_string($recall['r_eventDate'] ?? null) ? $recall['r_eventDate'] : '';
                 $recall_date = date("Y-m-d", strtotime($interval . $event['E_fire_time'] . " days", strtotime($rEventDate)));
                 $date1 = date('Y-m-d');
                 $date_diff = strtotime($date1) - strtotime($rEventDate);
-                if ($date_diff >= '-1') { //if it is sched for tomorrow or earlier, queue it up
+                if ($date_diff >= '-1') { // if it is sched for tomorrow or earlier, queue it up
                     $show['campaign'][$event['C_UID']]['executed'] = "QUEUED";
                     $show['status'] = "whitish";
                 } else {
@@ -2466,11 +2601,11 @@ class Display extends Base
         }
 
         $query  = "SELECT * FROM openemr_postcalendar_events WHERE pc_eventDate > CURDATE() AND pc_pid =? AND pc_time >  CURDATE()- INTERVAL 16 HOUR";
-        $result = sqlFetchArray(sqlStatement($query, [$recall['pid']]));
+        $result = sqlFetchArray(sqlStatement($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($recall['r_pid'])]));
 
         if ($something_happened || $result) {
             if ($result) {
-                $show['status'] = "greenish"; //appt made, move on
+                $show['status'] = "greenish"; // appt made, move on
                 $phpdate = strtotime($result['pc_eventDate'] . " " . $result['pc_startTime']);
                 $show['pc_eid'] = $result['pc_eid'];
                 $show['appt'] = oeFormatShortDate(date('Y-m-d', $phpdate)) . " @ " . date('g:iA', $phpdate);
@@ -2478,21 +2613,21 @@ class Display extends Base
             } elseif (OEGlobalsBag::getInstance()->getBoolean('medex_enable')) {
                 if ($logged_in) {
                     if ($camps == '0') {
-                        $show['status'] = "reddish"; //hey, nothing automatic left to do - manual processing required.
+                        $show['status'] = "reddish"; // hey, nothing automatic left to do - manual processing required.
                     } else {
-                        $show['status'] = "yellowish"; //no appt yet but something happened!
+                        $show['status'] = "yellowish"; // no appt yet but something happened!
                     }
                 }
             } else {
                 $show['status'] = "whitish";
             }
         } elseif ((OEGlobalsBag::getInstance()->getBoolean('medex_enable')) && ($camps == '0')) {
-                $show['status'] = "reddish"; //hey, nothing automatic left to do - manual processing required.
+                $show['status'] = "reddish"; // hey, nothing automatic left to do - manual processing required.
         } else {
             $show['status'] = "whitish";
         }
         if ($logged_in) {
-            $show['progression'] =   '<div onclick="SMS_bot(\'recall_' . $recall['pid'] . '\');">' . $show['progression'] . '</div>';
+            $show['progression'] =   '<div onclick="SMS_bot(\'recall_' . $recall['r_pid'] . '\');">' . $show['progression'] . '</div>';
         }
         return $show;
     }
@@ -2507,7 +2642,7 @@ class Display extends Base
         }
         return false;
     }
-    public function possibleModalities($appt)
+    public function possibleModalities($appt): array
     {
         $pat = [];
         $sqlQuery = "SELECT * FROM medex_icons";
@@ -2515,8 +2650,8 @@ class Display extends Base
         while ($icons = sqlFetchArray($result)) {
             $icon[$icons['msg_type']][$icons['msg_status']] = $icons['i_html'];
         }
-        //if the patient is dead, should we really be sending them a message?
-        //Maybe we would need to customize this for a pathologist but for the rest, the answer is no...
+        // if the patient is dead, should we really be sending them a message?
+        // Maybe we would need to customize this for a pathologist but for the rest, the answer is no...
         if (empty($appt['phone_cell']) || ($appt["hipaa_allowsms"] == "NO")) {
             $pat['SMS'] = $icon['SMS']['NotAllowed'];
             $pat['ALLOWED']['SMS'] = 'NO';
@@ -2533,7 +2668,7 @@ class Display extends Base
             } else {
                 $phone = preg_replace("/[^0-9]/", "", (string) $appt["phone_home"]);
             }
-            $pat['AVM'] = $icon['AVM']['ALLOWED']; //We have a phone to call and permission!
+            $pat['AVM'] = $icon['AVM']['ALLOWED']; // We have a phone to call and permission!
         }
         if (($appt["email"] == "") || ($appt["hipaa_allowemail"] == "NO")) {
             $pat['EMAIL'] = $icon['EMAIL']['NotAllowed'];
@@ -2559,7 +2694,7 @@ class Display extends Base
         }
         return $pat;
     }
-    private function recall_board_top(bool $has_recall = false)
+    private function recall_board_top(bool $has_recall = false): void
     {
         if (!$has_recall) {
             echo '<div id="no_recalls_message" class="alert alert-info text-center">' . xlt('No Recalls Found') . '</div>';
@@ -2604,7 +2739,7 @@ class Display extends Base
                 <tbody>
         <?php
     }
-    private function recall_board_bot()
+    private function recall_board_bot(): void
     {
         ?>      </tbody>
         </table>
@@ -2696,7 +2831,7 @@ class Display extends Base
                             <div class="form-group col-8 col-md-8 divTableCell indent20">
                                     <?php
                                     $ures = sqlStatement("SELECT id, username, fname, lname FROM users WHERE authorized != 0 AND active = 1 ORDER BY lname, fname");
-                                //This is an internal practice function so ignore the suffix as extraneous information.  We know who we are.
+                                // This is an internal practice function so ignore the suffix as extraneous information.  We know who we are.
                                     $defaultProvider = $session->get('authUserID');
                                     $pc_username = $session->get('pc_username');
                                 // or, if we have chosen a provider in the calendar, default to them
@@ -2949,15 +3084,12 @@ class Display extends Base
             <?php
     }
 
-/**
- *  This function displays a bootstrap responsive pop-up window containing an image of a phone with a record of our messaging activity.
- * @param $logged_in
- * @return bool
- */
+    /**
+     * This function displays a bootstrap responsive pop-up window containing an image of a phone with a record of our messaging activity.
+     */
 
     public function SMS_bot($logged_in): bool
     {
-        $fields = [];
         $fields = $_REQUEST;
         if (!empty($_REQUEST['pid']) && $_REQUEST['pid'] != 'find') {
             $this->syncPat($_REQUEST['pid'], $logged_in);
@@ -2982,7 +3114,6 @@ class Display extends Base
 
     public function TM_bot($logged_in, $data)
     {
-        $fields = [];
         $fields = $data;
         if (!empty($data['pid']) && $data['pid'] != 'find') {
             $responseA = $this->syncPat($data['pid'], $logged_in);
@@ -3007,12 +3138,11 @@ class Display extends Base
         return $response;
     }
 
-/**
- * This function synchronizes a patient demographic data with MedEx
- * @param $pid
- * @param $logged_in
- * @return mixed
- */
+    /**
+     * This function synchronizes a patient demographic data with MedEx
+     *
+     * @return mixed
+     */
     public function syncPat($pid, $logged_in)
     {
         if ($pid == 'pat_list') {
@@ -3118,7 +3248,7 @@ class Setup extends Base
                                     <label for="new_password"><?php echo xlt('Password'); ?>:</label>
                                     <i id="pwd_check" name="pwd_check" class="top_right_corner nodisplay text-success fa fa-check"></i>
                                     <i class="fa top_right_corner fa-question" id="pwd_ico_help" aria-hidden="true" onclick="$('#pwd_help').toggleClass('nodisplay');"></i>
-                                    <input type="password" placeholder="<?php xla('Password'); ?>" id="new_password" name="new_password" class="form-control" required />
+                                    <input type="password" placeholder="<?php echo xla('Password'); ?>" id="new_password" name="new_password" class="form-control" required />
                                     <div id="pwd_help" class="nodisplay signup_help"><?php echo xlt('Secure Password Required') . ": " . xlt('8-12 characters long, including at least one upper case letter, one lower case letter, one number, one special character and no common strings'); ?>...</div>
                                 </div>
                                 <div class="form-group mt-3">
@@ -3359,7 +3489,7 @@ class Setup extends Base
     public function autoReg($data)
     {
         if (empty($data)) {
-            return false; //throw new InvalidDataException("We need to actually send some data...");
+            return false; // throw new InvalidDataException("We need to actually send some data...");
         }
         $this->curl->setUrl($this->MedEx->getUrl('custom/signUp'));
         $this->curl->setData($data);
@@ -3455,7 +3585,6 @@ class MedEx
 
     public function login($force = '')
     {
-        $info = [];
         $info = $this->getPreferences();
 
         if (
@@ -3488,9 +3617,9 @@ class MedEx
             $this->lastError = $info['error'];
             sqlQuery("UPDATE `background_services` SET `active`='0' WHERE `name`='MedEx'");
             return $info['status'];
-        } else {
-            return $info['status'];
         }
+
+        return $info['status'];
     }
 
     public function getPreferences()
@@ -3504,41 +3633,41 @@ class MedEx
         $info['running'] = $back['running'];
         return $info;
     }
-    public function getUrl($method)
+    public function getUrl($method): string
     {
         return $this->url . $method; }
 
-    public function checkModality($event, $appt, $icon = '')
+    public function checkModality($event, $appt, $icon = ''): array
     {
         if ($event['M_type'] == "SMS") {
             if (($appt['phone_cell'] ?? '') === '' || ($appt["hipaa_allowsms"] == "NO")) {
                 return [$icon['SMS']['NotAllowed'],false];
-            } else {
-                $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_cell"]) ? $appt["phone_cell"] : '');
-                return [$icon['SMS']['ALLOWED'],$phone];     // It is allowed and they have a cell phone
             }
+
+            $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_cell"]) ? $appt["phone_cell"] : '');
+            return [$icon['SMS']['ALLOWED'],$phone];     // It is allowed and they have a cell phone
         } elseif ($event['M_type'] == "AVM") {
             if ((($appt["phone_home"] ?? '') === '' && (($appt["phone_cell"] ?? '') === '') || ($appt["hipaa_voice"] == "NO"))) {
                 return [$icon['AVM']['NotAllowed'],false];
-            } else {
-                if (($appt["phone_cell"] ?? '') !== '') {
-                    $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_cell"]) ? $appt["phone_cell"] : '');
-                } else {
-                    $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_home"]) ? $appt["phone_home"] : '');
-                }
-                return [$icon['AVM']['ALLOWED'],$phone]; //We have a phone to call and permission!
             }
+
+            if (($appt["phone_cell"] ?? '') !== '') {
+                $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_cell"]) ? $appt["phone_cell"] : '');
+            } else {
+                $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_home"]) ? $appt["phone_home"] : '');
+            }
+            return [$icon['AVM']['ALLOWED'],$phone]; // We have a phone to call and permission!
         } elseif ($event['M_type'] == "EMAIL") {
             if (($appt["email"] == "") || ($appt["hipaa_allowemail"] == "NO")) {
                 return [$icon['EMAIL']['NotAllowed'],false];
-            } else {
-                //need to make sure this is a valid email too eh?
-                return [$icon['EMAIL']['ALLOWED'],$appt["email"]];
             }
-            //need to add in check for address to send postcards? - when we add in postcards...
-        } else {
-            return [false,false];
+
+            // need to make sure this is a valid email too eh?
+            return [$icon['EMAIL']['ALLOWED'],$appt["email"]];
+            // need to add in check for address to send postcards? - when we add in postcards...
         }
+
+        return [false,false];
     }
 }
 

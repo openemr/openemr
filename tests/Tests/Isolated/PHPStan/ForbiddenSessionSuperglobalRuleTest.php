@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\ForbiddenSessionSuperglobalRule;
-use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -35,7 +34,7 @@ final class ForbiddenSessionSuperglobalRuleTest extends RuleTestCase
      * so the default instance under test carries no exemptions. Individual
      * tests opt one in via $exemptPathFragments.
      */
-    protected function getRule(): Rule
+    protected function getRule(): ForbiddenSessionSuperglobalRule
     {
         return new ForbiddenSessionSuperglobalRule($this->exemptPathFragments);
     }

@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * This is to allow internationalization by OpenEMR of the jquery-datetimepicker.
  * (with and without a time selector)
  * This is the alternate template when do not have access to the javascript and
@@ -40,7 +39,6 @@
  *        step: datetimepicker_step,
  *        timepicker:true
  *    });
- *
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

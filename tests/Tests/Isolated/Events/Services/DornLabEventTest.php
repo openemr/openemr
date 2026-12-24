@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Events\Services;
 
 use OpenEMR\Events\Services\DornLabEvent;
@@ -17,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class DornLabEventTest extends TestCase
+final class DornLabEventTest extends TestCase
 {
     public function testConstructorSetsFormidAndPpid(): void
     {

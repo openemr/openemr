@@ -54,9 +54,12 @@ $encounter = $session->get('encounter', 0);
 $pid = $session->get('pid', 0);
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\CheckoutDiscountReason;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -74,6 +77,14 @@ $recorder = new Recorder();
 
 $currdecimals = OEGlobalsBag::getInstance()->get('currency_decimals');
 
+// Adjustment reasons a checkout discount can be recorded under, as on
+// Fees > Posting Payments. Nothing chosen keeps the memo "Discount".
+$discountReasons = CheckoutDiscountReason::choices(QueryUtils::fetchRecords(
+    "SELECT option_id, title FROM list_options WHERE list_id = 'adjreason' AND " .
+    "option_value = ? AND activity = 1 ORDER BY seq, title",
+    [CheckoutDiscountReason::CHARGE_ADJUSTMENT]
+));
+
 $details = empty($_GET['details']) ? 0 : 1;
 
 $patient_id = empty($_GET['ptid']) ? $pid : 0 + $_GET['ptid'];
@@ -87,12 +98,6 @@ $patdata = getPatientData($patient_id, 'fname,mname,lname,pubpid,street,city,sta
 $prevsvcdate = '';
 /**
  * Output HTML for an invoice line item.
- *
- * @param string $svcdate
- * @param string $description
- * @param float $amount
- * @param int $quantity
- * @return void
  */
 function receiptDetailLine(string $svcdate, string $description, float $amount, int $quantity): void
 {
@@ -141,7 +146,7 @@ function receiptPaymentLine($paydate, $amount, $description = ''): void
  */
 function normal_generate_receipt($patient_id, $encounter = 0): void
 {
- //REMEMBER the entire receipt is generated here, have to echo DOC type etc and closing tags to create a valid webpsge
+ // REMEMBER the entire receipt is generated here, have to echo DOC type etc and closing tags to create a valid webpsge
     global $sl_err, $sl_cash_acc, $details, $facilityService;
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -252,6 +257,15 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         padding-left: 20px;
         }
 
+        /* The receipt's shaded cells keep the theme's text color, so the shade is
+           a light tint that reads on any theme's background (the Bootstrap
+           table-active tint). The theme's secondary color, used before, is
+           nearly black in Light and Solar, which made Total Charges and Balance
+           Due unreadable. */
+        :root {
+            --checkout-shade: rgba(0, 0, 0, 0.075);
+        }
+
         .mini_table {
             margin-top: 15px;
             width: 95%;
@@ -259,7 +273,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
         table.mini_table>tbody>tr>th {
-            background-color: var(--secondary);
+            background-color: var(--checkout-shade);
             text-align: center;
         }
 
@@ -294,11 +308,11 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
         body > div:nth-child(2) > div:nth-child(3) > div > table > thead > tr {
-            background-color: var(--secondary);
+            background-color: var(--checkout-shade);
         }
 
         body > div:nth-child(3) > div:nth-child(3) > div > table > thead {
-            background-color: var(--secondary);
+            background-color: var(--checkout-shade);
         }
 
         body > div:nth-child(3) > div:nth-child(3) > div > table:nth-child(1) > tbody > tr:nth-child(3) {
@@ -306,15 +320,15 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
         .bg-blue {
-            background-color:var(--secondary);
+            background-color: var(--checkout-shade);
         }
 
         .fac-name {
-            background-color:var(--secondary);
+            background-color: var(--checkout-shade);
             width: 99px;
         }
         .bg-color {
-            background-color: var(--secondary);
+            background-color: var(--checkout-shade);
             padding: 2px; font-weight: 600;
             -webkit-print-color-adjust: exact;
         }
@@ -681,7 +695,12 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                     $amount = sprintf('%01.2f', $total_discount);
                 }
             }
-            $memo = xl('Discount');
+            $memo = CheckoutDiscountReason::memo(
+                // all(), not get(): get() throws on an array value, and memo() handles any value.
+                CurrentRequest::get()->request->all()['form_discount_reason'] ?? null,
+                $discountReasons,
+                xl('Discount')
+            );
             $recorder->recordActivity([
                 'patientId' => $form_pid,
                 'encounterId' => $form_encounter,
@@ -702,7 +721,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
             $amount  = sprintf('%01.2f', trim((string) $_POST['form_amount']));
             $form_source = trim((string) $_POST['form_source']);
             $paydesc = trim((string) $_POST['form_method']);
-            //Fetching the existing code and modifier
+            // Fetching the existing code and modifier
                 $ResultSearchNew = sqlStatement(
                     "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key " .
                     "WHERE code_types.ct_fee=1 AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
@@ -740,7 +759,6 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
       // If applicable, set the invoice reference number.
-        $invoice_refno = '';
         if (isset($_POST['form_irnumber'])) {
             $invoice_refno = trim((string) $_POST['form_irnumber']);
         } else {
@@ -944,10 +962,10 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         'heading_title' => xl('Patient Checkout'),
         'include_patient_name' => true,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -1007,7 +1025,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                             array_push($sqlBindArray, $code_types[$code_type]['id'], $brow['code']);
                                             if ($brow['modifier']) {
                                                 $query .= "modifier = ?";
-                                                array_push($sqlBindArray, $brow['modifier']);
+                                                $sqlBindArray[] = $brow['modifier'];
                                             } else {
                                                 $query .= "(modifier IS NULL OR modifier = '')";
                                             }
@@ -1133,6 +1151,21 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                     <input maxlength='8' name='form_discount' id='form_discount' onkeyup='computeTotals()' class= 'form-control' type='text' value='' />
                                 </div>
                             </div>
+                            <?php if ($discountReasons !== []) { ?>
+                            <div class="row oe-custom-line">
+                                <div class="col-3 offset-lg-3">
+                                    <label class="control-label" for="form_discount_reason"><?php echo xlt('Discount Reason'); ?>:</label>
+                                </div>
+                                <div class="col-3">
+                                    <select name='form_discount_reason' id='form_discount_reason' class='form-control'>
+                                        <option value=''><?php echo xlt('Discount'); ?></option>
+                                        <?php foreach ($discountReasons as $discountReason) { ?>
+                                        <option value='<?php echo attr($discountReason['id']); ?>'><?php echo text(xl_list_label($discountReason['title'])); ?></option>
+                                        <?php } ?>
+                                    </select>
+                                </div>
+                            </div>
+                            <?php } ?>
                             <div class="row oe-custom-line">
                                 <div class="col-3 offset-lg-3">
                                     <label class="control-label" for="form_method"><?php echo xlt('Payment Method'); ?>:</label>

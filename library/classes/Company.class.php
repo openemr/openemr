@@ -1,13 +1,12 @@
 <?php
 
-/************************************************************************
-            address.php - Copyright duhlman
-
-/usr/share/apps/umbrello/headings/heading.php
-
-This file was generated on %date% at %time%
-The original location of this file is /home/duhlman/uml-generated-code/prescription.php
-**************************************************************************/
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    duhlman
+ * @copyright Copyright (c) duhlman
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\ORDataObject\Address;
@@ -15,7 +14,6 @@ use OpenEMR\Common\ORDataObject\ORDataObject;
 
 /**
  * class Address
- *
  */
 class Company extends ORDataObject
 {
@@ -46,7 +44,7 @@ class Company extends ORDataObject
             $this->populate();
         }
     }
-    public function factory_company($foreign_id = "")
+    public function factory_company($foreign_id = ""): Address
     {
         $sqlArray = [];
 
@@ -67,7 +65,7 @@ class Company extends ORDataObject
         return $a;
     }
 
-    public function toString($html = false)
+    public function toString($html = false): string
     {
         $string = "\n"
         . "ID: " . $this->id . "\n"

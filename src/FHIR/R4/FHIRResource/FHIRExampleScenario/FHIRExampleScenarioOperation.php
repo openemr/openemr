@@ -73,61 +73,61 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * The sequential number of the interaction, e.g. 1.2.5.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $number = null;
+    public $number;
 
     /**
      * The type of operation - CRUD.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $type = null;
+    public $type;
 
     /**
      * The human-friendly name of the interaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Who starts the transaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $initiator = null;
+    public $initiator;
 
     /**
      * Who receives the transaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $receiver = null;
+    public $receiver;
 
     /**
      * A comment to be inserted in the diagram.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * Whether the initiator is deactivated right after the transaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $initiatorActive = null;
+    public $initiatorActive;
 
     /**
      * Whether the receiver is deactivated right after the transaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $receiverActive = null;
+    public $receiverActive;
 
     /**
      * Each resource instance used by the initiator.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioContainedInstance
      */
-    public $request = null;
+    public $request;
 
     /**
      * Each resource instance used by the responder.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioContainedInstance
      */
-    public $response = null;
+    public $response;
 
     /**
      * @var string

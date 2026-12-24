@@ -73,19 +73,19 @@ class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implem
      * The identifier that is to be associated with every Device that references this DeviceDefinition for the issuer and jurisdiction provided in the DeviceDefinition.udiDeviceIdentifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $deviceIdentifier = null;
+    public $deviceIdentifier;
 
     /**
      * The organization that assigns the identifier algorithm.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $issuer = null;
+    public $issuer;
 
     /**
      * The jurisdiction to which the deviceIdentifier applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $jurisdiction = null;
+    public $jurisdiction;
 
     /**
      * @var string

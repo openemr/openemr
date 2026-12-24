@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Encounters report.
+ * Encounters report.
  *
  *  This report shows past encounters with filtering and sorting,
  *  Added filtering to show encounters not e-signed, encounters e-signed and forms e-signed.
@@ -11,9 +11,11 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Terry Hill <terry@lilysystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2007-2016 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2015 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -27,6 +29,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/coding_a: Encounters Report", xl("Encounters Report"));
@@ -126,12 +129,12 @@ if ($form_to_date) {
 
 if ($form_provider) {
     $query .= "AND fe.provider_id = ? ";
-    array_push($sqlBindArray, $form_provider);
+    $sqlBindArray[] = $form_provider;
 }
 
 if ($form_facility) {
     $query .= "AND fe.facility_id = ? ";
-    array_push($sqlBindArray, $form_facility);
+    $sqlBindArray[] = $form_facility;
 }
 
 if ($form_new_patients) {
@@ -205,7 +208,8 @@ $res = sqlStatement($query, $sqlBindArray);
             top.restoreSession();
             const params = new URLSearchParams({
                 set_encounterid: enc,
-                set_pid: newpid
+                set_pid: newpid,
+                csrf_token_form: top.csrf_token_js
             });
             top.RTop.location = "<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/patient_file/summary/demographics.php?" + params;
         }
@@ -274,7 +278,7 @@ $res = sqlStatement($query, $sqlBindArray);
                  //
 
                  $query = "SELECT id, lname, fname FROM users WHERE " .
-                  "authorized = 1 ORDER BY lname, fname"; //(CHEMED) facility filter
+                  "authorized = 1 ORDER BY lname, fname"; // (CHEMED) facility filter
 
                  $ures = sqlStatement($query);
 
@@ -435,7 +439,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             if ($form_details) {
                 // Fetch all other forms for this encounter.
                 $encnames = '';
-                $encarr = getFormByEncounter(
+                $encarr = (new FormService())->getFormByEncounter(
                     $patient_id,
                     $row['encounter'],
                     "formdir, user, form_name, form_id"
@@ -508,7 +512,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                           "); ' />" ?> &nbsp;
   </td>
   <td>
-                <?php echo $encnames; //since this variable contains html, have already html escaped it above ?>&nbsp;
+                <?php echo $encnames; // since this variable contains html, have already html escaped it above ?>&nbsp;
   </td>
   <td>
                 <?php echo text($coded); ?>

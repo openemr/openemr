@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -17,17 +19,17 @@ class DiagnosisComponent extends \OpenEMR\Cqm\Qdm\BaseTypes\Any
     /**
      * @property BaseTypes\Code $code
      */
-    public $code = null;
+    public $code;
 
     /**
      * @property BaseTypes\Code $presentOnAdmissionIndicator
      */
-    public $presentOnAdmissionIndicator = null;
+    public $presentOnAdmissionIndicator;
 
     /**
      * @property BaseTypes\Integer $rank
      */
-    public $rank = null;
+    public $rank;
 
     /**
      * @property string $qdmVersion

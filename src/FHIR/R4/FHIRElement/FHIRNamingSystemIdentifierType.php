@@ -73,7 +73,7 @@ class FHIRNamingSystemIdentifierType extends FHIRElement implements \JsonSeriali
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
