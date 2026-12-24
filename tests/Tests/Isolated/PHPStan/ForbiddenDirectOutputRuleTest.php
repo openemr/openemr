@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\ForbiddenDirectOutputRule;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -43,7 +44,11 @@ final class ForbiddenDirectOutputRuleTest extends RuleTestCase
      */
     protected function getRule(): ForbiddenDirectOutputRule
     {
-        return new ForbiddenDirectOutputRule($this->exemptPathPrefixes, $this->projectRoot);
+        return new ForbiddenDirectOutputRule(
+            self::getContainer()->getByType(ReflectionProvider::class),
+            $this->exemptPathPrefixes,
+            $this->projectRoot,
+        );
     }
 
     public function testFlagsEveryDirectOutputConstruct(): void
@@ -65,6 +70,15 @@ final class ForbiddenDirectOutputRuleTest extends RuleTestCase
             [self::HTML, 51, self::TIP],
             [self::HTML, 57, self::TIP],
             [self::ECHO, 58, self::TIP],
+        ]);
+    }
+
+    public function testSkipsNamespaceLocalFunctionsAndFirstClassCallables(): void
+    {
+        // Load the fixture so reflection knows its namespace-local functions.
+        require_once __DIR__ . '/data/direct_output_lookalikes.php';
+        $this->analyse([__DIR__ . '/data/direct_output_lookalikes.php'], [
+            ['header() sends response headers directly and is forbidden. Set headers on a Symfony Response ($response->headers->set(), HeaderUtils::makeDisposition() for Content-Disposition).', 39, self::TIP],
         ]);
     }
 

@@ -24,11 +24,13 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Print_;
 use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\InlineHTML;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\FileNode;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -69,6 +71,7 @@ class ForbiddenDirectOutputRule implements Rule
      * @param ?string $projectRoot defaults to the checkout this rule lives in
      */
     public function __construct(
+        private readonly ReflectionProvider $reflectionProvider,
         private readonly array $exemptPathPrefixes = self::DEFAULT_EXEMPT_PATH_PREFIXES,
         ?string $projectRoot = null,
     ) {
@@ -124,10 +127,13 @@ class ForbiddenDirectOutputRule implements Rule
         if ($node instanceof Print_) {
             return [$this->error('print is forbidden. Return output in a Response or render it with a Twig template.', $node->getStartLine())];
         }
-        if (!($node instanceof FuncCall) || !($node->name instanceof Name)) {
+        if (!($node instanceof FuncCall) || !($node->name instanceof Name) || $node->isFirstClassCallable()) {
             return [];
         }
-        $functionName = $node->name->toLowerString();
+        $functionName = $this->globalFunctionName($node->name);
+        if ($functionName === null) {
+            return [];
+        }
         if (isset(self::OUTPUT_FUNCTIONS[$functionName])) {
             return [$this->error(
                 sprintf('%s() writes output directly and is forbidden. %s', $functionName, self::OUTPUT_FUNCTIONS[$functionName]),
@@ -141,6 +147,22 @@ class ForbiddenDirectOutputRule implements Rule
             )];
         }
         return [];
+    }
+
+    /**
+     * Returns the lowercase name of the global function a call resolves to,
+     * or null when it calls a function of the same name in its namespace.
+     */
+    private function globalFunctionName(Name $name): ?string
+    {
+        $namespacedName = $name->getAttribute('namespacedName');
+        if (
+            $namespacedName instanceof Name
+            && $this->reflectionProvider->hasFunction(new FullyQualified($namespacedName->toString()), null)
+        ) {
+            return null;
+        }
+        return $name->toLowerString();
     }
 
     /**
