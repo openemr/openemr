@@ -53,7 +53,8 @@ coverage:
 #   in .github/workflows/test-all.yml).
 # - Inferno is skipped on fork PRs.
 # When a workflow changes one of these flag names (a PHP or database version
-# bump), change it here too. Until then that flag just isn't carried forward.
+# bump), rename it here too. Until then the new flag isn't carried forward, and
+# the old one keeps adding stale coverage to every commit.
 #
 # Each CI config must upload under its own flag: a fresh upload replaces
 # everything carried forward under that flag, so configs sharing a flag
