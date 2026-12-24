@@ -42,7 +42,7 @@ final class SmokingStatusCodesTest extends TestCase
         $literal = SmokingStatusCodes::scriptLiteral([$optionId => $code]);
 
         self::assertSame([$optionId => $code], Json::decode($literal));
-        self::assertDoesNotMatchRegularExpression('/[<>&\']/', $literal);
+        self::assertDoesNotMatchRegularExpression("/[<>&']/", $literal);
     }
 
     /**

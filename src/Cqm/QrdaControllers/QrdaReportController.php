@@ -268,7 +268,7 @@ class QrdaReportController
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
         header("Cache-Control: private", false);
         header('Content-type: application/zip');
-        header("Content-Disposition: attachment; filename=\"" . $zip_name . "\";");
+        header('Content-Disposition: attachment; filename="' . $zip_name . '";');
         header("Content-Transfer-Encoding: binary");
         header("Content-Length: " . filesize($save_path));
         flush();
@@ -454,7 +454,7 @@ class QrdaReportController
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
         header("Cache-Control: private", false);
         header('Content-type: application/zip');
-        header("Content-Disposition: attachment; filename=\"" . $filename . "\"");
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
         header("Content-Transfer-Encoding: binary");
         header("Content-Length: " . filesize($file_path));
 
@@ -541,7 +541,7 @@ class QrdaReportController
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
         header("Cache-Control: private", false);
         header('Content-type: application/xml');
-        header("Content-Disposition: attachment; filename=\"" . $filename . "\"");
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
         header("Content-Transfer-Encoding: binary");
         header("Content-Length: " . strlen($content));
 

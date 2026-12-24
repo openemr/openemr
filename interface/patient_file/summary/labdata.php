@@ -331,7 +331,7 @@ function checkAll(bx) {
 
                             if ($value_count > 1 && !$printable) {
                                 echo "<tr><td colspan='7' class='text-center'>";
-                                echo "<input type='button' class='graph_button btn btn-secondary' onclick='get_my_graph" . attr($item_graph) . "()' name='' value='" . xla('Plot item') . " \"" . attr($the_item) . "\"'>";
+                                echo "<input type='button' class='graph_button btn btn-secondary' onclick='get_my_graph" . attr($item_graph) . "()' name='' value='" . xla('Plot item') . ' "' . attr($the_item) . "\"'>";
                                 echo "</td></tr>";
                             }
                             ?>

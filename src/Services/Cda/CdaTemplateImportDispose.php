@@ -2188,7 +2188,7 @@ class CdaTemplateImportDispose
         $stored = $insuranceData->search(['type' => 'primary', 'pid' => $pid])->getData()[0] ?? null;
         if (is_array($stored) && self::hasEnteredDetails($stored)) {
             // Someone entered or completed this policy: the document's payer doesn't replace theirs.
-            ServiceContainer::getLogger()->info('QRDA import: the patient\'s primary policy was entered in OpenEMR, so it is kept', ['pid' => $pid]);
+            ServiceContainer::getLogger()->info("QRDA import: the patient's primary policy was entered in OpenEMR, so it is kept", ['pid' => $pid]);
             return;
         }
 

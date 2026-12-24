@@ -60,7 +60,7 @@ class ReferralTaskService
     public const REASON_SENT_ELSEWHERE = 'The referral was sent to another recipient.';
     public const REASON_NO_RECIPIENT = 'The referral no longer names a recipient.';
     public const REASON_DELETED = 'The referral was deleted.';
-    public const REASON_REPLY_CLEARED = 'The referral\'s reply was cleared.';
+    public const REASON_REPLY_CLEARED = "The referral's reply was cleared.";
     public const OWN_REASONS = [self::REASON_SENT_ELSEWHERE, self::REASON_NO_RECIPIENT, self::REASON_DELETED, self::REASON_REPLY_CLEARED];
 
     /** The statuses this service sets a Task aside in, each time with one of its own reasons (OWN_REASONS). */
@@ -203,9 +203,9 @@ class ReferralTaskService
                 'reason' => $locked === false ? 'another save held it past the wait' : 'GET_LOCK failed',
             ];
             if ($tracking && $loaded?->showedReply === true && self::storedReplyDate($transactionId) === null) {
-                $this->getLogger()->warning('A referral\'s Task was not made and the reply its form cleared was not undone, nor will it be: its lock was not acquired', $context);
+                $this->getLogger()->warning("A referral's Task was not made and the reply its form cleared was not undone, nor will it be: its lock was not acquired", $context);
             } else {
-                $this->getLogger()->warning('A referral\'s Task was not made: its lock was not acquired', $context);
+                $this->getLogger()->warning("A referral's Task was not made: its lock was not acquired", $context);
             }
             return null;
         }
@@ -396,7 +396,7 @@ class ReferralTaskService
         $lock = self::LOCK_PREFIX . $referralUuid;
         $locked = self::lock($lock);
         if ($locked !== true) {
-            $this->getLogger()->warning('A referral\'s Direct reply was not confirmed: its lock was not acquired', [
+            $this->getLogger()->warning("A referral's Direct reply was not confirmed: its lock was not acquired", [
                 'transaction_id' => $transactionId,
                 'referral_uuid' => $referralUuid,
                 'reason' => $locked === false ? 'another save held it past the wait' : 'GET_LOCK failed',
@@ -411,7 +411,7 @@ class ReferralTaskService
             }
             $documents = $this->directReplyDocuments($transactionId, (int)$patientId, $replyId, $reply['note_id'], $userId);
             if ($documents === null) {
-                $this->getLogger()->warning('A referral\'s Direct reply could not be filed, so its Task was left open', [
+                $this->getLogger()->warning("A referral's Direct reply could not be filed, so its Task was left open", [
                     'transaction_id' => $transactionId,
                     'reply_id' => $replyId,
                 ]);
@@ -719,7 +719,7 @@ class ReferralTaskService
         $locked = self::lock($lock);
         if ($locked !== true) {
             // The reply completes the Task on the referral's next save.
-            $this->getLogger()->warning('A referral\'s reply was not recorded on its Task: its lock was not acquired', [
+            $this->getLogger()->warning("A referral's reply was not recorded on its Task: its lock was not acquired", [
                 'referral_uuid' => $referralUuid,
                 'reason' => $locked === false ? 'another save held it past the wait' : 'GET_LOCK failed',
             ]);
@@ -760,7 +760,7 @@ class ReferralTaskService
                 // attached as an output at the version read, without touching the status. A reply an
                 // offsite store took has no local document to attach, and the log says so.
                 if ($document === false) {
-                    $this->getLogger()->info('A referral\'s reply went to remote storage but its Task went final first, so it isn\'t attached', [
+                    $this->getLogger()->info("A referral's reply went to remote storage but its Task went final first, so it isn't attached", [
                         'transaction_id' => $transactionId,
                         'task_uuid' => $taskUuid,
                         'status' => $status,
@@ -771,7 +771,7 @@ class ReferralTaskService
                     return null;
                 }
                 if ($this->getTaskService()->update($taskUuid, [], $userId, (int)$version, null, self::withReply($task, $document))) {
-                    $this->getLogger()->info('A referral\'s reply was filed as its Task reached a final status, so it was attached to the Task as it is', [
+                    $this->getLogger()->info("A referral's reply was filed as its Task reached a final status, so it was attached to the Task as it is", [
                         'transaction_id' => $transactionId,
                         'task_uuid' => $taskUuid,
                         'status' => $status,
@@ -782,7 +782,7 @@ class ReferralTaskService
             }
             $document ??= $this->replyDocument($transactionId, (int)$patientId, $referral, $userId);
             if ($document === null) {
-                $this->getLogger()->warning('A referral\'s reply was not filed, so its Task was left open', [
+                $this->getLogger()->warning("A referral's reply was not filed, so its Task was left open", [
                     'transaction_id' => $transactionId,
                     'task_uuid' => $taskUuid,
                 ]);
@@ -794,7 +794,7 @@ class ReferralTaskService
             $completed = ['status' => 'completed', 'status_reason' => self::REASON_REPLY_RECORDED];
             if ($this->getTaskService()->update($taskUuid, $completed, $userId, (int)$version, null, $outputs)) {
                 if ($document === false) {
-                    $this->getLogger()->info('A referral\'s reply went to remote storage, so its Task was completed without the reply as its output', [
+                    $this->getLogger()->info("A referral's reply went to remote storage, so its Task was completed without the reply as its output", [
                         'transaction_id' => $transactionId,
                         'task_uuid' => $taskUuid,
                     ]);
@@ -804,7 +804,7 @@ class ReferralTaskService
         }
         // The Task kept changing under this save; its next save tries again, with the same document
         // when the reply hasn't changed.
-        $this->getLogger()->warning('A referral\'s reply was filed but its Task kept changing, so it was left as the recipient has it', [
+        $this->getLogger()->warning("A referral's reply was filed but its Task kept changing, so it was left as the recipient has it", [
             'transaction_id' => $transactionId,
             'document_uuid' => $document,
         ]);
@@ -962,7 +962,7 @@ class ReferralTaskService
         try {
             $this->notifyReferrer($task, $notice, $userId);
         } catch (\RuntimeException | \LogicException | DbalException $e) {
-            $this->getLogger()->error('A referral\'s Task changed status but the referrer was not told', [
+            $this->getLogger()->error("A referral's Task changed status but the referrer was not told", [
                 'task_uuid' => $task['uuid'] ?? null,
                 'status' => $to,
                 'exception' => $e,
@@ -1060,7 +1060,7 @@ class ReferralTaskService
         // would never read it, so the log says the notice went nowhere.
         $recipient = QueryUtils::fetchSingleValue('SELECT username FROM users WHERE id = ? AND active = 1', 'username', [(int)$referrer]);
         if (!is_string($recipient) || $recipient === '') {
-            $this->getLogger()->warning('A referral\'s Task changed status but its referrer is not an active user, so no one was told', [
+            $this->getLogger()->warning("A referral's Task changed status but its referrer is not an active user, so no one was told", [
                 'task_uuid' => $taskUuid,
                 'status' => $notice->value,
             ]);
@@ -1161,14 +1161,14 @@ class ReferralTaskService
     private function undoClearedReply(int $transactionId, string $referralUuid, ?int $referToLoaded, ?int $userId): void
     {
         if ($referToLoaded === null) {
-            $this->getLogger()->warning('A referral\'s Reply Date was cleared but its form showed no Refer To, so no reply\'s Task was undone', [
+            $this->getLogger()->warning("A referral's Reply Date was cleared but its form showed no Refer To, so no reply's Task was undone", [
                 'transaction_id' => $transactionId,
             ]);
             return;
         }
         $ownerUuid = self::userUuid($referToLoaded);
         if ($ownerUuid === null && !self::userExists($referToLoaded)) {
-            $this->getLogger()->warning('A referral\'s Reply Date was cleared but the Refer To its form showed no longer exists, so its reply\'s Task was not undone', [
+            $this->getLogger()->warning("A referral's Reply Date was cleared but the Refer To its form showed no longer exists, so its reply's Task was not undone", [
                 'transaction_id' => $transactionId,
                 'refer_to' => $referToLoaded,
             ]);
@@ -1183,11 +1183,11 @@ class ReferralTaskService
             $version = $task['version'] ?? null;
             if (!is_string($taskUuid) || !is_numeric($version)) {
                 if ($pass === 0 && $tasks === []) {
-                    $this->getLogger()->info('A referral\'s Reply Date was cleared, and the recipient its form showed has no Task of the referral\'s, so there was nothing to undo', [
+                    $this->getLogger()->info("A referral's Reply Date was cleared, and the recipient its form showed has no Task of the referral's, so there was nothing to undo", [
                         'transaction_id' => $transactionId,
                     ]);
                 } elseif ($pass === 0) {
-                    $this->getLogger()->warning('A referral\'s Reply Date was cleared but none of the Tasks of the recipient its form showed was completed by the reply, so nothing was undone', [
+                    $this->getLogger()->warning("A referral's Reply Date was cleared but none of the Tasks of the recipient its form showed was completed by the reply, so nothing was undone", [
                         'transaction_id' => $transactionId,
                     ]);
                 }
@@ -1198,7 +1198,7 @@ class ReferralTaskService
                 return;
             }
         }
-        $this->getLogger()->warning('A referral\'s Reply Date was cleared but the Task its reply completed kept changing, so it was not undone, nor will it be', [
+        $this->getLogger()->warning("A referral's Reply Date was cleared but the Task its reply completed kept changing, so it was not undone, nor will it be", [
             'transaction_id' => $transactionId,
             'task_uuid' => $taskUuid,
         ]);
@@ -1321,7 +1321,7 @@ class ReferralTaskService
         // filed, rather than falling to whoever's session createDocument() finds.
         $owner = $userId ?? $this->systemUserId();
         if ($owner === null) {
-            $this->getLogger()->warning('A referral\'s reply was not filed: there is no user to file it under', [
+            $this->getLogger()->warning("A referral's reply was not filed: there is no user to file it under", [
                 'transaction_id' => $transactionId,
             ]);
             return null;

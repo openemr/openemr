@@ -311,7 +311,7 @@ final class TaskRepositoryTest extends TestCase
         self::assertTrue($this->service->update($uuid, ['due_date' => '2027-04-15 23:59:59'], $this->otherUserId));
         self::assertSame(15, $this->seriesDay($uuid), 'moved to another day: its day');
         self::assertTrue($this->service->update($uuid, ['due_date' => '2027-04-30 23:59:59'], $this->otherUserId));
-        self::assertSame(30, $this->seriesDay($uuid), 'moved to a month\'s last day: that day, not month-end');
+        self::assertSame(30, $this->seriesDay($uuid), "moved to a month's last day: that day, not month-end");
         self::assertSame(
             '2027-05-30',
             TaskRecurrence::Monthly->nextDue(new \DateTimeImmutable('2027-04-30 23:59:59'), new \DateTimeImmutable('2027-04-30 09:00:00'), $this->seriesDay($uuid))->format('Y-m-d')

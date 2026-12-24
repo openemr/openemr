@@ -210,12 +210,12 @@ $focus = "document.theform.search_term.select();";
                                 // on the form for placing the code.
                                 $anchor = "<a href='' " .
                                     "onclick='return selcode_target(" . attr_js($dynCodeType) .
-                                    ", " . attr_js($itercode) . ", \"\", " . attr_js($itertext) .
+                                    ", " . attr_js($itercode) . ', "", ' . attr_js($itertext) .
                                     ", " . attr_js($target_element) . ")'>";
                             } else {
                                 $anchor = "<a href='' " .
                                     "onclick='return selcode(" . attr_js($dynCodeType) .
-                                    ", " . attr_js($itercode) . ", \"\", " . attr_js($itertext) . ")'>";
+                                    ", " . attr_js($itercode) . ', "", ' . attr_js($itertext) . ")'>";
                             }
                             echo " <tr>";
                             echo "  <td>$anchor" . text($itercode) . "</a></td>\n";

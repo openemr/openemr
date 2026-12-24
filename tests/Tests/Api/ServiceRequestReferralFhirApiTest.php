@@ -113,7 +113,7 @@ final class ServiceRequestReferralFhirApiTest extends TestCase
         $this->assertContains($this->referrals['open']['uuid'], $ids);
         $this->assertContains($this->referrals['replied']['uuid'], $ids);
         $this->assertContains($order, $ids, 'the order is still there');
-        $this->assertNotContains($this->referrals['other']['uuid'], $ids, 'another patient\'s referral is not');
+        $this->assertNotContains($this->referrals['other']['uuid'], $ids, "another patient's referral is not");
     }
 
     public function testTheCategorySelectsTheStore(): void

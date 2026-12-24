@@ -349,8 +349,8 @@ class BillingReport
             'title="' . xla("Type Id or Name.3 characters minimum (including spaces).") . '"' .
             'onfocus="hide_frame_to_hide();appendOptionTextCriteria(' . attr_js($TPSCriteriaDisplay[$TPSCriteriaIndex]) . ',' .
             '' . attr_js($TPSCriteriaKey[$TPSCriteriaIndex]) . ',' .
-            'document.getElementById(\'type_code\').value,document.getElementById(\'div_insurance_or_patient\').innerHTML,' .
-            '\' = \',' .
+            "document.getElementById('type_code').value,document.getElementById('div_insurance_or_patient').innerHTML," .
+            "' = '," .
             '\'text\')" onblur="show_frame_to_hide()" onKeyDown="PreventIt(event)" value="' . attr($_POST['type_code'] ?? '') . '"  autocomplete="off" /><br />' .
             '<div id="ajax_div_insurance_section">' .
             '<div id="ajax_div_insurance_error"></div>' .

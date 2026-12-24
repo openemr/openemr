@@ -197,7 +197,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
             // now we need to make an ajax async request to the server with the document id
             let docId = validateRecord.dataset['doc'];
-            let url = "<?php echo OEGlobalsBag::getInstance()->getWebRoot() . "/library/ajax/messages/validate_messages_document_ajax.php?csrf=\" + " . js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>
+            let url = "<?php echo OEGlobalsBag::getInstance()->getWebRoot() . '/library/ajax/messages/validate_messages_document_ajax.php?csrf=" + ' . js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>
 
             window.fetch(url + "&doc=" + encodeURIComponent(docId) )
                 .then(function(result) {

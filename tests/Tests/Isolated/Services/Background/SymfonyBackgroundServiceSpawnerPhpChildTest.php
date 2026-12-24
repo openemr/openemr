@@ -348,7 +348,7 @@ final class SymfonyBackgroundServiceSpawnerPhpChildTest extends TestCase
         $this->assertSame(
             255,
             $this->logger->warnings[0]['context']['exit_code'] ?? null,
-            'Uncaught JsonException must surface as PHP\'s standard 255 exit code',
+            "Uncaught JsonException must surface as PHP's standard 255 exit code",
         );
     }
 }

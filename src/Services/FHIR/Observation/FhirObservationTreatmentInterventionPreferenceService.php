@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * FHIR Observation service for treatment intervention preferences
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services\FHIR\Observation;
 
 use InvalidArgumentException;
@@ -193,8 +203,8 @@ class FhirObservationTreatmentInterventionPreferenceService extends FhirServiceB
             '81331-1' => 'Thoughts on tube feeding',
             '81332-9' => 'Thoughts on IV fluid and support',
             '81333-7' => 'Thoughts on antibiotics',
-            '81336-0' => 'Patient\'s thoughts on cardiopulmonary bypass',
-            '81337-8' => 'Patient\'s thoughts on mechanical ventilation',
+            '81336-0' => "Patient's thoughts on cardiopulmonary bypass",
+            '81337-8' => "Patient's thoughts on mechanical ventilation",
             '81376-6' => 'Upon death organ donation consent',
             '81378-2' => 'Patient Healthcare goals',
         ];

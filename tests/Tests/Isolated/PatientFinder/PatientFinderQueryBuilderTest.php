@@ -88,7 +88,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
 
         $this->assertSame(
             'SELECT patient_data.pid, lname, fname, mname, `DOB`, `sex` FROM patient_data WHERE patient_data.active = 1 AND ( 1 ) AND '
-            . '( ( ( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' OR ' . self::NAME_WORDS . ' LIKE ? ESCAPE \'|\' ) ) OR `DOB` LIKE ? ESCAPE \'|\' OR `sex` LIKE ? ESCAPE \'|\' ) )'
+            . "( ( ( ( lname LIKE ? ESCAPE '|' OR fname LIKE ? ESCAPE '|' OR mname LIKE ? ESCAPE '|' OR " . self::NAME_WORDS . " LIKE ? ESCAPE '|' ) ) OR `DOB` LIKE ? ESCAPE '|' OR `sex` LIKE ? ESCAPE '|' ) )"
             . ' LIMIT ? OFFSET ?',
             $plan->dataSql
         );
@@ -99,7 +99,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
 
         $this->assertSame(
             'SELECT COUNT(id) AS count FROM patient_data WHERE patient_data.active = 1 AND ( 1 ) AND '
-            . '( ( ( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' OR ' . self::NAME_WORDS . ' LIKE ? ESCAPE \'|\' ) ) OR `DOB` LIKE ? ESCAPE \'|\' OR `sex` LIKE ? ESCAPE \'|\' ) )',
+            . "( ( ( ( lname LIKE ? ESCAPE '|' OR fname LIKE ? ESCAPE '|' OR mname LIKE ? ESCAPE '|' OR " . self::NAME_WORDS . " LIKE ? ESCAPE '|' ) ) OR `DOB` LIKE ? ESCAPE '|' OR `sex` LIKE ? ESCAPE '|' ) )",
             $plan->filteredCountSql
         );
         $this->assertSame(['smith%', 'smith%', 'smith%', '% smith%', 'smith%', 'smith%'], $plan->filteredCountBinds);
@@ -110,7 +110,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
         $columns = [PatientFinderColumn::fromTable('sex', 'Sex')];
         $plan = $this->builder()->build($columns, $this->request(globalSearch: 'male', exact: true), new BoundFilter());
 
-        $this->assertStringContainsString('( `sex` LIKE ? ESCAPE \'|\' )', $plan->dataSql);
+        $this->assertStringContainsString("( `sex` LIKE ? ESCAPE '|' )", $plan->dataSql);
         $this->assertSame(['male'], $plan->filteredCountBinds);
     }
 
@@ -135,7 +135,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
         );
 
         $this->assertSame(
-            'SELECT patient_data.pid, lname, fname, mname, `DOB` FROM patient_data WHERE patient_data.active = 1 AND ( 1 ) AND ( `DOB` LIKE ? ESCAPE \'|\' )',
+            "SELECT patient_data.pid, lname, fname, mname, `DOB` FROM patient_data WHERE patient_data.active = 1 AND ( 1 ) AND ( `DOB` LIKE ? ESCAPE '|' )",
             $plan->dataSql
         );
         $this->assertSame(['DATE(1990)'], $plan->dataBinds);
@@ -173,7 +173,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
         );
 
         $this->assertStringContainsString($expr . ' AS `ihi_number`', $plan->dataSql);
-        $this->assertStringContainsString('(' . $expr . ') LIKE ? ESCAPE \'|\'', $plan->dataSql);
+        $this->assertStringContainsString('(' . $expr . ") LIKE ? ESCAPE '|'", $plan->dataSql);
         $this->assertStringContainsString('ORDER BY (' . $expr . ') ASC', $plan->dataSql);
         // Subquery column needs no JOIN, so the filtered count stays COUNT(id).
         $this->assertStringContainsString('SELECT COUNT(id) AS count FROM patient_data WHERE', $plan->filteredCountSql);
@@ -211,7 +211,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
         $this->assertStringContainsString('ihi.ihi_number AS `ihi_number`', $plan->dataSql);
         $this->assertSame(
             'SELECT COUNT(DISTINCT patient_data.pid) AS count FROM patient_data ' . $join . ' WHERE patient_data.active = 1 AND ( 1 ) AND '
-            . '( ( (ihi.ihi_number) LIKE ? ESCAPE \'|\' ) )',
+            . "( ( (ihi.ihi_number) LIKE ? ESCAPE '|' ) )",
             $plan->filteredCountSql
         );
     }
@@ -230,7 +230,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
 
         $this->assertStringNotContainsString('care_flag', $plan->dataSql);
         // Only the name OR-group should be present; the enriched column is skipped.
-        $this->assertStringContainsString('( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' OR ' . self::NAME_WORDS . ' LIKE ? ESCAPE \'|\' ) )', $plan->dataSql);
+        $this->assertStringContainsString("( ( lname LIKE ? ESCAPE '|' OR fname LIKE ? ESCAPE '|' OR mname LIKE ? ESCAPE '|' OR " . self::NAME_WORDS . " LIKE ? ESCAPE '|' ) )", $plan->dataSql);
     }
 
     public function testCustomBoundFilterComposesAndBindsFirst(): void
@@ -243,7 +243,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
         $plan = $this->builder()->build($columns, $this->request(globalSearch: 'male', start: 0, length: 25), $filter);
 
         $this->assertStringContainsString(
-            'WHERE patient_data.active = 1 AND ( patient_data.pid NOT IN (?, ?) ) AND ( ( `sex` LIKE ? ESCAPE \'|\' ) ) LIMIT ? OFFSET ?',
+            "WHERE patient_data.active = 1 AND ( patient_data.pid NOT IN (?, ?) ) AND ( ( `sex` LIKE ? ESCAPE '|' ) ) LIMIT ? OFFSET ?",
             $plan->dataSql
         );
         $this->assertSame([5, 6, 'male%', 25, 0], $plan->dataBinds);
@@ -278,7 +278,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
         // SELECT is driven by the displayed columns...
         $this->assertStringContainsString('SELECT patient_data.pid, lname, fname, mname, `sex` FROM', $plan->dataSql);
         // ...while the global WHERE searches the DEM field set with contains binds.
-        $this->assertStringContainsString('( `street` LIKE ? ESCAPE \'|\' OR `phone_home` LIKE ? ESCAPE \'|\' )', $plan->dataSql);
+        $this->assertStringContainsString("( `street` LIKE ? ESCAPE '|' OR `phone_home` LIKE ? ESCAPE '|' )", $plan->dataSql);
         $this->assertSame(['%main%', '%main%'], $plan->filteredCountBinds);
     }
 
@@ -371,18 +371,18 @@ final class PatientFinderQueryBuilderTest extends TestCase
     {
         $plan = $this->modeSearch(PatientFinderSearchMode::Dob, '1972-02-09');
 
-        $this->assertStringContainsString('( `DOB` LIKE ? ESCAPE \'|\' )', $plan->dataSql);
+        $this->assertStringContainsString("( `DOB` LIKE ? ESCAPE '|' )", $plan->dataSql);
         $this->assertSame(['DATE(1972-02-09)'], $plan->filteredCountBinds);
     }
 
     public function testEmailAndExternalIdSearchTheirFields(): void
     {
         $email = $this->modeSearch(PatientFinderSearchMode::Email, 'gmail');
-        $this->assertStringContainsString('( `email` LIKE ? ESCAPE \'|\' OR `email_direct` LIKE ? ESCAPE \'|\' )', $email->dataSql);
+        $this->assertStringContainsString("( `email` LIKE ? ESCAPE '|' OR `email_direct` LIKE ? ESCAPE '|' )", $email->dataSql);
         $this->assertSame(['%gmail%', '%gmail%'], $email->filteredCountBinds);
 
         $id = $this->modeSearch(PatientFinderSearchMode::ExternalId, 'A12');
-        $this->assertStringContainsString('( `pubpid` LIKE ? ESCAPE \'|\' )', $id->dataSql);
+        $this->assertStringContainsString("( `pubpid` LIKE ? ESCAPE '|' )", $id->dataSql);
         $this->assertSame(['A12%'], $id->filteredCountBinds);
     }
 
@@ -519,7 +519,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '( ( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' OR ' . self::NAME_WORDS . ' LIKE ? ESCAPE \'|\' ) ) AND `sex` LIKE ? ESCAPE \'|\' )',
+            "( ( ( lname LIKE ? ESCAPE '|' OR fname LIKE ? ESCAPE '|' OR mname LIKE ? ESCAPE '|' OR " . self::NAME_WORDS . " LIKE ? ESCAPE '|' ) ) AND `sex` LIKE ? ESCAPE '|' )",
             $plan->dataSql
         );
     }
@@ -644,7 +644,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
         );
 
         $this->assertStringContainsString('FROM patient_data ' . $join . ' WHERE', $plan->dataSql);
-        $this->assertStringContainsString('(tb.val) LIKE ? ESCAPE \'|\'', $plan->dataSql);
+        $this->assertStringContainsString("(tb.val) LIKE ? ESCAPE '|'", $plan->dataSql);
     }
 
     public function testOnlyPidsLimitsTheResultsAndKeepsTheirOrder(): void
@@ -687,7 +687,7 @@ final class PatientFinderQueryBuilderTest extends TestCase
 
         $this->assertSame(
             'SELECT patient_data.pid, `sex` FROM patient_data WHERE patient_data.active = 1 AND patient_data.pid IN (?, ?) AND '
-            . '( patient_data.pid <> ? ) AND ( ( `sex` LIKE ? ESCAPE \'|\' ) ) ORDER BY `sex` DESC',
+            . "( patient_data.pid <> ? ) AND ( ( `sex` LIKE ? ESCAPE '|' ) ) ORDER BY `sex` DESC",
             $plan->dataSql
         );
         $this->assertSame([7, 3, 5, 'f%'], $plan->dataBinds);

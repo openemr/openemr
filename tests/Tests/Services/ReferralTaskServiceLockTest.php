@@ -55,7 +55,7 @@ final class ReferralTaskServiceLockTest extends TestCase
         $service = $this->service($tasks);
 
         $this->assertSame('task-uuid', $service->createForReferral(0, 1));
-        $this->assertTrue($tasks->heldDuringInsert, 'this session held the referral\'s lock while the Task was made');
+        $this->assertTrue($tasks->heldDuringInsert, "this session held the referral's lock while the Task was made");
         $this->assertSame([true], $this->referrals->reads, 'and read the referral under it, so it acts on the Refer To saved last');
         $this->assertTrue($this->lockIsFree(), 'and let it go after');
     }

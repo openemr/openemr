@@ -1266,7 +1266,7 @@ class FPDF
     // Extract info from a PNG file
         $f = fopen($file,'rb');
         if (!$f) {
-            $this->Error('Can\'t open image file: '.$file);
+            $this->Error("Can't open image file: ".$file);
         }
         $info = $this->_parsepngstream($f,$file);
         fclose($f);
@@ -1356,7 +1356,7 @@ class FPDF
         if ($ct>=4) {
             // Extract alpha channel
             if (!function_exists('gzuncompress')) {
-                $this->Error('Zlib not available, can\'t handle alpha channel: '.$file);
+                $this->Error("Zlib not available, can't handle alpha channel: ".$file);
             }
             $data = gzuncompress($data);
             $color = '';

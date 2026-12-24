@@ -91,8 +91,8 @@ class PastEncountersBillingManagerLinkTest extends PantherTestCase
             );
             $listed = $this->client->executeScript('return document.body.textContent;');
             $this->assertIsString($listed);
-            $this->assertStringContainsString('Billmanagertest', $listed, 'The encounter\'s patient should be listed');
-            $this->assertStringContainsString('99213', $listed, 'The encounter\'s charge should be listed');
+            $this->assertStringContainsString('Billmanagertest', $listed, "The encounter's patient should be listed");
+            $this->assertStringContainsString('99213', $listed, "The encounter's charge should be listed");
         } finally {
             try {
                 if (isset($this->client)) {
