@@ -12,8 +12,10 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Ruth Moulton
- * Copyright (C) 2013-2014 Rod Roark <rod@sunsetsystems.com>
- * Copyright (C) 2016-2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2013-2014 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2016-2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -45,6 +47,7 @@ class DocumentTemplateRender
     private $ptrow = [];
     private $enrow = [];
     private $hisrow = [];
+    private ?ClinicalPlaceholders $clinical = null;
     private int $inputs_cnt = -1;
     private int $obj_cnt = -1;
     private int $grp_cnt = -1;
@@ -52,9 +55,14 @@ class DocumentTemplateRender
     private int $ta_cnt = -1;
     private int $signed_cnt = -1;
     private bool $html_flag = false;
+    /** Per-render token prefix for markup held back from the final purify. */
+    private string $markupNonce = '';
+    /** @var array<string, string> token => markup the renderer built itself */
+    private array $markupFragments = [];
     private readonly mixed $encounter;
     public $version;
     private readonly DocumentTemplateService $templateService;
+    private readonly ClinicalPlaceholderLoader $clinicalLoader;
     private readonly LoggerInterface $logger;
 
     /**
@@ -64,14 +72,20 @@ class DocumentTemplateRender
      */
     private readonly int $pidInt;
 
-    public function __construct(private $pid, $user, $encounter = null, ?LoggerInterface $logger = null)
-    {
+    public function __construct(
+        private $pid,
+        $user,
+        $encounter = null,
+        ?LoggerInterface $logger = null,
+        ?ClinicalPlaceholderLoader $clinicalLoader = null,
+    ) {
         $this->pidInt = is_numeric($pid) ? (int) $pid : 0;
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->user = $user ?: $session->get('authUserID', 0);
         $this->encounter = $encounter ?: OEGlobalsBag::getInstance()->get('encounter');
         $this->version = (string) (new VersionService())->getSoftwareVersion();
         $this->templateService = new DocumentTemplateService();
+        $this->clinicalLoader = $clinicalLoader ?? new ClinicalPlaceholderLoader();
         $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
@@ -81,6 +95,8 @@ class DocumentTemplateRender
     public function doRender($template_id, $template_content = null, $json_data = null): string
     {
         $formData = [];
+        // Load the clinical values afresh for each render, as the patient row below is.
+        $this->clinical = null;
         // Get patient demographic info. pd.ref_providerID
         $this->ptrow = sqlQuery("SELECT pd.*, " . "ur.fname AS ur_fname, ur.mname AS ur_mname, ur.lname AS ur_lname, ur.title AS ur_title, ur.specialty AS ur_specialty " . "FROM patient_data AS pd " . "LEFT JOIN users AS ur ON ur.id = ? " . "WHERE pd.pid = ?", [$this->user, $this->pid]);
 
@@ -140,7 +156,12 @@ class DocumentTemplateRender
         $edata = str_replace('%7B', '{', $edata);
         $edata = str_replace('%7D', '}', $edata);
         // do the substitutions (ie. magic)
+        $this->markupNonce = bin2hex(random_bytes(16));
+        $this->markupFragments = [];
         $edata = $this->doSubs($edata, $formData);
+        // Purify again to check each substituted value where it landed,
+        // then put back the form markup the renderer built itself.
+        $edata = strtr($purify->purify($edata), $this->markupFragments);
         if (!$isLegacy) {
             // only inserts when a new template is fetched.
             $edata .= "<input id='portal_version' name='portal_version' type='hidden' value='New' />";
@@ -158,9 +179,8 @@ class DocumentTemplateRender
      * Top level function for scanning and replacement of a file's contents.
      *
      * @param array<mixed> $formData
-     * @return mixed|string
      */
-    private function doSubs(string $s, array $formData): mixed
+    private function doSubs(string $s, array $formData): string
     {
         $this->nextLocation = 0;
         $this->groupLevel = 0;
@@ -172,25 +192,25 @@ class DocumentTemplateRender
             if ($this->keySearch($s, '{PatientSignature}')) {
                 $sigfld = '<script>page.presentPatientSignature=true;</script>';
                 $sigfld .= '<img class="signature m-1" name="patient_signature' . ++$this->signed_cnt . '" id="patientSignature" style="background-color: white;cursor:pointer;color: red;vertical-align: middle;max-height: 65px;height: 65px !important;width: auto !important;" data-type="patient-signature" data-action="fetch_signature" alt="' . xla("Click in signature") . '" data-pid="' . attr((int)$this->pid) . '" data-user="' . attr($this->user) . '" src="' . attr($formData['patient_signature' . $this->signed_cnt] ?? '') . '" />';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{AdminSignature}')) {
                 $sigfld = '<script>page.presentAdminSignature=true;</script>';
                 $sigfld .= '<img class="signature m-1" name="admin_signature' . ++$this->signed_cnt . '" id="adminSignature" style="background-color: white;cursor:pointer;color: red;vertical-align: middle;max-height: 65px;height: 65px !important;width: auto !important;" data-type="admin-signature" data-action="fetch_signature" alt="' . xla("Click in signature") . '" data-pid="' . attr((int)$this->pid) . '" data-user="' . attr($this->user) . '" src="' . attr($formData['admin_signature' . $this->signed_cnt] ?? '') . '" />';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{WitnessSignature}')) {
                 $sigfld = '<script>page.presentWitnessSignature=true;</script>';
                 $sigfld .= '<img class="signature m-1" name="witness_signature' . ++$this->signed_cnt . '" id="witnessSignature" style="background-color: white;cursor:pointer;color: red;vertical-align: middle;max-height: 65px;height: 65px !important;width: auto !important;" data-type="witness-signature" data-action="fetch_signature" alt="' . xla("Click in signature") . '" data-pid="' . attr((int)$this->pid) . '" data-user="' . attr($this->user) . '" src="' . attr($formData['witness_signature' . $this->signed_cnt] ?? '') . '" />';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{SignaturesRequired}')) {
                 $sigfld = '<script>page.signaturesRequired=true;var signMsg=' . xlj("A signature is required for this document. Please sign document where required") . ';</script>' . "\n";
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif (preg_match('/^{(Questionnaire):(.*)}/', substr($s, $this->keyLocation), $matches)) {
                 $q_id = $matches[2];
                 $this->keyLength = strlen($matches[0]);
                 $src = $formData['encounterForm'] ?? '';
                 $sigfld = "<script>page.isFrameForm=1;page.isQuestionnaire=1;page.encounterFormName=" . js_escape($q_id) . "</script>";
                 $sigfld .= "<iframe id='encounterForm' class='questionnaires' style='height:100vh;width:100%;border:0;' src='" . attr($this->sanitizeIframeSrc($src)) . "'></iframe>";
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif (preg_match('/^{(QuestionnaireURLLoinc)\|(.*)\|(.*)\|(.*)}/', substr($s, $this->keyLocation), $matches)) {
                 // deprecated 09/23/2022 Unsure this directive is useful!
                 $q_url = $matches[3];
@@ -200,7 +220,7 @@ class DocumentTemplateRender
                 $src = './../questionnaire_template.php?isPortal=1&type=loinc_form&name=' . urlencode($form_name) . '&url=' . urlencode($q_url) . '&form_code=' . urlencode($form_id);
                 $sigfld = "<script>page.isFrameForm=1;page.isQuestionnaire=1;page.encounterFormName=" . js_escape($form_name) . "</script>";
                 $sigfld .= "<iframe id='encounterForm' class='questionnaires' style='height:100vh;width:100%;border:0;' src='" . attr($this->sanitizeIframeSrc($src)) . "'></iframe>";
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             }
             if (preg_match('/^{(AcknowledgePdf):(.*):(.*)}/', substr($s, $this->keyLocation), $matches)) {
                 $this->keyLength = strlen($matches[0]);
@@ -222,7 +242,7 @@ class DocumentTemplateRender
                 $sigfld .= "<object data='$content' name='object_pdf'" . ++$this->obj_cnt . " type='application/pdf' width='100%' height='675em'></object>\n";
                 $sigfld .= '</div>';
                 $sigfld .= "<a class='btn btn-link' id='pdfView' onclick='" . 'document.getElementById("showPdf").classList.toggle("d-none")' . "'>" . $formtitle . "</a>";
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{ParseAsHTML}')) {
                 $this->html_flag = true;
                 $s = $this->keyReplace($s, "");
@@ -231,17 +251,17 @@ class DocumentTemplateRender
                 $s = $this->keyReplace($s, '');
             } elseif ($this->keySearch($s, '{styleBlockStart}')) {
                 $sigfld = "<style>";
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{styleBlockEnd}')) {
                 $sigfld = "</style>";
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif (preg_match('/^\{(EncounterForm):(\w+)\}/', substr($s, $this->keyLocation), $matches)) {
                 $formname = $matches[2];
                 $this->keyLength = strlen($matches[0]);
                 $src = $formData['encounterForm'] ?? '';
                 $sigfld = "<script>page.isFrameForm=1;page.encounterFormName=" . js_escape($formname) . "</script>";
                 $sigfld .= "<iframe id='encounterForm' class='lbfFrame' style='height:100vh;width:100%;border:0;' src='" . attr($this->sanitizeIframeSrc($src)) . "'></iframe>";
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif (preg_match('/^\{(TextBox):([0-9][0-9])x([0-9][0-9][0-9])\}/', substr($s, $this->keyLocation), $matches)) {
                 $rows = $matches[2];
                 $cols = $matches[3];
@@ -250,51 +270,51 @@ class DocumentTemplateRender
                 $sigfld .= '<textarea name="text_area' . ++$this->ta_cnt . '" class="templateInput" rows="' . attr($rows) . '" cols="' . attr($cols) . '">' . text($formData['text_area' . $this->ta_cnt] ?? '') .
                     '</textarea>';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{TextBox}')) { // legacy 03by040
                 $sigfld = '<span class="m-1">';
                 $sigfld .= '<textarea name="text_area' . ++$this->ta_cnt . '" class="templateInput" rows="3" cols="40">' . text($formData['text_area' . $this->ta_cnt] ?? '') . '</textarea>';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{TextInput}')) {
                 $sigfld = '<span class="m-1">';
                 $sigfld .= '<input class="templateInput" type="text" name="text_input' . ++$this->inputs_cnt . '" style="margin:2px 2px;" value="' . attr($formData['text_input' . $this->inputs_cnt] ?? '') . '">';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{smTextInput}')) {
                 $sigfld = '<span class="m-1">';
                 $sigfld .= '<input class="templateInput" type="text" style="margin:2px 2px;max-width:50px;" name="text_input' . ++$this->inputs_cnt . '"  value="' . attr($formData['text_input' . $this->inputs_cnt] ?? '') . '">';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif (preg_match('/^\{(sizedTextInput):(\w+)\}/', substr($s, $this->keyLocation), $matches)) {
                 $len = $matches[2];
                 $this->keyLength = strlen($matches[0]);
                 $sigfld = '<span class="m-1">';
                 $sigfld .= '<input class="templateInput" type="text" name="text_input' . ++$this->inputs_cnt . '" style="margin:2px 2px;min-width:' . $len . ';" value="' . attr($formData['text_input' . $this->inputs_cnt] ?? '') . '">';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{StandardDatePicker}')) {
                 $sigfld = '<span class="m-1">';
                 $sigfld .= '<input class="templateInput" type="date" name="text_input' . ++$this->inputs_cnt . '" maxlength="10" size="10" style="margin:2px 2px;" value="' . attr($formData['text_input' . $this->inputs_cnt] ?? '') . '">';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{DatePicker}')) {
                 $sigfld = '<span class="m-1">';
                 $sigfld .= '<input class="templateInput datepicker" type="text" name="text_input' . ++$this->inputs_cnt . '" maxlength="10" size="10" style="margin:2px 2px;" value="' . attr($formData['text_input' . $this->inputs_cnt] ?? '') . '">';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{DateTimePicker}')) {
                 $sigfld = '<span class="m-1">';
                 $sigfld .= '<input class="templateInput datetimepicker" type="text" name="text_input' . ++$this->inputs_cnt . '" maxlength="18" size="18" style="margin:2px 2px;" value="' . attr($formData['text_input' . $this->inputs_cnt] ?? '') . '">';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{CheckMark}')) {
                 $this->chk_cnt++;
                 $checked = !empty($formData['check' . $this->chk_cnt] ?? '') ? "checked" : '';
                 $sigfld = '<span class="mx-1">';
                 $sigfld .= '<input class="checkMark" type="checkbox" name="check' . $this->chk_cnt . '" ' . $checked . ' />';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{ynRadioGroup}')) {
                 $this->grp_cnt++;
                 $true = ($formData['ynradio' . $this->grp_cnt] ?? '') == 'Yes' ? "checked" : '';
@@ -307,7 +327,7 @@ class DocumentTemplateRender
                     '<input class="ynRadio mr-1" type="radio" ' . $false . ' name="ynradio' . $this->grp_cnt . '" value="No" />' . xlt("No") .
                     '</label>';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{TrueFalseRadioGroup}')) {
                 $this->grp_cnt++;
                 $true = ($formData['tfradio' . $this->grp_cnt] ?? '') == 'True' ? "checked" : '';
@@ -320,7 +340,7 @@ class DocumentTemplateRender
                     '<input class="tfuRadio mr-1" type="radio" ' . $false . ' name="tfradio' . $this->grp_cnt . '" value="False" />' . xlt("False") .
                     '</label>';
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif (preg_match('/^\{(RadioGroup):([\w\s]+)\}/', substr($s, $this->keyLocation), $matches)) {
                 // matches {RadioGroup:caption1_caption2_caption3}
                 $this->keyLength = 3 + strlen($matches[1]) + strlen($matches[2]);
@@ -336,7 +356,7 @@ class DocumentTemplateRender
                         xlt($buttonCaption) . '</label>' . '</div>';
                 }
                 $sigfld .= '</div>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif (preg_match('/^\{(RadioGroupInline):([\w\s]+)\}/', substr($s, $this->keyLocation), $matches)) {
                 // matches {RadioGroupInline:caption1_caption2_caption3}
                 $this->keyLength = 3 + strlen($matches[1]) + strlen($matches[2]);
@@ -352,21 +372,9 @@ class DocumentTemplateRender
                         '</label>';
                 }
                 $sigfld .= '</span>';
-                $s = $this->keyReplace($s, $sigfld);
+                $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{PatientName}')) {
-                $tmp = $this->ptrow['fname'];
-                if ($this->ptrow['mname']) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['mname'];
-                }
-                if ($this->ptrow['lname']) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['lname'];
-                }
+                $tmp = ClinicalPlaceholders::joinNonEmpty($this->patientRow(), 'fname', 'mname', 'lname');
                 $s = $this->keyReplace($s, $this->dataFixup($tmp, xl('Name')));
             } elseif ($this->keySearch($s, '{PatientID}')) {
                 $s = $this->keyReplace($s, $this->dataFixup($this->ptrow['pubpid'], xl('Chart ID')));
@@ -411,19 +419,7 @@ class DocumentTemplateRender
                 }
                 $s = $this->keyReplace($s, $this->dataFixup($cc, xl('Chief Complaint')));
             } elseif ($this->keySearch($s, '{ReferringDOC}')) {
-                $tmp = empty($this->ptrow['ur_fname']) ? '' : $this->ptrow['ur_fname'];
-                if (!empty($this->ptrow['ur_mname'])) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['ur_mname'];
-                }
-                if (!empty($this->ptrow['ur_lname'])) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['ur_lname'];
-                }
+                $tmp = ClinicalPlaceholders::joinNonEmpty($this->patientRow(), 'ur_fname', 'ur_mname', 'ur_lname');
                 $s = $this->keyReplace($s, $this->dataFixup($tmp, xl('Referer')));
             } elseif ($this->keySearch($s, '{Allergies}')) {
                 $tmp = generate_plaintext_field([
@@ -435,6 +431,12 @@ class DocumentTemplateRender
                 $s = $this->keyReplace($s, $this->dataFixup($this->getIssues('medication'), xl('Medications')));
             } elseif ($this->keySearch($s, '{ProblemList}')) {
                 $s = $this->keyReplace($s, $this->dataFixup($this->getIssues('medical_problem'), xl('Problem List')));
+            } elseif (($placeholder = ClinicalPlaceholder::at($s, $this->keyLocation)) !== null) {
+                $this->keyLength = strlen($placeholder->value);
+                // A portal document names no visit: its encounter field holds an embedded
+                // form's ID, so these are the patient's current values.
+                $this->clinical ??= $this->clinicalLoader->load($this->pidInt, 0);
+                $s = $this->keyReplace($s, $this->dataFixup($this->clinical->value($placeholder), $placeholder->label()));
             } elseif ($this->keySearch($s, '{GRP}')) {     // This tag indicates the fields from here until {/GRP} are a group of fields
                 // separated by semicolons. Fields with no data are omitted, and fields with
                 // data are prepended with their field label from the form layout.
@@ -494,7 +496,7 @@ class DocumentTemplateRender
                     $fieldid
                 ]);
                 if (!empty($frow)) {
-                    $tmprow = $formname == 'DEM' ? $this->ptrow : $this->hisrow;
+                    $tmprow = $formname === 'DEM' ? $this->ptrow : $this->hisrow;
                     if (isset($tmprow[$fieldid])) {
                         $currvalue = $tmprow[$fieldid];
                         $title = $frow['title'];
@@ -547,6 +549,14 @@ class DocumentTemplateRender
     }
 
     /**
+     * @return array<mixed>
+     */
+    private function patientRow(): array
+    {
+        return is_array($this->ptrow) ? $this->ptrow : [];
+    }
+
+    /**
      * Check if the current location has the specified {string}.
      */
     private function keySearch(string $s, string $key): bool
@@ -570,6 +580,17 @@ class DocumentTemplateRender
     }
 
     /**
+     * Replace the {string} at the current location with markup the renderer
+     * built itself. A token stands in for it until after the final purify.
+     */
+    private function keyReplaceMarkup(string $s, string $markup): string
+    {
+        $token = 'oeTplMarkup' . $this->markupNonce . 'n' . count($this->markupFragments) . 'e';
+        $this->markupFragments[$token] = $markup;
+        return $this->keyReplace($s, $token);
+    }
+
+    /**
      * Do some final processing of field data before it's put into the document.
      *
      * @param mixed $data
@@ -584,6 +605,8 @@ class DocumentTemplateRender
             $data = str_replace('&', '[and]', $data);
             $data = str_replace('<', '[less]', $data);
             $data = str_replace('>', '[greater]', $data);
+            // Encode quotes so a value placed in an attribute stays inside it.
+            $data = attr($data);
             // If in a group, include labels and separators.
             if ($this->groupLevel) {
                 if ($title !== '') {
@@ -637,7 +660,7 @@ class DocumentTemplateRender
     public function fetchTemplateDocument(mixed $template_id, string $source = 'new', bool $render = false): array
     {
         $isFetchById = is_numeric($template_id);
-        if (!empty($template_id) && $source == 'new') {
+        if (!empty($template_id) && $source === 'new') {
             $return = $this->templateService->fetchTemplateForPatient($template_id, $this->pidInt);
             if (!is_array($return)) {
                 throw new RuntimeException(xlt("Template not available for this patient."));
@@ -647,7 +670,7 @@ class DocumentTemplateRender
                 $template = $this->doRender(null, $return['template_content']);
                 $return['template_content'] = $template;
             }
-        } elseif (!empty($template_id) && $source == 'exists') {
+        } elseif (!empty($template_id) && $source === 'exists') {
             if ($isFetchById) {
                 $return = sqlQuery('SELECT * FROM `onsite_documents` WHERE `id` = ?', [$template_id]);
             } else { // by name

@@ -48,7 +48,7 @@
  * @copyright Copyright (c) 2006-2010 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021-2023 Robert Down <robertdown@live.com>
- * @copyright Copyright (C) 2025 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2025 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -431,7 +431,7 @@ function main_code_set_search($form_code_type, $search_term, $limit = null, $cat
             return multiple_code_set_search($form_code_type, $search_term, $limit, $modes, $count, $active, $start, $number, $filter_elements);
         }
 
-        if (is_array($form_code_type) && (count($form_code_type) == 1)) {
+        if (is_array($form_code_type) && (count($form_code_type) === 1)) {
             // prepare the variable (ie. convert the one array item to a string) for the non-multiple code set search
             $form_code_type = $form_code_type[0];
         }

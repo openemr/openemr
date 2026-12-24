@@ -13,6 +13,7 @@ require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
 
 //ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
@@ -30,7 +31,7 @@ require_once("gacl_admin.inc.php");
 /** @var \ADOConnection $db */
 /** @var \Smarty $smarty */
 
-$smarty->assign("return_page", filter_input(INPUT_SERVER, 'PHP_SELF'));
+$smarty->assign("return_page", CurrentRequest::get()->server->getString('PHP_SELF'));
 
 $smarty->assign('current','acl_test');
 $smarty->assign('page_title', 'ACL Test');

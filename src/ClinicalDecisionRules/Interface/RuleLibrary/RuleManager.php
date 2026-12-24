@@ -157,7 +157,7 @@ class RuleManager
      * @param int $pid
      * @return ?Rule
      */
-    public function getRule($id, $pid = 0)
+    public function getRule($id, $pid = 0): ?\OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule
     {
         $ruleResult = sqlQuery(
             self::SQL_RULE_DETAIL . " WHERE id = ? AND pid = ?",
@@ -246,7 +246,7 @@ class RuleManager
                 $addGroup = true;
             }
 
-            if ($addGroup == true) {
+            if ($addGroup) {
                 $groups[$groupId] = $group;
             }
         }
@@ -325,7 +325,7 @@ class RuleManager
      * @param string $guid
      * @return ?RuleTargetActionGroup
      */
-    public function getRuleTargetActionGroups($rule, $guid)
+    public function getRuleTargetActionGroups($rule, $guid): ?\OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleTargetActionGroup
     {
         $criterion = $this->getRuleTargetCriteria($rule, $guid);
         $actions = $this->getRuleAction($rule, $guid);
@@ -471,7 +471,7 @@ class RuleManager
      * @param string $guid
      * @return ?RuleAction
      */
-    public function getRuleAction($rule, $guid)
+    public function getRuleAction($rule, $guid): ?\OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleAction
     {
         $result = sqlQuery(self::SQL_RULE_ACTION_BY_GUID, [$guid]);
 

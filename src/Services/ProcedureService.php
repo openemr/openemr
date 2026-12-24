@@ -289,7 +289,7 @@ class ProcedureService extends BaseService
         $modifiedSearch = $search;
 
         // Don't filter out orders without results when doing a direct UUID lookup
-        $isDirectUuidLookup = isset($search['order_uuid']) && count($search) == 1;
+        $isDirectUuidLookup = isset($search['order_uuid']) && count($search) === 1;
 
         if (!$isDirectUuidLookup) {
             // For general searches, apply the DNR/TNP filter

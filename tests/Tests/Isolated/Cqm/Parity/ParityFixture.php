@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Cqm\Parity;
 
+use OpenEMR\Common\Utils\Json;
+
 final readonly class ParityFixture
 {
     /**
@@ -40,7 +42,7 @@ final readonly class ParityFixture
         if ($json === false) {
             throw new \RuntimeException("Unable to read parity fixture $path");
         }
-        $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $data = Json::decode($json);
         if (!is_array($data)) {
             throw new \UnexpectedValueException("Parity fixture $path is not an object");
         }

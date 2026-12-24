@@ -268,7 +268,7 @@ class ModulesApplication
      */
     public static function filterSafeLocalModuleFiles(array $files): array
     {
-        if (is_array($files) && !empty($files)) {
+        if (!empty($files)) {
             // for safety we only allow the scripts to be from the local filesystem for now
             $globalsBag = OEGlobalsBag::getInstance();
             $projectDir = $globalsBag->getProjectDir();

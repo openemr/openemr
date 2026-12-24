@@ -10,6 +10,7 @@
  * - mail() (use MyMailer instead, so sends respect the configured EMAIL_METHOD/SMTP settings)
  * - preg_* functions that signal errors with false or null (use Composer\Pcre\Preg instead)
  * - filter_input(), filter_input_array() and filter_has_var() (read the Symfony Request bags instead)
+ * - base64_decode() (use ParagonIE\ConstantTime\Base64::decode() instead)
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -20,6 +21,7 @@
 
 namespace OpenEMR\PHPStan\Rules;
 
+use OpenEMR\Common\Utils\LenientBase64;
 use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
@@ -62,6 +64,7 @@ class ForbiddenFunctionsRule implements Rule
         'filter_input' => 'Read the Symfony Request input bags instead of filter_input(), which signals errors by returning false or null.',
         'filter_input_array' => 'Read the Symfony Request input bags instead of filter_input_array(), which signals errors by returning false or null.',
         'filter_has_var' => 'Call has() on the Symfony Request input bag instead of filter_has_var(), which reads the raw input.',
+        'base64_decode' => 'Use ParagonIE\\ConstantTime\\Base64::decode() instead of base64_decode(), which returns false on bad input in strict mode and silently drops invalid characters otherwise.',
     ];
 
     /**
@@ -124,6 +127,19 @@ class ForbiddenFunctionsRule implements Rule
                 RuleErrorBuilder::message($message)
                     ->identifier('openemr.forbiddenMailFunction')
                     ->tip('See library/classes/postmaster.php; $mail = new MyMailer(); $mail->addAddress(...); $mail->send();')
+                    ->build()
+            ];
+        }
+
+        if ($functionName === 'base64_decode') {
+            // The lenient wrapper is the one place a non-strict decode lives.
+            if ($scope->getClassReflection()?->getName() === LenientBase64::class) {
+                return [];
+            }
+            return [
+                RuleErrorBuilder::message($message)
+                    ->identifier('openemr.forbiddenBase64Decode')
+                    ->tip('Base64::decode($s, true) throws RangeException on bad input, including whitespace, which base64_decode() skips.')
                     ->build()
             ];
         }

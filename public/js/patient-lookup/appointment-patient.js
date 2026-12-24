@@ -49,13 +49,22 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
         return null;
     }
     const addPatient = group.querySelector('.patient-lookup-add');
+    // The patient chosen last, if any, whom the box still belongs to while another is searched for.
+    let named = { pid: pid.value, name: input.value };
+    // Whether the click or key now being handled made the box go back to that.
+    let restored = false;
     const lookup = attachPatientLookup(input, {
         ...lookupSettings(group),
         anchor: input,
         noneElement: addPatient ?? undefined,
         onChoose(patient) {
+            // setpatient() compares the two, so another patient starts without this one's follow-up.
+            if (pid.value === '') {
+                pid.value = named.pid;
+            }
             win.setpatient(String(patient.pid), patient.lname, patient.fname, patient.dob);
             input.value = patient.name;
+            named = { pid: pid.value, name: input.value };
         },
         onEdit() {
             pid.value = '';
@@ -64,12 +73,48 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
     });
     lookup.setChosen(pid.value !== '');
     // A patient set by other code through setpatient() counts as chosen too.
-    form.addEventListener('openemr:appointment:patient:set', () => lookup.setChosen(true));
+    form.addEventListener('openemr:appointment:patient:set', () => {
+        lookup.setChosen(true);
+        named = { pid: pid.value, name: input.value };
+    });
+    // A click on the patient's name starts a new search in an empty box.
+    input.addEventListener('click', () => {
+        if (pid.value !== '') {
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    });
+    // Leaving the box without a choice takes it back to what it held: the patient, or nothing.
+    // The add link is part of the box, and so is another window: coming back finds the search
+    // as it was.
+    group.addEventListener('focusout', (event) => {
+        if (pid.value !== '' || group.contains(event.relatedTarget) || group.contains(form.ownerDocument.activeElement)) {
+            return;
+        }
+        if (named.pid === '' && input.value === named.name) {
+            return;
+        }
+        pid.value = named.pid;
+        input.value = named.name;
+        lookup.reset();
+        lookup.setChosen(named.pid !== '');
+        restored = true;
+    });
+    // Not every browser focuses a link that is clicked, and leaving the box would hide it.
+    addPatient?.addEventListener('mousedown', (event) => event.preventDefault());
+    ['pointerdown', 'keydown'].forEach((type) => form.ownerDocument.addEventListener(type, () => {
+        restored = false;
+    }, true));
     // Ahead of the dialog's own Save and Create Duplicate handlers (the capture phase runs
     // first), so an appointment is never saved for a patient the box does not name.
     form.ownerDocument.addEventListener('click', (event) => {
         const button = event.target instanceof Element ? event.target.closest(SAVE_BUTTONS) : null;
-        if (!button || !form.contains(button) || !patientNotChosen(input, pid)) {
+        // This click took the box from a search back to what it held, which the person saving
+        // may not expect: they check the box and save again.
+        const justRestored = restored;
+        restored = false;
+        const emptied = pid.value === '' && named.pid !== '';
+        if (!button || !form.contains(button) || !(justRestored || emptied || patientNotChosen(input, pid))) {
             return;
         }
         // The repeating-appointment buttons also finish a delete, which needs no patient.

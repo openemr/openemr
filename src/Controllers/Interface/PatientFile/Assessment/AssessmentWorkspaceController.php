@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OpenEMR\Controllers\Interface\PatientFile\Assessment;
 
 use JsonException;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
 use OpenEMR\Services\Questionnaire\AssessmentStore;
 use Symfony\Component\HttpFoundation\Request;
@@ -163,7 +164,7 @@ final readonly class AssessmentWorkspaceController
     private static function decode(string $json, string $resourceType, string $refusal): array
     {
         try {
-            $resource = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            $resource = Json::decode($json);
         } catch (JsonException $e) {
             throw new AssessmentUnavailable($refusal, 0, $e);
         }

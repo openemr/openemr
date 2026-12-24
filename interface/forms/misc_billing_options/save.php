@@ -8,10 +8,10 @@
  * @author    Terry Hill <terry@lilysystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (C) 2007 Bo Huynh
- * @copyright Copyright (C) 2016 Terry Hill <terry@lillysystems.com>
- * @copyright Copyright (C) 2018 Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (C) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2007 Bo Huynh
+ * @copyright Copyright (c) 2016 Terry Hill <terry@lillysystems.com>
+ * @copyright Copyright (c) 2018 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

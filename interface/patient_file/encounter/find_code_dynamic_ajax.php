@@ -18,6 +18,9 @@
  */
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once("../../globals.php");
@@ -39,28 +42,22 @@ $fe_array = [];
 
 // Paging parameters.  -1 means not applicable.
 //
-$iDisplayStart  = filter_input(INPUT_GET, 'iDisplayStart', FILTER_VALIDATE_INT);
-$iDisplayLength = filter_input(INPUT_GET, 'iDisplayLength', FILTER_VALIDATE_INT);
-if (!is_int($iDisplayStart)) {
-    $iDisplayStart = -1;
-}
-if (!is_int($iDisplayLength)) {
-    $iDisplayLength = -1;
-}
+$iDisplayStart  = InputInt::of(CurrentRequest::get()->query, 'iDisplayStart') ?? -1;
+$iDisplayLength = InputInt::of(CurrentRequest::get()->query, 'iDisplayLength') ?? -1;
 $limit = '';
 $limitBinds = [];
 if ($iDisplayStart >= 0 && $iDisplayLength >= 0) {
     $limit = "LIMIT ? OFFSET ?";
     $limitBinds = [$iDisplayLength, $iDisplayStart];
 }
-$searchTerm = (string) (filter_input(INPUT_GET, 'sSearch') ?? '');
+$searchTerm = InputString::of(CurrentRequest::get()->query, 'sSearch') ?? '';
 
 // What we are picking from: codes, fields, lists or groups
-$what = (string) (filter_input(INPUT_GET, 'what') ?? '');
-$codetype = (string) (filter_input(INPUT_GET, 'codetype') ?? '');
-$inactive = (string) (filter_input(INPUT_GET, 'inactive') ?? '');
-$source = (string) (filter_input(INPUT_GET, 'source') ?? '');
-$layoutIdIn = (string) (filter_input(INPUT_GET, 'layout_id') ?? '');
+$what = InputString::of(CurrentRequest::get()->query, 'what') ?? '';
+$codetype = InputString::of(CurrentRequest::get()->query, 'codetype') ?? '';
+$inactive = InputString::of(CurrentRequest::get()->query, 'inactive') ?? '';
+$source = InputString::of(CurrentRequest::get()->query, 'source') ?? '';
+$layoutIdIn = InputString::of(CurrentRequest::get()->query, 'layout_id') ?? '';
 $layout_id = '';
 
 if ($what === 'codes') {
@@ -195,13 +192,13 @@ if (isset($_GET['iSortCol_0'])) {
             $orderby .= $orderby ? ', ' : 'ORDER BY ';
 
             // Note the primary sort column and direction for later logic.
-            if ($i === 0) {
+            if ($i == 0) {
                 $fe_column = $iSortCol;
                 $fe_reverse = $sSortDir == 'DESC';
             }
 
             if ($what === 'codes') {
-                if ($iSortCol === 0) {
+                if ($iSortCol == 0) {
                     // $orderby .= $prod ? "d.drug_id $sSortDir, t.selector $sSortDir" : "c.code $sSortDir";
                     $ordermode = ['code', 'description'];
                 } else {
@@ -213,20 +210,20 @@ if (isset($_GET['iSortCol_0'])) {
                     // No action needed here.
                 } else {
                     // Remaining sources (D, H, E) come from a layout.
-                    if ($iSortCol === 0) {
+                    if ($iSortCol == 0) {
                         $orderby .= "lo.field_id $sSortDir";
                     } else {
                         $orderby .= "lo.title $sSortDir";
                     }
                 }
             } elseif ($what === 'lists') {
-                if ($iSortCol === 0) {
+                if ($iSortCol == 0) {
                     $orderby .= "li.list_id $sSortDir";
                 } else {
                     $orderby .= "li.option_id $sSortDir";
                 }
             } elseif ($what === 'groups') {
-                if ($iSortCol === 0) {
+                if ($iSortCol == 0) {
                     $orderby .= "code $sSortDir";
                 } else {
                     $orderby .= "description $sSortDir";

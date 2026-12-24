@@ -118,7 +118,6 @@ function verifyEmail(string $languageChoice, string $fname, string $mname, strin
     $twig = ServiceContainer::getTwig();
     $templateData = [];
     $template = 'verify-failed';
-    $emailPrepSend = false;
 
     // check to ensure email not used
     $sql = sqlQuery(
@@ -132,7 +131,6 @@ function verifyEmail(string $languageChoice, string $fname, string $mname, strin
     if (!empty($sql['pid'])) {
         $templateData = ['email' => $email];
         ServiceContainer::getLogger()->debug("verifyEmail function: the email is already in use, so can not use");
-        $emailPrepSend = true;
     } else {
         ServiceContainer::getLogger()->debug("verifyEmail function: the email will be used to register the patient");
 
@@ -201,38 +199,29 @@ function verifyEmail(string $languageChoice, string $fname, string $mname, strin
         }
         $template = 'verify-success';
         $templateData['encoded_link'] = $encoded_link;
-        $emailPrepSend = true;
     }
 
     $htmlMessage = $twig->render('emails/patient/verify_email/message-' . $template . '.html.twig', $templateData);
     $plainMessage = $twig->render('emails/patient/verify_email/message-' . $template . '.text.twig', $templateData);
-
-    if ($emailPrepSend) {
-        // send email
-        $mail = new MyMailer();
-        $email_sender = $globalsBag->getString('patient_reminder_sender_email');
-        $mail->AddReplyTo($email_sender, $email_sender);
-        $mail->SetFrom($email_sender, $email_sender);
-        $mail->AddAddress($email, ($fname . ' ' . $lname));
-        $mail->Subject = xlt('Verify your email for patient portal registration');
-        $mail->MsgHTML($htmlMessage);
-        $mail->IsHTML(true);
-        $mail->AltBody = $plainMessage;
-
-        if ($mail->Send()) {
-            EventAuditLogger::getInstance()->newEvent('patient-reg-email-verify', '', '', 1, "The patient registration verification email was successfully sent to " . $email);
-            ServiceContainer::getLogger()->debug("The patient registration verification email was successfully sent to " . $email);
-            return true;
-        }
-
-        $email_status = $mail->ErrorInfo;
-        EventAuditLogger::getInstance()->newEvent('patient-reg-email-verify', '', '', 0, "The patient registration verification email was not successfully sent to " . $email . " because of following issue: " . $email_status);
-        ServiceContainer::getLogger()->error("The patient registration verification email was not successfully sent to " . $email . " because of following issue: " . $email_status);
-        return false;
+    // send email
+    $mail = new MyMailer();
+    $email_sender = $globalsBag->getString('patient_reminder_sender_email');
+    $mail->AddReplyTo($email_sender, $email_sender);
+    $mail->SetFrom($email_sender, $email_sender);
+    $mail->AddAddress($email, ($fname . ' ' . $lname));
+    $mail->Subject = xlt('Verify your email for patient portal registration');
+    $mail->MsgHTML($htmlMessage);
+    $mail->IsHTML(true);
+    $mail->AltBody = $plainMessage;
+    if ($mail->Send()) {
+        EventAuditLogger::getInstance()->newEvent('patient-reg-email-verify', '', '', 1, "The patient registration verification email was successfully sent to " . $email);
+        ServiceContainer::getLogger()->debug("The patient registration verification email was successfully sent to " . $email);
+        return true;
     }
-
-    // should never get to below
-    return true;
+    $email_status = $mail->ErrorInfo;
+    EventAuditLogger::getInstance()->newEvent('patient-reg-email-verify', '', '', 0, "The patient registration verification email was not successfully sent to " . $email . " because of following issue: " . $email_status);
+    ServiceContainer::getLogger()->error("The patient registration verification email was not successfully sent to " . $email . " because of following issue: " . $email_status);
+    return false;
 }
 
 // note function only returns 0 when there is an error in something and does not flag if a patient exists or not

@@ -11,12 +11,17 @@ namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 
 use OpenEMR\ClinicalDecisionRules\Interface\BaseController;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CdrAlertManager;
+use OpenEMR\Common\Http\CurrentRequest;
+use Symfony\Component\HttpFoundation\Request;
 
 class ControllerAlerts extends BaseController
 {
-    public function __construct()
+    private readonly Request $request;
+
+    public function __construct(?Request $request = null)
     {
         parent::__construct();
+        $this->request = $request ?? CurrentRequest::get();
     }
 
     public function _action_listactmgr()
@@ -31,13 +36,18 @@ class ControllerAlerts extends BaseController
 
     public function _action_submitactmgr()
     {
+        // Only a POST saves, as before: the body bag also holds PUT, PATCH and DELETE form bodies.
+        if (!$this->request->isMethod('POST')) {
+            $this->viewBean ??= new \stdClass();
+            $this->forward("listactmgr");
+            return;
+        }
 
-
-        $ids = filter_input(INPUT_POST, 'id', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $actives = filter_input(INPUT_POST, 'active', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $passives = filter_input(INPUT_POST, 'passive', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $reminders = filter_input(INPUT_POST, 'reminder', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $access_controls = filter_input(INPUT_POST, 'access_control', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
+        $ids = $this->postArray('id');
+        $actives = $this->postArray('active');
+        $passives = $this->postArray('passive');
+        $reminders = $this->postArray('reminder');
+        $access_controls = $this->postArray('access_control');
 
         // CdrAlertManager::update() consumes id[] and access_control[]
         // by zero-based positional offset, so reindex both via
@@ -76,5 +86,17 @@ class ControllerAlerts extends BaseController
         $this->viewBean ??= new \stdClass();
 
         $this->forward("listactmgr");
+    }
+
+    /**
+     * The posted array field, or an empty array when it is absent or not an array.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function postArray(string $key): array
+    {
+        $value = $this->request->request->all()[$key] ?? null;
+
+        return is_array($value) ? $value : [];
     }
 }

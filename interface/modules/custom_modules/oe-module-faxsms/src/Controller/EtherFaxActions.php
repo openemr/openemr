@@ -362,7 +362,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         $c_header = (string)$fax->DocumentParams->Type;
         $stagedPath = $this->uploadStaging->stageInternalPayload(
             $this->baseDir,
-            base64_decode((string)$content),
+            \OpenEMR\Common\Utils\LenientBase64::decode((string)$content),
             (string)$jobId,
             $c_header
         );
@@ -447,7 +447,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
             $actionLinks = $this->generateActionLinks($id, $record_id, $pid_assumed);
             $detailLink = $this->generateDetailLink($id, $recognizeResult);
 
-            if ($transaction === 0) {
+            if ($transaction == 0) {
                 $faxRow = "<tr>
                 <td>" . text($formattedDate) . "</td>
                 <td>" . text($faxDetails->CallingNumber) . "</td>
@@ -615,7 +615,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
             // Write encrypted-at-rest; disposeDocument's download branch
             // decrypts via FaxUploadStaging::decryptFileBytes when streaming
             // the file to the browser.
-            file_put_contents($file_name, $this->crypto->encryptForFilesystem(base64_decode((string)$faxImage)));
+            file_put_contents($file_name, $this->crypto->encryptForFilesystem(\OpenEMR\Common\Utils\LenientBase64::decode((string)$faxImage)));
             $this->setSession('where', $file_name);
             $this->setFaxDeleted($apiResponse->JobId);
 
@@ -846,7 +846,7 @@ SQL;
         $mime = $fax->DocumentParams->Type;
         $ext = $mime == 'application/pdf' ? '.pdf' : ($mime == 'image/tiff' || $mime == 'image/tif' ? '.tiff' : '.txt');
         $fileName ??= xlt("fax") . '_' . text($docId) . $ext;
-        $content = base64_decode((string)$fax->FaxImage);
+        $content = \OpenEMR\Common\Utils\LenientBase64::decode((string)$fax->FaxImage);
         $document = new Document();
 
         $result = $document->createDocument($pid, $catid, $fileName, $mime, $content);

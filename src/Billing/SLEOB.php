@@ -34,16 +34,16 @@ class SLEOB
         $pid = 0;
         $encounter = 0;
         $ambiguous = false;
-        if ($partCount == 2) {
+        if ($partCount === 2) {
             $pid = $atmp[0];
             $encounter = $atmp[1];
-        } elseif ($partCount == 3) {
+        } elseif ($partCount === 3) {
             $pid = $atmp[0];
             $brow = sqlQuery("SELECT encounter FROM billing WHERE " .
                 "pid = ? AND encounter = ? AND activity = 1", [$pid, $atmp[1]]);
 
             $encounter = $brow['encounter'];
-        } elseif ($partCount == 1) {
+        } elseif ($partCount === 1) {
             // No separator: "223" is patient 2 encounter 23 as well as patient 22 encounter 3.
             $lname = $out['patient_lname'] ?? '';
             $fname = $out['patient_fname'] ?? '';

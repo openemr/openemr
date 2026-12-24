@@ -311,7 +311,7 @@ Search options include diagnosis, procedure, prescription, medical history, and 
                                 <option value=""> <?php echo xlt('Select'); ?></option>
                                 <?php foreach ($comarr as $comkey => $comvalue) { ?>
                                 <option value="<?php echo attr($comkey); ?>" <?php
-                                if ($communication === $comkey) {
+                                if ($communication == $comkey) {
                                     echo "selected";
                                 } ?>><?php echo text($comvalue); ?></option>
                                 <?php } ?>
@@ -385,12 +385,12 @@ if (!empty($_POST['form_refresh'])) {
                         li.title AS lists_title";
     }
 
-    if (strlen($form_drug_name) > 0 || !empty($_POST['form_drug'])) {
+    if ($form_drug_name !== '' || !empty($_POST['form_drug'])) {
         $sqlstmt .= ",r.id as id, r.date_modified AS prescriptions_date_modified, r.dosage as dosage, r.route as route, r.interval as hinterval, r.refills as refills, r.drug as drug,
 		r.form as hform, r.size as size, r.unit as hunit, d.name as name, d.ndc_number as ndc_number,r.quantity as quantity";
     }
 
-    if (strlen($form_lab_results) > 0 || !empty($_POST['lab_results'])) {
+    if ($form_lab_results !== '' || !empty($_POST['lab_results'])) {
         $sqlstmt .= ",pr.date AS procedure_result_date,
                            pr.facility AS procedure_result_facility,
                                 pr.units AS procedure_result_units,
@@ -428,7 +428,7 @@ if (!empty($_POST['form_refresh'])) {
         $mh_stmt = ($mh_stmt ?? '') . ",code,code_text,encounter,date";
     }
 
-    if (strlen($form_immunization) > 0) {
+    if ($form_immunization !== '') {
         $sqlstmt .= ", immc.code_text as imm_code, immc.code_text_short as imm_code_short, immc.id as cvx_code, imm.administered_date as imm_date, imm.amount_administered, imm.amount_administered_unit,  imm.administration_site, imm.note as notes ";
     }
 
@@ -440,24 +440,24 @@ if (!empty($_POST['form_refresh'])) {
         $sqlstmt .= " left outer join lists as li on (li.pid  = pd.pid AND (li.type='medical_problem' OR li.type='allergy')) ";
     }
 
-    if ($type == 'Procedure' || ( strlen($form_lab_results) !== 0) || !empty($_POST['lab_results'])) {
+    if ($type == 'Procedure' || ( strlen($form_lab_results) != 0) || !empty($_POST['lab_results'])) {
         $sqlstmt .= " left outer join procedure_order as po on po.patient_id = pd.pid
     left outer join procedure_order_code as pc on pc.procedure_order_id = po.procedure_order_id
     left outer join procedure_report as pp on pp.procedure_order_id   = po.procedure_order_id
     left outer join procedure_type as pt on pt.procedure_code = pc.procedure_code and pt.lab_id = po.lab_id ";
     }
 
-    if (strlen($form_lab_results) !== 0 || !empty($_POST['lab_results'])) {
+    if (strlen($form_lab_results) != 0 || !empty($_POST['lab_results'])) {
         $sqlstmt .= " left outer join procedure_result as pr on pr.procedure_report_id = pp.procedure_report_id ";
     }
 
     // Immunization added in clinical report
-    if (strlen($form_immunization) !== 0) {
+    if (strlen($form_immunization) != 0) {
         $sqlstmt .= " LEFT OUTER JOIN immunizations as imm ON imm.patient_id = pd.pid
 						  LEFT OUTER JOIN codes as immc ON imm.cvx_code = immc.id ";
     }
 
-    if (strlen($form_drug_name) !== 0 || !empty($_POST['form_drug'])) {
+    if (strlen($form_drug_name) != 0 || !empty($_POST['form_drug'])) {
            $sqlstmt .= " left outer join prescriptions AS r on r.patient_id=pd.pid
                         LEFT OUTER JOIN drugs AS d ON d.drug_id = r.drug_id";
     }
@@ -482,12 +482,12 @@ if (!empty($_POST['form_refresh'])) {
         array_push($sqlBindArray, $sql_date_from, $sql_date_to, date("Y-m-d"));
     }
 
-    if (strlen($form_lab_results) !== 0 || !empty($_POST['lab_results'])) {
+    if (strlen($form_lab_results) != 0 || !empty($_POST['lab_results'])) {
         $whr_stmt .= " AND pr.date >= ? AND pr.date < DATE_ADD(?, INTERVAL 1 DAY) AND DATE(pr.date) <= ?";
         array_push($sqlBindArray, $sql_date_from, $sql_date_to, date("Y-m-d"));
     }
 
-    if (strlen($form_drug_name) !== 0 || !empty($_POST['form_drug'])) {
+    if (strlen($form_drug_name) != 0 || !empty($_POST['form_drug'])) {
         $whr_stmt .= " AND r.date_modified >= ? AND r.date_modified < DATE_ADD(?, INTERVAL 1 DAY) AND DATE(r.date_modified) <= ?";
         array_push($sqlBindArray, $sql_date_from, $sql_date_to, date("Y-m-d"));
     }
@@ -507,7 +507,7 @@ if (!empty($_POST['form_refresh'])) {
              array_push($sqlBindArray, $sql_date_from, $sql_date_to, date("Y-m-d"));
     }
 
-    if (strlen($form_lab_results) !== 0 || !empty($_POST['lab_results'])) {
+    if (strlen($form_lab_results) != 0 || !empty($_POST['lab_results'])) {
         $whr_stmt .= " AND (pr.result LIKE ?) ";
         if (empty($form_lab_results)) {
             $form_lab_results = "%";
@@ -516,7 +516,7 @@ if (!empty($_POST['form_refresh'])) {
         $sqlBindArray[] = $form_lab_results;
     }
 
-    if (strlen($form_drug_name) > 0 || !empty($_POST['form_drug'])) {
+    if ($form_drug_name !== '' || !empty($_POST['form_drug'])) {
             $whr_stmt .= " AND (
                         d.name LIKE ?
                         OR r.drug LIKE ?
@@ -529,39 +529,39 @@ if (!empty($_POST['form_refresh'])) {
     }
 
     if ($type == 'Service Codes') {
-        if (strlen($form_service_codes) !== 0) {
+        if (strlen($form_service_codes) != 0) {
             $whr_stmt .= " AND (b.code = ?) ";
             $service_code = explode(":", $form_service_codes);
             $sqlBindArray[] = $service_code[1];
         }
     }
 
-    if (strlen($patient_id) !== 0) {
+    if (strlen($patient_id) != 0) {
         $whr_stmt .= "   and pd.pid = ?";
         $sqlBindArray[] = $patient_id;
     }
 
-    if (strlen((string) $age_from) !== 0) {
+    if (strlen((string) $age_from) != 0) {
          $whr_stmt .= "   and DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 >= ?";
          $sqlBindArray[] = $age_from;
     }
 
-    if (strlen((string) $age_to) !== 0) {
+    if (strlen((string) $age_to) != 0) {
          $whr_stmt .= "   and DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 <= ?";
          $sqlBindArray[] = $age_to;
     }
 
-    if (strlen((string) $sql_gender) !== 0) {
+    if (strlen((string) $sql_gender) != 0) {
           $whr_stmt .= "   and pd.sex = ?";
           $sqlBindArray[] = $sql_gender;
     }
 
-    if (strlen((string) $sql_ethnicity) !== 0) {
+    if (strlen((string) $sql_ethnicity) != 0) {
          $whr_stmt .= "   and pd.ethnicity = ?";
          $sqlBindArray[] = $sql_ethnicity;
     }
 
-    if (strlen((string) $sql_race) !== 0) {
+    if (strlen((string) $sql_race) != 0) {
          $whr_stmt .= "   and pd.race = ?";
          $sqlBindArray[] = $sql_race;
     }
@@ -577,7 +577,7 @@ if (!empty($_POST['form_refresh'])) {
     }
 
   // communication preferences added in clinical report
-    if (strlen($communication) > 0 || !empty($_POST['communication_check'])) {
+    if ($communication !== '' || !empty($_POST['communication_check'])) {
         if ($communication === "allow_sms") {
             $whr_stmt .= " AND pd.hipaa_allowsms = 'YES' ";
         } elseif ($communication === "allow_voice") {
@@ -586,13 +586,13 @@ if (!empty($_POST['form_refresh'])) {
             $whr_stmt .= " AND pd.hipaa_mail  = 'YES' ";
         } elseif ($communication === "allow_email") {
             $whr_stmt .= " AND pd.hipaa_allowemail  = 'YES' ";
-        } elseif ($communication === "" && !empty($_POST['communication_check'])) {
+        } elseif ($communication == "" && !empty($_POST['communication_check'])) {
             $whr_stmt .= " AND (pd.hipaa_allowsms = 'YES' OR pd.hipaa_voice = 'YES' OR pd.hipaa_mail  = 'YES' OR pd.hipaa_allowemail  = 'YES') ";
         }
     }
 
   // Immunization where condition for full text or short text
-    if (strlen($form_immunization) > 0) {
+    if ($form_immunization !== '') {
         $whr_stmt .= " AND (
 				immc.code_text LIKE ?
 				OR immc.code_text_short LIKE ?
@@ -616,19 +616,19 @@ if (!empty($_POST['form_refresh'])) {
         $odrstmt .= ",lists_title";
     }
 
-    if ((!empty($_POST['form_drug'])) || (strlen($form_drug_name) > 0)) {
+    if ((!empty($_POST['form_drug'])) || ($form_drug_name !== '')) {
         $odrstmt .= ",r.drug";
     }
 
-    if ((!empty($_POST['ndc_no'])) && (strlen($form_drug_name) > 0)) {
+    if ((!empty($_POST['ndc_no'])) && ($form_drug_name !== '')) {
          $odrstmt .= ",d.ndc_number";
     }
 
-    if ((!empty($_POST['lab_results'])) || (strlen($form_lab_results) > 0)) {
+    if ((!empty($_POST['lab_results'])) || ($form_lab_results !== '')) {
          $odrstmt .= ",procedure_result_result";
     }
 
-    if (strlen($communication) > 0 || !empty($_POST['communication_check'])) {
+    if ($communication !== '' || !empty($_POST['communication_check'])) {
         $odrstmt .= ",ROUND((LENGTH(communications) - LENGTH(REPLACE(communications, ',', '')))/LENGTH(',')) , communications";
     }
 
@@ -676,10 +676,10 @@ if (!empty($_POST['form_refresh'])) {
                 <td width="15%"><strong><?php echo xlt('Race');?></strong></td>
                 <td width="15%"><strong><?php echo xlt('Ethnicity');?></strong></td>
                 <td width="15%" <?php
-                if (strlen($communication) === 0 || !empty($_POST['communication_check'])) {
+                if (strlen($communication) == 0 || !empty($_POST['communication_check'])) {
                     ?> colspan='5' <?php
                 } ?>><strong><?php echo xlt('Provider');?></strong></td>
-                <?php if (strlen($communication) > 0 || (!empty($_POST['communication_check']))) { ?>
+                <?php if ($communication !== '' || (!empty($_POST['communication_check']))) { ?>
                 <td colspan='4'><strong><?php echo xlt('Communication');?></strong></td>
                 <?php } ?>
                 </tr>
@@ -691,11 +691,11 @@ if (!empty($_POST['form_refresh'])) {
                 <td> <?php echo generate_display_field(['data_type' => '1','list_id' => 'race'], $row['patient_race']); ?>&nbsp;</td>
                                <td> <?php echo generate_display_field(['data_type' => '1','list_id' => 'ethnicity'], $row['patient_ethinic']); ?>&nbsp;</td>
                                <td <?php
-                                if (strlen($communication) === 0 || (!empty($_POST['communication_check']))) {
+                                if (strlen($communication) == 0 || (!empty($_POST['communication_check']))) {
                                     ?> colspan='5' <?php
                                 } ?>> <?php echo text($row['users_provider']); ?>&nbsp;</td>
 
-                                <?php if (strlen($communication) > 0 || !empty($_POST['communication_check'])) { ?>
+                                <?php if ($communication !== '' || !empty($_POST['communication_check'])) { ?>
                                         <td colspan='4'><?php echo text($row['communications']); ?></td>
                                 <?php }  ?>
                 </tr>
@@ -723,7 +723,7 @@ if (!empty($_POST['form_refresh'])) {
 
 <!-- Prescription Report Start-->
             <?php
-            if (strlen($form_drug_name) > 0 || !empty($_POST['form_drug'])) {
+            if ($form_drug_name !== '' || !empty($_POST['form_drug'])) {
                 ?>
                 <tr bgcolor="#C3FDB8" align= "left">
                 <td colspan='12'><strong><?php echo "#";
@@ -767,7 +767,7 @@ if (!empty($_POST['form_refresh'])) {
 
 <!-- Lab Results Report Start-->
                 <?php
-                if (strlen($form_lab_results) > 0 || !empty($_POST['lab_results'])) {
+                if ($form_lab_results !== '' || !empty($_POST['lab_results'])) {
                     ?>
                             <tr bgcolor="#C3FDB8" align= "left">
                 <td colspan='12'><strong><?php echo "#";
@@ -930,7 +930,7 @@ if (!empty($_POST['form_refresh'])) {
 
 <!-- Immunization Report Start-->
                 <?php
-                if (strlen($form_immunization) > 0) {?>
+                if ($form_immunization !== '') {?>
                     <tr bgcolor="#C3FDB8" align= "left">
                         <td colspan='12'><strong><?php echo "#";
                         echo xlt('Immunization Report');?></strong></td>

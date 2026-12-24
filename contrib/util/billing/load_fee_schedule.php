@@ -47,7 +47,7 @@ $insurance_company_id = $argv[4];
 $effective_date = $argv[5] ?? '';
 $records = $reader->getRecords($header);
 foreach ($records as $record) {
-    if (trim($record['type'] ?? '') == "VT") {
+    if (trim($record['type'] ?? '') === "VT") {
         $sched_plan = trim($record['plan'] ?? '');
         $sched_code = trim($record['code'] ?? '');
         $sched_mod = trim($record['modifier'] ?? '');

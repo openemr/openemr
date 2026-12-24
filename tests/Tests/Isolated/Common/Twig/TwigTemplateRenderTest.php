@@ -52,6 +52,9 @@ use OpenEMR\Services\Patient\PatientMergeResult;
 use OpenEMR\Services\PatientFinder\PatientFinderFontSize;
 use OpenEMR\Tabs\PatientNameDisplay;
 use OpenEMR\Task\TaskNoteEntry;
+use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskStatus;
+use OpenEMR\Task\TaskSummary;
 use OpenEMR\Tests\Isolated\Controllers\Interface\Billing\EraWorklistRows;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardControllerTest;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\FakeAssessmentStore;
@@ -652,7 +655,6 @@ final class TwigTemplateRenderTest extends TestCase
                     'saved' => $saved,
                     'informant' => $saved ? 'Alice "Al" Smith' : '',
                     'changedAt' => $saved ? '2026-03-16 09:12:00' : '',
-                    'owned' => false,
                     'kinds' => [
                         ['label' => 'Patient', 'href' => 'add_edit_event.php?eid=7&date=2026-03-16', 'active' => !$saved],
                         ['label' => 'Provider', 'href' => 'add_edit_event.php?prov=true&eid=7&date=2026-03-16', 'active' => $saved],
@@ -663,17 +665,36 @@ final class TwigTemplateRenderTest extends TestCase
             ];
         }
 
-        // A private or busy-only appointment names its owner, not the last editor.
-        yield 'appointment editor header, owned' => [
-            'calendar/add_edit_event/header.html.twig',
+        foreach (['live' => true, 'popup' => false] as $search => $live) {
+            yield "appointment editor patient box, $search search" => [
+                'calendar/add_edit_event/patient_field.html.twig',
+                [
+                    'liveSearch' => $live,
+                    'patientName' => 'O\'Brien, "Jo" <Ann>',
+                    'patientId' => 7,
+                    'canAddPatient' => true,
+                    'webroot' => '/openemr',
+                    'csrfToken' => 'token',
+                    'minLength' => 2,
+                    'assetVersion' => (string) self::ASSET_VERSION,
+                ],
+                $fixtureDir . "/appointment-patient-field-$search.html",
+            ];
+        }
+
+        yield 'appointment editor patient box, live search with no patient and no add link' => [
+            'calendar/add_edit_event/patient_field.html.twig',
             [
-                'saved' => true,
-                'informant' => 'Alice "Al" Smith',
-                'changedAt' => '2026-03-16 09:12:00',
-                'owned' => true,
-                'kinds' => [],
+                'liveSearch' => true,
+                'patientName' => '',
+                'patientId' => 0,
+                'canAddPatient' => false,
+                'webroot' => '/openemr',
+                'csrfToken' => 'token',
+                'minLength' => 1,
+                'assetVersion' => (string) self::ASSET_VERSION,
             ],
-            $fixtureDir . '/appointment-header-owned.html',
+            $fixtureDir . '/appointment-patient-field-live-empty.html',
         ];
 
         yield 'appointment editor refused save' => [
@@ -751,6 +772,8 @@ final class TwigTemplateRenderTest extends TestCase
             'isToday'                 => false,
             'webroot'                 => '',
             'body_class'              => '',
+            'hoverBox'                => true,
+            'dragDrop'                => true,
         ];
 
         yield 'calendar month-screen empty' => [
@@ -796,6 +819,55 @@ final class TwigTemplateRenderTest extends TestCase
                 'newAppointmentDialog' => false,
             ]),
             $fixtureDir . '/calendar-day-screen-classic-dialog.html',
+        ];
+
+        yield 'calendar day-screen without the hover box or drag and drop (the default)' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge(array_diff_key($screenCommon, ['hoverBox' => true, 'dragDrop' => true]), [
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-hover-drag-off.html',
+        ];
+
+        yield 'calendar day-screen with only the hover box' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'hoverBox'       => true,
+                'dragDrop'       => false,
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-hover-only.html',
+        ];
+
+        yield 'calendar day-screen with only drag and drop' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'hoverBox'       => false,
+                'dragDrop'       => true,
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-drag-only.html',
         ];
 
         // Hover boxes, as CalendarHoverCard builds them; the second has characters the
@@ -1704,6 +1776,75 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/rx-card-escaped-row.html',
         ];
 
+        // Allergies card on the patient dashboard: severe, life-threatening and fatal allergies come
+        // first, and the rest follow in the order given, including one with no severity recorded.
+        yield 'patient/card allergies puts severe ones first' => [
+            'patient/card/allergies.html.twig',
+            [
+                'title' => 'Allergies',
+                'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
+                'id' => 'allergy_ps_expand',
+                'forceAlwaysOpen' => false,
+                'initiallyCollapsed' => false,
+                'btnLabel' => 'Edit',
+                'btnLink' => 'return load_location("/interface/patient_file/summary/stats_full.php?active=all&category=allergy")',
+                'linkMethod' => 'javascript',
+                'auth' => true,
+                'listTouched' => true,
+                'list' => [
+                    ['title' => 'Latex', 'severity_al' => 'mild', 'reaction_title' => 'Hives'],
+                    ['title' => 'Peanuts', 'severity_al' => '', 'reaction_title' => 'Anaphylaxis'],
+                    ['title' => 'Sulfa', 'severity_al' => 'moderate_to_severe', 'reaction_title' => 'Rash'],
+                    ['title' => 'Penicillin', 'severity_al' => 'life_threatening_severity', 'reaction_title' => 'Anaphylaxis'],
+                    ['title' => 'Shellfish', 'severity_al' => 'severe', 'reaction_title' => 'Swelling'],
+                ],
+            ],
+            $fixtureDir . '/allergies-card-severe-first.html',
+        ];
+
+        // Medical Problems and Medications cards on the patient dashboard. With Scroll Long Dashboard
+        // Lists off (the default) the list is a plain container, as before; on, it carries pami-scroll
+        // (height-capped in demographics.php, lifted for print) and can take focus as a named region.
+        $issueCard = [
+            'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
+            'forceAlwaysOpen' => false,
+            'initiallyCollapsed' => false,
+            'linkMethod' => 'javascript',
+            'listTouched' => true,
+            'auth' => true,
+            'btnLabel' => 'Edit',
+        ];
+        $problems = $issueCard + [
+            'title' => 'Medical Problems',
+            'id' => 'medical_problem_ps_expand',
+            'btnLink' => "return load_location('/interface/patient_file/summary/stats_full.php?active=all&category=medical_problem')",
+            'list' => [['title' => 'Hypertension'], ['title' => 'Type 2 diabetes']],
+        ];
+
+        yield 'patient/card medical problems, lists not scrolled' => [
+            'patient/card/medical_problems.html.twig',
+            $problems,
+            $fixtureDir . '/medical-problems-card.html',
+        ];
+
+        yield 'patient/card medical problems, long lists scroll' => [
+            'patient/card/medical_problems.html.twig',
+            $problems + ['scrollLongList' => true],
+            $fixtureDir . '/medical-problems-card-scroll.html',
+        ];
+
+        yield 'patient/card medication, long lists scroll' => [
+            'patient/card/medication.html.twig',
+            $issueCard + [
+                'title' => 'Medications',
+                'id' => 'medication_ps_expand',
+                'btnLink' => "return load_location('/interface/patient_file/summary/stats_full.php?active=all&category=medication')",
+                'list' => [['title' => 'Lisinopril', 'drug_dosage_instructions' => '10 mg daily']],
+                'scrollLongList' => true,
+            ],
+            $fixtureDir . '/medication-card-scroll.html',
+        ];
+
         // Questionnaire availability manager. The view comes from the controller itself,
         // fed by in-memory fakes, so the fixtures cover the real view model as well as the
         // markup: the grid alone, the limits panel open, a limit being edited, and an empty
@@ -1843,6 +1984,50 @@ final class TwigTemplateRenderTest extends TestCase
             'interface/main/tabs/patient_bar_encounters_flags.html.twig',
             [],
             $fixtureDir . '/patient-bar-encounters-flags.html',
+        ];
+
+        $tasksCard = [
+            // Another test can leave a webroot in the globals; pin it as the calendar cases do.
+            'webroot' => '',
+            'id' => 'card_tasks_expand',
+            'now' => new \DateTimeImmutable('2026-12-06 09:30:00'),
+            'listUrl' => '/interface/main/tasks/tasks.php?scope=all&pid=3',
+            'newUrl' => '/interface/main/tasks/tasks.php?scope=all&pid=3&new=1',
+            'mayCreate' => true,
+            'rows' => [],
+        ];
+        $overdueTask = new TaskSummary(
+            uuid: '9d1f3c52-6a0e-4b7a-8f51-0c2f6d4e7a10',
+            description: 'Call with <results>',
+            code: null,
+            status: TaskStatus::Requested,
+            priority: TaskPriority::Urgent,
+            due: new \DateTimeImmutable('2026-12-01'),
+            patientId: 3,
+            patientName: null,
+            patientPubpid: null,
+            ownerType: null,
+            ownerUserId: null,
+            ownerName: null,
+            queue: null,
+            queueTitle: null,
+            focusType: null,
+            focusUuid: null,
+            createdBy: null,
+            authoredOn: new \DateTimeImmutable('2026-11-28'),
+            statusReason: null,
+            version: 1,
+            requesterName: 'Ada',
+        );
+        yield 'patient/card/tasks with no open tasks' => [
+            'patient/card/tasks.html.twig',
+            [...$tasksCard, 'title' => 'No open tasks', 'initiallyCollapsed' => true, 'total' => 0, 'overdue' => 0],
+            $fixtureDir . '/tasks-card-empty.html',
+        ];
+        yield 'patient/card/tasks with overdue tasks' => [
+            'patient/card/tasks.html.twig',
+            [...$tasksCard, 'title' => 'Tasks (7)', 'initiallyCollapsed' => false, 'rows' => [$overdueTask], 'total' => 7, 'overdue' => 2],
+            $fixtureDir . '/tasks-card-overdue.html',
         ];
 
         $flagsCard = [

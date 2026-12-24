@@ -42,7 +42,7 @@ final class RescheduleEndpointTest extends TestCase
         $this->schedule = new FakeScheduleCheck();
     }
 
-    private function endpoint(bool $followupIntervalShown = true): RescheduleEndpoint
+    private function endpoint(bool $followupIntervalShown = true, bool $hoverBoxOn = true, bool $dragDropOn = true): RescheduleEndpoint
     {
         $announced = [];
         [$reschedule, $change, $move] = $this->schedule->services($this->store, $announced, $this->today);
@@ -52,7 +52,9 @@ final class RescheduleEndpointTest extends TestCase
             $move,
             static fn(string $token): bool => $token === 'good-token',
             $this->mayOverride,
-            $followupIntervalShown
+            $followupIntervalShown,
+            $hoverBoxOn,
+            $dragDropOn
         );
     }
 
@@ -168,11 +170,20 @@ final class RescheduleEndpointTest extends TestCase
 
     public function testAVisitAlreadySeenIsAConflict(): void
     {
-        $this->store = FakeRescheduleStore::single(seen: true);
+        $this->store = FakeRescheduleStore::single(seen: true, status: '@', checkedIn: true);
         $response = $this->endpoint()->respond(self::post(['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16', 'anyway' => '1']));
 
         $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'seen'], self::json((string) $response->getContent()));
+    }
+
+    public function testAnAppointmentHeldByItsEncounterSaysSo(): void
+    {
+        $this->store = FakeRescheduleStore::single(seen: true);
+        $response = $this->endpoint()->respond(self::post(['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16', 'anyway' => '1']));
+
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'has_encounter'], self::json((string) $response->getContent()));
     }
 
     public function testAPastVisitListBlockAsksAnyUserBeforeItMoves(): void
@@ -645,6 +656,59 @@ final class RescheduleEndpointTest extends TestCase
 
         $this->assertSame($status, $response->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => $reason], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, bool, bool, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function switchProvider(): array
+    {
+        // The hover box's Reschedule and a drag in the month view post the same move.
+        $move = ['pc_reschedule' => '1', 'from' => '2026-03-09', 'to' => '2026-03-16'];
+        $change = ['pc_change' => '1', 'field' => 'followup', 'expect' => '4 wks', 'value' => '6 wks'];
+        $options = ['pc_change' => '1', 'field' => 'followup', 'options' => '1'];
+        $drag = [
+            'pc_move' => '1', 'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'to' => '2026-03-10', 'time' => '11:15', 'provider' => '7', 'position' => '',
+        ];
+        return [
+            'a move, both off' => [$move, false, false, false],
+            'a move, only the hover box on' => [$move, true, false, true],
+            'a move, only drag and drop on' => [$move, false, true, true],
+            'a line change, both off' => [$change, false, false, false],
+            'a line change, only the hover box on' => [$change, true, false, true],
+            'a line change, only drag and drop on' => [$change, false, true, false],
+            'a line\'s choices, only drag and drop on' => [$options, false, true, false],
+            'a drag, both off' => [$drag, false, false, false],
+            'a drag, only the hover box on' => [$drag, true, false, false],
+            'a drag, only drag and drop on' => [$drag, false, true, true],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $body
+     */
+    #[DataProvider('switchProvider')]
+    public function testWhatTheSiteTurnedOffIsRefused(array $body, bool $hoverBoxOn, bool $dragDropOn, bool $allowed): void
+    {
+        $request = Request::create(
+            '/interface/main/calendar/index.php',
+            'POST',
+            $body + ['csrf_token_form' => 'good-token', 'eid' => '60']
+        );
+        $response = $this->endpoint(hoverBoxOn: $hoverBoxOn, dragDropOn: $dragDropOn)->respond($request);
+        $answer = self::json((string) $response->getContent());
+
+        if ($allowed) {
+            $this->assertSame(['saved' => true], $answer);
+            $this->assertCount(1, $this->store->moves);
+            return;
+        }
+        $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'turned_off'], $answer);
         $this->assertSame([], $this->store->moves);
     }
 

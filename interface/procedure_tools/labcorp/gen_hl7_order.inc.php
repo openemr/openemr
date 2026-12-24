@@ -44,7 +44,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 function hl7Race($s)
 {
     $tmp = strtolower((string) $s);
-    if ($tmp === '') {
+    if ($tmp == '') {
         return 'X';
     } elseif ($tmp === 'asian') {
         return 'A';
@@ -98,7 +98,7 @@ function labcorp_loadPayerInfo($pid, $date = ''): array
     );
     $prevtype = ''; // type is primary, secondary or tertiary
     while ($drow = sqlFetchArray($dres)) {
-        if (strcmp((string) $prevtype, (string) $drow['type']) === 0) {
+        if (strcmp((string) $prevtype, (string) $drow['type']) == 0) {
             continue;
         }
         $prevtype = $drow['type'];

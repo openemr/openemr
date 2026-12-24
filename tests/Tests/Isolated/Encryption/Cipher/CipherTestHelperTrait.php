@@ -32,8 +32,7 @@ trait CipherTestHelperTrait
      */
     private function extractRawCiphertext(string $encoded): Ciphertext
     {
-        $raw = base64_decode(substr($encoded, 3), strict: true);
-        self::assertIsString($raw, 'Test vector base64 decode failed');
+        $raw = \ParagonIE\ConstantTime\Base64::decode(substr($encoded, 3), true);
         return new Ciphertext($raw);
     }
 }

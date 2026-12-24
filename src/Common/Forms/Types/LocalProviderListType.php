@@ -34,12 +34,15 @@ class LocalProviderListType implements IOptionFormType
     }
 
 
-    public function getProviderListQuery()
+    public function getProviderListQuery(): string
     {
-        return $this->providerList;
+        return $this->providerListQuery;
     }
 
-    public function getProviderList()
+    /**
+     * @return array<mixed>|null
+     */
+    public function getProviderList(): ?array
     {
         return $this->providerList;
     }

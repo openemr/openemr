@@ -263,7 +263,7 @@ if ($isSave) {
     // Set once a payment is written to the ledger; a save that writes none closes nothing.
     $paymentRecorded = false;
 
-    if ($radio_type_of_payment == 'pre_payment') {
+    if ($radio_type_of_payment === 'pre_payment') {
         // At most two decimals, as the payment page allows: the amount posted is the amount charged.
         $prepaymentInput = trim($request->request->getString('form_prepayment'));
         $prepayment = preg_match('/^\d+(\.\d{1,2})?$/', $prepaymentInput) === 1
@@ -327,7 +327,7 @@ if ($isSave) {
             }
 
             //----------------------------------------------------------------------------------------------------
-            if ($radio_type_of_payment == 'copay') {// copay saving to ar_session and ar_activity tables
+            if ($radio_type_of_payment === 'copay') {// copay saving to ar_session and ar_activity tables
                 $session_id = sqlInsert(
                     "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
                     " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
@@ -354,8 +354,8 @@ if ($isSave) {
                 $paymentRecorded = true;
             }
 
-            if ($radio_type_of_payment == 'invoice_balance' || $radio_type_of_payment == 'cash') {                // Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
-                if ($radio_type_of_payment == 'cash') {
+            if ($radio_type_of_payment === 'invoice_balance' || $radio_type_of_payment === 'cash') {                // Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
+                if ($radio_type_of_payment === 'cash') {
                     sqlStatement(
                         "update form_encounter set last_level_closed=? where encounter=? and pid=? ",
                         [4, $enc, $form_pid]

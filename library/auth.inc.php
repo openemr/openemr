@@ -21,6 +21,8 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
+use OpenEMR\Common\Auth\GoogleIdentity;
+use OpenEMR\Common\Auth\LoginHold;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -72,9 +74,13 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     $session->set('language_direction', getLanguageDir($session->get('language_choice')));
 
     $passTemp = $_POST['clearPass'];
+    $googleDomain = null;
     if ($firstFactor === FirstFactor::GoogleSignIn) {
         // google sign-in
-        $login_success = AuthUtils::verifyGoogleSignIn($_POST['google_signin_token']);
+        $googleToken = $_POST['google_signin_token'] ?? '';
+        $googleIdentity = AuthUtils::signInWithGoogle(is_string($googleToken) ? $googleToken : '');
+        $login_success = $googleIdentity instanceof GoogleIdentity;
+        $googleDomain = $googleIdentity?->hostedDomain;
     } else {
         // normal login
         $login_success = (new AuthUtils('login'))->confirmPassword($_POST['authUser'], $passTemp);
@@ -93,7 +99,8 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 
     // login attempt success
     $session->remove('loginfailure');
-    MfaEnrollmentGate::recordSignIn($session, $firstFactor);
+    MfaEnrollmentGate::recordSignIn($session, $firstFactor, $googleDomain);
+    MfaEnrollmentGate::markSignedInNow(CurrentRequest::get());
 
     // skip the session expiration check below since the entry in session_tracker is not ready yet
     $skipSessionExpirationCheck = true;
@@ -142,13 +149,16 @@ if (empty($skipSessionExpirationCheck)) {
     }
 }
 
-// A user held at MFA enrollment (force_mfa) reaches only the pages that opt in
-// with $allowedDuringMfaEnrollment; every other request goes to enrollment.
-if (
-    ($allowedDuringMfaEnrollment ?? false) !== true
-    && MfaEnrollmentGate::isHeld($session, OEGlobalsBag::getInstance()->getBoolean('force_mfa'))
-) {
-    header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
+// A user held at MFA enrollment or at a required password change reaches only
+// the pages that opt in; every other request goes to the hold page. An
+// enrollment hold outlasts a policy change: the enrollment page signs it out.
+$heldAt = LoginHold::redirectPath(
+    $session,
+    ($allowedDuringMfaEnrollment ?? false) === true,
+    ($allowedDuringPasswordChange ?? false) === true,
+);
+if ($heldAt !== null) {
+    header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . $heldAt);
     exit();
 }
 

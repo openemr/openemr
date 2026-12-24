@@ -39,6 +39,7 @@ final readonly class PatientLookup
 
     private const LISTED_LAST_KEY = 'lookup_listed_last';
     private const DECEASED_KEY = 'lookup_deceased';
+    private const LONGER_ID_KEY = 'lookup_longer_id';
 
     /**
      * The phone numbers shown, in the order the first one on file is picked. These are the
@@ -69,8 +70,18 @@ final readonly class PatientLookup
         $columns = self::columns();
         $filter = $this->filter($columns);
         $found = [];
+        $exactIds = [];
         $more = false;
         foreach ($term->modes() as $mode) {
+            $byId = $mode === PatientFinderSearchMode::ExternalId;
+            // Active, living patients first, then by name.
+            $sort = [['index' => 0, 'dir' => 'ASC'], ['index' => 1, 'dir' => 'ASC']];
+            $searched = $columns;
+            if ($byId) {
+                // The patient whose whole ID was typed comes before those, so the limit keeps them.
+                array_unshift($sort, ['index' => count($columns), 'dir' => 'ASC']);
+                $searched[] = self::longerIdColumn($term->text);
+            }
             $request = new PatientFinderRequest(
                 echo: 0,
                 displayStart: 0,
@@ -80,26 +91,29 @@ final readonly class PatientLookup
                 exactSearch: false,
                 anySearch: false,
                 columnKeys: [],
-                // Active, living patients first, then by name.
-                sortColumns: [['index' => 0, 'dir' => 'ASC'], ['index' => 1, 'dir' => 'ASC']],
+                sortColumns: $sort,
                 columnSearches: [],
                 searchMode: $mode,
                 columnList: PatientFinderColumnList::PatientList,
                 showInactive: true,
             );
-            $plan = $this->builder->build($columns, $request, $this->restricted($filter, $mode), $mode->globalSearchColumns());
+            $plan = $this->builder->build($searched, $request, $this->restricted($filter, $mode), $mode->globalSearchColumns());
             $rows = ($this->fetchRecords)($plan->dataSql, $plan->dataBinds);
             $more = $more || count($rows) > self::LIMIT;
             foreach (array_slice($rows, 0, self::LIMIT) as $row) {
                 $match = self::match($row, $mode, $term->text);
                 if ($match !== null) {
                     $found[$match->pid] ??= $match;
+                    if ($byId && mb_strlen($match->externalId) === mb_strlen($term->text)) {
+                        $exactIds[$match->pid] = true;
+                    }
                 }
             }
         }
 
         $patients = array_values($found);
-        usort($patients, self::compare(...));
+        usort($patients, static fn(PatientMatch $a, PatientMatch $b): int =>
+            isset($exactIds[$b->pid]) <=> isset($exactIds[$a->pid]) ?: self::compare($a, $b));
         return new PatientLookupResult(
             array_slice($patients, 0, self::LIMIT),
             $more || count($patients) > self::LIMIT
@@ -135,6 +149,20 @@ final readonly class PatientLookup
                 sortable: false,
             ),
         ];
+    }
+
+    /**
+     * Whether the ID is longer than what was typed. An ID search finds the IDs that start with
+     * the term, so one that is no longer is the whole ID.
+     */
+    private static function longerIdColumn(string $term): PatientFinderColumn
+    {
+        return PatientFinderColumn::fromSql(
+            self::LONGER_ID_KEY,
+            'Longer ID',
+            '(CHAR_LENGTH(TRIM(patient_data.pubpid)) > ' . mb_strlen($term) . ')',
+            searchable: false,
+        );
     }
 
     /**

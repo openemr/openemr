@@ -134,7 +134,7 @@ class FeeSheetHtml extends FeeSheet
                     }
                     if (
                         ((strlen((string) $default) == 0 && $lrow['is_default']) ||
-                        (strlen((string) $default)  > 0 && $lrow['option_id'] == $default)) &&
+                        ((string) $default !== '' && $lrow['option_id'] == $default)) &&
                         ($is_sold || $allowed)
                     ) {
                         $s .= " selected";
@@ -206,7 +206,7 @@ class FeeSheetHtml extends FeeSheet
             $s .= " id='prc_$price'";
             if (
                 (strlen((string) $default) == 0 && $lrow['is_default'] && !$disabled) ||
-                (strlen((string) $default)  > 0 && $lrow['option_id'] == $default)
+                ((string) $default !== '' && $lrow['option_id'] == $default)
             ) {
                 $s .= " selected";
             }

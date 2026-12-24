@@ -1,7 +1,9 @@
 {# The appointment editor's Patient box: type a name, DOB, phone number or ID and choose from the
    patients listed below it (public/js/patient-lookup/appointment-patient.js). When no one matches,
-   the box says so, and a person who may add patients is offered a link to add one. Save stops
-   while the box names someone who was not chosen.
+   the box says so, and a person who may add patients is offered a link to add one. Clicking the
+   box empties it for a new search; leaving it without a choice puts back the patient, or empties it
+   when there was none. Save stops when the box was left that way, or names someone who was not
+   chosen.
 
    With Live Patient Search off (liveSearch false, global gbl_live_patient_search), it is the box
    it was before: a click opens the Patient Finder popup (sel_patient() in add_edit_event.js).
@@ -20,7 +22,7 @@
     value="{{ patientName|attr }}" onclick="sel_patient()" title="{{ 'Click to select patient'|xla }}" />
 <input type="hidden" name="form_pid" value="{{ patientId > 0 ? patientId|attr : '' }}" />
 {% else %}
-<div class="patient-lookup" data-patient-lookup="appointment" data-choose-patient="{{ 'Choose the patient from the list, or clear the Patient box.'|xla }}"
+<div class="patient-lookup" data-patient-lookup="appointment" data-choose-patient="{{ 'No patient was chosen from the list. Check the Patient box, then save again.'|xla }}"
     {% include 'patient/lookup/lookup_attributes.html.twig' %}>
     <input class="form-control" type="text" name="form_patient" id="form_patient" value="{{ patientName|attr }}"
         placeholder="{{ 'Name, DOB, phone or ID'|xla }}" title="{{ 'Type a name, DOB, phone number or ID, then choose the patient'|xla }}" />

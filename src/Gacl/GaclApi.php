@@ -221,7 +221,7 @@ class GaclApi extends Gacl {
         // showarray($acl_ids);
         $acl_ids_count = count($acl_ids);
 
-        if (is_array($acl_ids) AND $acl_ids_count == 1) {
+        if (is_array($acl_ids) AND $acl_ids_count === 1) {
             $this->debug_text("add_consolidated_acl(): Appending specified ARO to existing ACL.");
 
             $acl_id=$acl_ids[0];
@@ -248,7 +248,7 @@ class GaclApi extends Gacl {
                                     TRUE,
                                     $return_value,
                                     NULL)
-                                ) {
+            ) {
                 $this->debug_text("add_consolidated_acl(): Error adding new ACL for ACO Section: $aco_section_value ACO Value: $aco_value Return Value: $return_value");
                 return false;
             }
@@ -469,7 +469,7 @@ class GaclApi extends Gacl {
             }
         }
 
-        if ($update == 1) {
+        if ($update === 1) {
             $this->debug_text("append_acl(): Update flag set, updating ACL.");
             // function edit_acl($acl_id, $aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL) {
             return $this->edit_acl($acl_id, $acl_array['aco'], $acl_array['aro'], $acl_array['aro_groups'], $acl_array['axo'], $acl_array['axo_groups'], $acl_array['allow'], $acl_array['enabled'], $acl_array['return_value'], $acl_array['note']);
@@ -608,7 +608,7 @@ class GaclApi extends Gacl {
             }
         }
 
-        if ($update == 1) {
+        if ($update === 1) {
             // We know something was changed, so lets see if no ACO's or no ARO's are left assigned to this ACL, if so, delete the ACL completely.
             // $this->showarray($acl_array);
             $this->debug_text("shift_acl(): ACOs: ". $this->count_all($acl_array['aco']) ." AROs: ".$this->count_all($acl_array['aro'])."");
@@ -885,7 +885,7 @@ class GaclApi extends Gacl {
      * @param string $section_value ACL Section Value
      * @param int $acl_id ACL ID # Specific Request
      */
-    public function add_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL, $section_value=NULL, $acl_id=FALSE ) {
+    public function add_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL, $section_value=NULL, $acl_id=FALSE) {
 
         $this->debug_text("add_acl():");
 
@@ -2436,7 +2436,7 @@ class GaclApi extends Gacl {
             $where[] = 'section_value='. $this->db->Quote($section_value);
         }
 
-        if ($return_hidden==0 AND $object_type != 'acl') {
+        if ($return_hidden==0 AND $object_type !== 'acl') {
             $where[] = 'hidden=0';
         }
 
@@ -2495,9 +2495,7 @@ class GaclApi extends Gacl {
                 $where[] = 'a.hidden=0';
         }
 
-        if (!empty($where)) {
-                $query .= ' WHERE '. implode(' AND ', $where);
-        }
+        $query .= ' WHERE '. implode(' AND ', $where);
 
            $rs = $this->db->Execute($query);
 
@@ -2804,7 +2802,7 @@ class GaclApi extends Gacl {
             return FALSE;
         }
 
-        if (strtoupper((string) $option) == 'RECURSE') {
+        if (strtoupper((string) $option) === 'RECURSE') {
             $query = '
 				SELECT		DISTINCT g.id AS group_id
 				FROM		'. $map_table .' gm
@@ -3114,7 +3112,7 @@ class GaclApi extends Gacl {
 
             $this->debug_text("del_object(): Erase was set to TRUE, delete all referencing objects");
 
-            if ($object_type == "aro" OR $object_type == "axo") {
+            if ($object_type === "aro" OR $object_type === "axo") {
                 // The object can be referenced in groups_X_map tables
                 // in the future this branching may become useless because
                 // ACO might me "groupable" too
@@ -3133,7 +3131,7 @@ class GaclApi extends Gacl {
             if (!empty($acl_ids)) {
                 // There are acls actually referencing the object
 
-                if ($object_type == 'aco') {
+                if ($object_type === 'aco') {
                     // I know it's extremely dangerous but
                     // if asked to really erase an ACO
                     // we should delete all acl referencing it
@@ -3206,7 +3204,7 @@ class GaclApi extends Gacl {
 
         $groups_ids = FALSE;
 
-        if ($object_type == 'axo' OR $object_type == 'aro') {
+        if ($object_type === 'axo' OR $object_type === 'aro') {
             // If the object is "groupable" (may become unnecessary,
             // see above
 

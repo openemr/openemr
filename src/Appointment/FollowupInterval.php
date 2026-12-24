@@ -32,7 +32,7 @@ final class FollowupInterval
      * stored follow-up as it does when the form has no such field, whatever was posted.
      *
      * @param ParameterBag $post  the editor's posted form
-     * @param bool         $shown whether the dialog shows the field (shownFor())
+     * @param bool         $shown whether the setting is on
      */
     public static function form(ParameterBag $post, bool $shown): ParameterBag
     {
@@ -42,36 +42,6 @@ final class FollowupInterval
         $form = $post->all();
         unset($form['form_followup_interval']);
         return new ParameterBag($form);
-    }
-
-    /**
-     * Whether the dialog shows the field for an appointment, and so takes a posted follow-up
-     * for it: the setting is on, and the appointment is new (no id) or one whose details the
-     * user may see (AppointmentSharing::seenBy()), so no one outside a private or busy-only
-     * appointment's audience reads or changes its follow-up. A gone one has none to show.
-     *
-     * @param bool   $enabled Show Appointment Follow-up (gbl_appt_followup_interval)
-     * @param int    $eventId the appointment, 0 when new
-     * @param string $userId  the user, as pc_informant records them
-     */
-    public static function shownFor(bool $enabled, int $eventId, string $userId): bool
-    {
-        if (!$enabled || $eventId <= 0) {
-            return $enabled;
-        }
-        $row = self::stored($eventId);
-        return $row !== null && self::shownForRow(true, $row, $userId);
-    }
-
-    /**
-     * As shownFor(), for an appointment already read (stored()), or null for a new one, so a
-     * caller that also uses the row decides from the same read.
-     *
-     * @param ?array<mixed> $row the appointment as read, null when new
-     */
-    public static function shownForRow(bool $enabled, ?array $row, string $userId): bool
-    {
-        return $enabled && ($row === null || AppointmentSharing::seenBy($row['pc_sharing'] ?? null, $row['pc_informant'] ?? null, $userId));
     }
 
     /**
@@ -107,63 +77,32 @@ final class FollowupInterval
     }
 
     /**
-     * The interval for a row the editor saves over a stored appointment: an update, a row that
-     * replaces part of a repeating appointment (a Current or Future save), or a duplicate. It is
-     * the posted one, or when the form has no such field (the Provider tab, or the setting is
-     * off), the one stored, so the save doesn't drop it. A follow-up is about one patient, so
-     * when the form names another patient it is '' (none) rather than the stored one, which
-     * staff could not see. A duplicate is public, so it is '' too when the stored appointment
-     * is private or busy-only: the copy would show text that only its provider could see. A
-     * row that replaces part of the appointment keeps its sharing ($keepsSharing), and so its
-     * follow-up.
+     * The interval for a row the editor saves from a stored appointment: one that replaces part
+     * of a repeating appointment (a Current or Future save), one for an added provider, or a
+     * duplicate. It is the posted one, or when the form has no such field (the Provider tab, or
+     * the setting is off), the one stored, so the save doesn't drop it. A follow-up is about one
+     * patient, so when the form names another patient it is '' (none) rather than the stored
+     * one, which staff could not see.
      *
-     * @param ParameterBag $post         the editor's posted form
-     * @param int          $eventId      the appointment being saved over
-     * @param bool         $keepsSharing the new row is shared as the stored appointment is
+     * @param ParameterBag $post    the editor's posted form
+     * @param int          $eventId the stored appointment, 0 when new
      */
-    public static function kept(ParameterBag $post, int $eventId, bool $keepsSharing = false): ?string
-    {
-        return self::keptFrom($post, self::stored($eventId), $keepsSharing);
-    }
-
-    /**
-     * As kept(), from the stored appointment as already read (see stored()), so a caller that
-     * also takes its sharing (a duplicate) takes both from one read of it.
-     *
-     * @param ParameterBag  $post         the editor's posted form
-     * @param ?array<mixed> $row          the stored appointment, null when there is none
-     * @param bool          $keepsSharing the new row is shared as the stored appointment is
-     */
-    public static function keptFrom(ParameterBag $post, ?array $row, bool $keepsSharing = false): ?string
+    public static function kept(ParameterBag $post, int $eventId): ?string
     {
         $posted = self::posted($post);
-        if ($posted !== null) {
+        if ($posted !== null || $eventId <= 0) {
             return $posted;
         }
-        if ($row === null || !is_string($row['pc_followup_interval'] ?? null)) {
+        $row = QueryUtils::querySingleRow(
+            'SELECT pc_pid, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
+            [$eventId]
+        );
+        if (!is_array($row) || !is_string($row['pc_followup_interval'] ?? null)) {
             return null;
-        }
-        if (!$keepsSharing && !AppointmentSharing::isShared($row['pc_sharing'] ?? null)) {
-            return '';
         }
         // No patient is stored as '', NULL or 0, and posted as '' or 0.
         $storedPid = is_numeric($row['pc_pid'] ?? null) ? (int) $row['pc_pid'] : 0;
         return $storedPid === self::postedPatientId($post) ? $row['pc_followup_interval'] : '';
-    }
-
-    /**
-     * The stored appointment's patient, sharing, author and follow-up, which kept() and a
-     * duplicate's sharing (AppointmentSharing::copyFrom()) read; null when it is gone.
-     *
-     * @return ?array<mixed>
-     */
-    public static function stored(int $eventId): ?array
-    {
-        $row = QueryUtils::querySingleRow(
-            'SELECT pc_pid, pc_sharing, pc_informant, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
-            [$eventId]
-        );
-        return is_array($row) ? $row : null;
     }
 
     /**
@@ -191,6 +130,10 @@ final class FollowupInterval
             "SELECT title FROM list_options WHERE list_id = 'appt_followup_intervals' AND activity = 1 ORDER BY seq, title",
             'title'
         );
-        return array_values(array_filter($titles, static fn(mixed $title): bool => is_string($title) && $title !== ''));
+        // A title longer than a save takes would only be refused once picked, so it isn't offered.
+        return array_values(array_filter(
+            $titles,
+            static fn(mixed $title): bool => is_string($title) && trim($title) !== '' && mb_strlen(trim($title)) <= self::MAX_LENGTH
+        ));
     }
 }

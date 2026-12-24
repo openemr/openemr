@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\E2e\Email;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use OpenEMR\Common\Utils\Json;
 
 trait EmailTestingTrait
 {
@@ -62,7 +63,7 @@ trait EmailTestingTrait
      */
     private function decodeJsonBody(string $body): array
     {
-        $decoded = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        $decoded = Json::decode($body);
         if (!is_array($decoded)) {
             throw new \RuntimeException(
                 'Unexpected Mailpit JSON response: expected object, got ' . gettype($decoded),

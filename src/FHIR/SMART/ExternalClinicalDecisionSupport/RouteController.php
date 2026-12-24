@@ -182,7 +182,7 @@ class RouteController
         ];
     }
 
-    private function saveAction(Request $request)
+    private function saveAction(Request $request): Response
     {
         // TODO: @adunsulag need to handle CSRF token in save action
         ['subAction' => $serviceId] = $this->parseRequest($request);

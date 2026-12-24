@@ -17,6 +17,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\Billing\Statement\StatementPortal;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
@@ -222,7 +223,7 @@ function decorateString($fmt, $str): string
     while ($fmt) {
         $fc = substr((string) $fmt, 0, 1);
         $fmt = substr((string) $fmt, 1);
-        if ($fc == '.') {
+        if ($fc === '.') {
             $res .= substr((string) $str, 0, 1);
             $str = substr((string) $str, 1);
         } else {
@@ -239,9 +240,9 @@ function decorateString($fmt, $str): string
  * @param mixed $field The input to process
  * @return string The string with only digits remaining
  */
-function Digits($field)
+function Digits($field): string
 {
-    return preg_replace("/\D/", "", (string) $field);
+    return Preg::replace("/\D/", "", (string) $field);
 }
 
 /**
@@ -442,9 +443,9 @@ function getListItem($listid, $value)
  * @param string $s The date string
  * @return string The date with only digits
  */
-function hl7Date($s)
+function hl7Date($s): string
 {
-    return preg_replace('/[^\d]/', '', (string) $s);
+    return Preg::replace('/[^\d]/', '', (string) $s);
 }
 
 /**

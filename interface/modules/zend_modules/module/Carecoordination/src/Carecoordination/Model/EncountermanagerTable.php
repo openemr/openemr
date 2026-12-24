@@ -173,7 +173,7 @@ class EncountermanagerTable
                     $cryptoGen = ServiceContainer::getCrypto();
                     $content = $cryptoGen->decryptFromFilesystem(is_string($respData) ? $respData : '');
                 } else {
-                    $content = base64_decode(is_string($respData) ? $respData : '');
+                    $content = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($respData) ? $respData : '');
                 }
             } elseif (!$row['couch_docid']) {
                 if (!filesize($row['ccda_data'])) {
@@ -317,7 +317,7 @@ class EncountermanagerTable
             return ("Delivery failed to send");
         }
 
-        if ($d_Address === '') {
+        if ($d_Address == '') {
             foreach ($elec_sent as $elec) {
                 // check to make sure its a valid ccda
                 $collect = amcCollect('send_sum_valid_ccda', $elec['pid'], 'transactions', $elec['map_id']);

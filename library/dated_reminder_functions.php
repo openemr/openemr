@@ -356,7 +356,7 @@ function sendReminder($sendTo, $fromID, $message, $dueDate, $patID, $priority): 
 // ------- check priority, only allow 1-3
         intval($priority) <= 3 and
 // ------- check message, only up to 255 characters
-        strlen((string) $message) <= 255 and strlen((string) $message) > 0 and
+        strlen((string) $message) <= 255 and (string) $message !== '' and
 // ------- check if PatientID is set and in numeric
         is_numeric($patID)
     ) {

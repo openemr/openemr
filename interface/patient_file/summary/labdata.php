@@ -486,7 +486,7 @@ function checkAll(bx) {
                                 $z++;
                             }
 
-                            if ($i === $itemcount) {
+                            if ($i == $itemcount) {
                                 $a = false;
                             }
                         }

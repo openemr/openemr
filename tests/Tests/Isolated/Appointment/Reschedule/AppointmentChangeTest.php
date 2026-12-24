@@ -163,8 +163,6 @@ final class AppointmentChangeTest extends TestCase
     {
         return [
             'not found' => [new FakeRescheduleStore(null), ChangeField::Provider, '7', '8', RescheduleResult::NotFound],
-            'a private or busy-only one not the user\'s' => [FakeRescheduleStore::single(detailsHidden: true), ChangeField::Comment, 'Call first', 'x', RescheduleResult::NotFound],
-            'its follow-up, not the user\'s' => [FakeRescheduleStore::single(detailsHidden: true), ChangeField::FollowupInterval, '4 wks', '5 wks', RescheduleResult::NotFound],
             'no patient' => [FakeRescheduleStore::single(patientId: 0), ChangeField::Provider, '7', '8', RescheduleResult::NotAPatientAppointment],
             'a group session' => [FakeRescheduleStore::single(groupId: 5), ChangeField::Facility, '3', '4', RescheduleResult::NotAPatientAppointment],
             'repeating' => [FakeRescheduleStore::single(repeats: true), ChangeField::Category, '5', '9', RescheduleResult::Repeating],
@@ -282,15 +280,6 @@ final class AppointmentChangeTest extends TestCase
         $this->assertNull($options->refusal);
         $this->assertSame('7', $options->current);
         $this->assertSame(['7', '8'], array_map(static fn(ChangeOption $option): string => $option->value, $options->options));
-    }
-
-    public function testNoCurrentValueOfOneWhoseDetailsTheCalendarHides(): void
-    {
-        $options = self::change(FakeRescheduleStore::single(detailsHidden: true))->options(60, ChangeField::FollowupInterval);
-
-        $this->assertSame(RescheduleResult::NotFound, $options->refusal);
-        $this->assertSame('', $options->current);
-        $this->assertSame([], $options->options);
     }
 
     public function testNoOptionsForALineThatCannotChange(): void

@@ -96,37 +96,37 @@ if (isset($_POST["mode"])) {
             $PaymentDateString = ' deposit_date ';
         }
 
-        if ($FromDate !== '') {
+        if ($FromDate != '') {
             $QueryString .= " $And $PaymentDateString >=?";
             $And = ' and ';
             $sqlBindArray[] = DateToYYYYMMDD($FromDate);
         }
 
-        if ($ToDate !== '') {
+        if ($ToDate != '') {
             $QueryString .= " $And $PaymentDateString <=?";
             $And = ' and ';
             $sqlBindArray[] = DateToYYYYMMDD($ToDate);
         }
 
-        if ($PaymentMethod !== '') {
+        if ($PaymentMethod != '') {
             $QueryString .= " $And payment_method =?";
             $And = ' and ';
             $sqlBindArray[] = $PaymentMethod;
         }
 
-        if ($CheckNumber !== '') {
+        if ($CheckNumber != '') {
             $QueryString .= " $And reference like ?";
             $And = ' and ';
             $sqlBindArray[] = '%' . $CheckNumber . '%';
         }
 
-        if ($PaymentAmount !== '') {
+        if ($PaymentAmount != '') {
             $QueryString .= " $And pay_total =?";
             $And = ' and ';
             $sqlBindArray[] = $PaymentAmount;
         }
 
-        if ($PayingEntity !== '') {
+        if ($PayingEntity != '') {
             if ($PayingEntity === 'insurance') {
                 $QueryString .= " $And payer_id !='0'";
             }
@@ -138,14 +138,14 @@ if (isset($_POST["mode"])) {
             $And = ' and ';
         }
 
-        if ($PaymentCategory !== '') {
+        if ($PaymentCategory != '') {
             $QueryString .= " $And adjustment_code =?";
             $And = ' and ';
             $sqlBindArray[] = $PaymentCategory;
         }
 
-        if ($PaymentFrom !== '') {
-            if ($PayingEntity === 'insurance' || $PayingEntity === '') {
+        if ($PaymentFrom != '') {
+            if ($PayingEntity === 'insurance' || $PayingEntity == '') {
                 //-------------------
                 $res = sqlStatement("SELECT insurance_companies.name FROM insurance_companies
             where insurance_companies.id =?", [$PaymentFrom]);
@@ -175,7 +175,7 @@ if (isset($_POST["mode"])) {
             $And = ' and ';
         }
 
-        if ($PaymentStatus !== '') {
+        if ($PaymentStatus != '') {
             $QsString = "select ar_session.session_id, pay_total, global_amount, sum(pay_amount) sum_pay_amount " .
                 "from ar_session,ar_activity WHERE " .
                 "ar_activity.deleted IS NULL AND ar_session.session_id = ar_activity.session_id " .
@@ -202,11 +202,11 @@ if (isset($_POST["mode"])) {
             $And = ' and ';
         }
 
-        if ($PaymentSortBy !== '') {
+        if ($PaymentSortBy != '') {
             $SortFieldOld = isset($_POST['SortFieldOld']) ? trim((string) $_POST['SortFieldOld']) : '';
             $Sort = isset($_POST['Sort']) ? trim((string) $_POST['Sort']) : '';
             if ($SortFieldOld == $PaymentSortBy) {
-                $Sort = $Sort === 'DESC' || $Sort === '' ? 'ASC' : 'DESC';
+                $Sort = $Sort === 'DESC' || $Sort == '' ? 'ASC' : 'DESC';
             } else {
                 $Sort = 'ASC';
             }

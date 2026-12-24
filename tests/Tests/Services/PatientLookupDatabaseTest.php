@@ -106,6 +106,20 @@ final class PatientLookupDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function theStartOfALaterWordOfANameFindsItsPatient(): void
+    {
+        $this->addPatient(4, "O'Zqbrien", null, '', 'ZQL-E5', '');
+        $this->addPatient(5, 'Mary Zqann', null, '', 'ZQL-F6', '');
+        $this->addPatient(6, 'Jo-Zqbeth', null, '', 'ZQL-G7', '');
+
+        $this->assertSame(["O'Zqbrien"], self::firstNames($this->find('zqbrien')));
+        $this->assertSame(['Mary Zqann'], self::firstNames($this->find(self::LNAME . ', zqann')));
+        $this->assertSame(['Jo-Zqbeth'], self::firstNames($this->find('jo zqbeth')));
+        // The middle of a word is not its start.
+        $this->assertSame([], $this->ours($this->find('qbrien')));
+    }
+
+    #[Test]
     public function aDobFindsItsPatient(): void
     {
         $patients = $this->find('1981-04-15');
@@ -127,6 +141,27 @@ final class PatientLookupDatabaseTest extends TestCase
     public function anIdFindsItsPatient(): void
     {
         $this->assertSame(['Dee'], self::firstNames($this->ours($this->find('ZQL-D'))));
+    }
+
+    #[Test]
+    public function anIdThatLooksLikeADateFindsItsPatient(): void
+    {
+        $this->addPatient(4, 'Eve', null, '', '9876-54', '');
+
+        $this->assertSame('Eve', $this->find('9876-54')[0]->fname);
+    }
+
+    #[Test]
+    public function aWholeIdIsFoundFirstHoweverManyLongerIdsStartWithIt(): void
+    {
+        for ($i = 0; $i <= PatientLookup::LIMIT; $i++) {
+            $this->addPatient(10 + $i, 'Abe', null, '', 'ZQL-C3' . $i, '');
+        }
+
+        $patients = $this->find('zql-c3');
+
+        $this->assertSame('Cal', $patients[0]->fname);
+        $this->assertCount(PatientLookup::LIMIT, $patients);
     }
 
     #[Test]

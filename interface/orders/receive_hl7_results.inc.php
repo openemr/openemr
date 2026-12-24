@@ -330,7 +330,7 @@ function rhl7MimeType($fileext): string
 function rhl7DecodeData($enctype, &$src)
 {
     if ($enctype == 'Base64') {
-        return base64_decode($src);
+        return \OpenEMR\Common\Utils\LenientBase64::decode($src);
     }
 
     if ($enctype == 'A') {
@@ -403,7 +403,7 @@ function rhl7UpdateReportWithSpecimen(&$amain, $specimen, $d2): void
  * @param string $obx23 Encoding type from OBX25.
  * @param string $obx23 New line character.
  */
-function getPerformingOrganizationDetails($obx23, $obx24, $obx25, $componentdelimiter, $commentdelim)
+function getPerformingOrganizationDetails($obx23, $obx24, $obx25, $componentdelimiter, $commentdelim): ?string
 {
     $s = null;
 
@@ -975,7 +975,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     }
                 }
 
-                if ($patient_id === 0 && !$dryrun) {
+                if ($patient_id == 0 && !$dryrun) {
                     // We must create the patient.
                     $patient_id = create_skeleton_patient($ptarr);
                 }

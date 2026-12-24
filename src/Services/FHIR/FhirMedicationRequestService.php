@@ -787,7 +787,10 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         } else {
             // if we have no practitioner we need to default it to the organization
             $fhirOrgService = new FhirOrganizationService();
-            $medRequestResource->setRequester($fhirOrgService->getPrimaryBusinessEntityReference());
+            $orgReference = $fhirOrgService->getPrimaryBusinessEntityReference();
+            if ($orgReference !== null) {
+                $medRequestResource->setRequester($orgReference);
+            }
         }
     }
 

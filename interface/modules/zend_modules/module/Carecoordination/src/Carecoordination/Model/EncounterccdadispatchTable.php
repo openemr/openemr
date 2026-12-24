@@ -9,9 +9,9 @@
  * @author     Riju K P <rijukp@zhservices.com>
  * @author     Stephen Nielson <snielson@discoverandchange.com>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
- * @copyright  Copyright (c) 2017-2025 Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @copyright Copyright (c) 2017-2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -172,7 +172,7 @@ class EncounterccdadispatchTable
                 $result = QueryUtils::fetchRecords($query, [$title]);
                 $r = $result[0] ?? [];
                 // ensure at least one
-                if ($i === 0) {
+                if ($i == 0) {
                     $option['race']['title'] = $r['title'];
                     $option['race']['code'] = $r['notes'];
                 }
@@ -873,7 +873,7 @@ class EncounterccdadispatchTable
     /**
      * @return array|null
      */
-    public function getProvenanceForRecord($recordAuthor, $pid, $encounter)
+    public function getProvenanceForRecord($recordAuthor, $pid, $encounter): ?array
     {
         if (empty($recordAuthor['author_id']) || !is_numeric($recordAuthor['author_id'])) {
             $details = $this->getDocumentAuthorRecord($pid, $encounter);
@@ -955,9 +955,9 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @return null
+     * @return array<mixed>|null
      */
-    private function getDocumentAuthorRecord($pid, $encounter)
+    private function getDocumentAuthorRecord($pid, $encounter): ?array
     {
         $details = $this->getDetails('hie_author_id');
         $authUserID = $this->session->get('authUserID');
@@ -989,20 +989,20 @@ class EncounterccdadispatchTable
     public function getAuthor($pid, $encounter)
     {
         $details = $this->getDocumentAuthorRecord($pid, $encounter);
-        if (empty($details)) {
+        if ($details === null || $details === []) {
             return;
         }
         $time = $this->getAuthorDate($pid, $encounter);
         $uuid = UuidRegistry::uuidToString($details['uuid']);
 
         if (!empty($details['provider_role_code'])) {
-            $type_code = $details['provider_role_code'];
-            $type_title = $details['provider_role_title'] ?? '';
+            $type_code = $this->scalarToString($details['provider_role_code']);
+            $type_title = $this->scalarToString($details['provider_role_title'] ?? '');
             $type_system = CodeTypesService::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY;
             $type_system_name = "ValueSet Healthcare Provider Taxonomy (HIPAA)"; // this appears to be a subset of NUCC
         } else {
-            $type_code = $details['physician_type'] ?? '';
-            $type_title = $details['physician_type_code'] ?? '';
+            $type_code = $this->scalarToString($details['physician_type'] ?? '');
+            $type_title = $this->scalarToString($details['physician_type_code'] ?? '');
             $type_system = "SNOMED CT";
             $type_system_name = "SNOMED CT";
         }
@@ -1011,21 +1011,21 @@ class EncounterccdadispatchTable
         // <physician_type_code>" . xmlEscape($details['physician_type_code'] ?? '') . "</physician_type_code>
         $author = "
         <author>
-        <time>" . xmlEscape($time ?? '') . "</time>
-        <id>" . xmlEscape($uuid ?? '') . "</id>
+        <time>" . xmlEscape($time) . "</time>
+        <id>" . xmlEscape($uuid) . "</id>
         <physician_type>" . xmlEscape($type_title) . "</physician_type>
         <physician_type_code>" . xmlEscape($type_code) . "</physician_type_code>
         <physician_type_system>" . xmlEscape($type_system) . "</physician_type_system>
         <physician_type_system_name>" . xmlEscape($type_system_name) . "</physician_type_system_name>
-        <streetAddressLine>" . xmlEscape($details['street'] ?? '') . "</streetAddressLine>
-        <city>" . xmlEscape($details['city'] ?? '') . "</city>
-        <state>" . xmlEscape($details['state'] ?? '') . "</state>
-        <postalCode>" . xmlEscape($details['zip'] ?? '') . "</postalCode>
-        <country>" . xmlEscape($details['country'] ?? '') . "</country>
-        <telecom>" . xmlEscape(trim(($details['phonew1'] ?? '') ? $details['phonew1'] : '')) . "</telecom>
-        <fname>" . xmlEscape($details['fname'] ?? '') . "</fname>
-        <lname>" . xmlEscape($details['lname'] ?? '') . "</lname>
-        <npi>" . xmlEscape($details['npi'] ?? '') . "</npi>
+        <streetAddressLine>" . xmlEscape($this->scalarToString($details['street'] ?? '')) . "</streetAddressLine>
+        <city>" . xmlEscape($this->scalarToString($details['city'] ?? '')) . "</city>
+        <state>" . xmlEscape($this->scalarToString($details['state'] ?? '')) . "</state>
+        <postalCode>" . xmlEscape($this->scalarToString($details['zip'] ?? '')) . "</postalCode>
+        <country>" . xmlEscape($this->scalarToString($details['country'] ?? '')) . "</country>
+        <telecom>" . xmlEscape(trim(($details['phonew1'] ?? '') ? $this->scalarToString($details['phonew1']) : '')) . "</telecom>
+        <fname>" . xmlEscape($this->scalarToString($details['fname'] ?? '')) . "</fname>
+        <lname>" . xmlEscape($this->scalarToString($details['lname'] ?? '')) . "</lname>
+        <npi>" . xmlEscape($this->scalarToString($details['npi'] ?? '')) . "</npi>
         </author>";
 
         return $author;
@@ -1041,8 +1041,9 @@ class EncounterccdadispatchTable
             if (!empty($encounter)) {
                 $encounterService = new EncounterService();
                 $encounterRecord = ProcessingResult::extractDataArray($encounterService->getEncounterById($encounter));
-                if (!empty($encounterRecord[0])) {
-                    $time = $encounterRecord[0]['date'];
+                $encounterDate = $encounterRecord[0]['date'] ?? null;
+                if (is_string($encounterDate)) {
+                    $time = $encounterDate;
                 }
             }
         }
@@ -3125,17 +3126,15 @@ class EncounterccdadispatchTable
         return $image;
     }
 
-    /**
-     * @return null
-     */
-    public function getCarecoordinationModuleSettingValue($field_name)
+    public function getCarecoordinationModuleSettingValue(string $field_name): ?string
     {
         $query = "SELECT field_value FROM modules AS mo "
             . " JOIN module_configuration AS conf ON mo.mod_id=conf.module_id "
             . " WHERE mo.mod_directory='Carecoordination' AND conf.field_name=?";
         $res = QueryUtils::fetchRecords($query, [$field_name]);
         foreach ($res as $result) {
-            return $result['field_value'];
+            $value = $result['field_value'];
+            return is_string($value) ? $value : null;
         }
         return null;
     }
@@ -3143,7 +3142,7 @@ class EncounterccdadispatchTable
     /**
      * @return array|null
      */
-    public function getCarecoordinationProvenanceForField($field_name)
+    public function getCarecoordinationProvenanceForField($field_name): ?array
     {
         $query = "SELECT updated_by AS provenance_updated_by, date_modified FROM modules AS mo "
             . " JOIN module_configuration AS conf ON mo.mod_id=conf.module_id "
@@ -3434,7 +3433,7 @@ class EncounterccdadispatchTable
 
                 foreach ($result as $row) {
                     preg_match('/\.$/', trim((string)$row['field_value']), $matches);
-                    if (count($matches) === 0) {
+                    if (count($matches) == 0) {
                         $row['field_value'] .= ". ";
                     }
 
@@ -3630,7 +3629,7 @@ class EncounterccdadispatchTable
      */
     public function logCCDA($pid, $encounter, $content, $time, $status, $user_id, $document_type, $view = 0, $transfer = 0, $emr_transfer = 0, ?int $chosenReferralId = null): GeneratedCcdaResult
     {
-        $content = base64_decode((string)$content);
+        $content = \OpenEMR\Common\Utils\LenientBase64::decode((string)$content);
         $document = new \Document();
         $document_type ??= '';
 
@@ -3666,6 +3665,9 @@ class EncounterccdadispatchTable
 
         $mimeType = "text/xml";
 
+        // The document and its ccda row are stored together, so listeners hear of the document
+        // only after both commit (FailOpenEventDispatch refuses to tell them inside a transaction).
+        $document->holdCreatedNotice();
         // TODO: @adunsulag do we need to clean up the file if we fail to commit the transaction here?
         $moduleInsertId = QueryUtils::inTransaction(function () use ($document, $pid, $categoryId, $file_name, $mimeType, $content, $binaryUuid, $encounter, $time, $status, $user_id, $view, $transfer, $emr_transfer, $chosenReferralId) {
             // set the foreign key so we can track documents connected to a specific export
@@ -3709,6 +3711,7 @@ class EncounterccdadispatchTable
 
             return $moduleInsertId;
         });
+        $document->sendHeldCreatedNotice();
         return new GeneratedCcdaResult($moduleInsertId, UuidRegistry::uuidToString($binaryUuid), $file_name, $content);
     }
 
@@ -3782,7 +3785,7 @@ class EncounterccdadispatchTable
         // this query is only true if the referral was inserted as part of the ccda generation process.  This is code migrated from EncountermanagerTable
         $refs = QueryUtils::fetchRecords("select t.id as trans_id from transactions t where t.pid = ? and t.date = NOW() AND t.title = 'LBTref'", [$pid]);
         $trans_id = null;
-        if (count($refs) === 0) {
+        if (count($refs) == 0) {
             // no referral was chosen (a send for several patients, or one that left the choice alone), so
             // the most recent one is used, which is a guess when the patient has several.
             $trans = QueryUtils::fetchRecords("select id from transactions where pid = ? and title = 'LBTref' order by id desc limit 1", [$pid]);
@@ -4617,10 +4620,8 @@ class EncounterccdadispatchTable
             $boundParams[] = $encounter;
         }
         $searchClause = $this->getDateQueryClauseForColumn('date');
-        if (!empty($searchClause)) {
-            $query .= "AND " . $searchClause->getFragment();
-            $boundParams = array_merge($boundParams, $searchClause->getBoundValues());
-        }
+        $query .= "AND " . $searchClause->getFragment();
+        $boundParams = array_merge($boundParams, $searchClause->getBoundValues());
 
         $query .= " ORDER BY id DESC";
         $result = QueryUtils::fetchRecords($query, $boundParams);

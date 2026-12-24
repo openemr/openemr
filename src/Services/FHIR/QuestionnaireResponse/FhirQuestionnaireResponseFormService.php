@@ -21,6 +21,7 @@ use JsonException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\DomainModels\OpenEMRFhirQuestionnaireResponse;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -63,6 +64,12 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     IPatientCompartmentResourceService
 {
     /**
+     * If you'd prefer to keep out the empty methods that are doing nothing uncomment the following helper trait
+     */
+    use FhirServiceBaseEmptyTrait;
+    use PatientSearchTrait;
+
+    /**
      * A caregiver source: a relative reference to a RelatedPerson by its uuid (group 1). A patient
      * app's response is held only when it names one of the patient's related persons this way,
      * and read back with that source.
@@ -70,15 +77,9 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     public const CAREGIVER_SOURCE_REFERENCE = '#^RelatedPerson/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$#';
 
     /**
-     * If you'd prefer to keep out the empty methods that are doing nothing uncomment the following helper trait
-     */
-    use FhirServiceBaseEmptyTrait;
-    use PatientSearchTrait;
-
-    /**
      * @var QuestionnaireResponseService
      */
-    private QuestionnaireResponseService $service;
+    private readonly QuestionnaireResponseService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -179,7 +180,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     private static function toPayloadArray(FHIRDomainResource $fhirResource): array
     {
         try {
-            $json = json_decode(json_encode($fhirResource, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+            $json = Json::decode(Json::encode($fhirResource));
         } catch (JsonException $exception) {
             throw new InvalidArgumentException("QuestionnaireResponse could not be serialized", 0, $exception);
         }
@@ -262,7 +263,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
         // will have to be covered by a different service to support that functionality.
         try {
             // parse the json data in dataRecord questionnaire
-            $innerData = json_decode((string) $dataRecord['questionnaire_response'], true, 512, JSON_THROW_ON_ERROR);
+            $innerData = Json::decode((string) $dataRecord['questionnaire_response']);
             if (!isset($innerData['_questionnaire']) && isset($dataRecord['questionnaire_name'])) {
                 // if we don't have an US Core 8.0 compliant questionnaire response then we will fallback on the questionnaire_title if we have one
                 $innerData['_questionnaire'] = [

@@ -2,9 +2,14 @@
 
 $ignoreErrors = [];
 $ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\!\\= between 1 and 1 will always evaluate to false\\.$#',
+    'message' => '#^Loose comparison using \\!\\= between 0 and 0 will always evaluate to false\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/AuthHash.php',
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Installer/src/Installer/Model/InstModuleTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Loose comparison using \\!\\= between \'\' and \'\' will always evaluate to false\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../interface/reports/audit_log_tamper_report.php',
 ];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

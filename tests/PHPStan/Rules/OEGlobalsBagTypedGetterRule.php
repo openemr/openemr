@@ -66,7 +66,7 @@ class OEGlobalsBagTypedGetterRule implements Rule
      *
      * @var array<string, array{string, string}>
      */
-    private array $settingGetterMap;
+    private readonly array $settingGetterMap;
 
     public function __construct()
     {

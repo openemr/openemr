@@ -2365,7 +2365,7 @@ class CdaTemplateImportDispose
                 error_log(xlt("Skipping import. Document exists already. File Name") . ': ' . text($value['file_name']) . ' Hash: ' . text($value['hash']));
                 continue;
             }
-            $content = gzuncompress(base64_decode((string) $value['content']));
+            $content = gzuncompress(\OpenEMR\Common\Utils\LenientBase64::decode((string) $value['content']));
             $len = strlen($content);
             $categoryId = QueryUtils::fetchSingleValue(
                 'Select `id` FROM categories WHERE name=?',

@@ -237,14 +237,14 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
                 $nnotes = explode("\n", $narrative_notes['notes'] ?? '');
                 $narrative_note_list = '';
                 foreach ($nnotes as $nnote) {
-                    if ($narrative_note_list === '') {
+                    if ($narrative_note_list == '') {
                         $narrative_note_list = 'Narrative Notes:';
                     }
 
                     $narrative_note_list .= $nnote;
                 }
 
-                if ($narrative_note_list !== '') {
+                if ($narrative_note_list != '') {
                     if ($result_noteid) {
                         $result_noteid .= ', ';
                     }
@@ -668,7 +668,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
                     <?php } ?>
                     <?php if ($input_form) { ?>
                         &nbsp;
-                        <input type='button' class='btn btn-danger' value='<?php echo xla('Close'); ?>' onclick='window.close()'/>
+                        <input type='button' class='btn btn-danger' value='<?php echo xla('Close'); ?>' onclick='(window.top !== window && typeof window.top.tabCloseByName === "function" && window.name) ? window.top.tabCloseByName(window.name) : window.close()'/>
                     <?php } ?>
                 </td>
             </tr>

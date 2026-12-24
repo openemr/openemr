@@ -27,9 +27,9 @@ final class TreeLoadTreeTest extends TestCase
      */
     private function loadPaths(array $rows): array
     {
-        $db = new class ($rows) {
+        $db = new readonly class ($rows) {
             /** @param list<array{id: int, name: string, value: string, parent: int, lft: int, rght: int}> $table */
-            public function __construct(private readonly array $table)
+            public function __construct(private array $table)
             {
             }
 

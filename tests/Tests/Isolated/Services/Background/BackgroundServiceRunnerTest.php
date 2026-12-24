@@ -15,6 +15,7 @@ namespace OpenEMR\Tests\Isolated\Services\Background;
 
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Database\TableTypes;
+use OpenEMR\Services\Background\BackgroundServiceDeferredException;
 use OpenEMR\Services\Background\BackgroundServiceProcessSpawner;
 use OpenEMR\Services\Background\BackgroundServiceRunner;
 use OpenEMR\Services\Background\SymfonyBackgroundServiceSpawner;
@@ -101,6 +102,21 @@ final class BackgroundServiceRunnerTest extends TestCase
         $results = $runner->run('svc1');
 
         $this->assertSame('error', $results[0]['status']);
+        $this->assertContains('svc1', $runner->releasedLocks);
+    }
+
+    /** A service that defers its work is reported as deferred, not executed or an error, and lets its lock go. */
+    public function testRunReportsADeferredService(): void
+    {
+        $runner = new BackgroundServiceRunnerStub(
+            services: [self::makeService('svc1')],
+            executeCallback: function (array $service): never {
+                throw new BackgroundServiceDeferredException('Its settings are being changed');
+            },
+        );
+        $results = $runner->run('svc1');
+
+        $this->assertSame('deferred', $results[0]['status']);
         $this->assertContains('svc1', $runner->releasedLocks);
     }
 

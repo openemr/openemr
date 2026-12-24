@@ -23,8 +23,10 @@ use OpenEMR\Forms\EyeMag\BaseDrawing;
 use OpenEMR\Forms\EyeMag\CopyForward;
 use OpenEMR\Forms\EyeMag\CopyMode;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
+use OpenEMR\Forms\EyeMag\ImpPlanCode;
 use OpenEMR\Forms\EyeMag\PmsfhLineCount;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
+use OpenEMR\Forms\EyeMag\QuickPickLink;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Services\FacilityService;
 
@@ -1604,7 +1606,7 @@ margin: 2px 0 2px 2px;">
             $k = '1';
             foreach ($PRIOR_IMPPLAN_items as $item) {
                 echo "<div class='IMPPLAN_class' style='clear:both;margin:10px;'>";
-                echo "  <span>$k. " . text($item['title']) . "</span><span class='float-right'>" . $item['code'] . "</span><br />";
+                echo "  <span>$k. " . text($item['title']) . "</span><span class='float-right'>" . ImpPlanCode::html($item['code'] ?? null) . "</span><br />";
                 echo '  <div class="fake-textarea-disabled-4">' . nl2br(text($item['plan'])) . '</div>';
                 echo '</div>';
                 $i++;
@@ -2926,16 +2928,19 @@ function display_QP($zone, $provider_id)
             sqlStatement($SQL_INSERT, ["Eye_QP_" . $zone . "_" . $provider_id,$QP['option_id'],$QP['title'],$QP['seq'],$QP['mapping'],$QP['notes'],$QP['codes'],$QP['activity'],$QP['subtype']]);
         }
 
-        $here[$QP['title']][$QP['subtype']]['notes']    = $QP['notes'];     // the text to fill into form
-        $here[$QP['title']][$QP['subtype']]['codes']    = $QP['codes'];     // the code if attached.
-        $here[$QP['title']][$QP['subtype']]['mapping']  = $QP['mapping'];   // the fieldname without laterality eg CONJ
-        $here[$QP['title']][$QP['subtype']]['activity'] = $QP['activity'];  // 1 to replace, 2 to append
+        // PHP turns a null array key into '', so these fallbacks keep the old grouping.
+        $qpTitle = is_string($QP['title']) ? $QP['title'] : '';
+        $qpSubtype = is_string($QP['subtype']) ? $QP['subtype'] : '';
+        $here[$qpTitle][$qpSubtype]['notes']    = is_string($QP['notes']) ? $QP['notes'] : '';     // the text to fill into form
+        $here[$qpTitle][$qpSubtype]['codes']    = $QP['codes'];     // the code if attached.
+        $here[$qpTitle][$qpSubtype]['mapping']  = is_string($QP['mapping']) ? $QP['mapping'] : '';   // the fieldname without laterality eg CONJ
+        $here[$qpTitle][$qpSubtype]['activity'] = $QP['activity'];  // 1 to replace, 2 to append
     }
 
     foreach ($here as $title => $values) { // start QP section items
-        $titleShort = (strlen((string) $title) > 19) ? substr((string) $title, 0, 16) . '...' : (string) $title;
+        $titleShort = (strlen($title) > 19) ? substr($title, 0, 16) . '...' : $title;
         $title_show = text($titleShort);
-        if (preg_match('/clear field/', (string) $title)) {
+        if (preg_match('/clear field/', $title)) {
             $title_show = "<em><strong>" . text($titleShort) . "</strong></em>";
         }
 
@@ -2953,9 +2958,9 @@ function display_QP($zone, $provider_id)
             }
             ?>
             <span>
-                <a class="underline QP" onclick="fill_QP_field('<?php echo attr($zone); ?>','OD','<?php echo attr($values['OD']['mapping']); ?>','<?php echo attr($values['OD']['notes']); ?>','<?php echo attr($action); ?>');"><?php echo xlt('OD{{right eye}}'); ?></a> |
-                <a class="underline QP" onclick="fill_QP_field('<?php echo attr($zone); ?>','OS','<?php echo attr($values['OS']['mapping']); ?>','<?php echo attr($values['OS']['notes']); ?>','<?php echo attr($action); ?>');"><?php echo xlt('OS{{left eye}}'); ?></a> |
-                <a class="underline QP" onclick="fill_QP_2fields('<?php echo attr($zone); ?>','OU','<?php echo attr($values['OU']['mapping']); ?>','<?php echo attr($values['OU']['notes']); ?>','<?php echo attr($action); ?>');"><?php echo xlt('OU{{both eyes}}'); ?></a>
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'OD', $values['OD']['mapping'], $values['OD']['notes'], $action); ?>"><?php echo xlt('OD{{right eye}}'); ?></a> |
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'OS', $values['OS']['mapping'] ?? '', $values['OS']['notes'] ?? '', $action); ?>"><?php echo xlt('OS{{left eye}}'); ?></a> |
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'OU', $values['OU']['mapping'] ?? '', $values['OU']['notes'] ?? '', $action); ?>"><?php echo xlt('OU{{both eyes}}'); ?></a>
             </span>
             &nbsp;
             <?php
@@ -2973,9 +2978,9 @@ function display_QP($zone, $provider_id)
             }
             ?>
             <span>
-                <a class="underline QP" onclick="fill_QP_field('<?php echo attr($zone); ?>','R','<?php echo attr($values['R']['mapping']); ?>','<?php echo attr($values['R']['notes']); ?>','<?php echo attr($action); ?>');"><?php echo xlt('R{{right side}}'); ?></a> |
-                <a class="underline QP" onclick="fill_QP_field('<?php echo attr($zone); ?>','L','<?php echo attr($values['L']['mapping'] ?? ''); ?>','<?php echo attr($values['L']['notes'] ?? ''); ?>','<?php echo attr($action); ?>');"><?php echo xlt('L{{left side}}'); ?></a> |
-                <a class="underline QP" onclick="fill_QP_2fields('<?php echo attr($zone); ?>','B','<?php echo attr($values['B']['mapping']); ?>','<?php echo attr($values['B']['notes']); ?>','<?php echo attr($action); ?>');"><?php echo xlt('B{{both sides}}'); ?></a>
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'R', $values['R']['mapping'], $values['R']['notes'], $action); ?>"><?php echo xlt('R{{right side}}'); ?></a> |
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'L', $values['L']['mapping'] ?? '', $values['L']['notes'] ?? '', $action); ?>"><?php echo xlt('L{{left side}}'); ?></a> |
+                <a class="underline QP" onclick="<?php echo QuickPickLink::onclick($zone, 'B', $values['B']['mapping'] ?? '', $values['B']['notes'] ?? '', $action); ?>"><?php echo xlt('B{{both sides}}'); ?></a>
             </span>
             &nbsp;
             <?php
@@ -3935,7 +3940,7 @@ function start_your_engines($FIELDS)
         }
     }
 
-    if (!$clinical_terms) {
+    if ($clinical_terms === []) {
         return;
     }
 
@@ -3989,7 +3994,7 @@ function start_your_engines($FIELDS)
                 $side2 = "L";
             }
 
-            if (($amihere['codes'] > '') && ($option_values === "")) { // did the user define a code for this term in list Eye_Coding_Terms?
+            if (($amihere['codes'] > '') && ($option_values == "")) { // did the user define a code for this term in list Eye_Coding_Terms?
                 // If so process - we are primed and don't need the carburetor for the Builder
                 // eg ICD10:H02.891
                 if (stripos((string) $amihere['codes'], ":") !== false) {
@@ -4476,7 +4481,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
             $j =  $i - 1;
             if ($visit['ODIOPTARGET'] > '') {
                 $ODIOPTARGETS[$i] = $visit['ODIOPTARGET'];
-            } elseif ($i === 0) { // this should be set on in view/page load.  Keep for reports though...
+            } elseif ($i == 0) { // this should be set on in view/page load.  Keep for reports though...
                 $ODIOPTARGETS[$i] = $ODIOPTARGET;
             } elseif (!$ODIOPTARGETS[$j]) {
                 $ODIOPTARGETS[$i] = $ODIOPTARGET;
@@ -4486,7 +4491,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
 
             if ($visit['OSIOPTARGET'] > '') {
                 $OSIOPTARGETS[$i] = $visit['OSIOPTARGET'];
-            } elseif ($i === 0) {
+            } elseif ($i == 0) {
                 $OSIOPTARGETS[$i] = $OSIOPTARGET;
             } elseif (!$OSIOPTARGETS[$j]) {
                 $OSIOPTARGETS[$i] = $OSIOPTARGET;
@@ -4824,7 +4829,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
                         if (!empty($GONIO[$i]['list'])) {
                             $GONIO = rtrim(((string) $GONIO[$i]['list']), ",");
                         }
-                        if ($count === 0) {
+                        if ($count == 0) {
                             $gonios = "<tr><td colspan='3' class='GFS_td_1' style='text-align:center;'>" . xlt('Not documented') . "</td></tr>";
                         }
                         ?>

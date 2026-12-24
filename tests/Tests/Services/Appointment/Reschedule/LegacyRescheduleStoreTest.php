@@ -80,6 +80,8 @@ final class LegacyRescheduleStoreTest extends TestCase
 
     protected function tearDown(): void
     {
+        QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE reason = ?', [self::MARKER]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_tracker_element WHERE user = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_tracker WHERE original_user = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM openemr_postcalendar_events WHERE pc_title = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE username LIKE ?', [self::MARKER . '%']);
@@ -94,8 +96,7 @@ final class LegacyRescheduleStoreTest extends TestCase
     }
 
     /**
-     * A single public appointment on DATE, as the dialog saves one; a patient (pid set) is on a
-     * Visit List unless visitList is 0.
+     * A single appointment on DATE; a patient (pid set) is on a Visit List unless visitList is 0.
      *
      * @param array{visitList?: int, seq?: ?int, stop?: int} $options
      */
@@ -105,8 +106,8 @@ final class LegacyRescheduleStoreTest extends TestCase
         return QueryUtils::sqlInsert(
             'INSERT INTO openemr_postcalendar_events (uuid, pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_eventDate, pc_endDate,'
             . ' pc_duration, pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime, pc_eventstatus, pc_facility, pc_apptstatus,'
-            . ' pc_visit_list, pc_visit_seq, pc_visit_stop, pc_sharing)'
-            . ' VALUES (UNHEX(REPLACE(UUID(), \'-\', \'\')), ?, 0, ?, ?, ?, NOW(), ?, NULL, ?, 0, \'\', ?, ADDTIME(?, SEC_TO_TIME(?)), 1, 3, \'-\', ?, ?, ?, 1)',
+            . ' pc_visit_list, pc_visit_seq, pc_visit_stop)'
+            . ' VALUES (UNHEX(REPLACE(UUID(), \'-\', \'\')), ?, 0, ?, ?, ?, NOW(), ?, NULL, ?, 0, \'\', ?, ADDTIME(?, SEC_TO_TIME(?)), 1, 3, \'-\', ?, ?, ?)',
             [
                 $categoryId,
                 (string) $providerId,
@@ -174,9 +175,9 @@ final class LegacyRescheduleStoreTest extends TestCase
     /**
      * Put an appointment on the Flow Board at a start time on DATE.
      */
-    private function track(string $name, string $time): void
+    private function track(string $name, string $time): int
     {
-        QueryUtils::sqlInsert(
+        return QueryUtils::sqlInsert(
             'INSERT INTO patient_tracker (date, apptdate, appttime, eid, pid, original_user) VALUES (NOW(), ?, ?, ?, 1, ?)',
             [self::DATE, $time, $this->eids[$name], self::MARKER]
         );
@@ -193,68 +194,6 @@ final class LegacyRescheduleStoreTest extends TestCase
             QueryUtils::fetchRecords('SELECT appttime FROM patient_tracker WHERE eid = ? ORDER BY id', [$this->eids[$name]]),
             'appttime'
         );
-    }
-
-    public function testThePrivateOrBusyOnlyAppointmentsOfOthersHaveTheirDetailsHidden(): void
-    {
-        $providerId = $this->insertProvider('sharing');
-        $eventId = $this->insertEvent($providerId, self::CATEGORY, '1', '09:00:00', 900, ['visitList' => 0]);
-        $hidden = function (int $sharing, ?string $informant) use ($eventId): bool {
-            QueryUtils::sqlStatementThrowException(
-                'UPDATE openemr_postcalendar_events SET pc_sharing = ?, pc_informant = ? WHERE pc_eid = ?',
-                [$sharing, $informant, $eventId]
-            );
-            $appointment = $this->store->find($eventId);
-            $this->assertNotNull($appointment);
-            return $appointment->detailsHidden;
-        };
-
-        // The store's user is 'test', as the calendar decides it for that user.
-        $this->assertFalse($hidden(1, 'other'), 'public');
-        $this->assertFalse($hidden(3, 'other'), 'public, shown to others');
-        $this->assertTrue($hidden(0, 'other'), 'private, someone else\'s');
-        $this->assertTrue($hidden(2, 'other'), 'busy-only, someone else\'s');
-        $this->assertTrue($hidden(0, null), 'private, no author');
-        $this->assertFalse($hidden(0, 'test'), 'private, the user\'s own');
-        $this->assertFalse($hidden(2, 'test'), 'busy-only, the user\'s own');
-    }
-
-    public function testALineIsNotChangedOnceItsDetailsAreHiddenFromTheUser(): void
-    {
-        $found = $this->found('timed');
-        // Made someone else's private appointment after the box read it.
-        QueryUtils::sqlStatementThrowException(
-            "UPDATE openemr_postcalendar_events SET pc_sharing = 0, pc_informant = 'other' WHERE pc_eid = ?",
-            [$this->eids['timed']]
-        );
-
-        $this->assertFalse($this->store->change($found, ChangeField::FollowupInterval, '', '4 wks'));
-        $this->assertFalse($this->store->change($found, ChangeField::Comment, '', 'Call first'));
-        $this->assertNull(QueryUtils::fetchSingleValue('SELECT pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_followup_interval', [$this->eids['timed']]));
-
-        // The user's own private appointment changes, and stays theirs.
-        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_informant = 'test' WHERE pc_eid = ?", [$this->eids['timed']]);
-        $this->assertTrue($this->store->change($found, ChangeField::FollowupInterval, '', '4 wks'));
-    }
-
-    public function testAMoveLeavesAPrivateOrBusyOnlyAppointmentWithItsAuthor(): void
-    {
-        QueryUtils::sqlStatementThrowException(
-            "UPDATE openemr_postcalendar_events SET pc_sharing = 2, pc_informant = 'other', pc_time = '2030-01-02 03:04:05' WHERE pc_eid = ?",
-            [$this->eids['timed']]
-        );
-
-        $this->assertTrue($this->store->moveTimed($this->found('timed'), $this->slot('19:15')));
-        // Its author stays; its update time moves on, as FHIR's _lastUpdated reads it.
-        $row = QueryUtils::querySingleRow('SELECT pc_informant, pc_time FROM openemr_postcalendar_events WHERE pc_eid = ?', [$this->eids['timed']]);
-        $this->assertIsArray($row);
-        $this->assertSame('other', $row['pc_informant']);
-        $this->assertNotEquals('2030-01-02 03:04:05', $row['pc_time']);
-
-        // A public one is the mover's, as a dialog save makes it.
-        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = 1 WHERE pc_eid = ?', [$this->eids['timed']]);
-        $this->assertTrue($this->store->moveTimed($this->found('timed'), $this->slot('20:00')));
-        $this->assertSame('test', QueryUtils::fetchSingleValue('SELECT pc_informant FROM openemr_postcalendar_events WHERE pc_eid = ?', 'pc_informant', [$this->eids['timed']]));
     }
 
     public function testAnAppointmentOnTheFlowBoardKeepsItsTrackingWhenItsTimeIsChanged(): void
@@ -333,6 +272,109 @@ final class LegacyRescheduleStoreTest extends TestCase
 
         $this->assertTrue($this->store->change($this->found('timed'), ChangeField::Time, '19:15', '17:00'));
         $this->assertSame(['17:00:00', '19:15:00'], $this->trackedAt('timed'), 'never two at one start: the appointment would show twice');
+    }
+
+    /**
+     * @return array<string, array{list<string>, int, bool}> the statuses the Flow Board row had, its encounter, and whether the patient was seen
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function flowBoardHistoryProvider(): array
+    {
+        return [
+            'a row the dialog added, with no history' => [[], 0, false],
+            'no status' => [['-'], 0, false],
+            'reminded and confirmed' => [['-', '*', 'SMS'], 0, false],
+            'canceled' => [['-', 'x'], 0, false],
+            'arrived' => [['-', '@'], 0, true],
+            'arrived, then set back to none' => [['-', '@', '-'], 0, false],
+            'arrived, then set back to none, with an encounter' => [['-', '@', '-'], 12, true],
+            'arrived, then a status that checks nobody in' => [['@', '$'], 0, true],
+            'in the exam room' => [['<'], 0, true],
+            'checked out' => [['>'], 0, true],
+            'an encounter' => [['-'], 12, true],
+            'arrived, then canceled' => [['-', '@', 'x'], 0, false],
+            'arrived, then a no show' => [['@', '?'], 0, false],
+            'arrived, then set back to none, then reminded' => [['-', '@', '-', '*'], 0, false],
+            'canceled, then arrived' => [['x', '@'], 0, true],
+            // Coding done last, so only the history, read in number order, holds it.
+            'checked in again at the tenth status' => [['-', '@', '-', '-', '-', '-', '-', '-', '-', '@', '$'], 0, true],
+            'arrived, then canceled, with an encounter' => [['-', '@', 'x'], 12, true],
+        ];
+    }
+
+    /**
+     * @param list<string> $statuses
+     */
+    #[DataProvider('flowBoardHistoryProvider')]
+    public function testOnlyAnAppointmentThatWasSeenStaysOnItsDate(array $statuses, int $encounter, bool $seen): void
+    {
+        $before = $this->found('timed');
+        $tracked = $this->track('timed', '18:00:00');
+        foreach ($statuses as $index => $status) {
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO patient_tracker_element (pt_tracker_id, start_datetime, room, status, seq, user) VALUES (?, NOW(), \'\', ?, ?, ?)',
+                [$tracked, $status, (string) ($index + 1), self::MARKER]
+            );
+        }
+        QueryUtils::sqlStatementThrowException('UPDATE patient_tracker SET encounter = ? WHERE id = ?', [$encounter, $tracked]);
+        // The board gives the appointment the last status of its history.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid = ?',
+            [array_last($statuses) ?? '-', $this->eids['timed']]
+        );
+
+        $this->assertSame($seen, $this->found('timed')->seen);
+        // As it was found before the row was added: the write checks again.
+        $nextDay = new DateTimeImmutable('+1 day ' . self::DATE);
+        $this->assertSame(!$seen, $this->store->moveTimed($before, new CalendarSlot($nextDay, '18:00', $this->providerId)));
+        $moved = $this->store->find($this->eids['timed']);
+        $this->assertSame($seen ? self::DATE : $nextDay->format('Y-m-d'), $moved?->date->format('Y-m-d'));
+    }
+
+    /**
+     * @return array<string, array{string, bool}> when the patient's encounter is, and whether it holds an appointment on DATE
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function encounterDateProvider(): array
+    {
+        return [
+            'that morning' => [self::DATE . ' 08:00:00', true],
+            'the last second of that day' => [self::DATE . ' 23:59:59', true],
+            'the day before' => ['2031-03-09 23:59:59', false],
+            'the day after' => ['2031-03-11 00:00:00', false],
+        ];
+    }
+
+    /**
+     * An encounter made with New Encounter, which writes none to the Flow Board row, holds the
+     * appointment on its date only when it is on that date.
+     */
+    #[DataProvider('encounterDateProvider')]
+    public function testAnEncounterMadeOutsideTheFlowBoardKeepsTheAppointmentOnItsDate(string $encounterDate, bool $seen): void
+    {
+        $before = $this->found('timed');
+        // The row the appointment dialog adds, with no status.
+        $tracked = $this->track('timed', '18:00:00');
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO patient_tracker_element (pt_tracker_id, start_datetime, room, status, seq, user) VALUES (?, NOW(), \'\', \'-\', \'1\', ?)',
+            [$tracked, self::MARKER]
+        );
+        QueryUtils::sqlInsert('INSERT INTO form_encounter (date, pid, reason, encounter) VALUES (?, 1, ?, 0)', [$encounterDate, self::MARKER]);
+
+        $this->assertSame($seen, $this->found('timed')->seen);
+        $this->assertFalse($this->found('timed')->checkedIn, 'held by its encounter, not a check-in');
+        $nextDay = new DateTimeImmutable('+1 day ' . self::DATE);
+        $this->assertSame(!$seen, $this->store->moveTimed($before, new CalendarSlot($nextDay, '18:00', $this->providerId)));
+    }
+
+    public function testTheStatusAloneKeepsAPatientInTheExamRoomOnItsDate(): void
+    {
+        QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_apptstatus = '<' WHERE pc_eid = ?", [$this->eids['timed']]);
+
+        $this->assertTrue($this->found('timed')->seen);
+        $this->assertTrue($this->found('timed')->checkedIn);
     }
 
     public function testAnAppointmentPutOnAListMovesTheOthersDown(): void

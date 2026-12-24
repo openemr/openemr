@@ -67,34 +67,48 @@ final class CalendarHoverDetailsTest extends TestCase
         ], $result);
     }
 
-    public function testAFollowUpSavedForAnotherPatientSharingOrAuthorSinceIsNotShown(): void
+    public function testNothingIsQueriedWhenTheHoverBoxIsOff(): void
+    {
+        $queries = 0;
+        $fetch = static function (string $sql, array $binds) use (&$queries): array {
+            $queries++;
+            return [];
+        };
+        $translate = static fn(string $title): string => $title;
+        $events = ['2026-03-09' => [
+            ['eid' => '60', 'pid' => '12', 'patient_dob' => '1970-01-02', 'patient_age' => '56', 'patient_address' => '1 Main St'],
+        ]];
+
+        $allowed = new CalendarHoverDetails($fetch, $translate, withBoxDetails: false);
+        $this->assertSame($events, $allowed->attach($events));
+
+        // A user without patients/demo still gets no patient details, in the tooltip either.
+        $restricted = new CalendarHoverDetails($fetch, $translate, withPatientDetails: false, withBoxDetails: false);
+        $this->assertSame(['2026-03-09' => [['eid' => '60', 'pid' => '12']]], $restricted->attach($events));
+
+        $this->assertSame(0, $queries);
+    }
+
+    public function testAFollowUpSavedForAnotherPatientSinceIsNotShown(): void
     {
         $details = new CalendarHoverDetails(
             static fn(string $sql, array $binds): array => str_contains($sql, 'list_options') ? [
-                ['pc_eid' => '70', 'pc_pid' => '12', 'pc_sharing' => 1, 'pc_informant' => '3', 'title' => 'Room 2', 'pc_followup_interval' => '4 wks'],
-                ['pc_eid' => '71', 'pc_pid' => '13', 'pc_sharing' => 1, 'pc_informant' => '3', 'title' => null, 'pc_followup_interval' => '6 wks'],
-                ['pc_eid' => '72', 'pc_pid' => '12', 'pc_sharing' => 0, 'pc_informant' => '3', 'title' => null, 'pc_followup_interval' => '8 wks'],
-                ['pc_eid' => '73', 'pc_pid' => '12', 'pc_sharing' => 0, 'pc_informant' => '4', 'title' => null, 'pc_followup_interval' => '9 wks'],
+                ['pc_eid' => '70', 'pc_pid' => '12', 'title' => 'Room 2', 'pc_followup_interval' => '4 wks'],
+                ['pc_eid' => '71', 'pc_pid' => '13', 'title' => null, 'pc_followup_interval' => '6 wks'],
             ] : [],
             static fn(string $title): string => $title,
             withPatientDetails: false,
         );
 
         $result = $details->attach(['2026-03-09' => [
-            ['eid' => '70', 'pid' => '12', 'sharing' => '1', 'uname' => '3'],
+            ['eid' => '70', 'pid' => '12'],
             // Given to patient 13 after the calendar read it for patient 12.
-            ['eid' => '71', 'pid' => '12', 'sharing' => '1', 'uname' => '3'],
-            // Made private after the calendar read it as public.
-            ['eid' => '72', 'pid' => '12', 'sharing' => '1', 'uname' => '3'],
-            // A private one saved by someone else after the calendar let its author see it.
-            ['eid' => '73', 'pid' => '12', 'sharing' => '0', 'uname' => '3'],
+            ['eid' => '71', 'pid' => '12'],
         ]]);
 
         $this->assertSame([
-            ['eid' => '70', 'pid' => '12', 'sharing' => '1', 'uname' => '3', 'hover_room' => 'Room 2', 'hover_followup' => '4 wks'],
-            ['eid' => '71', 'pid' => '12', 'sharing' => '1', 'uname' => '3'],
-            ['eid' => '72', 'pid' => '12', 'sharing' => '1', 'uname' => '3'],
-            ['eid' => '73', 'pid' => '12', 'sharing' => '0', 'uname' => '3'],
+            ['eid' => '70', 'pid' => '12', 'hover_room' => 'Room 2', 'hover_followup' => '4 wks'],
+            ['eid' => '71', 'pid' => '12'],
         ], $result['2026-03-09']);
     }
 

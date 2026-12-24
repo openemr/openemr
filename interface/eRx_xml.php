@@ -13,6 +13,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -49,19 +50,19 @@ function validation($val_check, $val, $msg)
     return $msg;
 }
 
-function stripSpecialCharacterFacility($str)
+function stripSpecialCharacterFacility($str): string
 {
-    return preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
+    return Preg::replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
 }
 
-function stripSpecialCharacter($str)
+function stripSpecialCharacter($str): string
 {
-    return preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
+    return Preg::replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
 }
 
-function stripPhoneSlashes($str)
+function stripPhoneSlashes($str): string
 {
-    return preg_replace('/-/', '', (string) $str);
+    return Preg::replace('/-/', '', (string) $str);
 }
 
 function trimData($str, $length): string
@@ -69,7 +70,10 @@ function trimData($str, $length): string
     return substr((string) $str, 0, ($length - 1));
 }
 
-function stringToNumeric($str)
+/**
+ * @return array{mixed, mixed}
+ */
+function stringToNumeric($str): array
 {
     if (is_numeric($str)) {
         return [$str,""];
@@ -85,9 +89,6 @@ function stringToNumeric($str)
     }
 
     return [$num,$txt];
-
-    $str = substr((string) $str, 0, ($length - 1));
-    return $str;
 }
 function credentials($doc, $r): void
 {
@@ -631,7 +632,7 @@ function Patient($doc, $r, $pid): array
         $patient_data['street'] = stripSpecialCharacter($patient_data['street']);
         $patient_data['street'] = trimData($patient_data['street'], 35);
         $msg = validation(xl('Patient Address'), $patient_data['street'], $msg);
-    if (trim((string) $patient_data['street']) === '') {
+    if (trim((string) $patient_data['street']) == '') {
         $warning_msg .= "<br />" . xlt("Patient Address is missing");
     }
 
@@ -667,9 +668,9 @@ function Patient($doc, $r, $pid): array
     }
 
         // $msg = validation(xl('Patient Country'),$patient_data['country_code'],$msg);
-    if (trim((string) $patient_data['country_code']) === '' && OEGlobalsBag::getInstance()->get('erx_default_patient_country') == '') {
+    if (trim((string) $patient_data['country_code']) == '' && OEGlobalsBag::getInstance()->get('erx_default_patient_country') == '') {
         $dem_check .= xlt("Patient Country is missing. Also you have not set default Patient Country in Global Settings") . "<br />";
-    } elseif (trim((string) $patient_data['country_code']) === '') {
+    } elseif (trim((string) $patient_data['country_code']) == '') {
         $patient_data['country_code'] = OEGlobalsBag::getInstance()->get('erx_default_patient_country');
     }
 
@@ -692,7 +693,7 @@ function Patient($doc, $r, $pid): array
 
     $b->appendChild($PatientContact);
     $PatientCharacteristics = $doc->createElement("PatientCharacteristics");
-    if (trim((string) $patient_data['date_of_birth']) === '' || $patient_data['date_of_birth'] == '00000000') {
+    if (trim((string) $patient_data['date_of_birth']) == '' || $patient_data['date_of_birth'] == '00000000') {
         $warning_msg .= "<br />" . xlt("Patient Date Of Birth is missing");
     }
 
@@ -704,7 +705,7 @@ function Patient($doc, $r, $pid): array
         $PatientCharacteristics->appendChild($dob);
     }
 
-    if (trim((string) $patient_data['sex']) === '') {
+    if (trim((string) $patient_data['sex']) == '') {
         $warning_msg .= "<br />" . xlt("Patient Gender is missing");
     }
 

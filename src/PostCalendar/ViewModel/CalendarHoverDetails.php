@@ -39,12 +39,16 @@ final readonly class CalendarHoverDetails
      *                                   (gbl_appt_followup_interval): without it, none is loaded and
      *                                   each appointment is marked hover_followup_hidden, so the box
      *                                   neither shows the line nor offers to change it
+     * @param bool $withBoxDetails whether the site shows the hover box (gbl_calendar_hover_box):
+     *                             without it, nothing is queried, and patient details are still
+     *                             taken out for a user who may not see them
      */
     public function __construct(
         ?callable $fetchRecords = null,
         ?callable $translate = null,
         private bool $withPatientDetails = true,
         private bool $withFollowupInterval = true,
+        private bool $withBoxDetails = true,
     ) {
         $this->fetchRecords = $fetchRecords === null
             ? static fn(string $sql, array $binds): array => QueryUtils::fetchRecords($sql, $binds)
@@ -78,6 +82,10 @@ final readonly class CalendarHoverDetails
                 }
             }
         }
+        if (!$this->withBoxDetails) {
+            $eventIds = [];
+            $patientIds = [];
+        }
         if ($eventIds === [] && $this->withPatientDetails) {
             return $eventsByDate;
         }
@@ -100,13 +108,10 @@ final readonly class CalendarHoverDetails
                     if (isset($appointment['hover_room'])) {
                         $event['hover_room'] = $appointment['hover_room'];
                     }
-                    // Read after the event was: only while it is still this patient's, shared as it
-                    // was by the same author (uname is pc_informant), whom the calendar's check used.
+                    // Read after the event was: only while it is still this patient's.
                     if (
                         isset($appointment['followup'])
                         && $appointment['followup']['pid'] === (self::positiveInt($event['pid'] ?? null) ?? 0)
-                        && $appointment['followup']['sharing'] === self::sharing($event['sharing'] ?? null)
-                        && $appointment['followup']['informant'] === self::text($event['uname'] ?? null)
                     ) {
                         $event['hover_followup'] = $appointment['followup']['text'];
                     }
@@ -128,15 +133,15 @@ final readonly class CalendarHoverDetails
 
     /**
      * The Flow Board room's title and the follow-up interval, by appointment; only those it has.
-     * The follow-up comes with the patient, sharing and author it was read with.
+     * The follow-up comes with the patient it was read with.
      *
      * @param list<int> $eventIds
-     * @return array<int, array{hover_room?: string, followup?: array{text: string, pid: int, sharing: ?int, informant: ?string}}>
+     * @return array<int, array{hover_room?: string, followup?: array{text: string, pid: int}}>
      */
     private function appointments(array $eventIds): array
     {
         $rows = ($this->fetchRecords)(
-            'SELECT e.`pc_eid`, e.`pc_pid`, e.`pc_sharing`, e.`pc_informant`, e.`pc_followup_interval`, lo.`title` FROM `openemr_postcalendar_events` AS e'
+            'SELECT e.`pc_eid`, e.`pc_pid`, e.`pc_followup_interval`, lo.`title` FROM `openemr_postcalendar_events` AS e'
             . " LEFT JOIN `list_options` AS lo ON lo.`list_id` = 'patient_flow_board_rooms' AND lo.`option_id` = e.`pc_room` AND e.`pc_room` <> ''"
             . " WHERE (lo.`title` <> '' OR e.`pc_followup_interval` <> '') AND e.`pc_eid` IN (" . self::placeholders($eventIds) . ')',
             $eventIds
@@ -157,8 +162,6 @@ final readonly class CalendarHoverDetails
                 $details['followup'] = [
                     'text' => $interval,
                     'pid' => self::positiveInt($row['pc_pid'] ?? null) ?? 0,
-                    'sharing' => self::sharing($row['pc_sharing'] ?? null),
-                    'informant' => self::text($row['pc_informant'] ?? null),
                 ];
             }
             $appointments[$eventId] = $details;
@@ -209,28 +212,6 @@ final readonly class CalendarHoverDetails
     private static function placeholders(array $ids): string
     {
         return implode(',', array_fill(0, count($ids), '?'));
-    }
-
-    /**
-     * An appointment's sharing (pc_sharing) as a number, or null when it has none.
-     */
-    private static function sharing(mixed $value): ?int
-    {
-        if (is_string($value) && ctype_digit($value)) {
-            return (int) $value;
-        }
-        return is_int($value) ? $value : null;
-    }
-
-    /**
-     * A text column as read: the text, or null for NULL (a number as its digits).
-     */
-    private static function text(mixed $value): ?string
-    {
-        if (is_int($value)) {
-            return (string) $value;
-        }
-        return is_string($value) ? $value : null;
     }
 
     private static function positiveInt(mixed $value): ?int

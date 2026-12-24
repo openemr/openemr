@@ -121,7 +121,7 @@ class UtilsService
         return $parsed_url;
     }
 
-    public static function getUuidFromReference(?FHIRReference $reference)
+    public static function getUuidFromReference(?FHIRReference $reference): ?string
     {
         if ($reference === null) {
             return null;

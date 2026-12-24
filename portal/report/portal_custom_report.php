@@ -822,7 +822,7 @@ if ($PDF_OUTPUT) {
         die(text($exception));
     }
 
-    if ($PDF_OUTPUT == 1) {
+    if ($PDF_OUTPUT === 1) {
         try {
             $pdf->Output($fn, $globalsBag->get('pdf_output')); // D = Download, I = Inline
         } catch (\Throwable $exception) {

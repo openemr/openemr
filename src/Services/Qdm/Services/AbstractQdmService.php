@@ -167,10 +167,10 @@ abstract class AbstractQdmService
 
         // TODO For some reason, the import imports allergy codes like this: 'RXNORM:CVX:135' OR 'RXNORM:CVX:135'
         // so we have to account for the case where there are three parts to our exploded code
-        if (count($res) == 3) {
+        if (count($res) === 3) {
             $code = $res[2];
             $system = $res[1];
-        } elseif (count($res) == 2) {
+        } elseif (count($res) === 2) {
             $code = $res[1];
             $system = $res[0];
         }
