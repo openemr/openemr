@@ -762,7 +762,7 @@ $userPhpDebug = $globalsBag->getInt('user_php_debug', 0);
 
 switch ($userPhpDebug) {
     case 2:
-        // Display PHP application errors only.
+        // Log PHP application errors only.
         // Start with the current server/runtime mask and remove warnings, notices,
         // deprecated, strict, and user-level noise.
         error_reporting(
@@ -774,10 +774,9 @@ switch ($userPhpDebug) {
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
         );
-        ini_set('display_errors', '1');
         break;
     case 3:
-        // Display PHP application errors and warnings only.
+        // Log PHP application errors and warnings only.
         // Start with the current server/runtime mask and remove notices,
         // deprecated, and user-level notice/deprecated noise.
         error_reporting(
@@ -787,17 +786,11 @@ switch ($userPhpDebug) {
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
         );
-        ini_set('display_errors', '1');
-        break;
-    case 4:
-        // Display whatever the current server/runtime mask already reports.
-        // Do not alter error_reporting.
-        ini_set('display_errors', '1');
         break;
     case 0:
     default:
         // Respect php.ini/server defaults.
-        // Do not alter error_reporting or display_errors.
+        // Do not alter error_reporting.
         break;
 }
 

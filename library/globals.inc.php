@@ -2902,10 +2902,9 @@ $GLOBALS_METADATA = [
                 '0' => xl('Use Server Defaults'),
                 '2' => xl('Log Errors Only'),
                 '3' => xl('Log Errors and Warnings Only'),
-                '4' => xl('Log Current Runtime Reporting'),
             ],
             '0',
-            xl('Controls which PHP-level messages are captured in the application log. On-screen display is no longer part of this setting; check the log stream for output.')
+            xl('Controls which PHP errors, warnings and notices are written to the application log. This setting does not display them on the page.')
         ],
 
         'user_debug' => [
