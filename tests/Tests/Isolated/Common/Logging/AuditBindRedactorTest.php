@@ -289,6 +289,28 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('222-22-2222', $comment);
     }
 
+    public function testAUnionInsideTheWhereDoesNotSkipTheDuplicateUpdate(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) SELECT fname, ? FROM staging WHERE id IN (SELECT id FROM a UNION SELECT id FROM b) ON DUPLICATE KEY UPDATE ss = ?',
+            ['111-11-1111', '222-22-2222']
+        );
+        $this->assertStringNotContainsString('111-11-1111', $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
+    public function testAUnionInsideOnePairOfParenthesesRedactsEachSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) (SELECT ?, ? UNION ALL SELECT ?, ?)',
+            ['Ada', '111-11-1111', 'Bob', '222-22-2222']
+        );
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringContainsString("'Bob'", $comment);
+        $this->assertStringNotContainsString('111-11-1111', $comment);
+        $this->assertStringNotContainsString('222-22-2222', $comment);
+    }
+
     public function testSetOnATableNamedValueStillRedactsSs(): void
     {
         $comment = AuditBindRedactor::comment(

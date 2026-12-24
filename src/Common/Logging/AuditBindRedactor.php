@@ -91,7 +91,7 @@ final class AuditBindRedactor
         while ($index < $count) {
             $token = $tokens[$index];
             if ($afterList) {
-                if ($token['k'] === 'word' && strtolower($token['t']) === 'union') {
+                if ($token['k'] === 'word' && strtolower($token['t']) === 'union' && $depth === 0) {
                     $afterList = false;
                     $inSelect = false;
                     $position = 0;
@@ -144,8 +144,9 @@ final class AuditBindRedactor
                 if (strtolower($token['t']) === 'union') {
                     $inSelect = false;
                     $position = 0;
-                    $base = 0;
-                    $acceptWrappedSelect = false;
+                    if ($base === 0) {
+                        $acceptWrappedSelect = false;
+                    }
                     $depth = self::depth($token, $depth);
                     $index++;
                     continue;
