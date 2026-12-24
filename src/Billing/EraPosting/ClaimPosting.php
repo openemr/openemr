@@ -424,9 +424,14 @@ final class ClaimPosting
         // A claim of only lines without a charge posts nothing, so nothing on file would show
         // it was posted: leave its level alone, or each re-post would queue the secondary
         // again. Unless it settles a line pended earlier in this run.
-        $insuranceDone = $skippedLines === 0
-            || $skippedLines < count($claim->serviceLines)
-            || $pendedBefore > 0;
+        $nothingToPost = $skippedLines > 0
+            && $skippedLines === count($claim->serviceLines)
+            && $pendedBefore === 0;
+        if ($nothingToPost && !$error) {
+            $this->issue(ClaimIssue::NothingToPost);
+            $this->message(ReportStyle::Error, "$inslabel left as it is: no line of this claim has a charge to post");
+        }
+        $insuranceDone = !$nothingToPost;
         foreach ($codes as $code => $prev) {
             if (!is_array($prev)) {
                 continue;

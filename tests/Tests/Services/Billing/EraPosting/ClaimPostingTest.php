@@ -16,6 +16,8 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Billing\EraPosting;
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\EraAutoPost\ClaimOutcome;
+use OpenEMR\Billing\EraAutoPost\ClaimRecord;
 use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Billing\EraPosting\Adjustment;
 use OpenEMR\Billing\EraPosting\ClaimIssue;
@@ -464,10 +466,15 @@ final class ClaimPostingTest extends TestCase
         $this->addCharge('G9551', '', 0.00);
         $line = new ServiceLine('G9551', '', 0.0, 0.0, null, 'N620', []);
 
-        $result = $this->post($this->claim([$line]));
+        $claim = $this->claim([$line]);
+        $result = $this->post($claim);
 
-        $this->assertSame([], $result->issues);
+        $this->assertSame([ClaimIssue::NothingToPost], $result->issues);
         $this->assertContains('Info: G9551 has no charge; nothing to post', $this->report($result));
+        $this->assertContains('Error: Ins1 left as it is: no line of this claim has a charge to post', $this->report($result));
+        $record = ClaimRecord::fromResult($claim, $result);
+        $this->assertSame(ClaimOutcome::Review, $record->outcome, 'An unattended run sends it to review');
+        $this->assertSame(['nothing_to_post'], $record->reasons);
         $this->assertFalse($result->levelClosed);
         $this->assertFalse($result->secondaryQueued);
         $this->assertSame(0, $this->closedLevel());
