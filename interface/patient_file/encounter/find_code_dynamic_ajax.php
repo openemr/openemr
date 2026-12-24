@@ -25,12 +25,10 @@ use OpenEMR\Common\Http\InputString;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once("../../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
-/** @var array<string, array<string, mixed>> $code_types */
 $code_types = CodeTypeRegistry::codeTypes();
-/** @var array<int, array<int, mixed>> $code_external_tables */
-$code_external_tables = OEGlobalsBag::getInstance()->get('code_external_tables', []);
+$code_external_tables = CodeTypeRegistry::codeExternalTables();
 
 $codetype = '';
 $sellist = '';

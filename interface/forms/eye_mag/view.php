@@ -3816,6 +3816,10 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                    *  We can carry forward past codes.
                                    */
                                 ?>
+                              <?php
+                                // The registry replaces an unusable default_search_code_type, so load it before the read below.
+                                $code_types = CodeTypeRegistry::codeTypes();
+                                ?>
                               <script>
                                   var default_search_type = '<?php echo text(OEGlobalsBag::getInstance()->getString('default_search_code_type')); ?>';
                               </script>
@@ -3886,7 +3890,6 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                                 $pres = sqlStatement("SELECT option_id, title FROM list_options " .
                                                                   "WHERE list_id = 'superbill' ORDER BY seq");
                                                                 while ($prow = sqlFetchArray($pres)) {
-                                                                    $code_types = CodeTypeRegistry::codeTypes();
                                                                     echo "    <option value=''> " . text($prow['title']) . "\n";
                                                                     $res = sqlStatement("SELECT code_type, code, code_text,modifier FROM codes " .
                                                                       "WHERE superbill = ? AND active = 1 " .

@@ -19,9 +19,12 @@ use OpenEMR\Events\Codes\ExternalCodesCreatedEvent;
 /**
  * Lazy loader for the three code-type lookup tables that legacy code reads as
  * top-level globals ($code_types, $code_external_tables, $ct_external_options).
- * Each getter memoizes its result and writes it into OEGlobalsBag on first
- * call so `global $code_types;` and `OEGlobalsBag::get('code_types')` readers
- * continue to work; kept for backwards compatibility.
+ * Each getter memoizes its result and copies it into OEGlobalsBag, and so into
+ * $GLOBALS, on its first call. A read of the global before that call finds
+ * nothing, so code in this repository calls the getters instead. For modules
+ * and site code that still read the globals, interface/globals.php calls all
+ * three getters on every request; that is deprecated since 8.7.0 and scheduled
+ * for removal no earlier than 8.8.0.
  *
  * The static memoization means tests that want to inject fixture data have to
  * poke the private properties via ReflectionProperty and call reset() to clear
@@ -79,9 +82,10 @@ final class CodeTypeRegistry
                 'problem' => $row['ct_problem'],
                 'drug' => $row['ct_drug'],
             ];
-            if (!array_key_exists($bag->getString('default_search_code_type'), $codeTypes)) {
-                $bag->set('default_search_code_type', array_key_first($codeTypes));
-            }
+        }
+        // Fall back to the first code type when the configured one is not active.
+        if ($codeTypes !== [] && !array_key_exists($bag->getString('default_search_code_type'), $codeTypes)) {
+            $bag->set('default_search_code_type', array_key_first($codeTypes));
         }
         self::$codeTypes = $codeTypes;
         $bag->set('code_types', $codeTypes);
@@ -177,14 +181,19 @@ final class CodeTypeRegistry
     }
 
     /**
-     * Clear all memoized state. Tests call this in setUp/tearDown so injected
-     * fixture data does not leak between cases.
+     * Clear all memoized state and the globals copied from it. Tests call this
+     * in setUp/tearDown so injected fixture data does not leak between cases.
      */
     public static function reset(): void
     {
         self::$codeTypes = null;
         self::$codeExternalTables = null;
         self::$ctExternalOptions = null;
+
+        $bag = OEGlobalsBag::getInstance();
+        $bag->remove('code_types');
+        $bag->remove('code_external_tables');
+        $bag->remove('ct_external_options');
     }
 
     /**

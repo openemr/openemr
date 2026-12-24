@@ -15,7 +15,6 @@ namespace OpenEMR\Services;
 use InvalidArgumentException;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 
 /**
@@ -96,28 +95,15 @@ class CodeTypesService
         self::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY => 'HealthCareProviderTaxonomy'
     ];
     /**
-     * @var array
+     * The active code types, read from the registry on use so that building this service needs no database.
+     *
+     * @var array<string, array<string, mixed>>
      */
-    public $installedCodeTypes;
-    /**
-     * @var bool
-     */
-    private $snomedInstalled;
-    private $cpt4Installed;
-    private $rxnormInstalled;
+    public array $installedCodeTypes {
+        get => CodeTypeRegistry::codeTypes();
+    }
 
     protected ListService $listService;
-
-    public function __construct()
-    {
-        // currently, our installed code types are
-        $code_types = CodeTypeRegistry::codeTypes();
-        $this->installedCodeTypes = $code_types;
-
-        $this->snomedInstalled = isset($code_types[self::CODE_TYPE_SNOMED_CT]);
-        $this->cpt4Installed = isset($code_types[self::CODE_TYPE_CPT4]);
-        $this->rxnormInstalled = isset($code_types[self::CODE_TYPE_RXNORM]);
-    }
 
     public function setListService(ListService $listService): void
     {
@@ -159,7 +145,7 @@ class CodeTypesService
      */
     public function isSnomedCodesInstalled(): bool
     {
-        return $this->snomedInstalled;
+        return isset($this->installedCodeTypes[self::CODE_TYPE_SNOMED_CT]);
     }
 
     /**
@@ -167,7 +153,7 @@ class CodeTypesService
      */
     public function isCPT4Installed(): bool
     {
-        return $this->cpt4Installed;
+        return isset($this->installedCodeTypes[self::CODE_TYPE_CPT4]);
     }
 
     /**
@@ -175,7 +161,7 @@ class CodeTypesService
      */
     public function isRXNORMInstalled(): bool
     {
-        return $this->rxnormInstalled;
+        return isset($this->installedCodeTypes[self::CODE_TYPE_RXNORM]);
     }
 
     public function isInstalledCodeType($codeType): bool
@@ -465,7 +451,7 @@ class CodeTypesService
 
     public function getInstalledCodeTypes()
     {
-        return $this->installedCodeTypes ?? null;
+        return $this->installedCodeTypes;
     }
 
     public function lookupFromValueset($code, $codeType, $codeSystem)
@@ -563,22 +549,15 @@ class CodeTypesService
     /**
      * The configured code types, reduced to what the callers below need.
      *
-     * The global registry holds the active code types only.
+     * The registry holds the active code types only.
      *
      * @return array<string, array{label: string, drug: bool, term: bool, diag: bool}>
      */
     private function getActiveCodeTypeFlags(): array
     {
-        $registry = OEGlobalsBag::getInstance()->get('code_types', []);
         $flags = [];
-        if (!is_array($registry)) {
-            return $flags;
-        }
-        foreach ($registry as $key => $config) {
-            if (!is_array($config) || !self::isFlagSet($config['active'] ?? null)) {
-                continue;
-            }
-            if (!is_string($key)) {
+        foreach (CodeTypeRegistry::codeTypes() as $key => $config) {
+            if (!self::isFlagSet($config['active'] ?? null)) {
                 continue;
             }
             $flags[$key] = [

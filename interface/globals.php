@@ -17,6 +17,7 @@ use Dotenv\Dotenv;
 use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -835,6 +836,12 @@ if (!empty($checkModulesTableExists)) {
     $globalsBag->set('customModDir', "custom_modules"); // non zend modules
     $globalsBag->set('zendModDir', "zend_modules"); // zend modules
 
+    // Fill the $code_types and $code_external_tables globals for modules and site code that
+    // still read them. Reading them is deprecated since 8.7.0; call CodeTypeRegistry instead.
+    // These calls are scheduled for removal no earlier than 8.8.0.
+    CodeTypeRegistry::codeTypes();
+    CodeTypeRegistry::codeExternalTables();
+
     try {
         // load up the modules system and bootstrap them.
         // This has to be fast, so any modules that tie into the bootstrap must be kept lightweight
@@ -856,6 +863,10 @@ if (!empty($checkModulesTableExists)) {
         $logger->error($ex->getMessage(), ['exception' => $ex]);
         exit(1);
     }
+
+    // Fill $ct_external_options, deprecated in the same way, only now: the registry keeps the
+    // first result, and a module adds its options through ExternalCodesCreatedEvent.
+    CodeTypeRegistry::ctExternalOptions();
 }
 
 return $globalsBag; // if anyone wants to use the global bag they can just use the return value
