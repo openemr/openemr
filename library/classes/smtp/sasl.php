@@ -310,7 +310,7 @@ class sasl_client_class
                 if (!class_exists($this->drivers[$mechanism][0])) {
                     require(__DIR__."/".$this->drivers[$mechanism][1]);
                 }
-                $this->driver=new $this->drivers[$mechanism][0];
+                $this->driver=new $this->drivers[$mechanism][0]();
                 if ($this->driver->Initialize($this)) {
                     $this->encode_response=1;
                     $status=$this->driver->Start($this,$message,$interactions);

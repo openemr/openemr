@@ -242,7 +242,7 @@ class smtp_class
             $this->error="it is not possible to authenticate using the specified mechanism because the SASL library class is not loaded";
             return(0);
         }
-        $sasl=new sasl_client_class;
+        $sasl=new sasl_client_class();
         $sasl->SetCredential("user",$credentials["user"]);
         $sasl->SetCredential("password",$credentials["password"]);
         if (IsSet($credentials["realm"])) {

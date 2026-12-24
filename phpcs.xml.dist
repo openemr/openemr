@@ -35,7 +35,6 @@
     <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
     <exclude name="PSR1.Classes.ClassDeclaration.MultipleClasses"/>
     <exclude name="PSR1.Methods.CamelCapsMethodName.NotCamelCaps"/>
-    <exclude name="PSR12.Classes.ClassInstantiation.MissingParentheses"/>
     <exclude name="PSR12.Classes.ClosingBrace.StatementAfter"/>
     <exclude name="PSR12.Classes.OpeningBraceSpace.Found"/>
     <exclude name="PSR12.ControlStructures.ControlStructureSpacing.CloseParenthesisLine"/>
