@@ -803,17 +803,38 @@ describe('the appointment dialog', () => {
         expect(form.elements.form_pid.value).toBe('9');
     });
 
-    test('text typed with no earlier patient stays when the box is left', () => {
+    test('leaving a box that had no patient empties it, with its "No patients found"', async () => {
         const { form, win, group } = dialog();
-        setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+        const lookup = setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch({ patients: [], more: false }) });
         const input = form.elements.form_patient;
         input.focus();
-        type(input, 'smi');
+        type(input, 'zz');
+        await lookup.search();
 
         input.blur();
 
-        expect(input.value).toBe('smi');
+        expect(input.value).toBe('');
         expect(form.elements.form_pid.value).toBe('');
+        expect(group.querySelector('.patient-lookup-add').hidden).toBe(true);
+    });
+
+    test('Save clicked from a search in a box that had no patient is stopped once', () => {
+        const { form, win, group } = dialog();
+        setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch() });
+        const saved = jest.fn();
+        const save = document.getElementById('form_save');
+        save.addEventListener('click', saved);
+        form.elements.form_patient.focus();
+        type(form.elements.form_patient, 'smi');
+
+        mouseClick(save);
+        expect(saved).not.toHaveBeenCalled();
+        expect(win.alert).toHaveBeenCalledTimes(1);
+        expect(form.elements.form_patient.value).toBe('');
+
+        // Nothing was typed since: the dialog's own validation answers from here.
+        mouseClick(save);
+        expect(saved).toHaveBeenCalledTimes(1);
     });
 
     test('moving to the add link, or to another window, keeps the search', () => {

@@ -49,9 +49,9 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
         return null;
     }
     const addPatient = group.querySelector('.patient-lookup-add');
-    // The patient chosen last, whom the box still belongs to while another is searched for.
+    // The patient chosen last, if any, whom the box still belongs to while another is searched for.
     let named = { pid: pid.value, name: input.value };
-    // Whether the click or key now being handled made the box put that patient back.
+    // Whether the click or key now being handled made the box go back to that.
     let restored = false;
     const lookup = attachPatientLookup(input, {
         ...lookupSettings(group),
@@ -84,16 +84,20 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
             input.dispatchEvent(new Event('input', { bubbles: true }));
         }
     });
-    // Leaving the box without a choice puts the patient back. The add link is part of the box,
-    // and so is another window: coming back finds the search as it was.
+    // Leaving the box without a choice takes it back to what it held: the patient, or nothing.
+    // The add link is part of the box, and so is another window: coming back finds the search
+    // as it was.
     group.addEventListener('focusout', (event) => {
-        if (pid.value !== '' || named.pid === '' || group.contains(event.relatedTarget) || group.contains(form.ownerDocument.activeElement)) {
+        if (pid.value !== '' || group.contains(event.relatedTarget) || group.contains(form.ownerDocument.activeElement)) {
+            return;
+        }
+        if (named.pid === '' && input.value === named.name) {
             return;
         }
         pid.value = named.pid;
         input.value = named.name;
         lookup.reset();
-        lookup.setChosen(true);
+        lookup.setChosen(named.pid !== '');
         restored = true;
     });
     // Not every browser focuses a link that is clicked, and leaving the box would hide it.
@@ -105,8 +109,8 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
     // first), so an appointment is never saved for a patient the box does not name.
     form.ownerDocument.addEventListener('click', (event) => {
         const button = event.target instanceof Element ? event.target.closest(SAVE_BUTTONS) : null;
-        // This click took the box from a search back to the earlier patient, whom the person
-        // saving may not expect: they check the box and save again.
+        // This click took the box from a search back to what it held, which the person saving
+        // may not expect: they check the box and save again.
         const justRestored = restored;
         restored = false;
         const emptied = pid.value === '' && named.pid !== '';
