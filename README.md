@@ -48,6 +48,10 @@ Check out [API_README.md](API_README.md)
 
 Check out [DOCKER_README.md](DOCKER_README.md)
 
+You can also deploy it on your own server with Appdonia:
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/openemr)
+
 ### FHIR
 
 Check out [FHIR_README.md](FHIR_README.md)
