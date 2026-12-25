@@ -111,7 +111,7 @@ if (isset($_GET['chart_type'])) {
     $charttype = $_GET['chart_type'];
 }
 
-//sort the datapoints
+// sort the datapoints
 rsort($datapoints);
 
 
@@ -200,21 +200,21 @@ $chartCss2 = '';
 if ($charttype == 'birth') {
     // Use birth to 24 months chart
 
-    $dot_x = 190;         //months starts here (pixel)
-    $delta_x = 26.13;     //pixels per month  - length
-    $dot_y1 = 768;        //height starts here - at 15 inches
-    $delta_y1 = 24.92;    //pixels per inch  - height
-    $dot_y2 = 1170;       //weight starts here - at 3 lbs
-    $delta_y2 = 22.16;    //pixels per pound - weight
+    $dot_x = 190;         // months starts here (pixel)
+    $delta_x = 26.13;     // pixels per month  - length
+    $dot_y1 = 768;        // height starts here - at 15 inches
+    $delta_y1 = 24.92;    // pixels per inch  - height
+    $dot_y2 = 1170;       // weight starts here - at 3 lbs
+    $delta_y2 = 22.16;    // pixels per pound - weight
 
-    $HC_dot_x = 1180;     //months starts here for Head circumference chart
-    $HC_delta_x = 26.04;  //pixels per month for Head circumference chart
-    $HC_dot_y =  764;     //Head circumference starts here - at 11 inches
-    $HC_delta_y = 60.00;  //calculated pixels per inch for head circumference
+    $HC_dot_x = 1180;     // months starts here for Head circumference chart
+    $HC_delta_x = 26.04;  // pixels per month for Head circumference chart
+    $HC_dot_y =  764;     // Head circumference starts here - at 11 inches
+    $HC_delta_y = 60.00;  // calculated pixels per inch for head circumference
 
-    $WT_y = 1127; //start here to draw wt and height graph at bottom of Head circumference chart
+    $WT_y = 1127; // start here to draw wt and height graph at bottom of Head circumference chart
     $WT_delta_y = 12.96;
-    $HT_x = 1187; //start here to draw wt and height graph at bottom of Head circumference chart
+    $HT_x = 1187; // start here to draw wt and height graph at bottom of Head circumference chart
     $HT_delta_x = 24.32;
 
     if (str_starts_with($sex, 'male')) {
@@ -234,7 +234,7 @@ if ($charttype == 'birth') {
     $ageOffset = 0;
     $heightOffset = 15; // Subtract 15 because the graph starts at 15 inches
     $weightOffset = 3;  // graph starts at 3 lbs
-    $WToffset = 0; //for wt and ht table at bottom half of HC graph
+    $WToffset = 0; // for wt and ht table at bottom half of HC graph
     $HToffset = 18; // starting inch for wt and ht table at bottom half of HC graph
 
     // pixel positions and offsets for data table
@@ -261,7 +261,7 @@ if ($charttype == 'birth') {
     $delta_x = 35.17;
     $dot_y1 = 945;
     $delta_y1 = 16.74;
-    $dot_y2 = 1176; //at 14 lbs,  1157 at 20 lbs
+    $dot_y2 = 1176; // at 14 lbs,  1157 at 20 lbs
     $delta_y2 = 3.01;
 
     $bmi_dot_x = 1135;
@@ -446,44 +446,44 @@ function convertpoint($coord): array
 {
     global $cssWidth, $cssHeight;
 
-    //manual offsets to help line up output
+    // manual offsets to help line up output
     $Xoffset = -3;
     $Yoffset = -2;
 
-    //collect coordinates from input array
+    // collect coordinates from input array
     $Xcoord = $coord[0];
     $Ycoord = $coord[1];
 
-    //adjust with offsets
+    // adjust with offsets
     $Xcoord += $Xoffset;
     $Ycoord += $Yoffset;
 
 
     if ($Xcoord > 1000) {
-        //on second page so subtract 1000 from x
+        // on second page so subtract 1000 from x
         $Xcoord -= 1000;
         $page = "page2";
     } else {
         $page = "page1";
     }
 
-    //calculate conversion to pt (decrease number of decimals)
+    // calculate conversion to pt (decrease number of decimals)
     $Xcoord = ($cssWidth * $Xcoord) / 1000;
     $Xcoord = number_format($Xcoord, 1, '.', '');
     $Ycoord = ($cssHeight * $Ycoord) / 1294;
     $Ycoord = number_format($Ycoord, 1, '.', '');
 
-    //return point
+    // return point
     return([$Xcoord,$Ycoord,$page]);
 }
 
 
 if (($_GET['html'] ?? null) == 1) {
-    //build the html css page if selected
+    // build the html css page if selected
     cssHeader();
     cssPage($chartCss1, $chartCss2);
 
-    //output name
+    // output name
     $point = convertpoint([$name_x, $name_y]);
     echo("<div id='" . attr($point[2]) . "' class='name' style='position: absolute; top: " . attr($point[1]) . "pt; left: " . attr($point[0]) . "pt;'>" . text($name)  . "</div>\n");
     $point = convertpoint([$name_x1,$name_y1]);
@@ -569,7 +569,7 @@ if (($_GET['html'] ?? null) == 1) {
 
             $datestr = substr($date, 0, 4) . "/" . substr($date, 4, 2) . "/" . substr($date, 6, 2);
 
-            //birth to 24 mos chart has 8 rows to fill.
+            // birth to 24 mos chart has 8 rows to fill.
             if ($count < 8 && $charttype == "birth") {
                 $point = convertpoint([$datatable_x,$datatable_y]);
                 echo("<div id='" . attr($point[2]) . "' class='label_custom' style='position: absolute; top: " . attr($point[1]) . "pt; left: " . attr($point[0]) . "pt;'>" . text($datestr) . "</div>\n");
@@ -639,8 +639,8 @@ if (($_GET['html'] ?? null) == 1) {
 
 // create the graph
 $im     = imagecreatefrompng($chartpath . $chart);
-$color1 = imagecolorallocate($im, 0, 0, 255); //blue - color scheme imagecolorallocate($im, Red, Green, Blue)
-$color  = imagecolorallocate($im, 255, 51, 51); //red
+$color1 = imagecolorallocate($im, 0, 0, 255); // blue - color scheme imagecolorallocate($im, Red, Green, Blue)
+$color  = imagecolorallocate($im, 255, 51, 51); // red
 
 // draw the patient's name
 imagestring($im, 12, $name_x, $name_y, $name, $color);
@@ -699,7 +699,7 @@ foreach ($datapoints as $data) {
         // Draw Weight bullseye
         $y2 = $dot_y2 - $delta_y2 * ($weight - $weightOffset);
         imageellipse($im, (int) $x, (int) $y2, 12, 12, $color); // outer ring
-        imagefilledellipse($im, (int) $x, (int) $y2, 5, 5, $color); //center dot
+        imagefilledellipse($im, (int) $x, (int) $y2, 5, 5, $color); // center dot
 
         if ($charttype == "birth") {
             // Draw Head circumference
@@ -722,7 +722,7 @@ foreach ($datapoints as $data) {
 
         $datestr = substr($date, 0, 4) . "/" . substr($date, 4, 2) . "/" . substr($date, 6, 2);
 
-        //birth to 24 mos chart has 8 rows to fill.
+        // birth to 24 mos chart has 8 rows to fill.
         if ($count < 8 && $charttype == "birth") {
             imagestring($im, 2, $datatable_x, $datatable_y, $datestr, $color);
             imagestring($im, 2, ($datatable_x + $datatable_age_offset), $datatable_y, $ageinYMD, $color);

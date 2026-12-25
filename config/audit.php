@@ -26,6 +26,7 @@ use OpenEMR\Common\Logging\{
     EventAuditLogger,
     EventCategory,
 };
+use OpenEMR\Common\Logging\Audit\MultiSink;
 use Psr\Clock\ClockInterface;
 
 use function Firehed\Container\env;
@@ -41,7 +42,7 @@ return [
     AuditLoggerInterface::class => EventAuditLogger::class,
     EventAuditLogger::class,
 
-    AuditConfig::class => function (TC $c) {
+    AuditConfig::class => function (TC $c): AuditConfig {
         $enabledCategories = array_map(
             EventCategory::from(...),
             explode(',', $c->getString('AUDIT_EVENT_TYPES')),
@@ -55,7 +56,7 @@ return [
         );
     },
     Audit\SinkInterface::class => Audit\MultiSink::class,
-    Audit\MultiSink::class => function (TC $c) {
+    Audit\MultiSink::class => function (TC $c): MultiSink {
         $sinks = [];
         $auditConn = $c->get(ConnectionManager::class)
             ->get(ConnectionType::NonAudited);

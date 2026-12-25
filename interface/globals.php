@@ -18,6 +18,7 @@ use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\PreAuthModuleGate;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -26,6 +27,8 @@ use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\CoreEventSubscribers;
+use OpenEMR\Core\ErrorHandler;
+use OpenEMR\Core\ErrorHandlingMode;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEGlobalsBag;
@@ -83,16 +86,15 @@ $logger = ServiceContainer::getLogger();
 
 // Set up exception handling: ensure that any uncaught exceptions have some
 // guaranteed way of reaching the logs, regardless of other settings.
-$handler = new \OpenEMR\Core\ErrorHandler(
+$handler = new ErrorHandler(
     logger: $logger,
     rf: ServiceContainer::getResponseFactory(),
     sf: ServiceContainer::getStreamFactory(),
+    errorMode: ErrorHandlingMode::Log,
     shouldDisplayErrors: ($_ENV['OPENEMR__ENVIRONMENT'] ?? null) === 'dev',
 );
 $handler->installExceptionHandler();
-// Note: installErrorHandler() is intentionally NOT called, too much would
-// break today. As we gain confidence in error handling, we can call it with
-// a high-severity level and incrementally move it to cover more.
+$handler->installErrorHandler();
 
 
 // Throw error if the php openssl module is not installed.
@@ -111,7 +113,7 @@ if (!(in_array('aes-256-cbc', openssl_get_cipher_methods()))) {
 }
 
 
-//This is to help debug the ssl mysql connection. This will send messages to php log to show if mysql connections have a cipher set up.
+// This is to help debug the ssl mysql connection. This will send messages to php log to show if mysql connections have a cipher set up.
 $GLOBALS['debug_ssl_mysql_connection'] = false;
 
 /**
@@ -182,7 +184,7 @@ $ignoreAuth_onsite_portal ??= false;
 // Collect the apache server document root (and convert to windows slashes, if needed)
 $server_document_root = realpath($_SERVER['DOCUMENT_ROOT']);
 if (IS_WINDOWS) {
-    //convert windows path separators
+    // convert windows path separators
     $server_document_root = str_replace("\\", "/", $server_document_root);
 }
 
@@ -204,11 +206,11 @@ if (preg_match("/^[^\/]/", $web_root)) {
 //   $webserver_root = "/var/www/openemr";
 //   $web_root =  "/openemr";
 
-$ResolveServerHost = static function () {
+$ResolveServerHost = static function (): string {
     $scheme = ($_SERVER['REQUEST_SCHEME'] ?? 'https') . "://";
     $possibleHostSources = ['HTTP_X_FORWARDED_HOST', 'HTTP_HOST', 'SERVER_NAME', 'SERVER_ADDR'];
     $sourceTransformations = [
-        "HTTP_X_FORWARDED_HOST" => function ($value) {
+        "HTTP_X_FORWARDED_HOST" => function ($value): string {
             $elements = explode(',', $value);
             return trim(end($elements));
         }
@@ -233,7 +235,7 @@ $ResolveServerHost = static function () {
 // only if you have some reason to.
 $GLOBALS['OE_SITES_BASE'] = "$webserver_root/sites";
 
-//Composer vendor directory, absolute to the webserver root.
+// Composer vendor directory, absolute to the webserver root.
 $GLOBALS['vendor_dir'] = "$webserver_root/vendor";
 
 /*
@@ -373,14 +375,6 @@ $globalsBag->set('login_screen', $globalsBag->getString('rootdir') . "/login_scr
 // Variable set for Eligibility Verification [EDI-271] path
 $globalsBag->set('edi_271_file_path', $globalsBag->getString('OE_SITE_DIR') . "/documents/edi/");
 
-// The logging level for common/logging/logger.php
-// Value can be TRACE, DEBUG, INFO, WARN, ERROR, or OFF:
-//    - DEBUG/INFO are great for development
-//    - INFO/WARN/ERROR are great for production
-//    - TRACE is useful when debugging hard to spot bugs
-// @deprecated log_level doesn't appear to be used anywhere
-$GLOBALS["log_level"] = "OFF";
-
 try {
     // we inject the eventDispatcher if we have one setup already
     // TODO: @adunsulag is there a better way to do this?
@@ -451,7 +445,7 @@ if (!empty($glrow)) {
             [$temp_authuserid]
         );
         for ($iter = 0; $row = sqlFetchArray($glres_user); $iter++) {
-            //remove global_ prefix from label
+            // remove global_ prefix from label
             $row['setting_label'] = substr((string)$row['setting_label'], 7);
             $gl_user[$iter] = $row;
         }
@@ -469,18 +463,16 @@ if (!empty($glrow)) {
         $gl_name = $glrow['gl_name'];
         $gl_value = $glrow['gl_value'];
         // Adjust for user specific settings
-        if (!empty($gl_user)) {
-            foreach ($gl_user as $setting) {
-                if ($gl_name == $setting['setting_label']) {
-                    $gl_value = $setting['setting_value'];
-                }
+        foreach ($gl_user as $setting) {
+            if ($gl_name == $setting['setting_label']) {
+                $gl_value = $setting['setting_value'];
             }
         }
 
         if ($gl_name == 'language_menu_other') {
             $GLOBALS['language_menu_show'][] = $gl_value;
         } elseif ($gl_name == 'css_header') {
-            //Escape css file name using 'attr' for security (prevent XSS).
+            // Escape css file name using 'attr' for security (prevent XSS).
             if (!file_exists($webserver_root . '/public/themes/' . attr($gl_value))) {
                 $gl_value = 'style_light.css';
             }
@@ -565,7 +557,7 @@ if (!empty($glrow)) {
             $rtl_override = true;
         }
     } elseif ($session->has('language_choice')) {
-        //this will support the onsite patient portal which will have a language choice but not yet a set language direction
+        // this will support the onsite patient portal which will have a language choice but not yet a set language direction
         SessionUtil::setSession('language_direction', getLanguageDir($session->get('language_choice')));
         if (
             $session->get('language_direction') === 'rtl' &&
@@ -575,7 +567,7 @@ if (!empty($glrow)) {
             $rtl_portal_override = true;
         }
     } else {
-        //session 'language_direction' is not set, so will use the default language
+        // session 'language_direction' is not set, so will use the default language
         $default_lang_id = sqlQueryNoLog('SELECT lang_id FROM lang_languages WHERE lang_description = ?', [$GLOBALS['language_default'] ?? '']);
         $globalsBag->set('default_lang_id', $default_lang_id);
         if (getLanguageDir($default_lang_id['lang_id'] ?? '') === 'rtl' && !strpos((string)$GLOBALS['css_header'], 'rtl')) {
@@ -591,7 +583,7 @@ if (!empty($glrow)) {
 
         // Check file existence
         if (file_exists($webserver_root . '/public/themes/' . $new_theme)) {
-            //Escape css file name using 'attr' for security (prevent XSS).
+            // Escape css file name using 'attr' for security (prevent XSS).
             $GLOBALS['css_header'] = $web_root . '/public/themes/' . attr($new_theme) . '?v=' . $v_js_includes;
             $css_header = $GLOBALS['css_header'];
             $GLOBALS['compact_header'] = $web_root . '/public/themes/rtl_compact_' . attr($temp_css_theme_name) . '?v=' . $v_js_includes;
@@ -609,7 +601,7 @@ if (!empty($glrow)) {
 
         // Check file existence
         if (file_exists($webserver_root . '/public/themes/' . $new_theme)) {
-            //Escape css file name using 'attr' for security (prevent XSS).
+            // Escape css file name using 'attr' for security (prevent XSS).
             $GLOBALS['portal_css_header'] = $web_root . '/public/themes/' . attr($new_theme) . '?v=' . $v_js_includes;
             $globalsBag->set('portal_css_header', $GLOBALS['portal_css_header']);
             $portal_css_header = $globalsBag->getString('portal_css_header');
@@ -732,7 +724,7 @@ $globalsBag->set('Emergency_Login_email', $globalsBag->getString('Emergency_Logi
 // EMAIL SETTINGS
 $globalsBag->set('SMTP_Auth', !empty($globalsBag->getString('SMTP_USER')));
 
-if (($ignoreAuth_onsite_portal === true) && ($globalsBag->getInt('portal_onsite_two_enable', 0) == 1)) {
+if (($ignoreAuth_onsite_portal === true) && ($globalsBag->getInt('portal_onsite_two_enable', 0) === 1)) {
     $ignoreAuth = true;
 }
 
@@ -751,7 +743,7 @@ $userPhpDebug = $globalsBag->getInt('user_php_debug', 0);
 
 switch ($userPhpDebug) {
     case 2:
-        // Display PHP application errors only.
+        // Log PHP application errors only.
         // Start with the current server/runtime mask and remove warnings, notices,
         // deprecated, strict, and user-level noise.
         error_reporting(
@@ -763,10 +755,12 @@ switch ($userPhpDebug) {
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
         );
-        ini_set('display_errors', '1');
+        // PHP prints the fatal errors that ErrorHandler hands back to it when
+        // display_errors is on in php.ini. This setting is for the log only.
+        ini_set('display_errors', '0');
         break;
     case 3:
-        // Display PHP application errors and warnings only.
+        // Log PHP application errors and warnings only.
         // Start with the current server/runtime mask and remove notices,
         // deprecated, and user-level notice/deprecated noise.
         error_reporting(
@@ -776,17 +770,13 @@ switch ($userPhpDebug) {
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
         );
-        ini_set('display_errors', '1');
-        break;
-    case 4:
-        // Display whatever the current server/runtime mask already reports.
-        // Do not alter error_reporting.
-        ini_set('display_errors', '1');
+        // As above, keep fatal errors off the page.
+        ini_set('display_errors', '0');
         break;
     case 0:
     default:
         // Respect php.ini/server defaults.
-        // Do not alter error_reporting or display_errors.
+        // Do not alter error_reporting.
         break;
 }
 
@@ -817,9 +807,15 @@ $checkModulesTableExists = PreAuthModuleGate::bootstrapsModules(
 ) && QueryUtils::existsTable('modules');
 
 if (!empty($checkModulesTableExists)) {
-    $globalsBag->set('baseModDir', "interface/modules/"); //default path of modules
-    $globalsBag->set('customModDir', "custom_modules"); //non zend modules
-    $globalsBag->set('zendModDir', "zend_modules"); //zend modules
+    $globalsBag->set('baseModDir', "interface/modules/"); // default path of modules
+    $globalsBag->set('customModDir', "custom_modules"); // non zend modules
+    $globalsBag->set('zendModDir', "zend_modules"); // zend modules
+
+    // Fill the $code_types and $code_external_tables globals for modules and site code that
+    // still read them. Reading them is deprecated since 8.7.0; call CodeTypeRegistry instead.
+    // These calls are scheduled for removal no earlier than 8.8.0.
+    CodeTypeRegistry::codeTypes();
+    CodeTypeRegistry::codeExternalTables();
 
     try {
         // load up the modules system and bootstrap them.
@@ -842,6 +838,10 @@ if (!empty($checkModulesTableExists)) {
         $logger->error($ex->getMessage(), ['exception' => $ex]);
         exit(1);
     }
+
+    // Fill $ct_external_options, deprecated in the same way, only now: the registry keeps the
+    // first result, and a module adds its options through ExternalCodesCreatedEvent.
+    CodeTypeRegistry::ctExternalOptions();
 }
 
 if (!$ignoreAuth) {
@@ -855,7 +855,7 @@ $pid = PatientSessionUtil::getPid();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
 $groupname = empty($session->get('authProvider')) ? 0 : $session->get('authProvider');
 
-//This is crucial for therapy groups and patients mechanisms to work together properly
+// This is crucial for therapy groups and patients mechanisms to work together properly
 $attendant_type = (empty($pid) && $session->has('therapy_group')) ? 'gid' : 'pid';
 $therapy_group = (empty($pid) && $session->has('therapy_group')) ? $session->get('therapy_group') : 0;
 $globalsBag->set('encounter', $encounter);

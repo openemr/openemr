@@ -19,7 +19,7 @@ class CalendarUtils
 {
     /**
      * Checks if the given date is within the two hour safe range for a TeleHealth appointment
-     * @return bool
+     *
      * @throws \Exception
      */
     public static function isAppointmentDateTimeInSafeRange(\DateTime $dateTime): bool
@@ -42,7 +42,10 @@ class CalendarUtils
         return $currentDateTime < $dateTime->add(new \DateInterval("PT15S"));
     }
 
-    public static function getCalendarCategory($id)
+    /**
+     * @return array<mixed>|null
+     */
+    public static function getCalendarCategory($id): ?array
     {
         $sql = "select pc_catid,pc_constant_id,pc_catname,pc_catcolor,pc_catdesc,pc_recurrtype,pc_enddate,pc_recurrspec"
             . " ,pc_recurrfreq,pc_duration,pc_end_date_flag,pc_end_date_type,pc_end_all_day,pc_dailylimit,pc_cattype"

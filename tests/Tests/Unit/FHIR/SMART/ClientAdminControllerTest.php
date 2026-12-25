@@ -2,6 +2,7 @@
 
 /**
  * ClientAdminControllerTest - Unit tests for the ClientAdminController class
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Claude AI
@@ -35,7 +36,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
 
-class ClientAdminControllerTest extends TestCase
+final class ClientAdminControllerTest extends TestCase
 {
     private OEGlobalsBag $globalsBag;
     private ClientAdminController $controller;
@@ -444,10 +445,10 @@ class ClientAdminControllerTest extends TestCase
     public static function acceptedTokenProvider(): array
     {
         return [
-            'disabling with this screen\'s token' => ['edit/a-client/disable', 'screen'],
-            'an external CDR screen with this screen\'s token' => [RouteController::EXTERNAL_CDR_ACTION . '/edit/1', 'screen'],
-            'the SMART launch card\'s info link' => [RouteController::EXTERNAL_CDR_ACTION . '/cdr-info', 'general'],
-            'the SMART launch card\'s edit link' => [RouteController::EXTERNAL_CDR_ACTION . '/edit/1', 'general'],
+            "disabling with this screen's token" => ['edit/a-client/disable', 'screen'],
+            "an external CDR screen with this screen's token" => [RouteController::EXTERNAL_CDR_ACTION . '/edit/1', 'screen'],
+            "the SMART launch card's info link" => [RouteController::EXTERNAL_CDR_ACTION . '/cdr-info', 'general'],
+            "the SMART launch card's edit link" => [RouteController::EXTERNAL_CDR_ACTION . '/edit/1', 'general'],
             'the default page, from the menu' => ['list/', null],
         ];
     }
@@ -481,13 +482,13 @@ class ClientAdminControllerTest extends TestCase
         // smoke test, individual routes will be handled elsewhere
         $request = new Request(['action' => RouteController::EXTERNAL_CDR_ACTION . '/edit/1']);
         $router = $this->createMock(RouteController::class);
-        $router->expects($this->once())->method('dispatch')->willReturn(new Response('', 200));
+        $router->expects($this->once())->method('dispatch')->willReturn(new Response('', Response::HTTP_OK));
         $router->expects($this->once())->method("supportsRequest")->willReturn(true);
         $controller = $this->getAdminController();
         $controller->setExternalCDRController($router);
         $response = $controller->dispatch($request);
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
     }
 
     protected function tearDown(): void

@@ -18,7 +18,7 @@ use OpenEMR\Common\Acl\SigningUser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class EncounterSignAccessTest extends TestCase
+final class EncounterSignAccessTest extends TestCase
 {
     /**
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
@@ -36,7 +36,7 @@ class EncounterSignAccessTest extends TestCase
             'own encounter where the user is the supervisor' => [false, true, '12', 'bob', 99, 5, 'alice', 5, true],
             'provider id arrives as a string' => [false, true, '12', 'bob', '5', 0, 'alice', '5', true],
             'supervisor id arrives as a string' => [false, true, '12', 'bob', 99, '5', 'alice', '5', true],
-            'someone else\'s encounter is refused' => [false, true, '12', 'bob', 99, 98, 'alice', 5, false],
+            "someone else's encounter is refused" => [false, true, '12', 'bob', 99, 98, 'alice', 5, false],
             'supervisor of another user does not sign' => [false, true, '12', 'bob', 99, 6, 'alice', 5, false],
             'encounter number that is not an integer is refused' => [false, true, 'abc', 'alice', 5, 5, 'alice', 5, false],
             'empty encounter number is refused' => [false, true, '', 'alice', 5, 5, 'alice', 5, false],

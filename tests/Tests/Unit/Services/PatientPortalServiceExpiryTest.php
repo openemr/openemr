@@ -18,7 +18,7 @@ use OpenEMR\Services\PatientPortalService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PatientPortalServiceExpiryTest extends TestCase
+final class PatientPortalServiceExpiryTest extends TestCase
 {
     /**
      * @return array<string, array{mixed, string}>

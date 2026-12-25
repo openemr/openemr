@@ -34,7 +34,7 @@ if (!class_exists(MaviqClient::class, false)) {
 
 #[Group('isolated')]
 #[Group('phone-notifications')]
-class PhoneNotificationCommandTest extends TestCase
+final class PhoneNotificationCommandTest extends TestCase
 {
     /**
      * @codeCoverageIgnore PHPUnit lifecycle hook; bootstrap only.

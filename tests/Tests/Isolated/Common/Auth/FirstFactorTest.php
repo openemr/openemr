@@ -17,16 +17,25 @@ use OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 #[Group('isolated')]
-class FirstFactorTest extends TestCase
+final class FirstFactorTest extends TestCase
 {
     private const GOOGLE_ON = ['google_signin_enabled' => true, 'google_signin_client_id' => 'client'];
     private const GOOGLE_POST = ['used_google_signin' => 'true', 'google_signin_token' => 'token'];
     private const PASSWORD_POST = ['authUser' => 'admin', 'clearPass' => 'pass'];
     private const OIDC_POST = [OidcLoginRequestEvent::ID_TOKEN_FIELD => 'id.token.value'];
+
+    #[TestWith([FirstFactor::Password, false])]
+    #[TestWith([FirstFactor::GoogleSignIn, true])]
+    #[TestWith([FirstFactor::Oidc, true])]
+    public function testOnlyAnIdentityProviderSignInIsExternal(FirstFactor $firstFactor, bool $expected): void
+    {
+        $this->assertSame($expected, $firstFactor->isExternal());
+    }
 
     /**
      * @param array<string, mixed> $globals

@@ -19,7 +19,7 @@ use OpenEMR\Services\UserService;
 
 class UuidUserAccount
 {
-    private $userRole; //user role
+    private $userRole; // user role
 
     const USER_ROLE_USERS = 'users';
     const USER_ROLE_PATIENT = 'patient';
@@ -66,9 +66,9 @@ class UuidUserAccount
 
         if (!empty($userAccount)) {
             return $userAccount;
-        } else {
-            return null;
         }
+
+        return null;
     }
 
     // get user role
@@ -76,9 +76,9 @@ class UuidUserAccount
     {
         if (!empty($this->userRole)) {
             return $this->userRole;
-        } else {
-            return $this->collectUserRole();
         }
+
+        return $this->collectUserRole();
     }
 
     // collect user role
@@ -123,8 +123,8 @@ class UuidUserAccount
 
         if (!empty($this->userRole)) {
             return $this->userRole;
-        } else {
-            return null;
         }
+
+        return null;
     }
 }

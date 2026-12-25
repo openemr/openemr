@@ -230,7 +230,7 @@ class RegenSchematronVocabCommand extends Command
         }
 
         if ($anyMissingOid) {
-            $io->note('Some OIDs were referenced by .sch but not found in the corresponding voc.xml. This is expected when an OID lives in a different schema type\'s voc.xml.');
+            $io->note("Some OIDs were referenced by .sch but not found in the corresponding voc.xml. This is expected when an OID lives in a different schema type's voc.xml.");
         }
 
         return Command::SUCCESS;

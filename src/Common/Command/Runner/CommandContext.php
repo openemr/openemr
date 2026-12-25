@@ -2,6 +2,7 @@
 
 /**
  * CommandContext.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -11,6 +12,7 @@
 
 /**
  * CommandContext.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -38,9 +40,6 @@ class CommandContext
         return $this->rootPath;
     }
 
-    /**
-     * @param string $rootPath
-     */
     public function setRootPath(string $rootPath): void
     {
         $this->rootPath = $rootPath;
@@ -51,9 +50,6 @@ class CommandContext
         return $this->scriptName;
     }
 
-    /**
-     * @param string $scriptName
-     */
     public function setScriptName(string $scriptName): void
     {
         $this->scriptName = $scriptName;

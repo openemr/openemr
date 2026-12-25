@@ -244,7 +244,7 @@ final class JWTClientAuthenticationServiceSigningKeyTest extends TestCase
     private function service(?LoggerInterface $logger = null): JWTClientAuthenticationService
     {
         $jwtRepository = $this->createStub(JWTRepository::class);
-        $jwtRepository->method('getClientJwtGrantHistory')->willReturn([]);
+        $jwtRepository->method('hasClientUsedJti')->willReturn(false);
         $jwtRepository->method('saveJwtHistory')->willReturn(true);
 
         return new JWTClientAuthenticationService(

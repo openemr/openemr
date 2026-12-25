@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated;
 
 use PHPUnit\Framework\TestCase;
 
-class VersionFileTest extends TestCase
+final class VersionFileTest extends TestCase
 {
     private string $versionFile;
 

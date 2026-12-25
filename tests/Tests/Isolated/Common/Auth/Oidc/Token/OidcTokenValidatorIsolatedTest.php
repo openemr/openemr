@@ -26,6 +26,8 @@ use OpenEMR\Common\Auth\Oidc\Token\OidcValidationParameters;
 use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationCheckerInterface;
 use OpenEMR\Common\Auth\Oidc\Token\ValidatedToken;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
+use OpenEMR\Common\Utils\Json;
+use OpenEMR\Services\Cache\CacheClaimStore;
 use OpenEMR\Tests\Isolated\Common\Auth\Oidc\OidcTestProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -53,7 +55,7 @@ final class OidcTokenValidatorIsolatedTest extends TestCase
     }
 
     #[Test]
-    public function acceptsAValidTokenAndRecordsItsJtiUnderTheIssuer(): void
+    public function acceptsAValidTokenAndRecordsAnIssuerScopedKey(): void
     {
         $token = $this->validate(OidcTestProvider::idToken($this->now, ['jti' => 'abc', 'email' => 'a@example.com']));
 
@@ -61,10 +63,17 @@ final class OidcTokenValidatorIsolatedTest extends TestCase
         self::assertSame(OidcTestProvider::ISSUER, $token->identity->issuer);
         self::assertSame('a@example.com', $token->identity->email);
         self::assertSame('abc', $token->jti);
-        self::assertSame('abc', $token->revocationKey);
+        self::assertSame(self::jtiKey(OidcTestProvider::ISSUER, 'abc'), $token->revocationKey);
         self::assertSame($this->now->getTimestamp() + 3600, $token->expiresAt->getTimestamp());
         self::assertSame($this->now->getTimestamp(), $token->claims['iat']);
-        self::assertSame([['abc', OidcTestProvider::ISSUER, $this->now->getTimestamp() + 3600]], $this->recorded);
+        self::assertSame(
+            [[
+                $token->revocationKey,
+                OidcTokenValidator::REPLAY_CLIENT_ID,
+                $this->now->getTimestamp() + 3600 + OidcValidationParameters::DEFAULT_CLOCK_SKEW_SECONDS,
+            ]],
+            $this->recorded,
+        );
     }
 
     #[Test]
@@ -127,8 +136,8 @@ final class OidcTokenValidatorIsolatedTest extends TestCase
             'expired' => [['exp' => $now - 60], [], 'failed validation'],
             'no exp' => [['exp' => null], [], 'failed validation'],
             'issued too long ago' => [['iat' => $now - 86401], [], 'issued too long ago'],
-            'no jti and no iat' => [['jti' => null, 'iat' => null], [], 'no jti, and no iat and sub'],
-            'no jti and no sub' => [['jti' => null, 'sub' => null], [], 'no jti, and no iat and sub'],
+            'no iat' => [['iat' => null], [], 'has no iat claim'],
+            'no jti and no sub' => [['jti' => null, 'sub' => null], [], 'no jti, and no sub'],
             'jti too long' => [['jti' => str_repeat('j', 513)], [], 'jti is too long'],
             'sub empty' => [['sub' => ''], [], 'Failed to map the token claims'],
         ];
@@ -174,7 +183,7 @@ final class OidcTokenValidatorIsolatedTest extends TestCase
     #[Test]
     public function rejectsARevokedToken(): void
     {
-        $this->revoked = ['revoked-jti'];
+        $this->revoked = [self::jtiKey(OidcTestProvider::ISSUER, 'revoked-jti')];
 
         $this->expectException(OidcTokenValidationException::class);
         $this->expectExceptionMessage('has been revoked');
@@ -194,19 +203,32 @@ final class OidcTokenValidatorIsolatedTest extends TestCase
     }
 
     #[Test]
-    public function rejectsAnIssuerTooLongToRecord(): void
+    public function keepsTheSameJtiFromIssuersThatDifferOnlyInCaseApart(): void
     {
-        $issuer = OidcTestProvider::ISSUER . '/' . str_repeat('i', 255);
-        $validator = $this->validator();
+        $upper = $this->validateFor(OidcTestProvider::ISSUER . '/Tenant', ['jti' => 'shared']);
+        $lower = $this->validateFor(OidcTestProvider::ISSUER . '/tenant', ['jti' => 'shared']);
 
-        $this->expectException(OidcTokenValidationException::class);
-        $this->expectExceptionMessage('issuer is too long');
+        self::assertNotSame($upper->revocationKey, $lower->revocationKey);
+        self::assertCount(2, $this->recorded);
+    }
 
-        $validator->validate(
-            OidcTestProvider::idToken($this->now, ['iss' => $issuer]),
+    #[Test]
+    public function refetchesACachedKeySetThatLacksARotatedInKey(): void
+    {
+        $cache = new Psr16Cache(new ArrayAdapter());
+        $validator = $this->validator(cache: $cache);
+        $parameters = new OidcValidationParameters(OidcTestProvider::ISSUER, OidcTestProvider::AUDIENCE);
+        $validator->validate(OidcTestProvider::idToken($this->now), OidcTestProvider::JWKS_URI, $parameters);
+
+        $this->provider->respond(OidcTestProvider::JWKS_URI, 200, Json::encode(['keys' => [OidcTestProvider::jwk('key-2')]]));
+        $token = $validator->validate(
+            OidcTestProvider::idToken($this->now, [], ['kid' => 'key-2']),
             OidcTestProvider::JWKS_URI,
-            new OidcValidationParameters($issuer, OidcTestProvider::AUDIENCE),
+            $parameters,
         );
+
+        self::assertSame(OidcTestProvider::SUBJECT, $token->identity->externalId);
+        self::assertSame([OidcTestProvider::JWKS_URI, OidcTestProvider::JWKS_URI], $this->provider->requestedUrls);
     }
 
     #[Test]
@@ -251,6 +273,20 @@ final class OidcTokenValidatorIsolatedTest extends TestCase
         self::assertSame(OidcTestProvider::SUBJECT, $validated->identity->externalId);
     }
 
+    #[Test]
+    public function keepsTheReplayRecordUntilTheClockSkewRunsOut(): void
+    {
+        $skew = JWTRepository::PURGE_GRACE_SECONDS * 2;
+
+        $this->validator()->validate(
+            OidcTestProvider::idToken($this->now, ['jti' => 'abc']),
+            OidcTestProvider::JWKS_URI,
+            new OidcValidationParameters(OidcTestProvider::ISSUER, OidcTestProvider::AUDIENCE, clockSkewSeconds: $skew),
+        );
+
+        self::assertSame($this->now->getTimestamp() + 3600 + $skew, $this->recorded[0][2]);
+    }
+
     private function validate(
         string $idToken,
         ?OidcTokenValidator $validator = null,
@@ -262,8 +298,27 @@ final class OidcTokenValidatorIsolatedTest extends TestCase
         );
     }
 
+    /**
+     * @param non-empty-string $issuer
+     * @param array<string, mixed> $claims
+     */
+    private function validateFor(string $issuer, array $claims): ValidatedToken
+    {
+        return $this->validator()->validate(
+            OidcTestProvider::idToken($this->now, ['iss' => $issuer] + $claims),
+            OidcTestProvider::JWKS_URI,
+            new OidcValidationParameters($issuer, OidcTestProvider::AUDIENCE),
+        );
+    }
+
+    private static function jtiKey(string $issuer, string $jti): string
+    {
+        return 'oidc-jti:' . hash('sha256', hash('sha256', $issuer, true) . $jti);
+    }
+
     private function validator(?ClaimMapperInterface $mapper = null, ?Psr16Cache $cache = null): OidcTokenValidator
     {
+        $cache ??= new Psr16Cache(new ArrayAdapter());
         $repository = $this->createMock(JWTRepository::class);
         $repository->method('saveJwtHistory')->willReturnCallback(
             function (string $jti, string $clientId, ?int $expiration): bool {
@@ -277,7 +332,7 @@ final class OidcTokenValidatorIsolatedTest extends TestCase
         );
 
         return new OidcTokenValidator(
-            new JwksSigningKeyProvider($this->provider, $cache ?? new Psr16Cache(new ArrayAdapter()), new NullLogger()),
+            new JwksSigningKeyProvider($this->provider, $cache, new NullLogger(), new CacheClaimStore($cache)),
             $mapper ?? new MinimalClaimMapper(),
             new FrozenClock($this->now),
             $repository,

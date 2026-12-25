@@ -35,7 +35,7 @@ mkdir -p /var/www/localhost/htdocs/coverage
 # which processes get traced — see kcov issue #149, open since 2016).
 #
 # That means anything openemr.sh shells out to during startup — composer,
-# npm install, napa, webpack workers, libuv threadpool — gets ptrace-
+# npm install, webpack workers, libuv threadpool — gets ptrace-
 # stop/resumed on every clone(). For webpack 5 specifically this produces a
 # ~18x slowdown, pushing the 8.5 cell past the 10m healthcheck start_period.
 #

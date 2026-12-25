@@ -23,4 +23,18 @@ enum InsuranceLevel: string
     case Primary = 'primary';
     case Secondary = 'secondary';
     case Tertiary = 'tertiary';
+
+    /**
+     * The level a payment or adjustment came from, as ar_activity.payer_type
+     * stores it: 1, 2 or 3. Null for 0, the patient, and for anything else.
+     */
+    public static function fromPayerType(int $payerType): ?self
+    {
+        return match ($payerType) {
+            1 => self::Primary,
+            2 => self::Secondary,
+            3 => self::Tertiary,
+            default => null,
+        };
+    }
 }

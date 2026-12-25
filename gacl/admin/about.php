@@ -24,7 +24,7 @@ function get_system_info(GaclAdminApi $gacl_api): string
     $system_info .= '  phpGACL Version: '.$gacl_api->get_version()."\n";
     $system_info .= '  phpGACL Schema Version: '.$gacl_api->get_schema_version()."\n";
 
-    $system_info .= '  Database Prefix: \''.$gacl_api->_db_table_prefix."'\n";
+    $system_info .= "  Database Prefix: '".$gacl_api->_db_table_prefix."'\n";
     // $system_info .= '  Database Type: '.$gacl_api->_db_type."\n";
 
     $database_server_info = $gacl_api->db->ServerInfo();

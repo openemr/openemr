@@ -378,7 +378,7 @@ class FhirServiceRequestReferralService extends FhirServiceBase implements IPati
             }
             $system = $value->getSystem();
             foreach ($codings as [$codingSystem, $codingCode]) {
-                if ((string)$value->getCode() === $codingCode && ($system === null || $system === '' || $system === $codingSystem)) {
+                if ((string)$value->getCode() === $codingCode && in_array($system, [null, '', $codingSystem], true)) {
                     return true;
                 }
             }

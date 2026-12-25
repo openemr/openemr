@@ -29,13 +29,11 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
-
-/** @var array<string, array<string, mixed>> $code_types */
 
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
@@ -46,6 +44,8 @@ use OpenEMR\Services\FacilityService;
 if (!AclMain::aclCheckCore('acct', 'rep_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep_a: Appointments and Encounters", xl("Appointments and Encounters"));
 }
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
@@ -135,12 +135,12 @@ if (!empty($_POST['form_refresh'])) {
         array_push($sqlBindArray, $form_from_date, $form_to_date);
     } else {
         $query .= "e.pc_eventDate = ? ";
-        array_push($sqlBindArray, $form_from_date);
+        $sqlBindArray[] = $form_from_date;
     }
 
     if ($form_facility !== '') {
         $query .= "AND e.pc_facility = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     // $query .= "AND ( e.pc_catid = 5 OR e.pc_catid = 9 OR e.pc_catid = 10 ) " .
@@ -174,7 +174,7 @@ if (!empty($_POST['form_refresh'])) {
 
     if ($form_facility !== '') {
         $query .= "AND fe.facility_id = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= ") ORDER BY docname, IFNULL(pc_eventDate, encdate), pc_startTime";
@@ -410,7 +410,7 @@ if (!empty($_POST['form_refresh'])) {
                         array_push($sqlBindArray, $code_types[$code_type]['id'], $brow['code']);
                         if ($brow['modifier']) {
                             $query .= "modifier = ?";
-                            array_push($sqlBindArray, $brow['modifier']);
+                            $sqlBindArray[] = $brow['modifier'];
                         } else {
                             $query .= "(modifier IS NULL OR modifier = '')";
                         }

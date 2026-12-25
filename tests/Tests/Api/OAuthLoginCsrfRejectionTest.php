@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class OAuthLoginCsrfRejectionTest extends TestCase
+final class OAuthLoginCsrfRejectionTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
 

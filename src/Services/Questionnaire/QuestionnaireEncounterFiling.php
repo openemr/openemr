@@ -147,7 +147,7 @@ final readonly class QuestionnaireEncounterFiling
     public function fileForm(int $formId, int $pid, int $encounter): void
     {
         if ($encounter <= 0 || !$this->canFileIn($pid, $encounter)) {
-            throw new \InvalidArgumentException('The encounter is not one of the patient\'s');
+            throw new \InvalidArgumentException("The encounter is not one of the patient's");
         }
         QueryUtils::inTransaction(function () use ($formId, $encounter, $pid): void {
             // The response is locked before the form, the order a delete and a recording take

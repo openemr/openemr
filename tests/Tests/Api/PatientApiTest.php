@@ -15,12 +15,13 @@ use PHPUnit\Framework\TestCase;
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class PatientApiTest extends TestCase
+final class PatientApiTest extends TestCase
 {
     const PATIENT_API_ENDPOINT = "/apis/default/api/patient";
-    private $testClient;
-    private $fixtureManager;
-    private $patientRecord;
+    private ApiTestClient $testClient;
+    private FixtureManager $fixtureManager;
+    /** @var array<string, mixed> */
+    private array $patientRecord;
 
     protected function setUp(): void
     {
@@ -90,6 +91,7 @@ class PatientApiTest extends TestCase
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
 
         $patientUuid = $responseBody["data"]["uuid"];
+        $this->assertIsString($patientUuid);
 
         $this->patientRecord["phone_home"] = "222-222-2222";
         $actualResponse = $this->testClient->put(self::PATIENT_API_ENDPOINT, $patientUuid, $this->patientRecord);
@@ -121,6 +123,7 @@ class PatientApiTest extends TestCase
 
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
         $patientUuid = $responseBody["data"]["uuid"];
+        $this->assertIsString($patientUuid);
         $patientPid = $responseBody["data"]["pid"];
 
         $actualResponse = $this->testClient->getOne(self::PATIENT_API_ENDPOINT, $patientUuid);
@@ -158,11 +161,8 @@ class PatientApiTest extends TestCase
         // for the employer route lookup. The employer endpoint returns
         // a standard ProcessingResult envelope — empty data array for a
         // newly-created patient with no employer record.
-        /** @var ApiTestClient $client */
         $client = $this->testClient;
-        /** @var array<string, mixed> $patientRecord */
-        $patientRecord = $this->patientRecord;
-        $postResponse = $client->post(self::PATIENT_API_ENDPOINT, $patientRecord);
+        $postResponse = $client->post(self::PATIENT_API_ENDPOINT, $this->patientRecord);
         $this->assertEquals(201, $postResponse->getStatusCode());
         $postBody = json_decode((string) $postResponse->getBody(), true);
         $this->assertIsArray($postBody);

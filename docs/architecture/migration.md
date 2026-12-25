@@ -23,8 +23,8 @@ A legacy `interface/.../new.php` becomes a shim that bootstraps the environment,
 the controller with its dependencies, and delegates. Everything it used to do inline now
 lives in typed classes. From `interface/forms/care_plan/new.php` (abbreviated — the real file
 also carries the `use` imports, the `$globalsBag` setup (`$globalsBag = OEGlobalsBag::getInstance()`,
-`$srcdir = $globalsBag->getSrcDir()`) that the lines below rely on, and the `options.inc.php` /
-`custom/code_types.inc.php` includes the controller needs):
+`$srcdir = $globalsBag->getSrcDir()`) that the lines below rely on, and the `options.inc.php`
+include the controller needs):
 
 ```php
 require_once(__DIR__ . "/../../globals.php");   // legacy bootstrap stays, for now
@@ -175,6 +175,27 @@ caller is independently shippable.
 **Step 3 — remove the facade, then the file.** Once the last caller of a deprecated function
 is gone, the facade can be deleted. When every function in a legacy `library/` file has been
 retired this way, the file itself is removed.
+
+### When a facade doesn't fit
+
+Two kinds of legacy function can't become a behavior-preserving facade:
+
+- **The replacement deliberately behaves differently.** When the old behavior is the bug (the
+  function picks the wrong row, or reads a date wrong), a facade over the new logic changes
+  every caller at once with no review of what each one shows, and a facade over the old logic
+  moves code you mean to delete into `src/`.
+- **The signature can't be kept.** A parameter a service can't sensibly take, such as a raw
+  SQL column list, can't be passed through.
+
+For these, swap steps 1 and 2: move the callers to the replacement first, each change saying
+what it changes for its screen, then deprecate the function where it is, with the
+`@deprecated` docblock (the replacement, the reason, the earliest removal) and
+`Deprecation::emit()`. The front-controller caveat above applies. The function keeps its old
+behavior until it is removed; it does not delegate to the replacement. Step 3 is unchanged.
+
+`getInsuranceDataByDate()` went this way: the screens that called it moved to the coverage
+service's rule, `PoliciesOnDay` over `InsuranceService` (#16572), and then it was deprecated
+in place.
 
 ### Removal policy and versioning
 

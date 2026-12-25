@@ -495,7 +495,7 @@ final class Planner
                 $end = $this->daysAgo($dice->inRange($ended->endedDaysAgo));
                 $start = $this->notBeforeBirth($pid, $end->modify('-' . $dice->between(365, 1500) . ' days'));
                 if ($start >= $end) {
-                    throw new PlanException(sprintf('cases.%s: %s\'s ended %s policy would end before they were born', $case->key, $patientKey, $ended->type->value));
+                    throw new PlanException(sprintf("cases.%s: %s's ended %s policy would end before they were born", $case->key, $patientKey, $ended->type->value));
                 }
                 $company = $this->seedFile->insuranceCompany($ended->companyKey);
                 $this->policies[] = new PlannedPolicy(

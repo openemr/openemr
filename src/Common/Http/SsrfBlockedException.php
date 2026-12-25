@@ -19,15 +19,11 @@ use Psr\Http\Message\RequestInterface;
 
 final class SsrfBlockedException extends \RuntimeException implements RequestExceptionInterface
 {
-    /**
-     * @param string $reason one of the SsrfSafeUrlValidator::REASON_* strings, or the
-     *   target-mismatch reason; may describe internal network layout, so log it rather than show it
-     */
     public function __construct(
-        public readonly string $reason,
+        public readonly SsrfBlockReason $reason,
         private readonly RequestInterface $request,
     ) {
-        parent::__construct('Outbound request blocked: ' . $reason);
+        parent::__construct('Outbound request blocked: ' . $reason->value);
     }
 
     public function getRequest(): RequestInterface

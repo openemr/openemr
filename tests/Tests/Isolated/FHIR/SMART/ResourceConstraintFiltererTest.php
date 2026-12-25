@@ -24,7 +24,7 @@ use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ResourceConstraintFiltererTest extends TestCase {
+final class ResourceConstraintFiltererTest extends TestCase {
 
     public function testGetResourceValueForKey(): void
     {
@@ -60,7 +60,7 @@ class ResourceConstraintFiltererTest extends TestCase {
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function observationAccessProvider() : array {
+    public static function observationAccessProvider(): array {
         return [
             ['social-history', 'user/Observation.s', true, ['social-history', 'survey']],
             ['social-history', 'user/Observation.r', true, ['social-history', 'survey']],
@@ -97,7 +97,7 @@ class ResourceConstraintFiltererTest extends TestCase {
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function conditionAccessProvider() : array {
+    public static function conditionAccessProvider(): array {
         return [
             ['encounter-diagnosis', 'user/Condition.s', true, 'encounter-diagnosis'],
             ['encounter-diagnosis', 'user/Condition.r', true, 'encounter-diagnosis'],

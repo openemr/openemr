@@ -27,7 +27,7 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
     // a recheck as was checked in setup script that calls this script in an iframe.
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super: Weno Users", xl("Weno Users"));
 }
-if ($_POST) {
+if ($_POST !== []) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 

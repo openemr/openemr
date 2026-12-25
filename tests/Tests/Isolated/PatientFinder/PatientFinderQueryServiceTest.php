@@ -36,7 +36,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
-class PatientFinderQueryServiceTest extends TestCase
+final class PatientFinderQueryServiceTest extends TestCase
 {
     /**
      * A real dispatcher with one registered listener per event name.
@@ -216,7 +216,7 @@ class PatientFinderQueryServiceTest extends TestCase
 
         // Two count queries in order: total then filtered.
         $counts = [['count' => 5], ['count' => 1]];
-        $sqlQuery = static function (string $sql, array $binds) use (&$counts) {
+        $sqlQuery = static function (string $sql, array $binds) use (&$counts): ?array {
             return array_shift($counts);
         };
 
@@ -296,8 +296,8 @@ class PatientFinderQueryServiceTest extends TestCase
     {
         $sql = $this->dataSqlForSearchMode('all');
 
-        $this->assertStringContainsString('lname LIKE ? ESCAPE \'|\'', $sql);
-        $this->assertStringContainsString('`DOB` LIKE ? ESCAPE \'|\'', $sql);
+        $this->assertStringContainsString("lname LIKE ? ESCAPE '|'", $sql);
+        $this->assertStringContainsString("`DOB` LIKE ? ESCAPE '|'", $sql);
         $this->assertStringNotContainsString('postal_code', $sql);
     }
 
@@ -305,17 +305,17 @@ class PatientFinderQueryServiceTest extends TestCase
     {
         $sql = $this->dataSqlForSearchMode('name');
 
-        $this->assertStringContainsString('lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\'', $sql);
-        $this->assertStringNotContainsString('`DOB` LIKE ? ESCAPE \'|\'', $sql);
+        $this->assertStringContainsString("lname LIKE ? ESCAPE '|' OR fname LIKE ? ESCAPE '|' OR mname LIKE ? ESCAPE '|'", $sql);
+        $this->assertStringNotContainsString("`DOB` LIKE ? ESCAPE '|'", $sql);
     }
 
     public function testSearchZipModeMatchesOnlyThePostalCode(): void
     {
         $sql = $this->dataSqlForSearchMode('zip');
 
-        $this->assertStringContainsString('( `postal_code` LIKE ? ESCAPE \'|\' )', $sql);
-        $this->assertStringNotContainsString('lname LIKE ? ESCAPE \'|\'', $sql);
-        $this->assertStringNotContainsString('`DOB` LIKE ? ESCAPE \'|\'', $sql);
+        $this->assertStringContainsString("( `postal_code` LIKE ? ESCAPE '|' )", $sql);
+        $this->assertStringNotContainsString("lname LIKE ? ESCAPE '|'", $sql);
+        $this->assertStringNotContainsString("`DOB` LIKE ? ESCAPE '|'", $sql);
     }
 
     public function testSearchAddressModeMatchesEveryAddressField(): void
@@ -323,11 +323,11 @@ class PatientFinderQueryServiceTest extends TestCase
         $sql = $this->dataSqlForSearchMode('address');
 
         $this->assertStringContainsString(
-            '( `street` LIKE ? ESCAPE \'|\' OR `street_line_2` LIKE ? ESCAPE \'|\' OR `city` LIKE ? ESCAPE \'|\' OR `state` LIKE ? ESCAPE \'|\' OR `postal_code` LIKE ? ESCAPE \'|\' )',
+            "( `street` LIKE ? ESCAPE '|' OR `street_line_2` LIKE ? ESCAPE '|' OR `city` LIKE ? ESCAPE '|' OR `state` LIKE ? ESCAPE '|' OR `postal_code` LIKE ? ESCAPE '|' )",
             $sql
         );
-        $this->assertStringNotContainsString('lname LIKE ? ESCAPE \'|\'', $sql);
-        $this->assertStringNotContainsString('`DOB` LIKE ? ESCAPE \'|\'', $sql);
+        $this->assertStringNotContainsString("lname LIKE ? ESCAPE '|'", $sql);
+        $this->assertStringNotContainsString("`DOB` LIKE ? ESCAPE '|'", $sql);
     }
 
     /**

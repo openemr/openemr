@@ -56,7 +56,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SmartV2ConstraintScopeApiTest extends TestCase
+final class SmartV2ConstraintScopeApiTest extends TestCase
 {
     private string $baseUrl;
 
@@ -248,7 +248,7 @@ class SmartV2ConstraintScopeApiTest extends TestCase
             200,
             $response->getStatusCode(),
             'Constrained scope must still answer 200 on a resource it does admit. Body: '
-                . (string) $response->getBody()
+                . $response->getBody()
         );
         $resourceIds = $this->extractBundleResourceIds((string) $response->getBody());
 
@@ -286,7 +286,7 @@ class SmartV2ConstraintScopeApiTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Constrained scope must still answer 200. Body: ' . (string) $response->getBody()
+            'Constrained scope must still answer 200. Body: ' . $response->getBody()
         );
         $resourceIds = $this->extractBundleResourceIds((string) $response->getBody());
 
@@ -321,7 +321,7 @@ class SmartV2ConstraintScopeApiTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Unconstrained scope must answer 200. Body: ' . (string) $response->getBody()
+            'Unconstrained scope must answer 200. Body: ' . $response->getBody()
         );
         $resourceIds = $this->extractBundleResourceIds((string) $response->getBody());
 
@@ -361,7 +361,7 @@ class SmartV2ConstraintScopeApiTest extends TestCase
             200,
             $response->getStatusCode(),
             'Constrained vital-signs scope must answer 200 on a vital-signs search. Body: '
-                . (string) $response->getBody()
+                . $response->getBody()
         );
 
         $bundle = $this->decodeJson((string) $response->getBody());
@@ -414,7 +414,7 @@ class SmartV2ConstraintScopeApiTest extends TestCase
             200,
             $response->getStatusCode(),
             'Laboratory-constrained scope on a patient with no labs must answer 200. Body: '
-                . (string) $response->getBody()
+                . $response->getBody()
         );
         $bundle = $this->decodeJson((string) $response->getBody());
         $entries = is_array($bundle['entry'] ?? null) ? array_values($bundle['entry']) : [];
@@ -497,7 +497,7 @@ class SmartV2ConstraintScopeApiTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Constrained clinical-note scope must answer 200. Body: ' . (string) $response->getBody()
+            'Constrained clinical-note scope must answer 200. Body: ' . $response->getBody()
         );
 
         // Any entries returned must carry the clinical-note category code,
@@ -667,7 +667,7 @@ class SmartV2ConstraintScopeApiTest extends TestCase
             201,
             $postResp->getStatusCode(),
             'Seed vital-signs Observation POST must return 201. Body: '
-                . (string) $postResp->getBody()
+                . $postResp->getBody()
         );
         $created = $this->decodeJson((string) $postResp->getBody());
         $this->assertIsString($created['uuid'] ?? null);
@@ -706,7 +706,7 @@ class SmartV2ConstraintScopeApiTest extends TestCase
         $this->assertSame(
             201,
             $reg->getStatusCode(),
-            'DCR with a V2 constrained scope must succeed. Body: ' . (string) $reg->getBody()
+            'DCR with a V2 constrained scope must succeed. Body: ' . $reg->getBody()
         );
         $data = $this->decodeJson((string) $reg->getBody());
         $this->assertIsString($data['client_id'] ?? null);
@@ -737,7 +737,7 @@ class SmartV2ConstraintScopeApiTest extends TestCase
             200,
             $tokenResp->getStatusCode(),
             'Password grant with V2 constrained scope must succeed. Body: '
-                . (string) $tokenResp->getBody()
+                . $tokenResp->getBody()
         );
         $tokens = $this->decodeJson((string) $tokenResp->getBody());
         $this->assertIsString($tokens['access_token'] ?? null);

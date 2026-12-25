@@ -33,7 +33,7 @@ use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class FhirOperationExportZeroSuccessIntegrationTest extends TestCase
+final class FhirOperationExportZeroSuccessIntegrationTest extends TestCase
 {
     private const CLIENT_TAG = 'test-fixture-export-zero-success-client';
 

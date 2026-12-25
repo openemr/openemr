@@ -38,15 +38,12 @@ class Module
 
     /**
      * load global variables foe every controllers
-     * @param ModuleManager $manager
      */
     public function init(ModuleManager $manager)
     {
     }
 
     /**
-     * @param MvcEvent $e
-     *
      * Register our event listeners here
      */
     public function onBootstrap(MvcEvent $e)
@@ -71,25 +68,17 @@ class Module
     {
         $extend_route_map = [
                         "GET /api/some_route" => fn(): array =>
-                            //RestConfig::authorization_check("some_section", "users");
+                            // RestConfig::authorization_check("some_section", "users");
                             ["1","2","3"],
                         "GET /api/some_route/:rid" => fn($rid): array =>
-                            //RestConfig::authorization_check("some_section", "users");
+                            // RestConfig::authorization_check("some_section", "users");
                             [$rid]
                       ];
 
-        $extend_fhir_route_map = [];
-
-        if (count($extend_route_map) > 0) {
-            foreach ($extend_route_map as $route => $action) {
-                $m->addToRouteMap($route, $action);
-            }
+        foreach ($extend_route_map as $route => $action) {
+            $m->addToRouteMap($route, $action);
         }
 
-        if (count($extend_fhir_route_map) > 0) {
-            foreach ($extend_fhir_route_map as $route => $action) {
-                $m->addToFHIRRouteMap($route, $action);
-            }
-        }
+        // Add FHIR routes the same way with $m->addToFHIRRouteMap($route, $action).
     }
 }

@@ -133,6 +133,33 @@ final class AppointmentMoveTest extends TestCase
         $this->assertSame(RescheduleResult::Saved, $saved);
     }
 
+    public function testAMoveWhoseEndCannotBeStoredIsRefusedBeforeTheScheduleIsAsked(): void
+    {
+        // The length a patient taken off its list is given, its category's, and a timed
+        // appointment's own, each ending a second past 838:59:59. Even anyway doesn't pass it.
+        $given = FakeRescheduleStore::single(onVisitList: true, sequence: 2);
+        $category = FakeRescheduleStore::single(onVisitList: true, sequence: 2);
+        $category->categoryDuration = 2970000;
+        $timed = FakeRescheduleStore::single(duration: 2970000);
+        $schedule = new FakeScheduleCheck(ScheduleWarning::SlotTaken);
+
+        $this->assertSame(RescheduleResult::NotChangeable, self::move($given, $schedule)->move(60, self::shownOnList(), self::slot('2026-03-09', '14:00', duration: 2970000), null));
+        $this->assertSame(RescheduleResult::NotChangeable, self::move($category, $schedule)->move(60, self::shownOnList(), self::slot('2026-03-09', '14:00'), null));
+        $this->assertSame(RescheduleResult::NotChangeable, self::move($timed, $schedule)->move(60, self::shown(), self::slot('2026-03-09', '14:00'), null));
+        $this->assertSame(RescheduleResult::NotChangeable, self::move($timed, $schedule)->move(60, self::shown(), self::slot('2026-03-09', '14:00'), null, true));
+        $this->assertSame([], [...$given->moves, ...$category->moves, ...$timed->moves]);
+        $this->assertSame([], $schedule->asked);
+    }
+
+    public function testALongAppointmentIsStillPutOnAListWhereItHasNoLength(): void
+    {
+        $store = FakeRescheduleStore::single(duration: 2970000);
+        $store->listStarts['7 2026-03-09 14:00'] = '14:00';
+
+        $this->assertSame(RescheduleResult::Saved, self::move($store)->move(60, self::shown(), self::slot('2026-03-09', '14:00'), 1));
+        $this->assertSame(['list 60 2026-03-09 09:30 7>2026-03-09 14:00 7 #1'], $store->moves);
+    }
+
     public function testACategoryWithNoLengthGivesFifteenMinutes(): void
     {
         $store = FakeRescheduleStore::single(onVisitList: true, sequence: 2);
@@ -255,10 +282,18 @@ final class AppointmentMoveTest extends TestCase
 
     public function testASeenVisitMovesOnlyOnItsDate(): void
     {
-        $store = FakeRescheduleStore::single(seen: true);
+        $store = FakeRescheduleStore::single(seen: true, status: '@', checkedIn: true);
 
         $this->assertSame(RescheduleResult::Seen, self::move($store)->move(60, self::shown(), self::slot('2026-03-10', '09:30'), null));
         $this->assertSame(RescheduleResult::Saved, self::move($store)->move(60, self::shown(), self::slot('2026-03-09', '10:30', 8), null));
+    }
+
+    public function testAnAppointmentSetBackToNoneIsHeldByItsEncounter(): void
+    {
+        $store = FakeRescheduleStore::single(seen: true);
+
+        $this->assertSame(RescheduleResult::HasEncounter, self::move($store)->move(60, self::shown(), self::slot('2026-03-10', '09:30'), null));
+        $this->assertSame([], $store->moves);
     }
 
     /**

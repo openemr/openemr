@@ -17,6 +17,8 @@
 {# Why a claim payment was left for review or skipped, as era_auto_post_claim.reasons stores it. #}
 {% macro reason(code) %}
     {%- if code == 'claim_not_found' -%}{{ 'Claim not found'|xlt }}
+    {%- elseif code == 'claim_id_ambiguous' -%}{{ 'Claim ID fits more than one patient'|xlt }}
+    {%- elseif code == 'line_control_mismatch' -%}{{ 'Line control numbers belong to another claim'|xlt }}
     {%- elseif code == 'already_posted' -%}{{ 'Already posted from this check'|xlt }}
     {%- elseif code == 'denied' -%}{{ 'Denied'|xlt }}
     {%- elseif code == 'reversal' -%}{{ 'Reversal'|xlt }}
@@ -24,6 +26,7 @@
     {%- elseif code == 'code_not_on_invoice' -%}{{ 'Code is not on the invoice'|xlt }}
     {%- elseif code == 'unpaid_adjustment' -%}{{ 'Adjustment on a line paid nothing'|xlt }}
     {%- elseif code == 'lines_pended' -%}{{ 'Lines pended by the payer'|xlt }}
+    {%- elseif code == 'nothing_to_post' -%}{{ 'No line with a charge to post'|xlt }}
     {%- else -%}{{ code|text }}
     {%- endif -%}
 {% endmacro %}

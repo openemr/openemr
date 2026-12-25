@@ -54,12 +54,15 @@
                 <select name="reason" id="filter-reason" class="form-control">
                     <option value="">All</option>
                                             <option value="claim_not_found">Claim not found</option>
+                                            <option value="claim_id_ambiguous">Claim ID fits more than one patient</option>
+                                            <option value="line_control_mismatch">Line control numbers belong to another claim</option>
                                             <option value="denied" selected>Denied</option>
                                             <option value="reversal">Reversal</option>
                                             <option value="charge_mismatch">Charge does not match the invoice</option>
                                             <option value="code_not_on_invoice">Code is not on the invoice</option>
                                             <option value="unpaid_adjustment">Adjustment on a line paid nothing</option>
                                             <option value="lines_pended">Lines pended by the payer</option>
+                                            <option value="nothing_to_post">No line with a charge to post</option>
                                     </select>
             </div>
                             <div class="form-group col-lg-auto">

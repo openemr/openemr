@@ -189,7 +189,7 @@ final class OidcSignInIsolatedTest extends TestCase
     {
         $this->dispatcher->addListener(
             OidcLoginRequestEvent::EVENT_NAME,
-            static function (): void {
+            static function (): never {
                 self::fail('No listener may see a refused sign-in');
             },
         );

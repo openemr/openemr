@@ -41,9 +41,14 @@ use Psr\Clock\ClockInterface;
 
 final readonly class OidcTokenValidator
 {
-    /** Longest issuer jwt_grant_history.client_id holds; the validator records replays under the issuer. */
-    public const MAX_ISSUER_LENGTH = 255;
+    /**
+     * jwt_grant_history.client_id of every ID token's replay record. OAuth
+     * client ids are base64url, which has no colon, so no client can record
+     * a key here first and block a user's sign-in.
+     */
+    public const REPLAY_CLIENT_ID = 'oidc:id-token';
 
+    private const JTI_KEY_PREFIX = 'oidc-jti:';
     private const SYNTHETIC_KEY_PREFIX = 'oidc-synthetic:';
 
     public function __construct(
@@ -100,17 +105,26 @@ final readonly class OidcTokenValidator
             throw new OidcTokenValidationException('ID token has no exp claim');
         }
 
+        // OIDC Core requires iat; without it the token's age can't be checked.
         $iat = $token->claims()->get('iat');
+        if (!$iat instanceof \DateTimeImmutable) {
+            throw new OidcTokenValidationException('ID token has no iat claim');
+        }
         $oldestIat = $this->clock->now()->getTimestamp() - $parameters->maxTokenAgeSeconds;
-        if ($iat instanceof \DateTimeInterface && $iat->getTimestamp() < $oldestIat) {
+        if ($iat->getTimestamp() < $oldestIat) {
             throw new OidcTokenValidationException('ID token was issued too long ago');
         }
 
-        $replayKey = self::replayKey($token, $parameters->expectedIssuer);
+        $replayKey = self::replayKey($token, $parameters->expectedIssuer, $iat);
         if ($this->revocationChecker->isRevoked($replayKey)) {
             throw new OidcTokenValidationException('ID token has been revoked');
         }
-        $this->recordUse($replayKey, $parameters->expectedIssuer, $exp);
+        // Keep the record until the token stops passing the time checks, so the
+        // purge can't forget a use while the clock skew still accepts the token.
+        $acceptedUntil = $exp->getTimestamp() + $parameters->clockSkewSeconds;
+        if (!$this->jwtRepository->saveJwtHistory($replayKey, self::REPLAY_CLIENT_ID, $acceptedUntil)) {
+            throw new OidcTokenValidationException('ID token has already been used');
+        }
 
         $claims = self::claimsOf($token);
         if (!$this->claimMapper->supports($claims)) {
@@ -167,45 +181,30 @@ final readonly class OidcTokenValidator
     }
 
     /**
-     * The token's jti, or, for providers that omit jti, a key derived from
-     * issuer, subject and iat. Replay records and revocations both use it.
+     * A hash of the issuer with the token's jti or, for providers that omit
+     * jti, with its subject and iat. Replay records and revocations both use
+     * it, so two issuers' tokens never share a key, whatever their case.
      *
      * @return non-empty-string
-     * @throws OidcTokenValidationException when the token has no jti and no iat or sub
+     * @throws OidcTokenValidationException when the jti is too long, or the token has no jti and no sub
      */
-    private static function replayKey(UnencryptedToken $token, string $issuer): string
+    private static function replayKey(UnencryptedToken $token, string $issuer, \DateTimeImmutable $iat): string
     {
         $jti = $token->claims()->get('jti');
         if (is_string($jti) && $jti !== '') {
-            return $jti;
+            if (strlen($jti) > JWTRepository::MAX_JTI_LENGTH) {
+                throw new OidcTokenValidationException('ID token jti is too long');
+            }
+            // The issuer's fixed-length digest keeps issuer and jti from running together.
+            return self::JTI_KEY_PREFIX . hash('sha256', hash('sha256', $issuer, true) . $jti);
         }
 
-        $iat = $token->claims()->get('iat');
         $sub = $token->claims()->get('sub');
-        if (!$iat instanceof \DateTimeInterface || !is_string($sub) || $sub === '') {
-            throw new OidcTokenValidationException('ID token has no jti, and no iat and sub to derive a replay key');
+        if (!is_string($sub) || $sub === '') {
+            throw new OidcTokenValidationException('ID token has no jti, and no sub to derive a replay key');
         }
 
         return self::SYNTHETIC_KEY_PREFIX . hash('sha256', $issuer . '|' . $sub . '|' . $iat->getTimestamp());
-    }
-
-    /**
-     * Records under the issuer rather than an OAuth client id, so an OAuth
-     * client cannot record a guessable key first and block a user's sign-in.
-     *
-     * @throws OidcTokenValidationException when the token was used before
-     */
-    private function recordUse(string $replayKey, string $issuer, \DateTimeImmutable $exp): void
-    {
-        if (strlen($replayKey) > JWTRepository::MAX_JTI_LENGTH) {
-            throw new OidcTokenValidationException('ID token jti is too long');
-        }
-        if (strlen($issuer) > self::MAX_ISSUER_LENGTH) {
-            throw new OidcTokenValidationException('ID token issuer is too long');
-        }
-        if (!$this->jwtRepository->saveJwtHistory($replayKey, $issuer, $exp->getTimestamp())) {
-            throw new OidcTokenValidationException('ID token has already been used');
-        }
     }
 
     /**

@@ -22,8 +22,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Practitioner Service
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -39,10 +37,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
     use VersionedProfileTrait;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitioner';
-    /**
-     * @var PractitionerService
-     */
-    private $practitionerService;
+    private readonly PractitionerService $practitionerService;
 
     /**
      * When true, getAll() drops any FHIR search parameter not on
@@ -78,6 +73,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
 
     /**
      * Returns an array mapping FHIR Practitioner Resource search parameters to OpenEMR Practitioner search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -208,9 +204,9 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
 
         if ($encode) {
             return json_encode($practitionerResource);
-        } else {
-            return $practitionerResource;
         }
+
+        return $practitionerResource;
     }
 
     /**
@@ -281,7 +277,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
                 $contactValue = (string)$contactPoint->getValue();
                 if ($systemValue === 'email') {
                     $data[$systemValue] = $contactValue;
-                } elseif ($systemValue == "phone") {
+                } elseif ($systemValue === "phone") {
                     $use = (string)$contactPoint->getUse();
                     $useMapping = ['mobile' => 'phonecell', 'home' => 'phone', 'work' => 'phonew1'];
                     if (isset($useMapping[$use])) {
@@ -327,8 +323,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      */
     public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
-        $processingResult = $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
-        return $processingResult;
+        return $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
     }
 
     /**
@@ -370,7 +365,6 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * oracle over the columns the row filter hides (a caller could probe
      * `email=<value>` and read presence/absence from a redacted result).
      *
-     * @param array $fhirSearchParameters
      * @return ISearchField[]
      */
     protected function createOpenEMRSearchParameters(array $fhirSearchParameters, ?string $puuidBind = null): array
@@ -385,6 +379,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

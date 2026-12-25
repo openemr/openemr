@@ -20,6 +20,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -70,9 +71,10 @@ if (!$isPortal) {
 }
 
 $srcdir = $globalsBag->getString('srcdir');
-require_once("../custom/code_types.inc.php");
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/encounter_events.inc.php");
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $twig = ServiceContainer::getTwig();
 
@@ -263,7 +265,7 @@ if ($isSave) {
     // Set once a payment is written to the ledger; a save that writes none closes nothing.
     $paymentRecorded = false;
 
-    if ($radio_type_of_payment == 'pre_payment') {
+    if ($radio_type_of_payment === 'pre_payment') {
         // At most two decimals, as the payment page allows: the amount posted is the amount charged.
         $prepaymentInput = trim($request->request->getString('form_prepayment'));
         $prepayment = preg_match('/^\d+(\.\d{1,2})?$/', $prepaymentInput) === 1
@@ -293,7 +295,7 @@ if ($isSave) {
                 [0, $form_pid, $session->get('authUserID'), 0, $form_source, $prepayment, $NameNew, $form_method]
             );
 
-            frontPayment($form_pid, 0, $form_method, $form_source, $prepayment, 0, $timestamp);//insertion to 'payments' table.
+            frontPayment($form_pid, 0, $form_method, $form_source, $prepayment, 0, $timestamp);// insertion to 'payments' table.
             $paymentRecorded = true;
         }
     }
@@ -310,7 +312,7 @@ if ($isSave) {
             $zero_enc = $enc;
 
             //----------------------------------------------------------------------------------------------------
-            //Fetching the existing code and modifier
+            // Fetching the existing code and modifier
             $ResultSearchNew = sqlStatement(
                 "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key " .
                 "WHERE code_types.ct_fee=1 AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
@@ -327,7 +329,7 @@ if ($isSave) {
             }
 
             //----------------------------------------------------------------------------------------------------
-            if ($radio_type_of_payment == 'copay') {//copay saving to ar_session and ar_activity tables
+            if ($radio_type_of_payment === 'copay') {// copay saving to ar_session and ar_activity tables
                 $session_id = sqlInsert(
                     "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
                     " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
@@ -350,12 +352,12 @@ if ($isSave) {
                     'accountCode' => 'PCP',
                 ]);
 
-                frontPayment($form_pid, $enc, $form_method, $form_source, $amount, 0, $timestamp);//insertion to 'payments' table.
+                frontPayment($form_pid, $enc, $form_method, $form_source, $amount, 0, $timestamp);// insertion to 'payments' table.
                 $paymentRecorded = true;
             }
 
-            if ($radio_type_of_payment == 'invoice_balance' || $radio_type_of_payment == 'cash') {                //Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
-                if ($radio_type_of_payment == 'cash') {
+            if ($radio_type_of_payment === 'invoice_balance' || $radio_type_of_payment === 'cash') {                // Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
+                if ($radio_type_of_payment === 'cash') {
                     sqlStatement(
                         "update form_encounter set last_level_closed=? where encounter=? and pid=? ",
                         [4, $enc, $form_pid]
@@ -386,7 +388,7 @@ if ($isSave) {
 
                 //--------------------------------------------------------------------------------------------------------------------
 
-                frontPayment($form_pid, $enc, $form_method, $form_source, 0, $amount, $timestamp);//insertion to 'payments' table.
+                frontPayment($form_pid, $enc, $form_method, $form_source, 0, $amount, $timestamp);// insertion to 'payments' table.
 
                 //--------------------------------------------------------------------------------------------------------------------
 
@@ -394,13 +396,13 @@ if ($isSave) {
                     "SELECT sum(pay_amount) as PatientPay FROM ar_activity where deleted IS NULL AND pid =? and " .
                     "encounter =? and payer_type=0 and account_code='PCP'",
                     [$form_pid, $enc]
-                );//new fees screen copay gives account_code='PCP'
+                );// new fees screen copay gives account_code='PCP'
                 $rowMoneyGot = sqlFetchArray($resMoneyGot);
                 $Copay = $rowMoneyGot['PatientPay'];
 
                 //--------------------------------------------------------------------------------------------------------------------
 
-                //Looping the existing code and modifier
+                // Looping the existing code and modifier
                 $ResultSearchNew = sqlStatement(
                     "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key WHERE code_types.ct_fee=1 " .
                     "AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
@@ -417,7 +419,7 @@ if ($isSave) {
                         "and code_type=? and code=? and modifier=? and encounter =? and !(payer_type=0 and account_code='PCP')",
                         [$form_pid, $Codetype, $Code, $Modifier, $enc]
                     );
-                    //new fees screen copay gives account_code='PCP'
+                    // new fees screen copay gives account_code='PCP'
                     $rowMoneyGot = sqlFetchArray($resMoneyGot);
                     $MoneyGot = $rowMoneyGot['MoneyGot'];
 
@@ -454,9 +456,9 @@ if ($isSave) {
                             'memo' => '',
                             'accountCode' => 'PP',
                         ]);
-                    }//if
-                }//while
-                if ($amount != 0) {//if any excess is there.
+                    }// if
+                }// while
+                if ($amount != 0) {// if any excess is there.
                     $recorder->recordActivity([
                         'patientId' => $form_pid,
                         'encounterId' => $enc,
@@ -475,9 +477,9 @@ if ($isSave) {
 
                 $paymentRecorded = true;
                 //--------------------------------------------------------------------------------------------------------------------
-            }//invoice_balance
-        }//foreach
-    }//if ($upay)
+            }// invoice_balance
+        }// foreach
+    }// if ($upay)
 
     // A payment was recorded; close the portal request staff were posting, and only now, so a
     // posting that failed above, or a save with no amount to post, leaves it pending (with its
@@ -498,7 +500,7 @@ if ($isSave) {
     }
     // Posted and closed, or refused: either way the next save of this payment may go ahead.
     $postingLock?->release();
-}//if ($isSave)
+}// if ($isSave)
 
 // Skip the receipt when the payment was rejected; there is nothing to receipt for.
 $isReceipt = $request->query->getString('receipt') !== '';
@@ -643,7 +645,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                 xl('Until then you will continue to see payment details here.') . "\n" . xl('Thank You.');
             echo json_encode($amsg);
         ?>;
-        var publicKey = <?php echo json_encode($gatewayPublicKey); ?>;
+        var [publicKey, stripeAppVersion] = <?php echo json_encode([$gatewayPublicKey, \OpenEMR\Billing\StripeAppInfoClient::openemrVersion()]); ?>;
 
         function isPrepaymentAmount(value) {
             return /^\d+(\.\d{1,2})?$/.test(value);
@@ -687,7 +689,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                 document.getElementById('radio_type_of_payment1').checked == false
                 && document.getElementById('radio_type_of_payment2').checked == false
                 && document.getElementById('radio_type_of_payment4').checked == false) {
-                alert("<?php //echo addslashes( xl('Please Select Type Of Payment.')) ?>");
+                alert("<?php // echo addslashes( xl('Please Select Type Of Payment.')) ?>");
                 return false;
             }
             if (document.getElementById('radio_type_of_payment_self1').checked == true || document.getElementById('radio_type_of_payment1').checked == true) {
@@ -1088,7 +1090,13 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
             // Don't use $encs key as index, it's an identifier not a sequential
             // value
             $idx = 0;
-            $sum_charges = $sum_ptpaid = $sum_inspaid = $sum_duept = $sum_copay = $sum_patcopay = $sum_balance = 0;
+            $sum_charges = 0;
+            $sum_ptpaid = 0;
+            $sum_inspaid = 0;
+            $sum_duept = 0;
+            $sum_copay = 0;
+            $sum_patcopay = 0;
+            $sum_balance = 0;
             foreach ($encs as $value) {
                 $idx++;
                 $enc = $value['encounter'];
@@ -1305,7 +1313,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                     <!--<button type="button" class="close" data-dismiss="modal">&times;</button>-->
                 </div>
                 <div class="modal-body">
-                    <?php if ($globalsBag->get('payment_gateway') !== 'Stripe' && $globalsBag->get('payment_gateway') !== 'Sphere' && $globalsBag->get('payment_gateway') !== 'Rainforest') { ?>
+                    <?php if (!in_array($globalsBag->get('payment_gateway'), ['Stripe', 'Sphere', 'Rainforest'], true)) { ?>
                     <form id='paymentForm' method='post' action='<?php echo $globalsBag->getString("webroot") ?>/portal/lib/paylib.php'>
                         <input type='hidden' name='csrf_token_form' value='<?php echo attr(CsrfUtils::collectCsrfToken($session, 'portal-payment')); ?>'/>
                         <input type='hidden' name='form_pid' value='<?php echo attr($pidField) ?>'/>

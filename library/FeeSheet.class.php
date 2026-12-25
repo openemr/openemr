@@ -6,18 +6,6 @@
  * Base class for implementations of the Fee Sheet.
  * This should not include UI but may be extended by a class that does.
  *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see
- * http://www.gnu.org/licenses/licenses.html#GPL .
- *
  * @package OpenEMR
  * @license https://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
  * @author  Rod Roark <rod@sunsetsystems.com>
@@ -27,19 +15,27 @@
  */
 
 require_once(__DIR__ . "/../interface/globals.php");
-require_once(__DIR__ . "/../custom/code_types.inc.php");
 require_once(__DIR__ . "/../interface/drugs/drugs.inc.php");
 require_once(__DIR__ . "/options.inc.php");
 require_once(__DIR__ . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetBillingLine;
+use OpenEMR\Billing\FeeSheetPayer;
+use OpenEMR\Billing\FeeSheetPriceSchedule;
+use OpenEMR\Billing\FeeSheetSavedPrice;
 use OpenEMR\Billing\HcpcsDrugDefaults;
+use OpenEMR\Billing\NoChargeLine;
+use OpenEMR\Billing\ServiceCategory;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Services\DrugSalesService;
+use OpenEMR\Services\FormService;
 
 // For logging checksums set this to true.
 define('CHECKSUM_LOGGING', true);
@@ -58,6 +54,7 @@ class FeeSheet
     public $patient_age = 0;                    // Age in years as of the visit date
     public $patient_male = 0;                   // 1 if male
     public $patient_pricelevel = '';            // From patient_data.pricelevel
+    private mixed $replacedPriceLevel = null;   // The patient's level the page showed, once this save changes it
     public $provider_id = 0;
     public $supervisor_id = 0;
     public $code_is_in_fee_sheet = false;       // Set by genCodeSelectorValue()
@@ -104,9 +101,6 @@ class FeeSheet
 
         $this->pid = $pid;
         $this->encounter = $encounter;
-        // get provider field for pid's primary insurance from insurance_data to be added to billing row table as payer_id
-        $primary_insurance = getInsuranceData($this->pid);
-        $this->payer_id = $primary_insurance['provider'] ?? null;
 
         // IPPF doesn't want any payments to be made or displayed in the Fee Sheet.
         $this->ALLOW_COPAYS = empty(OEGlobalsBag::getInstance()->get('ippf_specific'));
@@ -128,6 +122,9 @@ class FeeSheet
           "LEFT JOIN facility AS fac ON fac.id = fe.facility_id " .
           "WHERE fe.pid = ? AND fe.encounter = ? LIMIT 1", [$this->pid, $this->encounter]);
         $this->visit_date    = substr((string) $visit_row['date'], 0, 10);
+        // The payer written to the billing rows (billing.payer_id) is the primary policy in force on the date of the
+        // visit, null when there is none or the date can't be read. This is the rule the Billing Manager and the ledger use.
+        $this->payer_id = FeeSheetPayer::forVisit($this->pid, $this->visit_date);
         $this->provider_id   = $visit_row['provider_id'];
         if (empty($this->provider_id)) {
             $this->provider_id = $this->findProvider();
@@ -142,7 +139,7 @@ class FeeSheet
         // Get some information about the patient.
         $patientrow = getPatientData($this->pid, "DOB, sex, pricelevel");
         $this->patient_age = static::getAge($patientrow['DOB'], $this->visit_date);
-        $this->patient_male = strtoupper(substr((string) $patientrow['sex'], 0, 1)) == 'M' ? 1 : 0;
+        $this->patient_male = strtoupper(substr((string) $patientrow['sex'], 0, 1)) === 'M' ? 1 : 0;
         $this->patient_pricelevel = $patientrow['pricelevel'];
     }
 
@@ -150,7 +147,7 @@ class FeeSheet
   //
     public static function alphaCodeType($id)
     {
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
         foreach ($code_types as $key => $value) {
             if ($value['id'] == $id) {
                 return $key;
@@ -293,7 +290,7 @@ class FeeSheet
         if (is_array($logarr)) {
             array_unshift($logarr, $newvalue);
             foreach ($logarr as $tmp) {
-                $user_notes .= '|' . str_replace('|', '', $tmp);
+                $user_notes .= '|' . str_replace('|', '', $tmp ?? '');
             }
         }
 
@@ -335,11 +332,9 @@ class FeeSheet
             [$this->pid, $this->encounter]
         );
         $ret = intval($rowb['checksum']) ^ intval($rowp['checksum']) ^ intval($rowv['checksum']);
-        if (CHECKSUM_LOGGING) {
-            $comment = "Checksum = '$ret'";
-            $comment .= ", Saved = " . ($saved ? "true" : "false");
-            EventAuditLogger::getInstance()->newEvent("checksum", $session->get('authUser'), $session->get('authProvider'), 1, $comment, $this->pid);
-        }
+        $comment = "Checksum = '$ret'";
+        $comment .= ", Saved = " . ($saved ? "true" : "false");
+        EventAuditLogger::getInstance()->newEvent("checksum", $session->get('authUser'), $session->get('authProvider'), 1, $comment, $this->pid);
         return $ret;
     }
 
@@ -395,7 +390,7 @@ class FeeSheet
 
         return $form_id;
     }
-    ******************************************************************/
+     ******************************************************************/
 
     // Insert a row into the shared_attributes table.
     // This is only needed for auto-creating Contraception forms.
@@ -429,7 +424,7 @@ class FeeSheet
   //  pricelevel
     public function addServiceLineItem($args)
     {
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
 
         // echo "<!-- \n"; // debugging
         // print_r($args); // debugging
@@ -481,7 +476,7 @@ class FeeSheet
         array_push($sqlArray, ($code_types[$codetype]['id'] ?? ''), $code);
         if ($modifier) {
             $query .= " AND modifier = ?";
-            array_push($sqlArray, $modifier);
+            $sqlArray[] = $modifier;
         } else {
             $query .= " AND (modifier IS NULL OR modifier = '')";
         }
@@ -498,40 +493,7 @@ class FeeSheet
             if (!isset($args['fee'])) {
                 // Fees come from the prices table now.
                 $fee_is_unit_price = true;
-                $query = "SELECT pr_price, lo.option_id AS pr_level, lo.notes FROM list_options lo " .
-                    " LEFT OUTER JOIN prices p ON lo.option_id=p.pr_level AND pr_id = ? AND pr_selector = '' " .
-                    " WHERE lo.list_id='pricelevel' " .
-                    "ORDER BY seq";
-                // echo "\n<!-- $query -->\n"; // debugging
-
-                $prdefault = null;
-                $prrow = null;
-                $prrecordset = sqlStatement($query, [$codes_id]);
-                while ($row = sqlFetchArray($prrecordset)) {
-                    if (empty($prdefault)) {
-                        $prdefault = $row;
-                    }
-
-                    if ($row['pr_level'] === $pricelevel) {
-                        $prrow = $row;
-                    }
-                }
-
-                $fee = 0;
-                if (!empty($prrow)) {
-                    $fee = $prrow['pr_price'];
-
-                    // if percent-based pricing is enabled...
-                    if (OEGlobalsBag::getInstance()->getBoolean('enable_percent_pricing')) {
-                        // if this price level is a percentage, calculate price from default price
-                        if (!empty($prrow['notes']) && strpos((string) $prrow['notes'], '%') > -1 && !empty($prdefault)) {
-                            $percent = intval(str_replace('%', '', $prrow['notes']));
-                            if ($percent > 0) {
-                                $fee = $prdefault['pr_price'] * ((100 - $percent) / 100);
-                            }
-                        }
-                    }
-                }
+                $fee = $this->schedulePrice($codes_id, '', $pricelevel);
             }
         }
 
@@ -539,7 +501,7 @@ class FeeSheet
             $units = 1;
         }
         // The prices table holds a unit price; a line's fee is the total for its units.
-        if ($fee_is_unit_price && is_numeric($fee)) {
+        if ($fee_is_unit_price) {
             $fee *= $units;
         }
         $fee = sprintf('%01.2f', $fee);
@@ -600,8 +562,11 @@ class FeeSheet
 
         $li['hidden']['price'] = $li['price'];
 
-        // If NDC info exists or may be required, add stuff for it.
-        if ($codetype == 'HCPCS' && !$billed) {
+        // If NDC info exists or may be required, add stuff for it. A code in the Quality
+        // Measures category is reported, not a drug: no NDC fields unless the line has an NDC.
+        $isQualityMeasure = $codetype == 'HCPCS' && !$billed && $ndc_info === '' && is_string($code)
+            && ServiceCategory::hasCode(NoChargeLine::QUALITY_MEASURES_CATEGORY, 'HCPCS', $code);
+        if ($codetype == 'HCPCS' && !$billed && !$isQualityMeasure) {
             if (preg_match('/^N4(\S+)\s+(\S\S)(.*)/', $ndc_info, $tmp)) {
                 $ndcnum = $tmp[1];
                 $ndcuom = $tmp[2];
@@ -628,6 +593,10 @@ class FeeSheet
             $this->hasCharges = true;
         }
 
+        if (is_array($args) && isset($args['invalid_price'])) {
+            $li['invalid_price'] = true;
+            $li['price'] = is_scalar($args['invalid_price']) ? (string) $args['invalid_price'] : '';
+        }
         $this->serviceitems[] = $li;
     }
 
@@ -649,7 +618,7 @@ class FeeSheet
     //
     public function addProductLineItem($args, $convert_units = true)
     {
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
 
         $li = [];
         $li['hidden'] = [];
@@ -686,39 +655,7 @@ class FeeSheet
         // If fee is not provided, get it from the prices table.
         // It is assumed in this case that units will match what is in the product template.
         if (!isset($args['fee'])) {
-            $query = "SELECT pr_price, lo.option_id AS pr_level, lo.notes FROM list_options lo " .
-                " LEFT OUTER JOIN prices p ON lo.option_id=p.pr_level AND pr_id = ? AND pr_selector = ? " .
-                " WHERE lo.list_id='pricelevel' " .
-                "ORDER BY seq";
-
-            $prdefault = null;
-            $prrow = null;
-            $prrecordset = sqlStatement($query, [$drug_id, $selector]);
-            while ($row = sqlFetchArray($prrecordset)) {
-                if (empty($prdefault)) {
-                    $prdefault = $row;
-                }
-
-                if ($row['pr_level'] === $pricelevel) {
-                    $prrow = $row;
-                }
-            }
-
-            $fee = 0;
-            if (!empty($prrow)) {
-                $fee = $prrow['pr_price'];
-
-                // if percent-based pricing is enabled...
-                if (OEGlobalsBag::getInstance()->getBoolean('enable_percent_pricing')) {
-                    // if this price level is a percentage, calculate price from default price
-                    if (!empty($prrow['notes']) && strpos((string) $prrow['notes'], '%') > -1 && !empty($prdefault)) {
-                        $percent = intval(str_replace('%', '', $prrow['notes']));
-                        if ($percent > 0) {
-                            $fee = $prdefault['pr_price'] * ((100 - $percent) / 100);
-                        }
-                    }
-                }
-            }
+            $fee = $this->schedulePrice($drug_id, $selector, $pricelevel);
         }
 
         $fee = sprintf('%01.2f', $fee);
@@ -763,34 +700,32 @@ class FeeSheet
     public function loadServiceItems()
     {
         $billresult = BillingUtilities::getBillingByEncounter($this->pid, $this->encounter, "*");
-        if ($billresult) {
-            foreach ($billresult as $iter) {
-                if (!$this->ALLOW_COPAYS && $iter["code_type"] == 'COPAY') {
-                    continue;
-                }
-
-                $justify    = trim((string) $iter['justify']);
-                if ($justify) {
-                    $justify = substr(str_replace(':', ',', $justify), 0, strlen($justify) - 1);
-                }
-
-                $this->addServiceLineItem([
-                'id'          => $iter['id'],
-                'codetype'    => $iter['code_type'],
-                'code'        => trim((string) $iter['code']),
-                'revenue_code'    => trim((string) $iter["revenue_code"]),
-                'modifier'    => trim((string) $iter["modifier"]),
-                'code_text'   => trim((string) $iter['code_text']),
-                'units'       => $iter['units'],
-                'fee'         => $iter['fee'],
-                'pricelevel'  => $iter['pricelevel'],
-                'billed'      => $iter['billed'],
-                'ndc_info'    => $iter['ndc_info'],
-                'provider_id' => $iter['provider_id'],
-                'justify'     => $justify,
-                'notecodes'   => trim((string) $iter['notecodes']),
-                ]);
+        foreach ($billresult as $iter) {
+            if (!$this->ALLOW_COPAYS && $iter["code_type"] == 'COPAY') {
+                continue;
             }
+
+            $justify    = trim((string) $iter['justify']);
+            if ($justify) {
+                $justify = substr(str_replace(':', ',', $justify), 0, strlen($justify) - 1);
+            }
+
+            $this->addServiceLineItem([
+            'id'          => $iter['id'],
+            'codetype'    => $iter['code_type'],
+            'code'        => trim((string) $iter['code']),
+            'revenue_code'    => trim((string) $iter["revenue_code"]),
+            'modifier'    => trim((string) $iter["modifier"]),
+            'code_text'   => trim((string) $iter['code_text']),
+            'units'       => $iter['units'],
+            'fee'         => $iter['fee'],
+            'pricelevel'  => $iter['pricelevel'],
+            'billed'      => $iter['billed'],
+            'ndc_info'    => $iter['ndc_info'],
+            'provider_id' => $iter['provider_id'],
+            'justify'     => $justify,
+            'notecodes'   => trim((string) $iter['notecodes']),
+            ]);
         }
 
         // echo "<!-- \n"; // debugging
@@ -864,7 +799,7 @@ class FeeSheet
                             // Changing warehouse so check inventory in the new warehouse.
                             // Nothing is updated by this call.
                             if (
-                                !sellDrug(
+                                !(new DrugSalesService())->sellDrug(
                                     $drug_id,
                                     $inv_units,
                                     0,
@@ -889,7 +824,7 @@ class FeeSheet
                 } else { // Otherwise it's a new item...
                     // This only checks for sufficient inventory, nothing is updated.
                     if (
-                        !sellDrug(
+                        !(new DrugSalesService())->sellDrug(
                             $drug_id,
                             $inv_units,
                             0,
@@ -932,7 +867,7 @@ class FeeSheet
         $mark_as_closed = false
     ) {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
 
         if (isset($main_provid) && $main_supid == $main_provid) {
             $main_supid = 0;
@@ -955,8 +890,12 @@ class FeeSheet
                 $code_type = $iter['code_type'];
                 $code      = $iter['code'];
                 $del       = !empty($iter['del']);
-                $units     = empty($iter['units']) ? 1 : intval($iter['units']);
-                $pricelevel = empty($iter['pricelevel']) ? '' : $iter['pricelevel'];
+                $saved     = $id && $code_type !== 'COPAY'
+                    ? (new FeeSheetBillingLine())->editable($id, $this->pid, $this->encounter)
+                    : null;
+                // A visit form posts no units for a saved service, which keeps the ones it has.
+                $units     = $this->lineUnits($iter['units'] ?? $saved['units'] ?? 1);
+                $pricelevel = $iter['pricelevel'] ?? '';
                 $revenue_code  = empty($iter['revenue_code']) ? '' : trim((string) $iter['revenue_code']);
                 $modifier  = empty($iter['mod']) ? '' : trim((string) $iter['mod']);
                 $justify   = empty($iter['justify'  ]) ? '' : trim((string) $iter['justify']);
@@ -964,11 +903,12 @@ class FeeSheet
                 $provid    = empty($iter['provid'   ]) ? 0 : intval($iter['provid']);
 
                 $price = 0;
-                if (!empty($iter['price'])) {
+                if ((!$del || $code_type === 'COPAY') && ($iter['price'] ?? false)) {
                     if ($code_type == 'COPAY' || $this->pricesAuthorized()) {
                         $price = 0 + trim($iter['price'] ?? 0);
                     } else {
-                        $price = $this->getPrice($pricelevel, $code_type, $code);
+                        $price = $this->savedPrice($saved, 'units', $pricelevel)
+                            ?? $this->getPrice($pricelevel, $code_type, $code, '', $modifier);
                     }
                 }
 
@@ -1065,7 +1005,7 @@ class FeeSheet
                 if ($id) {
                     // Get existing values from database.
                     $logarr = null;
-                    $tmp = (new FeeSheetBillingLine())->editable($id, $this->pid, $this->encounter);
+                    $tmp = $saved;
                     if (!empty($tmp)) {
                         $logarr = [
                             $tmp['code_type'],
@@ -1123,15 +1063,15 @@ class FeeSheet
 
                             foreach ($tmparr as $key => $value) {
                                 if ($tmp[$key] != $value) {
-                                    if ('fee'         == $key) {
+                                    if ('fee' === $key) {
                                         $this->logFSMessage(xl('Price changed'), $value, $logarr);
                                     }
 
-                                    if ('units'       == $key) {
+                                    if ('units' === $key) {
                                         $this->logFSMessage(xl('Quantity changed'), $value, $logarr);
                                     }
 
-                                    if ('provider_id' == $key) {
+                                    if ('provider_id' === $key) {
                                         $this->logFSMessage(xl('Service provider changed'), $value, $logarr);
                                     }
 
@@ -1169,7 +1109,7 @@ class FeeSheet
 
         // if modifier is not inserted during loop update the record using the first
         // non-empty modifier and code
-        if ($copay_update == true && $update_session_id != '' && $mod0 != '') {
+        if ($copay_update && $update_session_id != '' && $mod0 != '') {
             sqlStatement(
                 "UPDATE ar_activity SET code_type = ?, code = ?, modifier = ?" .
                 " WHERE deleted IS NULL AND pid = ? AND encounter = ? AND account_code = 'PCP' AND session_id = ?",
@@ -1192,7 +1132,7 @@ class FeeSheet
                 if (!$units) {
                     $units = 1;
                 }
-                $pricelevel = empty($iter['pricelevel']) ? '' : $iter['pricelevel'];
+                $pricelevel = $iter['pricelevel'] ?? '';
                 $del       = !empty($iter['del']);
                 $rxid      = 0;
                 $warehouse_id = empty($iter['warehouse']) ? '' : $iter['warehouse'];
@@ -1204,8 +1144,13 @@ class FeeSheet
                         // The price from the form is good.
                         $price = 0 + trim((string) $iter['price']);
                     } else {
-                        // Otherwise get its price for the given price level and product.
-                        $price = $this->getPrice($pricelevel, 'PROD', $drug_id, $selector);
+                        // Otherwise keep a saved line's price, or get the one for the given price level and product.
+                        $saved = $sale_id ? QueryUtils::querySingleRow(
+                            "SELECT fee, quantity, pricelevel FROM drug_sales WHERE sale_id = ? AND pid = ? AND encounter = ?",
+                            [$sale_id, $this->pid, $this->encounter]
+                        ) : null;
+                        $price = $this->savedPrice($saved, 'quantity', $pricelevel, static::getBasicUnits($drug_id, $selector))
+                            ?? $this->getPrice($pricelevel, 'PROD', $drug_id, $selector);
                     }
                 }
 
@@ -1275,19 +1220,19 @@ class FeeSheet
                             ) {
                                 if ($tmprow[$key] != $value) {
                                                   $somechange = true;
-                                    if ('fee'        == $key) {
+                                    if ('fee' === $key) {
                                         $this->logFSMessage(xl('Price changed'), $value, $logarr);
                                     }
 
-                                    if ('pricelevel' == $key) {
+                                    if ('pricelevel' === $key) {
                                         $this->logFSMessage(xl('Price level changed'), $value, $logarr);
                                     }
 
-                                    if ('selector'   == $key) {
+                                    if ('selector' === $key) {
                                         $this->logFSMessage(xl('Template selector changed'), $value, $logarr);
                                     }
 
-                                    if ('quantity'   == $key) {
+                                    if ('quantity' === $key) {
                                         $this->logFSMessage(xl('Quantity changed'), $value, $logarr);
                                     }
 
@@ -1295,7 +1240,7 @@ class FeeSheet
                                                       "UPDATE drug_sales SET `$key` = ? WHERE sale_id = ? AND pid = ? AND encounter = ?",
                                                       [$value, $sale_id, $this->pid, $this->encounter]
                                                   );
-                                    if ($key == 'quantity' && $tmprow['inventory_id']) {
+                                    if ($key === 'quantity' && $tmprow['inventory_id']) {
                                         sqlStatement(
                                             "UPDATE drug_inventory SET on_hand = on_hand - ? WHERE inventory_id = ?",
                                             [$inv_units - $tmprow['quantity'], $tmprow['inventory_id']]
@@ -1317,7 +1262,7 @@ class FeeSheet
                                     [$inv_units, $tmprow['inventory_id']]
                                 );
                                 $tmpnull = null;
-                                $sale_id = sellDrug(
+                                $sale_id = (new DrugSalesService())->sellDrug(
                                     $drug_id,
                                     $inv_units,
                                     $fee,
@@ -1349,7 +1294,7 @@ class FeeSheet
                     $logarr = ['PROD', $drug_id, $selector, $pricelevel, $fee, $units, '', $warehouse_id];
                     $this->logFSMessage(xl('Item added'), '', $logarr);
                     $tmpnull = null;
-                    $sale_id = sellDrug(
+                    $sale_id = (new DrugSalesService())->sellDrug(
                         $drug_id,
                         $inv_units,
                         $fee,
@@ -1365,7 +1310,7 @@ class FeeSheet
                         $selector
                     );
                     if (!$sale_id) {
-                        die(xlt("Insufficient inventory for product ID") . " \"" . text($drug_id) . "\".");
+                        die(xlt("Insufficient inventory for product ID") . ' "' . text($drug_id) . '".');
                     }
                 }
 
@@ -1512,7 +1457,7 @@ class FeeSheet
                         "DELETE FROM lbf_data WHERE form_id = ? AND field_id = ''",
                         [$newid]
                     );
-                    addForm($this->encounter, 'Contraception Summary', $newid, 'LBFcontra', $this->pid, OEGlobalsBag::getInstance()->get('userauthorized'));
+                    (new FormService())->addForm($this->encounter, 'Contraception Summary', $newid, 'LBFcontra', $this->pid, OEGlobalsBag::getInstance()->get('userauthorized'));
                     // Now add the needed visit fields.
                     $this->insert_lbf_item('cgen_newmauser', $newmauser);
                     $this->insert_lbf_item('cgen_MethAdopt', "IPPFCM:$ippfconmeth");
@@ -1540,13 +1485,14 @@ class FeeSheet
   //
     public function updatePriceLevel($pricelevel)
     {
-        if (!empty($pricelevel)) {
+        if ($pricelevel !== null && $pricelevel !== '') {
             if ($this->patient_pricelevel != $pricelevel) {
                 $this->logFSMessage(xl('Price level changed'));
                 sqlStatement(
                     "UPDATE patient_data SET pricelevel = ? WHERE pid = ?",
                     [$pricelevel, $this->pid]
                 );
+                $this->replacedPriceLevel ??= $this->patient_pricelevel;
                 $this->patient_pricelevel = $pricelevel;
             }
         }
@@ -1558,9 +1504,9 @@ class FeeSheet
   //
     public function genCodeSelectorValue($codes)
     {
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
         [$codetype, $code, $selector] = explode(':', (string) $codes);
-        if ($codetype == 'PROD') {
+        if ($codetype === 'PROD') {
             $crow = sqlQuery(
                 "SELECT sale_id " .
                 "FROM drug_sales WHERE pid = ? AND encounter = ? AND drug_id = ? " .
@@ -1580,33 +1526,75 @@ class FeeSheet
             $this->code_is_in_fee_sheet = !empty($crow['id']);
             $cbarray = [$codetype, $code];
         }
-
-        $cbval = json_encode($cbarray);
-        return $cbval;
+        return json_encode($cbarray);
     }
 
-    // Get price for a charge item and its price level.
+    // Get price for a charge item and its price level. With no price level given (the page posts
+    // none when only one is in use) this is the patient's level, as when the line was added.
+    // A modifier picks the code's active row that has it, when that row has a price at the level.
     //
-    public function getPrice($pr_level, $codetype, $code, $selector = '')
+    public function getPrice($pr_level, $codetype, $code, $selector = '', string $modifier = ''): float
     {
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
+        $level = in_array($pr_level, [null, ''], true) ? $this->patient_pricelevel : $pr_level;
         if ($codetype == 'PROD') {
-            $pr_id = $code;
-        } else {
-            $crow = sqlQuery(
-                "SELECT id FROM codes WHERE code_type = ? AND code = ? " .
-                "ORDER BY active DESC, modifier, id LIMIT 1",
-                [$code_types[$codetype]['id'], $code]
-            );
-            $pr_id = $crow['id'];
-            $selector = '';
+            return $this->schedulePrice($code, $selector, $level);
         }
-        $prow = sqlQuery(
-            "SELECT pr_price FROM prices WHERE " .
-            "pr_id = ? AND pr_selector = ? AND pr_level = ?",
-            [$pr_id, $selector, $pr_level]
+        $codeTypeId = $code_types[$codetype]['id'];
+        if ($modifier !== '') {
+            $crow = QueryUtils::querySingleRow(
+                "SELECT id FROM codes WHERE code_type = ? AND code = ? AND modifier = ? AND active = 1 ORDER BY id LIMIT 1",
+                [$codeTypeId, $code, $modifier]
+            );
+            $price = is_array($crow) && is_numeric($crow['id']) && is_string($level)
+                ? $this->priceSchedule()->scheduledPrice((int) $crow['id'], '', $level)
+                : null;
+            if ($price !== null) {
+                return $price;
+            }
+        }
+        $crow = QueryUtils::querySingleRow(
+            "SELECT id FROM codes WHERE code_type = ? AND code = ? ORDER BY active DESC, modifier, id LIMIT 1",
+            [$codeTypeId, $code]
         );
-        return empty($prow['pr_price']) ? 0 : $prow['pr_price'];
+        return $this->schedulePrice($crow['id'] ?? 0, '', $level);
+    }
+
+    // The values come as the page or the database holds them.
+    //
+    private function schedulePrice(mixed $itemId, mixed $selector, mixed $level): float
+    {
+        return $this->priceSchedule()->unitPrice(
+            is_numeric($itemId) ? (int) $itemId : 0,
+            is_string($selector) ? $selector : '',
+            is_string($level) ? $level : ''
+        );
+    }
+
+    private function lineUnits(mixed $units): int
+    {
+        return is_scalar($units) ? ((int) $units ?: 1) : 1;
+    }
+
+    private function priceSchedule(): FeeSheetPriceSchedule
+    {
+        return new FeeSheetPriceSchedule(OEGlobalsBag::getInstance()->getBoolean('enable_percent_pricing'));
+    }
+
+    // The unit price a saved line keeps when the user can't see prices, or null when there is
+    // no saved line or the user chose another price level for it.
+    //
+    private function savedPrice(mixed $row, string $unitsColumn, mixed $pricelevel, mixed $basicUnits = 1): ?float
+    {
+        if (!is_array($row)) {
+            return null;
+        }
+        // The page shows the patient's level for a null one, and selects the default for a blank one.
+        $shownLevel = isset($row['pricelevel'])
+            ? $this->priceSchedule()->defaultLevel()
+            : $this->replacedPriceLevel ?? $this->patient_pricelevel;
+        return FeeSheetSavedPrice::fromRow($row, $unitsColumn, is_numeric($basicUnits) ? (float) $basicUnits : 1.0)
+            ->unitPrice(is_string($pricelevel) ? $pricelevel : '', is_string($shownLevel) ? $shownLevel : '');
     }
 
     // Determine if the current user is allowed to see prices.

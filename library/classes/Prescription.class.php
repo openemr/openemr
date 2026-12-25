@@ -84,19 +84,19 @@
 
 
 
-/**
- * Prescription model
- */
-
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\ORDataObject\Person;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\SpelledNumber;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FHIR\Enum\FHIRMedicationIntentEnum;
 use OpenEMR\Services\ListService;
 
+/**
+ * Prescription model
+ */
 class Prescription extends ORDataObject
 {
     /** @var array<int|string, string> */
@@ -195,8 +195,8 @@ class Prescription extends ORDataObject
     }
 
     /**
-    * Constructor sets all Prescription attributes to their default value
-    */
+     * Constructor sets all Prescription attributes to their default value
+     */
 
     public function __construct($id = "", $_prefix = "")
     {
@@ -228,9 +228,12 @@ class Prescription extends ORDataObject
         $this->start_date = date("Y-m-d");
         $this->date_added = date("Y-m-d H:i:s");
         $this->date_modified = date("Y-m-d H:i:s");
-        $this->created_by = $this->updated_by = (is_numeric($authUserID)
+        $this->created_by = is_numeric($authUserID)
             ? (int) $authUserID
-            : null);
+            : null;
+        $this->updated_by = is_numeric($authUserID)
+            ? (int) $authUserID
+            : null;
         $this->per_refill = 0;
         $encounter = $session->get('encounter');
         $this->encounter = is_numeric($encounter) ? (int) $encounter : null;
@@ -306,7 +309,7 @@ class Prescription extends ORDataObject
             return;
         }
 
-        //below statements are bypassing the persist() function and being used directly in database statements, hence need to use the functions in library/formdata.inc.php
+        // below statements are bypassing the persist() function and being used directly in database statements, hence need to use the functions in library/formdata.inc.php
         // they have already been run through populate() hence stripped of escapes, so now need to be escaped for database (add_escape_custom() function).
 
 
@@ -360,7 +363,7 @@ class Prescription extends ORDataObject
 
 
             if (!isset($inactiveDataRow['id'])) {
-                //add the record to the medication list
+                // add the record to the medication list
                 $medListId = QueryUtils::sqlInsert(
                     "insert into lists(date,begdate,type,activity,pid,user,groupname,title) "
                     . " values (now(),cast(now() as date),'medication',1,?,?,?,?)",
@@ -375,7 +378,7 @@ class Prescription extends ORDataObject
                 $this->gen_lists_medication($inactiveDataRow["id"]);
             }
         } elseif (!$this->medication && isset($dataRow['id'])) {
-            //remove the drug from the medication list if it exists
+            // remove the drug from the medication list if it exists
             QueryUtils::sqlStatementThrowException(
                 'update lists set activity = 0,user = ?, groupname = ? where id = ?',
                 [$session->get('authUser'), $session->get('authProvider'), $dataRow['id']]
@@ -538,7 +541,7 @@ class Prescription extends ORDataObject
 
     public function set_id($id): void
     {
-        if ($id !== null && $id !== '' && $id !== 0 && is_numeric($id)) {
+        if (!in_array($id, [null, '', 0], true) && is_numeric($id)) {
             $this->id = (int) $id;
         }
     }
@@ -551,9 +554,9 @@ class Prescription extends ORDataObject
     {
         if ($this->form === '' && $this->interval === '') {
             return( $this->dosage );
-        } else {
-            return ($this->dosage . " " . xl('in') . " " . ($this->form_array[$this->form] ?? '') . " " . ($this->interval_array[$this->interval] ?? ''));
         }
+
+        return ($this->dosage . " " . xl('in') . " " . ($this->form_array[$this->form] ?? '') . " " . ($this->interval_array[$this->interval] ?? ''));
     }
 
     public function set_dosage($dosage): void
@@ -651,7 +654,7 @@ class Prescription extends ORDataObject
     public function gen_lists_medication($list_id): void
     {
         $instructions = $this->size . ($this->unit_array[$this->unit] ?? '') . "\t\t" . $this->get_dosage_display();
-        if ($list_id !== null && $list_id !== '' && $list_id !== 0) {
+        if (!in_array($list_id, [null, '', 0], true)) {
             $listsMedication = QueryUtils::fetchRecords("select prescription_id,list_id from lists_medication where list_id = ? limit 1", [$list_id]);
             if ($listsMedication !== []) {
                 $bind = [$instructions, $this->usage_category ?? '', $this->usage_category_title ?? ''
@@ -1077,10 +1080,6 @@ class Prescription extends ORDataObject
 
     public function get_prescription_florida_display(): string
     {
-        $ntt = new NumberToText($this->quantity);
-        $ntt2 = new NumberToText($this->per_refill);
-        $ntt3 = new NumberToText($this->refills);
-
         $string = "";
 
         $gnd = self::str($this->provider->get_name_display());
@@ -1118,7 +1117,7 @@ class Prescription extends ORDataObject
         $string .= date("F j, Y", $startTimestamp !== false ? $startTimestamp : 0) . "\n";
         $string .= "\n";
         $string .= strtoupper($this->drug) . " " . $this->size  . " " . ($this->unit_array[$this->unit] ?? '') . "\n";
-        if (strlen($this->note) > 0) {
+        if ($this->note !== '') {
             $string .= "Notes: \n" . $this->note . "\n";
         }
 
@@ -1138,11 +1137,11 @@ class Prescription extends ORDataObject
         }
 
         if ($this->quantity !== '') {
-            $string .= "Disp: " . $this->quantity . " (" . trim(strtoupper($ntt->convert())) . ")" . "\n";
+            $string .= "Disp: " . $this->quantity . " (" . SpelledNumber::spellOut($this->quantity) . ")" . "\n";
         }
 
         $string .= "\n";
-        $string .= "Refills: " . $this->refills . " (" . trim(strtoupper($ntt3->convert())) . "), Per Refill Disp: " . $this->per_refill . " (" . trim(strtoupper($ntt2->convert())) . ")" . "\n";
+        $string .= "Refills: " . $this->refills . " (" . SpelledNumber::spellOut($this->refills) . "), Per Refill Disp: " . $this->per_refill . " (" . SpelledNumber::spellOut($this->per_refill) . ")" . "\n";
         $string .= $this->substitute_array[$this->substitute] . "\n";
         $string .= "\n";
 

@@ -22,7 +22,6 @@ class Utils_Verification implements VerificationIF
 {
     public function hash($data, $algo = 'sha3-512'): string
     {
-        $string = "";
         $string = is_array($data) ? $this->stringifyArray($data) : $data;
 
         if ($algo == 'sha1') {
@@ -56,10 +55,6 @@ class Utils_Verification implements VerificationIF
         } else {
             $currentHash = $this->hash($data);
         }
-        if (hash_equals($currentHash, $hash)) {
-            return true;
-        }
-
-        return false;
+        return hash_equals($currentHash, $hash);
     }
 }

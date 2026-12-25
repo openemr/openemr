@@ -39,7 +39,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   address and telecoms. managingOrganization, when present, is the system's primary
  *   business entity rather than the facility itself.
  */
-class LocationFhirApiTest extends TestCase
+final class LocationFhirApiTest extends TestCase
 {
     private const ENDPOINT = "/apis/default/fhir/Location";
 

@@ -18,24 +18,15 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
  */
 trait AbstractModuleActionTrait
 {
-    /**
-     * @return array
-     */
     public static function getLoggedInUser(): array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $id = $session->get('authUserID', 1);
         $query = "SELECT fname, lname, fax, facility, username FROM users WHERE id = ?";
-        $result = sqlQuery($query, [$id]);
 
-        return $result;
+        return sqlQuery($query, [$id]);
     }
 
-    /**
-     * @param $param
-     * @param $default
-     * @return mixed|null
-     */
     public function getPost($param = null, $default = null): mixed
     {
         if ($param) {
@@ -45,11 +36,6 @@ trait AbstractModuleActionTrait
         return $this->_post;
     }
 
-    /**
-     * @param $param
-     * @param $default
-     * @return mixed|null
-     */
     public function getQuery($param = null, $default = null): mixed
     {
         if ($param) {
@@ -59,11 +45,6 @@ trait AbstractModuleActionTrait
         return $this->_query;
     }
 
-    /**
-     * @param $param
-     * @param $default
-     * @return mixed|null
-     */
     public function getRequest($param = null, $default = null): mixed
     {
         if ($param) {
@@ -79,9 +60,7 @@ trait AbstractModuleActionTrait
      * which would be silently lost with read_and_close sessions. Use
      * SessionUtil::setSession() / SessionUtil::unsetSession() for writes.
      *
-     * @param string $param
      * @param mixed|null $default
-     * @return mixed|null
      */
     public function getSession(string $param, mixed $default = null): mixed
     {
@@ -89,11 +68,6 @@ trait AbstractModuleActionTrait
         return $session->get($param, $default);
     }
 
-    /**
-     * @param $param
-     * @param $default
-     * @return mixed|null
-     */
     public function getServer($param = null, $default = null): mixed
     {
         if ($param) {
@@ -104,7 +78,6 @@ trait AbstractModuleActionTrait
     }
 
     /**
-     * @param $params
      * @return $this
      */
     public function setHeader($params): static
@@ -123,8 +96,6 @@ trait AbstractModuleActionTrait
     }
 
     /**
-     * @param string $key
-     * @param $value
      * @return $this
      */
     public function setSession(string $key, $value): static

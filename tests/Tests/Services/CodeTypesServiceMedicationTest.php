@@ -13,27 +13,34 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
-use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Services\CodeTypesService;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 
-class CodeTypesServiceMedicationTest extends TestCase
+final class CodeTypesServiceMedicationTest extends TestCase
 {
     private CodeTypesService $service;
-
-    private mixed $originalCodeTypes;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->service = new CodeTypesService();
-        $this->originalCodeTypes = OEGlobalsBag::getInstance()->get('code_types');
     }
 
     protected function tearDown(): void
     {
-        OEGlobalsBag::getInstance()->set('code_types', $this->originalCodeTypes);
+        CodeTypeRegistry::reset();
         parent::tearDown();
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $codeTypes
+     */
+    private function seedCodeTypes(array $codeTypes): void
+    {
+        (new ReflectionProperty(CodeTypeRegistry::class, 'codeTypes'))
+            ->setValue(null, $codeTypes);
     }
 
     public function testAllMedicationCodeTypesIncludesDrugAndClinicalTermTypes(): void
@@ -46,7 +53,7 @@ class CodeTypesServiceMedicationTest extends TestCase
 
     public function testMedicationSearchCodeTypesListsActiveTypesWithRxcuiFirst(): void
     {
-        OEGlobalsBag::getInstance()->set('code_types', [
+        $this->seedCodeTypes([
             'VALUESET' => ['active' => 1, 'label' => 'Value Set', 'drug' => 1, 'term' => 1, 'diag' => 0],
             'RXCUI' => ['active' => 1, 'label' => 'RxNorm Concept', 'drug' => 1, 'term' => 0, 'diag' => 0],
             'SNOMED-CT' => ['active' => 0, 'label' => 'SNOMED CT', 'drug' => 0, 'term' => 1, 'diag' => 0],
@@ -63,7 +70,7 @@ class CodeTypesServiceMedicationTest extends TestCase
 
     public function testIssueSelectableCodeTypesCoverDiagnosisDrugAndClinicalTermOnly(): void
     {
-        OEGlobalsBag::getInstance()->set('code_types', [
+        $this->seedCodeTypes([
             'ICD10' => ['active' => 1, 'diag' => 1, 'drug' => 0, 'term' => 0],
             'RXCUI' => ['active' => 1, 'diag' => 0, 'drug' => 1, 'term' => 0],
             'CPT4' => ['active' => 1, 'diag' => 0, 'drug' => 0, 'term' => 0, 'proc' => 1],

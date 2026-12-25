@@ -631,7 +631,7 @@ if ($form_consumable === 1) {
     $actcond .= " AND d.consumable != '1'";
 }
 
-if ($form_details == 1) {
+if ($form_details === 1) {
     // Query for the main loop if facility details are wanted.
     // nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string -- $orderby from hardcoded allowlist ($ORDERHASH), $fwcond uses parameterized placeholders, $actcond is hardcoded
     $query = "SELECT d.*, SUM(di.on_hand) AS on_hand, lo.option_value, fac.name AS facname, " .
@@ -646,7 +646,7 @@ if ($form_details == 1) {
         "pw.pw_warehouse = di.warehouse_id " .
         "WHERE 1 = 1 $fwcond $actcond " .
         "GROUP BY d.name, d.drug_id, lo.option_value ORDER BY $orderby, lo.option_value";
-} elseif ($form_details == 2) {
+} elseif ($form_details === 2) {
     // Query for the main loop if warehouse/lot details are wanted.
     $query = "SELECT d.*, di.on_hand, di.inventory_id, di.lot_number, " .
         "di.expiration, di.warehouse_id, lo.title, fac.name AS facname, " .
@@ -676,7 +676,7 @@ if ($form_details == 1) {
 // $res = sqlStatement($query);
 $res = sqlStatement($query, $fwbind);
 
-if ($form_action == 'export') {
+if ($form_action === 'export') {
     header("Pragma: public");
     header("Expires: 0");
     header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
@@ -698,7 +698,7 @@ if ($form_action == 'export') {
     echo xlc('Form')              . ',';
     if ($form_details) {
         echo xlc('Facility')      . ',';
-        if ($form_details == 2) {
+        if ($form_details === 2) {
             echo xlc('Warehouse') . ',';
         }
         echo csvEscape($mmtype . xl('Min')) . ',';
@@ -842,7 +842,7 @@ table.mymaintable td, table.mymaintable th {
         }
         echo "    <option value='" . attr($whid . "/" . $facid) . "'";
         echo " id='fac" . attr($facid) . "'";
-        if (strlen($form_warehouse)  > 0 && $whid == $form_warehouse) {
+        if ($form_warehouse !== '' && $whid == $form_warehouse) {
             echo " selected";
         }
         echo ">" . text(xl_list_label($lrow['title'])) . "</option>\n";
@@ -910,26 +910,26 @@ table.mymaintable td, table.mymaintable th {
   <tr class='head'>
    <th>
     <a href="#" onclick="return dosort('name')"
-        <?php if ($form_orderby == "name") {
-            echo " style=\"color:#00cc00\"";} ?>>
+        <?php if ($form_orderby === "name") {
+            echo ' style="color:#00cc00"';} ?>>
         <?php echo xlt('Name'); ?> </a>
    </th>
    <th><?php echo xlt('Relates To'); ?></th>
    <th><?php echo xlt('NDC'); ?></th>
    <th>
     <a href="#" onclick="return dosort('act')"
-        <?php echo $form_orderby == "act" ? " style=\"color:#00cc00\"" : ""; ?>>
+        <?php echo $form_orderby === "act" ? ' style="color:#00cc00"' : ""; ?>>
         <?php echo xlt('Active'); ?> </a>
    </th>
    <th>
     <a href="#" onclick="return dosort('con')"
-        <?php echo $form_orderby == "con" ? " style=\"color:#00cc00\"" : ""; ?>>
+        <?php echo $form_orderby === "con" ? ' style="color:#00cc00"' : ""; ?>>
         <?php echo xlt('Consumable'); ?> </a>
    </th>
    <th><?php echo xlt('Form'); ?></th>
         <?php if ($form_details) { ?>
    <th><?php echo xlt('Facility'); ?></th>
-            <?php if ($form_details == 2) { ?>
+            <?php if ($form_details === 2) { ?>
    <th><?php echo xlt('Warehouse'); ?></th>
 <?php } ?>
 <?php } ?>
@@ -956,7 +956,7 @@ if ($form_action) { // if submit
 
     while ($row = sqlFetchArray($res)) {
         $drug_id = (int) $row['drug_id'];
-        if ($form_details == 2) {
+        if ($form_details === 2) {
             if ($drug_id != $last_drug_id || $row['warehouse_id'] != $warehouse_row['warehouse_id']) {
                 if (!empty($warehouse_row['drug_id'])) {
                     write_report_line($warehouse_row);
@@ -971,20 +971,20 @@ if ($form_action) { // if submit
         $last_drug_id = $drug_id;
     }
 
-    if ($form_details == 2) {
+    if ($form_details === 2) {
         if (!empty($warehouse_row['drug_id'])) {
             write_report_line($warehouse_row);
         }
     }
 
-    if ($form_action != 'export') {
+    if ($form_action !== 'export') {
         echo " </tbody>\n";
         echo "</table>\n";
         echo "</div>\n";
     }
 } // end if submit
 
-if ($form_action != 'export') {
+if ($form_action !== 'export') {
     ?>
 </form>
 </center>

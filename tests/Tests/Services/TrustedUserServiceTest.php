@@ -2,6 +2,7 @@
 
 /**
  * TrustedUserServiceTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -18,7 +19,7 @@ use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class TrustedUserServiceTest extends TestCase
+final class TrustedUserServiceTest extends TestCase
 {
     const TRUSTED_CLIENT_TAG = '-trusted-user-test';
 
@@ -150,7 +151,7 @@ class TrustedUserServiceTest extends TestCase
         );
         $this->assertNotEmpty(
             $service->getTrustedUserByCode($secondClient),
-            'The other client\'s trusted-user row must be untouched'
+            "The other client's trusted-user row must be untouched"
         );
 
         $this->assertSame(
@@ -166,12 +167,12 @@ class TrustedUserServiceTest extends TestCase
         $this->assertSame(
             0,
             $this->readTokenRevoked('api_refresh_token', $secondClient . '-refresh'),
-            'The other client\'s api_refresh_token must stay active'
+            "The other client's api_refresh_token must stay active"
         );
         $this->assertSame(
             0,
             $this->readTokenRevoked('api_token', $secondClient . '-access'),
-            'The other client\'s api_token must stay active'
+            "The other client's api_token must stay active"
         );
     }
 

@@ -19,17 +19,8 @@ use OpenEMR\Billing\BillingProcessor\X12RemoteTracker;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class X12RemoteTrackerSftpSettingsTest extends TestCase
+final class X12RemoteTrackerSftpSettingsTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        // BaseService pulls in custom/code_types.inc.php at load, which queries
-        // unless this constant is set. Define it before X12RemoteTracker is loaded.
-        if (!defined('OPENEMR_STATIC_ANALYSIS')) {
-            define('OPENEMR_STATIC_ANALYSIS', true);
-        }
-    }
-
     /**
      * @return array<string, array{mixed, ?int}>
      *

@@ -48,8 +48,7 @@ class SetupController extends AbstractActionController
         $table_list = $this->getSetupTable()->getTableList();
         $folders    = $this->getSetupTable()->getDocuments();
         $ccda_saved = $this->getSetupTable()->getMappedFields(1);
-
-        $index      = new ViewModel([
+        return new ViewModel([
             'menu'                      => ['system_based_forms' => 'System Based Forms','layout_based_forms' => 'Layout Based Forms', 'database_tables' => 'Database Tables', 'folders' => 'Document Folders'],
             'sections'                  => $index,
             'system_based_forms'        => $forms,
@@ -59,7 +58,6 @@ class SetupController extends AbstractActionController
             'folders'                   => $folders,
             'listenerObject'          => $this->listenerObject,
         ]);
-        return $index;
     }
 
     public function savedataAction()
@@ -102,7 +100,8 @@ class SetupController extends AbstractActionController
                         $value_2    = preg_replace('/^2\|/', '', $value_2);
                         if (strpos((string) $value_2, '|')) {
                             $temp_1     = explode('|', (string) $value_2);
-                            $form_table = $form_dir = $temp_1[0];
+                            $form_table = $temp_1[0];
+                            $form_dir = $temp_1[0];
                             $sub_id     = $temp_1[1];
                         } else {
                             $form_dir = $value_2;
@@ -113,7 +112,8 @@ class SetupController extends AbstractActionController
                         $value_2 = preg_replace('/^3\|/', '', $value_2);
                         if (strpos((string) $value_2, '|')) {
                             $temp_1     = explode('|', (string) $value_2);
-                            $form_table = $form_dir = $temp_1[0];
+                            $form_table = $temp_1[0];
+                            $form_dir = $temp_1[0];
                             $sub_id     = $temp_1[1];
                         } else {
                             $form_dir = $value_2;
@@ -160,24 +160,21 @@ class SetupController extends AbstractActionController
     }
 
     /**
-    * Table Gateway
-    *
-    * @return \Carecoordination\Model\SetupTable
-    */
+     * Table Gateway
+     *
+     * @return \Carecoordination\Model\SetupTable
+     */
     public function getSetupTable()
     {
         return $this->setupTable;
     }
 
     /**
-    * Function getTitle
-    * Setup Title settings at Configuration View
-    *
-    * @return string
-    */
+     * Function getTitle
+     * Setup Title settings at Configuration View
+     */
     public function getTitle(): string
     {
-        $title = "Mapper";
-        return $title;
+        return "Mapper";
     }
 }

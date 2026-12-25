@@ -20,6 +20,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -176,7 +177,7 @@ final class AuthUtilsExternalSignInTest extends TestCase
         );
         $matches = array_filter(
             $comments,
-            static fn (mixed $comment): bool => is_string($comment) && fnmatch($pattern, base64_decode($comment)),
+            static fn (mixed $comment): bool => is_string($comment) && fnmatch($pattern, Base64::decode($comment)),
         );
         return count($matches);
     }

@@ -10,6 +10,7 @@
  * @copyright Copyright (c) 2018-2020 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,13 +23,15 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-// also a handy place to add utility methods
-// TODO before v6 release: refactor http_response_code(); for psr responses.
-//
+/**
+ * @deprecated since 8.7.0; nothing in OpenEMR uses it. Each method names its replacement, if any.
+ *             Scheduled for removal no earlier than 8.8.0.
+ */
 class RestConfig
 {
     /** @var routemap is an array of patterns and routes */
@@ -63,15 +66,12 @@ class RestConfig
     }
 
     /**
-     * Returns an instance of the RestConfig singleton
-     *
-     * @return RestConfig
+     * @deprecated since 8.7.0; nothing replaces it. Scheduled for removal no earlier than 8.8.0.
      */
     public static function GetInstance(): self
     {
-        if (!self::$IS_INITIALIZED) {
-            self::Init();
-        }
+        Deprecation::emit('RestConfig::GetInstance() is deprecated; nothing replaces it.');
+        self::initialize();
 
         if (!self::$INSTANCE instanceof self) {
             self::$INSTANCE = new self();
@@ -81,9 +81,15 @@ class RestConfig
     }
 
     /**
-     * Initialize the RestConfig object
+     * @deprecated since 8.7.0; nothing replaces it. Scheduled for removal no earlier than 8.8.0.
      */
     public static function Init(): void
+    {
+        Deprecation::emit('RestConfig::Init() is deprecated; nothing replaces it.');
+        self::initialize();
+    }
+
+    private static function initialize(): void
     {
         if (self::$IS_INITIALIZED) {
             return;
@@ -102,8 +108,6 @@ class RestConfig
 
     /**
      * Basic paths when GLOBALS are not yet available.
-     *
-     * @return void
      */
     private static function SetPaths(): void
     {
@@ -111,13 +115,13 @@ class RestConfig
         // careful if moving this class to modify where's root.
         self::$webserver_root = __DIR__;
         if ($isWindows) {
-            //convert windows path separators
+            // convert windows path separators
             self::$webserver_root = str_replace("\\", "/", self::$webserver_root);
         }
         // Collect the apache server document root (and convert to windows slashes, if needed)
         self::$server_document_root = realpath($_SERVER['DOCUMENT_ROOT']);
         if ($isWindows) {
-            //convert windows path separators
+            // convert windows path separators
             self::$server_document_root = str_replace("\\", "/", self::$server_document_root);
         }
         self::$web_root = substr(self::$webserver_root, strspn(self::$webserver_root ^ self::$server_document_root, "\0"));
@@ -143,7 +147,7 @@ class RestConfig
         OEGlobalsBag::getInstance()->set('images_static_relative', self::$web_root . "/public/images");
         // Static images directory, absolute to the webserver root.
         OEGlobalsBag::getInstance()->set('images_static_absolute', self::$webserver_root . "/public/images");
-        //Composer vendor directory, absolute to the webserver root.
+        // Composer vendor directory, absolute to the webserver root.
         OEGlobalsBag::getInstance()->set('vendor_dir', self::$webserver_root . "/vendor");
     }
 
@@ -160,6 +164,11 @@ class RestConfig
         }
     }
 
+    /**
+     * Emits no runtime notice because Init() and GetInstance() call it and emit their own.
+     *
+     * @deprecated since 8.7.0; nothing replaces it. Scheduled for removal no earlier than 8.8.0.
+     */
     public static function parseEndPoint($resource): array
     {
         if ($resource[0] === '/') {
@@ -168,6 +177,11 @@ class RestConfig
         return explode('/', (string) $resource);
     }
 
+    /**
+     * Emits no runtime notice because Init() and GetInstance() call it and emit their own.
+     *
+     * @deprecated since 8.7.0; nothing replaces it. Scheduled for removal no earlier than 8.8.0.
+     */
     public static function getRequestEndPoint(): string
     {
         $resource = null;
@@ -188,13 +202,32 @@ class RestConfig
         return $resource;
     }
 
+    /**
+     * @deprecated since 8.7.0; use RestApiAclPermissionChecker::getInstance()->check() instead.
+     *             Scheduled for removal no earlier than 8.8.0.
+     * @param string $section
+     * @param string $value
+     * @param string|list<string>|null $aclPermission null acts like the default, as it did before
+     */
     public static function request_authorization_check(HttpRestRequest $request, $section, $value, $aclPermission = ''): void
     {
-        self::authorization_check($section, $value, $request->getSession()->get("authUser"), $aclPermission);
+        Deprecation::emit('RestConfig::request_authorization_check() is deprecated; use RestApiAclPermissionChecker::getInstance()->check().');
+        if (self::$notRestCall) {
+            // Keep the old exit-on-deny behavior for callers of setNotRestCall()
+            self::authorization_check($section, $value, $request->getSession()->get('authUser'), $aclPermission);
+            return;
+        }
+        RestApiAclPermissionChecker::getInstance()->check($request, $section, $value, $aclPermission ?? '');
     }
 
+    /**
+     * @deprecated since 8.7.0; to check the request's user, use RestApiAclPermissionChecker::getInstance()->check().
+     *             To check another user, call AclMain::aclCheckCore() and deny when it returns false.
+     *             Scheduled for removal no earlier than 8.8.0.
+     */
     public static function authorization_check($section, $value, $user = '', $aclPermission = ''): void
     {
+        Deprecation::emit('RestConfig::authorization_check() is deprecated; use RestApiAclPermissionChecker::getInstance()->check() for the request user, or AclMain::aclCheckCore() for another user and deny on false.');
         $result = AclMain::aclCheckCore($section, $value, $user, $aclPermission);
         if (!$result) {
             if (self::$notRestCall) {
@@ -204,13 +237,16 @@ class RestConfig
         }
     }
 
-    // Main function to check scope
-    //  Use cases:
-    //     Only sending $scopeType would be for something like 'openid'
-    //     For using all 3 parameters would be for something like 'user/Organization.write'
-    //       $scopeType = 'user', $resource = 'Organization', $permission = 'write'
+    /**
+     * Pass only $scopeType for a scope like 'openid', or all three for 'user/Organization.write'.
+     *
+     * @deprecated since 8.7.0; call HttpRestRequest::requestHasScopeEntity() and deny when it returns false.
+     *             It accepts constrained grants, so code that cannot filter by the grant's constraints
+     *             should call requestHasUnconstrainedScopeEntity() instead. Scheduled for removal no earlier than 8.8.0.
+     */
     public static function scope_check($scopeType, $resource = null, $permission = null): void
     {
+        Deprecation::emit('RestConfig::scope_check() is deprecated; call HttpRestRequest::requestHasScopeEntity() (or requestHasUnconstrainedScopeEntity()) and deny on false.');
         if (!empty(OEGlobalsBag::getInstance()->get('oauth_scopes'))) {
             // Need to ensure has scope
             if (empty($resource)) {
@@ -231,31 +267,38 @@ class RestConfig
     }
 
     /**
-     * @deprecated since 8.6.0; it has done nothing, because no code read the flag it set.
-     *             Scheduled for removal no earlier than 8.7.0. Delete the call.
+     * @deprecated since 8.7.0; nothing replaces it. Scheduled for removal no earlier than 8.8.0.
      */
-    public static function setLocalCall(): void
-    {
-        Deprecation::emit('RestConfig::setLocalCall() is deprecated and does nothing; delete the call.');
-    }
-
     public static function setNotRestCall(): void
     {
+        Deprecation::emit('RestConfig::setNotRestCall() is deprecated; nothing replaces it.');
         self::$notRestCall = true;
     }
 
+    /**
+     * @deprecated since 8.7.0; nothing replaces it. Scheduled for removal no earlier than 8.8.0.
+     */
     public static function is_fhir_request($resource): bool
     {
+        Deprecation::emit('RestConfig::is_fhir_request() is deprecated; nothing replaces it.');
         return str_contains((string) $resource, "/fhir/");
     }
 
+    /**
+     * @deprecated since 8.7.0; nothing replaces it. Scheduled for removal no earlier than 8.8.0.
+     */
     public static function is_portal_request($resource): bool
     {
+        Deprecation::emit('RestConfig::is_portal_request() is deprecated; nothing replaces it.');
         return str_contains((string) $resource, "/portal/");
     }
 
+    /**
+     * @deprecated since 8.7.0; nothing replaces it. Scheduled for removal no earlier than 8.8.0.
+     */
     public static function is_api_request($resource): bool
     {
+        Deprecation::emit('RestConfig::is_api_request() is deprecated; nothing replaces it.');
         return str_contains((string) $resource, "/api/");
     }
 

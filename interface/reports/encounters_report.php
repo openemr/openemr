@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Encounters report.
+ * Encounters report.
  *
  *  This report shows past encounters with filtering and sorting,
  *  Added filtering to show encounters not e-signed, encounters e-signed and forms e-signed.
@@ -29,6 +29,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/coding_a: Encounters Report", xl("Encounters Report"));
@@ -128,12 +129,12 @@ if ($form_to_date) {
 
 if ($form_provider) {
     $query .= "AND fe.provider_id = ? ";
-    array_push($sqlBindArray, $form_provider);
+    $sqlBindArray[] = $form_provider;
 }
 
 if ($form_facility) {
     $query .= "AND fe.facility_id = ? ";
-    array_push($sqlBindArray, $form_facility);
+    $sqlBindArray[] = $form_facility;
 }
 
 if ($form_new_patients) {
@@ -277,7 +278,7 @@ $res = sqlStatement($query, $sqlBindArray);
                  //
 
                  $query = "SELECT id, lname, fname FROM users WHERE " .
-                  "authorized = 1 ORDER BY lname, fname"; //(CHEMED) facility filter
+                  "authorized = 1 ORDER BY lname, fname"; // (CHEMED) facility filter
 
                  $ures = sqlStatement($query);
 
@@ -381,23 +382,23 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
     <?php if ($form_details) { ?>
   <th>
    <a href="nojs.php" onclick="return dosort('doctor')"
-        <?php echo ($form_orderby == "doctor") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Provider'); ?> </a>
+        <?php echo ($form_orderby == "doctor") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Provider'); ?> </a>
   </th>
   <th>
    <a href="nojs.php" onclick="return dosort('time')"
-        <?php echo ($form_orderby == "time") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Date'); ?></a>
+        <?php echo ($form_orderby == "time") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Date'); ?></a>
   </th>
   <th>
    <a href="nojs.php" onclick="return dosort('patient')"
-        <?php echo ($form_orderby == "patient") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Patient'); ?></a>
+        <?php echo ($form_orderby == "patient") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Patient'); ?></a>
   </th>
   <th>
    <a href="nojs.php" onclick="return dosort('pubpid')"
-        <?php echo ($form_orderby == "pubpid") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('ID'); ?></a>
+        <?php echo ($form_orderby == "pubpid") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('ID'); ?></a>
   </th>
   <th>
     <a href="nojs.php" onclick="return dosort('status')"
-        <?php echo ($form_orderby == "status") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Status'); ?>
+        <?php echo ($form_orderby == "status") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Status'); ?>
     </a>
   </th>
   <th>
@@ -405,7 +406,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
   </th>
   <th>
    <a href="nojs.php" onclick="return dosort('encounter')"
-        <?php echo ($form_orderby == "encounter") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Encounter Number'); ?></a>
+        <?php echo ($form_orderby == "encounter") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Encounter Number'); ?></a>
   </th>
   <th>
         <?php echo xlt('Form'); ?>
@@ -438,7 +439,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             if ($form_details) {
                 // Fetch all other forms for this encounter.
                 $encnames = '';
-                $encarr = getFormByEncounter(
+                $encarr = (new FormService())->getFormByEncounter(
                     $patient_id,
                     $row['encounter'],
                     "formdir, user, form_name, form_id"
@@ -511,7 +512,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                           "); ' />" ?> &nbsp;
   </td>
   <td>
-                <?php echo $encnames; //since this variable contains html, have already html escaped it above ?>&nbsp;
+                <?php echo $encnames; // since this variable contains html, have already html escaped it above ?>&nbsp;
   </td>
   <td>
                 <?php echo text($coded); ?>

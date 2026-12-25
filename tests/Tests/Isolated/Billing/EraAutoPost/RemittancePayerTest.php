@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class RemittancePayerTest extends TestCase
+final class RemittancePayerTest extends TestCase
 {
     private string $directory;
 
@@ -78,11 +78,11 @@ class RemittancePayerTest extends TestCase
      */
     private function payer(array $payers): RemittancePayer
     {
-        $poster = new class ($payers) implements CheckPoster {
+        $poster = new readonly class ($payers) implements CheckPoster {
             /**
              * @param array<string, string> $payers
              */
-            public function __construct(private readonly array $payers)
+            public function __construct(private array $payers)
             {
             }
 

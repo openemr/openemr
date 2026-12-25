@@ -23,7 +23,7 @@ use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class InsuranceEmployerSearchApiTest extends TestCase
+final class InsuranceEmployerSearchApiTest extends TestCase
 {
     private const COMPANY_ENDPOINT = "/apis/default/api/insurance_company";
     private const PATIENT_ENDPOINT = "/apis/default/api/patient";
@@ -132,7 +132,7 @@ class InsuranceEmployerSearchApiTest extends TestCase
         $this->assertSame(
             $this->namePrefix . " Gamma",
             $body["data"][0]["name"],
-            "cms_id exact-match search must return the specific Gamma row (not any name containing \"Gamma\")"
+            'cms_id exact-match search must return the specific Gamma row (not any name containing "Gamma")'
         );
     }
 

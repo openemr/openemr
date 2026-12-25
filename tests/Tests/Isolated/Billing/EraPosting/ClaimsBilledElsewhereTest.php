@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-class ClaimsBilledElsewhereTest extends TestCase
+final class ClaimsBilledElsewhereTest extends TestCase
 {
     #[DataProvider('claimIdProvider')]
     public function testTellsAClaimIdOfOursByItsForm(string $claimId, bool $ours): void
@@ -61,6 +61,17 @@ class ClaimsBilledElsewhereTest extends TestCase
         $this->assertSame(2, $kept->count());
         $this->assertSame(100.05, $kept->totalPaid());
         $this->assertSame(['SMI00123RR', 'JON00456RR'], array_map(static fn(ClaimPayment $claim): string => $claim->ourClaimId, $kept->claims()));
+    }
+
+    public function testLeavesAClaimIdThatFitsMoreThanOnePatientInTheReport(): void
+    {
+        $kept = new ClaimsBilledElsewhere();
+
+        $this->assertFalse($kept->keep(
+            self::claim('99990213'),
+            self::postingResult([ClaimIssue::ClaimNotFound, ClaimIssue::ClaimIdAmbiguous])
+        ));
+        $this->assertSame(0, $kept->count());
     }
 
     public function testLeavesAClaimIdOfOursThatWasNotFoundInTheReport(): void

@@ -1,3 +1,14 @@
+{#
+Patient portal dashboard card icon link.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <snielson@discoverandchange.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 {% set localLink = localLink is null ? true : localLink %}
 {% set cardGroup = cardGroup is null ? "cardgroup" : cardGroup %}
 
@@ -6,7 +17,7 @@
     data-toggle="collapse" data-parent="#{{ cardGroup|attr }}" aria-expanded="false"
     href="#{{ url|attr_url }}"
    {% else %}
-    href="{{ url|attr }}"
+    href="{{ url|safe_href }}"
    {% endif %}
    {# windowTitle is used to update the current webpage's title property whenever a card is toggled to be displayed.
         Note the window title is sanitized to be text only in javascript.  #}

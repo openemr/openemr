@@ -522,7 +522,7 @@ final readonly class ObservationExtractionWriter
         $computed = in_array('BMI', $held, true) && !isset($vitals['BMI']) ? 1 : 0;
         if ($notRecorded !== []) {
             ServiceContainer::getLogger()->warning(
-                'Questionnaire answers for vital signs a clinician edited in the Vitals form were not recorded there; the clinician\'s values are kept, and the answers stay in the questionnaire response.',
+                "Questionnaire answers for vital signs a clinician edited in the Vitals form were not recorded there; the clinician's values are kept, and the answers stay in the questionnaire response.",
                 ['questionnaireResponseId' => $response->id, 'columns' => $notRecorded]
             );
         }

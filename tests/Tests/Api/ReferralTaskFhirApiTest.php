@@ -37,7 +37,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class ReferralTaskFhirApiTest extends TestCase
+final class ReferralTaskFhirApiTest extends TestCase
 {
     private const FHIR_URL = '/apis/default/fhir/';
 
@@ -390,7 +390,7 @@ class ReferralTaskFhirApiTest extends TestCase
     {
         // the recipient's change between the cancellation's read and its write => Tasks cancelled, the status after
         return [
-            'completed: it stands, and isn\'t counted' => ['completed', 0, 'completed'],
+            "completed: it stands, and isn't counted" => ['completed', 0, 'completed'],
             'accepted, still open: read again and cancelled' => ['accepted', 1, 'cancelled'],
         ];
     }
@@ -464,7 +464,7 @@ class ReferralTaskFhirApiTest extends TestCase
 
         $referral = (new ReferralService(createMissingUuids: false))->getReferral($id);
         $this->assertIsArray($referral);
-        $this->assertNull($referral['task_status'] ?? null, 'no Task of the pantry\'s answers for it');
+        $this->assertNull($referral['task_status'] ?? null, "no Task of the pantry's answers for it");
         $this->assertSame('active', $this->read('ServiceRequest', $this->referralUuid($id))['status'] ?? null);
     }
 
@@ -479,7 +479,7 @@ class ReferralTaskFhirApiTest extends TestCase
         $this->assertIsString($taskUuid);
         QueryUtils::sqlStatementThrowException("UPDATE users SET npi = '' WHERE id = ?", [$this->people['cardiologist']['id']]);
 
-        $this->assertNull($this->createTask($id), 'no Task for a recipient FHIR doesn\'t serve');
+        $this->assertNull($this->createTask($id), "no Task for a recipient FHIR doesn't serve");
         $this->assertSame('requested', $this->read('Task', $taskUuid)['status'] ?? null);
     }
 
@@ -546,14 +546,14 @@ class ReferralTaskFhirApiTest extends TestCase
         ], $this->patient['pid'], null);
 
         $referral = (new ReferralService(createMissingUuids: false))->getReferral($id);
-        $this->assertSame('requested', $referral['task_status'] ?? null, 'the referral\'s own Task, not the newer sub-Task');
+        $this->assertSame('requested', $referral['task_status'] ?? null, "the referral's own Task, not the newer sub-Task");
         // The referral and its own Task last changed long ago; only the sub-Task changes now.
         QueryUtils::sqlStatementThrowException("UPDATE transactions SET date = '2026-01-05 09:00:00' WHERE id = ?", [$id]);
         QueryUtils::sqlStatementThrowException("UPDATE task SET last_modified = '2026-01-05 09:00:00' WHERE uuid = ?", [UuidRegistry::uuidToBytes($taskUuid)]);
         (new TaskService())->update($subTask, ['status' => 'in-progress'], null);
         $lastUpdated = self::at($this->read('ServiceRequest', $this->referralUuid($id)), 'meta', 'lastUpdated');
         $this->assertIsString($lastUpdated);
-        $this->assertLessThan('2026-01-06', $lastUpdated, 'a sub-Task\'s change isn\'t the referral\'s');
+        $this->assertLessThan('2026-01-06', $lastUpdated, "a sub-Task's change isn't the referral's");
         $this->sendTo($id, 'cardiologist');
         $this->assertIsString($this->createTask($id));
         $this->assertSame('in-progress', $this->read('Task', $subTask)['status'] ?? null, 'the sub-Task is left alone');

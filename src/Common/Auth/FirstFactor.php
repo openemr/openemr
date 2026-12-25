@@ -30,6 +30,18 @@ enum FirstFactor: string
     case Oidc = 'oidc';
 
     /**
+     * Whether an identity provider proved the first factor. Such a user may
+     * have no local password to confirm.
+     */
+    public function isExternal(): bool
+    {
+        return match ($this) {
+            self::Password => false,
+            self::GoogleSignIn, self::Oidc => true,
+        };
+    }
+
+    /**
      * The first factor a login submission carries: a request to
      * `?auth=login` from the login form, or null for any other request.
      */

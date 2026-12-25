@@ -100,7 +100,7 @@ final class OidcSessionGuardIsolatedTest extends TestCase
     public function signOutOfAnotherSessionDispatchesNothing(): void
     {
         $this->session->set('authUser', 'admin');
-        $this->dispatcher->addListener(OidcLogoutEvent::EVENT_NAME, static function (): void {
+        $this->dispatcher->addListener(OidcLogoutEvent::EVENT_NAME, static function (): never {
             self::fail('Only a session an OIDC sign-in started has a provider to sign out of');
         });
 

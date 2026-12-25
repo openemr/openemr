@@ -37,10 +37,12 @@ use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 final readonly class OidcSessionRefreshEndpoint
@@ -67,6 +69,7 @@ final readonly class OidcSessionRefreshEndpoint
         ?LoggerInterface $logger = null,
         ?EventAuditLogger $auditLogger = null,
         ?\Closure $isSessionExpired = null,
+        ?ClaimStoreInterface $claimStore = null,
     ) {
         $cache ??= ServiceContainer::getCache();
         $clock ??= ServiceContainer::getClock();
@@ -80,7 +83,12 @@ final readonly class OidcSessionRefreshEndpoint
 
         $this->handler = new OidcSessionRefreshHandler(
             new OidcTokenValidator(
-                new JwksSigningKeyProvider($ssrfSafeClient, $cache, $logger ?? ServiceContainer::getLogger()),
+                new JwksSigningKeyProvider(
+                    $ssrfSafeClient,
+                    $cache,
+                    $logger ?? ServiceContainer::getLogger(),
+                    $claimStore ?? ServiceContainer::getClaimStore(),
+                ),
                 new MinimalClaimMapper(),
                 $clock,
                 new JWTRepository(),
@@ -104,7 +112,7 @@ final readonly class OidcSessionRefreshEndpoint
     public function handle(SessionInterface $session, ?string $csrfToken, ?string $idToken): JsonResponse
     {
         if (($this->isSessionExpired)()) {
-            return new JsonResponse(['error' => 'session_expired'], 401);
+            return new JsonResponse(['error' => 'session_expired'], Response::HTTP_UNAUTHORIZED);
         }
 
         $result = $this->handler->handle($session, $csrfToken, $idToken);

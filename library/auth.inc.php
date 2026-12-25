@@ -21,6 +21,9 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
+use OpenEMR\Common\Auth\GoogleIdentity;
+use OpenEMR\Common\Auth\LoginHold;
+use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\Oidc\Session\OidcSessionGuard;
 use OpenEMR\Common\Auth\Oidc\Session\OidcSignIn;
 use OpenEMR\Common\Auth\PendingMfaLogin;
@@ -36,9 +39,10 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $incoming_site_id = '';
 $firstFactor = FirstFactor::ofLoginRequest(CurrentRequest::get(), OEGlobalsBag::getInstance());
 $oidcSessionGuard = new OidcSessionGuard();
-// Only the page that checks the second factor (main_screen.php) may resume a
-// login held for it; every other page treats a held login as signed out.
-$pendingMfaLogin = ($resumesPendingMfaLogin ?? false) === true
+// Only the page that checks the second factor (main_screen.php) may start a
+// login or resume one held for it; every other page treats both as signed out.
+$pageHandlesLogin = ($resumesPendingMfaLogin ?? false) === true;
+$pendingMfaLogin = $pageHandlesLogin
     ? PendingMfaLogin::resumeForChallengeAnswer(CurrentRequest::get(), $session, ServiceContainer::getClock())
     : null;
 if (
@@ -55,7 +59,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     // main_screen.php checks the second factor and completes the login.
     // Skip the session expiration check below since the entry in session_tracker is not ready yet
     $skipSessionExpirationCheck = true;
-} elseif ($firstFactor instanceof FirstFactor) {
+} elseif ($pageHandlesLogin && $firstFactor instanceof FirstFactor) {
     // Attempt login. A new first factor replaces any login still waiting on its second.
     PendingMfaLogin::discard($session);
     $oidcSessionGuard->forgetToken($session);
@@ -66,12 +70,15 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     // set language direction according to language choice. Later in globals.php we'll override main theme name if needed.
     $session->set('language_direction', getLanguageDir($session->get('language_choice')));
 
-    $passTemp = InputString::of(CurrentRequest::get()->request, 'clearPass') ?? '';
-
+    $loginPost = CurrentRequest::get()->request;
+    $passTemp = InputString::of($loginPost, 'clearPass') ?? '';
+    $googleIdentity = $firstFactor === FirstFactor::GoogleSignIn
+        ? AuthUtils::signInWithGoogle(InputString::of($loginPost, 'google_signin_token') ?? '')
+        : null;
     $login_success = match ($firstFactor) {
         FirstFactor::Oidc => (new OidcSignIn())->attempt(CurrentRequest::get(), $session),
-        FirstFactor::GoogleSignIn => AuthUtils::verifyGoogleSignIn(InputString::of(CurrentRequest::get()->request, 'google_signin_token')),
-        FirstFactor::Password => (new AuthUtils('login'))->confirmPassword(InputString::of(CurrentRequest::get()->request, 'authUser') ?? '', $passTemp),
+        FirstFactor::GoogleSignIn => $googleIdentity instanceof GoogleIdentity,
+        FirstFactor::Password => (new AuthUtils('login'))->confirmPassword(InputString::of($loginPost, 'authUser') ?? '', $passTemp),
     };
 
     if ($login_success !== true) {
@@ -85,6 +92,8 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 
     // login attempt success
     $session->remove('loginfailure');
+    MfaEnrollmentGate::recordSignIn($session, $firstFactor, $googleIdentity?->hostedDomain);
+    MfaEnrollmentGate::markSignedInNow(CurrentRequest::get());
 
     // skip the session expiration check below since the entry in session_tracker is not ready yet
     $skipSessionExpirationCheck = true;
@@ -133,6 +142,19 @@ if (empty($skipSessionExpirationCheck)) {
         // polling from Messages, Reminders, or the Flow Board).
         SessionTracker::updateSessionExpiration();
     }
+}
+
+// A user held at MFA enrollment or at a required password change reaches only
+// the pages that opt in; every other request goes to the hold page. An
+// enrollment hold outlasts a policy change: the enrollment page signs it out.
+$heldAt = LoginHold::redirectPath(
+    $session,
+    ($allowedDuringMfaEnrollment ?? false) === true,
+    ($allowedDuringPasswordChange ?? false) === true,
+);
+if ($heldAt !== null) {
+    header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . $heldAt);
+    exit();
 }
 
 // below 2 function calls are only completed when environment setting 'THROTTLE_DOWN_WAIT_MILLISECONDS' is set

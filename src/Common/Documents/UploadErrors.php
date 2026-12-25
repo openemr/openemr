@@ -77,6 +77,13 @@ final class UploadErrors
         $this->add($t('Unable to discover mimetype, so did not upload') . ' ' . $fileName . '.');
     }
 
+    /** The passphrase-encrypted file could not be decrypted, so it was not stored. */
+    public function decryptionFailed(string $fileName): void
+    {
+        $t = $this->translate;
+        $this->add($t('Unable to decrypt the file with the given passphrase, so did not upload') . ' ' . $fileName . '.');
+    }
+
     /** A message returned by createDocument() or by the site's documentUploadPostProcess() plugin; anything but text is ignored. */
     public function addIfText(mixed $message): void
     {

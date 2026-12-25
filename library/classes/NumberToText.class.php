@@ -31,6 +31,9 @@ define("N2T_AND", "and");
 * @package NumberToText */
 define("N2T_NEGATIVE", "negative");
 
+/**
+ * @deprecated Use NumberFormatter with the NumberFormatter::SPELLOUT style from ext-intl instead.
+ */
 class NumberToText
 {
     public function __construct(public $number, public $currency = false, public $capitalize = false, public $and = false)
@@ -87,11 +90,15 @@ class NumberToText
         // get the integer and decimal parts
         //$int_o = $int = floor($number); // store into two vars
         if ($pos = strpos((string) $number, ".")) {
-            $int_o = $int = substr((string) $number, 0, $pos);
-            $decimal_o = $decimal = substr((string) $number, $pos + 1);
+            $int_o = substr((string) $number, 0, $pos);
+            $int = $int_o;
+            $decimal_o = substr((string) $number, $pos + 1);
+            $decimal = $decimal_o;
         } else {
-            $int_o = $int = $number;
-            $decimal_o = $decimal = 0;
+            $int_o = $number;
+            $int = $number;
+            $decimal_o = 0;
+            $decimal = 0;
         }
 
         // $int_o and $decimal_o are for "original value"

@@ -9,21 +9,26 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Daniel Pflieger <daniel@mi-squared.com> <daniel@growlingflea.com>
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@mi-squared.com> <daniel@growlingflea.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../globals.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -31,6 +36,7 @@ use OpenEMR\Events\User\UserEditRenderEvent;
 use OpenEMR\Menu\MainMenuRole;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\User\EditUserAccountFlags;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\UserTaxonomyService;
 
@@ -70,8 +76,8 @@ $iter = $result[0];
 <?php    $use_validate_js = 1;?>
 <?php  require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php"); ?>
 <?php
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
 $collectthis = collectValidationPageRules("/interface/usergroup/user_admin.php");
 $collectthis = empty($collectthis) ? "undefined" : json_sanitize($collectthis["user_form"]["rules"]);
 ?>
@@ -272,7 +278,7 @@ function toggle_password() {
             if ($acl_name[$i] == "Emergency Login") {
                 $bg_name = $acl_name[$i];
             }
-            //check if user member on group with superuser rule
+            // check if user member on group with superuser rule
             if (AclExtended::isGroupIncludeSuperuser($acl_name[$i])) {
                 $selected_user_is_superuser = true;
             }
@@ -321,7 +327,7 @@ function toggle_password() {
 <TR>
     <TD style="width:180px;"><span class=text></span></TD>
     <TD style="width:270px;"></td>
-    <TD style="width:200px;"><span class=text><?php echo xlt('User\'s New Password'); ?>: </span></TD>
+    <TD style="width:200px;"><span class=text><?php echo xlt("User's New Password"); ?>: </span></TD>
     <TD class='text' style="width:280px;">
         <input type='password' id=clearPass name=clearPass style="width:150px;"  class="form-control" value="">
         <input type="checkbox" id="togglePass" name="togglePass" onclick="toggle_password()" style="margin: .5rem 0 1rem;">
@@ -351,13 +357,10 @@ if ($iter["calendar"]) {
 if (!$iter["authorized"]) {
     echo " disabled";
 } ?> /></span>
-<span class=text><?php echo xlt('Portal'); ?>:
-<input type="checkbox" name="portal_user" <?php
-if ($iter["portal_user"]) {
-    echo " checked";
-} ?> /></span>
-<span class='text'><?php echo xlt('Active'); ?>:
-    <input type="checkbox" name="active"<?php echo ($iter["active"]) ? " checked" : ""; ?>/></span>
+<?php
+$accountFlags = EditUserAccountFlags::forUser(CurrentRequest::get()->query->getInt('id'), SignedInUser::id($session));
+echo ServiceContainer::getTwig()->render('super/user/account_flags.html.twig', $accountFlags);
+?>
 </TD>
 </TR>
 

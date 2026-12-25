@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-class SanitizeCssTest extends TestCase
+final class SanitizeCssTest extends TestCase
 {
     private static function callSanitizeCss(string $css, string $allowedHostSpec): string
     {

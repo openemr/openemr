@@ -43,6 +43,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormRegistry;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -64,14 +65,25 @@ use OpenEMR\Patient\Cards\BillingViewCard;
 use OpenEMR\Patient\Cards\CareExperiencePreferenceViewCard;
 use OpenEMR\Patient\Cards\CarePlanViewCard;
 use OpenEMR\Patient\Cards\CareTeamViewCard;
+use OpenEMR\Patient\Cards\DashboardHeaderSync;
 use OpenEMR\Patient\Cards\DemographicsViewCard;
 use OpenEMR\Patient\Cards\InsuranceViewCard;
+use OpenEMR\Patient\Cards\PatientFlagsViewCard;
 use OpenEMR\Patient\Cards\PortalCard;
+use OpenEMR\Patient\Cards\PrescriptionCardRow;
+use OpenEMR\Patient\Cards\RecallCardRenderer;
+use OpenEMR\Patient\Cards\TasksCard;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
 use OpenEMR\Reminder\BirthdayReminder;
 use OpenEMR\Services\AllergyIntoleranceService;
+use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\Forms\CarePlanFormService;
 use OpenEMR\Services\FormService;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
+use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
@@ -117,6 +129,17 @@ if ($request->query->has('set_pid')) {
         SessionUtil::setSession('encounter', $encounter);
     }
 }
+$sessionPid = filter_var($pid, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$headerSync = DashboardHeaderSync::forDashboard($request, $sessionPid === false ? 0 : $sessionPid);
+// When another window replaced the patient, select the encounter that window opened, so
+// the header and the session agree.
+$headerEncounter = 0;
+if ($headerSync === DashboardHeaderSync::ShowReplacingPatient && $sessionPid !== false) {
+    $sessionEncounter = filter_var($session->get('encounter'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($sessionEncounter !== false && (new EncounterSensitivityGuard())->mayOpen($sessionPid, $sessionEncounter)) {
+        $headerEncounter = $sessionEncounter;
+    }
+}
 
 // Note: it would eventually be a good idea to move this into
 // it's own module that people can remove / add if they don't
@@ -133,9 +156,9 @@ $ed = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 $active_reminders = false;
 $all_allergy_alerts = false;
 if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
-    //CDR Engine stuff
+    // CDR Engine stuff
     if (OEGlobalsBag::getInstance()->getBoolean('enable_allergy_check') && OEGlobalsBag::getInstance()->getBoolean('enable_alert_log')) {
-        //Check for new allergies conflicts and throw popup if any exist(note need alert logging to support this)
+        // Check for new allergies conflicts and throw popup if any exist(note need alert logging to support this)
         $new_allergy_alerts = allergy_conflict($pid, 'new', $session->get('authUser'));
         if (!empty($new_allergy_alerts)) {
             $pod_warnings = '';
@@ -160,7 +183,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
         echo $allergyWarningMessage;
     }
 }
-//Check to see is only one insurance is allowed
+// Check to see is only one insurance is allowed
 $insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one') ? ['primary'] : ['primary', 'secondary', 'tertiary'];
 
 // The care plan card takes an int pid, and $pid arrives from the request as mixed.
@@ -188,9 +211,9 @@ function print_as_money($money): string
 
     if ($moneymatches[2] != "") {
         return "$ " . strrev($tmp) . "." . $moneymatches[2];
-    } else {
-        return "$ " . strrev($tmp);
     }
+
+    return "$ " . strrev($tmp);
 }
 
 // get an array from Photos category
@@ -203,7 +226,7 @@ function pic_array($pid, $picture_directory): array
         "where categories.name like ? and documents.foreign_id = ? and documents.deleted = 0";
     if ($query = sqlStatement($sql_query, [$picture_directory, $pid])) {
         while ($results = sqlFetchArray($query)) {
-            array_push($pics, $results['id']);
+            $pics[] = $results['id'];
         }
     }
 
@@ -233,26 +256,14 @@ function get_document_by_catg($pid, $doc_catg, $limit = 1)
 
 function isPortalEnabled(): bool
 {
-    if (
-        !OEGlobalsBag::getInstance()->getBoolean('portal_onsite_two_enable')
-    ) {
-        return false;
-    }
-
-    return true;
+    return OEGlobalsBag::getInstance()->getBoolean('portal_onsite_two_enable');
 }
 
 function isPortalSiteAddressValid(): bool
 {
-    if (
-        // maybe can use filter_var() someday but the default value in GLOBALS
-        // fails with FILTER_VALIDATE_URL
-        !OEGlobalsBag::getInstance()->has('portal_onsite_two_address')
-    ) {
-        return false;
-    }
-
-    return true;
+    // maybe can use filter_var() someday but the default value in GLOBALS
+    // fails with FILTER_VALIDATE_URL
+    return OEGlobalsBag::getInstance()->has('portal_onsite_two_address');
 }
 
 function isPortalAllowed($pid): bool
@@ -271,7 +282,7 @@ function isApiAllowed($pid): bool
     $return = false;
 
     $apiStatus = sqlQuery("SELECT prevent_portal_apps FROM patient_data WHERE pid = ?", [$pid]);
-    if (strtoupper($apiStatus['prevent_portal_apps'] ?? '') != 'YES') {
+    if (strtoupper($apiStatus['prevent_portal_apps'] ?? '') !== 'YES') {
         $return = true;
     }
     return $return;
@@ -301,13 +312,7 @@ function isContactEmail($pid): bool
 
 function isEnforceSigninEmailPortal(): bool
 {
-    if (
-        OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email')
-    ) {
-        return true;
-    }
-
-    return false;
+    return OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email');
 }
 
 function deceasedDays($days_deceased): string
@@ -315,7 +320,7 @@ function deceasedDays($days_deceased): string
     $deceased_days = intval($days_deceased['days_deceased'] ?? '');
     if ($deceased_days == 0) {
         $num_of_days = xl("Today");
-    } elseif ($deceased_days == 1) {
+    } elseif ($deceased_days === 1) {
         $num_of_days = $deceased_days . " " . xl("day ago");
     } elseif ($deceased_days > 1 && $deceased_days < 90) {
         $num_of_days = $deceased_days . " " . xl("days ago");
@@ -382,29 +387,28 @@ $track_is_registered = (new FormRegistry())->isEnabled('track_anything');
 //
 $result = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
 
-$result2 = getEmployerData($pid);
-$result3 = getInsuranceData(
-    $pid,
-    "primary",
-    "copay,
-    provider,
-    DATE_FORMAT(`date`,'%Y-%m-%d') as effdate,
-    DATE_FORMAT(`date_end`,'%Y-%m-%d') as effdate_end"
-);
-$insco_name = "";
-if (!empty($result3['provider'])) {   // Use provider in case there is an ins record w/ unassigned insco
-    $insco_name = getInsuranceProvider($result3['provider']);
-}
+$result2 = (new EmployerService())->getMostRecentEmployerData($pid);
+// The Billing card shows the primary policy in force today, not one entered ahead of its start
+// or one that has ended; the Insurance card lists those.
+$policiesToday = PoliciesOnDay::read(new InsuranceService(), $pid, date('Y-m-d'));
+$primaryToday = $policiesToday->row(InsuranceLevel::Primary);
+$result3 = $primaryToday === [] ? [] : [
+    'copay' => $primaryToday['copay'] ?? null,
+    'provider' => $primaryToday['provider'] ?? null,
+    'effdate' => $primaryToday['date'] ?? null,
+    'effdate_end' => $primaryToday['date_end'] ?? null,
+];
+$insco_name = $policiesToday->companyName(InsuranceLevel::Primary);
 
 $arrOeUiSettings = [
     'page_id' => 'core.mrd',
     'heading_title' => xl('Medical Record Dashboard'),
     'include_patient_name' => true,
     'expandable' => true,
-    'expandable_files' => ['demographics_xpd'], //all file names need suffix _xpd
-    'action' => "", //conceal, reveal, search, reset, link or back
+    'expandable_files' => ['demographics_xpd'], // all file names need suffix _xpd
+    'action' => "", // conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "", //only for actions - reset, link or back
+    'action_href' => "", // only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "medical_dashboard_help.php"
 ];
@@ -953,7 +957,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         //
         function setMyPatient() {
             <?php
-            if (isset($_GET['set_pid'])) {
+            if ($headerSync->showsPatient()) {
                 $date_of_death = is_patient_deceased($pid);
                 if (!empty($date_of_death)) {
                     $date_of_death = $date_of_death['date_deceased'];
@@ -972,7 +976,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             var EncounterIdArray = [];
             var Count = 0;
                 <?php
-            //Encounter details are stored to javascript as array.
+            // Encounter details are stored to javascript as array.
                 $result4 = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_categories.pc_catname FROM form_encounter AS fe " .
                 " left join openemr_postcalendar_categories on fe.pc_catid=openemr_postcalendar_categories.pc_catid  WHERE fe.pid = ? order by fe.date desc", [$pid]);
                 if (sqlNumRows($result4) > 0) {
@@ -998,10 +1002,21 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 set_encounter: <?php echo js_escape((string) $encounter); ?>
             });
             encurl = 'encounter/encounter_top.php?' + encParams.toString();
-            parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate(date("Y-m-d", strtotime((string) $query_result['date'])))); ?>, <?php echo js_escape((string) $encounter); ?>, 'enc');
+            parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate(date("Y-m-d", strtotime((string) $query_result['date'])))) . ', ' . js_escape((string) $encounter); ?>, 'enc');
             top.restoreSession();
             parent.left_nav.loadFrame('enc2', 'enc', 'patient_file/' + encurl);
             <?php } // end setting new encounter id (only if new pid is also set)
+            // After a refused flag change, select the encounter the other window opened. If no
+            // patient is open any more, show none and go back to patient selection, without
+            // clearing the session again.
+            if ($headerEncounter > 0) {
+                $headerScript = "parent.left_nav.setEncounter('', " . js_escape((string) $headerEncounter) . ", 'enc');\n";
+            } elseif ($headerSync === DashboardHeaderSync::ClearPatient) {
+                $headerScript = "top.clearPatient(true, false);\n";
+            } else {
+                $headerScript = '';
+            }
+            echo $headerScript;
             ?>
         }
 
@@ -1017,12 +1032,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         border-radius: 0;
       }
 
-      /* Short term fix. This ensures the problem list, allergies, medications, and immunization cards handle long lists without interrupting
-         the UI. This should be configurable and should go in a more appropriate place
-      .pami-list {
-          max-height: 200px;
-          overflow-y: scroll;
-      } */
+      /* Scroll Long Dashboard Lists: problems and medications scroll in their card; print shows all. */
+      .pami-scroll {
+          max-height: 15rem;
+          overflow-y: auto;
+      }
+      @media print { .pami-scroll { max-height: none; overflow: visible; } }
 
       <?php
         if (OEGlobalsBag::getInstance()->getBoolean('right_justify_labels_demographics') && ($session->get('language_direction') == 'ltr')) { ?>
@@ -1124,7 +1139,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                  * Helper function to return only issues with an outcome not equal to resolved
                  *
                  * @param array $i An array of issues
-                 * @return array
                  */
                 function filterActiveIssues(array $i): array
                 {
@@ -1141,7 +1155,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
                         'id' => $id,
                         'forceAlwaysOpen' => false,
-                        'initiallyCollapsed' => getUserSetting($id) == 0,
+                        'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                         'linkMethod' => "javascript",
                         'list' => $_rawAllergies,
                         'listTouched' => !empty(getListTouch($pid, 'allergy')),
@@ -1165,10 +1179,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
                         'id' => $id,
                         'forceAlwaysOpen' => false,
-                        'initiallyCollapsed' => getUserSetting($id) == 0,
+                        'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                         'linkMethod' => "javascript",
                         'list' => filterActiveIssues($_rawPL),
                         'listTouched' => !empty(getListTouch($pid, 'medical_problem')),
+                        'scrollLongList' => OEGlobalsBag::getInstance()->getBoolean('gbl_dashboard_scroll_long_lists'),
                         'auth' => true,
                         'btnLabel' => 'Edit',
                         'btnLink' => "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medical_problem')"
@@ -1187,10 +1202,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
                         'id' => $id,
                         'forceAlwaysOpen' => false,
-                        'initiallyCollapsed' => getUserSetting($id) == 0,
+                        'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                         'linkMethod' => "javascript",
                         'list' => filterActiveIssues($_rawMedList),
                         'listTouched' => !empty(getListTouch($pid, 'medication')),
+                        'scrollLongList' => OEGlobalsBag::getInstance()->getBoolean('gbl_dashboard_scroll_long_lists'),
                         'auth' => true,
                         'btnLabel' => 'Edit',
                         'btnLink' => "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medication')"
@@ -1219,7 +1235,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             'title' => xl('Current Medications'),
                             'id' => $id,
                             'forceAlwaysOpen' => false,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'auth' => false,
                             'rxList' => $rxArr,
                         ];
@@ -1233,7 +1249,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
                         'id' => $id,
                         'forceAlwaysOpen' => false,
-                        'initiallyCollapsed' => getUserSetting($id) == 0,
+                        'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                         'btnLabel' => "Edit",
                         'auth' => AclMain::aclCheckCore('patients', 'rx', '', ['write', 'addonly']),
                     ];
@@ -1249,16 +1265,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs['btnClass'] = "iframe";
                     }
 
-                    $cwd = getcwd();
-                    chdir("../../../");
-                    $c = new Controller();
-                    // This is a hacky way to get a Smarty template from the controller and injecting it into
-                    // a Twig template. This reduces the amount of refactoring that is required but ideally the
-                    // Smarty template should be upgraded to Twig
-                    ob_start();
-                    echo $c->dispatch(['controller' => 'prescription', 'action' => 'fragment', 'patient_id' => $pid]);
-                    $viewArgs['content'] = ob_get_contents();
-                    ob_end_clean();
+                    $viewArgs['prescriptions'] = PrescriptionCardRow::forActive(Prescription::prescriptions_factory($pid));
 
                     echo "<div class='col m-0 p-0 mx-1'>";
                     echo $t->render('patient/card/rx.html.twig', $viewArgs); // render core prescription card
@@ -1328,7 +1335,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     $viewArgs = [
                         'title' => xl('Care Experience Preferences'),
                         'id' => 'card_care_experience',
-                        'initiallyCollapsed' => getUserSetting('card_care_experience') == 0,
+                        'initiallyCollapsed' => UserSettingsService::getUserSetting('card_care_experience') == 0,
                         'card_bg_color' => '',
                         'card_text_color' => '',
                         'forceAlwaysOpen' =>  !$card->canCollapse(),
@@ -1396,6 +1403,16 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                     // Get the cards to render
                     $sectionCards = $sectionRenderEvents->getCards();
+                    // The Tasks card comes from an event, so ahead of the cards above: draw it last, just
+                    // above Messages, or not at all when the site hides it.
+                    $tasksCards = [];
+                    foreach ($sectionCards as $index => $card) {
+                        if ($card->getIdentifier() === TasksCard::CARD_ID) {
+                            unset($sectionCards[$index]);
+                            $tasksCards = in_array(TasksCard::CARD_ID, $hiddenCards, true) ? [] : [$card];
+                        }
+                    }
+                    $sectionCards = [...$sectionCards, ...$tasksCards];
 
                     // if anyone wants to render anything before the patient demographic list
                     OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new RenderEvent($pid), RenderEvent::EVENT_SECTION_LIST_RENDER_BEFORE);
@@ -1437,7 +1454,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             'id' => $id,
                             'btnLabel' => "Edit",
                             'btnLink' => "pnotes_full.php?form_active=1",
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'linkMethod' => "html",
                             'bodyClass' => "notab",
                             'auth' => AclMain::aclCheckCore('patients', 'notes', '', 'write'),
@@ -1454,7 +1471,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs = [
                             'title' => xl('Patient Reminders'),
                             'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => 'Edit',
                             'btnLink' => '../reminder/patient_reminders.php?mode=simple&patient_id=' . attr_url($pid),
                             'linkMethod' => 'html',
@@ -1466,7 +1483,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         if (!in_array('card_patientreminders', $hiddenCards)) {
                             echo $twig->getTwig()->render('patient/card/loader.html.twig', $viewArgs);
                         }
-                    endif; //end if prw is activated
+                    endif; // end if prw is activated
 
                     if (AclMain::aclCheckCore('patients', 'disclosure')) :
                         $authWriteDisclosure = AclMain::aclCheckCore('patients', 'disclosure', '', 'write');
@@ -1477,7 +1494,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs = [
                             'title' => xl('Disclosures'),
                             'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => 'Edit',
                             'btnLink' => 'disclosure_full.php',
                             'linkMethod' => 'html',
@@ -1505,7 +1522,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs = [
                             'title' => xl('Amendments'),
                             'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => 'Edit',
                             'btnLink' => OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/list_amendments.php?id=" . attr_url($pid),
                             'btnCLass' => '',
@@ -1537,7 +1554,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs = [
                             'title' => xl('Labs'),
                             'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => 'Trend',
                             'btnLink' => "../summary/labdata.php",
                             'linkMethod' => 'html',
@@ -1562,7 +1579,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs = [
                             'title' => xl('Vitals'),
                             'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => 'Trend',
                             'btnLink' => "../encounter/trend_form.php?formname=vitals&context=dashboard",
                             'linkMethod' => 'html',
@@ -1610,7 +1627,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs = [
                             'title' => xl($gfrow['title']),
                             'id' => $vitals_form_id,
-                            'initiallyCollapsed' => getUserSetting($vitals_form_id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($vitals_form_id) == 0,
                             'btnLabel' => 'Trend',
                             'btnLink' => "../encounter/trend_form.php?formname=vitals&context=dashboard",
                             'linkMethod' => 'html',
@@ -1640,7 +1657,38 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     }
 
                     $sectionRenderEvents = $ed->dispatch(new SectionEvent('secondary'), SectionEvent::EVENT_HANDLE);
+                    if (!in_array(PatientFlagsViewCard::CARD_ID, $hiddenCards)) {
+                        // Shown below only to users with patients/flags (the card's ACL).
+                        $sectionRenderEvents->addCard(new PatientFlagsViewCard(
+                            is_numeric($pid) ? (int) $pid : 0,
+                            PatientFlagServiceFactory::forCurrentUser(),
+                            AclMain::aclCheckCore('patients', 'flags', '', 'write'),
+                            // The settings icon, for users who may set up flags (the admin page's own check).
+                            AclMain::aclCheckCore('admin', 'practice')
+                                ? OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/super/patient_flags.php'
+                                : null,
+                            CsrfUtils::collectCsrfToken(session: $session),
+                            $request->query,
+                            UserSettingsService::getUserSetting(PatientFlagsViewCard::EXPAND_SETTING) === '0',
+                            $ed,
+                        ));
+                    }
                     $sectionCards = $sectionRenderEvents->getCards();
+                    // The Patient Flags card and the Patient Portal / API Access card trade places:
+                    // flags go where the portal card would be, and the portal card where flags would be.
+                    $flagsCardIndex = null;
+                    $portalCardIndex = null;
+                    foreach ($sectionCards as $index => $card) {
+                        $cardId = $card->getIdentifier();
+                        if ($cardId === PatientFlagsViewCard::CARD_ID) {
+                            $flagsCardIndex = $index;
+                        } elseif ($cardId === PortalCard::CARD_ID) {
+                            $portalCardIndex = $index;
+                        }
+                    }
+                    if ($flagsCardIndex !== null && $portalCardIndex !== null) {
+                        [$sectionCards[$flagsCardIndex], $sectionCards[$portalCardIndex]] = [$sectionCards[$portalCardIndex], $sectionCards[$flagsCardIndex]];
+                    }
 
                     $t = $twig->getTwig();
 
@@ -1696,7 +1744,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs = [
                             'title' => xl("ID Card / Photos"),
                             'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => 'Edit',
                             'linkMethod' => "javascript",
                             'bodyClass' => 'collapse show',
@@ -1715,7 +1763,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     if (OEGlobalsBag::getInstance()->getBoolean('advance_directives_warning')) {
                         // advance directives expand collapse widget
 
-                        $counterFlag = false; //flag to record whether any categories contain ad records
+                        $counterFlag = false; // flag to record whether any categories contain ad records
                         $query = "SELECT id FROM categories WHERE name='Advance Directive'";
                         $myrow2 = sqlQuery($query);
                         $advDirArr = [];
@@ -1759,7 +1807,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             $viewArgs = [
                                 'title' => xl("Advance Directives"),
                                 'id' => $id,
-                                'initiallyCollapsed' => getUserSetting($id) == 0,
+                                'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                                 'btnLabel' => 'Edit',
                                 'linkMethod' => "javascript",
                                 'btnLink' => "return advdirconfigure();",
@@ -1785,7 +1833,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs = [
                             'title' => xl("Clinical Reminders"),
                             'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => "Edit",
                             'btnLink' => "../reminder/clinical_reminders.php?patient_id=" . attr_url($pid),
                             'linkMethod' => "html",
@@ -1821,11 +1869,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $bgColor = $colorSet1;
 
                         $past_appts = [];
-                        $recallArr = [];
 
                         $events = fetchNextXAppts($current_date2, $pid, $apptNum2 + $extraAppts, true);
 
-                        if ($events) {
+                        if ($events !== []) {
                             $selectNum = 0;
                             $apptNumber = count($events);
                             //
@@ -1946,32 +1993,24 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             $appts[] = $row;
                         }
 
-                        if ($resNotNull) {
-                            // Show Recall if one exists
-                            $query = sqlStatement("SELECT * FROM `medex_recalls` WHERE `r_pid` = ?", [(int)$pid]);
-                            $recallArr = [];
-                            $count2 = 0;
-                            while ($result2 = sqlFetchArray($query)) {
-                                //tabYourIt('recall', 'main/messages/messages.php?go=' + choice);
-                                //parent.left_nav.loadFrame('1', tabNAME, url);
-                                $recallArr[] = [
-                                    'date' => $result2['r_eventDate'],
-                                    'reason' => $result2['r_reason'],
+                        $recallCard = new RecallCardRenderer(OEGlobalsBag::getInstance(), $ed, $twig);
+                        echo $recallCard->render($resNotNull, $count, static function (string $id) use ($pid): array {
+                            $rows = is_numeric($pid)
+                                ? QueryUtils::fetchRecords('SELECT r_eventDate, r_reason FROM medex_recalls WHERE r_pid = ?', [(int) $pid])
+                                : [];
+                            $recalls = [];
+                            foreach ($rows as $row) {
+                                $recalls[] = [
+                                    'date' => is_string($row['r_eventDate']) ? $row['r_eventDate'] : '',
+                                    'reason' => is_string($row['r_reason']) ? $row['r_reason'] : '',
                                 ];
-                                $count2++;
                             }
-                            $id = "recall_ps_expand";
-                            $dispatchResult = $ed->dispatch(new CardRenderEvent('recall'), CardRenderEvent::EVENT_HANDLE);
-                            echo $twig->getTwig()->render('patient/card/recall.html.twig', [
+                            return [
                                 'title' => xl('Recall'),
-                                'id' => $id,
-                                'initiallyCollapsed' => getUserSetting($id) == 0,
-                                'recalls' => $recallArr,
-                                'recallsAvailable' => ($count < 1 && empty($count2)) ? false : true,
-                                'prependedInjection' => $dispatchResult->getPrependedInjection(),
-                                'appendedInjection' => $dispatchResult->getAppendedInjection(),
-                            ]);
-                        }
+                                'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
+                                'recalls' => $recalls,
+                            ];
+                        });
                     } // End of Appointments Widget.
 
                     /* Widget that shows recurrences for appointments. */
@@ -1982,19 +2021,17 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $toggleSet = true;
                         $priorDate = "";
 
-                        //Fetch patient's recurrences. Function returns array with recurrence appointments' category, recurrence pattern (interpreted), and end date.
+                        // Fetch patient's recurrences. Function returns array with recurrence appointments' category, recurrence pattern (interpreted), and end date.
                         $recurrences = fetchRecurrences($pid);
-                        if (!empty($recurrences)) {
-                            foreach ($recurrences as $row) {
-                                if (!recurrence_is_current($row['pc_endDate'])) {
-                                    continue;
-                                }
-
-                                if (ends_in_a_week($row['pc_endDate'])) {
-                                    $row['close_to_end'] = true;
-                                }
-                                $recurr[] = $row;
+                        foreach ($recurrences as $row) {
+                            if (!recurrence_is_current($row['pc_endDate'])) {
+                                continue;
                             }
+
+                            if (ends_in_a_week($row['pc_endDate'])) {
+                                $row['close_to_end'] = true;
+                            }
+                            $recurr[] = $row;
                         }
                     }
                     /* End of recurrence widget */
@@ -2054,7 +2091,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         echo $twig->getTwig()->render('patient/card/appointments.html.twig', [
                             'title' => xl("Appointments"),
                             'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => "Add",
                             'btnLink' => "return newEvt()",
                             'linkMethod' => "javascript",
@@ -2073,7 +2110,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         ]);
                     }
 
-                    echo "<div id=\"stats_div\"></div>";
+                    echo '<div id="stats_div"></div>';
 
                     // TRACK ANYTHING
                     if ($track_is_registered && AclMain::aclCheckCore('patients', 'med')) {
@@ -2084,7 +2121,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         echo $twig->getTwig()->render('patient/card/loader.html.twig', [
                             'title' => xl("Tracks"),
                             'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
+                            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLink' => "../../forms/track_anything/create.php",
                             'linkMethod' => "html",
                             'prependedInjection' => $dispatchResult->getPrependedInjection(),

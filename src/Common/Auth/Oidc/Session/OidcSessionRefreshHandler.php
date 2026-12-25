@@ -90,6 +90,7 @@ final readonly class OidcSessionRefreshHandler
         $audience = $oidcSession->getAudience();
         $subject = $oidcSession->getSubject();
         if ($issuer === null || $audience === null || $subject === null) {
+            $this->auditLogger->refreshRejected($username, 'session lacks issuer, audience or subject');
             return OidcSessionRefreshResult::error(400, 'not_oidc_session');
         }
 
@@ -142,8 +143,10 @@ final readonly class OidcSessionRefreshHandler
             return OidcSessionRefreshResult::error(401, 'refresh_rejected');
         }
 
-        $oidcSession->updateTokenExpiry($token);
+        // Audit first: if the audit write fails, the session stays as it was
+        // rather than extending with no record of the refresh.
         $this->auditLogger->refreshSucceeded($username);
+        $oidcSession->updateTokenExpiry($token);
 
         return OidcSessionRefreshResult::ok($token->expiresAt);
     }

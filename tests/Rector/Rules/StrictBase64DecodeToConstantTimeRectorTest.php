@@ -1,0 +1,40 @@
+<?php
+
+/**
+ * Tests for StrictBase64DecodeToConstantTimeRector
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Rector\Rules;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use Rector\Testing\PHPUnit\AbstractRectorTestCase;
+
+class StrictBase64DecodeToConstantTimeRectorTest extends AbstractRectorTestCase
+{
+    #[DataProvider('provideData')]
+    public function test(string $filePath): void
+    {
+        $this->doTestFile($filePath);
+    }
+
+    /**
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function provideData(): \Iterator
+    {
+        return self::yieldFilesFromDirectory(__DIR__ . '/FixtureStrictBase64Decode');
+    }
+
+    public function provideConfigFilePath(): string
+    {
+        return __DIR__ . '/config/strict-base64-decode-to-constant-time.php';
+    }
+}

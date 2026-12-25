@@ -8,7 +8,7 @@
  * @author    stephen waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2023 stephen waite <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 // Enable this script via environment variable
 if (!getenv('OPENEMR_ENABLE_LOAD_FEE_SCHEDULE')) {
@@ -47,7 +47,7 @@ $insurance_company_id = $argv[4];
 $effective_date = $argv[5] ?? '';
 $records = $reader->getRecords($header);
 foreach ($records as $record) {
-    if (trim($record['type'] ?? '') == "VT") {
+    if (trim($record['type'] ?? '') === "VT") {
         $sched_plan = trim($record['plan'] ?? '');
         $sched_code = trim($record['code'] ?? '');
         $sched_mod = trim($record['modifier'] ?? '');

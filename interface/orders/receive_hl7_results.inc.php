@@ -5,40 +5,40 @@
  *
  * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
  *
- * Copyright (C) 2013-2016 Rod Roark <rod@sunsetsystems.com>
- * Copyright (C) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
- * Copyright (C) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
- *
  * @package OpenEMR
  * @author  Rod Roark <rod@sunsetsystems.com>
  * @author  Jerry Padgett <sjpadgett@gmail.com>
  * @author  Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2013-2016 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use League\Flysystem\FilesystemException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Hl7\Hl7Charset;
+use OpenEMR\Common\Hl7\UnsupportedCharsetException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\EmployerService;
+use OpenEMR\Services\FormService;
+use OpenEMR\Services\Procedure\ResultsFileArchive;
+use OpenEMR\Services\Procedure\ResultsPollLog;
+use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
+use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
+use OpenEMR\Services\ProcedureOrder\LabOrderMessageIdentifiers;
+use OpenEMR\Services\Storage\Location;
 use phpseclib3\Net\SFTP;
 
 $rhl7_return = [];
 
 function parseZPS($segment): string
 {
-    $composites = $segment; //explode('|', $segment);
+    $composites = $segment; // explode('|', $segment);
 
     // Try to parse composites
     foreach ($composites as $key => $composite) {
@@ -66,13 +66,19 @@ function parseZPS($segment): string
     $labdir = $zps[0]['lab_director'][0] . " " . $zps[0]['lab_director'][1] . ", " . $zps[0]['lab_director'][2];
     $address = $zps[0]['lab_address'][0] . "\n" . $zps[0]['lab_address'][2] . " " . $zps[0]['lab_address'][3] .
         " " . $zps[0]['lab_address'][4];
-    $r = $zps[0]['lab_name'] . "\n" . $address . "\n" . $zps[0]['lab_phone'] . "\n" . $labdir . "\n";
-    return $r;
+    return $zps[0]['lab_name'] . "\n" . $address . "\n" . $zps[0]['lab_phone'] . "\n" . $labdir . "\n";
 }
 
-function rhl7LogMsg($msg, $fatal = true)
+/**
+ * @return array<mixed>
+ */
+function rhl7LogMsg(string $msg, bool $fatal = true): array
 {
     global $rhl7_return;
+    // receive_hl7_results() starts the result; start an empty one if it has not.
+    if (!is_array($rhl7_return)) {
+        $rhl7_return = [];
+    }
     if ($fatal) {
         $rhl7_return['mssgs'][] = '*' . $msg;
         $rhl7_return['fatal'] = true;
@@ -182,9 +188,8 @@ function rhl7Text($s, $allow_newlines = false)
     $s = str_replace('\\T\\', '&', $s);
     $s = str_replace('\\X0d\\', "\r", $s);
     $s = str_replace('\\E\\', '\\', $s);
-    $s = $allow_newlines ? str_replace('\\.br\\', "\n", $s) : str_replace('\\.br\\', '~', $s);
 
-    return $s;
+    return $allow_newlines ? str_replace('\\.br\\', "\n", $s) : str_replace('\\.br\\', '~', $s);
 }
 
 function rhl7DateTime($s): string
@@ -325,7 +330,7 @@ function rhl7MimeType($fileext): string
 function rhl7DecodeData($enctype, &$src)
 {
     if ($enctype == 'Base64') {
-        return base64_decode($src);
+        return \OpenEMR\Common\Utils\LenientBase64::decode($src);
     }
 
     if ($enctype == 'A') {
@@ -371,8 +376,6 @@ function rhl7CWE($s, $componentdelimiter): string
  */
 function rhl7UpdateReportWithSpecimen(&$amain, $specimen, $d2): void
 {
-    $specimen_display = '';
-
     // SPM4: Specimen Type: Example: 119297000^BLD^SCT^BldSpc^Blood^99USA^^^Blood Specimen
     $specimen_display = rhl7CWE($specimen[4], $d2);
 
@@ -400,7 +403,7 @@ function rhl7UpdateReportWithSpecimen(&$amain, $specimen, $d2): void
  * @param string $obx23 Encoding type from OBX25.
  * @param string $obx23 New line character.
  */
-function getPerformingOrganizationDetails($obx23, $obx24, $obx25, $componentdelimiter, $commentdelim)
+function getPerformingOrganizationDetails($obx23, $obx24, $obx25, $componentdelimiter, $commentdelim): ?string
 {
     $s = null;
 
@@ -452,7 +455,7 @@ function match_patient($ptarr): int
     $in_fname = $ptarr['fname'];
     $in_lname = $ptarr['lname'];
     $in_dob = $ptarr['DOB'];
-    $in_sex = strtoupper((string) $ptarr['sex']) == 'M' ? 'Male' : 'Female'; // AND sex IS NOT NULL AND sex = ?
+    $in_sex = strtoupper((string) $ptarr['sex']) === 'M' ? 'Male' : 'Female'; // AND sex IS NOT NULL AND sex = ?
 
     $patient_id = 0;
     $res = sqlStatement(
@@ -506,6 +509,9 @@ function match_lab(&$hl7, $send_acct, $lab_acct = '', $lab_app = '', $lab_npi = 
     }
     $d0 = "\r";
     $d1 = substr((string) $hl7, 3, 1); // typically |
+    if ($d1 === '') {
+        return false;
+    }
 
     $segs = explode($d0, (string) $hl7);
     $a = explode($d1, $segs[0]);
@@ -516,7 +522,7 @@ function match_lab(&$hl7, $send_acct, $lab_acct = '', $lab_app = '', $lab_npi = 
 
     unset($segs);
     // CMS has deactivated NPI 1891752424, not sure who AMMON is
-    if ($lab_npi == '1891752424' || strtoupper((string) $lab_npi) == 'AMMON') {
+    if ($lab_npi == '1891752424' || strtoupper((string) $lab_npi) === 'AMMON') {
         if (strtoupper(trim($a[5])) == strtoupper(trim((string) $send_acct))) {
             $srch = '|' . strtoupper(trim((string) $send_acct)) . '-';
             $hl7 = str_replace($srch, "|", $hl7);
@@ -524,16 +530,9 @@ function match_lab(&$hl7, $send_acct, $lab_acct = '', $lab_app = '', $lab_npi = 
         }
         return false;
     }
-
-    if (
-        strtoupper(trim($a[5])) == strtoupper(trim((string) $send_acct)) ||
+    return strtoupper(trim($a[5])) == strtoupper(trim((string) $send_acct)) ||
         strtoupper(trim($a[3])) == strtoupper(trim((string) $lab_acct)) ||
-        strtoupper(trim($a[2])) == strtoupper(trim((string) $lab_app))
-    ) {
-        return true;
-    }
-
-    return false;
+        strtoupper(trim($a[2])) == strtoupper(trim((string) $lab_app));
 }
 
 // lookup code from configuration to validate codes after order submit ie manual/batch
@@ -546,9 +545,8 @@ function lookupTestCode($labid, $procedure_code)
         "(procedure_type LIKE 'ord' OR procedure_type LIKE 'pro') AND " .
         "activity = 1 AND procedure_code = ? " .
         "LIMIT 1";
-    $res = sqlQuery($query, [$labid, $procedure_code]);
 
-    return $res;
+    return sqlQuery($query, [$labid, $procedure_code]);
 }
 
 // create encounter
@@ -556,7 +554,7 @@ function create_encounter($pid, $provider_id, $order_date, $lab_name)
 {
     global $orphanLog;
     $encounter = QueryUtils::generateId();
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "Auto Generated Lab Encounter",
         sqlInsert(
@@ -609,7 +607,7 @@ function labNotice($pid, $newtext, $assigned_to = 'admin', $datetime = '', $labn
     if (!$assigned_to) {
         $assigned_to = $authUser;
     }
-    $notify = $assigned_to; //@todo get user lookup
+    $notify = $assigned_to; // @todo get user lookup
 
     $body = date('Y-m-d H:i') . ' (' . $labname . ' to ' . $notify . ') ' . $newtext;
 
@@ -642,8 +640,8 @@ function match_provider($arr)
     if (empty($arr)) {
         return false;
     }
-
-    $op_lname = $op_fname = '';
+    $op_lname = '';
+    $op_fname = '';
     $op_npi = preg_replace('/[^0-9]/', '', (string) $arr[0]);
     if (!empty($arr[1])) {
         $op_lname = $arr[1];
@@ -693,7 +691,7 @@ function create_skeleton_patient($patient_data): int
     $patient_data['pubpid'] ??= $ptid;
 
     updatePatientData($ptid, $patient_data, true);
-    updateEmployerData($ptid, $employer_data, true);
+    (new EmployerService())->updateEmployerData($ptid, $employer_data, true);
     newHistoryData($ptid);
     $tmp = "Pid: $ptid " . $patient_data['fname'] . ' ' . $patient_data['lname'] . ' ' . $patient_data['DOB'];
     $orphanLog .= "New Patient for $tmp created. ";
@@ -712,16 +710,19 @@ function create_skeleton_patient($patient_data): int
  *                            value is an existing pid or 0 to specify creating a patient
  * @return array              Array of errors and match requests, if any
  */
-function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $dryrun = false, $matchresp = null)
+function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $dryrun = false, $matchresp = null): array
 {
     global $rhl7_return;
     global $orphanLog;
     global $lab_npi;
-    //$direction = 'R';
+    // $direction = 'R';
     // This will hold returned error messages and related variables.
     $rhl7_return = [];
     $rhl7_return['mssgs'] = [];
     $rhl7_return['needmatch'] = false; // indicates if this file is pending a match request
+
+    $orderIdentifierService = new LabOrderIdentifierService();
+    $messageIdentifiers = LabOrderMessageIdentifiers::forMessage($direction === 'R');
 
     $rhl7_segnum = 0;
     $obrPerformingOrganization = '';
@@ -782,6 +783,9 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     $d0 = "\r";
     $d1 = substr($hl7, 3, 1); // typically |
     $d2 = substr($hl7, 4, 1); // typically ^
+    if ($d1 === '' || $d2 === '') {
+        return rhl7LogMsg(xl('Input is missing a field or component separator'), true);
+    }
     $d3 = substr($hl7, 5, 1); // typically ~
     $d4 = substr($hl7, 6, 1); // typically \
     $d5 = substr($hl7, 7, 1); // typically &
@@ -794,21 +798,23 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     if (empty($catrow['id'])) {
         return rhl7LogMsg(xl('Document category for lab results does not exist') .
             ': ' . OEGlobalsBag::getInstance()->getString('lab_results_category_name'), true);
-    } else {
-        $results_category_id = $catrow['id'];
-        $mdm_category_id = $results_category_id;
-        $catrow = sqlQuery(
-            "SELECT id FROM categories WHERE name = ?",
-            [OEGlobalsBag::getInstance()->getString('gbl_mdm_category_name')]
-        );
-        if (!empty($catrow['id'])) {
-            $mdm_category_id = $catrow['id'];
-        }
+    }
+
+    $results_category_id = $catrow['id'];
+    $mdm_category_id = $results_category_id;
+    $catrow = sqlQuery(
+        "SELECT id FROM categories WHERE name = ?",
+        [OEGlobalsBag::getInstance()->getString('gbl_mdm_category_name')]
+    );
+    if (!empty($catrow['id'])) {
+        $mdm_category_id = $catrow['id'];
     }
 
     $segs = explode($d0, $hl7);
+    // The mbstring encoding to read the current message in. Batch headers before the first MSH declare none.
+    $in_charset = Hl7Charset::forMessage($segs, 0, null);
 
-    foreach ($segs as $seg) {
+    foreach ($segs as $segIndex => $seg) {
         if (empty($seg)) {
             continue;
         }
@@ -819,15 +825,32 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
         ++$rhl7_segnum;
         $a = explode($d1, $seg);
+        if ($a[0] == 'MSH') {
+            try {
+                $declared = Hl7Charset::fromMsh18($a[17] ?? '', $d3);
+            } catch (UnsupportedCharsetException) {
+                // Leave the file for someone to look at: its fields may already be mis-split.
+                rhl7LogMsg(xl('Character set in MSH-18 is not supported') .
+                    ': ' . Hl7Charset::toUtf8($a[17] ?? '', 'UTF-8'), true);
+                return $rhl7_return;
+            }
+            $in_charset = Hl7Charset::forMessage($segs, $segIndex, $declared);
+        }
+        // The database and json_encode() take only UTF-8, so read each field in the message's charset.
+        $a = Hl7Charset::fieldsToUtf8($a, $in_charset);
 
         if ($a[0] == 'MSH') {
+            // A batch can hold several messages and patients. Start each one
+            // with a clean account, before its PID and PV1 segments are read.
+            $messageIdentifiers = LabOrderMessageIdentifiers::forMessage($direction === 'R');
+
             if (!$dryrun) {
                 rhl7FlushMain($amain, $commentdelim);
             }
 
             $amain = [];
 
-            if ('MDM' == $msgtype && !$dryrun) {
+            if ('MDM' === $msgtype && !$dryrun) {
                 $rc = rhl7FlushMDM(
                     $patient_id,
                     $mdm_docname,
@@ -863,7 +886,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
         } elseif ($a[0] == 'PID') {
             $context = $a[0];
 
-            if ('MDM' == $msgtype && !$dryrun) {
+            if ('MDM' === $msgtype && !$dryrun) {
                 $rc = rhl7FlushMDM(
                     $patient_id,
                     $mdm_docname,
@@ -884,6 +907,10 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $in_dob = rhl7Date($a[7]);
             // foreign MRN
             $in_pubpid = rhl7Text($a[3] ?? '');
+            // PID-18 is the patient account number. The identifier is the
+            // first component; the rest is the assigning authority. A PV1-19
+            // fallback that arrived earlier in the message is kept.
+            $messageIdentifiers = $messageIdentifiers->withPid18($a[18] ?? '', $d2);
             $tmp = explode($d2, $a[11]);
             $in_street = rhl7Text($tmp[0]) ?? '';
             $in_street1 = rhl7Text($tmp[1] ?? '');
@@ -905,7 +932,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $patient_id = 0;
 
             // Patient matching is needed for a results-only interface or MDM message type.
-            if ('R' == $direction || 'MDM' == $msgtype) {
+            if ('R' == $direction || 'MDM' === $msgtype) {
                 $ptarr = [
                     'ss' => strtoupper((string) $in_ssn),
                     'fname' => ucname($in_fname),
@@ -921,11 +948,11 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     'pubpid' => $in_pubpid
                 ];
                 $patient_id = match_patient($ptarr);
-                if ($patient_id == -1) {
+                if ($patient_id === -1) {
                     // Result is indeterminate.
                     // Make a stringified form of $ptarr to use as a key.
                     try {
-                        $ptstring = json_encode($ptarr, JSON_THROW_ON_ERROR);
+                        $ptstring = Json::encode($ptarr);
                     } catch (\JsonException) {
                         return rhl7LogMsg(xl('Failed to encode patient match key for segment') .
                             ' ' . $rhl7_segnum, true);
@@ -953,20 +980,21 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     $patient_id = create_skeleton_patient($ptarr);
                 }
 
-                if ($patient_id == -1) {
+                if ($patient_id === -1) {
                     $patient_id = 0;
                 }
             } // end results-only/MDM logic
         } elseif ('PD1' == $a[0]) {
             // TBD: Save primary care provider name ($a[4]) somewhere?
         } elseif ('PV1' == $a[0]) {
-            if ('ORU' == $msgtype) {
-                // Save placer encounter number if present.
-                if ($direction != 'R' && !empty($a[19])) {
-                    $tmp = explode($d2, $a[19]);
-                    $in_encounter = intval($tmp[0]);
-                }
-            } elseif ('MDM' == $msgtype) {
+            if ('ORU' === $msgtype) {
+                $messageIdentifiers = $messageIdentifiers->withPv119($a[19] ?? '', $d2);
+                // Results-only feeds sometimes carry the hospital visit number
+                // in PV1-19. For bidirectional feeds this field is our own
+                // encounter number, not an account, and the value object keeps
+                // it out of the account. The OBR reads the current group's
+                // value when it validates the encounter.
+            } elseif ('MDM' === $msgtype) {
                 // For documents we want the ordering provider.
                 // Try Referring Provider first.
                 $oprow = match_provider(explode($d2, $a[8]));
@@ -975,7 +1003,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     $oprow = match_provider(explode($d2, $a[52]));
                 }
             }
-        } elseif ('ORC' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('ORC' == $a[0] && 'ORU' === $msgtype) {
             $context = $a[0];
             $arep = [];
             $porow = false;
@@ -983,13 +1011,13 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             if ($direction != 'R' && $a[2]) {
                 $in_orderid = intval($a[2]);
             }
-        } elseif ('TXA' == $a[0] && 'MDM' == $msgtype) {
+        } elseif ('TXA' == $a[0] && 'MDM' === $msgtype) {
             $context = $a[0];
             $mdm_datetime = rhl7DateTime($a[4]);
             $mdm_docname = rhl7Text($a[12]);
-        } elseif ($a[0] == 'NTE' && ($context == 'ORC' || $context == 'TXA')) {
+        } elseif ($a[0] == 'NTE' && ($context === 'ORC' || $context === 'TXA')) {
             // Is this ever used?
-        } elseif ('OBR' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('OBR' == $a[0] && 'ORU' === $msgtype) {
             $context = $a[0];
             $arep = [];
             if ($direction != 'R' && $a[2]) {
@@ -1012,6 +1040,15 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             }
             // Filler identifier is supposed to be unique for each incoming report.
             $in_filler_id = $a[3];
+            // The placer and filler identifiers are the first component of
+            // OBR-2 and OBR-3. The other components name the assigning authority.
+            $obrIdentifiers = LabOrderIdentifiers::fromObr($a[2] ?? '', $a[3] ?? '', $d2);
+            $patientAccountNumber = $messageIdentifiers->patientAccountNumber();
+            // PV1-19 is per patient group. Read it here so a group that omitted
+            // PV1 cannot validate its order against the previous group's encounter.
+            $in_encounter = $direction !== 'R'
+                ? intval($messageIdentifiers->visitNumber() ?? 0)
+                : 0;
             // Child results will have these pointers to their parent.
             $in_parent_obrkey = '';
             $in_parent_obxkey = '';
@@ -1041,7 +1078,8 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             }
 
             if ($parent_arep) {
-                $in_orderid = $parent_arep['procedure_order_id'];
+                $parentOrderId = $parent_arep['procedure_order_id'];
+                $in_orderid = is_numeric($parentOrderId) ? (int) $parentOrderId : 0;
             }
 
             if ($direction == 'R') {
@@ -1059,12 +1097,24 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 // OBR-2 whose ID component is empty or all zeros is a placeholder.
                 $placer_order_id = trim($a[2] ?? '');
                 $filler_order_id = $a[3] ?? '';
-                $placer_id = trim($d2 === '' ? $placer_order_id : explode($d2, $placer_order_id)[0]);
-                $has_placer = $placer_id !== '' && trim($placer_id, '0') !== '';
+                $has_placer = $obrIdentifiers->hasPlacerOrderNumber();
                 $external_order_id = $has_placer ? $placer_order_id : $filler_order_id;
                 $porow = false;
 
-                if (!$in_orderid && $external_order_id !== '') {
+                // Orders written since these columns existed carry the
+                // identifiers at full length. Match those first, without
+                // guessing which legacy column holds which number.
+                if (!$in_orderid) {
+                    $porow = $orderIdentifierService->findOrderByIdentifiers(
+                        (int) $lab_id,
+                        (int) $patient_id,
+                        $obrIdentifiers
+                    ) ?? false;
+                }
+
+                // Rows written before these columns existed have NULL there.
+                // Keep the older control_id and external_id lookups for them.
+                if (!$in_orderid && $porow === false && $external_order_id !== '') {
                     // Earlier releases used OBR-2 only when it cast to a nonzero
                     // integer. Otherwise they keyed the order on OBR-3 and stored
                     // OBR-3 in external_id too, cut to its 20 characters. Find such
@@ -1198,17 +1248,22 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                             );
                         }
                         // Now create the procedure order.
-                        $in_orderid = sqlInsert(
-                            "INSERT INTO procedure_order SET " .
-                                "date_ordered   = ?, " .
-                                "provider_id    = ?, " .
-                                "lab_id         = ?, " .
-                                "date_collected = ?, " .
-                                "date_transmitted = ?, " .
-                                "patient_id     = ?, " .
-                                "encounter_id   = ?, " .
-                                "control_id     = ?, " .
-                                "external_id    = ?",
+                        $in_orderid = QueryUtils::sqlInsert(
+                            <<<'SQL'
+                            INSERT INTO procedure_order SET
+                                date_ordered = ?,
+                                provider_id = ?,
+                                lab_id = ?,
+                                date_collected = ?,
+                                date_transmitted = ?,
+                                patient_id = ?,
+                                encounter_id = ?,
+                                control_id = ?,
+                                external_id = ?,
+                                placer_order_number = ?,
+                                filler_order_number = ?,
+                                patient_account_number = ?
+                            SQL,
                             [
                                 $datetime_report,
                                 $provider_id,
@@ -1218,13 +1273,16 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                                 $patient_id,
                                 $encounter_id,
                                 $external_order_id,
-                                $external_id
+                                $external_id,
+                                $obrIdentifiers->placerOrderNumber,
+                                $obrIdentifiers->fillerOrderNumber,
+                                $patientAccountNumber
                             ]
                         );
                         // If an encounter was identified then link the order to it.
                         $form_name = ($lab_npi > '' ? $lab_npi : "Auto Result") . "-" . $in_orderid;
                         if ($encounter_id && $in_orderid) {
-                            addForm($encounter_id, $form_name, $in_orderid, "procedure_order", $patient_id);
+                            (new FormService())->addForm($encounter_id, $form_name, $in_orderid, "procedure_order", $patient_id);
                         }
                         // create a note to provider about these actions
                         $txdate = rhl7DateTime($a[7]);
@@ -1244,7 +1302,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     "procedure_order_id = ?", [$in_orderid]);
                 // The order must already exist. Currently we do not handle electronic
                 // results returned for manual orders.
-                if (empty($porow) && !($dryrun && $direction == 'R')) {
+                if (empty($porow) && (!$dryrun || $direction != 'R')) {
                     return rhl7LogMsg(xl('Procedure order not found') . ": $in_orderid", true);
                 }
 
@@ -1262,15 +1320,35 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     // might be done here to make sure the patient seems to match.
                 }
 
-                // Save the lab's control ID if there is one.
-                $tmp = explode($d2, $a[3]);
-                $control_id = $tmp[0];
-                if ($control_id && empty($porow['control_id']) && $in_orderid) {
-                    sqlStatement("UPDATE procedure_order SET control_id = ? WHERE " .
-                        "procedure_order_id = ?", [$control_id, $in_orderid]);
+                // Save the lab's control ID if there is one. Do not backfill
+                // existing rows from a results-only feed: the columns are set
+                // when the order is created, and older rows keep them NULL.
+                $control_id = $obrIdentifiers->fillerOrderNumber ?? '';
+                $existing_control_id = $porow['control_id'] ?? null;
+                if (
+                    $direction == 'R' && $in_orderid && !$dryrun && $control_id !== ''
+                    && ($existing_control_id === null || $existing_control_id === '')
+                ) {
+                    QueryUtils::sqlStatementThrowException(
+                        'UPDATE procedure_order SET control_id = ? WHERE procedure_order_id = ?',
+                        [$control_id, $in_orderid]
+                    );
                 }
 
                 $code_seq_array = [];
+            }
+
+            // A bidirectional order is ours, so the lab's identifiers are new
+            // information. Write each one once: a later report must not replace
+            // what the first one reported. Record them for every OBR, including
+            // one without OBR-2 that reuses the previous OBR's order.
+            if ($direction != 'R' && $in_orderid && !$dryrun) {
+                $orderIdentifierService->recordBidirectionalIdentifiers(
+                    $in_orderid,
+                    $obrIdentifiers->fillerOrderNumber ?? '',
+                    $obrIdentifiers,
+                    $patientAccountNumber
+                );
             }
 
             $code_seq_array[$in_procedure_code] ??= 0;
@@ -1361,10 +1439,10 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $amain[$i]['rep'] = $arep;
             $amain[$i]['fid'] = $in_filler_id;
             $amain[$i]['res'] = [];
-        } elseif ($a[0] == 'NTE' && $context == 'OBR') {
+        } elseif ($a[0] == 'NTE' && $context === 'OBR') {
             // Append this note to those for the most recent report.
             $amain[count($amain) - 1]['rep']['report_notes'] .= rhl7Text($a[3], true) . "\n";
-        } elseif ('OBX' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('OBX' == $a[0] && 'ORU' === $msgtype) {
             $tmp = explode($d2, $a[3]);
             $result_code = rhl7Text($tmp[0]);
             $result_text = rhl7Text($tmp[1]);
@@ -1379,7 +1457,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $i = count($amain) - 1;
             $j = count($amain[$i]['res']) - 1;
             if (
-                $j >= 0 && $context == 'OBX' && $a[2] == 'TX'
+                $j >= 0 && $context === 'OBX' && $a[2] == 'TX'
                 && $amain[$i]['res'][$j]['result_data_type'] == 'L'
                 && $amain[$i]['res'][$j]['result_code'] == $result_code
                 && $amain[$i]['res'][$j]['date'] == rhl7DateTime($a[14] ?? '')
@@ -1430,7 +1508,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 $ares['date'] = $arep['date_report'] ?? ''; // $arep is left over from the OBR logic.
                 // Append this result to those for the most recent report.
                 // Note the 'procedure_report_id' item is not yet present.
-                //$amain[count($amain) - 1]['res'][] = $ares;
+                // $amain[count($amain) - 1]['res'][] = $ares;
             } elseif ($a[2] == 'CWE') {
                 $ares['result'] = rhl7CWE($a[5], $d2);
             } elseif ($a[2] == 'SN') {
@@ -1449,7 +1527,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $ares['result_code'] = $result_code;
             $ares['result_text'] = $result_text;
             $ares['date'] = rhl7DateTime($a[14] ?? '');
-            //$ares['facility'] = rhl7Text($a[15]);
+            // $ares['facility'] = rhl7Text($a[15]);
             // Ensoftek: Units may have multiple segments(as seen in MU2 samples), parse and take just first segment.
             $tmp = explode($d2, ($a[6] ?? ''));
             $ares['units'] = rhl7Text($tmp[0]);
@@ -1487,7 +1565,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // Append this result to those for the most recent report.
             // Note the 'procedure_report_id' item is not yet present.
             $amain[count($amain) - 1]['res'][] = $ares;
-        } elseif ('OBX' == $a[0] && 'MDM' == $msgtype) {
+        } elseif ('OBX' == $a[0] && 'MDM' === $msgtype) {
             $context = $a[0];
             if ($a[2] == 'TX') {
                 if ($mdm_text !== '') {
@@ -1498,7 +1576,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             } else {
                 return rhl7LogMsg(xl('Unsupported MDM OBX result type') . ': ' . $a[2]);
             }
-        } elseif ('ZEF' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('ZEF' == $a[0] && 'ORU' === $msgtype) {
             // ZEF segment is treated like an OBX with an embedded Base64-encoded PDF.
             $context = 'OBX';
             $ares = [];
@@ -1532,26 +1610,26 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // Append this result to those for the most recent report.
             // Note the 'procedure_report_id' item is not yet present.
             $amain[count($amain) - 1]['res'][] = $ares;
-        } elseif ('NTE' == $a[0] && 'OBX' == $context && 'ORU' == $msgtype) {
+        } elseif ('NTE' == $a[0] && 'OBX' === $context && 'ORU' === $msgtype) {
             // Append this note to the most recent result item's comments.
             $alast = count($amain) - 1;
             $rlast = count($amain[$alast]['res']) - 1;
             $amain[$alast]['res'][$rlast]['comments'] .= rhl7Text($a[3] ?? '', true) . $commentdelim;
             // Ensoftek: Get data from SPM segment for specimen.
             // SPM segment always occurs after the OBX segment.
-        } elseif ('SPM' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('SPM' == $a[0] && 'ORU' === $msgtype) {
             rhl7UpdateReportWithSpecimen($amain, $a, $d2);
             // Add code here for any other segment types that may be present.
             // Ensoftek: Get data from SPM segment for specimen. Comes in with MU2 samples, but can be ignored.
-        } elseif ('TQ1' == $a[0] && 'ORU' == $msgtype) {
+        } elseif ('TQ1' == $a[0] && 'ORU' === $msgtype) {
             // Ignore and do nothing.
-        } elseif ($a[0] == 'NTE' && 'PID' == $context) {
+        } elseif ($a[0] == 'NTE' && 'PID' === $context) {
             // will get orderid on save.
             if (!empty($amain[0])) {
                 $amain[0]['rep']['report_notes'] .= rhl7Text($a[3], true) . "\n";
             }
-        } elseif ('ZPS' == $a[0] && 'ORU' == $msgtype) {
-            //global $ares;
+        } elseif ('ZPS' == $a[0] && 'ORU' === $msgtype) {
+            // global $ares;
             $performingOrganization = parseZPS($a);
             if (!empty($performingOrganization)) {
                 $alast = count($amain) - 1;
@@ -1564,11 +1642,11 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
     // Write all reports and their results to the database.
     // This will do nothing if a dry run or MDM message type.
-    if ('ORU' == $msgtype && !$dryrun) {
+    if ('ORU' === $msgtype && !$dryrun) {
         rhl7FlushMain($amain, $commentdelim);
     }
 
-    if ('MDM' == $msgtype && !$dryrun) {
+    if ('MDM' === $msgtype && !$dryrun) {
         // Write documents.
         $rc = rhl7FlushMDM(
             $patient_id,
@@ -1604,7 +1682,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 function poll_hl7_results(&$info, $labs = 0): string
 {
     global $srcdir, $orphanLog, $lab_npi;
-    $labs = (int)$labs + 0;
+    $labs = (int)$labs;
     // echo "<!-- post: "; print_r($_POST); echo " -->\n"; // debugging
     // echo "<!-- in:   "; print_r($info); echo " -->\n"; // debugging
 
@@ -1622,16 +1700,14 @@ function poll_hl7_results(&$info, $labs = 0): string
     // Inactive providers are not polled: fetching deletes each processed file
     // from the lab's server, so a polled inactive provider can take results
     // meant for another system.
-    $ppres = sqlStatement("SELECT * FROM procedure_providers WHERE active = 1 ORDER BY name");
+    $pprows = QueryUtils::fetchRecords('SELECT * FROM procedure_providers WHERE active = 1 ORDER BY name');
 
-    // Writes the archive copy of a results file, encrypted when enabled.
-    // True if the whole file was written.
-    $archiveHl7File = static function (string $path, string $hl7): bool {
-        $content = hl7Crypt($hl7);
-        return file_put_contents($path, $content) === strlen($content);
-    };
+    $archive = new ResultsFileArchive(
+        ServiceContainer::getStorageManager()->getStorage(Location::Documents),
+        ServiceContainer::getCrypto(),
+    );
 
-    while ($pprow = sqlFetchArray($ppres)) {
+    foreach ($pprows as $pprow) {
         $ppid = (int)$pprow['ppid'];
         $protocol = $pprow['protocol'];
         $remote_host = $pprow['remote_host'];
@@ -1639,7 +1715,9 @@ function poll_hl7_results(&$info, $labs = 0): string
         $recv_account = $pprow['recv_fac_id'];
         $lab_app = $pprow['recv_app_id'];
         $lab_name = is_string($pprow['name']) ? $pprow['name'] : '';
-        $lab_npi = strtoupper(trim((string) $pprow['npi']));
+        $npi = is_string($pprow['npi']) ? $pprow['npi'] : '';
+        $lab_npi = strtoupper(trim($npi));
+        $archiveDir = ResultsFileArchive::providerDirectory($ppid, $npi);
         $debug = trim((string) $pprow['DorP']) === 'D';
         $hl7 = '';
         $orphanLog = '';
@@ -1688,50 +1766,35 @@ function poll_hl7_results(&$info, $labs = 0): string
 
                 $info["$lab_name/$ppid/$file"] ??= [];
 
-                // Ensure that archive directory exists.
-                $prpath = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/procedure_results";
-                if (!file_exists($prpath)) {
-                    if (!mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                        throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                    }
-                }
-
-                $prpath .= '/' . $pprow['ppid'] . '-' . $pprow['npi'];
-                if (!file_exists($prpath)) {
-                    if (!mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                        throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                    }
-                }
-
                 // Get file contents.
                 $hl7 = $sftp->get("$pathname/$file");
 
                 ++$filecount;
-                $fh = fopen("$prpath/$file", 'w');
-                if ($fh) {
-                    // Store the file, encrypted when enabled
-                    $hl7_crypt = hl7Crypt($hl7);
-                    fwrite($fh, $hl7_crypt);
-                    fclose($fh);
-                    $log .= "Retrieved and Saved File #$filecount: $file\n";
-                } else {
-                    $log .= "Retrieved but Couldn't Save File #$filecount: $file\n";
-                    //return xl('Cannot create file') . ' "' . "$prpath/$file" . '"';
+                if (!is_string($hl7)) {
+                    $log .= "Couldn't Retrieve File #$filecount: $file\n";
+                    $info["$lab_name/$ppid/$file"] = ['mssgs' => ['*' . xl('Cannot retrieve file') . ' "' . "$pathname/$file" . '"']];
+                    continue;
                 }
+                $saveLog = "Retrieved and Saved File #$filecount: $file\n";
+                try {
+                    $archive->save($archiveDir, $file, $hl7);
+                } catch (FilesystemException) {
+                    $saveLog = "Retrieved but Couldn't Save File #$filecount: $file\n";
+                }
+                $log .= $saveLog;
 
                 // If user requested reject and delete, do that.
                 if (!empty($info["$lab_name/$ppid/$file"]['delete'])) {
-                    $fh = fopen("$prpath/$file.rejected", 'w');
-                    if ($fh) {
-                        $hl7_crypt = hl7Crypt($hl7);
-                        fwrite($fh, $hl7_crypt);
-                        fclose($fh);
-                    } else {
+                    try {
+                        $archive->save($archiveDir, "$file.rejected", $hl7);
+                    } catch (FilesystemException) {
+                        // Leave the file on the lab's server, so no rejected file goes without a copy.
                         $log .= "Retrieved but Couldn't Save Rejected File #$filecount: $file\n";
-                        //return xl('Cannot create file') . ' "' . "$prpath/$file.rejected" . '"';
+                        $info["$lab_name/$ppid/$file"] = ['mssgs' => ['*' . xl('Cannot create file') . ' "' . $archive->path($archiveDir, "$file.rejected") . '"']];
+                        continue;
                     }
 
-                    if (strtoupper($lab_npi) != 'LABCORP') { // this is nuts
+                    if (strtoupper($lab_npi) !== 'LABCORP') { // this is nuts
                         if (!$sftp->delete("$pathname/$file")) {
                             return xl('Cannot delete (from SFTP server) file') . ' "' . "$pathname/$file" . '"';
                         }
@@ -1749,7 +1812,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Do a dry run of its contents and check for errors and match requests.
                 $tmp = receive_hl7_results($hl7, $info['match'], $ppid, $pprow['direction'], true, $info['select']);
                 $log .= "Lab matched account $send_account. Results Dry Run Parse for Errors: " .
-                    $tmp['mssgs'] ? print_r($tmp['mssgs'], true) : "None" . "\n";
+                    ($tmp['mssgs'] ? print_r($tmp['mssgs'], true) : 'None') . "\n";
 
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
                 // $info["$lab_name/$ppid/$file"]['match'] = $tmp['match'];
@@ -1760,9 +1823,11 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Archive before importing: the file is removed from the lab only
                 // once archived, so a file imported without an archive copy would
                 // be imported again on the next run.
-                if (!$archiveHl7File("$prpath/$file", $hl7)) {
+                try {
+                    $archive->save($archiveDir, $file, $hl7);
+                } catch (FilesystemException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
-                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
+                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . $archive->path($archiveDir, $file) . '"'];
                     continue;
                 }
                 $orphanLog = '';
@@ -1773,7 +1838,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 if (empty($tmp['fatal']) && empty($tmp['needmatch'])) {
                     // It worked and it's archived, delete the file.
                     $log .= "Success Saved Results #$filecount to: $file\n";
-                    if (strtoupper($lab_npi) != 'LABCORP') { // this is nuts
+                    if (strtoupper($lab_npi) !== 'LABCORP') { // this is nuts
                         if (!$sftp->delete("$pathname/$file")) {
                             return xl('Cannot delete (from SFTP server) file') . ' "' . "$pathname/$file" . '"';
                         }
@@ -1788,7 +1853,7 @@ function poll_hl7_results(&$info, $labs = 0): string
             $logfile = "batchrun_" . date("m-d-y_His") . ".log";
             $fh = fopen("$logpath/$logfile", 'w');
             if ($fh) {
-                $logadd = print_r($info, true);
+                $logadd = ResultsPollLog::summarize($info);
                 $log .= "Done Batch Run. Debug shows:\n" . $logadd . "\n";
                 fwrite($fh, $log);
                 fclose($fh);
@@ -1806,7 +1871,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 if (str_starts_with($file, '.')) {
                     continue;
                 }
-                if (is_dir($file)) {
+                if (is_dir("$pathname/$file")) {
                     continue;
                 }
                 $files[$file] = $file;
@@ -1817,17 +1882,6 @@ function poll_hl7_results(&$info, $labs = 0): string
             foreach ($files as $file) {
                 $info["$lab_name/$ppid/$file"] ??= [];
 
-                // Ensure that archive directory exists.
-                $prpath = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/procedure_results";
-                if (!file_exists($prpath) && !mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                    throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                }
-
-                $prpath .= '/' . $pprow['ppid'] . '-' . $pprow['npi'];
-                if (!file_exists($prpath) && !mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                    throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                }
-
                 // Get file contents.
                 $hl7 = file_get_contents("$pathname/$file");
 
@@ -1837,22 +1891,22 @@ function poll_hl7_results(&$info, $labs = 0): string
                     continue;
                 }
 
-                $fh = fopen("$prpath/$file", 'w');
-                if ($fh) {
-                    $hl7_crypt = hl7Crypt($hl7);
-                    fwrite($fh, $hl7_crypt);
-                    fclose($fh);
-                    $log .= "Retrieved and Saved File #$filecount: $file\n";
+                $saveLog = "Retrieved and Saved File #$filecount: $file\n";
+                try {
+                    $archive->save($archiveDir, $file, $hl7);
+                } catch (FilesystemException) {
+                    $saveLog = "Retrieved but Couldn't Save File #$filecount: $file\n";
                 }
+                $log .= $saveLog;
                 // If user requested reject and delete, do that.
                 if (!empty($info["$lab_name/$ppid/$file"]['delete'])) {
-                    $fh = fopen("$prpath/$file.rejected", 'w');
-                    if ($fh) {
-                        $hl7_crypt = hl7Crypt($hl7);
-                        fwrite($fh, $hl7_crypt);
-                        fclose($fh);
-                    } else {
-                        return xl('Cannot create file') . ' "' . "$prpath/$file.rejected" . '"';
+                    try {
+                        $archive->save($archiveDir, "$file.rejected", $hl7);
+                    } catch (FilesystemException) {
+                        // Leave the file in the results directory, so no rejected file goes without a copy.
+                        $log .= "Retrieved but Couldn't Save Rejected File #$filecount: $file\n";
+                        $info["$lab_name/$ppid/$file"] = ['mssgs' => ['*' . xl('Cannot create file') . ' "' . $archive->path($archiveDir, "$file.rejected") . '"']];
+                        continue;
                     }
 
                     if (!unlink("$pathname/$file")) {
@@ -1874,7 +1928,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 $tmp = receive_hl7_results($hl7, $info['match'], $ppid, $pprow['direction'], true, $info['select']);
                 if (!empty($tmp['mssgs'])) {
                     $log .= "Lab matched account $send_account. Results Dry Run Parse for Errors: " .
-                        $tmp['mssgs'] ? print_r($tmp['mssgs'][0], true) : "None" . "\n";
+                        ($tmp['mssgs'] ? print_r($tmp['mssgs'][0], true) : 'None') . "\n";
                 }
 
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
@@ -1886,9 +1940,11 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Archive before importing: the file is removed from the lab only
                 // once archived, so a file imported without an archive copy would
                 // be imported again on the next run.
-                if (!$archiveHl7File("$prpath/$file", $hl7)) {
+                try {
+                    $archive->save($archiveDir, $file, $hl7);
+                } catch (FilesystemException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
-                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
+                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . $archive->path($archiveDir, $file) . '"'];
                     continue;
                 }
                 $orphanLog = '';
@@ -1898,7 +1954,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // $info["$lab_name/$ppid/$file"]['match'] = $tmp['match'];
                 if (empty($tmp['fatal']) && empty($tmp['needmatch'])) {
                     // It worked and it's archived, delete the file.
-                    $log .= "Success Saved Results #$filecount to: $prpath/$file\n";
+                    $log .= "Success Saved Results #$filecount to: " . $archive->path($archiveDir, $file) . "\n";
                     if (!unlink("$pathname/$file")) {
                         return xl('Cannot delete file') . ' "' . "$pathname/$file" . '"';
                     }
@@ -1912,12 +1968,12 @@ function poll_hl7_results(&$info, $labs = 0): string
             $logfile = "batchrun_" . date("m-d-y_His") . ".log";
             $fh = fopen("$logpath/$logfile", 'w');
             if ($fh) {
-                $logadd = print_r($info, true);
+                $logadd = ResultsPollLog::summarize($info);
                 $log .= "End of Run Debug Log is:\n" . $logadd . "\n";
                 fwrite($fh, $log);
                 fclose($fh);
             }
-        } elseif ($protocol == 'WS' && strtoupper($lab_npi) == 'QUEST') {
+        } elseif ($protocol == 'WS' && strtoupper($lab_npi) === 'QUEST') {
             if ($debug) {
                 continue;
             }
@@ -1946,24 +2002,9 @@ function poll_hl7_results(&$info, $labs = 0): string
                 ++$filecount;
                 $info["$lab_name/$ppid/$file"] ??= [];
 
-                // Ensure that archive directory exists.
-                $prpath = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/procedure_results";
-                if (!file_exists($prpath)) {
-                    if (!mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                        throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                    }
-                }
-
-                $prpath .= '/' . $pprow['ppid'] . '-' . $pprow['npi'];
-                if (!file_exists($prpath)) {
-                    if (!mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                        throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                    }
-                }
-
                 // Get result contents.
                 $hl7 = $result->HL7Message->message;
-                if (!$hl7) {
+                if (!is_string($hl7) || $hl7 === '') {
                     break;
                 }
                 $segs = explode("\r", (string) $result->HL7Message->message);
@@ -1974,13 +2015,10 @@ function poll_hl7_results(&$info, $labs = 0): string
                 unset($segs);
                 // If user requested reject and delete, do that.
                 if (!empty($info["$lab_name/$ppid/$file"]['delete'])) {
-                    $fh = fopen("$prpath/$file.rejected", 'w');
-                    if ($fh) {
-                        $hl7_crypt = hl7Crypt($hl7);
-                        fwrite($fh, $hl7_crypt);
-                        fclose($fh);
-                    } else {
-                        return xl('Cannot create file') . ' "' . "$prpath/$file.rejected" . '"';
+                    try {
+                        $archive->save($archiveDir, "$file.rejected", $hl7);
+                    } catch (FilesystemException) {
+                        return xl('Cannot create file') . ' "' . $archive->path($archiveDir, "$file.rejected") . '"';
                     }
 
                     $acks = $client->buildResultAck($control_id);
@@ -2004,9 +2042,11 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Archive before importing: the file is removed from the lab only
                 // once archived, so a file imported without an archive copy would
                 // be imported again on the next run.
-                if (!$archiveHl7File("$prpath/$file", $hl7)) {
+                try {
+                    $archive->save($archiveDir, $file, $hl7);
+                } catch (FilesystemException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
-                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
+                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . $archive->path($archiveDir, $file) . '"'];
                     continue;
                 }
                 $orphanLog = '';
@@ -2027,15 +2067,4 @@ function poll_hl7_results(&$info, $labs = 0): string
     // echo "<!-- out: "; print_r($info); echo " -->\n"; // debugging
 
     return '';
-}
-
-/**
- * Encrypt the content of the hl7 file if the global is turned on.
- *
- * @param string $content The unencrypted content of the hl7.
- * @return string         The encrypted content of the hl7 if the global is set.
- */
-function hl7Crypt($content): string
-{
-    return ServiceContainer::getCrypto()->encryptForFilesystem($content);
 }

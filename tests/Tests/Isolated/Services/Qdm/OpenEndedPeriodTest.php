@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Qdm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\Qdm\Patient;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\Qdm\CqmCalculator;
@@ -35,7 +36,7 @@ use OpenEMR\Services\Qdm\Services\SymptomService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class OpenEndedPeriodTest extends TestCase
+final class OpenEndedPeriodTest extends TestCase
 {
     private const MEASURES = __DIR__ . '/../../../../../vendor/openemr/oe-cqm-parsers/2025_reporting_period/json_measures/';
 
@@ -167,7 +168,7 @@ class OpenEndedPeriodTest extends TestCase
     private function interval(string $class, array $record, string $period): array
     {
         $model = $this->service($class)->makeQdmModel(new QdmRecord($record, 1, 1));
-        $json = json_decode(json_encode($model, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        $json = Json::decode(Json::encode($model));
         $this->assertIsArray($json);
         $interval = $json[$period] ?? null;
         $this->assertIsArray($interval);

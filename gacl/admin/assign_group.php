@@ -121,7 +121,7 @@ switch ($postAction) {
         $query = 'SELECT section_value,value,name FROM '. $table .' ORDER BY section_value,order_value,name';
         $rs = $db->SelectLimit($query, $gacl_api->_max_select_box_items);
 
-        $js_array_name = 'options[\''. $group_type .'\']';
+        $js_array_name = "options['". $group_type ."']";
     //Init the main aro js array.
         $js_array = 'var options = new Array();' . "\n";
         $js_array .= $js_array_name .' = new Array();' . "\n";
@@ -133,19 +133,19 @@ switch ($postAction) {
             while ($row = $rs->FetchRow()) {
                 //list($section_value, $value, $name) = $row;
 
-                $section_value = addslashes((string) $row[0]);
-                $value = addslashes((string) $row[1]);
-                $name = addslashes((string) $row[2]);
+                $section_value = (string) $row[0];
+                $value = (string) $row[1];
+                $name = (string) $row[2];
 
                 //Prepare javascript code for dynamic select box.
                 //Init the javascript sub-array.
                 if (!isset($tmp_section_value) OR $section_value != $tmp_section_value) {
                     $i = 0;
-                    $js_array .= $js_array_name .'[\''. $section_value .'\'] = new Array();' . "\n";
+                    $js_array .= $js_array_name . '[' . js_escape($section_value) . '] = new Array();' . "\n";
                 }
 
                 //Add each select option for the section
-                $js_array .= $js_array_name .'[\''. $section_value .'\']['. $i .'] = new Array(\''. $value .'\', \''. $name ."');\n";
+                $js_array .= $js_array_name . '[' . js_escape($section_value) . '][' . $i . '] = new Array(' . js_escape($value) . ', ' . js_escape($name) . ");\n";
 
                 $tmp_section_value = $section_value;
                 $i++;
@@ -195,7 +195,7 @@ switch ($postAction) {
         $smarty->assign('group_id', $_GET['group_id']);
         $smarty->assign('group_id_escaped', attr($_GET['group_id']));
 
-    break;
+        break;
 }
 
 $smarty->assign('group_type', $group_type);

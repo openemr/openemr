@@ -33,7 +33,7 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\Services\JWTClientAuthenticationService;
@@ -42,13 +42,14 @@ use OpenEMR\Services\TrustedUserService;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class TokenIntrospectionRestController {
-
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
     use GlobalInterfaceTrait;
 
     protected ?ServerConfig $serverConfig = null;
@@ -85,10 +86,6 @@ class TokenIntrospectionRestController {
         return $response;
     }
 
-    /**
-     * @param HttpRestRequest $request
-     * @return bool
-     */
     public function validateInitialRequestParameters(HttpRestRequest $request): bool {
 
         if (empty($request->request->get('token'))) {
@@ -97,40 +94,31 @@ class TokenIntrospectionRestController {
         $serverRequest = $this->convertRestRequestToPsrRequest($request);
         if ($this->getJWTClientAuthenticationService()->hasJWTClientAssertion($serverRequest)) {
             return true;
-        } else {
-            // client_id is inside the refresh token so we can skip this check
-            if ($request->request->get('token_hint', '') !== 'refresh_token') {
-                // normally we'd throw a 401 on this but inferno fails to validate if we have a token but no client id/secret
-                // so we will just return inactive.
-                if (empty($request->request->get('client_id'))) {
-                    return false;
-                }
-                // we don't check client_secret as public clients can get access tokens without a secret
+        }
+
+        // client_id is inside the refresh token so we can skip this check
+        if ($request->request->get('token_hint', '') !== 'refresh_token') {
+            // normally we'd throw a 401 on this but inferno fails to validate if we have a token but no client id/secret
+            // so we will just return inactive.
+            if (empty($request->request->get('client_id'))) {
+                return false;
             }
+            // we don't check client_secret as public clients can get access tokens without a secret
         }
         return true;
     }
 
-    /**
-     * @param Psr17Factory|null $psr17Factory
-     */
     public function setPsr17Factory(?Psr17Factory $psr17Factory): void
     {
         $this->psr17Factory = $psr17Factory;
     }
 
-    /**
-     * @return Psr17Factory|null
-     */
     public function getPsr17Factory(): ?Psr17Factory
     {
         $this->psr17Factory ??= new Psr17Factory();
         return $this->psr17Factory;
     }
 
-    /**
-     * @param AccessTokenRepository|null $accessTokenRepository
-     */
     public function setAccessTokenRepository(?AccessTokenRepository $accessTokenRepository): void
     {
         $this->accessTokenRepository = $accessTokenRepository;
@@ -146,9 +134,6 @@ class TokenIntrospectionRestController {
         return $this->refreshTokenRepository;
     }
 
-    /**
-     * @param RefreshTokenRepository|null $refreshTokenRepository
-     */
     public function setRefreshTokenRepository(?RefreshTokenRepository $refreshTokenRepository): void
     {
         $this->refreshTokenRepository = $refreshTokenRepository;
@@ -159,9 +144,6 @@ class TokenIntrospectionRestController {
         return $this->trustedUserService;
     }
 
-    /**
-     * @param TrustedUserService|null $trustedUserService
-     */
     public function setTrustedUserService(?TrustedUserService $trustedUserService): void
     {
         $this->trustedUserService = $trustedUserService;
@@ -176,7 +158,7 @@ class TokenIntrospectionRestController {
         $this->cryptoGen = $cryptoGen;
     }
 
-    public function getJsonWebKeyParser() : JsonWebKeyParser {
+    public function getJsonWebKeyParser(): JsonWebKeyParser {
         $this->jsonWebKeyParser ??= new JsonWebKeyParser(
             $this->getOAuth2KeyConfig()->getEncryptionKey(),
             $this->getOAuth2KeyConfig()->getPublicKeyLocation(),
@@ -190,7 +172,6 @@ class TokenIntrospectionRestController {
     }
 
     /**
-     * @return OAuth2KeyConfig
      * @throws \OpenEMR\Common\Auth\OAuth2KeyException
      */
     public function getOAuth2KeyConfig(): OAuth2KeyConfig {
@@ -217,8 +198,9 @@ class TokenIntrospectionRestController {
             $this->getClientRepository(),
             $this->getJWTRepository(),
             $this->clock,
-            $this->getSystemLogger(),
+            $this->logger(),
             jwksCache: ServiceContainer::getCache(),
+            jwksRefreshClaims: ServiceContainer::getClaimStore(),
         );
         return $this->jwtClientAuthenticationService;
     }
@@ -247,7 +229,7 @@ class TokenIntrospectionRestController {
     {
         if (!isset($this->clientRepository)) {
             $clientRepository = new ClientRepository();
-            $clientRepository->setSystemLogger($this->getSystemLogger());
+            $clientRepository->setLogger($this->logger());
             $this->clientRepository = $clientRepository;
         }
         return $this->clientRepository;
@@ -298,7 +280,7 @@ class TokenIntrospectionRestController {
         $clientAssertion = $request->request->get('client_assertion');
         $clientAssertionType = $request->request->get('client_assertion_type');
 
-        $this->getSystemLogger()->debug(
+        $this->logger()->debug(
             self::class . "->tokenIntrospection() start",
             ['token_type_hint' => $token_hint, 'client_id' => $clientId, 'has_assertion' => !empty($clientAssertion)]
         );
@@ -327,7 +309,7 @@ class TokenIntrospectionRestController {
                 $extractedClientId = $jwtAuthService->extractClientIdFromJWT($psrRequest);
 
                 // Verify extracted client ID matches provided client_id if both present
-                if ($clientId !== null && $clientId !== '' && $clientId !== $extractedClientId) {
+                if (!in_array($clientId, [null, '', $extractedClientId], true)) {
                     throw new OAuthServerException('Client ID mismatch', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
                 }
 
@@ -348,7 +330,7 @@ class TokenIntrospectionRestController {
                 // Validate JWT assertion
                 $jwtAuthService->validateJWTClientAssertion($psrRequest, $clientEntity);
 
-                $this->getSystemLogger()->debug('tokenIntrospection() JWT client authentication successful');
+                $this->logger()->debug('tokenIntrospection() JWT client authentication successful');
             } else {
                 // so regardless of client type(private/public) we need client for client app type and secret.
                 $client = is_string($clientId) ? $this->getClientRepository()->getRawClientRow($clientId) : null;
@@ -410,7 +392,7 @@ class TokenIntrospectionRestController {
                     // if we could parse the token, we're going to get the context for the the token
                     $dbTokenWithContext = $this->getAccessTokenRepository($request->getSession())->getTokenByToken($result['jti']);
                     $context = $dbTokenWithContext['context'] ?? '{}';
-                    $decodedContext = \json_decode((string)$context, true, 512, JSON_THROW_ON_ERROR);
+                    $decodedContext = Json::decode((string)$context);
                     foreach ($decodedContext as $key => $value) {
                         // don't allow overwriting of standard claims
                         if (!in_array($key, ['active', 'status', 'scope', 'exp', 'sub', 'jti', 'aud', 'client_id'], true)) {
@@ -449,7 +431,7 @@ class TokenIntrospectionRestController {
             }
         } catch (\Throwable $exception) {
             // something else went wrong
-            $this->getSystemLogger()->error($exception->getMessage(), ['exception' => $exception, 'client_id' => $clientId]);
+            $this->logger()->error($exception->getMessage(), ['exception' => $exception, 'client_id' => $clientId]);
             // something else went wrong
             // NOTE : per RFC7662 we must return active:false on error for invalid tokens
             return $this->returnInactiveResponse($request);
@@ -458,5 +440,10 @@ class TokenIntrospectionRestController {
         $body = $response->getBody();
         $body->write(json_encode($result));
         return $response->withStatus(Response::HTTP_OK)->withBody($body);
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

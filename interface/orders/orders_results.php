@@ -491,7 +491,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                     "pc.procedure_order_seq, pr.procedure_report_id";
 
                 // removed by jcw -- check/submit sequence too tedious.  This is a quick fix
-                //$where = empty($_POST['form_all']) ?
+                // $where = empty($_POST['form_all']) ?
                 //  "( pr.report_status IS NULL OR pr.report_status = '' OR pr.report_status = 'prelim' )" :
                 //  "1 = 1";
 
@@ -513,7 +513,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                         "$joins " .
                         "WHERE po.patient_id = ? AND $where " .
                         "ORDER BY $orderby";
-                    array_push($sqlBindArray, $pid);
+                    $sqlBindArray[] = $pid;
                 }
 
                 $res = sqlStatement($query, $sqlBindArray);

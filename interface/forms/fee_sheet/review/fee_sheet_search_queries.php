@@ -15,7 +15,6 @@
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 
-require_once("$srcdir/../custom/code_types.inc.php");
 
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
 
@@ -31,7 +30,7 @@ function diagnosis_search($search_type_id, $search_type, $search_query): array
     $retval = [];
     $search = main_code_set_search($search_type, $search_query, 20);
     while ($code = sqlFetchArray($search)) {
-        array_push($retval, new CodeInfo($code['code'], $search_type, $code['code_text']));
+        $retval[] = new CodeInfo($code['code'], $search_type, $code['code_text']);
     }
 
     return $retval;

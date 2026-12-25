@@ -22,7 +22,7 @@ final readonly class ValidatedToken
     /**
      * @param array<string, mixed> $claims every claim, with dates as Unix timestamps
      * @param ?non-empty-string $jti the jti claim, or null when the provider sent none
-     * @param non-empty-string $revocationKey the jti, or a key derived from iss, sub and iat;
+     * @param non-empty-string $revocationKey a key derived from iss and the jti, or from iss, sub and iat;
      *   store this, not $jti, to revoke or track the token later
      */
     public function __construct(
