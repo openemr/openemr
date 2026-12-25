@@ -134,6 +134,8 @@ final class CodeTypeRegistry
         $tables[10] = self::externalTableEntry('sct2_description', 'conceptId', 'term', 'term', ["active=1", $disorderFilter], "", [], "", [CODE_COLUMN_TYPE => CODE_COLUMN_TYPE_NUMERIC, SKIP_TOTAL_TABLE_COUNT => true]);
         $tables[12] = self::externalTableEntry('sct2_description', 'conceptId', 'term', 'term', ["active=1", $procedureFilter], "", [], "", [CODE_COLUMN_TYPE => CODE_COLUMN_TYPE_NUMERIC, SKIP_TOTAL_TABLE_COUNT => true]);
 
+        // Keep what the site's config.php has already added; it runs before this first call.
+        $tables = array_replace($tables, self::externalTablesInGlobal());
         self::$codeExternalTables = $tables;
         OEGlobalsBag::getInstance()->set('code_external_tables', $tables);
 
@@ -141,12 +143,15 @@ final class CodeTypeRegistry
     }
 
     /**
+     * Includes the options that modules and site code add to, or replace in, the
+     * global.
+     *
      * @return array<int|string, mixed>
      */
     public static function ctExternalOptions(): array
     {
         if (self::$ctExternalOptions !== null) {
-            return self::$ctExternalOptions;
+            return self::externalOptionsInGlobal() + self::$ctExternalOptions;
         }
 
         $options = [
@@ -164,6 +169,8 @@ final class CodeTypeRegistry
             '13' => xl('CQM (Mixed Types) Value Set'),
             '14' => xl('CQM OID Value Set'),
         ];
+
+        $options = array_replace($options, self::externalOptionsInGlobal());
 
         $event = new ExternalCodesCreatedEvent($options);
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(
@@ -213,6 +220,16 @@ final class CodeTypeRegistry
         }
 
         return $tables;
+    }
+
+    /**
+     * @return array<int|string, mixed>
+     */
+    private static function externalOptionsInGlobal(): array
+    {
+        $global = OEGlobalsBag::getInstance()->get('ct_external_options');
+
+        return is_array($global) ? $global : [];
     }
 
     /**
