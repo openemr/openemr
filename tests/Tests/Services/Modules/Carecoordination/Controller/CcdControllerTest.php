@@ -142,6 +142,18 @@ final class CcdControllerTest extends TestCase
     }
 
     #[Test]
+    public function refusesADocumentThatWasAlreadyImported(): void
+    {
+        $id = $this->storeDocument(self::CCD);
+        self::assertSame(200, $this->import(['document_id' => (string) $id]));
+        $before = $this->documentRow($id);
+
+        self::assertSame(403, $this->import(['document_id' => (string) $id]));
+
+        self::assertSame($before, $this->documentRow($id));
+    }
+
+    #[Test]
     public function refusesADocumentInACategoryTheUserCannotRead(): void
     {
         $id = $this->storeDocument(self::CCD, category: 'FHIR Export Document');
@@ -354,12 +366,14 @@ final class CcdControllerTest extends TestCase
         // Moving both rows to the CCD category gives the table a duplicate key.
         (new DocumentsTable())->insertDocumentCategory($this->categoryId('CCD'), $unmovable);
         $unreadable = $this->storeDocument(str_replace('</ClinicalDocument>', '', self::CCD), category: 'Categories');
+        $missing = $this->storeDocument(self::CCD, category: 'Categories');
+        (new Filesystem())->remove(substr((string) (new Document($missing))->get_url(), strlen('file://')));
         $good = $this->storeDocument(self::CCD, category: 'Categories');
 
         $view = $this->controller()->uploadAction();
 
-        self::assertEqualsCanonicalizing([$unmovable, $unreadable], $view->getVariable('failedIds'));
-        foreach ([$unmovable, $unreadable] as $id) {
+        self::assertEqualsCanonicalizing([$unmovable, $unreadable, $missing], $view->getVariable('failedIds'));
+        foreach ([$unmovable, $unreadable, $missing] as $id) {
             $row = $this->documentRow($id);
             self::assertSame(0, $row['imported']);
             self::assertSame(0, $row['audit_master_id']);
@@ -370,6 +384,47 @@ final class CcdControllerTest extends TestCase
         );
         self::assertSame($this->categoryId('CCD'), $this->documentRow($good)['category_id']);
         self::assertSame(1, $this->documentRow($good)['imported']);
+    }
+
+    #[Test]
+    public function keepsAWaitingDocumentWaitingWhenThereIsNoCcdCategory(): void
+    {
+        if (Documents::fetchXmlDocuments() !== []) {
+            // @codeCoverageIgnoreStart
+            // Defensive: only a developer's database has other documents waiting, and this would import them.
+            self::markTestSkipped('Other documents are waiting to be imported.');
+            // @codeCoverageIgnoreEnd
+        }
+        $id = $this->storeDocument(self::CCD, category: 'Categories');
+        $ccdCategoryId = $this->categoryId('CCD');
+        // The page itself looks the category up, so keep that answer and change only the stored name.
+        $table = $this->createPartialMock(CarecoordinationTable::class, ['fetch_cat_id']);
+        $table->expects($this->once())->method('fetch_cat_id')->willReturn([['id' => $ccdCategoryId]]);
+        QueryUtils::sqlStatementThrowException('UPDATE categories SET name = ? WHERE id = ?', ['CCD renamed', $ccdCategoryId]);
+        try {
+            $view = $this->controller(carecoordinationTable: $table)->uploadAction();
+        } finally {
+            QueryUtils::sqlStatementThrowException('UPDATE categories SET name = ? WHERE id = ?', ['CCD', $ccdCategoryId]);
+        }
+
+        self::assertSame([$id], $view->getVariable('failedIds'));
+        $this->assertUntouched($id, 'Categories');
+    }
+
+    #[Test]
+    public function stagesNothingWhenTheStoredFileIsMissing(): void
+    {
+        $id = $this->storeDocument(self::CCD);
+        (new Filesystem())->remove(substr((string) (new Document($id))->get_url(), strlen('file://')));
+
+        $message = null;
+        try {
+            $this->import(['document_id' => (string) $id]);
+        } catch (\RuntimeException $e) {
+            $message = $e->getMessage();
+        }
+        self::assertSame('Stored document is missing or empty', $message);
+        $this->assertUntouched($id, 'Medical Record');
     }
 
     /**
@@ -390,12 +445,14 @@ final class CcdControllerTest extends TestCase
         return $controller->getResponse()->getStatusCode();
     }
 
-    private function controller(CcdTable $ccdTable = new CcdTable()): CcdController
-    {
+    private function controller(
+        CcdTable $ccdTable = new CcdTable(),
+        CarecoordinationTable $carecoordinationTable = new CarecoordinationTable(),
+    ): CcdController {
         $documentsTable = new DocumentsTable();
         return new CcdController(
             $ccdTable,
-            new CarecoordinationTable(),
+            $carecoordinationTable,
             $documentsTable,
             new DocumentsController($documentsTable),
         );

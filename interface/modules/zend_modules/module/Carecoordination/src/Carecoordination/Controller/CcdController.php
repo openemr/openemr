@@ -22,7 +22,6 @@ use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\Cda\UnassignedDocumentImport;
@@ -68,20 +67,20 @@ class CcdController extends AbstractActionController
             }
         } else {
             $result = \Documents\Plugin\Documents::fetchXmlDocuments();
+            $import = $this->documentImport();
             foreach ($result as $row) {
                 $pendingId = is_array($row) ? UnassignedDocumentImport::parseId($row['doc_id'] ?? null) : null;
+                if ($pendingId === null) {
+                    continue;
+                }
+                if (($row['unreadable'] ?? false) === true) {
+                    // The file is missing or empty, so its type is unknown. Reading it logged the reason.
+                    $failedIds[] = $pendingId;
+                    continue;
+                }
                 // The document type is absent when the file is not a clinical document.
-                if ($pendingId !== null && ($row['doc_type'] ?? null) === 'CCD') {
-                    try {
-                        $this->importPending($pendingId);
-                    } catch (\RuntimeException $e) {
-                        // The document stays pending. Import the others, and name this one on the page.
-                        $failedIds[] = $pendingId;
-                        ServiceContainer::getLogger()->error('Pending CCD not imported', [
-                            'documentId' => $pendingId,
-                            'exception' => $e,
-                        ]);
-                    }
+                if (($row['doc_type'] ?? null) === 'CCD' && !$this->importPending($import, $pendingId)) {
+                    $failedIds[] = $pendingId;
                 }
             }
         }
@@ -102,20 +101,12 @@ class CcdController extends AbstractActionController
     /**
      * Stage one unassigned document, named by the request's document_id, for review.
      *
-     * The upload and batch paths call readDocument() directly. They choose the document themselves.
+     * The upload and batch paths choose the document themselves, so they don't come through here.
      */
     public function importAction(): JsonModel
     {
         $request = $this->getRequest();
-        $import = new UnassignedDocumentImport(
-            'CCD',
-            'ccd-import',
-            $this->readDocument(...),
-            SessionWrapperFactory::getInstance()->getActiveSession(),
-            EventAuditLogger::getInstance(),
-            ServiceContainer::getLogger(),
-        );
-        $refusal = $import->import(
+        $refusal = $this->documentImport()->import(
             $request->getQuery('csrf_token_form') ?? $request->getPost('csrf_token_form'),
             $request->getQuery('document_id') ?? $request->getPost('document_id'),
         );
@@ -130,15 +121,34 @@ class CcdController extends AbstractActionController
         return $view;
     }
 
-    /** Stage one waiting document and move it to the CCD category, or change nothing. */
-    private function importPending(int $documentId): void
+    private function documentImport(): UnassignedDocumentImport
     {
-        // Reading a stored document commits any open transaction, so do it before opening one.
-        $stage = $this->readDocument($documentId);
-        QueryUtils::inTransaction(function () use ($stage, $documentId): void {
-            $stage();
-            $this->getDocumentsTable()->updateDocumentCategoryUsingCatname('CCD', $documentId);
-        });
+        return new UnassignedDocumentImport(
+            'CCD',
+            'ccd-import',
+            $this->readDocument(...),
+            SessionWrapperFactory::getInstance()->getActiveSession(),
+            EventAuditLogger::getInstance(),
+            ServiceContainer::getLogger(),
+        );
+    }
+
+    /** @return bool false when the document was not imported and stays waiting */
+    private function importPending(UnassignedDocumentImport $import, int $documentId): bool
+    {
+        $context = ['documentId' => $documentId];
+        try {
+            $refusal = $import->importDocument($documentId);
+        } catch (\RuntimeException $e) {
+            // One bad document must not stop the others.
+            ServiceContainer::getLogger()->error('Waiting CCD not imported', [...$context, 'exception' => $e]);
+            return false;
+        }
+        if ($refusal === null) {
+            return true;
+        }
+        ServiceContainer::getLogger()->error('Waiting CCD not imported', [...$context, 'reason' => $refusal]);
+        return false;
     }
 
     /**
@@ -149,6 +159,10 @@ class CcdController extends AbstractActionController
     private function readDocument(int $documentId): \Closure
     {
         $content = $this->getCarecoordinationTable()->getDocument($documentId);
+        if ($content === '') {
+            // The reader would turn an empty file into an empty document.
+            throw new \RuntimeException('Stored document is missing or empty');
+        }
         try {
             $xml = (new \Laminas\Config\Reader\Xml())->fromString($content);
         } catch (\Laminas\Config\Exception\RuntimeException $e) {

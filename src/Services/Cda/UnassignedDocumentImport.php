@@ -57,6 +57,16 @@ final readonly class UnassignedDocumentImport
             return 'document_id missing or invalid';
         }
 
+        return $this->importDocument($documentId);
+    }
+
+    /**
+     * Stage a document that the server chose. For an id from a request, use import().
+     *
+     * @return ?string why the document was refused, or null when it was staged
+     */
+    public function importDocument(int $documentId): ?string
+    {
         $refusal = $this->refusal($documentId);
         if ($refusal !== null) {
             return $refusal;
@@ -127,6 +137,9 @@ final readonly class UnassignedDocumentImport
         }
         if (!in_array($document->get_foreign_id(), [null, '', 0, '0'], true)) {
             return 'document already assigned to a patient';
+        }
+        if (!in_array($document->get_imported(), [null, '', 0, '0'], true)) {
+            return 'document already imported';
         }
         return null;
     }
