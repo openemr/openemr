@@ -156,7 +156,7 @@ class Gacl {
             $function_name .= ' (): ';
         }
 
-        return $this->debug_text ($function_name .'database error: '. $this->db->ErrorMsg() .' ('. $this->db->ErrorNo() .')');
+        return $this->debug_text($function_name .'database error: '. $this->db->ErrorMsg() .' ('. $this->db->ErrorNo() .')');
     }
 
     /**
@@ -333,8 +333,8 @@ class Gacl {
             // if we are querying an aro group
         if ($aro_section_value == $this->_group_switch) {
             // if acl_get_groups did not return an array
-            if ( !isset ($sql_aro_group_ids) ) {
-                $this->debug_text ('acl_query(): Invalid ARO Group: '. $aro_value);
+            if ( !isset($sql_aro_group_ids) ) {
+                $this->debug_text('acl_query(): Invalid ARO Group: '. $aro_value);
                 return FALSE;
             }
 
@@ -346,7 +346,7 @@ class Gacl {
             $query .= '
 						AND		((ar.section_value='. $this->db->Quote($aro_section_value) .' AND ar.value='. $this->db->Quote($aro_value) .')';
 
-            if ( isset ($sql_aro_group_ids) ) {
+            if ( isset($sql_aro_group_ids) ) {
                 $query .= ' OR rg.id IN ('. $sql_aro_group_ids .')';
 
                 $order_by[] = '(CASE WHEN ar.value IS NULL THEN 0 ELSE 1 END) DESC';
@@ -360,8 +360,8 @@ class Gacl {
             // if we are querying an axo group
         if ($axo_section_value == $this->_group_switch) {
             // if acl_get_groups did not return an array
-            if ( !isset ($sql_axo_group_ids) ) {
-                $this->debug_text ('acl_query(): Invalid AXO Group: '. $axo_value);
+            if ( !isset($sql_axo_group_ids) ) {
+                $this->debug_text('acl_query(): Invalid AXO Group: '. $axo_value);
                 return FALSE;
             }
 
@@ -402,7 +402,7 @@ class Gacl {
             $order_by[] = 'a.updated_date DESC';
 
             $query .= '
-					ORDER BY	'. implode (',', $order_by) . '
+					ORDER BY	'. implode(',', $order_by) . '
 					';
 
             // we are only interested in the first row unless $return_all is set
@@ -510,7 +510,7 @@ class Gacl {
 					FROM		' . $group_table . ' g1,' . $group_table . ' g2';
 
             $where = '
-					WHERE		g1.value=' . $this->db->Quote( $value );
+					WHERE		g1.value=' . $this->db->Quote($value);
         } else {
             $query .= '
 					FROM		'. $object_table .' o,'. $group_map_table .' gm,'. $group_table .' g1,'. $group_table .' g2';
@@ -533,7 +533,7 @@ class Gacl {
             $query .= ','. $group_table .' g3';
 
             $where .= '
-						AND		g3.value='. $this->db->Quote( $root_group ) .'
+						AND		g3.value='. $this->db->Quote($root_group) .'
 						AND		((g2.lft BETWEEN g3.lft AND g1.lft) AND (g2.rgt BETWEEN g1.rgt AND g3.rgt))';
         } else {
             $where .= '

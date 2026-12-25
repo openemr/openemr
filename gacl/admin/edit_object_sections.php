@@ -73,7 +73,7 @@ switch ($postAction) {
         //Update sections
         foreach ($_POST['sections'] as $row) {
             [$id, $value, $order, $name] = $row;
-            $gacl_api->edit_object_section($id, $name, $value, $order,0,$object_type );
+            $gacl_api->edit_object_section($id, $name, $value, $order,0,$object_type);
         }
         unset($id);
         unset($value);
@@ -140,8 +140,8 @@ $smarty->assign('return_page', $_SERVER['REQUEST_URI']);
 $smarty->assign('current','edit_'. $object_type .'_sections');
 $smarty->assign('page_title', 'Edit '. strtoupper($object_type) .' Sections');
 
-$smarty->assign("phpgacl_version", $gacl_api->get_version() );
-$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
+$smarty->assign("phpgacl_version", $gacl_api->get_version());
+$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 

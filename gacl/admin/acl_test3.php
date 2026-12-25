@@ -134,13 +134,13 @@ $smarty->assign("avg_acl_check_time", number_format((($avg_acl_check_time ?? 0) 
 
 $smarty->assign("paging_data", $gacl_api->get_paging_data($rs));
 
-$smarty->assign("return_page", $_SERVER['PHP_SELF'] );
+$smarty->assign("return_page", $_SERVER['PHP_SELF']);
 
 $smarty->assign('current','acl_test');
 $smarty->assign('page_title', '3-dim. ACL Test');
 
-$smarty->assign("phpgacl_version", $gacl_api->get_version() );
-$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
+$smarty->assign("phpgacl_version", $gacl_api->get_version());
+$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->display('phpgacl/acl_test3.tpl');
 ?>

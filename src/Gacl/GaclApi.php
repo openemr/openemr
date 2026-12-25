@@ -182,7 +182,7 @@ class GaclApi extends Gacl {
 
             foreach ($acl_ids as $acl_id) {
                 // Remove ARO from current ACLs, so we don't create conflicting ACLs later on.
-                if (!$this->shift_acl($acl_id, [$aro_section_value => [$aro_value]] ) ) {
+                if (!$this->shift_acl($acl_id, [$aro_section_value => [$aro_value]]) ) {
                     $this->debug_text("add_consolidated_acl(): Error removing specified ARO from ACL ID: $acl_id");
                     return false;
                 }
@@ -226,7 +226,7 @@ class GaclApi extends Gacl {
 
             $acl_id=$acl_ids[0];
 
-            if (!$this->append_acl($acl_id, [$aro_section_value => [$aro_value]] ) ) {
+            if (!$this->append_acl($acl_id, [$aro_section_value => [$aro_value]]) ) {
                 $this->debug_text("add_consolidated_acl(): Error appending specified ARO to ACL ID: $acl_id");
                 return false;
             }
@@ -351,7 +351,7 @@ class GaclApi extends Gacl {
 
         if (count($where_query) > 0) {
             $query .= '
-				WHERE		'. implode (' AND ', $where_query);
+				WHERE		'. implode(' AND ', $where_query);
         }
 
         return $this->db->GetCol($query);
@@ -972,7 +972,7 @@ class GaclApi extends Gacl {
         } else {
             $section_sql = '';
             if ( !empty($section_value) ) {
-                $section_sql = 'section_value='. $this->db->Quote ($section_value) .',';
+                $section_sql = 'section_value='. $this->db->Quote($section_value) .',';
             }
 
             $this->db->BeginTrans();
@@ -1016,16 +1016,16 @@ class GaclApi extends Gacl {
         foreach (['aco', 'aro', 'axo'] as $map) {
             $map_array = ${$map .'_array'};
 
-            if (!is_array ($map_array)) {
+            if (!is_array($map_array)) {
                 continue;
             }
 
             foreach ($map_array as $section_value => $value_array) {
-                $this->debug_text ('Insert: '. strtoupper($map) . ' Section Value: $section_value' . strtoupper($map) . ' VALUE: $value_array');
+                $this->debug_text('Insert: '. strtoupper($map) . ' Section Value: $section_value' . strtoupper($map) . ' VALUE: $value_array');
                 // $this->showarray ($aco_value_array);
 
                 if (!is_array($value_array)) {
-                    $this->debug_text ('add_acl (): Invalid Format for '. strtoupper ($map) .' Array item. Skipping...');
+                    $this->debug_text('add_acl (): Invalid Format for '. strtoupper($map) .' Array item. Skipping...');
                     continue;
                     // return true;
                 }
@@ -1063,7 +1063,7 @@ class GaclApi extends Gacl {
             }
 
             foreach ($map_group_ids as $group_id) {
-                $this->debug_text ('Insert: '. strtoupper($map) .' GROUP ID: '. $group_id);
+                $this->debug_text('Insert: '. strtoupper($map) .' GROUP ID: '. $group_id);
                 $get_group_data = $this->get_group_data($group_id, $map);
                 $group_data = &$get_group_data;
 
@@ -1248,11 +1248,11 @@ class GaclApi extends Gacl {
      * @param mixed  $formatted_groups   Pass the current formatted groups object for appending via recursion.
      */
     public function format_groups($sorted_groups, $type = 'TEXT', $root_id = 0, $level = 0, $formatted_groups = NULL) {
-        if ( !is_array ($sorted_groups) ) {
+        if ( !is_array($sorted_groups) ) {
             return FALSE;
         }
 
-        if ( !is_array ($formatted_groups) ) {
+        if ( !is_array($formatted_groups) ) {
             $formatted_groups =  [];
         }
 
@@ -1340,7 +1340,7 @@ class GaclApi extends Gacl {
      */
     public function get_group_id($value = NULL, $name = NULL, $group_type = 'ARO') {
 
-        $this->debug_text("get_group_id(): Value: $value, Name: $name, Type: $group_type" );
+        $this->debug_text("get_group_id(): Value: $value, Name: $name, Type: $group_type");
 
         $table = match (strtolower(trim((string) $group_type))) {
             'axo' => $this->_db_table_prefix .'axo_groups',
@@ -1920,7 +1920,7 @@ class GaclApi extends Gacl {
         }
 
         if (!$object_id = $this->get_object_id($object_section_value, $object_value, $group_type)) {
-            $this->debug_text ("del_group_object (): Group ID ($group_id) OR Value ($object_value) OR Section value ($object_section_value) is invalid. Does this object exist?");
+            $this->debug_text("del_group_object (): Group ID ($group_id) OR Value ($object_value) OR Section value ($object_section_value) is invalid. Does this object exist?");
             return FALSE;
         }
 
@@ -2210,7 +2210,7 @@ class GaclApi extends Gacl {
             $child_count = $this->db->GetOne($query);
 
             if (($child_count > 1) AND $reparent_children) {
-                $this->debug_text ('del_group (): You cannot delete the root group and reparent children, this would create multiple root groups.');
+                $this->debug_text('del_group (): You cannot delete the root group and reparent children, this would create multiple root groups.');
                 $this->db->RollbackTrans();
                 return FALSE;
             }
@@ -2330,7 +2330,7 @@ class GaclApi extends Gacl {
                 $group_ids[] = $group_id;
 
                 // remove acl maps
-                $query = 'DELETE FROM '. $groups_map_table .' WHERE group_id IN ('. implode (',', $group_ids) .')';
+                $query = 'DELETE FROM '. $groups_map_table .' WHERE group_id IN ('. implode(',', $group_ids) .')';
                 $rs = $this->db->Execute($query);
 
                 if (!is_object($rs)) {
@@ -2338,7 +2338,7 @@ class GaclApi extends Gacl {
                 }
 
                 // remove group object maps
-                $query = 'DELETE FROM '. $groups_object_map_table .' WHERE group_id IN ('. implode (',', $group_ids) .')';
+                $query = 'DELETE FROM '. $groups_object_map_table .' WHERE group_id IN ('. implode(',', $group_ids) .')';
                 $rs = $this->db->Execute($query);
 
                 if (!is_object($rs)) {
@@ -2346,7 +2346,7 @@ class GaclApi extends Gacl {
                 }
 
                 // remove groups
-                $query = 'DELETE FROM '. $table .' WHERE id IN ('. implode (',', $group_ids) .')';
+                $query = 'DELETE FROM '. $table .' WHERE id IN ('. implode(',', $group_ids) .')';
                 $rs = $this->db->Execute($query);
 
                 if (!is_object($rs)) {
@@ -3029,7 +3029,7 @@ class GaclApi extends Gacl {
                 return FALSE;
             }
 
-            $this->debug_text ('edit_object(): Modified Map Value: '. $value .' Section Value: '. $section_value);
+            $this->debug_text('edit_object(): Modified Map Value: '. $value .' Section Value: '. $section_value);
         }
 
         $this->db->CommitTrans();

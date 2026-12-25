@@ -245,7 +245,7 @@ class FhirOperationExportRestController
             );
             $response = $this->createResponseForCode(StatusCode::BAD_REQUEST);
             $operationOutcome = $this->createOperationOutcomeError($exception->getMessage());
-            $response->getBody()->write(json_encode($operationOutcome) );
+            $response->getBody()->write(json_encode($operationOutcome));
         } catch (AccessDeniedException $exception) {
             $response = $this->createResponseForCode(StatusCode::UNAUTHORIZED);
             $operationOutcome = $this->createOperationOutcomeError($exception->getMessage());
