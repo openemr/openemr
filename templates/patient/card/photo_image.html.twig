@@ -1,0 +1,22 @@
+{#
+    Patient dashboard photo or ID card image.
+
+    @package   OpenEMR
+    @link      https://www.open-emr.org
+    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{# Keep one literal leading slash on both local URLs, including at the site root. #}
+{% set basePath = webroot|trim('/') %}
+{% set imagePath = (basePath is empty ? '' : basePath ~ '/') ~ 'controller.php?document&retrieve&patient_id=' ~ (pid|url_encode) ~ '&document_id=' ~ (documentId|url_encode) ~ '&as_file=false' %}
+<table{% if isPhoto %} class="mx-auto"{% endif %}>
+    <tr>
+        <td>
+            <a class="image_modal" href="/{{ (imagePath ~ '&original_file=true&disable_exit=false&show_original=true')|attr }}">
+                <img src="/{{ imagePath|attr }}"{% if not thumbnails %} width="100"{% endif %} alt="{{ (category ~ ':' ~ filename)|attr }}">
+            </a>
+        </td>
+        {%~ if not isPhoto %}
+        <td class="align-middle">{{ category|text }}<br>&nbsp;{{ filename|text }}</td>
+        {%~ endif %}
+    </tr>
+</table>

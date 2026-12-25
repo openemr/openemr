@@ -347,20 +347,19 @@ $deceased = is_patient_deceased($pid);
 function image_widget($doc_id, $doc_catg): void
 {
     global $pid, $web_root;
-    $docobj = new Document($doc_id);
-    $image_file = $docobj->get_url_file();
-    $image_file_name = $docobj->get_name();
-    $image_width = OEGlobalsBag::getInstance()->getBoolean('generate_doc_thumb') ? '' : 'width=100';
+    $image_file_name = (new Document($doc_id))->get_name();
     $extension = substr((string) $image_file_name, strrpos((string) $image_file_name, "."));
     $viewable_types = ['.png', '.jpg', '.jpeg', '.png', '.bmp', '.PNG', '.JPG', '.JPEG', '.PNG', '.BMP'];
-    if (in_array($extension, $viewable_types)) { // extension matches list
-        $to_url = "<td> <a href = '$web_root" .
-            "/controller.php?document&retrieve&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "&as_file=false&original_file=true&disable_exit=false&show_original=true'" .
-            " onclick='top.restoreSession();' class='image_modal'>" .
-            " <img src = '$web_root" .
-            "/controller.php?document&retrieve&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "&as_file=false'" .
-            " $image_width alt='" . attr($doc_catg) . ":" . attr($image_file_name) . "'>  </a> </td> <td class='align-middle'>" .
-            text($doc_catg) . '<br />&nbsp;' . text($image_file_name) . "</td>";
+    if (in_array($extension, $viewable_types)) {
+        $globals = OEGlobalsBag::getInstance();
+        echo ServiceContainer::getTwig()->render('patient/card/photo_image.html.twig', [
+            'pid' => $pid,
+            'documentId' => $doc_id,
+            'category' => $doc_catg,
+            'filename' => $image_file_name,
+            'isPhoto' => $doc_catg === $globals->getString('patient_photo_category_name'),
+            'thumbnails' => $globals->getBoolean('generate_doc_thumb'),
+        ]);
     } else {
         $to_url = "<td> <a href='" . $web_root . "/controller.php?document&retrieve" .
             "&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "'" .
@@ -369,11 +368,8 @@ function image_widget($doc_id, $doc_catg): void
             xlt("View") . "</a> &nbsp;" .
             text("$doc_catg - $image_file_name") .
             "</span> </td>";
+        echo "<table><tr>" . $to_url . "</tr></table>";
     }
-
-    echo "<table><tr>";
-    echo $to_url;
-    echo "</tr></table>";
 }
 
 // Determine if the Vitals form is in use for this site.
@@ -806,8 +802,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 });
             });
 
-            // modal for image viewer
             $(".image_modal").on('click', function (e) {
+                top.restoreSession();
                 e.preventDefault();
                 e.stopPropagation();
                 dlgopen('', '', 400, 300, '', <?php echo xlj('Patient Images'); ?>, {
