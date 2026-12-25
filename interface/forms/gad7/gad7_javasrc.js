@@ -4,6 +4,7 @@
 // @author    ruth moulton
 // @author    Ruth Moulton <moulton ruth@muswell.me.uk>
 // @copyright Copyright (c) 2021 ruth moulton <ruth@muswell.me.uk>
+// @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 //
 // java script routines, must be before any html lines that might trigger events.
 // Keep the score  and manage question 8 - which is only visible when score > 0
