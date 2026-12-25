@@ -1577,7 +1577,7 @@ class FPDF
 
     protected function _putfonts()
     {
-        foreach ($this->FontFiles as $file=>$info) {
+        foreach ($this->FontFiles as $file => $info) {
             // Font file embedding
             $this->_newobj();
             $this->FontFiles[$file]['n'] = $this->n;
@@ -1601,7 +1601,7 @@ class FPDF
             $this->_putstream($font);
             $this->_put('endobj');
         }
-        foreach ($this->fonts as $k=>$font) {
+        foreach ($this->fonts as $k => $font) {
             // Encoding
             if (isset($font['diff'])) {
                 if (!isset($this->encodings[$font['enc']])) {
@@ -1671,7 +1671,7 @@ class FPDF
                 // Descriptor
                 $this->_newobj();
                 $s = '<</Type /FontDescriptor /FontName /'.$name;
-                foreach ($font['desc'] as $k=>$v)
+                foreach ($font['desc'] as $k => $v)
                 $s .= ' /'.$k.' '.$v;
                 if (!empty($font['file'])) {
                     $s .= ' /FontFile'.($type=='Type1' ? '' : '2').' '.$this->FontFiles[$font['file']]['n'].' 0 R';
@@ -1695,7 +1695,7 @@ class FPDF
         $nbr = 0;
         $chars = '';
         $nbc = 0;
-        foreach ($uv as $c=>$v) {
+        foreach ($uv as $c => $v) {
             if (is_array($v)) {
                 $ranges .= sprintf("<%02X> <%02X> <%04X>\n",$c,$c+$v[1]-1,$v[0]);
                 $nbr++;
@@ -1824,7 +1824,7 @@ class FPDF
     {
         $this->metadata['Producer'] = 'FPDF '.FPDF_VERSION;
         $this->metadata['CreationDate'] = 'D:'.@date('YmdHis');
-        foreach ($this->metadata as $key=>$value)
+        foreach ($this->metadata as $key => $value)
         $this->_put('/'.$key.' '.$this->_textstring($value));
     }
 
