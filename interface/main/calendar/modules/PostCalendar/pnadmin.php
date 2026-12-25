@@ -657,9 +657,9 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign('ACO_List', $acoList);
 
     if (isset($data_loaded)) {
-        $form_hidden = "<input type=\"hidden\" name=\"is_update\" value=\"" . attr($is_update ?? '') . "\" />";
-        $form_hidden .= "<input type=\"hidden\" name=\"pc_event_id\" value=\"" . attr($pc_event_id ?? '') . "\" />";
-        $form_hidden .= "<input type=\"hidden\" name=\"data_loaded\" value=\"" . attr($data_loaded) . "\" />";
+        $form_hidden = '<input type="hidden" name="is_update" value="' . attr($is_update ?? '') . '" />';
+        $form_hidden .= '<input type="hidden" name="pc_event_id" value="' . attr($pc_event_id ?? '') . '" />';
+        $form_hidden .= '<input type="hidden" name="data_loaded" value="' . attr($data_loaded) . '" />';
         $tpl->assign('FormHidden', $form_hidden);
     }
 

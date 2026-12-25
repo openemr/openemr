@@ -65,7 +65,7 @@ final class TranslationDisabledPathTest extends TestCase
     {
         return [
             'double quote' => ['He said "hello"', 'He said `hello`'],
-            'apostrophe' => ['It\'s working', 'It`s working'],
+            'apostrophe' => ["It's working", 'It`s working'],
             'both quotes and apostrophe' => ['He said "it\'s fine"', 'He said `it`s fine`'],
         ];
     }
@@ -95,7 +95,7 @@ final class TranslationDisabledPathTest extends TestCase
     {
         return [
             'double quote preserved' => ['He said "hello"', 'He said "hello"'],
-            'apostrophe preserved' => ['It\'s working', 'It\'s working'],
+            'apostrophe preserved' => ["It's working", "It's working"],
             'both preserved' => ['He said "it\'s fine"', 'He said "it\'s fine"'],
         ];
     }

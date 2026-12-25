@@ -4324,7 +4324,7 @@ class EncounterccdadispatchTable
                 $xml .= '<question2>';
                 $xml .= '<code>88123-5</code>';
                 $xml .= '<code_system>2.16.840.1.113883.6.1</code_system>';
-                $xml .= '<display>Within past 12 months the food we bought just didn\'t last and we didn\'t have money to get more</display>';
+                $xml .= "<display>Within past 12 months the food we bought just didn't last and we didn't have money to get more</display>";
                 $xml .= '<answer_code>' . xmlEscape($sdoh['hunger_q2']) . '</answer_code>';
                 $xml .= '<answer_display>' . xmlEscape($q2_display) . '</answer_display>';
                 $xml .= '</question2>';

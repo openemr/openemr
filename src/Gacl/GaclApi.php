@@ -785,7 +785,7 @@ class GaclApi extends Gacl {
             // Move the below line in to the LEFT JOIN above for PostgreSQL sake.
             // 'ac1' => 'ac.acl_id=a.id',
             $where_query = [
-                'ac2' => '(ac.section_value=' . $this->db->Quote($aco_section_value) . ' AND ac.value IN (\'' . implode('\',\'', array_map(add_escape_custom(...), $aco_value_array)) . '\'))'
+                'ac2' => '(ac.section_value=' . $this->db->Quote($aco_section_value) . " AND ac.value IN ('" . implode("','", array_map(add_escape_custom(...), $aco_value_array)) . "'))"
             ];
 
             // ARO
@@ -803,7 +803,7 @@ class GaclApi extends Gacl {
                 // Move the below line in to the LEFT JOIN above for PostgreSQL sake.
                 // $where_query['ar1'] = 'ar.acl_id=a.id';
 
-                $where_query['ar2'] = '(ar.section_value=' . $this->db->Quote($aro_section_value) . ' AND ar.value IN (' . implode('\',\'', array_map(add_escape_custom(...), $aro_value_array)) . '\'))';
+                $where_query['ar2'] = '(ar.section_value=' . $this->db->Quote($aro_section_value) . ' AND ar.value IN (' . implode("','", array_map(add_escape_custom(...), $aro_value_array)) . "'))";
 
                 if (is_array($axo_array) AND count($axo_array) > 0) {
                     foreach ($axo_array as $axo_section_value => $axo_value_array) {
@@ -819,7 +819,7 @@ class GaclApi extends Gacl {
 
                         // $where_query['ax1'] = 'ax.acl_id=x.id';
                         $where_query['ax1'] = 'ax.acl_id=a.id';
-                        $where_query['ax2'] = '(ax.section_value='. $this->db->Quote($axo_section_value) .' AND ax.value IN (' . implode('\',\'', array_map(add_escape_custom(...), $axo_value_array)) . '\'))';
+                        $where_query['ax2'] = '(ax.section_value='. $this->db->Quote($axo_section_value) .' AND ax.value IN (' . implode("','", array_map(add_escape_custom(...), $axo_value_array)) . "'))";
 
                         $where  = 'WHERE ' . implode(' AND ', $where_query);
 
@@ -1278,7 +1278,7 @@ class GaclApi extends Gacl {
 
                         if ( strlen((string) $level) >= 8 ) {
                             if ( $id == $last_id ) {
-                                $spacing = substr((string) $level, 0, -8) .'\'- ';
+                                $spacing = substr((string) $level, 0, -8) ."'- ";
                                 $level = substr((string) $level, 0, -8) .'&nbsp;&nbsp; ';
                             } else {
                                 $spacing = substr((string) $level, 0, -8) .'|- ';
@@ -1986,7 +1986,7 @@ class GaclApi extends Gacl {
 
         if (!empty($parent_id)) {
             if ($group_id == $parent_id) {
-                $this->debug_text('edit_group(): Groups can\'t be a parent to themselves. Incest is bad. ;)');
+                $this->debug_text("edit_group(): Groups can't be a parent to themselves. Incest is bad. ;)");
                 return FALSE;
             }
 
@@ -1995,7 +1995,7 @@ class GaclApi extends Gacl {
             $children_ids = $this->get_group_children($group_id, $group_type, 'RECURSE');
             if (is_array($children_ids)) {
                 if (@in_array($parent_id, $children_ids) ) {
-                    $this->debug_text('edit_group(): Groups can\'t be re-parented to their own children, this would be incestuous!');
+                    $this->debug_text("edit_group(): Groups can't be re-parented to their own children, this would be incestuous!");
                     return FALSE;
                 }
             }
@@ -2003,7 +2003,7 @@ class GaclApi extends Gacl {
 
             // make sure parent exists
             if (!$this->get_group_data($parent_id, $group_type)) {
-                $this->debug_text('edit_group(): Parent Group ('. $parent_id .') doesn\'t exist');
+                $this->debug_text('edit_group(): Parent Group ('. $parent_id .") doesn't exist");
                 return FALSE;
             }
         }
@@ -2471,16 +2471,16 @@ class GaclApi extends Gacl {
 
         switch (strtolower(trim((string) $object_type))) {
             case 'aro':
-                   $object_type = 'aro';
-                   $table = $this->_db_table_prefix .'aro';
-                        break;
+                $object_type = 'aro';
+                $table = $this->_db_table_prefix .'aro';
+                break;
             case 'axo':
-                      $object_type = 'axo';
-                      $table = $this->_db_table_prefix .'axo';
-                        break;
+                $object_type = 'axo';
+                $table = $this->_db_table_prefix .'axo';
+                break;
             default:
-                       $this->debug_text('get_ungrouped_objects(): Invalid Object Type: '. $object_type);
-                        return FALSE;
+                $this->debug_text('get_ungrouped_objects(): Invalid Object Type: '. $object_type);
+                return FALSE;
         }
 
            $this->debug_text("get_ungrouped_objects(): Object Type: $object_type");

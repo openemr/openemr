@@ -176,7 +176,7 @@ switch ($_POST['action']) {
         //Grab objects for select boxes
         foreach (['aco','aro','axo'] as $type) {
             //Init the main object js array.
-            $js_array .= 'options[\''. $type .'\'] = new Array();' . "\n";
+            $js_array .= "options['". $type ."'] = new Array();" . "\n";
 
             unset($tmp_section_value);
 
@@ -198,12 +198,12 @@ switch ($_POST['action']) {
                     //Init the javascript sub-array.
                     if (!isset($tmp_section_value) OR $section_value != $tmp_section_value) {
                         $i = 0;
-                        $js_array .= 'options[\''. $type .'\'][' . js_escape($section_value) . '] = new Array();' . "\n";
+                        $js_array .= "options['". $type ."'][" . js_escape($section_value) . '] = new Array();' . "\n";
                         $tmp_section_value = $section_value;
                     }
 
                     //Add each select option for the section
-                    $js_array .= 'options[\''. $type .'\'][' . js_escape($section_value) . '][' . $i . '] = new Array(' . js_escape($value) . ', ' . js_escape($name) . ");\n";
+                    $js_array .= "options['". $type ."'][" . js_escape($section_value) . '][' . $i . '] = new Array(' . js_escape($value) . ', ' . js_escape($name) . ");\n";
                     $i++;
                 }
             }

@@ -1122,7 +1122,7 @@ function writeFieldLine($linedata): void
 
     $extra_html .=  "<table class='w-100'>\n" .
     " <tr>\n" .
-    "  <td colspan='3' class='text-left font-weight-bold'>\"" . text($linedata['field_id']) . "\" " .
+    "  <td colspan='3' class='text-left font-weight-bold'>\"" . text($linedata['field_id']) . '" ' .
     xlt('will have the following validation rules') . ":</td>\n" .
     " </tr>\n" .
     " <tr>\n" .

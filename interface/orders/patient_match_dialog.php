@@ -178,7 +178,7 @@ if ($form_key) {
                 }
 
                 echo "  <tr class='oneresult'";
-                echo " onclick=\"openPatient(" . attr_js($row['pid']) . ")\">\n";
+                echo ' onclick="openPatient(' . attr_js($row['pid']) . ")\">\n";
                 echo "   <td>" . text($row['lname'] . ", " . $row['fname']) . "</td>\n";
                 echo "   <td>" . text($row['DOB']) . "</td>\n";
                 echo "   <td>" . text(substr((string) $row['sex'], 0, 1)) . "</td>\n";

@@ -210,15 +210,15 @@ class smtp_class
                 $this->OutputDebug($resolve_message);
             }
             if (!strcmp($ip=@gethostbyname($domain),(string) $domain)) {
-                return("could not resolve host \"".$domain."\"");
+                return('could not resolve host "'.$domain.'"');
             }
         }
         if (strlen((string) $this->exclude_address)
         && !strcmp(@gethostbyname($this->exclude_address),(string) $ip)) {
-            return("domain \"".$domain."\" resolved to an address excluded to be valid");
+            return('domain "'.$domain.'" resolved to an address excluded to be valid');
         }
         if ($this->debug) {
-            $this->OutputDebug("Connecting to host address \"".$ip."\" port ".$port."...");
+            $this->OutputDebug('Connecting to host address "'.$ip.'" port '.$port."...");
         }
         if ($this->connection=($this->timeout ? @fsockopen(($this->ssl ? "ssl://" : "").$ip,$port,$errno,$error,$this->timeout) : @fsockopen(($this->ssl ? "ssl://" : "").$ip,$port))) {
             return("");
@@ -226,11 +226,11 @@ class smtp_class
         $error=($this->timeout ? strval($error) : "??");
         return match ($error) {
             "-3" => "-3 socket could not be created",
-            "-4" => "-4 dns lookup on hostname \"".$domain."\" failed",
+            "-4" => '-4 dns lookup on hostname "'.$domain.'" failed',
             "-5" => "-5 connection refused or timed out",
             "-6" => "-6 fdopen() call failed",
             "-7" => "-7 setvbuf() call failed",
-            default => "could not connect to the host \"".$domain."\": ".$error,
+            default => 'could not connect to the host "'.$domain.'": '.$error,
         };
     }
 
@@ -372,7 +372,7 @@ class smtp_class
                     return(0);
                 }
                 $domain=$this->pop3_auth_host;
-                $this->error=$this->ConnectToHost($domain, $this->pop3_auth_port, "Resolving POP3 authentication host \"".$domain."\"...");
+                $this->error=$this->ConnectToHost($domain, $this->pop3_auth_port, 'Resolving POP3 authentication host "'.$domain.'"...');
                 if (strlen((string) $this->error)) {
                     return(0);
                 }
@@ -421,7 +421,7 @@ class smtp_class
             socket_set_timeout($this->connection,$timeout,0);
         }
         if ($this->debug) {
-            $this->OutputDebug("Connected to SMTP server \"".$domain."\".");
+            $this->OutputDebug('Connected to SMTP server "'.$domain.'".');
         }
         if (!strcmp((string) $localhost=$this->localhost,"")
         && !strcmp($localhost=getenv("SERVER_NAME"),"")

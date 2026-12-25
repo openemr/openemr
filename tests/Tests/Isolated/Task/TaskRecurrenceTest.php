@@ -76,7 +76,7 @@ final class TaskRecurrenceTest extends TestCase
         return [
             'the 30th: back to the 30th after February' => [TaskRecurrence::Monthly, '2027-01-30', 30, ['2027-02-28', '2027-03-30', '2027-04-30', '2027-05-30']],
             'the 29th: back to the 29th after February' => [TaskRecurrence::Monthly, '2027-01-29', 29, ['2027-02-28', '2027-03-29']],
-            'the 31st: each month\'s last day' => [TaskRecurrence::Monthly, '2027-01-31', 31, ['2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31']],
+            "the 31st: each month's last day" => [TaskRecurrence::Monthly, '2027-01-31', 31, ['2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31']],
             'the 30th, quarterly' => [TaskRecurrence::Quarterly, '2026-11-30', 30, ['2027-02-28', '2027-05-30']],
             'a leap day, yearly' => [TaskRecurrence::Yearly, '2028-02-29', 29, ['2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29']],
             'the 28th of February, yearly: not the leap day' => [TaskRecurrence::Yearly, '2027-02-28', 28, ['2028-02-28']],
@@ -125,12 +125,12 @@ final class TaskRecurrenceTest extends TestCase
     {
         return [
             'on its day' => [TaskRecurrence::Monthly, '2027-01-30', 30, 30],
-            'on February\'s last day short of it' => [TaskRecurrence::Monthly, '2027-02-28', 30, 30],
+            "on February's last day short of it" => [TaskRecurrence::Monthly, '2027-02-28', 30, 30],
             'none stored, mid-month' => [TaskRecurrence::Monthly, '2027-01-15', null, 15],
             'none stored, on the 31st' => [TaskRecurrence::Monthly, '2027-01-31', null, 31],
-            'none stored, on February\'s last day' => [TaskRecurrence::Monthly, '2027-02-28', null, 31],
+            "none stored, on February's last day" => [TaskRecurrence::Monthly, '2027-02-28', null, 31],
             'moved off its day' => [TaskRecurrence::Monthly, '2027-01-29', 30, 29],
-            'moved to a month\'s last day' => [TaskRecurrence::Quarterly, '2027-04-30', 15, 31],
+            "moved to a month's last day" => [TaskRecurrence::Quarterly, '2027-04-30', 15, 31],
             'a repeat by days' => [TaskRecurrence::Weekly, '2027-01-30', 30, null],
             'no due date' => [TaskRecurrence::Monthly, null, 30, null],
         ];

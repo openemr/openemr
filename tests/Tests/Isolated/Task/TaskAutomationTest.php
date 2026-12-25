@@ -127,7 +127,7 @@ final class TaskAutomationTest extends TestCase
                     self::assertSame('CBC', $fields['description']);
                     self::assertSame('urgent', $fields['priority']);
                     self::assertSame(['Practitioner', self::DOCTOR], [$fields['owner_type'], $fields['owner_uuid']]);
-                    self::assertNull($fields['queue'], 'the provider\'s own, not the queue\'s');
+                    self::assertNull($fields['queue'], "the provider's own, not the queue's");
                     self::assertSame(['DiagnosticReport', self::REPORT], [$fields['focus_type'], $fields['focus_uuid']]);
                     self::assertSame([null, null], [$fields['requester_type'], $fields['requester_uuid']]);
                     return true;

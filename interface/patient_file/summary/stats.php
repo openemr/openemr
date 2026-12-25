@@ -330,7 +330,7 @@ if ($erx_upload_complete === 1) {
         'label' => $id,
         'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
         'btnLabel' => 'Edit',
-        'btnLink' => "return load_location(\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medication\")",
+        'btnLink' => 'return load_location("' . OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/stats_full.php?active=all&category=medication")',
         'linkMethod' => 'javascript',
         'auth' => true,
         'list' => $rxList,

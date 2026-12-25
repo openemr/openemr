@@ -82,7 +82,7 @@ function PrintForm() {
 
 <div style="margin: 10px;">
 <input type="button" class="save" value="    <?php echo xla('Save'); ?>    "> &nbsp;
-<input type="button" class="dontsave" value="<?php echo xla('Don\'t Save'); ?>"> &nbsp;
+<input type="button" class="dontsave" value="<?php echo xla("Don't Save"); ?>"> &nbsp;
 <input type="button" class="printform" value="<?php echo xla('View Printable Version'); ?>"> &nbsp;
 </div>
 
@@ -113,7 +113,7 @@ function PrintForm() {
 
 <div style="margin: 10px;">
 <input type="button" class="save" value="    <?php echo xla('Save'); ?>    "> &nbsp;
-<input type="button" class="dontsave" value="<?php echo xla('Don\'t Save'); ?>"> &nbsp;
+<input type="button" class="dontsave" value="<?php echo xla("Don't Save"); ?>"> &nbsp;
 <input type="button" class="printform" value="<?php echo xla('View Printable Version'); ?>"> &nbsp;
 </div>
 

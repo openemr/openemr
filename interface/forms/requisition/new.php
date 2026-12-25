@@ -285,7 +285,7 @@ table, th, td {
                         <?php echo xlt('City,St,Zip') ?>:<br />
                         <?php echo xlt('Subscriber/Policy') ?>#:<br />
                         <?php echo xlt('Group') ?> #:<br />
-                        <?php echo xlt('Physician\'s UPIN') ?>:<br />
+                        <?php echo xlt("Physician's UPIN") ?>:<br />
                         <?php echo xlt('Employer') ?>:<br />
                         <?php echo xlt('Relationship') ?>:<br />
                       </div>
@@ -317,7 +317,7 @@ table, th, td {
                         <?php echo xlt('City,St,Zip') ?>:<br />
                         <?php echo xlt('Subscriber/Policy') ?>#:<br />
                         <?php echo xlt('Group') ?> #:<br />
-                        <?php echo xlt('Physician\'s UPIN') ?>:<br />
+                        <?php echo xlt("Physician's UPIN") ?>:<br />
                         <?php echo xlt('Employer') ?>:<br />
                         <?php echo xlt('Relationship') ?>:<br />
                        </div>

@@ -188,13 +188,13 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 }
 
                 if ($prev >= 0) {
-                    $prevlink = "<a href=\"patient_reminders.php?patient_id=" . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($prev) . "\" onclick=\"top.restoreSession()\"><<</a>";
+                    $prevlink = '<a href="patient_reminders.php?patient_id=' . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($prev) . '" onclick="top.restoreSession()"><<</a>';
                 } else {
                     $prevlink = "<<";
                 }
 
                 if ($next < $total) {
-                    $nextlink = "<a href=\"patient_reminders.php?patient_id=" . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($next) . "\" onclick=\"top.restoreSession()\">>></a>";
+                    $nextlink = '<a href="patient_reminders.php?patient_id=' . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($next) . '" onclick="top.restoreSession()">>></a>';
                 } else {
                     $nextlink = ">>";
                 }

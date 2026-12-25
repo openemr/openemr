@@ -87,7 +87,7 @@ final readonly class TaskAutomation
             try {
                 $raised += $this->manager->raiseFor($uuid, TaskPriority::Urgent, TaskAutoReason::AbnormalResult) ? 1 : 0;
             } catch (SqlQueryException $e) {
-                $this->logger->warning('Tasks: a result\'s task could not be made urgent', ['task' => $uuid, 'exception' => $e]);
+                $this->logger->warning("Tasks: a result's task could not be made urgent", ['task' => $uuid, 'exception' => $e]);
             }
         }
         return ['opened' => $opened, 'closed' => $closed, 'raised' => $raised];
@@ -147,7 +147,7 @@ final readonly class TaskAutomation
             if ($uuid === null) {
                 throw $e;
             }
-            $this->logger->warning('Tasks: a module\'s task was refused, but its key already has one', ['key' => $key, 'exception' => $e]);
+            $this->logger->warning("Tasks: a module's task was refused, but its key already has one", ['key' => $key, 'exception' => $e]);
             return $uuid;
         }
     }
@@ -176,7 +176,7 @@ final readonly class TaskAutomation
             if ($this->manager->isOpen($uuid) !== false) {
                 throw $e;
             }
-            $this->logger->warning('Tasks: a module\'s close was refused, but the task is closed', ['key' => $key, 'exception' => $e]);
+            $this->logger->warning("Tasks: a module's close was refused, but the task is closed", ['key' => $key, 'exception' => $e]);
             return true;
         }
     }
