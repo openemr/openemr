@@ -44,6 +44,7 @@ use OpenEMR\Common\Auth\ForcedPasswordChange;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSessionGuard;
 use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientRegistrationJwks;
@@ -2432,13 +2433,21 @@ class AuthorizationController implements LoggerAwareInterface
         // user changed the password in another, is not cleared for use.
         $heldAtPasswordChange = PasswordChangeGate::isHeld($coreSession);
         $passwordSignIn = PasswordChangeGate::isPasswordSignIn($coreSession);
+        try {
+            $tokenLapse = (new OidcSessionGuard())->endReason($coreSession);
+        } catch (\RuntimeException $e) {
+            // Leave the core session first, so handling the error cannot end it.
+            $coreSession->save();
+            $this->restoreOAuthSession($request, $oauthSessionId);
+            throw $e;
+        }
         // Close the core session before switching back
         $coreSession->save();
 
         // if we can deserialize let's now check to see if the user is logged in
         // note this switching of sessions can slow things down a bit depending on how the php session storage is setup.
         // for now we only handle in-ehr launch for providers not patients.  We can add this later if needed.
-        if (empty($userId)) {
+        if (empty($userId) || $tokenLapse !== null) {
             $this->logger->debug("AuthorizationController->processAuthorizeFlowForLaunch() no user logged in, redirecting to login page");
             $this->restoreOAuthSession($request, $oauthSessionId);
             $this->session->invalidate(); // restart the oauth2 session
