@@ -78,8 +78,8 @@ $(function () {
             url: post_url,
             type: request_method,
             data: form_data
-        }).done(function (r) { //
-            dlgclose('refreshme', false);
+        }).done(function (response) {
+            if (String(response || "").trim() !== "") { alert(response); return; } dlgclose("refreshme", false);
         });
     });
 
@@ -154,10 +154,10 @@ $(function () {
                         <label><?php echo xlt('Recipient of the Disclosure'); ?>:</label>
                         <?php
                         if (!empty($editlid)) {
-                            ?> <input type="entry" class="form-control" name="recipient_name" size="20" value="<?php echo attr($recipient_name); ?>" />
+                            ?> <input type="entry" class="form-control" name="recipient_name" size="20" maxlength="255" value="<?php echo attr($recipient_name); ?>" />
                             <?php
                         } else {?>
-                            <input type="entry" class="form-control" name="recipient_name" size="20" value="" />
+                            <input type="entry" class="form-control" name="recipient_name" size="20" maxlength="255" value="" />
                             <?php
                         }?>
                     </div>
