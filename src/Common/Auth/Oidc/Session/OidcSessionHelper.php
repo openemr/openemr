@@ -29,6 +29,7 @@ final readonly class OidcSessionHelper
     private const KEY_AUDIENCE = 'oidc_audience';
     private const KEY_SUBJECT = 'oidc_subject';
     private const KEY_REVOCATION_KEY = 'oidc_jti';
+    private const KEY_REPLACED_REVOCATION_KEY = 'oidc_replaced_jti';
     private const KEY_LAST_REFRESH = 'oidc_last_refresh';
     private const AUTH_METHOD_OIDC = 'oidc';
 
@@ -38,13 +39,15 @@ final readonly class OidcSessionHelper
     }
 
     /**
-     * Marks the session as signed in with this token. Every refresh must
-     * present a token for the same issuer, audience and subject.
+     * Marks the session as signed in with this token, and forgets any
+     * earlier one. Every refresh must present a token for the same issuer,
+     * audience and subject.
      *
      * @param non-empty-string $audience the client id the token was issued to
      */
     public function setTokenMetadata(ValidatedToken $token, string $audience): void
     {
+        $this->clearTokenMetadata();
         $this->session->set(self::KEY_AUTH_METHOD, self::AUTH_METHOD_OIDC);
         $this->session->set(self::KEY_ISSUER, $token->identity->issuer);
         $this->session->set(self::KEY_AUDIENCE, $audience);
@@ -53,11 +56,14 @@ final readonly class OidcSessionHelper
     }
 
     /**
-     * Moves the session onto a refreshed token for the same identity.
+     * Moves the session onto a refreshed token for the same identity. Keeps
+     * the replaced token's revocation key, so a revocation of that token
+     * recorded while the refresh ran still ends the session.
      */
     public function updateTokenExpiry(ValidatedToken $token): void
     {
         $this->session->set(self::KEY_TOKEN_EXPIRY, $token->expiresAt->getTimestamp());
+        $this->session->set(self::KEY_REPLACED_REVOCATION_KEY, $this->getRevocationKey());
         $this->session->set(self::KEY_REVOCATION_KEY, $token->revocationKey);
     }
 
@@ -107,10 +113,18 @@ final readonly class OidcSessionHelper
         return $this->nonEmptyString(self::KEY_REVOCATION_KEY);
     }
 
+    /**
+     * Whether the token the session rests on, or the one its last refresh
+     * replaced, was revoked.
+     */
     public function isTokenRevoked(TokenRevocationCheckerInterface $checker): bool
     {
-        $key = $this->getRevocationKey();
-        return $key !== null && $checker->isRevoked($key);
+        foreach ([$this->getRevocationKey(), $this->nonEmptyString(self::KEY_REPLACED_REVOCATION_KEY)] as $key) {
+            if ($key !== null && $checker->isRevoked($key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -142,6 +156,7 @@ final readonly class OidcSessionHelper
                 self::KEY_AUDIENCE,
                 self::KEY_SUBJECT,
                 self::KEY_REVOCATION_KEY,
+                self::KEY_REPLACED_REVOCATION_KEY,
                 self::KEY_LAST_REFRESH,
             ] as $key
         ) {

@@ -49,8 +49,7 @@ final class PreAuthModuleGate
         }
         $authUser = $session->get('authUser');
         if (is_string($authUser) && $authUser !== '') {
-            return $pageHandlesLogin
-                || InputString::of($request->query, 'auth') !== 'logout'
+            return !self::isSignOut($request, $pageHandlesLogin)
                 || (new OidcSessionHelper($session))->isOidcSession();
         }
         if (!$pageHandlesLogin) {
@@ -58,5 +57,14 @@ final class PreAuthModuleGate
         }
         return FirstFactor::ofLoginRequest($request, $globals) instanceof FirstFactor
             || PendingMfaLogin::resumeForChallengeAnswer($request, $session, $clock ?? ServiceContainer::getClock()) instanceof PendingMfaLogin;
+    }
+
+    /**
+     * Whether auth.inc.php will sign the user out and end the request. Never
+     * true on the page that handles the login, where it may sign a user in.
+     */
+    public static function isSignOut(Request $request, bool $pageHandlesLogin): bool
+    {
+        return !$pageHandlesLogin && InputString::of($request->query, 'auth') === 'logout';
     }
 }

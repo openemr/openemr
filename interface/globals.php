@@ -798,13 +798,10 @@ const OPENEMR_GLOBALS_LOADED = true;
 // Module configurations run after OPENEMR_GLOBALS_LOADED is defined, so module classes with direct-access
 // guards autoload without tripping them, and before auth.inc.php, so modules can handle its sign-in events.
 // Upgrade fails for versions prior to 4.2.0 since no modules table.
-$checkModulesTableExists = PreAuthModuleGate::bootstrapsModules(
-    $restRequest,
-    $session,
-    $globalsBag,
-    in_array($ignoreAuth, [true, 1], true),
-    ($resumesPendingMfaLogin ?? false) === true,
-) && QueryUtils::existsTable('modules');
+$skipsAuth = in_array($ignoreAuth, [true, 1], true);
+$pageHandlesLogin = ($resumesPendingMfaLogin ?? false) === true;
+$checkModulesTableExists = PreAuthModuleGate::bootstrapsModules($restRequest, $session, $globalsBag, $skipsAuth, $pageHandlesLogin)
+    && QueryUtils::existsTable('modules');
 
 if (!empty($checkModulesTableExists)) {
     $globalsBag->set('baseModDir', "interface/modules/"); // default path of modules
@@ -836,6 +833,9 @@ if (!empty($checkModulesTableExists)) {
     } catch (\Throwable $ex) {
         http_response_code(500);
         $logger->error($ex->getMessage(), ['exception' => $ex]);
+        if (!$skipsAuth && PreAuthModuleGate::isSignOut($restRequest, $pageHandlesLogin)) {
+            require_once("$srcdir/auth.inc.php"); // Close the session anyway. This exits.
+        }
         exit(1);
     }
 

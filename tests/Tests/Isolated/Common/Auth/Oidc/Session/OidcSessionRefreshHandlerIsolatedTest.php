@@ -262,7 +262,7 @@ final class OidcSessionRefreshHandlerIsolatedTest extends TestCase
     }
 
     #[Test]
-    public function refusesWhenTheOldTokenIsRevokedDuringTheRefresh(): void
+    public function aRevocationRecordedDuringTheRefreshStillEndsTheSession(): void
     {
         $this->dispatcher->addListener(OidcRefreshValidationEvent::EVENT_NAME, function (): void {
             $this->revoked = [self::OLD_KEY];
@@ -270,9 +270,11 @@ final class OidcSessionRefreshHandlerIsolatedTest extends TestCase
 
         $result = $this->refresh(OidcTestProvider::idToken($this->now, ['jti' => 'new-jti']));
 
-        $this->assertRefused(401, 'token_revoked', $result);
-        self::assertSame(self::OLD_KEY, $this->helper()->getRevocationKey());
-        self::assertSame(['refreshRejected:' . self::USERNAME . ':session token revoked'], $this->audit);
+        self::assertSame(200, $result->httpStatus);
+        self::assertNotSame(self::OLD_KEY, $this->helper()->getRevocationKey());
+        $checker = $this->createStub(TokenRevocationCheckerInterface::class);
+        $checker->method('isRevoked')->willReturnCallback(fn (string $key): bool => in_array($key, $this->revoked, true));
+        self::assertTrue($this->helper()->isTokenRevoked($checker));
     }
 
     private function assertRefused(

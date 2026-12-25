@@ -63,6 +63,15 @@ final class PreAuthModuleGateTest extends TestCase
         $this->assertSame($oidcSession, $this->bootstrapsModules(Request::create('/interface/logout.php?auth=logout'), $session));
     }
 
+    #[TestWith(['/interface/logout.php?auth=logout', false, true])]
+    #[TestWith(['/interface/logout.php?auth[]=logout', false, false])]
+    #[TestWith(['/interface/main/tabs/main.php', false, false])]
+    #[TestWith(['/interface/main/main_screen.php?auth=logout', true, false])]
+    public function testTheLoginPageNeverCountsAsASignOut(string $url, bool $pageHandlesLogin, bool $expected): void
+    {
+        $this->assertSame($expected, PreAuthModuleGate::isSignOut(Request::create($url), $pageHandlesLogin));
+    }
+
     /**
      * @param array<string, string> $post
      */

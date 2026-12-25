@@ -82,9 +82,7 @@ final readonly class OidcSignIn
             return false;
         }
         // Nothing that can fail may come between these: a session without the token would never expire with it.
-        $helper = new OidcSessionHelper($session);
-        $helper->clearTokenMetadata();
-        $helper->setTokenMetadata($token, $audience);
+        (new OidcSessionHelper($session))->setTokenMetadata($token, $audience);
         return true;
     }
 
