@@ -90,7 +90,7 @@ class SMARTSessionTokenContextBuilder
             $context['smart_style_url'] = $this->getSmartStyleURL();
         } catch (\JsonException | \InvalidArgumentException $ex) {
             $this->logger()->error("SMARTSessionTokenContextBuilder->getEHRLaunchContext() Failed to decode launch context parameter", ['exception' => $ex]);
-            throw new OAuthServerException("Invalid launch parameter", 0, 'invalid_launch_context');
+            throw new OAuthServerException("Invalid launch parameter", 0, 'invalid_launch_context', previous: $ex);
         }
         $this->logger()->debug("SMARTSessionTokenContextBuilder->getEHRLaunchContext() ehr launch context is ", $context);
         return $context;
