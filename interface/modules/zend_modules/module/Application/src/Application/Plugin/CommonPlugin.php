@@ -70,7 +70,7 @@ class CommonPlugin extends AbstractPlugin
         $type = $var['type'];
         $ip_address = $var['ip_address'];
         $field_name_value_array = $var['field_name_value_array'];
-        $entry_identification_array = $var['entry_identification_array'];
+        $entry_identification_array = $var['entry_identification_array'] ?? [];
 
         if ($audit_master_id_to_delete) {
             $qry = "DELETE from audit_details WHERE audit_master_id=?";

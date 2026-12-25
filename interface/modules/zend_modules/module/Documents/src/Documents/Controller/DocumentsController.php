@@ -18,13 +18,18 @@ use Application\Listener\Listener;
 use Document;
 use Documents\Model\DocumentsTable;
 use DOMDocument;
+use Laminas\Http\Request;
 use Laminas\Mvc\Controller\AbstractActionController;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use XSLTProcessor;
 
+/**
+ * @method Request getRequest()
+ */
 class DocumentsController extends AbstractActionController
 {
     protected $documentsTable;
@@ -68,9 +73,21 @@ class DocumentsController extends AbstractActionController
     */
     public function uploadAction($request = null)
     {
-        if (!$request) {
-            $request = $this->getRequest();
-        }
+        $this->storeUploads($request instanceof Request ? $request : $this->getRequest());
+    }
+
+    /**
+     * Store the XML files a request uploads.
+     *
+     * A file that a listener sent to remote storage has no local document, so it is in neither list.
+     *
+     * @return array{storedIds: list<int>, failedNames: list<string>} the ids of the stored documents,
+     *     and the names of the files that were not stored
+     */
+    public function storeUploads(Request $request): array
+    {
+        $storedIds = [];
+        $failedNames = [];
         if ($request->isPost()) {
             $error = false;
             $files = [];
@@ -90,6 +107,8 @@ class DocumentsController extends AbstractActionController
                 $file["name"] = $file_name;
 
                 if ($file['type'] != 'text/xml' && $file['type'] != 'application/xml') {
+                    ServiceContainer::getLogger()->error('Uploaded document not stored', ['name' => $file_name, 'reason' => 'not an XML file']);
+                    $failedNames[] = $file_name;
                     continue;
                 }
                 $documents[$i] = [
@@ -126,8 +145,17 @@ class DocumentsController extends AbstractActionController
 
                 $ob = new Document();
                 $ret = $ob->createDocument($pid, $category_id, $file_name, $file['type'], $filetext, '', 1, 0);
+                $storedId = $ob->get_id();
+                if ($ret === '' && is_numeric($storedId)) {
+                    $storedIds[] = (int) $storedId;
+                } elseif ($ret === '' || in_array(OEGlobalsBag::getInstance()->get('documentStoredRemotely'), [null, false, 0, 0.0, '', '0', []], true)) {
+                    // createDocument() also returns a message when a file went to remote storage, which any true-like value marks.
+                    ServiceContainer::getLogger()->error('Uploaded document not stored', ['name' => $file_name, 'reason' => $ret]);
+                    $failedNames[] = $file_name;
+                }
             }
         }
+        return ['storedIds' => $storedIds, 'failedNames' => $failedNames];
     }
 
     /*

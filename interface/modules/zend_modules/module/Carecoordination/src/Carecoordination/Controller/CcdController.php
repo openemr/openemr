@@ -20,10 +20,15 @@ use Documents\Model\DocumentsTable;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\Cda\UnassignedDocumentImport;
 
 /**
  * @method \Laminas\Http\Request getRequest()
+ * @method \Laminas\Http\Response getResponse()
  */
 class CcdController extends AbstractActionController
 {
@@ -47,26 +52,35 @@ class CcdController extends AbstractActionController
         $request          = $this->getRequest();
         $upload           = $request->getPost('upload');
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
+        $failedIds        = [];
+        $import           = $this->documentImport();
 
         if ($upload == 1) {
-            $time_start         = date('Y-m-d H:i:s');
-            $obj_doc            = $this->documentsController;
-            $cdoc               = $obj_doc->uploadAction($request);
-            $uploaded_documents = [];
-            $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $uploaded_documents = $this->getCarecoordinationTable()->fetch_uploaded_documents(['user' => $session->get('authUserID'), 'time_start' => $time_start, 'time_end' => date('Y-m-d H:i:s')]);
-            if ($uploaded_documents[0]['id'] > 0) {
-                $_REQUEST["document_id"]    = $uploaded_documents[0]['id'];
-                $_REQUEST["batch_import"]   = 'YES';
-                $this->importAction();
+            $uploads = $this->documentsController->storeUploads($request);
+            foreach ($uploads['storedIds'] as $uploadedId) {
+                if (!$this->importStored($import, $uploadedId)) {
+                    $failedIds[] = $uploadedId;
+                }
+            }
+            if ($uploads['failedNames'] !== [] || $failedIds !== []) {
+                // The page sends each file in the background and sees only the status.
+                $this->getResponse()->setStatusCode(500);
             }
         } else {
             $result = \Documents\Plugin\Documents::fetchXmlDocuments();
             foreach ($result as $row) {
-                if ($row['doc_type'] == 'CCD') {
-                    $_REQUEST["document_id"] = $row['doc_id'];
-                    $this->importAction();
-                    $this->documentsController->getDocumentsTable()->updateDocumentCategoryUsingCatname($row['doc_type'], $row['doc_id']);
+                $pendingId = is_array($row) ? UnassignedDocumentImport::parseId($row['doc_id'] ?? null) : null;
+                if ($pendingId === null) {
+                    continue;
+                }
+                if (($row['unreadable'] ?? false) === true) {
+                    // The file is missing or empty, so its type is unknown. Reading it logged the reason.
+                    $failedIds[] = $pendingId;
+                    continue;
+                }
+                // The document type is absent when the file is not a clinical document.
+                if (($row['doc_type'] ?? null) === 'CCD' && !$this->importStored($import, $pendingId)) {
+                    $failedIds[] = $pendingId;
                 }
             }
         }
@@ -77,39 +91,95 @@ class CcdController extends AbstractActionController
           'category_id'   => $category_details[0]['id'],
           'file_location' => basename($_FILES['file']['name'] ?? ''),
           'patient_id'    => '00',
-          'listenerObject' => $this->listenerObject
+          'listenerObject' => $this->listenerObject,
+          'failedIds'     => $failedIds,
         ]);
         sleep(1);
         return $view;
     }
 
-    /*
-    * Function to import the data CCD file to audit tables.
-    *
-    * @param    document_id     integer value
-    */
+    /**
+     * Stage one unassigned document, named by the request's document_id, for review.
+     *
+     * The upload and batch paths choose the document themselves, so they don't come through here.
+     */
     public function importAction(): JsonModel
     {
-        $request     = $this->getRequest();
-        if ($request->getQuery('document_id')) {
-            $_REQUEST["document_id"] = $request->getQuery('document_id');
-            $category_details          = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
-            $this->getDocumentsTable()->updateDocumentCategory($category_details[0]['id'], $_REQUEST["document_id"]);
+        $request = $this->getRequest();
+        $refusal = $this->documentImport()->import(
+            $request->getQuery('csrf_token_form') ?? $request->getPost('csrf_token_form'),
+            $request->getQuery('document_id') ?? $request->getPost('document_id'),
+        );
+        if ($refusal !== null) {
+            AccessDeniedHelper::logDenial("CcdController::importAction: $refusal");
+            $this->getResponse()->setStatusCode(403);
         }
 
-        $document_id                      =    $_REQUEST["document_id"];
-        $xml_content                      =    $this->getCarecoordinationTable()->getDocument($document_id);
-
-        $xmltoarray                       =    new \Laminas\Config\Reader\Xml();
-        $array                            =    $xmltoarray->fromString($xml_content);
-
-        $this->getCcdTable()->import($array, $document_id);
-
-        // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
-        $view = new \Laminas\View\Model\JsonModel();
+        // Laminas reports an error if an action returns no response at all.
+        $view = new JsonModel();
         $view->setTerminal(true);
         return $view;
     }
+
+    private function documentImport(): UnassignedDocumentImport
+    {
+        return new UnassignedDocumentImport(
+            'CCD',
+            'ccd-import',
+            $this->readDocument(...),
+            SessionWrapperFactory::getInstance()->getActiveSession(),
+            EventAuditLogger::getInstance(),
+            ServiceContainer::getLogger(),
+        );
+    }
+
+    /** @return bool false when the document was not imported and is unchanged */
+    private function importStored(UnassignedDocumentImport $import, int $documentId): bool
+    {
+        $context = ['documentId' => $documentId];
+        try {
+            $refusal = $import->importDocument($documentId);
+        } catch (\RuntimeException $e) {
+            // One bad document must not stop the others.
+            ServiceContainer::getLogger()->error('Stored CCD not imported', [...$context, 'exception' => $e]);
+            return false;
+        }
+        if ($refusal === null) {
+            return true;
+        }
+        ServiceContainer::getLogger()->error('Stored CCD not imported', [...$context, 'reason' => $refusal]);
+        return false;
+    }
+
+    /**
+     * Read and parse a stored CCD.
+     *
+     * @return \Closure(): void writes the parsed CCD to the audit tables, where it waits for review
+     */
+    private function readDocument(int $documentId): \Closure
+    {
+        $content = $this->getCarecoordinationTable()->getDocument($documentId);
+        if ($content === '') {
+            // The reader would turn an empty file into an empty document.
+            throw new \RuntimeException('Stored document is missing or empty');
+        }
+        try {
+            $xml = (new \Laminas\Config\Reader\Xml())->fromString($content);
+        } catch (\Laminas\Config\Exception\RuntimeException $e) {
+            // The reader leaves its error handler in place when it can't read the file.
+            restore_error_handler();
+            throw $e;
+        }
+        return function () use ($xml, $documentId): void {
+            try {
+                $this->getCcdTable()->import($xml, $documentId);
+            } catch (\TypeError $e) {
+                // The file has text where a CCD has nested elements.
+                throw new \RuntimeException('Stored document does not have the structure of a CCD', 0, $e);
+            }
+        };
+    }
+
     /**
      * Table gateway
      *
