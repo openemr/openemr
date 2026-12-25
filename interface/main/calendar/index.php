@@ -215,11 +215,6 @@ if (($type != "user") && ($type != "admin")) {
     exit;
 }
 
-// Defaults for variables
-if (isset($catid)) {
-    pnVarCleanFromInput('catid');
-}
-
 if (pnModAvailable($module)) {
     if (pnModLoad($module, $type)) {
         // Run the function
