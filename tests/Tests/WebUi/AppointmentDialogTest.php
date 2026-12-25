@@ -53,10 +53,13 @@ final class AppointmentDialogTest extends TestCase
         $this->requireWebserver();
         [$admin, $token] = $this->signIn('admin', 'pass');
         $pid = $this->addPatient($admin, $token);
-        $before = $this->setRedesign($admin, $redesigned);
+        $before = $this->redesignSetting($admin)->hasValue();
         $date = (new SystemClock(new DateTimeZone(date_default_timezone_get())))->now()->modify('+60 days')->format('Ymd');
         $slot = 'date=' . $date . '&startampm=1&starttimeh=10&starttimem=0';
+        $eid = null;
+        $form = null;
         try {
+            $this->setRedesign($admin, $redesigned);
             foreach (['', '&prov=true'] as $tab) {
                 $new = $this->dialog($admin, $slot . $tab);
                 self::assertSame($redesigned, $new->filterXPath('//body[contains(@class, "appointment-redesign")]')->count() === 1, 'the setting picks the dialog');
@@ -89,15 +92,30 @@ final class AppointmentDialogTest extends TestCase
             }
             self::assertSame('Kept by both dialogs', $values['form_comments'] ?? null);
 
-            $deleted = $admin->post($this->baseUrl . self::DIALOG . '?eid=' . $eid, ['form_params' => array_replace($values, [
-                'form_action' => 'delete',
-                'recurr_affect' => '',
-            ])]);
-            self::assertSame(200, $deleted->getStatusCode());
+            $this->deleteAppointment($admin, $eid, $values);
             self::assertNull($this->findAppointment($admin, $date, $pid), 'the appointment is deleted');
+            $eid = null;
         } finally {
-            $this->setRedesign($admin, $before);
+            try {
+                if ($eid !== null && $form !== null) {
+                    $this->deleteAppointment($admin, $eid, $form->getPhpValues());
+                }
+            } finally {
+                $this->setRedesign($admin, $before);
+            }
         }
+    }
+
+    /**
+     * @param array<mixed> $values the dialog's form
+     */
+    private function deleteAppointment(Client $admin, string $eid, array $values): void
+    {
+        $deleted = $admin->post($this->baseUrl . self::DIALOG . '?eid=' . $eid, ['form_params' => array_replace($values, [
+            'form_action' => 'delete',
+            'recurr_affect' => '',
+        ])]);
+        self::assertSame(200, $deleted->getStatusCode());
     }
 
     private function dialog(Client $http, string $query): Crawler
@@ -109,14 +127,12 @@ final class AppointmentDialogTest extends TestCase
 
     /**
      * Saves the administration form with the dialog setting on or off, all else as it was.
-     *
-     * @return bool what the setting was
      */
-    private function setRedesign(Client $admin, bool $on): bool
+    private function setRedesign(Client $admin, bool $on): void
     {
         $was = $this->redesignSetting($admin);
         if ($was->hasValue() === $on) {
-            return $on;
+            return;
         }
         $page = $this->globalsPage($admin);
         $form = $page->selectButton('form_save')->form();
@@ -126,7 +142,6 @@ final class AppointmentDialogTest extends TestCase
         $saved = $admin->post($this->baseUrl . self::GLOBALS, ['form_params' => $form->getPhpValues()]);
         self::assertSame(200, $saved->getStatusCode());
         self::assertSame($on, $this->redesignSetting($admin)->hasValue(), 'the setting is saved');
-        return !$on;
     }
 
     private function redesignSetting(Client $admin): ChoiceFormField

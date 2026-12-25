@@ -1,8 +1,8 @@
 {# The appointment editor's header: its title, who last changed a saved appointment, and the
    switch between a patient, provider or group appointment.
 
-   Input: saved (bool: the appointment exists), informant (who last changed it, '' for none),
-   changedAt (when), kinds (list of {label, href, active}: the switch's choices)
+   Input: saved (bool: the appointment exists), informant (who last changed it, '' when not known),
+   changedAt (when, '' for a new one), kinds (list of {label, href, active}: the switch's choices)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -14,6 +14,8 @@
         <h1 class="appointment-heading">{{ saved ? 'Edit Appointment'|xlt : 'New Appointment'|xlt }}</h1>
         {% if informant != '' %}
             <p class="appointment-informant">{{ 'Last update by'|xlt }} {{ informant|text }} {{ 'on'|xlt }} {{ changedAt|text }}</p>
+        {% elseif changedAt != '' %}
+            <p class="appointment-informant">{{ 'Last update'|xlt }} {{ changedAt|text }}</p>
         {% endif %}
     </div>
     <ul class="nav nav-pills appointment-kind" aria-label="{{ 'Appointment for'|xla }}">

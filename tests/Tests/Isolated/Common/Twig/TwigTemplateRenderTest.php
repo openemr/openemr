@@ -664,6 +664,16 @@ final class TwigTemplateRenderTest extends TestCase
                 $fixtureDir . "/appointment-header-$state.html",
             ];
         }
+        yield 'appointment editor header, saved by someone not on file' => [
+            'calendar/add_edit_event/header.html.twig',
+            [
+                'saved' => true,
+                'informant' => '',
+                'changedAt' => '2026-03-16 09:12:00',
+                'kinds' => [['label' => 'Patient', 'href' => 'add_edit_event.php?eid=7&date=2026-03-16', 'active' => true]],
+            ],
+            $fixtureDir . '/appointment-header-no-informant.html',
+        ];
 
         foreach (['live' => true, 'popup' => false] as $search => $live) {
             yield "appointment editor patient box, $search search" => [
