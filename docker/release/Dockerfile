@@ -225,6 +225,8 @@ composer dump-autoload --optimize --no-dev --apcu
 # OPENEMR_VERSION refs predate ./cli.
 if [ -f cli ]; then
     ./cli list
+    # `./cli list` exits 0 even when nothing was compiled.
+    test -s vendor/compiledConfig.php
 fi
 EOF
 

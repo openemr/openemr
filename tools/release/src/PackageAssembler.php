@@ -158,6 +158,8 @@ final readonly class PackageAssembler
         // Pre-flight check: loading bootstrap.php compiles the DI container.
         // `list` is only a placeholder until there's a real check to run.
         $this->run(['./cli', 'list'], $stageDir, ['ENVIRONMENT' => 'production']);
+        // `./cli list` exits 0 even when nothing was compiled.
+        $this->run(['test', '-s', 'vendor/compiledConfig.php'], $stageDir);
 
         // Standardize permissions; make the install-writable paths writable.
         $this->run(['chmod', '-R', 'u+w', $stageDir]);
