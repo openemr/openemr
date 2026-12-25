@@ -55,7 +55,7 @@ class CardModel implements CardInterface
         }
         foreach ($opts as $prop => $val) {
             if (property_exists($this, $prop)) {
-                $this->$prop = $val;
+                $this->{$prop} = $val;
             }
         }
     }

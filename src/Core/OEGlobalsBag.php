@@ -77,6 +77,15 @@ class OEGlobalsBag extends ParameterBag
         $GLOBALS[$key] = $value;
     }
 
+    public function remove(string $key): void
+    {
+        parent::remove($key);
+
+        // Drop the value from GLOBALS too, matching set(). has() and the
+        // singleton's get() read GLOBALS, so they would still see it.
+        unset($GLOBALS[$key]);
+    }
+
     public function get(string $key, mixed $default = null): mixed
     {
         self::emitDeprecationIfNeeded($key);

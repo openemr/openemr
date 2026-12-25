@@ -49,7 +49,7 @@ if (ini_get('register_globals') != 1) {
                             '_GLOBALS' ];
 
     foreach ($supers as $__s) {
-        if ((isset(${$__s}) == true) && (is_array(${$__s}) == true)) {
+        if ((isset(${$__s})) && (is_array(${$__s}))) {
             extract(${$__s}, EXTR_OVERWRITE);
         }
     }
@@ -282,7 +282,7 @@ function pnVarCleanFromInput()
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -313,7 +313,7 @@ function pnVarPrepForDisplay()
 
         $ourvar = preg_replace_callback(
             $search,
-            function ($m) {
+            function ($m): string {
 
                 $output = "";
                 for ($i = 0; $i < (strlen($m[0])); $i++) {
@@ -331,7 +331,7 @@ function pnVarPrepForDisplay()
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -365,8 +365,12 @@ function pnVarPrepHTMLDisplay()
 
     $resarray = [];
     foreach (func_get_args() as $ourvar) {
+        // \022 and \024 are internal tag markers; drop any present in the
+        // input so only the allowed-HTML preparse below can place them.
+        $ourvar = str_replace(["\022", "\024"], '', (string) $ourvar);
+
         // Preparse var to mark the HTML that we want
-        $ourvar = preg_replace($allowedhtml, "\022\\1\024", (string) $ourvar);
+        $ourvar = preg_replace($allowedhtml, "\022\\1\024", $ourvar);
 
         // Prepare var
         $ourvar = htmlspecialchars((string) $ourvar);
@@ -396,7 +400,7 @@ function pnVarPrepHTMLDisplay()
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -424,7 +428,7 @@ function pnVarPrepForStore()
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -467,7 +471,7 @@ function pnVarPrepForOS()
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;

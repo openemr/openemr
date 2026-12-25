@@ -20,7 +20,7 @@ use OpenEMR\Services\Search\TokenSearchValue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class TokenSearchFieldFromEscapedFHIRStringTest extends TestCase
+final class TokenSearchFieldFromEscapedFHIRStringTest extends TestCase
 {
     /**
      * @return array<string, array{string, list<array{?string, string}>}>

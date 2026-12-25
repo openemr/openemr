@@ -1,9 +1,21 @@
 <?php
 
+/**
+ * HTTP kernel application for the REST and FHIR APIs
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\HttpRestRequest;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\RestControllers\Subscriber\ApiResponseLoggerListener;
 use OpenEMR\RestControllers\Subscriber\AuthorizationListener;
@@ -15,6 +27,8 @@ use OpenEMR\RestControllers\Subscriber\SessionCleanupListener;
 use OpenEMR\RestControllers\Subscriber\SiteSetupListener;
 use OpenEMR\RestControllers\Subscriber\TelemetryListener;
 use OpenEMR\RestControllers\Subscriber\ViewRendererListener;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -24,7 +38,7 @@ use Symfony\Component\HttpKernel\Controller\ControllerResolver;
 
 class ApiApplication
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * Send the response directly to the client.
@@ -39,10 +53,6 @@ class ApiApplication
     private int $responseMode = self::RESPONSE_MODE_SEND;
 
     private EventDispatcherInterface $dispatcher;
-
-    public function __construct(private string $webroot = "")
-    {
-    }
 
     public function setDispatcher(EventDispatcherInterface $dispatcher)
     {
@@ -62,8 +72,6 @@ class ApiApplication
         $this->responseMode = $responseMode;
     }
     /**
-     * @param HttpRestRequest $request
-     * @return void
      * @throws \Exception
      */
     public function run(HttpRestRequest $request): ?Response
@@ -100,7 +108,7 @@ class ApiApplication
         // handle conversion of controller response objects to request responses (json, text, etc).
         $eventDispatcher->addSubscriber(new ViewRendererListener());
 
-        $controllerResolver = new ControllerResolver($this->getSystemLogger());
+        $controllerResolver = new ControllerResolver($this->logger());
         // TODO: @adunsulag we aren't really leveraging the ArgumentResolver yet, but we can use it to resolve controller arguments
         // if we want to use the ArgumentResolver to resolve controller arguments, we can do so here, we'd want to setup our
         // service container to handle the arguments and inject them into the controller
@@ -125,11 +133,16 @@ class ApiApplication
             // trigger the kernel.terminate event
             $kernel->terminate($request, $response);
             return $response; // Return the response object to the caller
-        } else {
-            $response->send();
-            // trigger the kernel.terminate event
-            $kernel->terminate($request, $response);
-            return null; // No response object to return, as the response has been sent directly
         }
+
+        $response->send();
+        // trigger the kernel.terminate event
+        $kernel->terminate($request, $response);
+        return null; // No response object to return, as the response has been sent directly
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

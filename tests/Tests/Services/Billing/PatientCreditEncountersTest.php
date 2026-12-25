@@ -19,7 +19,7 @@ use OpenEMR\Billing\Statement\StatementLines;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class PatientCreditEncountersTest extends TestCase
+final class PatientCreditEncountersTest extends TestCase
 {
     private const PID = 999901;
 

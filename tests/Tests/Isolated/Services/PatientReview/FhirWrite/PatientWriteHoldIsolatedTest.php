@@ -42,19 +42,19 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 use Ramsey\Uuid\UuidFactory;
 
-class PatientWriteHoldIsolatedTest extends TestCase
+final class PatientWriteHoldIsolatedTest extends TestCase
 {
     private const PID = 7;
     private const PATIENT = '9a3c1f2e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
     private const OTHER_PATIENT = '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e';
     private const CLIENT = 'client-abc';
-
-    private InMemoryReviewRequestStore $store;
     private ReviewQueueService $queue;
+    private RecordingReviewAuditTrail $trail;
 
     protected function setUp(): void
     {
-        $this->store = new InMemoryReviewRequestStore();
+        $store = new InMemoryReviewRequestStore();
+        $this->trail = new RecordingReviewAuditTrail();
         $clock = new class implements ClockInterface {
             public function now(): DateTimeImmutable
             {
@@ -62,8 +62,8 @@ class PatientWriteHoldIsolatedTest extends TestCase
             }
         };
         $this->queue = new ReviewQueueService(
-            $this->store,
-            new RecordingReviewAuditTrail(),
+            $store,
+            $this->trail,
             $clock,
             new UuidFactory(),
             $this->createStub(CryptoInterface::class),
@@ -345,6 +345,34 @@ class PatientWriteHoldIsolatedTest extends TestCase
         );
     }
 
+    public function testARefusedWriteIsRecordedInTheAuditLog(): void
+    {
+        $hold = $this->hold(PatientWriteMode::Confidential);
+
+        $this->assertRefused(
+            PatientWriteRefusalReason::NotAllowed,
+            fn(): ReviewRequest => $hold->hold($this->context(PatientWriteClientType::Public), PatientWritableType::QuestionnaireResponse, $this->questionnaireResponse())
+        );
+
+        $this->assertSame([[
+            'pid' => self::PID,
+            'actor' => 'ann7',
+            'type' => ReviewType::FhirWrite,
+            'resourceType' => 'QuestionnaireResponse',
+            'clientId' => self::CLIENT,
+            'reason' => 'NotAllowed (403)',
+            'target' => null,
+        ]], $this->trail->refusals);
+    }
+
+    public function testAHeldWriteRecordsNoRefusal(): void
+    {
+        $this->hold()->hold($this->context(), PatientWritableType::QuestionnaireResponse, $this->questionnaireResponse());
+
+        $this->assertSame([], $this->trail->refusals);
+        $this->assertCount(1, $this->trail->entries, 'the submission itself is audited');
+    }
+
     public function testATypeThePracticeHasNotEnabledIsRefused(): void
     {
         $hold = $this->hold(PatientWriteMode::ConfidentialAndPublic, PatientWritableType::QuestionnaireResponse);
@@ -452,7 +480,11 @@ class PatientWriteHoldIsolatedTest extends TestCase
             'wrong type' => [PatientWriteRefusalReason::WrongType, 400, 'invalid'],
             'too large' => [PatientWriteRefusalReason::TooLarge, 413, 'too-costly'],
             'too many open' => [PatientWriteRefusalReason::TooManyOpen, 429, 'throttled'],
+            'too many revisions' => [PatientWriteRefusalReason::TooManyRevisions, 429, 'throttled'],
             'not writable' => [PatientWriteRefusalReason::NotWritable, 400, 'not-found'],
+            'not held for the app' => [PatientWriteRefusalReason::NotHeldForApp, 403, 'forbidden'],
+            'gone' => [PatientWriteRefusalReason::Gone, 410, 'deleted'],
+            'id mismatch' => [PatientWriteRefusalReason::IdMismatch, 400, 'invalid'],
         ];
     }
 

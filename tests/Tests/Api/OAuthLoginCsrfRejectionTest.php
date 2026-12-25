@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class OAuthLoginCsrfRejectionTest extends TestCase
+final class OAuthLoginCsrfRejectionTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
 
@@ -330,7 +330,7 @@ class OAuthLoginCsrfRejectionTest extends TestCase
                 'scope' => 'openid api:oemr',
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed');
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);

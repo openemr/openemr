@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use GuzzleHttp\Psr7\Exception\MalformedUriException;
+use GuzzleHttp\Psr7\Uri;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Encryption\Plaintext;
 use OpenEMR\Rx\Ensora\ErxGlobalsInterface;
@@ -23,6 +25,7 @@ class eRxGlobals implements ErxGlobalsInterface
 
     /**
      * Construct eRxGlobals optionally providing an array of configurations to use
+     *
      * @param array|null &$configuration [optional] Array of configurations to use
      */
     public function __construct(&$configuration = null)
@@ -34,6 +37,7 @@ class eRxGlobals implements ErxGlobalsInterface
 
     /**
      * Set the configuration array for use in eRxGlobals
+     *
      * @param array &$configuration Array of configurations to use
      */
     public function setGlobals(&$configuration)
@@ -45,6 +49,7 @@ class eRxGlobals implements ErxGlobalsInterface
 
     /**
      * Return the value stored in configurations specified by the key
+     *
      * @param  string $key Configuration array key
      * @return mixed       Configuration specified by the key
      */
@@ -69,6 +74,7 @@ class eRxGlobals implements ErxGlobalsInterface
 
     /**
      * Return enable state for Ensora eRx service
+     *
      * @return bool Ensora eRx service enabled state
      */
     public function getEnabled()
@@ -77,17 +83,34 @@ class eRxGlobals implements ErxGlobalsInterface
     }
 
     /**
-     * Return the Ensora eRx requests URL, or empty when unset
+     * Return the Ensora eRx requests URL as https.
+     *
+     * The launch carries Ensora credentials and patient data, so an http URL
+     * is upgraded to https and any other scheme is refused.
+     *
+     * @throws UnexpectedValueException when the path is unset or is not an http or https URL with a host
      */
     public function getPath(): string
     {
-        $value = $this->getGlobalValue('erx_newcrop_path');
+        $path = $this->getGlobalValue('erx_newcrop_path');
+        if (!is_string($path) || $path === '') {
+            throw new UnexpectedValueException('The Ensora eRx path is not configured');
+        }
+        try {
+            $uri = new Uri($path);
+        } catch (MalformedUriException $e) {
+            throw new UnexpectedValueException('The Ensora eRx path is not a valid URL', 0, $e);
+        }
+        if (!in_array($uri->getScheme(), ['http', 'https'], true) || $uri->getHost() === '') {
+            throw new UnexpectedValueException('The Ensora eRx path must be an https URL with a host');
+        }
 
-        return is_string($value) ? $value : '';
+        return (string) $uri->withScheme('https');
     }
 
     /**
      * Return the Ensora eRx service URLs
+     *
      * @return array URLs for Ensora eRx services: index [ 0 = Update, 1 = Patient ]
      */
     public function getSoapPaths()
@@ -97,6 +120,7 @@ class eRxGlobals implements ErxGlobalsInterface
 
     /**
      * Return the Ensora eRx allergies time-to-live
+     *
      * @return int Time-to-live in seconds for Ensora eRx allergies
      */
     public function getTTLSoapAllergies()
@@ -106,6 +130,7 @@ class eRxGlobals implements ErxGlobalsInterface
 
     /**
      * Return the Ensora eRx medications time-to-live
+     *
      * @return int Time-to-live in seconds for Ensora eRx medications
      */
     public function getTTLSoapMedications()
@@ -163,6 +188,7 @@ class eRxGlobals implements ErxGlobalsInterface
 
     /**
      * Return enable state for Ensora eRx import status message
+     *
      * @return bool Ensora eRx import status message enabled state
      */
     public function getImportStatusMessage()
@@ -172,6 +198,7 @@ class eRxGlobals implements ErxGlobalsInterface
 
     /**
      * Return enable state for Ensora eRx display medications uploaded
+     *
      * @return bool Ensora eRx display medications uploaded enabled state
      */
     public function getDisplayMedication()
@@ -181,6 +208,7 @@ class eRxGlobals implements ErxGlobalsInterface
 
     /**
      * Return enable state for Ensora eRx display allergies uploaded
+     *
      * @return bool Ensora eRx display allergies uploaded enabled state
      */
     public function getDisplayAllergy()
@@ -199,7 +227,18 @@ class eRxGlobals implements ErxGlobalsInterface
     }
 
     /**
+     * Return the list the site picks states from, `state` when unset
+     */
+    public function getStateListId(): string
+    {
+        $value = $this->getGlobalValue('state_list');
+
+        return is_string($value) && $value !== '' ? $value : 'state';
+    }
+
+    /**
      * Return array containing Ensora eRx credentials
+     *
      * @return array Ensora eRx credentials: index [ 0 = Partner Name, 1 = Account Name, 2 = Password ]
      */
     public function getCredentials(): array
@@ -221,6 +260,7 @@ class eRxGlobals implements ErxGlobalsInterface
 
     /**
      * Return Debug Ensora eRx settings
+     *
      * @return int Debug settings: flags [ 1 = XML, 2 = RESULT ]
      */
     public function getDebugSetting(): int

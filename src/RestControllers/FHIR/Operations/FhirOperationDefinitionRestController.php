@@ -1,10 +1,17 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\FHIR\Operations;
 
 use OpenApi\Attributes as OA;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationDefinition;
 use OpenEMR\FHIR\R4\FHIRElement\FHIROperationKind;
 use OpenEMR\FHIR\R4\FHIRElement\FHIROperationParameterUse;
@@ -28,6 +35,7 @@ class FhirOperationDefinitionRestController
 
     /**
      * Queries for FHIR OperationDefinition resources using various search parameters.
+     *
      * @param mixed $searchParams @searchParams
      * @return \Psr\Http\Message\ResponseInterface FHIR bundle with query results, if found
      */
@@ -51,7 +59,7 @@ class FhirOperationDefinitionRestController
 
         $bundleSearchResult = $this->fhirService->createBundle('OperationDefinition', $resources, false);
         $response = $this->createResponseForCode(StatusCode::OK);
-        $response->getBody()->write(json_encode($bundleSearchResult, JSON_THROW_ON_ERROR));
+        $response->getBody()->write(Json::encode($bundleSearchResult));
         return $response;
     }
 
@@ -122,7 +130,7 @@ class FhirOperationDefinitionRestController
     }
     /**
      * Create a response object for the given status code with our default set of headers.
-     * @param $statusCode
+     *
      * @return \Psr\Http\Message\ResponseInterface
      */
     private function createResponseForCode($statusCode)

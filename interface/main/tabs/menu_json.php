@@ -20,6 +20,7 @@ require_once(__DIR__ . '/../../globals.php');
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\MainMenuData;
 
@@ -27,7 +28,4 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
 
 header('Content-Type: application/json; charset=utf-8');
-echo json_encode(
-    MainMenuData::forUser(OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(), $session),
-    JSON_THROW_ON_ERROR
-);
+echo Json::encode(MainMenuData::forUser(OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(), $session));

@@ -20,10 +20,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Cqm\Parity;
 
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ParityFixturesTest extends TestCase
+final class ParityFixturesTest extends TestCase
 {
     /**
      * Population => the population it is a subset of, for proportion and
@@ -127,16 +128,11 @@ class ParityFixturesTest extends TestCase
                 $where = "$fixture->measure $key patient $patientId";
                 $this->assertNotEmpty($result->statements, "$where has no statement results.");
                 foreach ($result->populations as $population => $count) {
-                    // Every installed measure is flagged patient based, yet
-                    // cqm-execution counts the members of a population that
-                    // evaluates to a list (the qualifying encounters, say), so
-                    // a count can exceed 1.
+                    // A measure that counts visits can count several for one patient.
                     $this->assertGreaterThanOrEqual(0, $count, "$where: $population");
                     $parent = self::parentOf($population, $scoring);
-                    // Membership, not magnitude: one population may count list
-                    // members while its parent is a boolean counted once.
-                    if ($count > 0 && $parent !== null && array_key_exists($parent, $result->populations)) {
-                        $this->assertGreaterThan(0, $result->populations[$parent], "$where: $population outside $parent");
+                    if ($parent !== null && array_key_exists($parent, $result->populations)) {
+                        $this->assertLessThanOrEqual($result->populations[$parent], $count, "$where: $population outside $parent");
                     }
                 }
                 if (($result->populations['STRAT'] ?? 1) === 0) {
@@ -189,7 +185,7 @@ class ParityFixturesTest extends TestCase
         foreach (glob(__DIR__ . '/seeds/*/*.json') ?: [] as $path) {
             $year = basename(dirname($path));
             $json = file_get_contents($path);
-            $data = $json === false ? null : json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            $data = $json === false ? null : Json::decode($json);
             $patients = is_array($data) ? ($data['patients'] ?? null) : null;
             if (!is_array($patients)) {
                 throw new \UnexpectedValueException("Seed file $path has no patient list");
@@ -261,7 +257,7 @@ class ParityFixturesTest extends TestCase
         if ($json === false) {
             throw new \RuntimeException("Measure $name is not installed");
         }
-        $measure = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $measure = Json::decode($json);
         if (!is_array($measure)) {
             throw new \UnexpectedValueException("Measure $name is not an object");
         }

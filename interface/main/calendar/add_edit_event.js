@@ -19,10 +19,15 @@
 const IN_OFFICE_CAT_ID = '2';
 const OUT_OF_OFFICE_CAT_ID = '3';
 
-// This is for callback by the find-patient popup.
+// This is for callback by the Patient box (public/js/patient-lookup/appointment-patient.js),
+// or by the find-patient popup when Live Patient Search is off.
 function setpatient(pid, lname, fname, dob) {
     var f = document.forms[0];
     f.form_patient.value = lname + ', ' + fname;
+    // A follow-up is about one patient, so another patient starts without one.
+    if (f.form_followup_interval && !['', '0', String(pid)].includes(f.form_pid.value)) {
+        f.form_followup_interval.value = '';
+    }
     f.form_pid.value = pid;
     var dobstyle = (dob == '' || dob.substr(5, 10) == '00-00') ? '' : 'none';
     document.getElementById('dob_row').style.display = dobstyle;
@@ -33,7 +38,7 @@ function setpatient(pid, lname, fname, dob) {
     f.dispatchEvent(event);
 }
 
-// This invokes the find-patient popup.
+// This invokes the find-patient popup (when Live Patient Search is off).
 function sel_patient() {
     var title = addEditEventConfig.translations.patientSearch;
     dlgopen('find_patient_popup.php', 'findPatient', 650, 300, '', title);
@@ -92,7 +97,8 @@ function set_category() {
     if (s.selectedIndex >= 0) {
         var catid = s.options[s.selectedIndex].value;
         f.form_title.value = s.options[s.selectedIndex].text;
-        var minutes = addEditEventConfig.durations[catid];
+        // A Visit List patient has no duration, whatever the category's.
+        var minutes = addEditEventConfig.visitList ? 0 : addEditEventConfig.durations[catid];
         f.form_duration.value = minutes;
         var allDay = String(minutes) === '1440';
         var allDayRadio = document.getElementById('rballday1');
@@ -275,6 +281,12 @@ function find_available(extra) {
         s = document.forms[0].form_provider.value;
         f = document.forms[0].facility.value;
     } else {
+        // With no active provider the list is empty and selectedIndex is -1,
+        // so say so instead of throwing.
+        if (s.selectedIndex === -1) {
+            alert(addEditEventConfig.translations.noProvider);
+            return;
+        }
         s = document.forms[0].form_provider.options[s.selectedIndex].value;
         f = document.forms[0].facility.options[f.selectedIndex].value;
     }
@@ -305,3 +317,13 @@ function find_available(extra) {
     // completed.
     dlgopen(url.pathname + url.search + extra, 'find_appt_popup', 725, 200, '', title);
 }
+
+// A choice in the Follow-up menu fills the Follow-up box, which still takes any text.
+document.addEventListener('click', (event) => {
+    const choice = event.target instanceof Element ? event.target.closest('[data-followup]') : null;
+    const box = document.getElementById('form_followup_interval');
+    if (choice && box) {
+        box.value = choice.dataset.followup;
+        box.focus();
+    }
+});

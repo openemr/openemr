@@ -107,11 +107,11 @@ if ($_POST['form_create'] ?? null) {
         "", // genericval1
         "", // genericname2
         "", // genericval2
-        "", //billing_note
+        "", // billing_note
         "", // phone_cell
         "", // hipaa_mail
         "", // hipaa_voice
-        0,  // squad
+        "", // squad
         0,  // $pharmacy_id = 0,
         "", // $drivers_license = "",
         "", // $hipaa_notice = "",

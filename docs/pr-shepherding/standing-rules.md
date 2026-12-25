@@ -186,10 +186,69 @@ CodeRabbit's review system has non-obvious behaviors that confuse first-time she
   authorized document reader…" (a real Major, fixed in `15148379f7`), and resolved the
   thread. A gate check against resolution state read "no unresolved Actionable" with that
   finding open.
-- Rabbit's concurrence is weak evidence too. On the same PR it withdrew an outside-diff
-  Minor within a minute of the author's decline comment ("I agree… I withdraw the
-  suggestion"). Record "I agree / I withdraw" as the author's scope-out, verified by the
-  shepherd against the code, not as rabbit having re-checked anything.
+
+### 2.8 Rate-limit → no coverage, not clean coverage
+
+- When rabbit never ran on a PR (OSS rate-limit hit before initial review), the
+  `CodeRabbit` check conclusion is `NEUTRAL` and no Actionables are ever posted. The
+  decision-gate's "no unresolved rabbit Actionable" row passes vacuously — the shepherd
+  has no signal from rabbit, not a clean signal.
+- Getting `@coderabbitai full review` posted is a **Phase 1 action**, independent of
+  whether the PR ever reaches Phase 2. The mention is a public PR comment, so §1.1
+  applies: the agent flags the PR and asks the maintainer to post it (or to approve that
+  one post); it does not post it on its own. The request is a prerequisite for the gate,
+  not a Phase 2 brief-writing step — if the PR is held in Phase 1 for any other reason, the
+  trigger still has to fire so rabbit coverage is available when the other block
+  clears. Flag `NEUTRAL` in the stock-take snapshot and the shepherd log.
+
+### 2.9 Rebase invalidates rabbit's commit-SHA citations
+
+- A force-push rebase on an in-review PR replaces the branch's commit history. Rabbit's
+  walkthrough banner still shows the pre-rebase `Last reviewed: X`, but X is no longer
+  in the current linear history and the commit-SHA citations in its earlier findings
+  point at commits that don't resolve. Detect by comparing the walkthrough banner's
+  `Last reviewed` SHA to `git log pr-<N>` — if absent, the PR was rebased.
+- The mechanic is already handled in practice: §4 step 3 verified-by-diff on the
+  current head doesn't require the cited SHA to resolve. But naming it explicitly keeps
+  a new shepherd from blocking on an unresolvable citation.
+
+### 2.10 Rabbit's concurrence is weak evidence
+
+- Rabbit will often withdraw a finding within a minute of the author declining it
+  ("I agree… I withdraw the suggestion") without re-reading the code. On the same
+  #15100 session that drove §2.7, rabbit withdrew an outside-diff Minor the author
+  had pushed back on, with no independent verification.
+- Record "I agree / I withdraw" as the **author's** scope-out, verified by the
+  shepherd against the code, not as rabbit having re-checked anything. The scope-out
+  path in [per-pr-review.md §4 step 4](per-pr-review.md#4-walk-rabbit-history) applies:
+  shepherd confirms by diff inspection, then splits by what the inspection shows —
+  verified out-of-scope → `🔶` residual + follow-up; verified false positive → record
+  and move on, no residual. Rabbit's agreement is not the final word in either case.
+
+### 2.11 An acceptance can carry a new ask
+
+- Rabbit answers the author in two places besides its reviews: replies in inline threads
+  (§2.7) and replies to PR comments on the conversation tab. A reply that opens by
+  accepting the author's answer ("Thanks", "I accept…", "I withdraw…") often ends with a
+  caveat or a new request in the same message: "One separate caveat: …", "One test
+  limitation: …", "Two points remain: …", "Please …".
+- A reply to a PR comment is easy to miss: it is not a review, has no thread and no
+  resolved state, and walking review bodies (§2.5) or threads (§2.7) does not reach it.
+  Pull `issues/<N>/comments` and read to the end every rabbit reply posted since you last
+  read them: for the pre-merge check (per-pr-review §12), since the brief was written. The
+  author's last comment is not a safe starting point, because the author may have
+  commented after a caveat without answering it.
+- Each caveat or ask gets its own raised → addressed → confirmed row, like an inline
+  finding. Most are small (a test limitation, a request to check something by hand); they
+  can be answered with a fix, a code comment, or a reply, but not left unread. A question
+  to the maintainer ("Would you like a follow-up issue?") is the maintainer's to answer.
+- Precedent: #15231, 2026-11-11. Rabbit's 01:37 UTC reply in an inline thread confirmed
+  the fix and resolved the thread, then added "One separate caveat: if a hash read fails,
+  the file is also rejected and settled, so a transient read failure will not retry" (a
+  real bug, fixed in the next push). Its 14:01 UTC reply to a PR comment accepted both of
+  the author's answers, then added "One test limitation: … A change to the upload
+  implementation alone will not make that comparison fail", which showed the author's
+  reply had overstated what the test checks.
 
 ---
 
@@ -377,8 +436,79 @@ because they tell you whether a PR's shape is actually ready to merge:
 - `OEGlobalsBag` instead of `$GLOBALS`. (`AGENTS.md` → "Database and Global Settings")
 - PSR-20 `ClockInterface` injected instead of `new \DateTimeImmutable()`. (`AGENTS.md` →
   "Dependency Injection")
-- Catch `\Throwable`, not `\Exception`. (`AGENTS.md` → "Error Handling and Logging")
+- A catch that could catch an `\Error` or `\ErrorException` ends with a `throw`. (`AGENTS.md` → "Error Handling and Logging")
 
 Flag a `🔶 residual` if a PR does good work but misses one of these in a way that would
 land a baseline entry, a `mixed` cast, or an un-ignored data provider. The maintainer
 decides whether to merge-with-residual or block.
+
+---
+
+## 11. Reviewing a feature PR
+
+These come from reviews that took more rounds than they needed, most recently
+openemr/openemr#15755. Each one would have saved at least one round there.
+
+### 11.1 Settle the behaviour before suggesting a fix
+
+If a finding is really a design question ("what should happen when..."), write out
+what should happen in each case and agree on it before offering a fix. Don't offer
+"fix: do X or Y" as if both were fine: the author may pick the one that is wrong,
+and the next review has to undo it.
+
+### 11.2 Check the PR's promise against every write path
+
+When a PR promises something ("turning it off never adds a record"), list every path
+that writes (create, update, reopen, delete, fallbacks, inactive rows) and check each
+one in the same review. Before re-approving, check that each fix didn't open a new
+path. Reviewing only the changed lines finds these one per round.
+
+### 11.3 Review all the failure cases together
+
+When a finding is about writes outside the transaction (audit events, files, external
+calls), cover rollback, failed commit, partial delivery, nested transactions and every
+exception type in one review, not one per round.
+
+### 11.4 Check a suggested fix against the project's rules first
+
+Before prescribing code, check it against `AGENTS.md` and `tests/PHPStan/Rules/`. A fix
+that fails a custom PHPStan rule costs the author a round.
+
+### 11.5 Don't call a breaking signature change a nit
+
+A public constructor or method signature change that existing callers can hit (a new
+required parameter, a reordered or removed one) is a breaking change. A new optional
+trailing parameter is not, unless existing classes override or implement the method:
+PHP rejects a method override whose signature lacks the new parameter. The same holds
+for a constructor declared in an interface or as abstract. Only a concrete constructor
+is exempt from that check, so a new optional trailing parameter on a concrete
+constructor isn't breaking. Say so the first time
+you see it, and ask for the **Breaking changes** section (`AGENTS.md` → "Breaking
+Changes").
+
+### 11.6 Out-of-scope asks are follow-ups
+
+If you ask for a refactor that goes beyond the feature, mark it as a follow-up. If the
+author splits it into its own PR:
+
+- **Feature branch in this repository:** target the feature branch.
+- **Feature branch on a fork:** a PR can't target a fork's branch. Open the split PR as a
+  draft against master and review only its own commits. Once the feature merges, have
+  the author rebase it on master, check that its diff no longer contains the feature (a
+  squash merge leaves the feature's original commits on the split branch), and then mark
+  it ready.
+- Either way, don't review it as a normal PR against master while it still contains the
+  feature. The feature gets reviewed twice, and fixes go back and forth between the two.
+
+### 11.7 Test with real data
+
+Fixtures are usually the clean case. Ask for at least one manual run with content as
+sites actually have it (imported questionnaires, real code systems), and ask how the user
+would find out if something was skipped.
+
+### 11.8 Get a fresh read after several fix rounds
+
+Reviews of the author's own fixes tend to accept the last round's framing. After a few
+rounds, get a review that starts from the code and the intended behaviour, not from the
+thread. In a shepherd pass, that review is a subagent that didn't see the earlier rounds
+([per-pr-review §13](per-pr-review.md#13-parallel-subagents-for-batch-reviews)).

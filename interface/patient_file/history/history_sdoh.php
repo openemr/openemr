@@ -93,7 +93,7 @@ function render_attrs(array $attrs): string
             $out[] = attr($k) . "='" . attr((string)$v) . "'";
         }
     }
-    return $out ? ' ' . implode(' ', $out) : '';
+    return $out !== [] ? ' ' . implode(' ', $out) : '';
 }
 
 // Render a list select (safe). $attrs is an associative array of extra attributes.
@@ -106,7 +106,8 @@ function render_list_select(string $field, string $list_id, $current, string $pl
     foreach ($opts as $o) {
         $sel = ($current === $o['option_id']) ? " selected" : "";
         $codes = $o['codes'] ?? '';
-        $code = $system = '';
+        $code = '';
+        $system = '';
         if ($codes) {
             if ($codes[0] === '{') {
                 $cd = json_decode((string) $codes, true) ?: [];

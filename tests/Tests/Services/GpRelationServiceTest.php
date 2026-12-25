@@ -19,7 +19,7 @@ use OpenEMR\Services\GpRelationService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class GpRelationServiceTest extends TestCase
+final class GpRelationServiceTest extends TestCase
 {
     // Ids picked to not collide with any fixture; type1/type2 follow the documented convention
     // (type1 <= type2): 1 = documents, 6 = pnotes.

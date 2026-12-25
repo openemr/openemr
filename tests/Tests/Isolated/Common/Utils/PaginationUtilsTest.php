@@ -37,7 +37,7 @@ if (!function_exists('attr')) {
 // Note: We don't define xl() here because it may conflict with autoloaded version
 // Instead, our stub class will handle translation inline
 
-class PaginationUtilsTest extends TestCase
+final class PaginationUtilsTest extends TestCase
 {
     private PaginationUtils $paginator;
 
@@ -58,7 +58,7 @@ class PaginationUtilsTest extends TestCase
         );
 
         // Should NOT have previous link
-        $this->assertStringNotContainsString('rel=\'prev\'', $html);
+        $this->assertStringNotContainsString("rel='prev'", $html);
 
         // Should have "1 - 10 of 50"
         $this->assertStringContainsString('1 - 10', $html);
@@ -66,7 +66,7 @@ class PaginationUtilsTest extends TestCase
         $this->assertStringContainsString('50', $html);
 
         // Should have next link
-        $this->assertStringContainsString('rel=\'next\'', $html);
+        $this->assertStringContainsString("rel='next'", $html);
         $this->assertStringContainsString('fstart=10', $html);
     }
 
@@ -81,7 +81,7 @@ class PaginationUtilsTest extends TestCase
         );
 
         // Should have previous link
-        $this->assertStringContainsString('rel=\'prev\'', $html);
+        $this->assertStringContainsString("rel='prev'", $html);
         $this->assertStringContainsString('fstart=10', $html);
 
         // Should have "21 - 30 of 50"
@@ -90,7 +90,7 @@ class PaginationUtilsTest extends TestCase
         $this->assertStringContainsString('50', $html);
 
         // Should have next link
-        $this->assertStringContainsString('rel=\'next\'', $html);
+        $this->assertStringContainsString("rel='next'", $html);
         $this->assertStringContainsString('fstart=30', $html);
     }
 
@@ -105,7 +105,7 @@ class PaginationUtilsTest extends TestCase
         );
 
         // Should have previous link
-        $this->assertStringContainsString('rel=\'prev\'', $html);
+        $this->assertStringContainsString("rel='prev'", $html);
         $this->assertStringContainsString('fstart=30', $html);
 
         // Should have "41 - 50 of 50"
@@ -114,7 +114,7 @@ class PaginationUtilsTest extends TestCase
         $this->assertStringContainsString('50', $html);
 
         // Should NOT have next link
-        $this->assertStringNotContainsString('rel=\'next\'', $html);
+        $this->assertStringNotContainsString("rel='next'", $html);
     }
 
     public function testSinglePageNoLinks(): void
@@ -128,8 +128,8 @@ class PaginationUtilsTest extends TestCase
         );
 
         // Should NOT have any navigation links
-        $this->assertStringNotContainsString('rel=\'prev\'', $html);
-        $this->assertStringNotContainsString('rel=\'next\'', $html);
+        $this->assertStringNotContainsString("rel='prev'", $html);
+        $this->assertStringNotContainsString("rel='next'", $html);
 
         // Should have "1 - 5 of 5"
         $this->assertStringContainsString('1 - 5', $html);
@@ -148,8 +148,8 @@ class PaginationUtilsTest extends TestCase
         );
 
         // Should NOT have any navigation links
-        $this->assertStringNotContainsString('rel=\'prev\'', $html);
-        $this->assertStringNotContainsString('rel=\'next\'', $html);
+        $this->assertStringNotContainsString("rel='prev'", $html);
+        $this->assertStringNotContainsString("rel='next'", $html);
 
         // Should have "1 - 0 of 0"
         $this->assertStringContainsString('1 - 0', $html);
@@ -331,7 +331,7 @@ class PaginationUtilsTest extends TestCase
         $this->assertStringContainsString('47', $html);
 
         // Should NOT have next link
-        $this->assertStringNotContainsString('rel=\'next\'', $html);
+        $this->assertStringNotContainsString("rel='next'", $html);
     }
 
     public function testHtmlEscapingInFilename(): void
@@ -411,7 +411,7 @@ class PaginationUtilsTest extends TestCase
 
         // Previous link should go to offset 0 (not -5)
         $this->assertStringContainsString('fstart=0', $html);
-        $this->assertStringContainsString('rel=\'prev\'', $html);
+        $this->assertStringContainsString("rel='prev'", $html);
     }
 
     public function testQueryStringBuilding(): void

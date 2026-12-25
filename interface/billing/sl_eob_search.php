@@ -29,13 +29,18 @@
 // any questions contact Daniel Pflieger at daniel@growlingflea.com
 
 
-use OpenEMR\Billing\EraFilenameValidator;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\EraAutoPost\EngineCheckPoster;
+use OpenEMR\Billing\EraAutoPost\RemittancePayer;
+use OpenEMR\Billing\EraAutoPost\RemittanceReader;
+use OpenEMR\Billing\EraWorklist\WorklistRepository;
 use OpenEMR\Billing\Invoice\InvoiceCategory;
 use OpenEMR\Billing\Invoice\InvoiceList;
 use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
 use OpenEMR\Billing\InvoiceServiceDates;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
+use OpenEMR\Billing\UploadedEraStore;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -46,6 +51,8 @@ use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Storage\Location;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 require_once("../globals.php");
@@ -64,7 +71,7 @@ $eraEncounters = [];
 $eraname = '';
 $eracount = 0;
 $g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
-$posting_adj_disable = prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
+$posting_adj_disable = UserSettingsService::prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -245,10 +252,10 @@ if ($searchRequest->getString('form_search') === 'Search') {
     'heading_title' => xl('EOB Posting - Search'),
     'include_patient_name' => false,
     'expandable' => true,
-    'expandable_files' => ['sl_eob_search_xpd'],//all file names need suffix _xpd
+    'expandable_files' => ['sl_eob_search_xpd'],// all file names need suffix _xpd
     'action' => "reset",
     'action_title' => "",
-    'action_href' => "sl_eob_search.php",//only for actions - reset, link or back
+    'action_href' => "sl_eob_search.php",// only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "sl_eob_help.php"
     ];
@@ -342,7 +349,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                         <div class="form-row p-2">
                             <div class="form-group col-lg">
                                 <label class="control-label" for="form_name"><?php echo xlt('Name'); ?>:</label>
-                                <input type='text' name='form_name' id='form_name' class='form-control' value='<?php echo attr($searchRequest->getString('form_name')); ?>' title='<?php echo xla("Any part of the patient name, or \"last,first\", or \"X-Y\""); ?>' placeholder='<?php echo xla('Last name, First name'); ?>' />
+                                <input type='text' name='form_name' id='form_name' class='form-control' value='<?php echo attr($searchRequest->getString('form_name')); ?>' title='<?php echo xla('Any part of the patient name, or "last,first", or "X-Y"'); ?>' placeholder='<?php echo xla('Last name, First name'); ?>' />
                             </div>
                             <div class="form-group col-lg">
                                 <label class="control-label" for="form_pid"><?php echo xlt('Chart ID'); ?>:</label>
@@ -389,7 +396,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                     </div>
                 </fieldset>
 
-                <?php //can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets ?>
+                <?php // can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets ?>
                 <div class="form-row p-2">
                     <div class="form-group position-override oe-show-hide" id="search-btn">
                         <div class="btn-group" role="group">
@@ -469,32 +476,23 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                     $parseResult = ParseERA::parseERA($tmp_name, $eraCallback);
                                     if ($parseResult !== '') {
                                         $alertmsg .= $parseResult;
+                                        $shouldParseEra = false;
+                                        $eracount = 0;
+                                        $eraname = '';
+                                        $eraEncounters = [];
                                     }
                                 }
                                 echo "-->\n";
-                                $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-                                $eraDir = $siteDir . '/documents/era';
-                                $historyDir = $siteDir . '/documents/edi/history/f835';
-                                $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
-                                $edihname = is_dir($historyDir)
-                                    ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
-                                    : null;
-                                $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
-                                if ($erafullname === null || $htmlfullname === null) {
-                                    $alertmsg .= xl("Invalid ERA file name.") . " ";
-                                    $eraname = '';
-                                } else {
-                                    if (is_file($erafullname)) {
-                                        $alertmsg .= "Warning: Set $eraname was already uploaded ";
-                                        if (is_file($htmlfullname)) {
-                                            $alertmsg .= "and processed. ";
-                                        } else {
-                                            $alertmsg .= "but not yet processed. ";
-                                        }
-                                    }
-                                    rename($tmp_name, $erafullname);
-                                    if ($edihname !== null) {
-                                        copy($erafullname, $edihname);
+                                // Save only an ERA that was extracted and parsed without error.
+                                if ($shouldParseEra) {
+                                    $eraStore = new UploadedEraStore(
+                                        ServiceContainer::getStorageManager()->getStorage(Location::Documents),
+                                        ServiceContainer::getLogger()
+                                    );
+                                    $eraOutcome = $eraStore->store($eraname, $eraFile->getContent());
+                                    $alertmsg .= $eraOutcome->message;
+                                    if (!$eraOutcome->stored) {
+                                        $eraname = '';
                                     }
                                 }
                             } // End 835 upload
@@ -574,19 +572,23 @@ if ($searchRequest->getString('form_search') === 'Search') {
                         </table>
                     </div><!--End of table-responsive div-->
                 </fieldset>
-                <?php if ($eracount && $eraname !== '') { ?>
-                <div class="form-group clearfix">
-                    <div class="form-row text-left position-override oe-show-hide" id="era-process">
-                        <div class="btn-group" role="group">
-                            <button type="button" class="btn btn-secondary btn-save" name="Submit" onclick='processERA()' value="<?php echo xla('Process ERA File'); ?>">
-                                <?php echo xlt('Process ERA File'); ?></button>
-                            <label class="radio-inline btn"><?php echo xlt('Without Update'); ?>
-                                <input type='checkbox' name='form_without' value='1'/>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-                <?php } ?>
+                <?php if ($eracount && $eraname !== '') {
+                    // The posting window looks for an earlier posting of a check, and of each claim
+                    // payment, under the insurance company it is opened for: unattended posting and
+                    // the ERA worklist post for one, so this page asks for it too. The company
+                    // unattended posting would post the file for comes chosen.
+                    $eraPayer = (new RemittancePayer(
+                        new RemittanceReader(),
+                        new EngineCheckPoster(OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'))
+                    ))->forFile(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/era/' . $eraname . '.edi');
+                    $eraPayers = (new WorklistRepository())->insuranceCompanies($eraPayer > 0 ? [$eraPayer] : []);
+                    echo ServiceContainer::getTwig()->render('billing/era_process.html.twig', [
+                        'payers' => $eraPayers,
+                        'chosen' => $eraPayer,
+                        'eraname' => $eraname,
+                        'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
+                    ]);
+                } ?>
             </form>
         </div>
     </div>
@@ -608,21 +610,6 @@ if ($searchRequest->getString('form_search') === 'Search') {
 </div>
 
 <script>
-
-    function processERA() {
-        var f = document.forms[0];
-        var debug = f.form_without.checked ? '1' : '0';
-        var paydate = f.form_paydate.value;
-        const params = new URLSearchParams({
-            csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
-            debug: debug,
-            eraname: <?php echo js_escape($eraname); ?>,
-            original: 'original',
-            paydate: paydate
-        });
-        window.open('sl_eob_process.php?' + params, '_blank');
-        return false;
-    }
 
     $(function () {
 //https://www.abeautifulsite.net/whipping-file-inputs-into-shape-with-bootstrap-3

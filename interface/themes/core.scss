@@ -30,12 +30,15 @@
 @import "core/patient/past_encounters";
 @import "core/patient/reports";
 @import "core/patient/report_custom";
+@import "core/patient/flags";
 
 @import "core/tabs";
 @import "core/sddm";
 @import "core/reports";
 @import "core/list-table";
 @import "core/therapy-groups";
+@import "core/patient_tracker";
+@import "core/patient-lookup";
 @import "core/oe-mobile";
 @import "core/edit_globals";
 @import "login_page"; // Added to theme the login page

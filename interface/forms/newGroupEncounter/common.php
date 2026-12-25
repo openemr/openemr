@@ -65,7 +65,7 @@ $ires = sqlStatement("SELECT id, type, title, begdate FROM lists WHERE " .
 
 <!-- validation library -->
 <?php
-//Not lbf forms use the new validation, please make sure you have the corresponding values in the list Page validation
+// Not lbf forms use the new validation, please make sure you have the corresponding values in the list Page validation
 $use_validate_js = 1;
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php"); ?>
 
@@ -87,8 +87,8 @@ require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_
 */
 
     <?php
-    //Gets validation rules from Page Validation list.
-    //Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+    // Gets validation rules from Page Validation list.
+    // Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
     $collectthis = collectValidationPageRules("/interface/forms/newGroupEncounter/common.php");
     $collectthis = empty($collectthis) ? "undefined" : json_sanitize($collectthis["new-encounter-form"]["rules"]);
     ?>
@@ -293,7 +293,7 @@ $help_icon = '';
                                         <?php
                                         $pc = new POSRef();
                                         foreach ($pc->get_pos_ref() as $pos) {
-                                            echo "<option value=\"" . attr($pos["code"]) . "\" ";
+                                            echo '<option value="' . attr($pos["code"]) . '" ';
                                             if ($pos["code"] == $result['pos_code'] || $pos["code"] == $posCode) {
                                                 echo "selected";
                                             }

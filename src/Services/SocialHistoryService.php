@@ -219,15 +219,14 @@ class SocialHistoryService extends BaseService
         $record['id'] = $insertId;
         $record['uuid'] = $uuid;
         $record['pid'] = $pid;
-        $record = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $record);
-        return $record;
+        return $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $record);
     }
 
     public function getUuidFields(): array
     {
         // note the uuid here is the uuid_mapping table's uuid since each column in the table has its own distinct uuid
         // in the system.
-        return ['puuid', 'uuid'];
+        return ['puuid', 'uuid', 'provider_uuid'];
     }
 
     public function updateHistoryDataForPatientPid($pid, $new)

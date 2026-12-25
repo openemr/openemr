@@ -107,6 +107,23 @@ final class LicenseHeadersCommandTest extends TestCase
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
     }
 
+    public function testFixRewritesCopyrightLinesOutsideExemptPaths(): void
+    {
+        $this->write('old.php', "<?php\n/**\n * Copyright (C) 2019 A\n * @license GPL\n */\n");
+        $this->write('vendored/old.php', "<?php\n/**\n * Copyright (C) 2019 A\n * @license GPL\n */\n");
+
+        $tester = $this->tester();
+        $exit = $tester->execute(['paths' => ['old.php', 'vendored/old.php'], '--project-dir' => $this->projectDir]);
+        self::assertSame(Command::FAILURE, $exit);
+        self::assertStringContainsString('old.php:3:1: error - Write "Copyright (C) 2019 A" as "@copyright Copyright (c) 2019 A". [copyright-format]', $tester->getDisplay());
+
+        $exit = $tester->execute(['paths' => ['old.php', 'vendored/old.php'], '--project-dir' => $this->projectDir, '--fix' => true]);
+        self::assertSame(Command::SUCCESS, $exit, $tester->getDisplay());
+        self::assertStringContainsString('old.php: rewrote 1 copyright line(s).', $tester->getDisplay());
+        self::assertSame("<?php\n/**\n * @copyright Copyright (c) 2019 A\n * @license GPL\n */\n", $this->filesystem->readFile(Path::join($this->projectDir, 'old.php')));
+        self::assertSame("<?php\n/**\n * Copyright (C) 2019 A\n * @license GPL\n */\n", $this->filesystem->readFile(Path::join($this->projectDir, 'vendored/old.php')));
+    }
+
     public function testRequiresExactlyOneWayToChooseFiles(): void
     {
         $this->expectException(\InvalidArgumentException::class);

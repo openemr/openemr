@@ -41,6 +41,7 @@
  *   docs        Documents (write,addonly optional)
  *   docs_rm     Documents Delete
  *   pat_rep     Patient Report
+ *   flags       Patient Flags (write optional)
  *   notes       Patient Notes (write,addonly optional)
  *   sign        Sign Lab Results (write,addonly optional)
  *   reminder    Patient Reminders (write,addonly optional)
@@ -60,9 +61,6 @@
  *   date_a      Fix encounter dates - any encounters
  *   relaxed     Less-private information (write,addonly optional)
  *               (e.g. the Sports Fitness encounter form)
- *
- * Section "squads" applies to sports team use only:
- *   acos in this section define the user-specified list of squads
  *
  * Section "sensitivities" (Sensitivities):
  *   normal     Normal
@@ -198,16 +196,16 @@ class AclMain
             if ($cacheKey !== null) {
                 self::$superuserCache[$cacheKey] = false;
             }
-            return false; //deny access
+            return false; // deny access
         }
-        $access = false; //flag
-        $deny = false; //flag
+        $access = false; // flag
+        $deny = false; // flag
         foreach ($acl_results as $acl_result) {
             if (empty($acl_result['acl_id'])) {
                 if ($cacheKey !== null) {
                     self::$superuserCache[$cacheKey] = false;
                 }
-                return false; //deny access, since this happens if no pertinent ACL's are returned
+                return false; // deny access, since this happens if no pertinent ACL's are returned
             }
             if (is_array($return_value)) {
                 foreach ($return_value as $single_return_value) {
@@ -218,7 +216,7 @@ class AclMain
                         } else {
                             $deny = true;
                         }
-                    } else { //!empty($single_return_value)
+                    } else { // !empty($single_return_value)
                         // deal with case if looking for specific return value
                         if ($acl_result['return_value'] == $single_return_value) {
                             if ($acl_result['allow']) {
@@ -237,7 +235,7 @@ class AclMain
                     } else {
                         $deny = true;
                     }
-                } else { //!empty($return_value)
+                } else { // !empty($return_value)
                     // deal with case if looking for specific return value
                     if ($acl_result['return_value'] == $return_value) {
                         if ($acl_result['allow']) {
@@ -274,7 +272,6 @@ class AclMain
      *
      * @param String $user_id Auth user Id
      * $param String $section_identifier ACL Section id
-     * @return bool
      */
     public static function zhAclCheck($user_id, $section_identifier): bool
     {
@@ -305,7 +302,7 @@ class AclMain
         $groupPlacemakers = "";
         $firstFlag = true;
         while ($row = sqlFetchArray($res_groups)) {
-            array_push($groups_sql_param, $row['group_id']);
+            $groups_sql_param[] = $row['group_id'];
             if ($firstFlag) {
                 $groupPlacemakers = "?";
                 $firstFlag = false;
@@ -326,7 +323,7 @@ class AclMain
         $sql_group_acl_denied  = $sql_group_acl_base . " AND group_settings.allowed = '0'";
 
         // Complete the group queries sql binding array
-        array_push($groups_sql_param, $section_identifier);
+        $groups_sql_param[] = $section_identifier;
 
         $res_user_denied    = QueryUtils::querySingleRow($sql_user_acl, [$section_identifier, $user_id, 0]);
         $count_user_denied  = $res_user_denied['count'] ?? 0;
@@ -397,7 +394,7 @@ class AclMain
         return self::aclCheckAcoSpec($issueTypes[$type][5], $user, $return_value);
     }
 
-    //Fetches aco for given postcalendar category
+    // Fetches aco for given postcalendar category
     public static function fetchPostCalendarCategoryACO($pc_catid)
     {
         $aco = sqlQuery(

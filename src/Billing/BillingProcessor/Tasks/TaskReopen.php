@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Billing\BillingProcessor\Tasks;
 
 use OpenEMR\Billing\BillingProcessor\BillingClaim;
@@ -30,7 +32,7 @@ class TaskReopen extends AbstractProcessingTask implements ProcessingTaskInterfa
     public function execute(BillingClaim $claim): int
     {
         $this->printToScreen("Re-Opening claim" . " " . $claim->getId());
-        $tmp = BillingUtilities::updateClaim(
+        return BillingUtilities::updateClaim(
             true,
             $claim->getPid(),
             $claim->getEncounter(),
@@ -39,7 +41,6 @@ class TaskReopen extends AbstractProcessingTask implements ProcessingTaskInterfa
             1,
             0 // Set 'billed' flag to '0' to re-open claim
         );
-        return $tmp;
     }
 
     public function complete(array $context)

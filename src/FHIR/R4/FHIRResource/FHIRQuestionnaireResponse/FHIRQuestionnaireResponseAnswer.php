@@ -72,62 +72,62 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $valueBoolean = null;
+    public $valueBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $valueDecimal = null;
+    public $valueDecimal;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $valueInteger = null;
+    public $valueInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $valueDate = null;
+    public $valueDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $valueDateTime = null;
+    public $valueDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
      */
-    public $valueTime = null;
+    public $valueTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $valueUri = null;
+    public $valueUri;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $valueAttachment = null;
+    public $valueAttachment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $valueCoding = null;
+    public $valueCoding;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $valueQuantity = null;
+    public $valueQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $valueReference = null;
+    public $valueReference;
 
     /**
      * Nested groups and/or questions found within this particular answer.
@@ -545,10 +545,8 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
         if (isset($this->valueReference)) {
             $this->valueReference->xmlSerialize(true, $sxe->addChild('valueReference'));
         }
-        if (0 < count($this->item)) {
-            foreach ($this->item as $item) {
-                $item->xmlSerialize(true, $sxe->addChild('item'));
-            }
+        foreach ($this->item as $item) {
+            $item->xmlSerialize(true, $sxe->addChild('item'));
         }
         if ($returnSXE) {
             return $sxe;

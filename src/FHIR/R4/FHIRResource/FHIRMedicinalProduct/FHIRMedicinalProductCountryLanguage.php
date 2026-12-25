@@ -73,19 +73,19 @@ class FHIRMedicinalProductCountryLanguage extends FHIRBackboneElement implements
      * Country code for where this name applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $country = null;
+    public $country;
 
     /**
      * Jurisdiction code for where this name applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $jurisdiction = null;
+    public $jurisdiction;
 
     /**
      * Language code for this name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $language = null;
+    public $language;
 
     /**
      * @var string

@@ -27,10 +27,11 @@ namespace OpenEMR\Tests\Api;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Tests\Fixtures\EncounterFixtureManager;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class EncounterApiTest extends TestCase
+final class EncounterApiTest extends TestCase
 {
     private ApiTestClient $testClient;
     private EncounterFixtureManager $fixtureManager;
@@ -93,8 +94,11 @@ class EncounterApiTest extends TestCase
         );
         if (count($pids) > 0) {
             $placeholders = implode(',', array_fill(0, count($pids), '?'));
-            QueryUtils::sqlStatementThrowException(
-                "DELETE FROM forms WHERE pid IN ($placeholders) AND formdir = 'newpatient'",
+            // `forms` has no uuid column in the live schema, so no
+            // uuid_registry entries reference it; plain row sweep only.
+            UuidRegistryCleanup::sweepRows(
+                'forms',
+                "pid IN ($placeholders) AND formdir = 'newpatient'",
                 $pids
             );
         }
@@ -151,7 +155,7 @@ class EncounterApiTest extends TestCase
             'class_code' => 'AMB',
             'reason' => 'test-fixture-EncounterApiTest-post',
         ]);
-        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . (string) $response->getBody());
+        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . $response->getBody());
 
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -184,7 +188,7 @@ class EncounterApiTest extends TestCase
                 'group' => 'Default',
             ]
         );
-        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . (string) $putResponse->getBody());
+        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . $putResponse->getBody());
 
         $follow = $this->testClient->getOne($this->listEndpoint(), $this->fixtureEuuid);
         $this->assertEquals(200, $follow->getStatusCode());

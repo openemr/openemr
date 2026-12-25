@@ -32,7 +32,7 @@ use OpenEMR\Tests\Fixtures\ProcedureOrderFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class TaskInputOutputFhirApiTest extends TestCase
+final class TaskInputOutputFhirApiTest extends TestCase
 {
     private const SDC_TEMP = 'http://hl7.org/fhir/uv/sdc/CodeSystem/temp';
     private const SDOHCC_TEMP = 'http://hl7.org/fhir/us/sdoh-clinicalcare/CodeSystem/SDOHCC-CodeSystemTemporaryCodes';
@@ -43,11 +43,7 @@ class TaskInputOutputFhirApiTest extends TestCase
 
     private string $patientUuid;
 
-    private int $patientId;
-
     private string $otherPatientUuid;
-
-    private int $otherPatientId;
 
     private string $questionnaireUuid;
 
@@ -107,13 +103,13 @@ class TaskInputOutputFhirApiTest extends TestCase
         $this->assertIsString($order['puuid']);
         $this->assertIsNumeric($order['pid']);
         $this->patientUuid = UuidRegistry::uuidToString($order['puuid']);
-        $this->patientId = (int)$order['pid'];
-        $other = QueryUtils::querySingleRow("SELECT uuid, pid FROM patient_data WHERE pubpid LIKE 'test-fixture%' AND pid <> ? LIMIT 1", [$this->patientId]);
+        $patientId = (int)$order['pid'];
+        $other = QueryUtils::querySingleRow("SELECT uuid, pid FROM patient_data WHERE pubpid LIKE 'test-fixture%' AND pid <> ? LIMIT 1", [$patientId]);
         $this->assertIsArray($other, 'a second fixture patient');
         $this->assertIsString($other['uuid']);
         $this->assertIsNumeric($other['pid']);
         $this->otherPatientUuid = UuidRegistry::uuidToString($other['uuid']);
-        $this->otherPatientId = (int)$other['pid'];
+        $otherPatientId = (int)$other['pid'];
         // The fixture orders have no uuid until the Procedure read gives them one.
         $procedures = $this->testClient->get('/apis/default/fhir/Procedure', ['patient' => $this->patientUuid]);
         $bundle = json_decode((string)$procedures->getBody()->getContents(), true);
@@ -140,8 +136,8 @@ class TaskInputOutputFhirApiTest extends TestCase
         $this->hadDocumentStorageMethod = array_key_exists('document_storage_method', $GLOBALS);
         $this->previousDocumentStorageMethod = $GLOBALS['document_storage_method'] ?? null;
         $GLOBALS['document_storage_method'] = Document::STORAGE_METHOD_FILESYSTEM;
-        $this->pdfUuid = $this->fileDocument($this->patientId);
-        $this->otherPdfUuid = $this->fileDocument($this->otherPatientId);
+        $this->pdfUuid = $this->fileDocument($patientId);
+        $this->otherPdfUuid = $this->fileDocument($otherPatientId);
     }
 
     protected function tearDown(): void
@@ -274,11 +270,11 @@ class TaskInputOutputFhirApiTest extends TestCase
         // Each list starts with one the task may name, so the fault is the second.
         $good = ['input' => self::outputTo('DocumentReference', $this->pdfUuid), 'output' => self::outputTo('QuestionnaireResponse', $this->responseUuid)];
         $cases = [
-            'the other patient\'s response' => ['output', self::outputTo('QuestionnaireResponse', $this->otherResponseUuid)],
+            "the other patient's response" => ['output', self::outputTo('QuestionnaireResponse', $this->otherResponseUuid)],
             'no such observation' => ['output', self::outputTo('Observation', UuidRegistry::uuidToString((new UuidRegistry(['disable_tracker' => true]))->createUuid()))],
             'a procedure named as an observation' => ['output', self::outputTo('Observation', $this->procedureUuid)],
-            'the other patient\'s PDF' => ['output', self::outputTo('DocumentReference', $this->otherPdfUuid)],
-            'the other patient\'s PDF to fill in' => ['input', self::outputTo('DocumentReference', $this->otherPdfUuid)],
+            "the other patient's PDF" => ['output', self::outputTo('DocumentReference', $this->otherPdfUuid)],
+            "the other patient's PDF to fill in" => ['input', self::outputTo('DocumentReference', $this->otherPdfUuid)],
             'a response on another server' => ['output', ['type' => ['text' => 'Response'], 'valueReference' => ['reference' => 'https://example.org/fhir/QuestionnaireResponse/' . $this->responseUuid]]],
         ];
         foreach ($cases as $case => [$element, $entry]) {
@@ -287,7 +283,7 @@ class TaskInputOutputFhirApiTest extends TestCase
             $this->assertSame([$element . '[1]'], array_keys($this->errors($result)), $case);
         }
         [$status, $result] = $this->create($this->questionnaireTask(['owner' => ['reference' => 'RelatedPerson/' . $this->otherParentUuid]]));
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, 'the other patient\'s mother');
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, "the other patient's mother");
         $this->assertSame(['owner'], array_keys($this->errors($result)));
 
         // A referral task's focus is the patient's order, and a patient asks for their own task.
@@ -306,10 +302,10 @@ class TaskInputOutputFhirApiTest extends TestCase
         $this->assertSame(Response::HTTP_OK, $status, (string)json_encode($moved));
         $forOther = ['for' => ['reference' => 'Patient/' . $this->otherPatientUuid], 'owner' => ['reference' => 'Patient/' . $this->otherPatientUuid]];
         [$status, $result] = $this->create($this->questionnaireTask($forOther + ['requester' => ['reference' => 'Patient/' . $this->otherPatientUuid]] + $referral));
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, 'the other patient\'s task with this patient\'s order');
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, "the other patient's task with this patient's order");
         $this->assertSame(['focus'], array_keys($this->errors($result)));
         [$status, $result] = $this->create($this->questionnaireTask(['focus' => ['reference' => 'Questionnaire/' . $this->questionnaireUuid]] + $forOther + $referral));
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, 'the other patient\'s task asked for by this patient');
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, "the other patient's task asked for by this patient");
         $this->assertSame(['requester'], array_keys($this->errors($result)));
 
         // A record named twice is looked up once, and is still the patient's.
@@ -370,7 +366,7 @@ class TaskInputOutputFhirApiTest extends TestCase
         [$status] = $this->update($uuid, $this->questionnaireTask(['output' => [self::outputTo('Procedure', $this->procedureUuid)]]), ['If-Match' => 'W/"7"']);
         $this->assertSame(Response::HTTP_PRECONDITION_FAILED, $status, 'a stale version');
         [$status] = $this->update($uuid, $this->questionnaireTask(['output' => [self::outputTo('QuestionnaireResponse', $this->otherResponseUuid)]]));
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, 'another patient\'s response');
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, "another patient's response");
 
         $read = $this->read($uuid);
         $this->assertSame($input, self::at($read, 'input'));
@@ -581,10 +577,7 @@ class TaskInputOutputFhirApiTest extends TestCase
         $id = $document->get_id();
         $this->assertIsNumeric($id);
         $this->documents[] = (int)$id;
-        $file = $document->get_url_filepath();
-        if (is_string($file)) {
-            $this->documentFiles[] = $file;
-        }
+        $this->documentFiles[] = $document->get_url_filepath();
         $uuid = QueryUtils::fetchSingleValue('SELECT uuid FROM documents WHERE id = ?', 'uuid', [$id]);
         $this->assertIsString($uuid);
         return UuidRegistry::uuidToString($uuid);

@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * Add or edit an event in the calendar.
  *
  * The event editor looks something like this:
@@ -17,29 +17,43 @@
  * //       [Save]  [Find Available]  [Delete]  [Cancel]         //
  * //------------------------------------------------------------//
  *
- *
- * Copyright (C) 2005-2013 Rod Roark <rod@sunsetsystems.com>
- * Copyright (C) 2017 Brady Miller <brady.g.miller@gmail.com>
- * Copyright (C) 2019 Jerry Padgett <sjpadgett@gmail.com>
- * Copyright (C) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author Rod Roark <rod@sunsetsystems.com>
- * @author Brady Miller <brady.g.miller@gmail.com>
- * @author Jerry Padgett <sjpadgett@gmail.com>
- * @link https://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2005-2013 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2017 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2019 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+use OpenEMR\Appointment\AppointmentProviders;
+use OpenEMR\Appointment\FollowupInterval;
+use OpenEMR\Appointment\VisitList\VisitListEditor;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\BC\Utilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Calendar\DayOfWeek;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
+use OpenEMR\Events\Appointments\AppointmentRenderEvent;
+use OpenEMR\Events\Appointments\AppointmentSetEvent;
+use OpenEMR\Patient\Lookup\PatientLookupTerm;
+use OpenEMR\Services\HolidayService;
+use Symfony\Component\HttpFoundation\Response;
 
 require_once(__DIR__ . '/../../globals.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
@@ -47,21 +61,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/encounte
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_tracker.inc.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
-use OpenEMR\BC\ServiceContainer;
-use OpenEMR\BC\Utilities;
-use OpenEMR\Common\Acl\AccessDeniedHelper;
-use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Calendar\DayOfWeek;
-use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Core\Header;
-use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
-use OpenEMR\Events\Appointments\AppointmentRenderEvent;
-use OpenEMR\Events\Appointments\AppointmentSetEvent;
-use OpenEMR\Services\HolidayService;
-
- //Check access control
+ // Check access control
 if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/appt: Edit/Add Event", xl("Edit/Add Event"));
 }
@@ -69,9 +69,9 @@ if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 /* Things that might be passed by our opener. */
-$eid           = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0; // only for existing events
+$eid           = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
 $date          = $_GET['date'] ?? null;        // this and below only for new events
-$userid        = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
+$userid        = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
 $default_catid = !empty($_GET['catid']) ? $_GET['catid'] : (!empty(OEGlobalsBag::getInstance()->getString('default_visit_category') ?? '') ? OEGlobalsBag::getInstance()->getString('default_visit_category') : '5');
 
 // form logic fails if not set to boolean
@@ -81,7 +81,7 @@ if (isset($_GET['group'])) {
 if (isset($_GET['prov'])) {
     // The calendar passes the category type (1). The provider tab link passes the word true.
     $provFlag = $_GET['prov'];
-    $_GET['prov'] = $provFlag === true || $provFlag === 'true' || $provFlag === '1' || $provFlag === 1;
+    $_GET['prov'] = in_array($provFlag, [true, 'true', '1', 1], true);
 }
 $_POST['form_date'] = DateToYYYYMMDD($_POST['form_date'] ?? null);
 $_POST['form_enddate'] = DateToYYYYMMDD($_POST['form_enddate'] ?? null) ?: null;
@@ -138,8 +138,8 @@ $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(
 <?php
 $use_validate_js = 1;
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php");
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
 $have_group_global_enabled = true;
 if ((!$g_edit && !$g_view) || (!OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy'))) {
     $_GET['group'] = false;
@@ -147,12 +147,12 @@ if ((!$g_edit && !$g_view) || (!OEGlobalsBag::getInstance()->getBoolean('enable_
 }
 
 if ($_GET['group'] == true) {
-    //groups tab
+    // groups tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php?group=true");
 } elseif (!empty($_GET['prov'])) {
-    //providers tab
+    // providers tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php?prov=true");
-} else { //patient tab
+} else { // patient tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php");
 }
 
@@ -166,6 +166,11 @@ if ($group_disabled) {
 function InsertEventFull()
 {
     global $new_multiple_value,$provider,$event_date,$duration,$recurrspec,$starttime,$endtime,$locationspec;
+    // The posted follow-up, or for a Duplicate whose form has no such field, its source's.
+    $followup = FollowupInterval::kept(
+        FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval')),
+        CurrentRequest::get()->query->getInt('eid')
+    );
     // =======================================
     // multi providers case
     // =======================================
@@ -187,6 +192,7 @@ function InsertEventFull()
             $args['starttime'] = $starttime;
             $args['endtime'] = $endtime;
             $args['locationspec'] = $locationspec;
+            $args['followup_interval'] = $followup;
             $pc_eid_temp = InsertEvent($args);
             if ($pc_eid == null) {
                 $pc_eid = $pc_eid_temp;
@@ -199,19 +205,19 @@ function InsertEventFull()
         // ====================================
         // single provider
         // ====================================
-    } else {
-        $args = $_POST;
-        // specify some special variables needed for the INSERT
-        $args['new_multiple_value'] = "";
-        $args['event_date'] = $event_date;
-        $args['duration'] = $duration * 60;
-        $args['recurrspec'] = $recurrspec;
-        $args['starttime'] = $starttime;
-        $args['endtime'] = $endtime;
-        $args['locationspec'] = $locationspec;
-        $pc_eid = InsertEvent($args);
-        return $pc_eid;
     }
+
+    $args = $_POST;
+    // specify some special variables needed for the INSERT
+    $args['new_multiple_value'] = "";
+    $args['event_date'] = $event_date;
+    $args['duration'] = $duration * 60;
+    $args['recurrspec'] = $recurrspec;
+    $args['starttime'] = $starttime;
+    $args['endtime'] = $endtime;
+    $args['locationspec'] = $locationspec;
+    $args['followup_interval'] = $followup;
+    return InsertEvent($args);
 }
 
 function DOBandEncounter($pc_eid): void
@@ -287,20 +293,29 @@ function setEventDate($start_date, $recurrence)
 {
     $timestamp = strtotime((string) $start_date);
     $day = date('w', $timestamp);
-    //If the 'start date' is one of the set days
+    // If the 'start date' is one of the set days
     if (in_array(($day + 1), explode(',', (string) $recurrence))) {
         return $start_date;
     }
 
-    //else: (we need to change start date to first occurrence of one of the set days)
+    // else: (we need to change start date to first occurrence of one of the set days)
 
     $new_date = getTheNextAppointment($start_date, $recurrence);
 
     return $new_date;
 }
 
+// A follow-up longer than the field allows is refused before anything is saved
+// (the facility fix-up below included), not cut.
+// While Show Appointment Follow-up is off, the form has no follow-up, so saves keep the stored one.
+$followupForm = FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'));
+if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong($followupForm)) {
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
+    exit();
+}
+
 // EVENTS TO FACILITIES (lemonsoftware)
-//(CHEMED) get facility name
+// (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
 if ($eid) {
     $selfacil = '';
@@ -347,8 +362,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         $tmpm = 0;
         $duration = 24 * 60;
     } else {
-        $tmph = (int) $_POST['form_hour'] + 0;
-        $tmpm = (int) $_POST['form_minute'] + 0;
+        $tmph = (int) $_POST['form_hour'];
+        $tmpm = (int) $_POST['form_minute'];
         if (!empty($_POST['form_ampm']) && ($_POST['form_ampm'] == '2' && $tmph < 12)) {
             $tmph += 12;
         }
@@ -371,10 +386,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         // Parse as int at the HTTP boundary: the builder has strict int
         // parameters, and "0 + $_POST[...]" would yield a float for crafted
         // decimal input, triggering TypeError before the builder can reject
-        // it. FILTER_VALIDATE_INT returns int or false/null, and the builder
+        // it. InputInt::of() returns int or null, and the builder
         // validates the 0 -> out-of-bounds case itself.
-        $my_repeat_freq = filter_input(INPUT_POST, 'form_repeat_freq', FILTER_VALIDATE_INT) ?: 0;
-        $my_repeat_type = filter_input(INPUT_POST, 'form_repeat_type', FILTER_VALIDATE_INT) ?: 0;
+        $my_repeat_freq = InputInt::of(CurrentRequest::get()->request, 'form_repeat_freq') ?: 0;
+        $my_repeat_type = InputInt::of(CurrentRequest::get()->request, 'form_repeat_type') ?: 0;
         $my_repeat_on_num  = 1;
         $my_repeat_on_day  = 0;
         $my_repeat_on_freq = 0;
@@ -383,14 +398,14 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
          // when editing recurring events -- JRM Oct-08
          $event_date = $_POST['form_date'];
 
-         //If used new recurrence mechanism of set days every week
+         // If used new recurrence mechanism of set days every week
     if (!empty($_POST['days_every_week'])) {
         $my_recurrtype = 3;
-       //loop through checkboxes and insert encounter days into array
+       // loop through checkboxes and insert encounter days into array
         $days_every_week_arr = [];
         for ($i = 1; $i <= 7; $i++) {
             if (!empty($_POST['day_' . $i])) {
-                array_push($days_every_week_arr, $i);
+                $days_every_week_arr[] = $i;
             }
         }
 
@@ -434,7 +449,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         ];
 
         //
-        if ($my_recurrtype == 2) { // Added by epsdky 2016 (details in commit)
+        if ($my_recurrtype === 2) { // Added by epsdky 2016 (details in commit)
             if ($_POST['old_repeats'] == 2) {
                 if ($_POST['rt2_flag2']) {
                     $recurrspec['rt2_pf_flag'] = "1";
@@ -460,6 +475,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate")) {
     DOBandEncounter($eid);
 }
 
+$visitListEditor = new VisitListEditor(calendarInterval: max(1, OEGlobalsBag::getInstance()->getInt('calendar_interval', 15)));
+$visitListBefore = $visitListEditor->beforeSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid));
+
 // If we are saving, then save and close the window.
 //
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
@@ -482,6 +500,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
 
             // get the new list of providers from the submitted form
             $providers_new = $_POST['form_provider'];
+            // read before the series rows change; the Provider tab has no interval field
+            $keptFollowup = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
 
             // ===== Only current event of repeating series =====
             if ($_POST['recurr_affect'] == 'current') {
@@ -528,6 +548,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['starttime'] = $starttime;
                     $args['endtime'] = $endtime;
                     $args['locationspec'] = $locationspec;
+                    $args['followup_interval'] = $keptFollowup;
                     InsertEvent($args);
                 }
             } elseif ($_POST['recurr_affect'] == 'future') { // ===== Future Recurring events of a repeating series =====
@@ -568,6 +589,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['starttime'] = $starttime;
                     $args['endtime'] = $endtime;
                     $args['locationspec'] = $locationspec;
+                    $args['followup_interval'] = $keptFollowup;
                     InsertEvent($args);
                 }
             } else {
@@ -593,7 +615,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 // oct-08 JRM
                 if ($_POST['form_date'] == $_POST['selected_date']) {
                     // user has NOT changed the start date of the event (and not recurrtype 3)
-                    if ($my_recurrtype != 3) {
+                    if ($my_recurrtype !== 3) {
                         $event_date = $_POST['event_start_date'];
                     }
                 }
@@ -613,6 +635,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         $args['starttime'] = $starttime;
                         $args['endtime'] = $endtime;
                         $args['locationspec'] = $locationspec;
+                        $args['followup_interval'] = $keptFollowup;
                         $new_eid = InsertEvent($args);
                     }
                 }
@@ -628,6 +651,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 foreach ($_POST['form_provider'] as $provider) {
                     QueryUtils::sqlStatementThrowException(
                         "UPDATE openemr_postcalendar_events SET
+                        pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
                         pc_catid = ?,
                         pc_pid = ?,
                         pc_title = ?,
@@ -649,6 +673,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         pc_billing_location = ?
                         WHERE pc_aid = ? AND pc_multiple = ?",
                         [
+                            // Before pc_pid changes: assignments run in order. Without the field,
+                            // the row's own follow-up stays while the patient does.
+                            FollowupInterval::posted($followupForm),
+                            FollowupInterval::postedPatientId($followupForm),
                             $_POST['form_category'],
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
@@ -715,6 +743,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
+                $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
                 InsertEvent($args);
             } elseif ($_POST['recurr_affect'] == 'future') {
                 // mod original event to stop recurring on this date-1
@@ -733,6 +762,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
+                $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
                 InsertEvent($args);
             } else {
         // perform a check to see if user changed event date
@@ -740,7 +770,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
         // oct-08 JRM
                 if ($_POST['form_date'] == $_POST['selected_date']) {
                     // user has NOT changed the start date of the event (and not recurrtype 3)
-                    if ($my_recurrtype != 3) {
+                    if ($my_recurrtype !== 3) {
                         $event_date = $_POST['event_start_date'];
                     }
                 }
@@ -749,6 +779,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 // simple provider case
                 QueryUtils::sqlStatementThrowException(
                     "UPDATE openemr_postcalendar_events SET
+                    pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
                     pc_catid = ?,
                     pc_aid = ?,
                     pc_pid = ?,
@@ -771,6 +802,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     pc_billing_location = ?
                     WHERE pc_eid = ?",
                     [
+                        // Before pc_pid changes: assignments run in order. Without the field, the
+                        // row's own follow-up stays while the patient does.
+                        FollowupInterval::posted($followupForm),
+                        FollowupInterval::postedPatientId($followupForm),
                         $_POST['form_category'],
                         $prov,
                         \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
@@ -802,9 +837,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
 
         // EVENTS TO FACILITIES
         $e2f = (int)$eid;
-        //Tell subscribers that a new multi appointment has been set
+        // Tell subscribers that a new multi appointment has been set
         $patientAppointmentSetEvent = new AppointmentSetEvent($_POST);
-        $patientAppointmentSetEvent->eid = $e2f;  //setting the appointment id to an object
+        $patientAppointmentSetEvent->eid = $e2f;  // setting the appointment id to an object
         $eventDispatcher->dispatch($patientAppointmentSetEvent, AppointmentSetEvent::EVENT_HANDLE);
     } else {
         /* =======================================================
@@ -812,9 +847,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
      * ======================================================*/
 
         $eid = InsertEventFull();
-        //Tell subscribers that a new single appointment has been set
+        // Tell subscribers that a new single appointment has been set
         $patientAppointmentSetEvent = new AppointmentSetEvent($_POST);
-        $patientAppointmentSetEvent->eid = $eid;  //setting the appointment id to an object
+        $patientAppointmentSetEvent->eid = $eid;  // setting the appointment id to an object
         $eventDispatcher->dispatch($patientAppointmentSetEvent, AppointmentSetEvent::EVENT_HANDLE);
     }
 
@@ -825,6 +860,12 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
     $appointmentService = new \OpenEMR\Services\AppointmentService();
     $appointmentService->deleteAppointment($eid, $_POST['recurr_affect'], $_POST['selected_date']);
 }
+
+// One transaction, so the Visit Lists it locks and renumbers stay locked until all of it is
+// written; another save on those lists waits for it rather than leaving duplicate numbers.
+$info_msg .= QueryUtils::inOuterTransaction(
+    static fn(): string => $visitListEditor->afterSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid), $visitListBefore)
+);
 
 if (!empty($_POST['form_action'])) {
     $closeEvent = new AppointmentDialogCloseEvent();
@@ -944,8 +985,8 @@ if ($eid) {
       $eventstartdate = $date; // for repeating event stuff - JRM Oct-08
 
       //-------------------------------------
-      //(CHEMED)
-      //Set default facility for a new event based on the given 'userid'
+      // (CHEMED)
+      // Set default facility for a new event based on the given 'userid'
     if ($userid) {
         $pc_facility = $session->get('pc_facility');
         if ($pc_facility) {
@@ -972,10 +1013,12 @@ if ($eid) {
     }
 }
 
+ // A whole-number patient ID, or 0: 12.7 names no patient rather than patient 12.
+$patientPid = is_numeric($patientid) && (float) $patientid === (float) intval($patientid) ? intval($patientid) : 0;
  // If we have a patient ID, get the name and phone numbers to display.
 if ($patientid) {
     $prow = sqlQuery("SELECT lname, fname, phone_home, phone_biz, DOB " .
-     "FROM patient_data WHERE pid = ?", [$patientid]);
+     "FROM patient_data WHERE pid = ?", [$patientPid]);
     $patientname = $prow['lname'] . ", " . $prow['fname'];
     if ($prow['phone_home']) {
         $patienttitle['phone_home'] = xl("Home Phone") . ": " . $prow['phone_home'];
@@ -996,9 +1039,9 @@ if ($groupid) {
     }
 }
 
- // Get the providers list.
-    $ures = sqlStatement("SELECT id, username, fname, lname FROM users WHERE " .
-    "authorized != 0 AND active = 1 ORDER BY lname, fname");
+ // Get the providers list. It keeps an existing appointment's own providers even if
+ // they are no longer active, so saving does not move the appointment to someone else.
+    $providers = AppointmentProviders::forEditor(is_numeric($eid) ? (int) $eid : 0);
 
  // Get event categories.
     $cres = sqlStatement("SELECT pc_catid, pc_catname, pc_recurrtype, pc_duration, pc_end_all_day " .
@@ -1025,6 +1068,10 @@ if (!empty($_GET['prov']) && ($_GET['prov'] == true)) {
 if ($_GET['group'] == true) {
     $cattype = 3;
 }
+
+$visitListForm = $visitListEditor->form($cattype, VisitListEditor::eventId($eid), $row, CurrentRequest::get()->query, $date);
+$visitListMode = $visitListForm->active;
+$visitListHidden = $visitListForm->hiddenClass();
 
 $cres = sqlStatement("SELECT pc_catid, pc_cattype, pc_catname, " .
 "pc_recurrtype, pc_duration, pc_end_all_day " .
@@ -1075,6 +1122,7 @@ while ($crow = sqlFetchArray($cres)) {
 
     $catoptions .= ">" . text(xl_appt_category($crow['pc_catname'])) . "</option>\n";
 }
+$thisduration = $visitListMode ? 0 : $thisduration;
 ?>
 <!-- Configuration object: pass PHP values to external JS (Issue #8057) -->
 <script>
@@ -1090,10 +1138,14 @@ $addEditEventConfig = [
     'webRoot' => OEGlobalsBag::getInstance()->getWebRoot(),
     'eid' => $eid,
     'userId' => $userid,
+    'visitList' => $visitListMode,
+    'visitListBlock' => $visitListForm->blockWarning,
+    'visitListPastBlock' => $visitListForm->pastBlock,
     'translations' => [
         'patientSearch' => xl('Patient Search'),
         'groupSearch' => xl('Group Search'),
         'availableAppointments' => xl('Available Appointments Calendar'),
+        'noProvider' => xl('Choose a provider first. The provider list is empty when no provider is active.'),
         'last' => xl('Last'),
         'occurNames' => [
             xl('1st{{nth}}'),
@@ -1115,6 +1167,7 @@ window.addEditEventConfig = <?php echo json_encode($addEditEventConfig); ?>;
 <!-- Extracted JS functions (Issue #8057) — loaded before event dispatch
      so that RENDER_JAVASCRIPT listeners can call these functions immediately -->
 <script src="add_edit_event.js?v=<?php echo OEGlobalsBag::getInstance()->getString('v_js_includes'); ?>"></script>
+<script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot()); ?>/library/js/calendarVisitListBlock.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
 <!-- Event listener dispatch (must remain inline for PHP event system) -->
 <script>
@@ -1148,13 +1201,13 @@ $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEv
         $normal = " active";
     }
 
-        $eid     = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0;
-        $startm  = filter_input(INPUT_GET, 'startampm', FILTER_VALIDATE_INT) ?: 0;
-        $starth  = filter_input(INPUT_GET, 'starttimeh', FILTER_VALIDATE_INT) ?: 0;
-        $uid     = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
-        $starttm = filter_input(INPUT_GET, 'starttimem', FILTER_VALIDATE_INT) ?: 0;
-        $dt      = filter_input(INPUT_GET, 'date') ?: '';
-        $cid     = filter_input(INPUT_GET, 'catid', FILTER_VALIDATE_INT) ?: 0;
+        $eid     = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0;
+        $startm  = InputInt::of(CurrentRequest::get()->query, 'startampm') ?: 0;
+        $starth  = InputInt::of(CurrentRequest::get()->query, 'starttimeh') ?: 0;
+        $uid     = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
+        $starttm = InputInt::of(CurrentRequest::get()->query, 'starttimem') ?: 0;
+        $dt      = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
+        $cid     = InputInt::of(CurrentRequest::get()->query, 'catid') ?: 0;
 
         $tabParams = array_filter([
             'eid'        => $eid,
@@ -1260,9 +1313,16 @@ $classpati = '';
 if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     <div class="jumbotron jumbotron-fluid px-2 py-2 my-2" id="patient_details">
         <div class="form-group">
-            <label for="form_patient"><?php echo xlt('Patient'); ?>:</label>
-            <input class='form-control' type='text' name='form_patient' id="form_patient" style='cursor:pointer;' placeholder='<?php echo xla('Click to select'); ?>' value='<?php echo is_null($patientname) ? '' : attr($patientname); ?>' onclick='sel_patient()' title='<?php echo xla('Click to select patient'); ?>' />
-            <input type='hidden' name='form_pid' value='<?php echo attr($patientid) ?>' />
+            <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
+                'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search'),
+                'patientName' => $patientname ?? '',
+                'patientId' => $patientPid,
+                'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
+                'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
+                'csrfToken' => CsrfUtils::collectCsrfToken($session),
+                'minLength' => PatientLookupTerm::minLength(OEGlobalsBag::getInstance()->getInt('gbl_live_patient_search_min_chars', PatientLookupTerm::MIN_LENGTH)),
+                'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
+            ]); ?>
 
             <!-- Patient phone numbers -->
             <div>
@@ -1291,7 +1351,7 @@ if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     // in case the patient-select popup is used.
     $patient_dob = trim($prow['DOB'] ?? '');
     $is_group = $groupname;
-    $dobstyle = (!empty($prow) && (!$patient_dob || substr($patient_dob, 5) == '00-00') && !$is_group) ?
+    $dobstyle = (!empty($prow) && (!$patient_dob || substr($patient_dob, 5) === '00-00') && !$is_group) ?
         '' : 'none';
     ?>
     <div class="form-row mx-2" id='dob_row' style='display: <?php echo $dobstyle ?>'>
@@ -1314,7 +1374,7 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             <?php
             foreach ($patienttitle as $value) {
                 if ($value != "") {
-                    echo trim($value);
+                    echo text(trim($value));
                 }
                 if (count($patienttitle) > 1) {
                     echo "<br />";
@@ -1356,18 +1416,18 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
         }
         // build the selection tool
         echo "<select class='form-control' name='form_provider[]' id='provd' multiple='multiple' size='5' >";
-        while ($urow = sqlFetchArray($ures)) {
-            echo "    <option value='" . attr($urow['id']) . "'";
+        foreach ($providers as $urow) {
+            echo "    <option value='" . attr((string) $urow['id']) . "'";
             if ($userid) {
                 if (in_array($urow['id'], $providers_array) || ($urow['id'] == $userid)) {
                     echo " selected";
                 }
             }
             echo ">" . text($urow['lname']);
-            if ($urow['fname']) {
+            if ($urow['fname'] !== '') {
                 echo ", " . text($urow['fname']);
             }
-            echo "</option>\n";
+            echo ($urow['active'] ? '' : ' (' . xlt('Inactive') . ')') . "</option>\n";
         }
 
         echo '</select>';
@@ -1400,16 +1460,16 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             }
         }
         echo "<select class='form-control' name='form_provider' id='provd'>";
-        while ($urow = sqlFetchArray($ures)) {
-            echo "    <option value='" . attr($urow['id']) . "'";
+        foreach ($providers as $urow) {
+            echo "    <option value='" . attr((string) $urow['id']) . "'";
             if ($urow['id'] == $defaultProvider) {
                 echo " selected";
             }
             echo ">" . text($urow['lname']);
-            if ($urow['fname']) {
+            if ($urow['fname'] !== '') {
                 echo ", " . text($urow['fname']);
             }
-            echo "</option>\n";
+            echo ($urow['active'] ? '' : ' (' . xlt('Inactive') . ')') . "</option>\n";
         }
         echo "</select>";
     }
@@ -1417,23 +1477,15 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
      </div>
  </div> <!-- Done with providers now scheduling -->
 <?php
-    //Check if repeat is using the new 'days every week' mechanism.
+    // Check if repeat is using the new 'days every week' mechanism.
 function isDaysEveryWeek($repeat): bool
 {
-    if ($repeat == 3) {
-        return true;
-    } else {
-        return false;
-    }
+    return in_array($repeat, [3, '3'], true);
 }
-    //Check if using the regular repeat mechanism.
+    // Check if using the regular repeat mechanism.
 function isRegularRepeat($repeat): bool
 {
-    if ($repeat == 1 || $repeat == 2) {
-        return true;
-    } else {
-        return false;
-    }
+    return in_array($repeat, [1, '1', 2, '2'], true);
 }
     /*
     If the appointment was set with the regular (old) repeat mechanism (using 'every', 'every 2', etc.), then will be
@@ -1444,28 +1496,29 @@ function isRegularRepeat($repeat): bool
 ?>
 <div class="jumbotron jumbotron-fluid px-3 py-4 my-2">
     <div class="form-row mb-sm-2">
-        <div class='col-sm-2 form-check form-check-inline'>
+        <div class='col-sm-2 form-check form-check-inline<?php echo attr($visitListHidden); ?>'>
             <input type='radio' class='form-check-input' name='form_allday' onclick='set_allday()' value='1' id='rballday1'<?php echo ($thisduration == 1440) ? " checked" : ""; ?> />
             <label for="rballday1" class='form-check-label' id='tdallday1'><?php echo xlt('All day event'); ?></label>
         </div>
-        <label class='col-sm col-form-label' for='form_date'><?php echo xlt('Date'); ?>:</label>
+        <label class='<?php echo $visitListMode ? 'col-sm-2' : 'col-sm'; ?> col-form-label' for='form_date'><?php echo xlt('Date'); ?>:</label>
         <input class="col-sm-2 form-control datepicker" type='text' size='10' name='form_date' id='form_date' value='<?php echo attr(oeFormatShortDate($date)) ?>' title='<?php echo xla('event date or starting date'); ?>' onchange='dateChanged()' />
-        <div class='col-sm form-check form-check-inline'>
+        <div class='col-sm form-check form-check-inline<?php echo attr($visitListHidden); ?>'>
             <input class="form-check-input" type='radio' name='form_allday' onclick='set_allday()' value='0' id='rballday2'<?php echo ($thisduration != 1440) ? " checked " : ""; ?> />
             <label class="form-check-label" for="rballday2" id='tdallday2'><?php echo xlt('Time'); ?></label>
         </div>
-        <input class='col-sm form-control' type='text' size='2' name='form_hour' value='<?php echo attr($starttimeh) ?>' title='<?php echo xla('Event start time'); ?>' />
-        <input class='col-sm form-control' type='text' size='2' name='form_minute' value='<?php echo attr($starttimem) ?>' title='<?php echo xla('Event start time'); ?>' />
+        <input class='col-sm form-control<?php echo attr($visitListHidden); ?>' type='text' size='2' name='form_hour' value='<?php echo attr($starttimeh) ?>' title='<?php echo xla('Event start time'); ?>' />
+        <input class='col-sm form-control<?php echo attr($visitListHidden); ?>' type='text' size='2' name='form_minute' value='<?php echo attr($starttimem) ?>' title='<?php echo xla('Event start time'); ?>' />
         <?php if (OEGlobalsBag::getInstance()->get('time_display_format') == 1) : ?>
-        <select class='input-sm' name='form_ampm' title='<?php echo xla("Note: 12:00 noon is PM, not AM"); ?>'>
+        <select class='input-sm<?php echo attr($visitListHidden); ?>' name='form_ampm' title='<?php echo xla("Note: 12:00 noon is PM, not AM"); ?>'>
             <option value='1'><?php echo xlt('AM'); ?></option>
             <option value='2'<?php echo ($startampm == '2') ? " selected" : ""; ?>><?php echo xlt('PM'); ?></option>
         </select>
         <?php endif ?>
-        <label class='col-sm col-form-label' id='tdallday4'><?php echo xlt('duration'); ?></label>
-        <input class="col-sm form-control" id='tdallday5' type='text' size='4' name='form_duration' value='<?php echo attr($thisduration) ?>' title='<?php echo xla('Event duration in minutes'); ?>' />
+        <label class='col-sm col-form-label<?php echo attr($visitListHidden); ?>' id='tdallday4'><?php echo xlt('duration'); ?></label>
+        <input class="col-sm form-control<?php echo attr($visitListHidden); ?>" id='tdallday5' type='text' size='4' name='form_duration' value='<?php echo attr($thisduration) ?>' title='<?php echo xla('Event duration in minutes'); ?>' />
     </div>
-    <div class="form-row mb-sm-2">
+    <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/visit_list_fields.html.twig', ['form' => $visitListForm]); ?>
+    <div class="form-row mb-sm-2<?php echo attr($visitListHidden); ?>">
         <div class="col-sm form-check-inline">
             <input class='form-check-input' type='checkbox' name='form_repeat' id="form_repeat" onclick='set_repeat(this)' value='1'<?php echo (isRegularRepeat($repeats)) ? " checked" : ""; ?>/>
             <label class='form-check-label' id='tdrepeat1'><?php echo xlt('Repeats'); ?></label>
@@ -1522,7 +1575,7 @@ function isRegularRepeat($repeat): bool
         ?>
     </div>
     <!-- Days of Week -->
-    <div class="form-row" id="days_every_week_row">
+    <div class="form-row<?php echo attr($visitListHidden); ?>" id="days_every_week_row">
         <div class="col-sm-4 form-check-inline">
             <input class="form-check-input" type='checkbox' id='days_every_week' name='days_every_week' onclick='set_days_every_week()' <?php echo (isDaysEveryWeek($repeats)) ? " checked" : ""; ?>/>
             <label class="form-check-label" for="days_every_week" id="days_label"><?php echo xlt('Days Of Week') . ": "; ?></label>
@@ -1587,12 +1640,15 @@ if (empty($_GET['prov'])) { ?>
     </div>
     <?php } ?>
 </div><!-- status row -->
-<div class="form-row mx-2">
-    <div class="col-sm form-group">
-        <label><?php echo xlt('Comments'); ?>:</label>
-        <input class='form-control' type='text' name='form_comments' value='<?php echo attr($hometext); ?>' title='<?php echo xla('Optional information about this event'); ?>' />
-    </div>
-</div>
+<?php
+echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
+    'comments' => $hometext,
+    'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+    'followupInterval' => $row['pc_followup_interval'] ?? null,
+    'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
+    'followupChoices' => FollowupInterval::choices(),
+]);
+?>
 <?php
     // This invokes render below patient listener.
     $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR);
@@ -1611,7 +1667,7 @@ if (empty($_GET['prov'])) { ?>
 </div>
 <div class="form-row mx-2 mt-3">
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-primary" type='button' name='form_save' id='form_save' value='<?php echo xla('Save'); ?>' />
-    <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers'))) { //multi providers appt is not supported by check slot avail window, so skip ?>
+    <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) && !$visitListMode) { // multi providers appt is not supported by check slot avail window, so skip ?>
         <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' id='find_available' value='<?php echo xla('Find Available{{Provider}}'); ?>' />
     <?php } ?>
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-danger" type='button' name='form_delete' id='form_delete' value='<?php echo xla('Delete'); ?>'<?php echo (!$eid) ? " disabled" : ""; ?> />
@@ -1738,7 +1794,7 @@ function validateform(event,value){
         }
     };
 
-    if (allDay == true || isInOffice == true || isOutOfOffice == true) {
+    if (allDay == true || isInOffice == true || isOutOfOffice == true || addEditEventConfig.visitList) {
         collectvalidation.form_duration ={};
     } else {
     collectvalidation.form_duration = {
@@ -1841,7 +1897,7 @@ function HideRecurrPopup() {
 }
 
 function deleteEvent() {
-    if (confirm(<?php echo xlj('Deleting this event cannot be undone. It cannot be recovered once it is gone. Are you sure you wish to delete this event?'); ?>)) {
+    if (pcVisitListBlockAsksLater(addEditEventConfig.visitListBlock) || confirm(<?php echo xlj('Deleting this event cannot be undone. It cannot be recovered once it is gone. Are you sure you wish to delete this event?'); ?>)) {
         $('#form_action').val("delete");
 
         <?php if ($repeats) : ?>
@@ -1861,9 +1917,10 @@ function deleteEvent() {
 
 function SubmitForm() {
     var f = document.forms[0];
+    if (!pcVisitListPastBlockConfirm(addEditEventConfig.visitListPastBlock, f, DateToYYYYMMDD_js(f.form_date.value)) || !pcVisitListBlockConfirm(addEditEventConfig.visitListBlock, f)) return false;
     <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) && empty($_GET['prov'])) { // multi providers appt is not supported by check slot avail window, so skip. && is not provider tab. ?>
-    if (f.form_action.value != 'delete') {
-        // Check slot availability.
+    if (f.form_action.value != 'delete' && !addEditEventConfig.visitList) {
+        // Check slot availability (a Visit List patient has no slot of its own).
         var mins = parseInt(f.form_hour.value) * 60 + parseInt(f.form_minute.value);
         <?php if (OEGlobalsBag::getInstance()->get('time_display_format')  == 1) :
             ?>if (f.form_ampm.value == '2' && mins < 720) mins += 720;<?php endif ?>
@@ -1875,7 +1932,7 @@ function SubmitForm() {
     }
     <?php } else { ?>
         <?php
-    /*Support Multi-Provider Events in features*/
+    /* Support Multi-Provider Events in features */
         $sdate = (string) $date;
         $edate = new DateTime($sdate);
         $edate->modify('tomorrow');

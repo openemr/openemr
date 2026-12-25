@@ -27,7 +27,6 @@ class FaxAccount
     public $Country;
 
     /**
-     * @param $data
      * @return void
      */
     public function set($data)

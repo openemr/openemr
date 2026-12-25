@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 570
+-- v_database: 608
 --
 
 --
@@ -62,7 +62,7 @@ CREATE TABLE `amendments` (
   `modified_by` int(11) NULL COMMENT 'references users.id for session owner',
   `created_time` timestamp NULL COMMENT 'created time',
   `modified_time` timestamp NULL COMMENT 'modified time',
-  PRIMARY KEY amendments_id(`amendment_id`),
+  PRIMARY KEY (`amendment_id`),
   KEY amendment_pid(`pid`)
 ) ENGINE = InnoDB;
 
@@ -214,9 +214,15 @@ INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_r
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
 ('X12_SFTP', 'SFTP Claims to X12 Partner Service', 0, 0, '2021-01-18 11:25:10', 1, 'start_X12_SFTP', '/library/billing_sftp_service.php', 100);
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
+('X12_SFTP_Receive', 'Receive X12 Files from X12 Partners Service', 0, 0, '2021-01-18 11:25:10', 60, 'OpenEMR\\Billing\\X12Receive\\X12ReceiveService::runBackgroundService', NULL, 100);
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
 ('UUID_Service', 'Automated UUID Creation Service', 1, 0, '2021-01-18 11:25:10', 240, 'autoPopulateAllMissingUuids', '/library/uuid.php', 100);
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
 ('Email_Service', 'Email Service', 1, 0, '2021-01-18 11:25:10', 2, 'emailServiceRun', '/library/email_service_run.php', 100);
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
+('JWT_Grant_History_Purge', 'Purge Expired JWT Grant History', 1, 0, '2021-01-18 11:25:10', 60, 'OpenEMR\\Common\\Auth\\OpenIDConnect\\Repositories\\JWTRepository::runBackgroundService', NULL, 100);
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
+('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
 
 -- --------------------------------------------------------
 
@@ -274,6 +280,8 @@ CREATE TABLE `billing` (
   `pricelevel` varchar(31) default '',
   `revenue_code` varchar(6) NOT NULL default '' COMMENT 'Item revenue code',
   `chargecat` varchar(31) default '' COMMENT 'Charge category or customer',
+  `referring_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who referred this charge; empty means the referring provider of the encounter',
+  `ordering_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who ordered this charge; empty means the ordering provider of the encounter',
   PRIMARY KEY  (`id`),
   KEY `pid` (`pid`),
   KEY `date` (`date`)
@@ -1378,9 +1386,12 @@ CREATE TABLE `direct_message_log` (
   `status_ts` timestamp NULL default NULL,
   `patient_id` bigint(20) default NULL,
   `user_id` bigint(20) default NULL,
+  `referral_id` bigint(20) default NULL COMMENT 'transactions.id of the referral a sent message carried, or a received reply was matched to',
+  `note_id` bigint(20) default NULL COMMENT 'pnotes.id of the note a received message was filed as',
   PRIMARY KEY  (`id`),
   KEY `msg_id` (`msg_id`),
-  KEY `patient_id` (`patient_id`)
+  KEY `patient_id` (`patient_id`),
+  KEY `referral_id` (`referral_id`)
 ) ENGINE=InnoDB;
 
 -- --------------------------------------------------------
@@ -1569,7 +1580,8 @@ CREATE TABLE `drug_sales` (
   `updated_by` BIGINT(20) DEFAULT NULL COMMENT 'fk to users.id for user that last updated this entry',
   `created_by` BIGINT(20) DEFAULT NULL COMMENT 'fk to users.id for user that created this entry',
   PRIMARY KEY  (`sale_id`),
-  UNIQUE INDEX `uuid` (`uuid`)
+  UNIQUE INDEX `uuid` (`uuid`),
+  KEY `pid_encounter` (`pid`, `encounter`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1;
 
 -- --------------------------------------------------------
@@ -1888,6 +1900,7 @@ CREATE TABLE `facility` (
   `date_created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `organization_type` VARCHAR(50) NOT NULL DEFAULT 'prov' COMMENT 'Organization type as defined by HL7 Value Set: OrganizationType',
+  `mammography_cert_number` varchar(30) default NULL COMMENT 'FDA (MQSA) mammography certification number, sent as REF*EW on the 837P',
   UNIQUE KEY `uuid` (`uuid`),
   PRIMARY KEY  (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4;
@@ -1896,7 +1909,7 @@ CREATE TABLE `facility` (
 -- Inserting data for table `facility`
 --
 
-INSERT INTO `facility` VALUES (3, NULL, 'Your Clinic Name Here', '000-000-0000', '000-000-0000', '', '', '', '', '', '', NULL, NULL, 1, 1, 1, NULL, '', '', '', '', '', '','#99FFFF','0', '', '1', '', '', '', '', '', '', '', '', NULL, 0, NOW(), NOW(), 'prov');
+INSERT INTO `facility` VALUES (3, NULL, 'Your Clinic Name Here', '000-000-0000', '000-000-0000', '', '', '', '', '', '', NULL, NULL, 1, 1, 1, NULL, '', '', '', '', '', '','#99FFFF','0', '', '1', '', '', '', '', '', '', '', '', NULL, 0, NOW(), NOW(), 'prov', NULL);
 
 -- --------------------------------------------------------
 
@@ -2042,6 +2055,7 @@ CREATE TABLE `form_encounter` (
   `last_stmt_date`    date DEFAULT NULL,
   `stmt_count`        int  NOT NULL DEFAULT 0,
   `provider_id` INT(11) DEFAULT '0' COMMENT 'default and main provider for this visit',
+  `provider_taxonomy` VARCHAR(30) DEFAULT NULL COMMENT 'taxonomy code the visit was done under, one of the provider codes; empty means the primary',
   `supervisor_id` INT(11) DEFAULT '0' COMMENT 'supervising provider, if any, for this visit',
   `invoice_refno` varchar(31) NOT NULL DEFAULT '',
   `referral_source` varchar(31) NOT NULL DEFAULT '',
@@ -2450,11 +2464,27 @@ CREATE TABLE `form_vitals` (
   `ped_bmi` DECIMAL(6,2) default '0.00',
   `ped_head_circ` DECIMAL(6,2) default '0.00',
   `inhaled_oxygen_concentration` DECIMAL(6,2) DEFAULT '0.00',
+  `questionnaire_response_id` bigint(21) DEFAULT NULL COMMENT 'questionnaire_response.id the vitals were recorded from',
   `last_updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY  (`id`),
   KEY `pid` (`pid`),
+  KEY `questionnaire_response` (`questionnaire_response_id`),
   UNIQUE KEY `uuid` (`uuid`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `questionnaire_vitals_recorded`
+--
+
+DROP TABLE IF EXISTS `questionnaire_vitals_recorded`;
+CREATE TABLE `questionnaire_vitals_recorded` (
+  `form_vitals_id` bigint(20) NOT NULL COMMENT 'form_vitals.id of the Vitals form a questionnaire response recorded',
+  `vital_column` varchar(31) NOT NULL COMMENT 'a form_vitals column the response wrote',
+  `recorded_value` varchar(255) DEFAULT NULL COMMENT 'the value it wrote, as stored; a different value now means someone edited it, and NULL that someone has',
+  PRIMARY KEY (`form_vitals_id`, `vital_column`)
+) ENGINE=InnoDB COMMENT='Which vital signs a questionnaire response wrote, so recording again leaves edits by hand alone';
 
 -- --------------------------------------------------------
 
@@ -3655,6 +3685,10 @@ INSERT INTO layout_group_properties (grp_form_id, grp_group_id, grp_title, grp_m
 INSERT INTO layout_group_properties (grp_form_id, grp_group_id, grp_title, grp_mapping) VALUES ('FACUSR', '' , 'Facility Specific User Information', 'Core');
 INSERT INTO layout_group_properties (grp_form_id, grp_group_id, grp_title, grp_mapping) VALUES ('FACUSR', '1', 'General'                           , ''    );
 
+-- Patient Finder Detail: what an expanded Patient Finder row shows (PatientFinderDetailService).
+INSERT INTO `layout_group_properties` (`grp_form_id`, `grp_group_id`, `grp_title`, `grp_mapping`, `grp_columns`, `grp_size`) VALUES ('PTFINDER', '', 'Patient Finder Detail', 'Core', 8, 9);
+INSERT INTO `layout_group_properties` (`grp_form_id`, `grp_group_id`, `grp_title`, `grp_mapping`) VALUES ('PTFINDER', '1', 'Main', '');
+
 -- --------------------------------------------------------
 
 --
@@ -3691,6 +3725,9 @@ CREATE TABLE `layout_options` (
 -- Inserting data for table `layout_options`
 --
 
+INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','active','1','Active',2,21,1,0,0,'',1,1,'1','','Uncheck when the patient is no longer seen here (FHIR Patient.active)',0,'','F','','','');
+INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','inactive_reason','1','Inactive Reason',4,1,1,0,0,'patient_inactive_reason',1,1,'','[\"J\"]','Why the patient is no longer active',0,'','F','a:1:{i:0;a:5:{s:2:"id";s:6:"active";s:6:"itemid";s:0:"";s:8:"operator";s:2:"se";s:5:"value";s:0:"";s:5:"andor";s:0:"";}}','','');
+INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','inactive_date','1','Inactive Date',6,4,1,0,10,'',1,1,'','','Date the patient became inactive',0,'','F','a:1:{i:0;a:5:{s:2:"id";s:6:"active";s:6:"itemid";s:0:"";s:8:"operator";s:2:"se";s:5:"value";s:0:"";s:5:"andor";s:0:"";}}','','');
 INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','title','1','Title',10,1,1,0,0,'titles',1,3,'','[\"N\"]','Title',0,'','F','','','');
 INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','fname','1','Name',20,2,2,15,63,'',1,3,'','[\"C\",\"DAP\"]','First Name',0,'','F','','','');
 INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','mname','1','',30,2,1,5,63,'',0,0,'','[\"C\",\"DAP\"]','Middle Name',0,'','F','','','');
@@ -3714,7 +3751,7 @@ INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`,
 INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','genericval1','1','',180,2,1,15,63,'',0,0,'','','User Defined Field',0,'','F','','','');
 INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','genericname2','1','',190,2,1,15,63,'',0,0,'','','User Defined Field',0,'','F','','','');
 INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','genericval2','1','',200,2,1,15,63,'',0,0,'','','User Defined Field',0,'','F','','','');
-INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','squad','1','Squad',210,13,0,0,0,'',1,3,'','','Squad Membership',0,'','F','','','');
+INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','squad','1','Squad',210,2,0,15,32,'',1,3,'','','Squad Membership',0,'','F','','','');
 INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','pricelevel','1','Price Level',220,1,0,0,0,'pricelevel',1,1,'','','Discount Level',0,'','F','','','');
 INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','billing_note','1','Billing Note',230,2,1,60,0,'',1,3,'','','Patient Level Billing Note (Collections)',0,'','F','','','');
 INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','name_history','1','Previous Names',240,52,1,0,80,'',1,3,'','[\"EP\",\"DAP\"]','Patient Previous Names',0,'','F','','','');
@@ -3887,6 +3924,10 @@ INSERT INTO `layout_options` (`form_id`,`field_id`,`group_id`,`title`,`seq`,`dat
 INSERT INTO `layout_options` (`form_id`,`field_id`,`group_id`,`title`,`seq`,`data_type`,`uor`,`fld_length`,`max_length`,`list_id`,`titlecols`,`datacols`,`default_value`,`edit_options`,`description`,`fld_rows`) VALUES ('FACUSR', 'provider_id', '1', 'Provider ID', 1, 2, 1, 15, 63, '', 1, 1, '', '', 'Provider ID at Specified Facility', 0);
 INSERT INTO `layout_options` (`form_id`,`field_id`,`group_id`,`title`,`seq`,`data_type`,`uor`,`fld_length`,`max_length`,`list_id`,`titlecols`,`datacols`,`default_value`,`edit_options`,`description`,`fld_rows`) VALUES ('FACUSR', 'role_code', '1', 'Provider Role', 2, 43, 1, 0, 0, 'us-core-provider-role', 1, 1, '', '', 'Provider Role at Specified Facility', 0);
 INSERT INTO `layout_options` (`form_id`,`field_id`,`group_id`,`title`,`seq`,`data_type`,`uor`,`fld_length`,`max_length`,`list_id`,`titlecols`,`datacols`,`default_value`,`edit_options`,`description`,`fld_rows`) VALUES ('FACUSR', 'specialty_code', '1', 'Provider Specialty', 3, 43, 1, 0, 0, 'us-core-provider-specialty', 1, 1, '', '', 'Provider Specialty at Specified Facility', 0);
+INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`) VALUES ('PTFINDER', 'insurance_primary_provider_name', '1', 'Insurance', 10, 2, 1, 20, 63, '', 1, 2, '', '', 'Primary insurance in effect today', 0);
+INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`) VALUES ('PTFINDER', 'sex', '1', 'Sex', 20, 1, 1, 0, 0, 'sex', 1, 2, '', '', 'Sex', 0);
+INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`) VALUES ('PTFINDER', 'insurance_primary_policy', '1', 'Insurance ID', 30, 2, 1, 20, 60, '', 1, 2, '', '["J"]', 'Policy number of the primary insurance in effect today', 0);
+INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`) VALUES ('PTFINDER', 'address_full', '1', 'Address', 40, 2, 1, 20, 200, '', 1, 7, '', '["J"]', 'Street, city, state and postal code', 0);
 -- --------------------------------------------------------
 
 --
@@ -5166,12 +5207,28 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('nat
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `option_value`, `mapping`, `notes`) values('lists','payment_gateways','Payment Gateways','297','1','0','','');
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `option_value`, `mapping`, `notes`) values('payment_gateways','authorize_net','Authorize.net','1','0','0','','');
 
-INSERT INTO list_options (list_id, option_id, title, seq, option_value, mapping, notes) values('lists','ptlistcols','Patient List Columns','1','0','','');
+INSERT INTO list_options (list_id, option_id, title, seq, option_value, mapping, notes) values('lists','ptlistcols','Patient Finder – Patient List Columns','1','0','','');
 INSERT INTO list_options (list_id, option_id, title, seq, option_value, mapping, notes) values('ptlistcols','name'      ,'Full Name'     ,'10','3','','');
 INSERT INTO list_options (list_id, option_id, title, seq, option_value, mapping, notes) values('ptlistcols','phone_home','Home Phone'    ,'20','3','','');
 INSERT INTO list_options (list_id, option_id, title, seq, option_value, mapping, notes) values('ptlistcols','ss'        ,'SSN'           ,'30','3','','');
 INSERT INTO list_options (list_id, option_id, title, seq, option_value, mapping, notes) values('ptlistcols','DOB'       ,'Date of Birth' ,'40','3','','');
 INSERT INTO list_options (list_id, option_id, title, seq, option_value, mapping, notes) values('ptlistcols','pubpid'    ,'External ID'   ,'50','3','','');
+-- Combined columns the finder builds itself (PatientFinderBuiltInColumns); off until enabled.
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_value`, `activity`) VALUES ('ptlistcols', 'name_first_last', 'First Last', 60, 3, 0);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_value`, `activity`) VALUES ('ptlistcols', 'name_first_last_middle', 'First Middle Last', 70, 3, 0);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_value`, `activity`) VALUES ('ptlistcols', 'city_state', 'City State', 80, 3, 0);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_value`, `activity`) VALUES ('ptlistcols', 'address_full', 'Address', 90, 3, 0);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_value`, `activity`) VALUES ('ptlistcols', 'address_full_country', 'Address and Country', 100, 3, 0);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_value`, `activity`) VALUES ('ptlistcols', 'age', 'Age', 110, 3, 0);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_value`, `activity`) VALUES ('ptlistcols', 'next_appointment', 'Next Appt', 120, 3, 0);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_value`, `activity`) VALUES ('ptlistcols', 'last_appointment', 'Last Appt', 130, 3, 0);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_value`, `activity`) VALUES ('ptlistcols', 'insurance_primary_provider_name', 'Primary Insurance', 140, 3, 0);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_value`, `activity`) VALUES ('ptlistcols', 'insurance_primary_policy', 'Primary Policy Number', 150, 3, 0);
+
+-- Service Category for the codes billed for reporting only, at no charge (quality measure
+-- G-codes, CPT II). A claim line with one of them is not warned about for having no charge.
+INSERT INTO list_options(list_id,option_id,title,seq) VALUES ('superbill','quality_measures','Quality Measures',10);
+INSERT INTO list_options(list_id,option_id,title,seq) VALUES ('superbill','laboratory','Laboratory',20);
 
 -- Medical Problem Issue List
 INSERT INTO list_options(list_id,option_id,title) VALUES ('lists','medical_problem_issue_list','Medical Problem Issue List');
@@ -7419,6 +7476,28 @@ VALUES ('administrative_sex', 'Male', 'Male', 10, 'SNOMED-CT:248153007', ''),
        ('administrative_sex', 'UNK', 'unknown', 40, 'DataAbsentReason:unknown', '');
 
 -- Insert pronoun list
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'patient_inactive_reason', 'Patient Inactive Reason', 0, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('patient_inactive_reason', 'moved', 'Moved away', 10, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('patient_inactive_reason', 'transferred', 'Transferred care', 20, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('patient_inactive_reason', 'discharged', 'Discharged from practice', 30, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('patient_inactive_reason', 'deceased', 'Deceased', 40, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('patient_inactive_reason', 'duplicate', 'Duplicate record', 50, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('patient_inactive_reason', 'other', 'Other', 60, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'task_queue', 'Task Queues', 0, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'front_desk', 'Front Desk', 10, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'nursing', 'Nursing', 20, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'providers', 'Providers', 30, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'records', 'Medical Records', 40, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'billing', 'Billing', 50, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'appt_followup_intervals', 'Appointment Follow-ups', 0, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '1_wk', '1 wk', 10, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '2_wk', '2 wk', 20, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '3_wk', '3 wk', 30, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '4_wk', '4 wk', 40, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '2_mo', '2 mo', 50, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '3_mo', '3 mo', 60, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '6_mo', '6 mo', 70, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('appt_followup_intervals', '1_year', '1 year', 80, 0, 1);
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `option_value`, `notes`, `activity`) VALUES ('lists', 'pronoun', 'Pronouns', 0, 0, 0, '90778-2 (Personal pronouns - Reported): https://loinc.org/90778-2/', 1);
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `codes`, `activity`) VALUES ('pronoun', 'he_him', 'he/him/his/his/himself', 10, 0, 'LOINC:LA29518-0', 1);
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `codes`, `activity`) VALUES ('pronoun', 'she_her', 'she/her/her/hers/herself', 20, 0, 'LOINC:LA29519-8', 1);
@@ -8268,6 +8347,8 @@ INSERT INTO `openemr_postcalendar_categories`(`pc_catid`, `pc_constant_id`, `pc_
   VALUES (14,'ophthalmological_services', 'Ophthalmological Services', '#febe89', 'Ophthalmological Services', 0, NULL, 'a:5:{s:17:"event_repeat_freq";s:1:"0";s:22:"event_repeat_freq_type";s:1:"0";s:19:"event_repeat_on_num";s:1:"1";s:19:"event_repeat_on_day";s:1:"0";s:20:"event_repeat_on_freq";s:1:"0";}', 0, 900, 0, 0, 0, 0, 0,0,1,14,'encounters|notes');
 INSERT INTO `openemr_postcalendar_categories`(`pc_catid`, `pc_constant_id`, `pc_catname`, `pc_catcolor`, `pc_catdesc`, `pc_recurrtype`, `pc_enddate`, `pc_recurrspec`, `pc_recurrfreq`, `pc_duration`, `pc_end_date_flag`, `pc_end_date_type`, `pc_end_date_freq`, `pc_end_all_day`, `pc_dailylimit`, `pc_cattype`, `pc_active`, `pc_seq`, `aco_spec`)
   VALUES (15,'group_therapy', 'Group Therapy' , '#adb5bd' , 'Group Therapy', 0, NULL, 'a:5:{s:17:"event_repeat_freq";s:1:"0";s:22:"event_repeat_freq_type";s:1:"0";s:19:"event_repeat_on_num";s:1:"1";s:19:"event_repeat_on_day";s:1:"0";s:20:"event_repeat_on_freq";s:1:"0";}', 0, 3600, 0, 0, 0, 0, 0, 3, 1, 15,'encounters|notes');
+INSERT INTO `openemr_postcalendar_categories`(`pc_catid`, `pc_constant_id`, `pc_catname`, `pc_catcolor`, `pc_catdesc`, `pc_recurrtype`, `pc_enddate`, `pc_recurrspec`, `pc_recurrfreq`, `pc_duration`, `pc_end_date_flag`, `pc_end_date_type`, `pc_end_date_freq`, `pc_end_all_day`, `pc_dailylimit`, `pc_cattype`, `pc_active`, `pc_seq`, `aco_spec`)
+  VALUES (16,'visit_list', 'Visit List', '#9ec5fe', 'Provider block holding an untimed, ordered list of patients for the day.', 1, NULL, 'a:5:{s:17:"event_repeat_freq";s:1:"1";s:22:"event_repeat_freq_type";s:1:"4";s:19:"event_repeat_on_num";s:1:"1";s:19:"event_repeat_on_day";s:1:"0";s:20:"event_repeat_on_freq";s:1:"0";}', 0, 28800, 1, 3, 2, 0, 0, 1, 1, 16,'encounters|notes');
 
 -- --------------------------------------------------------
 
@@ -8316,10 +8397,15 @@ CREATE TABLE `openemr_postcalendar_events` (
   `pc_billing_location` SMALLINT (6) NOT NULL DEFAULT '0',
   `pc_room` varchar(20) NOT NULL DEFAULT '',
   `uuid` binary(16) DEFAULT NULL,
+  `pc_visit_list` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = untimed patient on a Visit List block with the same provider, date and time window',
+  `pc_visit_seq` int(11) DEFAULT NULL COMMENT 'Order of the patient on the Visit List',
+  `pc_visit_stop` int(11) DEFAULT NULL COMMENT 'Optional stop number; patients at one address share it',
+  `pc_followup_interval` varchar(64) DEFAULT NULL COMMENT 'Follow-up interval of this appointment, as typed (such as 4 wks)',
   PRIMARY KEY  (`pc_eid`),
   KEY `basic_event` (`pc_catid`,`pc_aid`,`pc_eventDate`,`pc_endDate`,`pc_eventstatus`,`pc_sharing`,`pc_topic`),
   KEY `pc_eventDate` (`pc_eventDate`),
   KEY `pc_pid` (`pc_pid`),
+  KEY `pc_visit_list` (`pc_aid`,`pc_eventDate`,`pc_visit_list`),
   UNIQUE KEY `uuid` (`uuid`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7;
 
@@ -8442,6 +8528,9 @@ CREATE TABLE `patient_data` (
   `allow_patient_portal` varchar(31) NOT NULL DEFAULT '',
   `deceased_date` datetime default NULL,
   `deceased_reason` varchar(255) NOT NULL default '',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 = active patient record (FHIR Patient.active)',
+  `inactive_reason` varchar(63) NOT NULL DEFAULT '' COMMENT 'list_options patient_inactive_reason',
+  `inactive_date` date DEFAULT NULL COMMENT 'Date the patient became inactive',
   `soap_import_status` TINYINT(4) DEFAULT NULL COMMENT '1-Prescription Press 2-Prescription Import 3-Allergy Press 4-Allergy Import',
   `cmsportal_login` varchar(60) NOT NULL default '',
   `care_team_provider` TEXT,
@@ -8489,8 +8578,115 @@ CREATE TABLE `patient_data` (
   UNIQUE KEY `uuid` (`uuid`),
   KEY `idx_patient_name` (`lname`, `fname`),
   KEY `idx_patient_dob` (`DOB`),
+  KEY `idx_patient_active` (`active`),
   KEY `id` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1;
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `patient_flag_definition`
+--
+
+-- The flag tables reference each other: drop the referencing ones first.
+DROP TABLE IF EXISTS `patient_flag_history`;
+DROP TABLE IF EXISTS `patient_flag`;
+DROP TABLE IF EXISTS `patient_flag_option`;
+DROP TABLE IF EXISTS `patient_flag_definition`;
+CREATE TABLE `patient_flag_definition` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `uuid` binary(16) DEFAULT NULL COMMENT 'Identifies the definition outside OpenEMR; issued through uuid_registry',
+  `title` varchar(255) NOT NULL COMMENT 'Name staff see, e.g. Controlled substance; translated for display like list labels',
+  `description` text COMMENT 'What the flag means and when to set it, for staff and administrators',
+  `abbreviation` varchar(10) NOT NULL DEFAULT '' COMMENT 'Short badge label, 3 to 5 letters, e.g. CS',
+  `code_system` varchar(64) DEFAULT NULL COMMENT 'Code system of code, so questionnaires and decision rules can name the flag across sites; NULL when not coded',
+  `code` varchar(64) DEFAULT NULL COMMENT 'Code naming the flag within code_system; NULL when not coded',
+  `aco_spec` varchar(63) NOT NULL DEFAULT '' COMMENT 'section|value of the access control object a user needs to see this flag; empty means no restriction beyond seeing patient flags',
+  `requires_reason` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when a note must be entered whenever the flag is set',
+  `valid_for_days` int(11) DEFAULT NULL COMMENT 'Days an answer lasts before it lapses to unanswered; NULL never lapses',
+  `show_in_header` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 to show the badge near the patient name on patient screens',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'Display order and badge priority, lowest first',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 retires the flag: kept for history, no longer offered or shown',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uuid` (`uuid`),
+  UNIQUE KEY `code_system_code` (`code_system`,`code`),
+  KEY `active_seq` (`active`,`seq`)
+) ENGINE=InnoDB COMMENT='Kinds of patient flags a practice uses, e.g. Controlled substance or Flu Vaccine';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `patient_flag_option`
+--
+
+CREATE TABLE `patient_flag_option` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id of the flag this answer belongs to',
+  `title` varchar(255) NOT NULL COMMENT 'Answer staff pick, e.g. Yes, No or Unknown; translated for display like list labels',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'Order of the answers within the flag, lowest first',
+  `is_default` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 for the answer preselected when staff set the flag; at most one per flag',
+  `shows_badge` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when this answer calls for a badge; the definition decides where it shows',
+  `badge_style` varchar(16) NOT NULL DEFAULT '' COMMENT 'Badge color: danger, warning, info, success, primary, secondary or dark; empty when no badge',
+  `action_text` varchar(255) NOT NULL DEFAULT '' COMMENT 'What staff should do, shown when hovering over the badge',
+  `code` varchar(64) DEFAULT NULL COMMENT 'Code for this answer, e.g. a SNOMED CT code, used for FHIR Flag.code and decision rules; NULL when not coded',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 retires the answer: kept for patients and history that use it, no longer offered',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `flag_definition_code` (`flag_definition_id`,`code`),
+  KEY `flag_definition_seq` (`flag_definition_id`,`seq`),
+  CONSTRAINT `fk_flag_option_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Possible answers for each patient flag, e.g. Yes, No and Unknown';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `patient_flag`
+--
+
+CREATE TABLE `patient_flag` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `uuid` binary(16) DEFAULT NULL COMMENT 'Identifies the flag outside OpenEMR (a later FHIR Flag resource); issued through uuid_registry',
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag this is',
+  `flag_option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id: the current answer, one of the definition''s options',
+  `note` text COMMENT 'Why the answer was set; required when the definition has requires_reason',
+  `updated_by` bigint(20) NOT NULL COMMENT 'users.id of the user who set the current answer',
+  `updated_at` datetime NOT NULL COMMENT 'When the current answer was set',
+  `expires_at` datetime DEFAULT NULL COMMENT 'When the answer lapses and the flag counts as unanswered again; NULL never lapses',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uuid` (`uuid`),
+  UNIQUE KEY `pid_flag_definition` (`pid`,`flag_definition_id`),
+  KEY `flag_definition_id` (`flag_definition_id`),
+  KEY `flag_option_id` (`flag_option_id`),
+  CONSTRAINT `fk_flag_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_option` FOREIGN KEY (`flag_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Each patient''s current answer to a patient flag; no row (or an expired one) means not answered';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `patient_flag_history`
+--
+
+CREATE TABLE `patient_flag_history` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag changed',
+  `old_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer stored before the change, even if it had lapsed; NULL when the patient had no stored answer',
+  `new_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer after the change; NULL when the answer was cleared',
+  `note` text COMMENT 'Reason given with the change',
+  `changed_by` bigint(20) NOT NULL COMMENT 'users.id of the user who made or confirmed the change',
+  `changed_at` datetime NOT NULL COMMENT 'When the change was made',
+  `source` varchar(16) NOT NULL DEFAULT 'staff' COMMENT 'What started the change: staff, rule or questionnaire',
+  `source_id` bigint(20) DEFAULT NULL COMMENT 'questionnaire_response.id when source is questionnaire; NULL otherwise',
+  PRIMARY KEY (`id`),
+  KEY `pid_flag_definition` (`pid`,`flag_definition_id`,`changed_at`),
+  KEY `flag_definition_id` (`flag_definition_id`),
+  KEY `old_option_id` (`old_option_id`),
+  KEY `new_option_id` (`new_option_id`),
+  CONSTRAINT `fk_flag_history_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_history_old_option` FOREIGN KEY (`old_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_history_new_option` FOREIGN KEY (`new_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Append-only record of every change to a patient flag: who, when, from what answer to what, and why';
+
 -- --------------------------------------------------------
 
 --
@@ -8585,6 +8781,7 @@ CREATE TABLE `patient_review_event` (
   `actor_id` bigint(20) DEFAULT NULL COMMENT 'pid for a patient, users.id for a user',
   `created_at` datetime NOT NULL,
   `note` text,
+  `payload` longtext COMMENT 'What the request held before its submitter replaced it; NULL for a status change',
   PRIMARY KEY (`id`),
   KEY `request_id` (`request_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 COMMENT='Append-only history of patient_review_request state changes';
@@ -8640,6 +8837,28 @@ CREATE TABLE `patient_review_secret` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `request_kind` (`request_id`,`kind`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 COMMENT='Sensitive data held only while a patient_review_request is open';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `patient_statements`
+--
+
+DROP TABLE IF EXISTS `patient_statements`;
+CREATE TABLE `patient_statements` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the statement went to',
+  `encounter` bigint(20) DEFAULT NULL COMMENT 'form_encounter.encounter of the visit (invoice) on the statement',
+  `statement_date` date NOT NULL COMMENT 'day the statement was sent; the visit''s form_encounter.last_stmt_date',
+  `method` enum('mail','email','portal','other') NOT NULL DEFAULT 'mail' COMMENT 'how it went out: mail (printed, downloaded or PDF), email or portal',
+  `amount` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'balance of the visit shown on the statement',
+  `document_id` bigint(20) unsigned DEFAULT NULL COMMENT 'documents.id of the statement saved to the patient''s documents, shared by the statement''s visits; NULL for the portal',
+  `created_by` bigint(20) NOT NULL COMMENT 'users.id of who ran the statements',
+  `created_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the row was written',
+  PRIMARY KEY (`id`),
+  KEY `idx_pid_date` (`pid`, `statement_date`),
+  KEY `idx_pid_encounter` (`pid`, `encounter`)
+) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
 
 -- --------------------------------------------------------
 
@@ -8880,6 +9099,27 @@ CREATE TABLE `pro_assessments` (
   `updated_at` datetime NOT NULL COMMENT 'this field indicates the completion time when the status is completed',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `referral_notice`
+--
+
+DROP TABLE IF EXISTS `referral_notice`;
+CREATE TABLE `referral_notice` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `transaction_id` bigint(20) NOT NULL COMMENT 'transactions.id of the referral',
+  `task_uuid` binary(16) NOT NULL COMMENT 'task.uuid of the Task the recipient was told about',
+  `outcome` varchar(31) NOT NULL COMMENT 'ReferralNoticeOutcome: how the recipient was told, or why they were not',
+  `address` varchar(255) DEFAULT NULL COMMENT 'the Direct or email address the notice went to',
+  `msg_id` varchar(127) DEFAULT NULL COMMENT 'direct_message_log.msg_id of a Direct notice, which carries its delivery status',
+  `detail` varchar(511) DEFAULT NULL COMMENT 'why a notice could not be sent',
+  `user_id` bigint(20) DEFAULT NULL COMMENT 'users.id of who saved the referral',
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `transaction_id` (`transaction_id`)
+) ENGINE=InnoDB;
 
 -- --------------------------------------------------------
 
@@ -9882,6 +10122,21 @@ CREATE TABLE `transactions` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `upgrade_lock`
+--
+
+DROP TABLE IF EXISTS `upgrade_lock`;
+CREATE TABLE `upgrade_lock` (
+  `id` tinyint(4) NOT NULL DEFAULT 1 COMMENT 'always 1: the table holds one row while an upgrade runs',
+  `connection_id` bigint(20) unsigned NOT NULL COMMENT 'CONNECTION_ID() of the database connection the running upgrade uses',
+  `holder` varchar(64) NOT NULL COMMENT 'the page or command running the upgrade',
+  `acquired_at` datetime NOT NULL COMMENT 'when the upgrade took the lock, in UTC',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='Held by the running upgrade, so a second run for the site does not start';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `users`
 --
 
@@ -9990,6 +10245,7 @@ CREATE TABLE `users_secure` (
   `auto_block_emailed` tinyint DEFAULT 0,
   `mfa_fail_counter` bigint DEFAULT 0 COMMENT 'Per-user MFA challenge failure counter. Independent of login_fail_counter so an in-progress MFA brute force does not get zeroed out by the password verify success that happens on every attempt.',
   `mfa_last_fail` datetime DEFAULT NULL COMMENT 'Timestamp of the last MFA challenge failure. Used for time-based counter reset.',
+  `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in',
   PRIMARY KEY (`id`),
   UNIQUE KEY `USERNAME_ID` (`id`,`username`)
 ) ENGINE=InnoDb;
@@ -10154,6 +10410,11 @@ CREATE TABLE `x12_partners` (
   `x12_sftp_port` varchar(255) DEFAULT NULL,
   `x12_sftp_local_dir` varchar(255) DEFAULT NULL,
   `x12_sftp_remote_dir` varchar(255) DEFAULT NULL,
+  `x12_sftp_receive_dir_835` varchar(255) DEFAULT NULL COMMENT 'remote folder to fetch 835 remittances from',
+  `x12_sftp_receive_dir_277` varchar(255) DEFAULT NULL COMMENT 'remote folder to fetch 277 claim status files from',
+  `x12_sftp_receive_dir_999` varchar(255) DEFAULT NULL COMMENT 'remote folder to fetch 999 acknowledgments from',
+  `x12_sftp_receive_worked_dir` varchar(255) DEFAULT NULL COMMENT 'remote folder a fetched file is moved to; empty leaves it in place',
+  `x12_era_auto_post_user` bigint(20) DEFAULT NULL COMMENT 'users.id that received 835s are posted as, unattended; empty leaves them for a person to post',
   `x12_token_endpoint` tinytext,
   `x12_eligibility_endpoint` tinytext,
   `x12_claim_status_endpoint` tinytext,
@@ -10334,6 +10595,22 @@ CREATE TABLE `users_facility` (
 -- -----------------------------------------------------------------------------------
 
 --
+-- Table structure for table `users_taxonomy`
+--
+
+DROP TABLE IF EXISTS `users_taxonomy`;
+CREATE TABLE `users_taxonomy` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'row id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `taxonomy` varchar(30) NOT NULL COMMENT 'additional NUCC provider taxonomy code; users.taxonomy stays the primary',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'order of the additional codes, from 0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_taxonomy` (`user_id`, `taxonomy`)
+) ENGINE=InnoDB COMMENT='additional taxonomy codes of a provider (users.taxonomy is the primary)';
+
+-- -----------------------------------------------------------------------------------
+
+--
 -- Table structure for table `lbf_data`
 --
 
@@ -10508,6 +10785,9 @@ CREATE TABLE `procedure_order` (
   `performer_type` varchar(50) DEFAULT NULL COMMENT 'Type of performer: laboratory, radiology, pathology (SNOMED CT)',
   `order_intent` varchar(31) NOT NULL DEFAULT 'order' COMMENT 'FHIR intent: order, plan, directive, proposal',
   `location_id` int(11) DEFAULT NULL COMMENT 'References facility.id for service location (FHIR locationReference)',
+  `placer_order_number` varchar(255) DEFAULT NULL COMMENT 'OBR-2 placer order number (first component) as received from the lab',
+  `filler_order_number` varchar(255) DEFAULT NULL COMMENT 'OBR-3 filler order number (first component) as received from the lab; OBR-3 is per OBR, so a lab that gives each test its own accession leaves only the first here',
+  `patient_account_number` varchar(255) DEFAULT NULL COMMENT 'PID-18 patient account number (first component), or the PV1-19 visit number on a results-only feed when PID-18 is empty',
   PRIMARY KEY (`procedure_order_id`),
   UNIQUE KEY `uuid` (`uuid`),
   KEY `datepid` (`date_ordered`,`patient_id`),
@@ -12837,6 +13117,7 @@ CREATE TABLE `ccda` (
   `emr_transfer` tinyint(4) NOT NULL DEFAULT '0',
   `encrypted` TINYINT(4) NOT NULL DEFAULT '0' COMMENT '0->No,1->Yes',
   `transaction_id` BIGINT(20) COMMENT 'fk to transaction referral record',
+  `transaction_chosen` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when staff chose transaction_id for this C-CDA, 0 when it is the patient''s most recent referral',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uuid` (`uuid`),
   UNIQUE KEY `unique_key` (`pid`,`encounter`,`time`)
@@ -12960,6 +13241,19 @@ CREATE TABLE `form_functional_cognitive_status` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `form_observation_sequence`
+--
+
+DROP TABLE IF EXISTS `form_observation_sequence`;
+CREATE TABLE `form_observation_sequence` (
+  `id` bigint(20) unsigned NOT NULL DEFAULT 0 COMMENT 'the last form_id given to an Observation form; one row'
+) ENGINE=InnoDB COMMENT='Hands out form_observation.form_id, through the ObservationFormIds service';
+
+INSERT INTO `form_observation_sequence` (`id`) VALUES (0);
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `form_observation`
 --
 
@@ -12996,7 +13290,10 @@ CREATE TABLE `form_observation` (
    `category` varchar(64) DEFAULT NULL COMMENT 'FK to list_options.option_id for observation category (SDOH, Functional, Cognitive, Physical, etc)',
    `questionnaire_response_id` bigint(21) DEFAULT NULL COMMENT 'FK to questionnaire_response table',
    `ob_value_code_description` VARCHAR(255) DEFAULT NULL,
+   `questionnaire_item_link_id` varbinary(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from; binary, so it compares case-sensitively, as FHIR linkIds do',
+   `answer_index` int(11) DEFAULT NULL COMMENT 'which answer to that item, from 0, in response order',
    PRIMARY KEY (`id`),
+   UNIQUE KEY `questionnaire_answer` (`questionnaire_response_id`, `questionnaire_item_link_id`, `answer_index`),
    KEY `idx_form_id` (`form_id`),
    KEY `idx_parent_observation` (`parent_observation_id`),
    KEY `idx_category` (`category`),
@@ -13650,7 +13947,7 @@ CREATE TABLE `form_eye_base` (
   `groupname`  varchar(255) DEFAULT NULL,
   `authorized` tinyint(4)   DEFAULT NULL,
   `activity`   tinyint(4)   DEFAULT NULL,
-  PRIMARY KEY `form_link` (`id`)
+  PRIMARY KEY (`id`)
 ) ENGINE = InnoDB;
 
 -- --------------------------------------------------------
@@ -13696,7 +13993,7 @@ CREATE TABLE `form_eye_hpi` (
   `MODIFY3`     text,
   `ASSOCIATED3` text,
   `LOCATION3`   text,
-  PRIMARY KEY `hpi_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 )  ENGINE = InnoDB;
 
@@ -13723,7 +14020,7 @@ CREATE TABLE `form_eye_ros` (
   `ROSIMMUNO`    text,
   `ROSENDOCRINE` text,
   `ROSCOMMENTS`  text,
-  PRIMARY KEY `ros_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -13763,7 +14060,7 @@ CREATE TABLE `form_eye_vitals` (
   `OSVF2`       tinyint(1)  DEFAULT NULL,
   `OSVF3`       tinyint(1)  DEFAULT NULL,
   `OSVF4`       tinyint(1)  DEFAULT NULL,
-  PRIMARY KEY `vitals_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -13806,7 +14103,7 @@ CREATE TABLE `form_eye_acuity` (
   `WODVANEAR`     varchar(25)  DEFAULT NULL,
   `OSVANEARCC`    varchar(25)  DEFAULT NULL,
   `BINOCVA`       varchar(25)  DEFAULT NULL,
-  PRIMARY KEY `acuity_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -13883,7 +14180,7 @@ CREATE TABLE `form_eye_refraction` (
   `CTLOSADD`          varchar(25)  DEFAULT NULL,
   `NVOCHECKED`        varchar(25)  DEFAULT NULL,
   `ADDCHECKED`        varchar(25)  DEFAULT NULL,
-  PRIMARY KEY `refraction_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -13914,7 +14211,7 @@ CREATE TABLE `form_eye_biometrics` (
   `OSW2W`         varchar (20) DEFAULT NULL,
   `ODLT`          varchar (20) DEFAULT NULL,
   `OSLT`          varchar (20) DEFAULT NULL,
-  PRIMARY KEY `biometrics_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 )
   ENGINE = InnoDB;
@@ -13957,7 +14254,7 @@ CREATE TABLE `form_eye_external` (
   `RCNVII`       text,
   `LCNVII`       text,
   `EXT_COMMENTS` text,
-  PRIMARY KEY `external_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 )
   ENGINE = InnoDB;
@@ -14009,7 +14306,7 @@ CREATE TABLE `form_eye_antseg` (
   `ODGONIO`              varchar(25) DEFAULT NULL,
   `OSGONIO`              varchar(25) DEFAULT NULL,
   `ANTSEG_COMMENTS`      text,
-  PRIMARY KEY `antseg_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;
@@ -14048,7 +14345,7 @@ CREATE TABLE `form_eye_postseg` (
   `TROPICAMIDE`     varchar(25) NOT NULL,
   `CYCLOGYL`        varchar(25) NOT NULL,
   `NEO25`           varchar(25) NOT NULL,
-  PRIMARY KEY `postseg_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;
@@ -14143,7 +14440,7 @@ CREATE TABLE `form_eye_neuro` (
   `OSCOINS` text,
   `ODREDDESAT` varchar (20) DEFAULT NULL,
   `OSREDDESAT` varchar (20) DEFAULT NULL,
-  PRIMARY KEY `neuro_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;
@@ -14167,7 +14464,7 @@ CREATE TABLE `form_eye_locking` (
   `LOCKEDDATE` timestamp  NOT NULL DEFAULT CURRENT_TIMESTAMP
   ON UPDATE CURRENT_TIMESTAMP,
   `LOCKEDBY`   varchar(50)         DEFAULT NULL,
-  PRIMARY KEY `locking_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -14275,6 +14572,78 @@ CREATE TABLE `x12_remote_tracker` (
 PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
+DROP TABLE IF EXISTS `x12_remote_received`;
+CREATE TABLE `x12_remote_received` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `remote_key` char(64) NOT NULL COMMENT 'sha256 of partner, folder, name, size and modified time: one row per remote file',
+  `x12_partner_id` int(11) NOT NULL,
+  `remote_dir` varchar(255) NOT NULL,
+  `remote_name` varchar(255) NOT NULL,
+  `remote_size` bigint(20) NOT NULL,
+  `remote_mtime` bigint(20) NOT NULL DEFAULT 0 COMMENT 'modified time on the remote, Unix seconds',
+  `file_type` varchar(8) NOT NULL DEFAULT '' COMMENT 'X12FileType: f835, f277 or f997; empty when the file was none of the kinds its folder is for',
+  `status` varchar(31) NOT NULL COMMENT 'ReceivedStatus: stored, duplicate, rejected or failed',
+  `stored_name` varchar(255) NOT NULL DEFAULT '' COMMENT 'file name it was stored under on the site',
+  `message` varchar(255) NOT NULL DEFAULT '' COMMENT 'why it was not stored',
+  `received_at` datetime NOT NULL,
+  `auto_post_status` varchar(31) NOT NULL DEFAULT '' COMMENT 'AutoPostFileStatus: empty when the file is not for unattended posting; else pending, running, done, unreadable or interrupted',
+  `worked_by` bigint(20) NOT NULL DEFAULT 0 COMMENT 'users.id of who marked the file worked on the ERA worklist; 0 when not marked',
+  `worked_at` datetime DEFAULT NULL COMMENT 'when the file was marked worked; NULL when not marked',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `remote_key` (`remote_key`),
+  KEY `partner_status` (`x12_partner_id`, `status`)
+) ENGINE=InnoDB;
+
+DROP TABLE IF EXISTS `era_auto_post_check`;
+CREATE TABLE `era_auto_post_check` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `received_id` bigint(20) NOT NULL COMMENT 'x12_remote_received.id of the 835',
+  `sequence` int(11) NOT NULL COMMENT 'position of the check in the file, from 1',
+  `check_number` varchar(255) NOT NULL DEFAULT '' COMMENT 'TRN02',
+  `check_date` varchar(8) NOT NULL DEFAULT '' COMMENT 'BPR16, yyyymmdd',
+  `payer_name` varchar(255) NOT NULL DEFAULT '' COMMENT 'N1*PR',
+  `payer_id` int(11) NOT NULL DEFAULT 0 COMMENT 'insurance_companies.id the check was posted for; 0 when none was found',
+  `check_amount` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'BPR02',
+  `claim_total` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'sum of the claim payments (CLP04)',
+  `plb_total` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'sum of the provider-level adjustments (PLB), which the payer takes off the claim payments',
+  `plb_reasons` varchar(255) NOT NULL DEFAULT '' COMMENT 'PLB adjustment reason codes, comma separated',
+  `status` varchar(31) NOT NULL COMMENT 'CheckStatus: posted or held',
+  `hold_reason` varchar(31) NOT NULL DEFAULT '' COMMENT 'HoldReason; empty when the check was posted',
+  `session_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'ar_session.session_id posted to; 0 when held',
+  `processed_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `received_sequence` (`received_id`, `sequence`),
+  KEY `check_number` (`check_number`)
+) ENGINE=InnoDB;
+
+DROP TABLE IF EXISTS `era_auto_post_claim`;
+CREATE TABLE `era_auto_post_claim` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `check_id` bigint(20) NOT NULL COMMENT 'era_auto_post_check.id',
+  `sequence` int(11) NOT NULL COMMENT 'position of the claim payment in the check, from 1',
+  `our_claim_id` varchar(255) NOT NULL DEFAULT '' COMMENT 'CLP01',
+  `payer_claim_id` varchar(255) NOT NULL DEFAULT '' COMMENT 'CLP07',
+  `patient_name` varchar(255) NOT NULL DEFAULT '' COMMENT 'NM1*QC, as the payer sent it',
+  `pid` bigint(20) NOT NULL DEFAULT 0 COMMENT '0 when the claim was not found',
+  `encounter` bigint(20) NOT NULL DEFAULT 0 COMMENT '0 when the claim was not found',
+  `payer_level` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'insurance level the payer processed the claim at, 1 to 3',
+  `claim_status_code` varchar(8) NOT NULL DEFAULT '' COMMENT 'CLP02',
+  `outcome` varchar(31) NOT NULL COMMENT 'ClaimOutcome: posted, review or skipped',
+  `reasons` varchar(255) NOT NULL DEFAULT '' COMMENT 'why it needs review or was skipped, comma separated; empty when posted',
+  `claim_payment` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'CLP04',
+  `payments_posted` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `adjustments_posted` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `charges_added` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `level_closed` tinyint(1) NOT NULL DEFAULT 0,
+  `secondary_queued` tinyint(1) NOT NULL DEFAULT 0,
+  `worked_by` bigint(20) NOT NULL DEFAULT 0 COMMENT 'users.id of who marked the claim payment worked on the ERA worklist; 0 when not marked',
+  `worked_at` datetime DEFAULT NULL COMMENT 'when the claim payment was marked worked; NULL when not marked',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `check_sequence` (`check_id`, `sequence`),
+  KEY `outcome` (`outcome`),
+  KEY `patient_encounter` (`pid`, `encounter`)
+) ENGINE=InnoDB;
+
 DROP TABLE IF EXISTS `export_job`;
 CREATE TABLE `export_job` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -14355,14 +14724,43 @@ CREATE TABLE `form_vitals_calculation_form_vitals` (
 
 DROP TABLE IF EXISTS `jwt_grant_history`;
 CREATE TABLE `jwt_grant_history` (
-`id` INT NOT NULL AUTO_INCREMENT
- , `jti` VARCHAR(100) NOT NULL COMMENT 'Unique JWT id'
- , `client_id` VARCHAR(80) NOT NULL COMMENT 'FK oauth2_clients.client_id'
- , `jti_exp` TIMESTAMP NULL DEFAULT NULL COMMENT 'jwt exp claim when the jwt expires'
- , `creation_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'datetime the grant authorization was requested'
- , PRIMARY KEY (`id`)
- , KEY `jti` (`jti`)
+  `id` int NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the grant history row',
+  `jti` varchar(512) NOT NULL COMMENT 'JWT id, unique per client',
+  `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the whole value',
+  `client_id` varchar(80) NOT NULL COMMENT 'FK oauth2_clients.client_id',
+  `jti_exp` timestamp NULL DEFAULT NULL COMMENT 'jwt exp claim when the jwt expires',
+  `creation_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'datetime the grant authorization was requested',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`),
+  KEY `jti_exp` (`jti_exp`)
 ) ENGINE = InnoDB COMMENT = 'Holds JWT authorization grant ids to prevent replay attacks';
+
+DROP TABLE IF EXISTS `oidc_external_identity`;
+CREATE TABLE `oidc_external_identity` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the link',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of the local user the identity signs in as',
+  `issuer` varchar(512) NOT NULL COMMENT 'iss claim: the identity provider',
+  `external_id` varchar(512) NOT NULL COMMENT 'sub claim: the user at the identity provider',
+  `issuer_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`issuer`, 256))) STORED COMMENT 'SHA-256 of issuer, so lookups and the unique key compare whole values byte for byte',
+  `external_id_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`external_id`, 256))) STORED COMMENT 'SHA-256 of external_id, so lookups and the unique key compare whole values byte for byte',
+  `email` varchar(255) DEFAULT NULL COMMENT 'email claim when the link was made, for reference only',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the link was made',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'when the link last changed',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_issuer_external_id_hash` (`issuer_sha256`, `external_id_sha256`),
+  UNIQUE KEY `uq_user_id` (`user_id`)
+) ENGINE=InnoDB COMMENT='Links a local user to one external OIDC identity (issuer and subject)';
+
+DROP TABLE IF EXISTS `oidc_token_revocation`;
+CREATE TABLE `oidc_token_revocation` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the revocation',
+  `jti` varchar(512) NOT NULL COMMENT 'Revocation key of the token: its jti claim, or a key derived from iss, sub and iat',
+  `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so lookups and the unique key compare whole values byte for byte',
+  `revoked_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the token was revoked',
+  `token_expiry` datetime NOT NULL COMMENT 'when the token expires; the row is not needed after it',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_jti_hash` (`jti_sha256`)
+) ENGINE=InnoDB COMMENT='OIDC tokens revoked before they expire';
 
 DROP TABLE IF EXISTS `document_templates`;
 CREATE TABLE `document_templates` (
@@ -14448,6 +14846,7 @@ CREATE TABLE `questionnaire_repository` (
     `questionnaire` longtext,
     `lform` longtext,
     `category` VARCHAR(64) DEFAULT NULL COMMENT 'Used for grouping and organizing ',
+    `record_observations` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether accepted answers may start recording observations and vitals; 0 starts no new recording, and one already made is kept up to date',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uuid` (`uuid`),
     KEY `search` (`name`,`questionnaire_id`)
@@ -14511,14 +14910,40 @@ CREATE TABLE `task` (
   `created_by` bigint(20) DEFAULT NULL COMMENT 'users.id',
   `updated_by` bigint(20) DEFAULT NULL COMMENT 'users.id',
   `version` int(11) NOT NULL DEFAULT 1 COMMENT 'FHIR meta.versionId: 1 on create, raised by each update (If-Match)',
+  `due_date` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.end: when the work is due',
+  `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: the work queue the task waits in; its owner, when set, is who took it',
+  `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one',
+  `recurrence_day` tinyint(4) DEFAULT NULL COMMENT 'the day of the month a monthly, quarterly or yearly series is due on, so it goes back to it after a shorter month; NULL: none',
+  `escalated_at` datetime DEFAULT NULL COMMENT 'when OpenEMR last escalated the task for being overdue; the next step waits its queue''s wait from then',
+  `source` varbinary(127) DEFAULT NULL COMMENT 'what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module''s own key; one task per source',
+  `snoozed_until` datetime DEFAULT NULL COMMENT 'the task stays out of inboxes until then (snoozed); NULL: not snoozed. Kept by the task list only: not in the FHIR Task',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uuid` (`uuid`),
   KEY `patient_id` (`patient_id`),
   KEY `status` (`status`),
   KEY `focus_uuid` (`focus_uuid`),
   KEY `owner_uuid` (`owner_uuid`),
-  KEY `part_of_uuid` (`part_of_uuid`)
+  KEY `part_of_uuid` (`part_of_uuid`),
+  KEY `queue` (`queue`, `status`),
+  KEY `due_date` (`due_date`),
+  KEY `recurrence` (`recurrence`, `status`),
+  KEY `requester` (`requester_uuid`, `created_by`),
+  UNIQUE KEY `source` (`source`)
 ) ENGINE=InnoDB;
+
+--
+-- Table structure for table `task_coverage`
+--
+
+DROP TABLE IF EXISTS `task_coverage`;
+CREATE TABLE `task_coverage` (
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of who is away',
+  `covered_by` bigint(20) NOT NULL COMMENT 'users.id of who works their tasks and queues meanwhile',
+  `starts_on` date NOT NULL COMMENT 'the first day away',
+  `ends_on` date NOT NULL COMMENT 'the last day away',
+  PRIMARY KEY (`user_id`),
+  KEY `covered_by` (`covered_by`, `starts_on`, `ends_on`)
+) ENGINE=InnoDB COMMENT='Who covers each user''s tasks while they are away, and when';
 
 --
 -- Table structure for table `task_input`
@@ -14567,6 +14992,119 @@ CREATE TABLE `task_output` (
   PRIMARY KEY (`id`),
   KEY `task_id` (`task_id`, `seq`)
 ) ENGINE=InnoDB;
+
+--
+-- Table structure for table `task_note`
+--
+
+DROP TABLE IF EXISTS `task_note`;
+CREATE TABLE `task_note` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `task_id` bigint(20) NOT NULL COMMENT 'task.id',
+  `created` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the note was written or the change made',
+  `author_id` bigint(20) DEFAULT NULL COMMENT 'users.id of who wrote it or made the change; NULL when an API client or OpenEMR itself did',
+  `kind` varchar(15) NOT NULL DEFAULT 'note' COMMENT 'note (FHIR Task.note), or the change it records: created, status, owner, queue, priority or due',
+  `old_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value before',
+  `new_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value after',
+  `text` text COMMENT 'the note, or why the change was made',
+  `revision` int(11) DEFAULT NULL COMMENT 'the task.version this note or change made, so what each user has seen of it can be told; NULL for rows from before it was kept',
+  PRIMARY KEY (`id`),
+  KEY `task_id` (`task_id`, `id`)
+) ENGINE=InnoDB COMMENT='A task''s notes and the history of its changes, oldest first';
+
+--
+-- Table structure for table `task_queue_member`
+--
+
+DROP TABLE IF EXISTS `task_queue_member`;
+CREATE TABLE `task_queue_member` (
+  `queue` varchar(63) NOT NULL COMMENT 'list_options.option_id in list task_queue',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of a user who works the queue',
+  PRIMARY KEY (`queue`, `user_id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB COMMENT='Who works each task queue: their task list shows the queue''s tasks';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `task_queue_setting`
+--
+
+DROP TABLE IF EXISTS `task_queue_setting`;
+CREATE TABLE `task_queue_setting` (
+  `queue` varchar(63) NOT NULL COMMENT 'list_options.option_id in list task_queue',
+  `escalate_after_hours` int(11) DEFAULT NULL COMMENT 'how long a task in the queue may be overdue before it is escalated; NULL: never',
+  `escalate_to` varchar(63) DEFAULT NULL COMMENT 'the queue a task still overdue at STAT moves to; NULL: it stays',
+  PRIMARY KEY (`queue`)
+) ENGINE=InnoDB COMMENT='How each task queue escalates its overdue tasks, set by administrators';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `task_seen`
+--
+
+DROP TABLE IF EXISTS `task_seen`;
+CREATE TABLE `task_seen` (
+  `task_id` bigint(20) NOT NULL COMMENT 'task.id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw',
+  `marked` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether the user marked the task new; version keeps what they had seen',
+  `marks` int(11) NOT NULL DEFAULT 0 COMMENT 'how many times the user marked the task new; a view that read an earlier count does not clear a later mark',
+  PRIMARY KEY (`task_id`, `user_id`)
+) ENGINE=InnoDB COMMENT='Which version of each task each user last saw, so what others change since shows as new';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `task_source`
+--
+
+DROP TABLE IF EXISTS `task_source`;
+CREATE TABLE `task_source` (
+  `source` varchar(31) NOT NULL COMMENT 'what OpenEMR opens tasks for: result (results waiting for review), patient-request (what patients send for staff review), portal-message (portal messages patients send to staff) or patient-flag (flag answers that call for action, and answers about to lapse)',
+  `enabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether tasks are opened for it',
+  `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait when no one in particular gets them',
+  `last_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'the last source row looked at; set to the newest when it is turned on, so only what arrives after gets a task',
+  `prev_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'last_id as the sweep before left it: rows after it are looked at once more, for one that committed after a higher one was read',
+  `lead_days` int(11) DEFAULT NULL COMMENT 'patient-flag only: days before a flag answer lapses that a task to renew it opens; NULL or 0: none',
+  PRIMARY KEY (`source`)
+) ENGINE=InnoDB COMMENT='The tasks OpenEMR opens on its own, set by administrators';
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('result', 0, 'providers', 0, 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('patient-request', 0, 'records', 0, 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('portal-message', 0, 'front_desk', 0, 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`, `lead_days`) VALUES ('patient-flag', 0, 'nursing', 0, 0, 14);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `task_flag_answer`
+--
+
+DROP TABLE IF EXISTS `task_flag_answer`;
+CREATE TABLE `task_flag_answer` (
+  `option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id of an answer that opens a task when a patient is given it',
+  PRIMARY KEY (`option_id`)
+) ENGINE=InnoDB COMMENT='The patient flag answers that open a task, ticked by administrators on the Task queues page';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `task_template`
+--
+
+DROP TABLE IF EXISTS `task_template`;
+CREATE TABLE `task_template` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `title` varchar(63) NOT NULL COMMENT 'the name staff choose it by',
+  `description` text COMMENT 'what a task made from it asks for',
+  `priority` varchar(31) NOT NULL DEFAULT 'routine' COMMENT 'FHIR Task.priority code',
+  `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait',
+  `due_days` int(11) DEFAULT NULL COMMENT 'a task made from it is due this many days later; NULL: no due date',
+  `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often its tasks repeat, as task.recurrence',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether it is offered',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='Ready-made tasks staff start from, set by administrators';
 
 DROP TABLE IF EXISTS `form_questionnaire_assessments`;
 CREATE TABLE `form_questionnaire_assessments` (
@@ -14651,7 +15189,7 @@ INSERT INTO `list_options` (`list_id`, `notes`, `title`, `seq`, `option_id`, `ac
 INSERT INTO `list_options` (`list_id`, `notes`, `title`, `seq`, `option_id`, `activity`) VALUES ('default_open_tabs', 'interface/patient_tracker/patient_tracker.php?skip_timeout_reset=1', 'Flow Board', 40, 'flb', '0');
 INSERT INTO `list_options` (`list_id`, `notes`, `title`, `seq`, `option_id`, `activity`) VALUES ('default_open_tabs', 'interface/main/messages/messages.php?form_active=1', 'Message Inbox', 50, 'msg', '1');
 
-INSERT INTO `list_options` (`list_id`, `option_id`, `title`) VALUES ('lists', 'recent_patient_columns', 'Recent Patient Columns');
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`) VALUES ('lists', 'recent_patient_columns', 'Patient Finder – Recent Patients Columns');
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('recent_patient_columns', 'fname', 'First Name', '10');
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('recent_patient_columns', 'mname', 'Middle Name', '20');
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('recent_patient_columns', 'lname', 'Last Name', '30');

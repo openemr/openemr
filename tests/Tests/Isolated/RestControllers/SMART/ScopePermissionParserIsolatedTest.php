@@ -14,12 +14,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\RestControllers\SMART;
 
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\RestControllers\SMART\ScopePermissionParser;
 use PHPUnit\Framework\TestCase;
 
-class ScopePermissionParserIsolatedTest extends TestCase
+final class ScopePermissionParserIsolatedTest extends TestCase
 {
     private bool $translationWasSet = false;
     private bool $translationWas = false;
@@ -47,7 +46,7 @@ class ScopePermissionParserIsolatedTest extends TestCase
 
     private function parser(): ScopePermissionParser
     {
-        return new ScopePermissionParser($this->createMock(ScopeRepository::class));
+        return new ScopePermissionParser();
     }
 
     /**

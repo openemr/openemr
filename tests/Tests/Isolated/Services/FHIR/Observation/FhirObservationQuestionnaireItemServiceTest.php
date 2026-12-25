@@ -29,7 +29,7 @@ use OpenEMR\Services\Search\SearchFieldType;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-class FhirObservationQuestionnaireItemServiceTest extends TestCase
+final class FhirObservationQuestionnaireItemServiceTest extends TestCase
 {
     private FhirObservationQuestionnaireItemService $fhirService;
     private MockObject&CodeTypesService $codeTypesService;
@@ -252,26 +252,22 @@ class FhirObservationQuestionnaireItemServiceTest extends TestCase
 
     public function testParseOpenEMRRecordScreeningAssessmentObservationDerivedFrom(): void
     {
-        $this->markTestSkipped("Skipping until we can figure out why inferno validator is failing on this");
-//        $record = $this->getDefaultObservationRecord();
-//        $record['questionnaire_response_uuid'] = 'questionnaire-response-124';
-//        $record['parent_observation_uuid'] = 'parent-observation-124';
-//
-//        $observation = $this->fhirService->parseOpenEMRRecord($record);
-//        // Test required derivedFrom field (mustSupport)
-//        $derivedFromRefs = $observation->getDerivedFrom();
-//
-//        // TODO: @adunsulag when we can figure out why inferno validator is failing on this, we can re-enable the test
-//        $this->assertCount(1, $derivedFromRefs);
-//
-//        $this->assertEquals(
-//            'QuestionnaireResponse/' . $record['questionnaire_response_uuid'],
-//            $derivedFromRefs[0]->getReference()->getValue()
-//        );
-//        $this->assertEquals(
-//            'Observation/' . $record['parent_observation_uuid'],
-//            $derivedFromRefs[1]->getReference()->getValue()
-//        );
+        $record = $this->getDefaultObservationRecord();
+        $record['questionnaire_response_uuid'] = 'questionnaire-response-124';
+        $record['parent_observation_uuid'] = 'parent-observation-124';
+
+        $observation = $this->fhirService->parseOpenEMRRecord($record);
+        $this->assertInstanceOf(FHIRObservation::class, $observation);
+
+        // derivedFrom is must-support: the response first, then the parent observation
+        $references = [];
+        foreach ($observation->getDerivedFrom() as $reference) {
+            $references[] = $reference->getReference()->getValue();
+        }
+        $this->assertSame(
+            ['QuestionnaireResponse/questionnaire-response-124', 'Observation/parent-observation-124'],
+            $references
+        );
     }
 
 
@@ -511,8 +507,7 @@ class FhirObservationQuestionnaireItemServiceTest extends TestCase
         $fhirObservation->addPerformer($performer);
         $provenanceService = $this->createMock(FhirProvenanceService::class);
         $fhirProvenance = new FHIRProvenance();
-        $provenanceService->expects($this->any())
-            ->method('createProvenanceForDomainResource')
+        $provenanceService->method('createProvenanceForDomainResource')
             ->with($fhirObservation, $performer)
             ->willReturn(
                 $fhirProvenance

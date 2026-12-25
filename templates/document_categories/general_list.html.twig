@@ -1,3 +1,14 @@
+{#
+Document categories admin page.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <stephen@nielson.org>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2022 Stephen Nielson <stephen@nielson.org>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 <style>
     <!--
     .treeMenuDefault {
@@ -47,7 +58,7 @@
             {% if add_node %}
             {{ "This new category will be a sub-category of "|xlt }} {{ parent_name|xlt }}
             {% endif %}
-            <form method="post" action="{{ FORM_ACTION|attr }}" onsubmit="return top.restoreSession()">
+            <form method="post" action="{{ FORM_ACTION|safe_href }}" onsubmit="return top.restoreSession()">
 
                 <table>
                     <tr>

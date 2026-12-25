@@ -4,6 +4,7 @@ namespace OpenEMR\Tests\Fixtures;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use Ramsey\Uuid\Uuid;
 
 /**
@@ -30,7 +31,6 @@ class FixtureManager
     private readonly array $patientFixtures;
     private $fhirPatientFixtures;
     private $addressFixtures;
-    private $contactFixtures;
     private $contactAddressFixtures;
 
     /**
@@ -44,7 +44,6 @@ class FixtureManager
     {
         $this->addressFixtures = $this->loadPhpFile("addresses.php");
         $this->contactAddressFixtures = $this->loadPhpFile("contact-addresses.php");
-        $this->contactFixtures = $this->loadPhpFile("contacts.php");
         $this->patientFixtures = $this->loadPhpFile("patients.php");
         $this->fhirPatientFixtures = $this->loadJsonFile("FHIR/patients.json");
     }
@@ -81,7 +80,7 @@ class FixtureManager
                 // Dropping it silently just shrinks the fixture set, and the tests that depend on
                 // it then pass against less data than they were written for.
                 throw new \RuntimeException(
-                    'Fixture record at index ' . (string) $index . ' is not an object: ' . $fileName
+                    'Fixture record at index ' . $index . ' is not an object: ' . $fileName
                 );
             }
             $keyed = [];
@@ -95,13 +94,12 @@ class FixtureManager
     }
 
     /**
-     *
      * This will return a recorded uuid (recorded in uuid_registry)
      *
      * @param $tableName The target OpenEMR DB table name.
      * @return string uuid
      */
-    private function getUuid($tableName)
+    private function getUuid(string $tableName)
     {
         return (new UuidRegistry(['table_name' => $tableName]))->createUuid();
     }
@@ -113,8 +111,7 @@ class FixtureManager
     {
         $pidQuery = "SELECT IFNULL(MAX(pid), 0) + 1 FROM patient_data";
         $pidResult = sqlQueryNoLog($pidQuery);
-        $pidValue = intval(array_values($pidResult)[0]);
-        return $pidValue;
+        return intval(array_values($pidResult)[0]);
     }
 
     /**
@@ -124,7 +121,7 @@ class FixtureManager
      * @param $fixtures Array of fixture objects to install.
      * @return int the number of fixtures installed.
      */
-    private function installFixtures($tableName, $fixtures): int
+    private function installFixtures(string $tableName, $fixtures): int
     {
         $insertCount = 0;
         $sqlInsert = "INSERT INTO " . escape_table_name($tableName) . " SET ";
@@ -135,7 +132,7 @@ class FixtureManager
 
             foreach ($fixture as $field => $fieldValue) {
                 // not sure I like table specific comparisons here...
-                if ($tableName == 'lists' && $field == 'pid') {
+                if ($tableName === 'lists' && $field == 'pid') {
                     $sqlColumnValues .= "pid = (SELECT pid FROM patient_data WHERE pubpid=? LIMIT 1) ,";
                 } else {
                     $sqlColumnValues .= $field . " = ?, ";
@@ -143,18 +140,18 @@ class FixtureManager
 //                if ($field === 'uuid') {
 //                    $fieldValue = UuidRegistry::uuidToBytes($fieldValue);
 //                }
-                array_push($sqlBinds, $fieldValue);
+                $sqlBinds[] = $fieldValue;
             }
 
-            if ($tableName == "patient_data") {
+            if ($tableName === "patient_data") {
                 // add pid
                 $sqlColumnValues .= 'pid = ? ,';
                 $nextPidValue = $this->getNextPid();
-                array_push($sqlBinds, $nextPidValue);
+                $sqlBinds[] = $nextPidValue;
                 // add uuid
                 $sqlColumnValues .= '`uuid` = ?';
                 $uuidPatient = $this->getUuid("patient_data");
-                array_push($sqlBinds, $uuidPatient);
+                $sqlBinds[] = $uuidPatient;
             }
             $sqlColumnValues = rtrim($sqlColumnValues, " ,");
 
@@ -628,8 +625,12 @@ class FixtureManager
         );
         if ($teamIds !== []) {
             $tplaceholders = implode(',', array_fill(0, count($teamIds), '?'));
-            QueryUtils::sqlStatementThrowException(
-                "DELETE FROM care_team_member WHERE care_team_id IN ($tplaceholders)",
+            // care_team_member has no uuid column, so the registry-
+            // aware helper would correlate incorrectly; plain row
+            // sweep only.
+            UuidRegistryCleanup::sweepRows(
+                'care_team_member',
+                "care_team_id IN ($tplaceholders)",
                 $teamIds
             );
         }
@@ -709,12 +710,16 @@ class FixtureManager
             return;
         }
         $placeholders = implode(',', array_fill(0, count($pids), '?'));
-        QueryUtils::sqlStatementThrowException(
-            "DELETE FROM form_care_plan WHERE pid IN ($placeholders)",
+        // Neither `form_care_plan` nor `forms` has a uuid column in
+        // the live schema; plain row sweeps only.
+        UuidRegistryCleanup::sweepRows(
+            'form_care_plan',
+            "pid IN ($placeholders)",
             $pids
         );
-        QueryUtils::sqlStatementThrowException(
-            "DELETE FROM forms WHERE pid IN ($placeholders) AND formdir = 'care_plan'",
+        UuidRegistryCleanup::sweepRows(
+            'forms',
+            "pid IN ($placeholders) AND formdir = 'care_plan'",
             $pids
         );
     }
@@ -961,6 +966,7 @@ class FixtureManager
 
     /**
      * Installs a single Patient Fixtures into the OpenEMR DB.
+     *
      * @param $patientFixture - The fixture to install.
      * @return int the number of records inserted.
      */
@@ -1008,9 +1014,8 @@ class FixtureManager
 
         if ($pids !== []) {
             $count = count($pids) - 1;
-            $where = "WHERE pid = ? " . str_repeat("OR pid = ? ", $count);
-            $sqlStatement = "DELETE FROM `lists` " . $where;
-            QueryUtils::sqlStatementThrowException($sqlStatement, $pids);
+            $where = "pid = ? " . str_repeat("OR pid = ? ", $count);
+            UuidRegistryCleanup::sweepRowsAndUuidEntries('lists', $where, $pids);
         }
         $this->removePatientFixtures();
     }
@@ -1048,6 +1053,7 @@ class FixtureManager
 
     /**
      * Returns an unregistered/unlogged UUID for use in testing fixtures
+     *
      * @return string a uuid4 string value
      */
     public function getUnregisteredUuid(): string

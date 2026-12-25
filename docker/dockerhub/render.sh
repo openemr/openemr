@@ -141,9 +141,9 @@ OLDER_INDICES=()
 for i in "${LIVE_INDICES[@]}"; do
     ROW_TAGS=$(yq -r ".[${i}].docker_tags" "${RELEASE_TARGETS}")
     HAS_LATEST=0; HAS_DEV=0; HAS_NEXT=0
-    printf '%s\n' "${ROW_TAGS}" | tr ',' '\n' | grep -qx 'latest' && HAS_LATEST=1
-    printf '%s\n' "${ROW_TAGS}" | tr ',' '\n' | grep -qx 'dev'    && HAS_DEV=1
-    printf '%s\n' "${ROW_TAGS}" | tr ',' '\n' | grep -qx 'next'   && HAS_NEXT=1
+    grep -qx 'latest' <<< "${ROW_TAGS//,/$'\n'}" && HAS_LATEST=1
+    grep -qx 'dev' <<< "${ROW_TAGS//,/$'\n'}"    && HAS_DEV=1
+    grep -qx 'next' <<< "${ROW_TAGS//,/$'\n'}"   && HAS_NEXT=1
     if (( HAS_LATEST )); then
         LATEST_IDX="${i}"
     elif (( HAS_DEV )); then

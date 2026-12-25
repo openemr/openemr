@@ -12,7 +12,7 @@ return [
         xl('Allow Debugging Language'),
         'bool',                           // data type
         '0',                              // default = true during development and false for production releases
-        xl('This will allow selection of the debugging (\'dummy\') language.'),
+        xl("This will allow selection of the debugging ('dummy') language."),
     ],
 
     'translate_no_safe_apostrophe' => [

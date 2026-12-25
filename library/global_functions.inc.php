@@ -17,10 +17,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\Billing\Statement\StatementPortal;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\NameCase;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 
@@ -91,7 +93,6 @@ function cbvalue($cbname): string
  * Close an XML tag with proper indentation.
  *
  * @param string $tag The tag name to close
- * @return void
  * @global string $out The output buffer
  * @global int $indent The current indentation level
  */
@@ -222,7 +223,7 @@ function decorateString($fmt, $str): string
     while ($fmt) {
         $fc = substr((string) $fmt, 0, 1);
         $fmt = substr((string) $fmt, 1);
-        if ($fc == '.') {
+        if ($fc === '.') {
             $res .= substr((string) $str, 0, 1);
             $str = substr((string) $str, 1);
         } else {
@@ -239,9 +240,9 @@ function decorateString($fmt, $str): string
  * @param mixed $field The input to process
  * @return string The string with only digits remaining
  */
-function Digits($field)
+function Digits($field): string
 {
-    return preg_replace("/\D/", "", (string) $field);
+    return Preg::replace("/\D/", "", (string) $field);
 }
 
 /**
@@ -327,7 +328,6 @@ function formatMoneyNumber($value, $extradecimals = 0): string
 /**
  * End an HTML table row for statistics reports.
  *
- * @return void
  * @global int $form_output Output format (3 = CSV)
  */
 function genEndRow(): void
@@ -344,7 +344,6 @@ function genEndRow(): void
  * Start an HTML table row for statistics reports.
  *
  * @param string $att HTML attributes for the row
- * @return void
  * @global int $cellcount Cell counter
  * @global int $form_output Output format (3 = CSV)
  */
@@ -444,9 +443,9 @@ function getListItem($listid, $value)
  * @param string $s The date string
  * @return string The date with only digits
  */
-function hl7Date($s)
+function hl7Date($s): string
 {
-    return preg_replace('/[^\d]/', '', (string) $s);
+    return Preg::replace('/[^\d]/', '', (string) $s);
 }
 
 /**
@@ -473,7 +472,6 @@ function hl7Phone($s, bool $formatted): string
 
 /**
  * @param string $s
- * @return string
  */
 function hl7Priority($s): string
 {
@@ -554,15 +552,14 @@ function hl7SSN($s, bool $withDashes): string
  * @return string The escaped string
  * @see http://www.interfaceware.com/hl7_escape_protocol.html
  */
-function hl7Text($s)
+function hl7Text($s): string
 {
     $s = str_replace('\\', '\\E\\', $s);
     $s = str_replace('^', '\\S\\', $s);
     $s = str_replace('|', '\\F\\', $s);
     $s = str_replace('~', '\\R\\', $s);
     $s = str_replace('&', '\\T\\', $s);
-    $s = str_replace("\r", '\\X0d\\', $s);
-    return $s;
+    return str_replace("\r", '\\X0d\\', $s);
 }
 
 /**
@@ -587,7 +584,7 @@ function hl7Time($s, bool $withSeconds): string
  * @param string $s The input ZIP code
  * @return string The formatted ZIP code
  */
-function hl7Zip($s)
+function hl7Zip($s): string
 {
     return hl7Text(preg_replace('/[-\s]*/', '', (string) $s));
 }
@@ -626,16 +623,12 @@ function issueTypeIndex($tstr): int
  * Mark the tax rates that are referenced in an invoice.
  *
  * @param string $taxrates Colon-separated tax rate IDs
- * @return void
  * @global array $taxes The taxes array (key=tax id, value=[description, rate, indicator])
  */
 function markTaxes($taxrates): void
 {
     global $taxes;
     $arates = explode(':', (string) $taxrates);
-    if (empty($arates)) {
-        return;
-    }
     foreach ($arates as $value) {
         if (!empty($taxes[$value])) {
             $taxes[$value][2] = '1';
@@ -663,7 +656,6 @@ function myCellText($s): string
  * Open an XML tag with proper indentation.
  *
  * @param string $tag The tag name to open
- * @return void
  * @global string $out The output buffer
  * @global int $indent The current indentation level
  */
@@ -696,7 +688,6 @@ function parse_note($note)
  * @param string $dt The encounter date
  * @param string $rsn The reason for visit
  * @param int|string $dr The provider ID
- * @return void
  * @global string $bgcolor The current background color
  * @global int $orow The row counter
  */
@@ -764,9 +755,9 @@ function strterm(string $string, int $length): string
 {
     if (strlen($string) >= ($length - 3)) {
         return substr($string, 0, $length - 3) . "...";
-    } else {
-        return $string;
     }
+
+    return $string;
 }
 
 /**
@@ -778,20 +769,14 @@ function trimPost(string $key): string
 }
 
 /**
- * Properly capitalize a name handling hyphens and apostrophes.
+ * Properly capitalize a UTF-8 name; see NameCase::capitalize().
  *
  * @param string $string The name to capitalize
  * @return string The properly capitalized name
  */
 function ucname($string): string
 {
-    $string = ucwords(strtolower((string) $string));
-    foreach (['-', '\''] as $delimiter) {
-        if (str_contains($string, $delimiter)) {
-            $string = implode($delimiter, array_map(ucfirst(...), explode($delimiter, $string)));
-        }
-    }
-    return $string;
+    return NameCase::capitalize((string) $string);
 }
 
 // Helper function to generate an image URL that defeats browser/proxy caching when needed.
@@ -804,9 +789,9 @@ function UrlIfImageExists(string $filename, bool $append = true): string
     if ($stat = @stat("$webserver_root/$path")) {
         if ($append) {
             return "$web_root/$path?v=" . $stat['mtime'];
-        } else {
-            return "$web_root/$path";
         }
+
+        return "$web_root/$path";
     }
     return '';
 }
@@ -859,7 +844,7 @@ function zip_content($source, $destination, $content = '', $create = true): bool
         }
     }
 
-    if (is_file($source) === true) {
+    if (is_file($source)) {
         $zip->addFromString(basename((string) $source), file_get_contents($source));
     } elseif (!empty($content)) {
         $zip->addFromString(basename((string) $source), $content);

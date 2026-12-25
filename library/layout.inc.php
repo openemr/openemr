@@ -5,23 +5,12 @@
  *
  * Things related to layout based forms in general.
  *
- * Copyright (C) 2017-2021 Rod Roark <rod@sunsetsystems.com>
- * Copyright (c) 2022 Stephen Nielson <snielson@discoverandchange.com>
- * Copyright (c) 2022 David Eschelbacher <psoas@tampabay.rr.com>
- *
- * LICENSE: This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2017-2021 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2022 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2022 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 // array of the data_types of the fields
@@ -34,7 +23,6 @@ $datatypes = [
     "10" => xl("Providers"),
     "11" => xl("Providers NPI"),
     "12" => xl("Pharmacies"),
-    "13" => xl("Squads"),
     "14" => xl("Organizations"),
     "15" => xl("Billing codes"),
     "16" => xl("Insurances"),

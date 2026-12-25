@@ -27,12 +27,15 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Services\PatientReview\Exception\InvalidReviewTransitionException;
+use OpenEMR\Services\PatientReview\Exception\ReviewRequestChangedException;
 use OpenEMR\Services\PatientReview\Exception\ReviewRequestNotFoundException;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteApprovalOptions;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteClientType;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteReviewItem;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteReviewQuery;
 use OpenEMR\Services\PatientReview\ReviewActor;
 use OpenEMR\Services\PatientReview\ReviewQueueService;
+use OpenEMR\Services\PatientReview\ReviewRequest;
 use OpenEMR\Services\PatientReview\ReviewType;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -48,12 +51,24 @@ final readonly class PatientAppSubmissionsController
     /** Where a decision's outcome waits in the session for the page the browser is sent back to. */
     public const SESSION_OUTCOME = 'patient_app_submissions_outcome';
 
+    /** User setting, '1' or '0': the submissions open expanded. The page saves it on Expand all or Collapse all. */
+    public const SETTING_EXPANDED = 'patient_app_submissions_expand';
+
+    /** User setting, '1' or '0': what the app sent opens shown. The page saves it when the user opens or closes it. */
+    public const SETTING_SENT_SHOWN = 'patient_app_submissions_sent_expand';
+
+    /**
+     * @param bool $expanded the user's saved choice: submissions open expanded
+     * @param bool $sentShown the user's saved choice: what the app sent opens shown
+     */
     public function __construct(
         private ReviewQueueService $queue,
         private PatientWriteReviewQuery $query,
         private Environment $twig,
         private SessionInterface $session,
         private LoggerInterface $logger,
+        private bool $expanded = true,
+        private bool $sentShown = false,
     ) {
     }
 
@@ -81,6 +96,7 @@ final readonly class PatientAppSubmissionsController
         [$notice, $error] = $this->takeOutcome();
 
         $pending = $this->query->pending();
+        $this->recordShown($pending['items']);
 
         return new Response(
             $this->twig->render(self::TEMPLATE, [
@@ -90,6 +106,10 @@ final readonly class PatientAppSubmissionsController
                 'notice' => $notice,
                 'error' => $error,
                 'csrfToken' => CsrfUtils::collectCsrfToken($this->session),
+                'expanded' => $this->expanded,
+                'sentShown' => $this->sentShown,
+                'settingExpanded' => self::SETTING_EXPANDED,
+                'settingSentShown' => self::SETTING_SENT_SHOWN,
             ]),
             Response::HTTP_OK,
             ['Content-Type' => 'text/html; charset=utf-8']
@@ -113,11 +133,20 @@ final readonly class PatientAppSubmissionsController
         $id = filter_var($post->getString('request_id'), FILTER_VALIDATE_INT);
         $action = $post->getString('action');
         $note = trim($post->getString('note'));
+        // The version of the submission the page showed; an app may replace it while it waits.
+        $revision = $post->getString('revision');
         if (!is_int($id) || $id <= 0 || !in_array($action, ['approve', 'deny'], true)) {
             return [null, xl('That submission could not be found.')];
         }
         if ($action === 'deny' && $note === '') {
             return [null, xl('Give a reason for denying the submission.')];
+        }
+        // The encounter staff chose to add a questionnaire response to; empty for none. Whether
+        // it is the patient's is checked when the response is written.
+        $encounterInput = $post->getString('encounter');
+        $encounter = $encounterInput === '' ? null : filter_var($encounterInput, FILTER_VALIDATE_INT);
+        if ($encounter === false || (is_int($encounter) && $encounter <= 0)) {
+            return [null, xl('That encounter could not be found.')];
         }
 
         $reviewer = $this->reviewer();
@@ -134,15 +163,17 @@ final readonly class PatientAppSubmissionsController
                 return [null, xl('That submission could not be found.')];
             }
             if ($action === 'approve') {
-                $this->queue->approve($id, $reviewer, $note === '' ? null : $note);
+                $this->queue->approve($id, $reviewer, $note === '' ? null : $note, $revision, new PatientWriteApprovalOptions($encounter));
                 return [xl('The submission was approved and added to the chart.'), null];
             }
-            $this->queue->deny($id, $reviewer, $note);
+            $this->queue->deny($id, $reviewer, $note, $revision);
             return [xl('The submission was denied. Nothing was added to the chart.'), null];
         } catch (ReviewRequestNotFoundException) {
             return [null, xl('That submission could not be found.')];
         } catch (InvalidReviewTransitionException) {
             return [null, xl('That submission has already been decided.')];
+        } catch (ReviewRequestChangedException) {
+            return [null, xl('The app replaced that submission after this page was loaded. Nothing was decided. Review the new version below.')];
         } catch (\RuntimeException | \LogicException | DbalException $e) {
             // The transaction has rolled back, so the request is still pending.
             $this->logger->error('A patient app submission could not be decided', [
@@ -161,6 +192,28 @@ final readonly class PatientAppSubmissionsController
                 'exception' => $e,
             ]);
             throw $e;
+        }
+    }
+
+    /**
+     * Records in the audit log that the signed-in user was shown these submissions: one entry for
+     * each patient, naming every request shown with its resource type and app.
+     *
+     * @param list<PatientWriteReviewItem> $items
+     */
+    private function recordShown(array $items): void
+    {
+        $viewer = $this->reviewer();
+        if ($viewer === null) {
+            return;
+        }
+        /** @var array<int, non-empty-list<ReviewRequest>> $groups keyed by pid */
+        $groups = [];
+        foreach ($items as $item) {
+            $groups[$item->request->pid][] = $item->request;
+        }
+        foreach ($groups as $requests) {
+            $this->queue->recordAccess($requests, $viewer);
         }
     }
 
@@ -209,6 +262,7 @@ final readonly class PatientAppSubmissionsController
     {
         return [
             'id' => $item->request->id,
+            'revision' => $item->request->revision(),
             'received' => $item->request->createdAt->format('Y-m-d H:i'),
             'patientName' => $item->patientName,
             'pubpid' => $item->pubpid,
@@ -227,6 +281,8 @@ final readonly class PatientAppSubmissionsController
             'resourceJson' => $item->resourceJson,
             'canApprove' => $item->canApprove,
             'questionnaireName' => $item->questionnaireName,
+            'encounterNamed' => $item->encounterNamed,
+            'encounterChoices' => $item->encounterChoices,
         ];
     }
 }

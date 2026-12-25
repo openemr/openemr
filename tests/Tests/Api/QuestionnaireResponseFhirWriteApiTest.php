@@ -25,7 +25,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class QuestionnaireResponseFhirWriteApiTest extends TestCase
+final class QuestionnaireResponseFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/QuestionnaireResponse';
     private const RESOURCE_TYPE = 'QuestionnaireResponse';
@@ -35,7 +35,6 @@ class QuestionnaireResponseFhirWriteApiTest extends TestCase
     private FixtureManager $fixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $questionnaireUuid;
     /** The exact per-run title, so teardown deletes this run's rows and no one else's. */
     private string $questionnaireTitle;
 
@@ -57,7 +56,7 @@ class QuestionnaireResponseFhirWriteApiTest extends TestCase
         $this->assertIsArray($patientRecord);
         $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
-        $this->questionnaireUuid = $this->installQuestionnaire();
+        $questionnaireUuid = $this->installQuestionnaire();
 
         $fixtureData = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/questionnaire-response.json'),
@@ -66,7 +65,7 @@ class QuestionnaireResponseFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixtureData);
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
-        $fixture['questionnaire'] = 'Questionnaire/' . $this->questionnaireUuid;
+        $fixture['questionnaire'] = 'Questionnaire/' . $questionnaireUuid;
         $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         unset($fixture['id']);
 

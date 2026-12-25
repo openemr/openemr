@@ -37,7 +37,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 #[Group('isolated')]
-class HolidayServiceTest extends TestCase
+final class HolidayServiceTest extends TestCase
 {
     private Connection $connection;
     private Filesystem $filesystem;
@@ -51,14 +51,14 @@ class HolidayServiceTest extends TestCase
             'driver' => 'pdo_sqlite',
             'memory' => true,
         ]);
-        $this->connection->executeStatement(<<<'SQL'
+        $this->connection->executeStatement(<<<'SQLITE'
             CREATE TABLE calendar_external (
                 date TEXT,
                 description TEXT,
                 source TEXT
             )
-            SQL);
-        $this->connection->executeStatement(<<<'SQL'
+            SQLITE);
+        $this->connection->executeStatement(<<<'SQLITE'
             CREATE TABLE openemr_postcalendar_events (
                 pc_eid INTEGER PRIMARY KEY AUTOINCREMENT,
                 pc_catid INTEGER,
@@ -74,15 +74,15 @@ class HolidayServiceTest extends TestCase
                 pc_facility INTEGER,
                 pc_sharing INTEGER
             )
-            SQL);
+            SQLITE);
 
         $this->filesystem = new Filesystem();
         $this->siteDir = sys_get_temp_dir() . '/holiday-service-test-' . bin2hex(random_bytes(6));
         $this->filesystem->mkdir($this->siteDir);
 
         $fixed = new DateTimeImmutable('2026-05-21 12:00:00');
-        $this->clock = new class ($fixed) implements ClockInterface {
-            public function __construct(private readonly DateTimeImmutable $fixed)
+        $this->clock = new readonly class ($fixed) implements ClockInterface {
+            public function __construct(private DateTimeImmutable $fixed)
             {
             }
             public function now(): DateTimeImmutable

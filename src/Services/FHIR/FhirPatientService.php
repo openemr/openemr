@@ -2,9 +2,12 @@
 
 namespace OpenEMR\Services\FHIR;
 
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPatient;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
@@ -26,9 +29,11 @@ use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
 use OpenEMR\Services\FHIR\Traits\FhirBulkExportDomainResourceTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
 use OpenEMR\Services\ListService;
+use OpenEMR\Services\Patient\PatientActiveStatus;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\ISearchField;
+use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\SearchModifier;
 use OpenEMR\Services\Search\SearchQueryConfig;
@@ -38,15 +43,12 @@ use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Patient Service
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Dixon Whitmire <dixonwh@gmail.com>
  * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 class FhirPatientService extends FhirServiceBase implements IFhirExportableResourceService, IResourceUSCIGProfileService, IPatientCompartmentResourceService
 {
@@ -57,7 +59,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
     /**
      * @var PatientService
      */
-    private PatientService $patientService;
+    private readonly PatientService $patientService;
 
     /**
      * @var ?ListService
@@ -99,8 +101,6 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
     const FIELD_NAME_GENDER = 'sex';
 
-    private ?array $searchParameters = null;
-
     /**
      * @var array <string,array>  Cache of list options keyed by list_id then option_id for faster lookup
      */
@@ -120,6 +120,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
     /**
      * Returns an array mapping FHIR Patient Resource search parameters to OpenEMR Patient search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -159,6 +160,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
                 ['state', 'contact_address_state']
             ),
 
+            'active' => new FhirSearchParameterDefinition('active', SearchFieldType::TOKEN, ['active']),
             'email' => new FhirSearchParameterDefinition('email', SearchFieldType::TOKEN, ['email','email_direct']),
             'family' => new FhirSearchParameterDefinition('family', SearchFieldType::STRING, ['lname']),
             'given' => new FhirSearchParameterDefinition('given', SearchFieldType::STRING, ['fname', 'mname']),
@@ -209,7 +211,8 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
         $patientResource->setMeta($meta);
 
-        $patientResource->setActive(true);
+        // A row from before the active column existed is an active patient.
+        $patientResource->setActive(new FHIRBoolean(!array_key_exists('active', $dataRecord) || PatientActiveStatus::toBool($dataRecord['active'])));
         $id = new FHIRId();
         $id->setValue($dataRecord['uuid']);
         $patientResource->setId($id);
@@ -247,12 +250,12 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
         if ($encode) {
             return json_encode($patientResource);
-        } else {
-            return $patientResource;
         }
+
+        return $patientResource;
     }
 
-    private function parseOpenEMRPatientSummaryText(FHIRPatient $patientResource, $dataRecord)
+    private function parseOpenEMRPatientSummaryText(FHIRPatient $patientResource, $dataRecord): void
     {
 
         $narrativeText = '';
@@ -271,14 +274,14 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRDateOfBirth(FHIRPatient $patientResource, $dateOfBirth)
+    private function parseOpenEMRDateOfBirth(FHIRPatient $patientResource, $dateOfBirth): void
     {
         if (isset($dateOfBirth)) {
             $patientResource->setBirthDate($dateOfBirth);
         }
     }
 
-    private function parseOpenEMRPatientName(FHIRPatient $patientResource, $dataRecord)
+    private function parseOpenEMRPatientName(FHIRPatient $patientResource, $dataRecord): void
     {
 
         $name = new FHIRHumanName();
@@ -334,7 +337,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRPatientAddress(FHIRPatient $patientResource, $dataRecord)
+    private function parseOpenEMRPatientAddress(FHIRPatient $patientResource, $dataRecord): void
     {
         if (!empty($dataRecord['addresses'])) {
             foreach ($dataRecord['addresses'] as $address) {
@@ -346,7 +349,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRPatientTelecom(FHIRPatient $patientResource, $dataRecord)
+    private function parseOpenEMRPatientTelecom(FHIRPatient $patientResource, $dataRecord): void
     {
 
         if (!empty($dataRecord['phone_home'])) {
@@ -373,7 +376,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRGenderAndBirthSex(FHIRPatient $patientResource, $sex)
+    private function parseOpenEMRGenderAndBirthSex(FHIRPatient $patientResource, $sex): void
     {
         $genderValue = strtolower((string) $sex) ?? 'unknown';
         // @see https://www.hl7.org/fhir/us/core/ValueSet-birthsex.html
@@ -417,7 +420,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         $patientResource->addExtension($birthSexExtension);
         $patientResource->setGender($gender);
     }
-    private function parseOpenEMRRaceRecord(FHIRPatient $patientResource, $race)
+    private function parseOpenEMRRaceRecord(FHIRPatient $patientResource, $race): void
     {
         $code = 'UNK';
         $display = xl("Unknown");
@@ -457,7 +460,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         $patientResource->addExtension($raceExtension);
     }
 
-    private function parseOpenEMREthnicityRecord(FHIRPatient $patientResource, $ethnicity)
+    private function parseOpenEMREthnicityRecord(FHIRPatient $patientResource, $ethnicity): void
     {
         // TODO: this is a required field, so not sure what we want to do if this is missing?
         if (!empty($ethnicity)) {
@@ -490,7 +493,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRSocialSecurityRecord(FHIRPatient $patientResource, $ssn)
+    private function parseOpenEMRSocialSecurityRecord(FHIRPatient $patientResource, $ssn): void
     {
         // Not sure what to do here but this is on the 2021 HL7 US Core page about SSN
         // * The Patient’s Social Security Numbers SHOULD NOT be used as a patient identifier in Patient.identifier.value.
@@ -547,7 +550,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         return $this->cachedListOptions[$list_id][$option_id] ?? null;
     }
 
-    private function parseOpenEMRPublicPatientIdentifier(FHIRPatient $patientResource, $pubpid)
+    private function parseOpenEMRPublicPatientIdentifier(FHIRPatient $patientResource, $pubpid): void
     {
         if (!empty($pubpid)) {
             $patientResource->addIdentifier(
@@ -563,7 +566,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRCommunicationRecord(FHIRPatient $patientResource, $language)
+    private function parseOpenEMRCommunicationRecord(FHIRPatient $patientResource, $language): void
     {
         $record = $this->getCachedListOption('language', $language);
         if (empty($language) || empty($record)) {
@@ -587,7 +590,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRGeneralPractitioner(FHIRPatient $patientResource, array $dataRecord)
+    private function parseOpenEMRGeneralPractitioner(FHIRPatient $patientResource, array $dataRecord): void
     {
         if (!empty($dataRecord['provider_uuid'])) {
             $patientResource->addGeneralPractitioner(UtilsService::createRelativeReference('Practitioner', $dataRecord['provider_uuid']));
@@ -614,10 +617,10 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
                 $system = FhirCodeSystemConstants::HL7_NULL_FLAVOR;
                 $display = 'Unknown';
             } else {
-                $record = $this->getCachedListOption('gender', $dataRecord['gender_identity']);
+                $record = $this->getCachedListOption('gender_identity', $dataRecord['gender_identity']);
                 if (!empty($record)) {
                     $parsedCode = $this->getCodeTypesService()->parseCode($record['codes']);
-                    $this->getCodeTypesService()->getSystemForCodeType($parsedCode['code_type']);
+                    $system = $this->getCodeTypesService()->getSystemForCodeType($parsedCode['code_type']);
                     $code = $parsedCode['code'];
                     $display = $record['title'];
                 }
@@ -629,8 +632,6 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
                         'system' => $system,
                         'description' => $display
                     ]
-                    ,FhirCodeSystemConstants::SNOMED_CT
-                    ,$display ?? 'Unknown'
                 ]));
                 $patientResource->addExtension($genderIdentityExtension);
             }
@@ -680,7 +681,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
             // for now we just handle a single tribal affiliation
             $record = $this->getCachedListOption('tribal_affiliations', $dataRecord['tribal_affiliations']);
             if (empty($record)) {
-                $this->getSystemLogger()->error("Tribal affiliations not found for option_id", ['option_id' => $dataRecord['tribal_affiliations']]);
+                $this->getLogger()->error("Tribal affiliations not found for option_id", ['option_id' => $dataRecord['tribal_affiliations']]);
                 return;
             }
             $tribalAffiliations[$record['option_id']] = $record['title'] ?? $dataRecord['tribal_affiliations'];
@@ -733,8 +734,6 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
     /**
      * Parses OpenEMR deceased date into FHIR deceasedDateTime
-     * @param FHIRPatient $patientResource
-     * @param array $dataRecord
      */
     protected function parseOpenEMRPatientDeceasedDateTime(FHIRPatient $patientResource, array $dataRecord): void
     {
@@ -749,7 +748,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function createIdentifier($use, $system, $code, $systemUri, $value): FHIRIdentifier
+    private function createIdentifier(string $use, string $system, string $code, string $systemUri, $value): FHIRIdentifier
     {
         $identifier = new FHIRIdentifier();
         $idUse = new FHIRIdentifierUse();
@@ -764,6 +763,53 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         $identifier->setSystem(new FHIRUri($systemUri));
         $identifier->setValue(new FHIRString($value));
         return $identifier;
+    }
+
+    /**
+     * The value of a FHIR boolean element, or null when the element is absent. The
+     * generated getters claim a FHIRBoolean holding a string, but an absent element
+     * is null and a value parsed from JSON is a bool.
+     */
+    private static function fhirBooleanValue(mixed $element): ?bool
+    {
+        $value = $element instanceof FHIRBoolean ? $element->getValue() : $element;
+        return is_bool($value) ? $value : null;
+    }
+
+    /**
+     * The raw value of a FHIR date or dateTime element, or null when it is absent. The
+     * generated getters claim an element is always present.
+     */
+    private static function fhirDateTimeValue(mixed $element): ?string
+    {
+        $value = $element instanceof FHIRDateTime ? $element->getValue() : $element;
+        return is_string($value) ? $value : null;
+    }
+
+    /**
+     * A FHIR date or dateTime element as a local "Y-m-d H:i:s" value, or null when it is
+     * absent, not a full date, or not a real calendar date (such as February 30). A
+     * dateTime with a time zone is converted to the server's.
+     */
+    private static function fhirDateTimeToLocal(mixed $element): ?string
+    {
+        $value = self::fhirDateTimeValue($element);
+        if ($value === null) {
+            return null;
+        }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $date) === 1) {
+            return checkdate((int) $date[2], (int) $date[3], (int) $date[1]) ? $value . ' 00:00:00' : null;
+        }
+        // FHIR allows any number of fractional-second digits; PHP reads at most six.
+        $value = preg_replace('/(\.\d{6})\d+/', '$1', $value) ?? $value;
+        $format = str_contains($value, '.') ? 'Y-m-d\\TH:i:s.uP' : 'Y-m-d\\TH:i:sP';
+        $parsed = \DateTimeImmutable::createFromFormat('!' . $format, $value);
+        // createFromFormat() rolls an out-of-range day or time over into the next
+        // month or day and only reports it as a warning.
+        if ($parsed === false || \DateTimeImmutable::getLastErrors() !== false) {
+            return null;
+        }
+        return $parsed->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');
     }
 
     /**
@@ -783,6 +829,19 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
         $data = [];
         $data['uuid'] = (string)$fhirResource->getId();
+
+        $active = self::fhirBooleanValue($fhirResource->getActive());
+        if ($active !== null) {
+            $data['active'] = $active ? 1 : 0;
+        }
+        // A death date makes the patient inactive when the record is saved.
+        $deceasedDate = self::fhirDateTimeToLocal($fhirResource->getDeceasedDateTime());
+        if ($deceasedDate !== null) {
+            $data['deceased_date'] = $deceasedDate;
+        } elseif (self::fhirBooleanValue($fhirResource->getDeceasedBoolean()) === false) {
+            // An explicit "not deceased" clears a stored death date; an omitted element leaves it.
+            $data['deceased_date'] = null;
+        }
 
         if (!empty($fhirResource->getName())) {
             $name = new FHIRHumanName();
@@ -812,7 +871,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
             foreach ($fhirResource->getAddress() as $address) {
                 if ($address->getPeriod() === null) {
                     // if we have no period, we can't determine if it is more recent than our current one
-                    $this->getSystemLogger()->warning("FHIR Address has no period, skipping for active address determination", ['puuid' => $data['uuid']]);
+                    $this->getLogger()->warning("FHIR Address has no period, skipping for active address determination", ['puuid' => $data['uuid']]);
                     continue;
                 }
                 $addressPeriod = UtilsService::getPeriodTimestamps($address->getPeriod());
@@ -845,7 +904,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
                     } else {
                         $data[$systemValue] = $contactValue;
                     }
-                } elseif ($systemValue == "phone") {
+                } elseif ($systemValue === "phone") {
                     $use = (string)$contactPoint->getUse();
                     $useMapping = ['mobile' => 'phone_cell', 'home' => 'phone_home', 'work' => 'phone_biz'];
                     if (isset($useMapping[$use])) {
@@ -884,14 +943,56 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
             }
         }
 
-        if (!empty($fhirResource->getGeneralPractitioner())) {
-            $providerReference = UtilsService::parseReference($fhirResource->getGeneralPractitioner()[0]);
-            if (!empty($providerReference) && $providerReference['resourceType'] === 'Practitioner' && $providerReference['localResource']) {
+        // generalPractitioner may also list Organization and PractitionerRole references, so take the first local Practitioner
+        foreach ($fhirResource->getGeneralPractitioner() as $generalPractitioner) {
+            $providerReference = UtilsService::parseReference($generalPractitioner);
+            if (!empty($providerReference) && $providerReference['type'] === 'Practitioner' && $providerReference['localResource']) {
                 $data['provider_uuid'] = $providerReference['uuid'];
+                break;
             }
         }
 
         return $data;
+    }
+
+    public function insert(FHIRDomainResource $fhirResource): ProcessingResult
+    {
+        return $this->invalidDeceasedDateResult($fhirResource) ?? parent::insert($fhirResource);
+    }
+
+    /**
+     * @param mixed $fhirResourceId The patient's FHIR id, a uuid string
+     */
+    public function update(mixed $fhirResourceId, FHIRDomainResource $fhirResource): ProcessingResult
+    {
+        if (!is_string($fhirResourceId)) {
+            throw new \InvalidArgumentException('The FHIR resource id must be a string');
+        }
+        return $this->invalidDeceasedDateResult($fhirResource) ?? parent::update($fhirResourceId, $fhirResource);
+    }
+
+    /**
+     * A validation error when Patient.deceasedDateTime holds a full date that is not a
+     * real calendar date (such as February 30), so the write is refused rather than
+     * saved without its death date. A date given only to the year or month is valid
+     * FHIR but cannot be stored, and is left out as before.
+     */
+    private function invalidDeceasedDateResult(FHIRDomainResource $fhirResource): ?ProcessingResult
+    {
+        if (!$fhirResource instanceof FHIRPatient) {
+            return null;
+        }
+        $value = self::fhirDateTimeValue($fhirResource->getDeceasedDateTime());
+        if (
+            $value === null
+            || preg_match('/^\d{4}(-\d{2})?$/', $value) === 1
+            || self::fhirDateTimeToLocal($value) !== null
+        ) {
+            return null;
+        }
+        $result = new ProcessingResult();
+        $result->setValidationMessages(['deceasedDateTime' => 'deceasedDateTime is not a valid date']);
+        return $result;
     }
 
     /**
@@ -902,6 +1003,10 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
      */
     public function insertOpenEMRRecord($openEmrRecord)
     {
+        $openEmrRecord = $this->resolveGeneralPractitioner($openEmrRecord);
+        if ($openEmrRecord instanceof ProcessingResult) {
+            return $openEmrRecord;
+        }
         return $this->patientService->insert($openEmrRecord);
     }
 
@@ -910,13 +1015,78 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
      * Updates an existing OpenEMR record.
      *
      * @param $fhirResourceId //The OpenEMR record's FHIR Resource ID.
-     * @param $updatedOpenEMRRecord //The "updated" OpenEMR record.
+     * @param array $updatedOpenEMRRecord The "updated" OpenEMR record.
      * @return ProcessingResult
      */
     public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
-        $processingResult = $this->patientService->update($fhirResourceId, $updatedOpenEMRRecord);
-        return $processingResult;
+        $updatedOpenEMRRecord = $this->resolveGeneralPractitioner($updatedOpenEMRRecord);
+        if ($updatedOpenEMRRecord instanceof ProcessingResult) {
+            return $updatedOpenEMRRecord;
+        }
+        return $this->patientService->update($fhirResourceId, $updatedOpenEMRRecord);
+    }
+
+    /**
+     * patient_data stores the general practitioner as providerID, so look up the users.id of the
+     * Practitioner that parseFhirResource() read from Patient.generalPractitioner. Only users with
+     * an NPI count, the same rule PatientService uses when it reads the provider back.
+     *
+     * @param array<mixed> $openEmrRecord OpenEMR patient record
+     * @return array<mixed>|ProcessingResult the record with providerID set, or a validation result
+     *                                       when the Practitioner does not exist or has no NPI
+     */
+    private function resolveGeneralPractitioner(array $openEmrRecord): array|ProcessingResult
+    {
+        $providerUuid = $openEmrRecord['provider_uuid'] ?? null;
+        if (!is_string($providerUuid) || $providerUuid === '') {
+            return $openEmrRecord;
+        }
+
+        $providerId = null;
+        if (UuidRegistry::isValidStringUUID($providerUuid)) {
+            $providerId = QueryUtils::fetchSingleValue(
+                "SELECT id FROM users WHERE uuid = ? AND npi IS NOT NULL AND npi != ''",
+                'id',
+                [UuidRegistry::uuidToBytes($providerUuid)]
+            );
+        }
+        if (!is_numeric($providerId)) {
+            $result = new ProcessingResult();
+            $result->setValidationMessages(['generalPractitioner' => 'Practitioner reference could not be resolved: ' . $providerUuid]);
+            return $result;
+        }
+
+        $openEmrRecord['providerID'] = (int) $providerId;
+        return $openEmrRecord;
+    }
+
+    /**
+     * Turns the true/false codes of an active search into the stored 1/0. Any other
+     * code, or a modifier the token search would read as plain equality (such as
+     * :not), is a search error rather than a broader or opposite search.
+     *
+     * @throws SearchFieldException
+     */
+    private function convertActiveSearchCodes(TokenSearchField $field): void
+    {
+        $modifier = $field->getModifier();
+        if ($modifier === SearchModifier::MISSING) {
+            return;
+        }
+        if (!in_array($modifier, [null, '', SearchModifier::EXACT], true)) {
+            throw new SearchFieldException('active', 'Unsupported modifier for the active search parameter');
+        }
+        foreach ($field->getValues() as $tokenSearchValue) {
+            if (!$tokenSearchValue instanceof TokenSearchValue) {
+                continue;
+            }
+            $tokenSearchValue->setCode(match ($tokenSearchValue->getCode()) {
+                'true' => '1',
+                'false' => '0',
+                default => throw new SearchFieldException('active', 'The active search parameter must be true or false'),
+            });
+        }
     }
 
     protected function searchForOpenEMRRecordsWithConfig($openEMRSearchParameters, SearchQueryConfig $config): ProcessingResult
@@ -930,13 +1100,20 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
             // :missing carries true or false, not a gender code
             if ($field->getModifier() !== SearchModifier::MISSING) {
-                $upperCaseCode = function (TokenSearchValue $tokenSearchValue) {
-                    $tokenSearchValue->setCode(ucfirst($tokenSearchValue->getCode()));
-                    return $tokenSearchValue;
-                };
-
                 // need to convert our gender's to a format that are stored in the database.
-                $field->setValues(array_map($upperCaseCode, $field->getValues()));
+                foreach ($field->getValues() as $tokenSearchValue) {
+                    if ($tokenSearchValue instanceof TokenSearchValue) {
+                        $tokenSearchValue->setCode(ucfirst($tokenSearchValue->getCode()));
+                    }
+                }
+            }
+        }
+
+        // active is stored as 1 or 0; FHIR searches it as true or false.
+        if (isset($openEMRSearchParameters['active'])) {
+            $field = $openEMRSearchParameters['active'];
+            if ($field instanceof TokenSearchField) {
+                $this->convertActiveSearchCodes($field);
             }
         }
 
@@ -947,14 +1124,13 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
         return $this->searchForOpenEMRRecordsWithConfig($openEMRSearchParameters, new SearchQueryConfig());
     }
 
-    public function createProvenanceResource($dataRecord, $encode = false)
+    public function createProvenanceResource($dataRecord, $encode = false): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
         if (!($dataRecord instanceof FHIRPatient)) {
             throw new \BadMethodCallException("Data record should be correct instance class");
@@ -977,6 +1153,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
     /**
      * We only have one profile URI we need to return here
+     *
      * @return array
      */
     public function getProfileURIs(): array
@@ -1015,7 +1192,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         if (!empty($value)) {
             $record = $this->getCachedListOption('tribal_affiliations', $value);
             if (empty($record)) {
-                $this->getSystemLogger()->error("Tribal affiliations not found for codes", ['codes' => $value]);
+                $this->getLogger()->error("Tribal affiliations not found for codes", ['codes' => $value]);
                 $value = null;
             }
         }
@@ -1034,7 +1211,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         if (!empty($value)) {
             $record = $this->getCachedListOptionByCode('yes_no_unknown', $value);
             if (empty($record)) {
-                $this->getSystemLogger()->error("Interpreter needed value not found for codes", ['codes' => $value]);
+                $this->getLogger()->error("Interpreter needed value not found for codes", ['codes' => $value]);
                 $value = null;
             } else {
                 $value = $record['option_id'];
@@ -1069,7 +1246,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         if (!empty($value)) {
             $record = $this->getCachedListOptionByCode('administrative_sex', $value);
             if (empty($record)) {
-                $this->getSystemLogger()->error("Administrative Sex not found for codes", ['code' => $value]);
+                $this->getLogger()->error("Administrative Sex not found for codes", ['code' => $value]);
                 $value = null;
             } else {
                 $value = $record['option_id'];

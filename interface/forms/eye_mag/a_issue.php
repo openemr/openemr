@@ -27,6 +27,7 @@ TODO: Code cleanup */
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\SmokingStatusCodes;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -35,13 +36,13 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\IssueQuickPick;
+use OpenEMR\Services\CodeTypesService;
 
 $form_folder = "eye_mag";
 require_once('../../globals.php');
 
 
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
-require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 require_once("../../forms/" . $form_folder . "/php/" . $form_folder . "_functions.php");
 
 
@@ -147,7 +148,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
         var aitypes = new Array(); // issue type attributes
         var aopts = new Array(); // Option objects
         <?php
-//This builds the little quick pick list in this section.
+// This builds the little quick pick list in this section.
 // If the provider has more 2 items already defined in the last month, they are collated
 // and ranked by frequency, sort alphabetically and <=10 are listed.
 // If not, we use the defaults from list_options/
@@ -171,7 +172,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                 $picks = QueryUtils::fetchRecords($stock->sql, $stock->params);
             }
 
-            foreach ($picks as $res) { //Should we take the top 10 and display alphabetically?
+            foreach ($picks as $res) { // Should we take the top 10 and display alphabetically?
                 echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length] = new Option(" . js_escape(xl_list_label(trim((string) $res['title']))) . ", " . js_escape(trim((string) $res['option_id'])) . ", false, false);\n";
                 if ($res['codes']) {
                     echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length-1].setAttribute('data-code','" . attr(trim((string) $res['codes'])) . "');\n";
@@ -447,11 +448,11 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             <?php
             if ((($irow['type'] ?? '') == 'PMH') || (($irow['type'] ?? '') == 'POH')) {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             } else {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             }
             ?>
@@ -516,7 +517,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
             if (rbutton != "") {
                 if (code_options_js[rbutton] != "")
-                    $("#smoke_code").html(" ( " + code_options_js[rbutton] + " )");
+                    $("#smoke_code").text(" ( " + code_options_js[rbutton] + " )");
                 else
                     $("#smoke_code").html("");
             } else
@@ -550,14 +551,8 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             }
         }
         //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
-        var code_options_js = Array();
-
         <?php
-        $smoke_codes = getSmokeCodes();
-
-        foreach ($smoke_codes as $val => $code) {
-            echo "code_options_js" . "['" . attr($val) . "']='" . attr($code) . "';\n";
-        }
+        echo 'var code_options_js = ' . SmokingStatusCodes::scriptLiteral(SmokingStatusCodes::fetch()) . ';' . PHP_EOL;
         ?>
 
     </script>
@@ -566,6 +561,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
     <?php Header::setupHeader(['datetime-picker', 'purecss', 'shortcut', 'opener', 'dialog'  ]); ?>
 
     <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir(); ?>/forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/impplan_store.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($providerID); ?>"></script>
 </head>
 
@@ -613,7 +609,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                         HTML;
                 }
 
-//put them in the desired display order
+// put them in the desired display order
                 echo $HELLO['POH'] . $HELLO['POS'] . $HELLO['Eye Meds'] . $HELLO['PMH'] . $HELLO['Medication'] . $HELLO['Surgery'] . $HELLO['Allergy'] . $HELLO['FH'] . $HELLO['SOCH'] . $HELLO['ROS'];
                 ?>
             </div>

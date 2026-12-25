@@ -86,10 +86,10 @@ if ($mode) {
     $sqlBindArray = [$form_id, $session->get('authUser'), $session->get('authProvider'), $userauthorized];
 
     if ($transid) {
-        array_push($sqlBindArray, $transid);
+        $sqlBindArray[] = $transid;
         sqlStatement("UPDATE transactions SET $sets WHERE id = ?", $sqlBindArray);
     } else {
-        array_push($sqlBindArray, $pid);
+        $sqlBindArray[] = $pid;
         $sets .= ", pid = ?";
         $newid = sqlInsert("INSERT INTO transactions SET $sets", $sqlBindArray);
     }
@@ -191,7 +191,7 @@ function transaction_end_row(): void
 function transaction_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         transaction_end_row();
         echo " </table>\n";
         echo "</div>\n";
@@ -428,10 +428,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Add/Edit Patient Transaction'),
     'include_patient_name' => true,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "back",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "back",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "transactions.php",//only for actions - reset, link and back
+    'action_href' => "transactions.php",// only for actions - reset, link and back
     'show_help_icon' => true,
     'help_file_name' => "add_edit_transactions_dashboard_help.php"
 ];
@@ -468,6 +468,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 $referralId = is_numeric($transid) ? intval($transid) : 0;
                 $resendTask = AclMain::aclCheckCore('patients', 'trans', '', 'write') ? $referralDisplay->resendableTask($form_id, $referralId) : null;
                 echo $referralDisplay->forTransactionPage($form_id, $referralId, $resendTask !== null);
+                // How its recipient was told, failed Direct deliveries, and Direct replies to confirm.
+                $confirmTask = AclMain::aclCheckCore('patients', 'trans', '', 'write') ? $referralDisplay->confirmableTask($form_id, $referralId) : null;
+                echo $referralDisplay->communicationForTransactionPage($form_id, $referralId, $confirmTask !== null);
                 ?>
                 <div class="col-sm-12 mt-3">
                     <fieldset>
@@ -478,7 +481,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         </div>
                         <div class="forms col-sm-5">
                             <?php
-                            if (OEGlobalsBag::getInstance()->getBoolean('enable_amc_prompting') && 'LBTref' == $form_id) { ?>
+                            if (OEGlobalsBag::getInstance()->getBoolean('enable_amc_prompting') && 'LBTref' === $form_id) { ?>
                                 <div class='oe-pull-away' style='margin-right:25px;border-style:solid;border-width:1px;'>
                                     <div style='margin:5px 5px 5px 5px;'>
 
@@ -578,7 +581,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             }
 
                             // Handle special-case default values.
-                            if (!$currvalue && !$transid && $form_id == 'LBTref') {
+                            if (!$currvalue && !$transid && $form_id === 'LBTref') {
                                 if ($field_id == 'refer_date') {
                                     $currvalue = date('Y-m-d');
                                 }
@@ -665,6 +668,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         </form>
         <?php if ($resendTask !== null) {
             echo $referralDisplay->resendForm($referralId, $resendTask, CsrfUtils::collectCsrfToken(session: $session));
+        }
+        if ($confirmTask !== null) {
+            echo $referralDisplay->replyConfirmForm($referralId, $confirmTask, CsrfUtils::collectCsrfToken(session: $session));
         } ?>
 
         <!-- include support for the list-add selectbox feature -->

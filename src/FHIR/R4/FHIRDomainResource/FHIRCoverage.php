@@ -80,55 +80,55 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * The status of the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * The type of coverage: social program, medical plan, accident coverage (workers compensation, auto), group health or payment by an individual or organization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The party who 'owns' the insurance policy.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $policyHolder = null;
+    public $policyHolder;
 
     /**
      * The party who has signed-up for or 'owns' the contractual relationship to the policy or to whom the benefit of the policy for services rendered to them or their family is due.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subscriber = null;
+    public $subscriber;
 
     /**
      * The insurer assigned ID for the Subscriber.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $subscriberId = null;
+    public $subscriberId;
 
     /**
      * The party who benefits from the insurance coverage; the patient when products and/or services are provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $beneficiary = null;
+    public $beneficiary;
 
     /**
      * A unique identifier for a dependent under the coverage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $dependent = null;
+    public $dependent;
 
     /**
      * The relationship of beneficiary (patient) to the subscriber.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $relationship = null;
+    public $relationship;
 
     /**
      * Time period during which the coverage is in force. A missing start date indicates the start date isn't known, a missing end date means the coverage is continuing to be in force.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * The program or plan underwriter or payor including both insurance and non-insurance agreements, such as patient-pay agreements.
@@ -146,13 +146,13 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * The order of applicability of this coverage relative to other coverages which are currently in force. Note, there may be gaps in the numbering and this does not imply primary, secondary etc. as the specific positioning of coverages depends upon the episode of care.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $order = null;
+    public $order;
 
     /**
      * The insurer-specific identifier for the insurer-defined network of providers to which the beneficiary may seek treatment which will be covered at the 'in-network' rate, otherwise 'out of network' terms and conditions apply.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $network = null;
+    public $network;
 
     /**
      * A suite of codes indicating the cost category and associated amount which have been detailed in the policy and may have been  included on the health card.
@@ -164,7 +164,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * When 'subrogation=true' this insurance instance has been included not for adjudication but to provide insurers with the details to recover costs.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $subrogation = null;
+    public $subrogation;
 
     /**
      * The policy(s) which constitute this insurance coverage.
@@ -711,10 +711,8 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
     {
         $sxe ??= new \SimpleXMLElement('<Coverage xmlns="http://hl7.org/fhir"></Coverage>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -743,15 +741,11 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->period)) {
             $this->period->xmlSerialize(true, $sxe->addChild('period'));
         }
-        if (0 < count($this->payor)) {
-            foreach ($this->payor as $payor) {
-                $payor->xmlSerialize(true, $sxe->addChild('payor'));
-            }
+        foreach ($this->payor as $payor) {
+            $payor->xmlSerialize(true, $sxe->addChild('payor'));
         }
-        if (0 < count($this->class)) {
-            foreach ($this->class as $class) {
-                $class->xmlSerialize(true, $sxe->addChild('class'));
-            }
+        foreach ($this->class as $class) {
+            $class->xmlSerialize(true, $sxe->addChild('class'));
         }
         if (isset($this->order)) {
             $this->order->xmlSerialize(true, $sxe->addChild('order'));
@@ -759,18 +753,14 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->network)) {
             $this->network->xmlSerialize(true, $sxe->addChild('network'));
         }
-        if (0 < count($this->costToBeneficiary)) {
-            foreach ($this->costToBeneficiary as $costToBeneficiary) {
-                $costToBeneficiary->xmlSerialize(true, $sxe->addChild('costToBeneficiary'));
-            }
+        foreach ($this->costToBeneficiary as $costToBeneficiary) {
+            $costToBeneficiary->xmlSerialize(true, $sxe->addChild('costToBeneficiary'));
         }
         if (isset($this->subrogation)) {
             $this->subrogation->xmlSerialize(true, $sxe->addChild('subrogation'));
         }
-        if (0 < count($this->contract)) {
-            foreach ($this->contract as $contract) {
-                $contract->xmlSerialize(true, $sxe->addChild('contract'));
-            }
+        foreach ($this->contract as $contract) {
+            $contract->xmlSerialize(true, $sxe->addChild('contract'));
         }
         if ($returnSXE) {
             return $sxe;

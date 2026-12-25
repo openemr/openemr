@@ -16,18 +16,19 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Qdm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\Qdm\Measure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class MeasureCalculationMethodTest extends TestCase
+final class MeasureCalculationMethodTest extends TestCase
 {
     #[DataProvider('measureProvider')]
     public function testMeasureKeepsTheBundleCalculationMethod(string $path): void
     {
         $json = file_get_contents($path);
         $this->assertIsString($json);
-        $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $data = Json::decode($json);
         $this->assertIsArray($data);
         $this->assertArrayHasKey('calculation_method', $data);
 

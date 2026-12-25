@@ -26,17 +26,9 @@ use OpenEMR\Services\PatientService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class FhirLocationServiceIntegrationTest extends TestCase
+final class FhirLocationServiceIntegrationTest extends TestCase
 {
-    /**
-     * @var FhirLocationService
-     */
-    private $fhirLocationService;
-
-    /**
-     * @var LocationService
-     */
-    private $locationService;
+    private FhirLocationService $fhirLocationService;
 
     /**
      * @var array Test data UUIDs for cleanup
@@ -53,8 +45,7 @@ class FhirLocationServiceIntegrationTest extends TestCase
         parent::setUp();
 
         $this->fhirLocationService = new FhirLocationService();
-        $this->fhirLocationService->setSystemLogger($this->createMock(LoggerInterface::class));
-        $this->locationService = new LocationService();
+        $this->fhirLocationService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void
@@ -294,9 +285,9 @@ class FhirLocationServiceIntegrationTest extends TestCase
         $result = $patientService->insert($patientData);
         if (!$result->isValid()) {
             throw new \RuntimeException("Failed to create test patient: " . json_encode($result->getValidationMessages()));
-        } else {
-            $this->testDataUuids[] = ['table' => 'patient_data', 'uuid' => UuidRegistry::uuidToBytes($result->getData()['uuid'])];
         }
+
+        $this->testDataUuids[] = ['table' => 'patient_data', 'uuid' => UuidRegistry::uuidToBytes($result->getData()['uuid'])];
 
         // Insert patient
         $sql = "INSERT INTO patient_data (fname, lname, DOB, sex, street, city, state, postal_code, phone_home, uuid)

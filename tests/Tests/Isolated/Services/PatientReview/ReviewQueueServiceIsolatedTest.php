@@ -16,13 +16,16 @@ namespace OpenEMR\Tests\Isolated\Services\PatientReview;
 
 use DateTimeImmutable;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\PatientReview\Exception\InvalidReviewTransitionException;
 use OpenEMR\Services\PatientReview\Exception\ReviewHandlerMissingException;
 use OpenEMR\Services\PatientReview\Exception\ReviewLimitReachedException;
+use OpenEMR\Services\PatientReview\Exception\ReviewRequestChangedException;
 use OpenEMR\Services\PatientReview\Exception\ReviewRequestNotFoundException;
 use OpenEMR\Services\PatientReview\FhirResourceType;
 use OpenEMR\Services\PatientReview\ReviewActor;
 use OpenEMR\Services\PatientReview\ReviewActorType;
+use OpenEMR\Services\PatientReview\ReviewApprovalOptions;
 use OpenEMR\Services\PatientReview\ReviewHandlerInterface;
 use OpenEMR\Services\PatientReview\ReviewQueueService;
 use OpenEMR\Services\PatientReview\ReviewRequest;
@@ -37,7 +40,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\UuidFactory;
 
-class ReviewQueueServiceIsolatedTest extends TestCase
+final class ReviewQueueServiceIsolatedTest extends TestCase
 {
     private const PID = 7;
 
@@ -345,6 +348,26 @@ class ReviewQueueServiceIsolatedTest extends TestCase
         $this->assertSame(0, $service->countPending());
     }
 
+    /**
+     * What the reviewer chose reaches the handler, and the handler's note (where it filed the
+     * change) goes on the completing entry, not on the reviewer's approval.
+     */
+    public function testApproveGivesTheHandlerTheOptionsAndRecordsItsNoteOnCompletion(): void
+    {
+        $handler = new RecordingReviewHandler(ReviewType::Profile, note: 'Filed in encounter 12');
+        $service = $this->service([$handler]);
+        $request = $service->submit($this->profile(), $this->patient());
+        $options = new class implements ReviewApprovalOptions {
+        };
+
+        $service->approve($request->id, $this->staff(), 'looks right', null, $options);
+
+        $this->assertSame([$options], $handler->options);
+        $notes = array_map(static fn($e): array => [$e->to->value, $e->note], $service->history($request->id));
+        $this->assertSame([['approved', 'looks right'], ['completed', 'Filed in encounter 12']], array_slice($notes, 1));
+        $this->assertSame('Filed in encounter 12', $this->trail->entries[2]['note'], 'the audit log says where it was filed');
+    }
+
     public function testApproveRollsBackWhenTheHandlerFails(): void
     {
         $service = $this->service([new RecordingReviewHandler(ReviewType::Profile, new \RuntimeException('chart write failed'))]);
@@ -374,10 +397,12 @@ class ReviewQueueServiceIsolatedTest extends TestCase
                 return ReviewType::Payment;
             }
 
-            public function apply(ReviewRequest $request, ReviewActor $reviewer): void
+            public function apply(ReviewRequest $request, ReviewActor $reviewer, ?ReviewApprovalOptions $options = null): ?string
             {
                 $this->statusSeen = $request->status;
                 $this->cardSeen = $this->service?->readSecret($request->id, ReviewQueueService::SECRET_PAYMENT_CARD);
+
+                return null;
             }
         };
         $service = $this->service([$handler]);
@@ -460,7 +485,7 @@ class ReviewQueueServiceIsolatedTest extends TestCase
         $request = $service->submit($this->profile(), $this->patient());
 
         try {
-            $service->cancelAlongside($request->id, $this->staff(), 'removed', static function (): void {
+            $service->cancelAlongside($request->id, $this->staff(), 'removed', static function (): never {
                 throw new \RuntimeException('delete failed');
             });
             $this->fail('The side effect failure should propagate');
@@ -514,7 +539,7 @@ class ReviewQueueServiceIsolatedTest extends TestCase
 
         $this->assertSame('enc(4111111111111111)', $this->store->getSecret($payment->id, ReviewQueueService::SECRET_PAYMENT_CARD));
         $this->assertSame('4111111111111111', $service->readSecret($payment->id, ReviewQueueService::SECRET_PAYMENT_CARD));
-        $this->assertStringNotContainsString('4111', json_encode($service->get($payment->id)->payload, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('4111', Json::encode($service->get($payment->id)->payload));
 
         $service->complete($payment->id, $this->staff(), 'payment posted');
 
@@ -586,6 +611,181 @@ class ReviewQueueServiceIsolatedTest extends TestCase
         $this->assertSame(ReviewStatus::Pending, $request->status);
         $this->assertCount(1, $this->service()->history($request->id), 'the change is still on record in its history');
         $this->assertSame(1, $this->service()->countPending());
+    }
+
+    public function testARefusalIsRecordedEvenThoughNothingChanged(): void
+    {
+        $this->service()->recordRefusal(7, $this->patient(), ReviewType::FhirWrite, new FhirResourceType('QuestionnaireResponse'), 'client-abc', 'TooLarge (413)');
+
+        $this->assertCount(1, $this->trail->refusals);
+        $this->assertSame('TooLarge (413)', $this->trail->refusals[0]['reason']);
+        $this->assertNull($this->trail->refusals[0]['target']);
+    }
+
+    public function testARefusalAuditFailureIsLoggedAndNotThrown(): void
+    {
+        $this->trail->failure = new \RuntimeException('audit database unavailable');
+        $this->logger->expects($this->once())->method('error')->with(
+            $this->stringContains('refused but the audit log entry could not be written'),
+            $this->callback(static fn(array $context): bool => ($context['reason'] ?? null) === 'TooLarge (413)')
+        );
+
+        $this->service()->recordRefusal(7, $this->patient(), ReviewType::FhirWrite, new FhirResourceType('QuestionnaireResponse'), 'client-abc', 'TooLarge (413)');
+    }
+
+    /**
+     * A revision keeps the request's id and uuid, and its history keeps what it replaced.
+     */
+    public function testReviseReplacesThePayloadAndKeepsThePreviousOneInTheHistory(): void
+    {
+        $service = $this->service();
+        $request = $service->submit($this->profile(), $this->patient());
+
+        $revised = $service->revise($request->id, $this->patient(), 'Patient corrected the demographics change.', ['fname' => 'Anne']);
+
+        $this->assertSame($request->id, $revised->id);
+        $this->assertSame($request->uuid, $revised->uuid);
+        $this->assertSame(ReviewStatus::Pending, $revised->status);
+        $this->assertSame(['fname' => 'Anne'], $revised->payload);
+        $this->assertSame('Patient corrected the demographics change.', $revised->summary);
+
+        $history = $service->history($request->id);
+        $this->assertCount(2, $history);
+        $this->assertNull($history[0]->previousPayload, 'a status change keeps no payload');
+        $this->assertSame(ReviewStatus::Pending, $history[1]->from);
+        $this->assertSame(ReviewStatus::Pending, $history[1]->to);
+        $this->assertSame(ReviewQueueService::NOTE_REVISED, $history[1]->note);
+        $this->assertSame(['fname' => 'Ann'], $history[1]->previousPayload);
+        $this->assertSame(
+            ['id' => $request->id, 'from' => ReviewStatus::Pending, 'to' => ReviewStatus::Pending, 'actor' => 'ann7', 'note' => ReviewQueueService::NOTE_REVISED],
+            $this->trail->entries[1]
+        );
+    }
+
+    /**
+     * A decided request can't be revised, and an unknown id is not found; neither changes anything.
+     */
+    public function testOnlyAPendingRequestCanBeRevised(): void
+    {
+        $service = $this->service();
+        $request = $service->submit($this->profile(), $this->patient());
+        $service->deny($request->id, $this->staff(), 'no');
+
+        try {
+            $service->revise($request->id, $this->patient(), 'late', ['fname' => 'Anne']);
+            $this->fail('A denied request cannot be revised');
+        } catch (InvalidReviewTransitionException) {
+            $this->assertSame(['fname' => 'Ann'], $service->get($request->id)->payload);
+            $this->assertCount(2, $service->history($request->id));
+        }
+
+        $this->expectException(ReviewRequestNotFoundException::class);
+        $service->revise(999, $this->patient(), 'none', []);
+    }
+
+    /**
+     * The revision names the content: it changes when the payload is replaced, not otherwise.
+     */
+    public function testTheRevisionChangesOnlyWithThePayload(): void
+    {
+        $service = $this->service();
+        $request = $service->submit($this->profile(), $this->patient());
+
+        $this->assertSame($request->revision(), $service->get($request->id)->revision());
+        $revised = $service->revise($request->id, $this->patient(), 'corrected', ['fname' => 'Anne']);
+        $this->assertNotSame($request->revision(), $revised->revision());
+        $back = $service->revise($request->id, $this->patient(), 'corrected back', ['fname' => 'Ann']);
+        $this->assertSame($request->revision(), $back->revision(), 'the same content is the same revision');
+    }
+
+    /**
+     * Staff decide the version they were shown: a request replaced since is neither approved
+     * nor denied, and stays pending with the replacement.
+     */
+    public function testADecisionOnAReplacedVersionIsRefused(): void
+    {
+        $handler = new RecordingReviewHandler(ReviewType::Profile);
+        $service = $this->service([$handler]);
+        $request = $service->submit($this->profile(), $this->patient());
+        $shown = $request->revision();
+        $service->revise($request->id, $this->patient(), 'corrected', ['fname' => 'Anne']);
+
+        foreach (
+            [
+                'approve' => fn(): ReviewRequest => $service->approve($request->id, $this->staff(), null, $shown),
+                'deny' => fn(): ReviewRequest => $service->deny($request->id, $this->staff(), 'no', $shown),
+            ] as $decision => $decide
+        ) {
+            try {
+                $decide();
+                $this->fail('A ' . $decision . ' of a replaced version should be refused');
+            } catch (ReviewRequestChangedException) {
+                $now = $service->get($request->id);
+                $this->assertSame(ReviewStatus::Pending, $now->status, $decision);
+                $this->assertSame(['fname' => 'Anne'], $now->payload, $decision);
+            }
+        }
+        $this->assertSame([], $handler->applied, 'nothing was applied');
+        $this->assertCount(2, $service->history($request->id), 'submitted and revised only');
+
+        $approved = $service->approve($request->id, $this->staff(), null, $service->get($request->id)->revision());
+        $this->assertSame(ReviewStatus::Completed, $approved->status);
+        $this->assertSame([$request->id], $handler->applied);
+    }
+
+    /**
+     * A request already decided is refused as decided, whatever revision the reviewer saw.
+     */
+    public function testADecisionOnADecidedRequestIsRefusedAsDecided(): void
+    {
+        $service = $this->service();
+        $request = $service->submit($this->profile(), $this->patient());
+        $service->deny($request->id, $this->staff(), 'no', $request->revision());
+
+        $this->expectException(InvalidReviewTransitionException::class);
+        $service->deny($request->id, $this->staff(), 'again', 'a revision from an older page');
+    }
+
+    /**
+     * An id from a URL can be any text; only a uuid that the queue issued finds a request.
+     */
+    public function testFindByUuidFindsOnlyAnIssuedUuid(): void
+    {
+        $service = $this->service();
+        $request = $service->submit($this->profile(), $this->patient());
+
+        $this->assertSame($request->id, $service->findByUuid($request->uuid)?->id);
+        $this->assertNull($service->findByUuid('00000000-0000-4000-8000-000000000000'));
+        $this->assertNull($service->findByUuid('not-a-uuid'));
+        $this->assertNull($service->findByUuid(''));
+    }
+
+    public function testReadsAreAuditedOnceForTheRequestsShown(): void
+    {
+        $service = $this->service();
+        $first = $service->submit($this->profile(), $this->patient());
+        $second = $service->submit($this->profile(['fname' => 'Bo']), $this->patient());
+
+        $service->recordAccess([$first, $second], $this->patient());
+        $service->recordAccess([], $this->patient());
+
+        $this->assertSame([['ids' => [$first->id, $second->id], 'actor' => 'ann7']], $this->trail->reads);
+    }
+
+    /**
+     * A failure to write the read's audit entry is logged with the request ids, not thrown.
+     */
+    public function testAReadAuditFailureDoesNotFailTheRead(): void
+    {
+        $service = $this->service();
+        $request = $service->submit($this->profile(), $this->patient());
+        $this->trail->failure = new \RuntimeException('audit database unavailable');
+        $this->logger->expects($this->once())->method('error')->with(
+            $this->stringContains('read but the audit log entry could not be written'),
+            $this->callback(static fn(array $context): bool => ($context['request_ids'] ?? null) === [$request->id])
+        );
+
+        $service->recordAccess([$request], $this->patient());
     }
 
     public function testAttachSecretToAnUnknownRequest(): void

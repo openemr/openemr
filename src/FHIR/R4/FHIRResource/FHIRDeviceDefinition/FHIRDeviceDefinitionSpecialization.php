@@ -73,13 +73,13 @@ class FHIRDeviceDefinitionSpecialization extends FHIRBackboneElement implements 
      * The standard that is used to operate and communicate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $systemType = null;
+    public $systemType;
 
     /**
      * The version of the standard that is used to operate and communicate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * @var string

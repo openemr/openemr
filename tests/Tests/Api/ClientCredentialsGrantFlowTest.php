@@ -24,10 +24,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 
-class ClientCredentialsGrantFlowTest extends TestCase
+final class ClientCredentialsGrantFlowTest extends TestCase
 {
     /**
-     * @return void
      * @throws JsonException
      * @throws OAuthServerException
      * @throws Exception
@@ -62,7 +61,7 @@ class ClientCredentialsGrantFlowTest extends TestCase
             ->willReturn($globalsBag);
         $authorizationController = new AuthorizationController($session, $kernel);
         $response = $authorizationController->clientRegistration($request);
-        $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertEquals(Response::HTTP_CREATED, $response->getStatusCode());
         $body = $response->getBody()->getContents();
         $this->assertNotEmpty($body, "Response body should not be empty");
         $client = json_decode($body, true);

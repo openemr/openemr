@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\Common\Http;
 use OpenEMR\Common\Http\HttpRestParsedRoute;
 use PHPUnit\Framework\TestCase;
 
-class HttpRestParsedRouteTest extends TestCase
+final class HttpRestParsedRouteTest extends TestCase
 {
     public function testMatchingRouteIsValid(): void
     {

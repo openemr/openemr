@@ -25,6 +25,7 @@ $pid = \OpenEMR\Common\Session\PatientSessionUtil::getPid();
 require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\InsurancePolicyTypes;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -58,15 +59,9 @@ if ($pid) {
     $updateEvent = new UpdateEvent($pid);
     $updateEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($updateEvent, UpdateEvent::EVENT_HANDLE);
 
-    if (
-        !$updateEvent->authorized() ||
-        !AclMain::aclCheckCore('patients', 'demo', '', 'write')
-    ) {
+    // The patients/demo write ACL was checked at the top of the script.
+    if (!$updateEvent->authorized()) {
         AccessDeniedHelper::deny('Updating insurance is not authorized');
-    }
-
-    if ($result['squad'] && ! AclMain::aclCheckCore('squads', $result['squad'])) {
-        AccessDeniedHelper::deny('Unauthorized access to patient squad');
     }
 } else {
     if (!AclMain::aclCheckCore('patients', 'demo', '', ['write','addonly'])) {
@@ -76,10 +71,10 @@ if ($pid) {
 // $statii = array('married','single','divorced','widowed','separated','domestic partner');
 // $provideri = getProviderInfo();
 $insurancei = OEGlobalsBag::getInstance()->get('insurance_information') != '0' ? getInsuranceProvidersExtra() : getInsuranceProviders();
-//Check to see if only one insurance is allowed
+// Check to see if only one insurance is allowed
 $insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one') ? ['primary'] : ['primary', 'secondary', 'tertiary'];
 
-//Check to see if only one insurance is allowed
+// Check to see if only one insurance is allowed
 if (OEGlobalsBag::getInstance()->getBoolean('insurance_only_one')) {
     $insurance_headings = [xl("Primary Insurance Provider")];
 } else {
@@ -87,9 +82,9 @@ if (OEGlobalsBag::getInstance()->getBoolean('insurance_only_one')) {
 }
 
 $twig = ServiceContainer::getTwig();
-//$insurance_info[0]['active'] = true;
-//$insuranceTypes = array_map(function($item) { return $item['type'];}, $insurance_info);
-//$insrender(uranceTypes = array_unique($insuranceTypes);
+// $insurance_info[0]['active'] = true;
+// $insuranceTypes = array_map(function($item) { return $item['type'];}, $insurance_info);
+// $insrender(uranceTypes = array_unique($insuranceTypes);
 // we DO NOT want to allow users to add states/localities in this form per Business Rules
 // so if we have a state add button we are removing it here.
 $state_data_type = OEGlobalsBag::getInstance()->get('state_data_type') === '26' ? '1' : OEGlobalsBag::getInstance()->get('state_data_type');
@@ -103,16 +98,17 @@ echo $twig->render(
         'puuid' => UuidRegistry::uuidToString($result['uuid'])
         ,'insuranceProviderList' => $insurancei
         ,'enableSwapSecondaryInsurance' => OEGlobalsBag::getInstance()->getBoolean('enable_swap_secondary_insurance')
-        ,'include_employers' => !OEGlobalsBag::getInstance()->getBoolean('omit_employers') === true
+        ,'include_employers' => !OEGlobalsBag::getInstance()->getBoolean('omit_employers')
         ,'useStateTerminology' => OEGlobalsBag::getInstance()->getInt('phone_country_code') === 1
         ,'state_list' => OEGlobalsBag::getInstance()->getString('state_list')
         ,'state_data_type' => $state_data_type
         ,'country_data_type' => $country_data_type
         ,'country_list' => OEGlobalsBag::getInstance()->getString('country_list')
-        // policy_types is defined in patient.inc.php
-        ,'policy_types' => OEGlobalsBag::getInstance()->get('policy_types')
+        ,'policy_types' => InsurancePolicyTypes::getTranslatedPolicyTypes()
         ,'uspsVerifyAddress' => OEGlobalsBag::getInstance()->getString('usps_apiv3_client_id')
         ,'languageDirection' => OEGlobalsBag::getInstance()->get('language_direction') ?? ''
+        // Reopening charges after a policy change is a billing action: only billers are prompted.
+        ,'canReopenCharges' => AclMain::aclCheckCore('acct', 'bill', '', 'write')
         ,'rightJustifyLabels' => OEGlobalsBag::getInstance()->getBoolean('right_justify_labels_demographics')
     ]
 );

@@ -2,6 +2,7 @@
 
 /**
  * FhirClinicalNotesService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -46,10 +47,7 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
     use PatientSearchTrait;
     use FhirDocumentReferenceTrait;
 
-    /**
-     * @var ClinicalNotesService
-     */
-    private $service;
+    private readonly ClinicalNotesService $service;
 
     const CATEGORY = 'clinical-note';
 
@@ -154,12 +152,14 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
 
         $fhirOrganizationService = new FhirOrganizationService();
         $orgReference = $fhirOrganizationService->getPrimaryBusinessEntityReference();
-        $docReference->setCustodian($orgReference);
+        if ($orgReference !== null) {
+            $docReference->setCustodian($orgReference);
+        }
 
         if (!empty($dataRecord['user_uuid'])) {
             if (!empty($dataRecord['npi'])) {
                 $docReference->addAuthor(UtilsService::createRelativeReference('Practitioner', $dataRecord['user_uuid']));
-            } else {
+            } elseif ($orgReference !== null) {
                 // if we don't have a practitioner reference then it is the business owner that will be the author on
                 // the clinical notes
                 $docReference->addAuthor($orgReference);
@@ -190,6 +190,7 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -200,7 +201,7 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
             && $openEMRSearchParameters['code'] instanceof TokenSearchField
             && $openEMRSearchParameters['code']->getModifier() !== SearchModifier::MISSING
         ) {
-            $openEMRSearchParameters['code']->transformValues(function (TokenSearchValue $val) {
+            $openEMRSearchParameters['code']->transformValues(function (TokenSearchValue $val): TokenSearchValue {
                 // TODO: @adunsulag I don't like this, is there a way we can mark the code system we are using that will prefix the value
                 // automatically?
                 $val->setCode("LOINC:" . $val->getCode());
@@ -242,8 +243,8 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $author);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 }

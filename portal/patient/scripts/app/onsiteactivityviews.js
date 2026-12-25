@@ -107,7 +107,7 @@ const actpage = {
                     if (confirm(jsText('Are you sure you want to delete this audit?\nThis action cannot be undone.'))) {
                         // Create a FormData object to hold POST data
                         let formData = new FormData();
-                        formData.append('dispose', 'audit_delete');
+                        formData.append('handler', 'audit_delete');
                         formData.append('update_id', updateId);
                         formData.append('delete_id', deleteId);
                         formData.append('csrf_token_form', csrfToken);

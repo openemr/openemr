@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirCareTeamService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -40,8 +38,10 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
-class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfileService, IFhirExportableResourceService
-    , IPatientCompartmentResourceService
+class FhirCareTeamService extends FhirServiceBase implements
+    IResourceUSCIGProfileService,
+    IFhirExportableResourceService,
+    IPatientCompartmentResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use BulkExportSupportAllOperationsTrait;
@@ -73,7 +73,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
     /**
      * @var CareTeamService
      */
-    private CareTeamService $careTeamService;
+    private readonly CareTeamService $careTeamService;
 
     public function __construct()
     {
@@ -133,7 +133,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
         $careTeamResource->setId($id);
 
         // Set status (required by US Core)
-        if (array_search($dataRecord['care_team_status'], self::CARE_TEAM_STATII) !== false) {
+        if (in_array($dataRecord['care_team_status'], self::CARE_TEAM_STATII)) {
             $careTeamResource->setStatus($dataRecord['care_team_status']);
         } else {
             $careTeamResource->setStatus(self::CARE_TEAM_STATUS_ACTIVE);
@@ -160,14 +160,14 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
 
         if ($encode) {
             return json_encode($careTeamResource);
-        } else {
-            return $careTeamResource;
         }
+
+        return $careTeamResource;
     }
 
     protected function getRoleMappings(): array
     {
-        $roleMapping = [
+        return [
             'physician' => '158965000', // Medical practitioner
             'attending' => '309343006', // Attending physician
             'consulting' => '309345004', // Consultant physician
@@ -186,13 +186,12 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
             'patient_navigator' => '768821004', // Patient navigator
             'caregiver' => '133932002',
         ];
-        return $roleMapping;
     }
     /**
      * Create role CodeableConcept for a provider participant
      * Uses SNOMED CT codes per US Core 8.0 requirements
      */
-    private function createRoleCodeableConcept($dataRecordProvider, $codeTypesService)
+    private function createRoleCodeableConcept($dataRecordProvider, CodeTypesService $codeTypesService): \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
     {
         // Map common roles to SNOMED CT codes for USCDI v5 compliance
         $roleMapping = $this->getRoleMappings();
@@ -245,7 +244,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
     /**
      * Create role CodeableConcept for an organization participant
      */
-    private function createOrganizationRoleCodeableConcept($dataRecordFacility, $codeTypesService)
+    private function createOrganizationRoleCodeableConcept($dataRecordFacility, CodeTypesService $codeTypesService): \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
     {
         // Default to healthcare facility code - ensure no prefix
         $defaultCode = '43741000'; // Healthcare facility (general)
@@ -284,12 +283,6 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
     }
 
     /**
-     * Searches for OpenEMR records using OpenEMR search parameters
-     *
-     * @param  array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
-     */
-    /**
      * Parses a FHIR CareTeam into the shape consumed by CareTeamService::saveCareTeam.
      *
      * CareTeam is patient-scoped (subject is REQUIRED). Each participant.member that
@@ -299,7 +292,6 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
      * in this implementation — the FHIR resource still parses, but only Practitioner
      * members are written. This matches the typical OpenEMR care-team data model.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -420,7 +412,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
             if (!is_numeric($bodyPid) || (int) $bodyPid !== $teamPid) {
                 $result = new ProcessingResult();
                 $result->setValidationMessages(
-                    ['subject' => 'CareTeam.subject does not match the stored care team\'s patient']
+                    ['subject' => "CareTeam.subject does not match the stored care team's patient"]
                 );
                 return $result;
             }
@@ -541,7 +533,6 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<array-key, mixed> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -569,9 +560,9 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     public function getSupportedVersions(): array
@@ -579,9 +570,9 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
         // version 3.1.1 DOES NOT support RelatedPerson as care team members so we can't compatible across all versions
         if ($this->getHighestCompatibleUSCoreProfileVersion() == self::PROFILE_VERSION_3_1_1) {
             return self::PROFILE_VERSIONS_V1;
-        } else {
-            return self::PROFILE_VERSIONS_V2;
         }
+
+        return self::PROFILE_VERSIONS_V2;
     }
 
     /**
@@ -726,12 +717,9 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
     /**
      * in FHIR terminology the patient is part of the care team even though the resource still populates the identified patient
      *
-     * @param  FHIRCareTeam     $careTeamResource
-     * @param  array            $dataRecord
-     * @param  CodeTypesService $codeTypesService
      * @return void
      */
-    private function populatePatientMember(FHIRCareTeam $careTeamResource, array $dataRecord, CodeTypesService $codeTypesService)
+    private function populatePatientMember(FHIRCareTeam $careTeamResource, array $dataRecord, CodeTypesService $codeTypesService): void
     {
         $participant = new FHIRCareTeamParticipant();
 

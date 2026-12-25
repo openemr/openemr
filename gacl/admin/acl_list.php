@@ -9,8 +9,8 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
@@ -23,12 +23,11 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $getAction = $_GET['action'] ?? null;
 switch ($getAction) {
     case 'Delete':
-
         CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
         $gacl_api->debug_text('Delete!');
 
-        if (is_array ($_GET['delete_acl']) AND !empty($_GET['delete_acl'])) {
+        if (is_array($_GET['delete_acl']) AND !empty($_GET['delete_acl'])) {
             foreach ($_GET['delete_acl'] as $id) {
                 $gacl_api->del_acl($id);
             }
@@ -216,7 +215,7 @@ switch ($getAction) {
                 $rs = $db->Execute($query);
 
                 if ( is_object($rs) ) {
-                    while ( $row = $rs->FetchRow () ) {
+                    while ( $row = $rs->FetchRow() ) {
                         [$acl_id, $name] = $row;
 
                         if ( isset($acls[$acl_id]) ) {

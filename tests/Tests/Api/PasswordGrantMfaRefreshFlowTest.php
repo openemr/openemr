@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
 use RobThree\Auth\Providers\Qr\BaconQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 
-class PasswordGrantMfaRefreshFlowTest extends TestCase
+final class PasswordGrantMfaRefreshFlowTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;
@@ -281,11 +281,7 @@ class PasswordGrantMfaRefreshFlowTest extends TestCase
         $currentPwd = 'pass';
         $scratchPwd = 'ScratchPassword1!';
         $ok = $auth->updatePassword($this->adminUserId, $this->adminUserId, $currentPwd, $scratchPwd);
-        $errMsg = $auth->getErrorMessage();
-        $this->assertTrue(
-            $ok,
-            'updatePassword should succeed: ' . (is_string($errMsg) ? $errMsg : '(no error msg)')
-        );
+        $this->assertTrue($ok, 'updatePassword should succeed: ' . $auth->getErrorMessage());
 
         // Attempt to use the pre-change refresh_token — must be rejected.
         $refreshResp = $http->post($this->baseUrl . '/oauth2/default/token', [
@@ -351,7 +347,7 @@ class PasswordGrantMfaRefreshFlowTest extends TestCase
             401,
             $response->getStatusCode(),
             'Confidential-client refresh with no client_secret must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -404,7 +400,7 @@ class PasswordGrantMfaRefreshFlowTest extends TestCase
             401,
             $response->getStatusCode(),
             'Confidential-client refresh with wrong client_secret must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -462,7 +458,7 @@ class PasswordGrantMfaRefreshFlowTest extends TestCase
                 'scope' => 'openid api:oemr offline_access',
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed');
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
@@ -488,7 +484,7 @@ class PasswordGrantMfaRefreshFlowTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Token request should return 200 — body: ' . (string) $response->getBody()
+            'Token request should return 200 — body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

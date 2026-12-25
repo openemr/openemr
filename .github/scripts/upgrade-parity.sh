@@ -31,6 +31,7 @@
 #   2  the comparison could not run
 
 set -Eeuo pipefail
+shopt -s inherit_errexit
 trap 'echo "::error::upgrade-parity: failed at line ${LINENO}" >&2; exit 2' ERR
 
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
@@ -57,7 +58,7 @@ fi
 # whose docker_tags list the version or whose openemr_version_ref is its tag.
 # One branch serves a release line (8.4.0 and 8.4.1 are both rel-840), so the
 # name can't be built from the version's digits. Inline "# ..." comments and
-# quotes are ignored, as in lib/release-targets-queries.sh.
+# quotes are ignored.
 release_branch_for() {
     awk -v version="$2" -v tag="$3" -v squote="'" '
         function value(line) {

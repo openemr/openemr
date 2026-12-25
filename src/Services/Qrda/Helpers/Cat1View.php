@@ -21,7 +21,7 @@ trait Cat1View
     public function negation_ind(Mustache_Context $context): string
     {
         $negationRationale = $context->find('negationRationale');
-        return empty($negationRationale) ? "" : " negationInd=\"true\"";
+        return empty($negationRationale) ? "" : ' negationInd="true"';
     }
 
     public function negated(Mustache_Context $context): bool
@@ -59,10 +59,10 @@ trait Cat1View
         $value = $context->find('value');
 
         if (empty($namingSystem) && empty($value)) {
-            return "<id nullFlavor=\"NA\"/>";
-        } else {
-            return "<id root=\"" . $namingSystem . "\" extension=\"" . $value . "\"/>";
+            return '<id nullFlavor="NA"/>';
         }
+
+        return '<id root="' . $namingSystem . '" extension="' . $value . '"/>';
     }
 
     public function code_and_codesystem(Mustache_Context $context): string
@@ -77,10 +77,10 @@ trait Cat1View
         }
         if (empty($oid)) {
             return "nullFlavor=\"NA\" sdtc:valueSet=\"$code\"";
-        } else {
-            $codeSystem = $this->get_code_system_for_oid($oid);
-            return "code=\"" . $code . "\" codeSystem=\"" . $oid . "\" codeSystemName=\"" . $codeSystem . "\"";
         }
+
+        $codeSystem = $this->get_code_system_for_oid($oid);
+        return 'code="' . $code . '" codeSystem="' . $oid . '" codeSystemName="' . $codeSystem . '"';
     }
 
     public function primary_code_and_codesystem(Mustache_Context $context): string
@@ -89,7 +89,7 @@ trait Cat1View
         $oid = $codes[0]['system'] || $codes[0]['codeSystem'];
         $code = $codes[0]['code'];
         $system = $this->get_code_system_for_oid($oid);
-        return "code=\"" . $code . "\" codeSystem=\"" . $oid . "\" codeSystemName=\"" . $system . "\"";
+        return 'code="' . $code . '" codeSystem="' . $oid . '" codeSystemName="' . $system . '"';
     }
 
     public function translation_codes_and_codesystem_list(Mustache_Context $context)
@@ -105,8 +105,8 @@ trait Cat1View
             $oid = $codes[$i]['system'] ?? $codes[$i]['codeSystem'];
             $code = $codes[$i]['code'];
             $system = $this->get_code_system_for_oid($oid);
-            $translation_list += "<translation code=\"" . $code . "\" codeSystem=\"" . $oid
-                . "\" codeSystemName=\"" . $system . "\"/>";
+            $translation_list += '<translation code="' . $code . '" codeSystem="' . $oid
+                . '" codeSystemName="' . $system . '"/>';
         }
         return $translation_list;
     }
@@ -122,17 +122,17 @@ trait Cat1View
         $value = $this->value_as_float($context);
         $unit = $context->find('unit');
         if (!empty($unit)) {
-            return "<doseQuantity value=\"" . $value . "\" unit=\"" . $unit . "\"/>";
-        } else {
-            return "<doseQuantity value=\"" . $value . "\" />";
+            return '<doseQuantity value="' . $value . '" unit="' . $unit . '"/>';
         }
+
+        return '<doseQuantity value="' . $value . '" />';
     }
 
     public function result_value(Mustache_Context $context)
     {
         $result = $context->find('result');
         if (empty($result)) {
-            return "<value xsi:type=\"CD\" nullFlavor=\"UNK\"/>";
+            return '<value xsi:type="CD" nullFlavor="UNK"/>';
         }
         if (is_array($result)) {
             // indexed array
@@ -143,13 +143,13 @@ trait Cat1View
             }
             // string
         } elseif (is_string($result)) {
-            $result_string = "<value xsi:type=\"ST\">" . $result . "</value>";
+            $result_string = '<value xsi:type="ST">' . $result . "</value>";
             // non-null value
         } else {
             if (is_numeric($result ?? null)) {
-                $result_string = "<value xsi:type=\"PQ\" value=\"" . $result . "\" unit=\"1\"/>";
+                $result_string = '<value xsi:type="PQ" value="' . $result . '" unit="1"/>';
             } else {
-                return "<value xsi:type=\"CD\" nullFlavor=\"UNK\"/>";
+                return '<value xsi:type="CD" nullFlavor="UNK"/>';
             }
         }
         return $result_string;
@@ -159,20 +159,20 @@ trait Cat1View
     {
         // Result could be a code or value, but if we have neither, we return null/UNK
         if (empty($result['code']) && empty($result['value'])) {
-            return "<value xsi:type=\"CD\" nullFlavor=\"UNK\"/>";
+            return '<value xsi:type="CD" nullFlavor="UNK"/>';
         }
         // Not all results will have code
         $oid = $result['system'] ?? $result['codeSystem'] ?? '';
         if (!empty($result['code']) && !empty($oid)) {
             $system = $this->get_code_system_for_oid($oid) ?: $result['codeSystem'];
-            return "<value xsi:type=\"CD\" code=\"" . $result['code'] . "\" codeSystem=\"" . $oid
-                . "\" codeSystemName=\"" . $system . "\"/>";
+            return '<value xsi:type="CD" code="' . $result['code'] . '" codeSystem="' . $oid
+                . '" codeSystemName="' . $system . '"/>';
         } elseif (is_numeric($result['value'])) {
             // Such as value 10.2 unit ml/??
-            return "<value xsi:type=\"PQ\" value=\"" . $result['value'] . "\" unit=\"" . ($result['unit'] ?: "UNK") . "\"/>";
+            return '<value xsi:type="PQ" value="' . $result['value'] . '" unit="' . ($result['unit'] ?: "UNK") . '"/>';
         } elseif (is_string($result['value'])) {
             // Such as urine color YELLOW
-            return "<value xsi:type=\"ST\" value=\"" . $result['value'] . "\"/>";
+            return '<value xsi:type="ST" value="' . $result['value'] . '"/>';
         }
         return "";
     }

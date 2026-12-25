@@ -73,37 +73,37 @@ class FHIRContractContentDefinition extends FHIRBackboneElement implements \Json
      * Precusory content structure and use, i.e., a boilerplate, template, application for a contract such as an insurance policy or benefits under a program, e.g., workers compensation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Detailed Precusory content type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $subType = null;
+    public $subType;
 
     /**
      * The  individual or organization that published the Contract precursor content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * The date (and optionally time) when the contract was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the contract changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $publicationDate = null;
+    public $publicationDate;
 
     /**
      * draft | active | retired | unknown.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContractResourcePublicationStatusCodes
      */
-    public $publicationStatus = null;
+    public $publicationStatus;
 
     /**
      * A copyright statement relating to Contract precursor content. Copyright statements are generally legal restrictions on the use and publishing of the Contract precursor content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $copyright = null;
+    public $copyright;
 
     /**
      * @var string

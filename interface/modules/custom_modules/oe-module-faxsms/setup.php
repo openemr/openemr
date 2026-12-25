@@ -75,7 +75,7 @@ $mode = $_REQUEST['mode'] ?? null;
                                 if (!err) {
                                     setTimeout(function () {
                                         $('#setup-form').find('.messages').remove();
-                                        <?php if (!$mode == 'flat') { ?>
+                                        <?php if ($mode !== 'flat') { ?>
                                         dlgclose();
                                         <?php } else { ?>
                                         location.reload();
@@ -110,7 +110,8 @@ $mode = $_REQUEST['mode'] ?? null;
             <div class="row">
                 <div class="col">
                     <?php switch ($serviceEnum) {
-                        case ServiceType::CLICKATELL_SMS: ?> <!-- Clickatell -->
+                        case ServiceType::CLICKATELL_SMS:
+                            ?> <!-- Clickatell -->
                         <div class="form-group">
                             <label for="form_extension"><?php echo xlt("Account Sending Number") ?> *</label>
                             <input id="form_extension" type="text" name="phone" class="form-control" value='<?php echo attr($c['phone']) ?>' placeholder="<?php echo xla('') ?>" required />
@@ -133,8 +134,10 @@ $mode = $_REQUEST['mode'] ?? null;
                             <textarea id="form_message" type="text" rows="3" name="smsmessage" class="form-control"
                                 value='<?php echo attr($c['smsMessage']) ?>'><?php echo text($c['smsMessage']) ?></textarea>
                         </div>
-                    <?php break;
-                        case ServiceType::ETHERFAX: ?> <!-- etherFAX -->
+                            <?php
+                            break;
+                        case ServiceType::ETHERFAX:
+                            ?> <!-- etherFAX -->
                         <div class="checkbox">
                             <label>
                                 <input id="form_production" type="checkbox" name="production" <?php echo attr($c['production']) ? ' checked' : '' ?> />
@@ -163,8 +166,10 @@ $mode = $_REQUEST['mode'] ?? null;
                             <label for="form_key"><?php echo xlt("Account API Key - Recommended") ?></label>
                             <input id="form_key" type="password" name="key" class="form-control" value='<?php echo attr($c['appKey']) ?>' placeholder="<?php echo xla('Most secure! Use only your API Key and Account Id.') ?>" />
                         </div>
-                    <?php break;
-                        case ServiceType::TWILIO_SMS: ?> <!-- Twilio -->
+                            <?php
+                            break;
+                        case ServiceType::TWILIO_SMS:
+                            ?> <!-- Twilio -->
                         <div class="checkbox">
                             <label>
                                 <input id="form_production" type="checkbox" name="production" <?php echo attr($c['production']) ? ' checked' : '' ?>>
@@ -210,8 +215,10 @@ $mode = $_REQUEST['mode'] ?? null;
                                 <textarea id="form_message" type="text" rows="3" name="smsmessage" class="form-control"
                                     value='<?php echo attr($c['smsMessage']) ?>'><?php echo text($c['smsMessage']) ?></textarea>
                             </div>
-                            <?php break;
-                        case ServiceType::RINGCENTRAL: ?> <!-- RC -->
+                            <?php
+                            break;
+                        case ServiceType::RINGCENTRAL:
+                            ?> <!-- RC -->
                             <div class="checkbox">
                                 <label>
                                     <input id="form_production" type="checkbox" name="production" <?php echo attr($c['production']) ? ' checked' : '' ?>>
@@ -257,8 +264,10 @@ $mode = $_REQUEST['mode'] ?? null;
                                 <textarea id="form_message" type="text" rows="3" name="smsmessage" class="form-control"
                                     value='<?php echo attr($c['smsMessage']) ?>'><?php echo text($c['smsMessage']) ?></textarea>
                             </div>
-                            <?php break;
-                        case ServiceType::SIGNALWIRE: ?> <!-- SignalWire -->
+                            <?php
+                            break;
+                        case ServiceType::SIGNALWIRE:
+                            ?> <!-- SignalWire -->
                             <div class="checkbox">
                                 <label>
                                     <input id="form_production" type="checkbox" name="production" <?php echo attr($c['production']) ? ' checked' : '' ?>>
@@ -291,8 +300,10 @@ $mode = $_REQUEST['mode'] ?? null;
                                     required="required" value='<?php echo attr($c['fax_number'] ?? '') ?>' />
                                 <small class="form-text text-muted"><?php echo xlt("Your SignalWire fax number in E.164 format") ?></small>
                             </div>
-                            <?php break;
-                        default: break;
+                            <?php
+                            break;
+                        default:
+                            break;
                     } ?>
                     <div>
                         <span class="text-muted"><strong>*</strong> <?php echo xlt("These fields are required.") ?> </span>

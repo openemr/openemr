@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class HolidayCsvParserTest extends TestCase
+final class HolidayCsvParserTest extends TestCase
 {
     /** @var list<string> */
     private array $tempFiles = [];

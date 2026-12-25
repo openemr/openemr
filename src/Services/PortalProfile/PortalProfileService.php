@@ -181,9 +181,7 @@ final readonly class PortalProfileService
     {
         $columns = self::columns($record);
         unset($columns['id']);
-        if ($this->patients->databaseUpdate($columns) === false) {
-            throw new \RuntimeException('The patient profile was not saved');
-        }
+        $this->patients->databaseUpdate($columns);
         $id = filter_var($record['id'] ?? null, FILTER_VALIDATE_INT);
         if (!is_int($id)) {
             throw new \InvalidArgumentException('A patient record id is required');
@@ -234,7 +232,7 @@ final readonly class PortalProfileService
     public static function applyRequest(array $record, \stdClass $body, array $fields): array
     {
         foreach ($fields as $field) {
-            $value = property_exists($body, $field) ? $body->$field : ($record[$field] ?? null);
+            $value = property_exists($body, $field) ? $body->{$field} : ($record[$field] ?? null);
             $record[$field] = match ($field) {
                 'dob', 'regdate' => date('Y-m-d', self::timestamp($value)),
                 'date' => date('Y-m-d H:i:s', self::timestamp($value)),

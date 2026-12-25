@@ -45,7 +45,7 @@ final class IssueTypeRegistry
         ];
         foreach (QueryUtils::fetchRecords("SELECT DISTINCT `category` FROM `issue_types`") as $row) {
             $category = is_string($row['category'] ?? null) ? $row['category'] : '';
-            if ($category === '' || $category === 'default' || $category === 'ippf_specific') {
+            if (in_array($category, ['', 'default', 'ippf_specific'], true)) {
                 continue;
             }
             $categories[$category] = $category;

@@ -3,28 +3,16 @@
 /**
  * Functions to transmit a CCD as a Direct Protocol Message
  *
- * Copyright (C) 2013, 2021 EMR Direct <https://www.emrdirect.com/>
- * Copyright (C) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- *
  * Use of these functions requires an active phiMail Direct messaging
  * account with EMR Direct.  For information regarding this service,
  * please visit http://www.emrdirect.com or email support@emrdirect.com
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
  *
  * @package OpenEMR
  * @author  EMR Direct <https://www.emrdirect.com/>
  * @author  Michael A. Smith <michael@opencoreemr.com>
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2013, 2021 EMR Direct <https://www.emrdirect.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -44,6 +32,7 @@ use OpenEMR\Core\OEGlobalsBag;
  * Connect to a phiMail Direct Messaging server and transmit
  * a message to the specified recipient. If the message is accepted by the
  * server, the script will return "SUCCESS", otherwise it will return an error msg.
+ *
  * @param string $message The message to send via Direct
  * @param string $recipient the Direct Address of the recipient
  * @param bool $verifyFinalDelivery Whether to force receipt confirmation that the message was delivered.  Can cause message delivery failures if recipient system does not support the option.
@@ -69,6 +58,7 @@ function transmitMessage($message, $recipient, $verifyFinalDelivery = false): st
  * Connect to a phiMail Direct Messaging server and transmit
  * a CCD document to the specified recipient. If the message is accepted by the
  * server, the script will return "SUCCESS", otherwise it will return an error msg.
+ *
  * @param int $pid The patient pid that we are sending a CCDA doc for
  * @param string $ccd_out the data to transmit, a CCDA document is assumed
  * @param string $recipient the Direct Address of the recipient
@@ -78,12 +68,13 @@ function transmitMessage($message, $recipient, $verifyFinalDelivery = false): st
  * @param string $message The message body the clinician wants to send
  * @param string $filename The filename to use as the name of the attachment (must included file extension as part of filename)
  * @param bool $verifyFinalDelivery Whether to force receipt confirmation that the message was delivered.  Can cause message delivery failures if recipient system does not support the option.
+ * @param ?int $referralId the referral (transactions.id) the document goes with, logged with the message so a reply can be filed with it
  * @return string result of operation
  */
-function transmitCCD($pid, $ccd_out, $recipient, $requested_by, $xml_type = "CCD", $format_type = 'xml', $message = '', $filename = '', $verifyFinalDelivery = false): string
+function transmitCCD($pid, $ccd_out, $recipient, $requested_by, $xml_type = "CCD", $format_type = 'xml', $message = '', $filename = '', $verifyFinalDelivery = false, ?int $referralId = null): string
 {
-    //get patient name in Last_First format (used for CCDA filename) and
-    //First Last for the message text.
+    // get patient name in Last_First format (used for CCDA filename) and
+    // First Last for the message text.
     $patientData = getPatientPID(["pid" => $pid]);
     if (empty($patientData)) { // shouldn't ever happen but we need to check anyways
         return( xl(ErrorConstants::ERROR_MESSAGE_UNEXPECTED_RESPONSE));
@@ -105,7 +96,7 @@ function transmitCCD($pid, $ccd_out, $recipient, $requested_by, $xml_type = "CCD
         $att_filename = $filename;
         // extension already initialized to ""
     } elseif (!empty($patientName2)) {
-        //spaces are the argument delimiter for the phiMail API calls and must be removed
+        // spaces are the argument delimiter for the phiMail API calls and must be removed
         // CCDA format requires patient name in last, first format
         $att_filename = str_replace(" ", "_", $xml_type . "_" . $patientData[0]['lname']
             . "_" . $patientData[0]['fname']);
@@ -151,6 +142,7 @@ function transmitCCD($pid, $ccd_out, $recipient, $requested_by, $xml_type = "CCD
             attachment: new PhiMailOutgoingAttachment($add_type, $att_filename . $extension, $ccd_out),
             verifyFinalDelivery: $verifyFinalDelivery,
             patientId: $pid,
+            referralId: $referralId,
         ),
         $requester,
         failureEvent: 'transmit-ccd',

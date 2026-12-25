@@ -73,13 +73,13 @@ class FHIRExampleScenarioVersion extends FHIRBackboneElement implements \JsonSer
      * The identifier of a specific version of a resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $versionId = null;
+    public $versionId;
 
     /**
      * The description of the resource version.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var string

@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ranganath Pathak <pathak@scrs1.org>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
  * @copyright Copyright (c) 2018 Ranganath Pathak <pathak@scrs1.org>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,7 +21,10 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\UserInterface\BaseActionButtonHelper;
 use OpenEMR\Events\UserInterface\PageHeadingRenderEvent;
+use OpenEMR\Menu\MenuItems;
 use OpenEMR\Services\Globals\UserSettingsService;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Twig\Environment;
 
 // Special case where not setting up the header for a script, so using setupAssets function,
 //  which does not autoload anything. The actual header is set up in another script.
@@ -59,8 +64,8 @@ class OemrUI
     private $print;
     private $target;
     private $web_root;
-    private $ed;
-    private $twig;
+    private readonly EventDispatcherInterface $ed;
+    private readonly Environment $twig;
     private $page_id;
 
     /**
@@ -123,7 +128,6 @@ class OemrUI
      * Returns a default settings array that can be used with the OemrUI class
      *
      * @param $headingTitle  The page title to use.
-     * @return array
      */
     public static function getDefaultSettings($headingTitle = ''): array
     {
@@ -148,24 +152,54 @@ class OemrUI
      */
     public function pageHeading(): string
     {
-        /**
-         * @var PageHeadingRenderEvent
-         */
+        return $this->twig->render("oemr_ui/page_heading/partials/page_heading.html.twig", $this->headingVars());
+    }
+
+    /**
+     * Returns the page title as a heading only screen readers announce, for pages whose patient
+     * tab row names the section. It goes before the tab row, outside the collapsible part.
+     *
+     * @return string The Twig-rendered html content, suitable for PatientMenuRole::displayHorizNavBarMenu()
+     */
+    public function screenReaderHeading(): string
+    {
+        return $this->twig->render("oemr_ui/page_heading/partials/sr_heading.html.twig", [
+            "heading" => is_string($this->heading) ? $this->heading : '',
+        ]);
+    }
+
+    /**
+     * Returns the heading's controls (title nav content and action icons) without the visible
+     * title, for the right-hand end of the patient tab row. Pages that show the patient tab row
+     * use this and screenReaderHeading() instead of pageHeading(), since the active tab already
+     * names the section.
+     *
+     * @return string The Twig-rendered html content, suitable for PatientMenuRole::displayHorizNavBarMenu()
+     */
+    public function tabRowControls(): string
+    {
+        return $this->twig->render("oemr_ui/page_heading/partials/tab_row_controls.html.twig", $this->headingVars());
+    }
+
+    /**
+     * Collect the heading pieces from PageHeadingRenderEvent listeners.
+     *
+     * @return array{primaryMenu: MenuItems, buttonList: array<mixed>, heading: string, titleNavContent: string}
+     */
+    private function headingVars(): array
+    {
         $pageHeadingEvent = $this->ed->dispatch(
             new PageHeadingRenderEvent($this->page_id),
             PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER
         );
 
-        $vars = [
+        return [
             "primaryMenu" => $pageHeadingEvent->getPrimaryMenuItems(),
             "buttonList" => $pageHeadingEvent->getActions(),
-            "heading" => $this->heading,
+            "heading" => is_string($this->heading) ? $this->heading : '',
             // Title/Patient ---------- Context Dropdown when enabled --------- Action Buttons
             "titleNavContent" => $pageHeadingEvent->getTitleNavContent()
         ];
-
-        $html = $this->twig->render("oemr_ui/page_heading/partials/page_heading.html.twig", $vars);
-        return $html;
     }
 
 
@@ -186,8 +220,10 @@ class OemrUI
             'title' => $title,
             'href' => "#",
             'iconClass' => "fa fa-fw fa-lg $icon",
+            // The link is the control screen readers announce; its icon is decoration.
             'attributes' => [
-                'aria-hidden' => 'true',
+                'role' => 'button',
+                'aria-label' => $title,
             ],
             'anchorClasses' => [
                 $anchor_class,
@@ -208,8 +244,7 @@ class OemrUI
      */
     public function oeContainer(): string
     {
-        $container = ($this->current_state) ? 'container-fluid' : 'container';
-        return $container;
+        return ($this->current_state) ? 'container-fluid' : 'container';
     }
 
     /**
@@ -221,7 +256,6 @@ class OemrUI
      * * $action_href, the HREF (used only for reset, link, and back)
      *
      * @TBD this was narrowly scoped when introduced. These actions should probably be there own separate buttons with custom listeners
-     *
      */
     public function actionIconListener(PageHeadingRenderEvent $e)
     {
@@ -302,7 +336,6 @@ class OemrUI
      * @param int|bool $display_help_icon
      *
      * @return string $help_icon that will output the help icon html string
-     *
      */
     public function helpIconListener(PageHeadingRenderEvent $e)
     {
@@ -344,9 +377,8 @@ class OemrUI
      * @return void
      *
      * @todo Move this to a twig file, RD 1/12/2023
-     *
      */
-    private function helpFileModal($help_file = '')
+    private function helpFileModal($help_file = ''): void
     {
         $help_file = $this->help_file;
         $close = xla("Close");
@@ -416,9 +448,8 @@ class OemrUI
      * @return void
      *
      * @todo Move this to a twig file, RD 1/12/2023
-     *
      */
-    private function headerExpandJs($arrFiles = [])
+    private function headerExpandJs($arrFiles = []): void
     {
         $expandTitle = xlj("Click to Contract and set to henceforth open in Centered mode");
         $contractTitle = xlj("Click to Expand and set to henceforth open in Expanded mode");
@@ -441,6 +472,16 @@ class OemrUI
         });
 
         $(function () {
+            // The link is announced as a button, so Space works it as Enter does, without scrolling the page.
+            $('.expand_contract').on('keydown', function (e) {
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    // Held down, Space repeats: toggle once per press.
+                    if (!e.originalEvent || !e.originalEvent.repeat) {
+                        $(this).trigger('click');
+                    }
+                }
+            });
             $('.expand_contract').click(function () {
                 var elementTitle;
                 var expandTitle = {$expandTitle};
@@ -481,7 +522,7 @@ class OemrUI
                         });
                     }
                 }
-                $(this).prop('title', elementTitle);
+                $(this).prop('title', elementTitle).attr('aria-label', elementTitle);
             });
         });
         </script>
@@ -499,9 +540,8 @@ class OemrUI
      * @return void
      *
      * @todo Move this to a twig file, RD 1/12/2023
-     *
      */
-    private function headerActionJs($arrAction = [])
+    private function headerActionJs($arrAction = []): void
     {
         $arrAction = $this->arrAction;
         $page = attr(str_replace(" ", "", $this->heading));
@@ -598,7 +638,6 @@ class OemrUI
      * for consistency always call this function just below the container div on the page
      *
      * @return void
-     *
      */
     public function oeBelowContainerDiv()
     {

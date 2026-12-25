@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Services\PatientReview;
 
 use DateTimeImmutable;
+use OpenEMR\Common\Utils\Json;
 use Ramsey\Uuid\Uuid;
 
 final class ReviewRequestMapper
@@ -61,6 +62,7 @@ final class ReviewRequestMapper
     public function toEvent(array $row): ReviewEvent
     {
         $from = $this->nullableString($row, 'from_status');
+        $previous = $this->nullableString($row, 'payload');
 
         return new ReviewEvent(
             id: $this->int($row, 'id'),
@@ -71,6 +73,7 @@ final class ReviewRequestMapper
             actorId: $this->nullableInt($row, 'actor_id'),
             createdAt: $this->dateTime($row, 'created_at'),
             note: $this->nullableString($row, 'note'),
+            previousPayload: $previous === null ? null : $this->decodePayload($previous, PayloadFormat::Json),
         );
     }
 
@@ -79,7 +82,7 @@ final class ReviewRequestMapper
      */
     public function encodePayload(array $payload): string
     {
-        return json_encode($payload, JSON_THROW_ON_ERROR);
+        return Json::encode($payload);
     }
 
     public function formatDateTime(DateTimeImmutable $dateTime): string
@@ -99,7 +102,7 @@ final class ReviewRequestMapper
             return [];
         }
         $decoded = match ($format) {
-            PayloadFormat::Json => json_decode($payload, true, 512, JSON_THROW_ON_ERROR),
+            PayloadFormat::Json => Json::decode($payload),
             // Legacy onsite_portal_activity.table_args for profile changes. Objects are never
             // revived: the data is patient-submitted.
             PayloadFormat::PhpSerialized => unserialize($payload, ['allowed_classes' => false]),

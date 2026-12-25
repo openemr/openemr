@@ -9,33 +9,21 @@
  * audit log, and an accepted message gets an 'S' row in direct_message_log so
  * the background check can match its delivery status later.
  *
- * Copyright (C) 2013, 2021 EMR Direct <https://www.emrdirect.com/>
- * Copyright (C) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  EMR Direct <https://www.emrdirect.com/>
- * @author  Michael A. Smith <michael@opencoreemr.com>
- * @link    https://www.open-emr.org
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @package   OpenEMR
+ * @author    EMR Direct <https://www.emrdirect.com/>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2013, 2021 EMR Direct <https://www.emrdirect.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
 
 namespace OpenEMR\Common\DirectMessaging;
 
+use Doctrine\DBAL\Exception as DbalException;
 use OpenEMR\Common\Crypto\CryptoInterface;
-use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\SoftwareVersion;
@@ -58,6 +46,9 @@ final readonly class PhiMailSender
     ) {
     }
 
+    /**
+     * A sender for the running site: its phiMail settings, server and message log.
+     */
     public static function fromGlobals(
         OEGlobalsBag $globals,
         CryptoInterface $crypto,
@@ -77,8 +68,8 @@ final readonly class PhiMailSender
     /**
      * @param string $failureEvent the audit event for a refused or unexpected final reply
      * @param string $successEvent the audit event for a queued message
-     * @return string "SUCCESS", or a translated message for the user
-     * @throws SqlQueryException when a queued message cannot be logged
+     * @return string "SUCCESS" once the server queued the message, even if it then couldn't be
+     *     audited or logged (see deliver()), or a translated message for the user
      */
     public function send(
         PhiMailOutgoingMessage $message,
@@ -86,45 +77,70 @@ final readonly class PhiMailSender
         string $failureEvent,
         string $successEvent,
     ): string {
+        return $this->deliver($message, $requester, $failureEvent, $successEvent)->message;
+    }
+
+    /**
+     * send(), for a caller that needs the message id the server queued the message under, to
+     * follow its delivery status in the message log.
+     *
+     * Once the server has queued the message it has gone, so a failure to audit or log it afterwards
+     * is logged and reported as sent but unlogged (PhiMailSendResult::$logged), never thrown: a caller
+     * that saw a failure might send it again.
+     *
+     * @param string $failureEvent the audit event for a refused or unexpected final reply
+     * @param string $successEvent the audit event for a queued message
+     */
+    public function deliver(
+        PhiMailOutgoingMessage $message,
+        PhiMailRequester $requester,
+        string $failureEvent,
+        string $successEvent,
+    ): PhiMailSendResult {
         $configError = xl(ErrorConstants::MESSAGING_DISABLED) . ' ' . ErrorConstants::ERROR_CODE_ABBREVIATION . ':';
         if (!$this->config->server->enabled) {
-            return $configError . ' ' . ErrorConstants::ERROR_CODE_MESSAGING_DISABLED;
+            return PhiMailSendResult::notSent($configError . ' ' . ErrorConstants::ERROR_CODE_MESSAGING_DISABLED);
         }
         $refusal = $this->lineBreakRefusal($message, $configError);
         if ($refusal !== null) {
-            return $refusal;
+            return PhiMailSendResult::notSent($refusal);
         }
 
         try {
             $connection = $this->connections->open();
         } catch (PhiMailConnectionException $e) {
             $this->logger->error('phiMail send could not connect', ['error' => $e->auditCode(), 'exception' => $e]);
-            return $configError . ' ' . $e->auditCode();
+            return PhiMailSendResult::notSent($configError . ' ' . $e->auditCode());
         }
 
         try {
             $reply = $this->transmit($connection, $message, $configError);
         } catch (PhiMailSendException $e) {
-            return $e->userMessage;
+            return PhiMailSendResult::notSent($e->userMessage);
         } finally {
             $connection->close();
         }
 
         if (str_starts_with($reply, 'ERROR')) {
             $this->audit($failureEvent, $requester, false, $reply, $message->patientId);
-            return xl(ErrorConstants::ERROR_MESSAGE_FILE_SEND_FAILED);
+            return PhiMailSendResult::notSent(xl(ErrorConstants::ERROR_MESSAGE_FILE_SEND_FAILED));
         }
 
         // The server accepts a message with "QUEUED recipient message-id".
         $fields = explode(' ', trim($reply), 4);
         if ($fields[0] !== 'QUEUED' || !isset($fields[2])) {
             $this->audit($failureEvent, $requester, false, 'UNEXPECTED RESPONSE: ' . $reply, $message->patientId);
-            return xl(ErrorConstants::ERROR_MESSAGE_UNEXPECTED_RESPONSE);
+            return PhiMailSendResult::notSent(xl(ErrorConstants::ERROR_MESSAGE_UNEXPECTED_RESPONSE));
         }
 
-        $this->audit($successEvent, $requester, true, $reply, $message->patientId);
-        $this->messageLog->recordSent($fields[2], $this->config->username, $message->recipient, $message->patientId, $requester->userId);
-        return self::SUCCESS;
+        try {
+            $this->audit($successEvent, $requester, true, $reply, $message->patientId);
+            $this->messageLog->recordSent($fields[2], $this->config->username, $message->recipient, $message->patientId, $requester->userId, $message->referralId);
+        } catch (\RuntimeException | \LogicException | DbalException $e) {
+            $this->logger->error('phiMail queued a message that could not be audited or logged', ['messageId' => $fields[2], 'exception' => $e]);
+            return PhiMailSendResult::sentUnlogged($fields[2]);
+        }
+        return PhiMailSendResult::sent($fields[2]);
     }
 
     /**

@@ -8,6 +8,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm\BaseTypes;
 
 use OpenEMR\Services\Qrda\Util\DateHelper;
@@ -18,7 +20,6 @@ class DateTime extends AbstractType implements \JsonSerializable
 
     public function jsonSerialize(): mixed
     {
-        $formatted = DateHelper::format_datetime_cqm($this->date);
-        return $formatted;
+        return DateHelper::format_datetime_cqm($this->date);
     }
 }
