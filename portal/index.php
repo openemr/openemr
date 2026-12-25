@@ -813,6 +813,8 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
             bsAlert(<?php echo $globalsBag->getBoolean('enforce_signin_email')
                 ? xlj('Something went wrong. Please check Username, Password and E-Mail Address and try again.')
                 : xlj('Something went wrong. Please check Username and Password and try again.'); ?>);
+            <?php } elseif (isset($_GET['session']) && $_GET['session'] === 'expired') { ?>
+            bsAlert(<?php echo xlj('Your portal session has ended. Please sign in.'); ?>);
             <?php } ?>
             <?php if (isset($_GET['oe'])) { ?>
             // mdsupport - Would be good to include some clue about what went wrong!
