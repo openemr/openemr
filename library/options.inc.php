@@ -57,8 +57,6 @@
  * NOTE: All of the magic constants for the data types here are found in library/layout.inc.php
  */
 
-require_once(dirname(__DIR__) . "/custom/code_types.inc.php");
-
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
@@ -588,7 +586,7 @@ function genLabResults($frow, $currvalue, $outtype = 0, $disabled = ''): string
 //
 function generate_form_field($frow, $currvalue): void
 {
-    global $rootdir, $date_init, $code_types, $membership_group_number;
+    global $date_init, $membership_group_number;
     $frow = is_array($frow) ? $frow : [];
     $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 

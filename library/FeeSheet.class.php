@@ -15,7 +15,6 @@
  */
 
 require_once(__DIR__ . "/../interface/globals.php");
-require_once(__DIR__ . "/../custom/code_types.inc.php");
 require_once(__DIR__ . "/../interface/drugs/drugs.inc.php");
 require_once(__DIR__ . "/options.inc.php");
 require_once(__DIR__ . "/appointment_status.inc.php");
@@ -29,6 +28,7 @@ use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Billing\NoChargeLine;
 use OpenEMR\Billing\ServiceCategory;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -147,7 +147,7 @@ class FeeSheet
   //
     public static function alphaCodeType($id)
     {
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
         foreach ($code_types as $key => $value) {
             if ($value['id'] == $id) {
                 return $key;
@@ -424,7 +424,7 @@ class FeeSheet
   //  pricelevel
     public function addServiceLineItem($args)
     {
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
 
         // echo "<!-- \n"; // debugging
         // print_r($args); // debugging
@@ -618,7 +618,7 @@ class FeeSheet
     //
     public function addProductLineItem($args, $convert_units = true)
     {
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
 
         $li = [];
         $li['hidden'] = [];
@@ -867,7 +867,7 @@ class FeeSheet
         $mark_as_closed = false
     ) {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
 
         if (isset($main_provid) && $main_supid == $main_provid) {
             $main_supid = 0;
@@ -1504,7 +1504,7 @@ class FeeSheet
   //
     public function genCodeSelectorValue($codes)
     {
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
         [$codetype, $code, $selector] = explode(':', (string) $codes);
         if ($codetype === 'PROD') {
             $crow = sqlQuery(
@@ -1535,7 +1535,7 @@ class FeeSheet
     //
     public function getPrice($pr_level, $codetype, $code, $selector = '', string $modifier = ''): float
     {
-        global $code_types;
+        $code_types = CodeTypeRegistry::codeTypes();
         $level = in_array($pr_level, [null, ''], true) ? $this->patient_pricelevel : $pr_level;
         if ($codetype == 'PROD') {
             return $this->schedulePrice($code, $selector, $level);

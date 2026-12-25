@@ -20,6 +20,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -70,9 +71,10 @@ if (!$isPortal) {
 }
 
 $srcdir = $globalsBag->getString('srcdir');
-require_once("../custom/code_types.inc.php");
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/encounter_events.inc.php");
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $twig = ServiceContainer::getTwig();
 

@@ -22,12 +22,12 @@
  */
 
 require_once "../globals.php";
-require_once "../../custom/code_types.inc.php";
 
 use OpenEMR\Billing\BillingReport;
 use OpenEMR\Billing\PaidOriginalClaim;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -41,6 +41,8 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php';
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob or acct/bill: Billing Manager", xl("Billing Manager"));
 }
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $EXPORT_INC = OEGlobalsBag::getInstance()->getString('webserver_root') . '/custom/BillingExport.php';
 // echo $GLOBALS['daysheet_provider_totals'];

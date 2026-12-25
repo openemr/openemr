@@ -16,8 +16,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Core\OEGlobalsBag;
 
 /**
  * An MA service flagged as an initial consult (non-zero cyp_factor) names its
@@ -118,10 +118,7 @@ final readonly class ContraceptionBillingScan
      */
     private static function maCodeTypeId(): ?int
     {
-        $codeTypes = OEGlobalsBag::getInstance()->get('code_types', []);
-        if (!is_array($codeTypes) || !is_array($codeTypes['MA'] ?? null)) {
-            return null;
-        }
+        $codeTypes = CodeTypeRegistry::codeTypes();
         $id = $codeTypes['MA']['id'] ?? null;
         return is_numeric($id) ? (int) $id : null;
     }

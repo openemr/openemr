@@ -31,7 +31,6 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 
 $srcDir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once($srcDir . '/options.inc.php');

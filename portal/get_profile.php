@@ -22,7 +22,6 @@ $globalsBag = OEGlobalsBag::getInstance();
 require_once("verify_session.php");
 require_once("./../library/report.inc.php");
 require_once("./../library/options.inc.php");
-require_once("./../custom/code_types.inc.php");
 
 // $pid is the portal session patient, set by verify_session.php.
 $pending = is_numeric($pid) && ReviewQueueFactory::portalWorkflows()->pendingProfileChange(intval($pid)) !== null;

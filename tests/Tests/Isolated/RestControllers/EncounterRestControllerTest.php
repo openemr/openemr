@@ -32,12 +32,6 @@ final class EncounterRestControllerTest extends TestCase
 
     protected function setUp(): void
     {
-        // Prevent code_types.inc.php from issuing DB queries when autoloading
-        // BaseService (which EncounterService extends).
-        if (!defined('OPENEMR_STATIC_ANALYSIS')) {
-            define('OPENEMR_STATIC_ANALYSIS', true);
-        }
-
         $this->encounterService = $this->createMock(EncounterService::class);
         $this->controller = new EncounterRestController($this->encounterService);
     }
