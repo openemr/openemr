@@ -37,6 +37,7 @@ const labels = {
     found: '%s patients found',
     none: 'No patients found',
     more: 'More patients match',
+    moreSsn: 'More patients match, type more SSN digits',
     failed: 'The search failed',
     incomplete: 'Type 4 SSN digits',
     short: 'Type at least %s characters',
@@ -118,6 +119,14 @@ describe('row text', () => {
         expect(matchRanges('Smith, Jo Ann', 'mit')).toEqual([]);
         expect(matchRanges('Van-Dyke, Al', 'dy')).toEqual([[4, 6]]);
         expect(matchRanges('Smith', '')).toEqual([]);
+    });
+
+    test('marks the right letters when lowercasing changes the length of the name', () => {
+        // İ is one character, and two once lowercased.
+        expect(matchRanges('İpek Ada', 'ada')).toEqual([[5, 8]]);
+        expect(matchRanges('İpek Ada', 'İpek')).toEqual([[0, 4]]);
+        expect(matchRanges('İpek Ada', 'i')).toEqual([[0, 1]]);
+        expect(matchRanges('\u{10400}a, Jo', 'jo')).toEqual([[5, 7]]);
     });
 
     test('the initials are first and last name', () => {
@@ -255,6 +264,19 @@ describe('attachPatientLookup', () => {
         expect(rows()[1].querySelector('.patient-lookup-status').textContent).toBe('Inactive');
         expect(document.querySelector('.patient-lookup-more').textContent).toBe('More patients match');
         expect(document.querySelector('[role="status"]').textContent).toBe('2 patients found');
+    });
+
+    test('an SSN search with more matches asks for more of the SSN', async () => {
+        const input = box();
+        const lookup = attachPatientLookup(input, options({
+            by: () => 'ssn',
+            fetchFn: fakeFetch({ patients: [patient()], more: true }),
+        }));
+        input.value = '6789';
+
+        await lookup.search();
+
+        expect(document.querySelector('.patient-lookup-more').textContent).toBe('More patients match, type more SSN digits');
     });
 
     test('an inline list says when no one matches', async () => {
@@ -406,6 +428,26 @@ describe('attachPatientLookup', () => {
 
             expect(fetchFn).toHaveBeenCalledTimes(1);
             expect(Object.fromEntries(fetchFn.mock.calls[0][1].body).term).toBe('smi');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test.each([
+        ['an inline list is still searched after the box is left', true, 1],
+        ['a dropdown is not searched after the box is left', false, 0],
+    ])('%s', (name, inline, searches) => {
+        jest.useFakeTimers();
+        try {
+            const input = box();
+            const fetchFn = fakeFetch();
+            attachPatientLookup(input, options({ fetchFn, inline, delay: 250 }));
+
+            type(input, 'smi');
+            input.dispatchEvent(new Event('blur'));
+            jest.advanceTimersByTime(250);
+
+            expect(fetchFn).toHaveBeenCalledTimes(searches);
         } finally {
             jest.useRealTimers();
         }
@@ -593,6 +635,27 @@ describe('attachPatientLookup', () => {
         input.value = 'smi';
 
         expect(key(input, 'Enter').defaultPrevented).toBe(true);
+    });
+
+    test('keys pressed while an input method composes are left to it', async () => {
+        const input = box();
+        const onChoose = jest.fn();
+        const lookup = attachPatientLookup(input, options({
+            onChoose,
+            fetchFn: fakeFetch({ patients: [patient(), patient({ pid: 8 })], more: false }),
+        }));
+        input.value = 'smi';
+        await lookup.search();
+
+        for (const name of ['ArrowDown', 'Enter', 'Escape']) {
+            const event = new KeyboardEvent('keydown', { key: name, isComposing: true, bubbles: true, cancelable: true });
+            input.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(false);
+        }
+
+        expect(input.getAttribute('aria-activedescendant')).toBe(rows()[0].id);
+        expect(input.getAttribute('aria-expanded')).toBe('true');
+        expect(onChoose).not.toHaveBeenCalled();
     });
 
     test('Escape closes the list', async () => {
@@ -1090,6 +1153,13 @@ describe('the Patient Finder popup', () => {
         return { opener, alert: jest.fn(), dlgclose: jest.fn() };
     }
 
+    /** An opener with theform, which can add a patient when it has a resname field. */
+    function openerWithForm(field = 'resname') {
+        const page = document.implementation.createHTMLDocument('');
+        page.body.innerHTML = `<form name="theform"><input name="${field}" value="empty" /></form>`;
+        return { document: page };
+    }
+
     test('after the add link, the opener is asked to add a patient and the popup closes', () => {
         document.body.innerHTML = '<form name="theform"><input name="resname" value="empty" /></form>';
         const form = document.forms[0];
@@ -1128,7 +1198,7 @@ describe('the Patient Finder popup', () => {
     test('the SSN menu searches the SSN, and no match offers to add a patient', async () => {
         const root = popup();
         const fetchFn = fakeFetch({ patients: [], more: false }, { patients: [patient()], more: false });
-        const lookup = setUpFindPatient(root, popupWindow(null), { delay: 0, fetchFn });
+        const lookup = setUpFindPatient(root, popupWindow(openerWithForm()), { delay: 0, fetchFn });
         const input = document.getElementById('searchparm');
         const searchBy = document.getElementById('searchby');
         const add = root.querySelector('.patient-finder-add');
@@ -1152,7 +1222,7 @@ describe('the Patient Finder popup', () => {
     test('too few SSN digits asks for more, and does not offer to add a patient', async () => {
         const root = popup();
         const fetchFn = fakeFetch({ patients: [], more: false, incomplete: true });
-        const lookup = setUpFindPatient(root, popupWindow(null), { delay: 0, fetchFn });
+        const lookup = setUpFindPatient(root, popupWindow(openerWithForm()), { delay: 0, fetchFn });
         const input = document.getElementById('searchparm');
         document.getElementById('searchby').value = 'ssn';
 
@@ -1167,7 +1237,7 @@ describe('the Patient Finder popup', () => {
 
     test('typing in the popup hides the add link and the old "No patients found" at once', async () => {
         const root = popup();
-        const lookup = setUpFindPatient(root, popupWindow(null), { delay: 1000, fetchFn: fakeFetch({ patients: [], more: false }) });
+        const lookup = setUpFindPatient(root, popupWindow(openerWithForm()), { delay: 1000, fetchFn: fakeFetch({ patients: [], more: false }) });
         const input = document.getElementById('searchparm');
         const add = root.querySelector('.patient-finder-add');
         input.value = 'zz';
@@ -1179,6 +1249,36 @@ describe('the Patient Finder popup', () => {
 
         expect(add.hidden).toBe(true);
         expect(root.querySelector('.patient-lookup-none')).toBeNull();
+    });
+
+    test('changing the kind of search hides the add link at once', async () => {
+        const root = popup();
+        const lookup = setUpFindPatient(root, popupWindow(openerWithForm()), { fetchFn: fakeFetch({ patients: [], more: false }) });
+        const searchBy = document.getElementById('searchby');
+        const add = root.querySelector('.patient-finder-add');
+        document.getElementById('searchparm').value = '6789';
+        await lookup.search();
+        expect(add.hidden).toBe(false);
+
+        searchBy.value = 'ssn';
+        searchBy.dispatchEvent(new Event('change'));
+
+        expect(add.hidden).toBe(true);
+    });
+
+    test.each([
+        ['has no form', { document: document.implementation.createHTMLDocument('') }],
+        ['has a form that cannot add a patient', openerWithForm('other')],
+        ['is gone', null],
+    ])('no match does not offer to add a patient when the opener %s', async (name, opener) => {
+        const root = popup();
+        const lookup = setUpFindPatient(root, popupWindow(opener), { fetchFn: fakeFetch({ patients: [], more: false }) });
+        document.getElementById('searchparm').value = 'zz';
+
+        await lookup.search();
+
+        expect(root.querySelector('.patient-lookup-none')).not.toBeNull();
+        expect(root.querySelector('.patient-finder-add').hidden).toBe(true);
     });
 
     test('a popup without the add link still searches', async () => {

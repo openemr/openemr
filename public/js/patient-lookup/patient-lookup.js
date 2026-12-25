@@ -85,6 +85,15 @@ export function statusText(patient, labels) {
  */
 export function matchRanges(text, term) {
     const lower = text.toLowerCase();
+    // Lowercasing can lengthen a character (İ becomes i and a combining dot), so each position
+    // in the lowercased text is kept with the start and end of its character in the original.
+    const origins = [];
+    let offset = 0;
+    for (const character of text) {
+        const origin = [offset, offset + character.length];
+        origins.push(...Array(character.toLowerCase().length).fill(origin));
+        offset = origin[1];
+    }
     const ranges = [];
     for (const word of term.toLowerCase().split(/[\s,]+/).filter((w) => w !== '')) {
         let from = 0;
@@ -94,7 +103,7 @@ export function matchRanges(text, term) {
                 break;
             }
             if (at === 0 || /[\s,'-]/.test(lower[at - 1])) {
-                ranges.push([at, at + word.length]);
+                ranges.push([origins[at][0], origins[at + word.length - 1][1]]);
                 break;
             }
             from = at + 1;
@@ -174,7 +183,8 @@ export async function fetchMatches({ endpoint, csrf, term, by, fetchFn }) {
  * @param {string} options.endpoint the URL that answers the search
  * @param {string} options.csrf the session's CSRF token
  * @param {Record<string, string>} options.labels translated words: dob, phone and id (each
- *        with %s), inactive, deceased, more, none, failed, deceasedConfirm, and found (with %s)
+ *        with %s), inactive, deceased, more, moreSsn (more, in an SSN search), none, failed,
+ *        deceasedConfirm, and found (with %s)
  * @param {(patient: PatientMatch) => void} options.onChoose called with the patient chosen
  * @param {() => void} [options.onEdit] called when the text changes after a patient was chosen
  * @param {(result: LookupResult|null) => void} [options.onResults] called after each search,
@@ -441,7 +451,7 @@ export function attachPatientLookup(input, options) {
             list.append(note(labels.none, 'patient-lookup-none'));
         }
         if (result.more) {
-            list.append(note(labels.more, 'patient-lookup-more'));
+            list.append(note(by() === 'ssn' ? labels.moreSsn : labels.more, 'patient-lookup-more'));
         }
         status.textContent = patients.length === 0 ? labels.none : labels.found.replace('%s', String(patients.length));
         setExpanded(true);
@@ -593,6 +603,10 @@ export function attachPatientLookup(input, options) {
     });
 
     input.addEventListener('keydown', (event) => {
+        // The keys belong to the input method while it composes a character.
+        if (event.isComposing) {
+            return;
+        }
         // Rows for earlier text do not count: the keys search again instead.
         const open = !list.hidden && patients.length > 0 && fresh();
         switch (event.key) {
@@ -634,10 +648,8 @@ export function attachPatientLookup(input, options) {
         }
     });
 
-    input.addEventListener('blur', () => {
-        clearTimeout(timer);
-        close();
-    });
+    // A dropdown closes, with any search still to come; an inline list stays, and is searched.
+    input.addEventListener('blur', close);
 
     return {
         search,

@@ -954,6 +954,35 @@ describe('Editing the follow-up interval in place', () => {
         expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: ':text:4 wks', value: ':text:6 wks' }]);
     });
 
+    test('taking out only nonbreaking spaces around it is saved, and an unchanged one is not', async () => {
+        const { api, card, calls } = setUpEditing();
+        const element = document.getElementById('appt');
+        const show = (followup) => {
+            const data = JSON.parse(element.getAttribute('data-hover'));
+            data.change.followup = followup;
+            element.setAttribute('data-hover', JSON.stringify(data));
+            api.hide();
+            api.show(element, { x: 10, y: 10 });
+            line(card, 'followup').click();
+        };
+
+        show('4 wks');
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes).toEqual([]);
+
+        show('4 wks\u00a0');
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes).toEqual([]);
+
+        show('4 wks\u00a0');
+        card.querySelector('.pc-hover-inline-input').value = '4 wks';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes).toEqual([{ eid: 60, pid: 12, field: 'followup', expect: '4 wks\u00a0', value: '4 wks' }]);
+    });
+
     test('a refused one says the follow-up is too long', async () => {
         const { api, card } = setUpEditing({ change: { saved: false, reason: 'too_long' } });
         const element = document.getElementById('appt');

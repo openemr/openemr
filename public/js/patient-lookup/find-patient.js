@@ -30,16 +30,27 @@ export function handToOpener(patient, win, closedMessage) {
 }
 
 /**
+ * The opener's form that can add a patient: theform with a resname field. Most pages that open
+ * the popup, such as Messages, have none.
+ *
+ * @param {Window} win the popup's window
+ * @returns {HTMLFormElement|null}
+ */
+function addPatientForm(win) {
+    const form = win.opener?.document?.forms?.namedItem('theform');
+    return form?.elements.namedItem('resname') ? form : null;
+}
+
+/**
  * After the "add a new patient" link: ask the page that opened the popup to add one (it
  * answers resname=noresult by opening the new patient page), and close.
  *
  * @param {Window} win the popup's window
  */
 export function askOpenerToAddPatient(win) {
-    const form = win.opener?.document?.forms?.namedItem('theform');
-    const resname = form?.elements.namedItem('resname');
-    if (form && resname) {
-        resname.value = 'noresult';
+    const form = addPatientForm(win);
+    if (form) {
+        form.elements.namedItem('resname').value = 'noresult';
         form.submit();
     }
     win.close();
@@ -63,7 +74,8 @@ export function setUpFindPatient(root, win, overrides = {}) {
     if (!input || !searchBy) {
         return null;
     }
-    const addPatient = root.querySelector('.patient-finder-add');
+    // Offered only when the opener can add a patient; otherwise the link stays hidden.
+    const addPatient = addPatientForm(win) ? root.querySelector('.patient-finder-add') : null;
     const lookup = attachPatientLookup(input, {
         ...lookupSettings(root),
         inline: true,
@@ -78,6 +90,10 @@ export function setUpFindPatient(root, win, overrides = {}) {
         ...overrides,
     });
     searchBy.addEventListener('change', () => {
+        // The offer was for the other kind of search.
+        if (addPatient) {
+            addPatient.hidden = true;
+        }
         lookup.search();
         input.focus();
     });
