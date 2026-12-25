@@ -22,6 +22,7 @@ use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\Cda\UnassignedDocumentImport;
@@ -70,8 +71,12 @@ class CcdController extends AbstractActionController
                 $pendingId = is_array($row) ? UnassignedDocumentImport::parseId($row['doc_id'] ?? null) : null;
                 // The document type is absent when the file is not a clinical document.
                 if ($pendingId !== null && ($row['doc_type'] ?? null) === 'CCD') {
-                    $this->readDocument($pendingId)();
-                    $this->getDocumentsTable()->updateDocumentCategoryUsingCatname('CCD', $pendingId);
+                    // Reading a stored document commits any open transaction, so do it before opening one.
+                    $stage = $this->readDocument($pendingId);
+                    QueryUtils::inTransaction(function () use ($stage, $pendingId): void {
+                        $stage();
+                        $this->getDocumentsTable()->updateDocumentCategoryUsingCatname('CCD', $pendingId);
+                    });
                 }
             }
         }

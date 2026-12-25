@@ -57,6 +57,52 @@ final readonly class UnassignedDocumentImport
             return 'document_id missing or invalid';
         }
 
+        $refusal = $this->refusal($documentId);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        $categoryId = self::parseId(
+            QueryUtils::fetchSingleValue('SELECT id FROM categories WHERE name = ?', 'id', [$this->categoryName])
+        );
+        if ($categoryId === null) {
+            return "$this->categoryName category missing";
+        }
+
+        // Reading a stored document commits any open transaction, so do it before opening one.
+        $stage = ($this->read)($documentId);
+        // A document that can't be staged or moved keeps its category and stays out of the queue.
+        $refusal = QueryUtils::inTransaction(function () use ($stage, $documentId, $categoryId): ?string {
+            // Someone may have deleted, moved or assigned the document since the first check. Lock it,
+            // then check again. The locks come first so that the check reads the latest saved rows.
+            QueryUtils::fetchRecords('SELECT id FROM documents WHERE id = ? FOR UPDATE', [$documentId]);
+            QueryUtils::fetchRecords(
+                'SELECT category_id FROM categories_to_documents WHERE document_id = ? FOR UPDATE',
+                [$documentId]
+            );
+            $refusal = $this->refusal($documentId);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+            $stage();
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE categories_to_documents SET category_id = ? WHERE document_id = ?',
+                [$categoryId, $documentId]
+            );
+            return null;
+        });
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        $this->auditCommitted("doc_id=$documentId");
+
+        return null;
+    }
+
+    /** @return ?string why the document can't be staged as it is now, or null when it can */
+    private function refusal(int $documentId): ?string
+    {
         $document = new Document($documentId);
         // The constructor keeps the id it was given even when there is no such row.
         if (in_array($document->get_url(), [null, ''], true) || $document->is_deleted()) {
@@ -72,27 +118,6 @@ final readonly class UnassignedDocumentImport
         if (!in_array($document->get_foreign_id(), [null, '', 0, '0'], true)) {
             return 'document already assigned to a patient';
         }
-
-        $categoryId = self::parseId(
-            QueryUtils::fetchSingleValue('SELECT id FROM categories WHERE name = ?', 'id', [$this->categoryName])
-        );
-        if ($categoryId === null) {
-            return "$this->categoryName category missing";
-        }
-
-        // Reading a stored document commits any open transaction, so do it before opening one.
-        $stage = ($this->read)($documentId);
-        // A document that can't be staged or moved keeps its category and stays out of the queue.
-        QueryUtils::inTransaction(static function () use ($stage, $documentId, $categoryId): void {
-            $stage();
-            QueryUtils::sqlStatementThrowException(
-                'UPDATE categories_to_documents SET category_id = ? WHERE document_id = ?',
-                [$categoryId, $documentId]
-            );
-        });
-
-        $this->auditCommitted("doc_id=$documentId");
-
         return null;
     }
 

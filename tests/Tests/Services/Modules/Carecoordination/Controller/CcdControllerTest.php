@@ -265,6 +265,58 @@ final class CcdControllerTest extends TestCase
         self::assertSame($this->categoryId('CCD'), $this->documentRow($id)['category_id']);
     }
 
+    /** @param list<string> $changes statements that each take the document id */
+    #[Test]
+    #[DataProvider('concurrentChangeProvider')]
+    public function refusesADocumentThatChangesWhileItIsBeingRead(array $changes, string $refusal): void
+    {
+        $id = $this->storeDocument(self::CCD);
+        $staged = false;
+        $read = static function (int $documentId) use ($changes, &$staged): \Closure {
+            foreach ($changes as $change) {
+                QueryUtils::sqlStatementThrowException($change, [$documentId]);
+            }
+            return static function () use (&$staged): void {
+                $staged = true;
+            };
+        };
+        $auditLogger = $this->createMock(EventAuditLogger::class);
+        $auditLogger->expects($this->never())->method('newEvent');
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $logger = $this->createStub(LoggerInterface::class);
+        $import = new UnassignedDocumentImport('CCD', 'ccd-import', $read, $session, $auditLogger, $logger);
+
+        self::assertSame($refusal, $import->import(CsrfUtils::collectCsrfToken($session), $id));
+        self::assertFalse($staged);
+        self::assertNotSame($this->categoryId('CCD'), $this->documentRow($id)['category_id']);
+    }
+
+    /**
+     * @return array<string, array{list<string>, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function concurrentChangeProvider(): array
+    {
+        return [
+            'deleted' => [
+                [
+                    'UPDATE documents SET deleted = 1 WHERE id = ?',
+                    'DELETE FROM categories_to_documents WHERE document_id = ?',
+                ],
+                'document not found',
+            ],
+            'removed from its category' => [
+                ['DELETE FROM categories_to_documents WHERE document_id = ?'],
+                'document has no category',
+            ],
+            'assigned to a patient' => [
+                ['UPDATE documents SET foreign_id = 424242 WHERE id = ?'],
+                'document already assigned to a patient',
+            ],
+        ];
+    }
+
     #[Test]
     public function openingTheImportPageStagesWaitingDocuments(): void
     {
@@ -283,6 +335,36 @@ final class CcdControllerTest extends TestCase
         self::assertSame($this->categoryId('CCD'), $row['category_id']);
         self::assertSame(1, $row['imported']);
         self::assertGreaterThan(0, $row['audit_master_id']);
+    }
+
+    #[Test]
+    public function keepsAWaitingDocumentWaitingWhenTheCategoryMoveFails(): void
+    {
+        if (Documents::fetchXmlDocuments() !== []) {
+            // @codeCoverageIgnoreStart
+            // Defensive: only a developer's database has other documents waiting, and this would import them.
+            self::markTestSkipped('Other documents are waiting to be imported.');
+            // @codeCoverageIgnoreEnd
+        }
+        $id = $this->storeDocument(self::CCD, category: 'Categories');
+        // Moving both rows to the CCD category gives the table a duplicate key.
+        (new DocumentsTable())->insertDocumentCategory($this->categoryId('CCD'), $id);
+
+        $failed = false;
+        try {
+            $this->controller()->uploadAction();
+        } catch (SqlQueryException) {
+            $failed = true;
+        }
+        self::assertTrue($failed);
+
+        $row = $this->documentRow($id);
+        self::assertSame(0, $row['imported']);
+        self::assertSame(0, $row['audit_master_id']);
+        self::assertEqualsCanonicalizing(
+            [$this->categoryId('CCD'), $this->categoryId('Categories')],
+            QueryUtils::fetchTableColumn('SELECT category_id FROM categories_to_documents WHERE document_id = ?', 'category_id', [$id]),
+        );
     }
 
     /**
