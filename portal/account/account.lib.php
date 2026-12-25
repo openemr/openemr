@@ -19,6 +19,7 @@
 use GuzzleHttp\Client;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthHash;
+use OpenEMR\Common\Auth\OneTimeAuth;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionUtil;
@@ -187,16 +188,13 @@ function verifyEmail(string $languageChoice, string $fname, string $mname, strin
         // create $encoded_link
         $site_addr = $globalsBag->getString('portal_onsite_two_address');
         $site_id = $session->get('site_id');
-        if (stripos($site_addr, (string) $site_id) === false) {
-            $encoded_link = sprintf("%s?%s", attr($site_addr), http_build_query([
-                'forward_email_verify' => $token,
-                'site' => $site_id
-            ]));
-        } else {
-            $encoded_link = sprintf("%s&%s", attr($site_addr), http_build_query([
-                'forward_email_verify' => $token
-            ]));
-        }
+        $encoded_link = OneTimeAuth::buildTokenLink(
+            $site_addr,
+            'forward_email_verify',
+            $token,
+            is_string($site_id) ? $site_id : '',
+            stripos($site_addr, (string) $site_id) === false
+        );
         $template = 'verify-success';
         $templateData['encoded_link'] = $encoded_link;
     }
@@ -379,16 +377,13 @@ function doCredentials($pid, $resetPass = false, $resetPassEmail = ''): bool
     }
     $site_addr = $globalsBag->getString('portal_onsite_two_address');
     $site_id = $session->get('site_id');
-    if (stripos($site_addr, (string) $site_id) === false) {
-        $encoded_link = sprintf("%s?%s", attr($site_addr), http_build_query([
-            'forward' => $token,
-            'site' => $site_id
-        ]));
-    } else {
-        $encoded_link = sprintf("%s&%s", attr($site_addr), http_build_query([
-            'forward' => $token
-        ]));
-    }
+    $encoded_link = OneTimeAuth::buildTokenLink(
+        $site_addr,
+        'forward',
+        $token,
+        is_string($site_id) ? $site_id : '',
+        stripos($site_addr, (string) $site_id) === false
+    );
 
     if (!$resetPass) {
         $newHash = (new AuthHash())->passwordHash($clear_pass);
